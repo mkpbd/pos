@@ -2,6 +2,7 @@
 
 namespace App\Modules\Inventory\Application\Actions;
 
+use App\Modules\Accounting\Application\Contracts\JournalPoster;
 use App\Modules\Inventory\Application\Contracts\SerialRegister;
 use App\Modules\Inventory\Application\Contracts\StockLedger;
 use App\Modules\Inventory\Application\Services\StockLineRules;
@@ -47,6 +48,8 @@ class PostStockAdjustment
         private readonly AuditTrail $audit,
         private readonly ProductDirectory $products,
         private readonly SerialRegister $serialRegister,
+        // ACC1: the journal is posted after commit.
+        private readonly JournalPoster $journals,
     ) {}
 
     /**
@@ -195,6 +198,8 @@ class PostStockAdjustment
                 'counted_lines' => count($counted),
                 'unchanged_lines' => count($lines) - count($entries),
             ]));
+
+            $this->journals->queue('stock_adjustment', $adjustment->id);
 
             return $adjustment;
         });

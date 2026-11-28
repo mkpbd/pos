@@ -2,6 +2,7 @@
 
 namespace App\Modules\Expenses\Application\Actions;
 
+use App\Modules\Accounting\Application\Contracts\JournalPoster;
 use App\Modules\Expenses\Infrastructure\Models\Expense;
 use App\Modules\Payments\Application\Contracts\PaymentLedger;
 use App\Modules\Payments\Domain\LedgerEntry;
@@ -22,6 +23,8 @@ class VoidExpense
     public function __construct(
         private readonly PaymentLedger $payments,
         private readonly AuditTrail $audit,
+        // ACC1: the journal is posted after commit.
+        private readonly JournalPoster $journals,
     ) {}
 
     public function __invoke(TenantUser $actor, Expense $expense, string $reason): Expense
@@ -48,6 +51,8 @@ class VoidExpense
 
             $locked->update(['voided_at' => now(), 'voided_by' => $actor->getAuthIdentifier(), 'void_reason' => $reason]);
             $this->audit->record("{$locked->type->value}.voided", $locked, old: ['voided_at' => null], new: ['number' => $locked->number, 'reason' => $reason]);
+
+            $this->journals->queue('expense_void', $locked->id);
 
             return $locked;
         });

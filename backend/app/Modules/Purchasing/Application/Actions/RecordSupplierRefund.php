@@ -2,6 +2,7 @@
 
 namespace App\Modules\Purchasing\Application\Actions;
 
+use App\Modules\Accounting\Application\Contracts\JournalPoster;
 use App\Modules\Payments\Application\Contracts\PaymentLedger;
 use App\Modules\Payments\Domain\LedgerEntry;
 use App\Modules\Payments\Domain\PaymentDirection;
@@ -30,6 +31,8 @@ class RecordSupplierRefund
         private readonly PaymentLedger $payments,
         private readonly SequenceGenerator $sequences,
         private readonly AuditTrail $audit,
+        // ACC1: the journal is posted after commit.
+        private readonly JournalPoster $journals,
     ) {}
 
     /**
@@ -74,6 +77,8 @@ class RecordSupplierRefund
                 'amount' => $refund->amount,
                 'method' => $refund->method->value,
             ]);
+
+            $this->journals->queue('supplier_refund', $refund->id);
 
             return $refund;
         });

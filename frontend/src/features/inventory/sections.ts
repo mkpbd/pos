@@ -40,6 +40,15 @@ export const PAYMENTS_TABS: SectionTab[] = [
   { to: '/payments/customers', label: 'Customer payments' },
 ]
 
+/** ACC1: the books. Opening balances and settings change them, so they need accounting.manage. */
+export const ACCOUNTING_TABS: SectionTab[] = [
+  { to: '/accounting', label: 'Chart of accounts' },
+  { to: '/accounting/journals', label: 'Journals' },
+  { to: '/accounting/ledger', label: 'Account ledger' },
+  { to: '/accounting/opening-balances', label: 'Opening balances', permission: 'accounting.manage' },
+  { to: '/accounting/settings', label: 'Settings', permission: 'accounting.manage' },
+]
+
 export const AUDIT_TABS: SectionTab[] = [
   { to: '/audit-log', label: 'Changes' },
   { to: '/audit-log/sign-ins', label: 'Sign-ins' },

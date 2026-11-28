@@ -253,6 +253,9 @@ export function normalizeColumns(raw: unknown): ReportColumn[] {
   return []
 }
 
+/** Reports laid out as statements (sections, subtotals, a double-ruled result); ACC1 adds the ledger-based ones. */
+const STATEMENT_REPORTS = new Set(['profit_and_loss', 'balance_sheet', 'ledger_pnl'])
+
 export function normalizeDefinition(raw: Record<string, unknown>): ReportDefinition {
   const key = asString(raw.key) ?? ''
   const group = asString(raw.group) as ReportGroup | null
@@ -268,7 +271,7 @@ export function normalizeDefinition(raw: Record<string, unknown>): ReportDefinit
     columns: normalizeColumns(raw.columns),
     default_sort: asString(raw.default_sort ?? raw.sort),
     has_totals: totals === true || (Array.isArray(totals) && totals.length > 0) || (typeof totals === 'object' && totals !== null && !Array.isArray(totals)),
-    layout: layout === 'statement' || key === 'profit_and_loss' ? 'statement' : 'table',
+    layout: layout === 'statement' || STATEMENT_REPORTS.has(key) ? 'statement' : 'table',
     paginated: raw.paginated !== false,
     omitted_columns: Array.isArray(raw.omitted_columns) ? raw.omitted_columns.map(String) : [],
     max_range_days: asNumber(raw.max_range_days),

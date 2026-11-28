@@ -2,6 +2,7 @@
 
 namespace App\Modules\Sales\Application\Actions;
 
+use App\Modules\Accounting\Application\Contracts\JournalPoster;
 use App\Modules\Inventory\Application\Contracts\SerialRegister;
 use App\Modules\Inventory\Application\Contracts\StockLedger;
 use App\Modules\Inventory\Application\Services\StoreAccess;
@@ -67,6 +68,8 @@ class CompleteSale
         private readonly StoredValueTenders $storedValue,
         // ST2d: sold serials leave the serial register.
         private readonly SerialRegister $serialRegister,
+        // ACC1: the sale's journal is posted after commit.
+        private readonly JournalPoster $journals,
     ) {}
 
     /**
@@ -269,6 +272,7 @@ class CompleteSale
                 }
                 $this->loyalty->award($customer['id'], Decimal::sub($priced['total'], $redeemed, 2), $sale->id, $number);
             }
+            $this->journals->queue('sale', $sale->id);
 
             return $sale;
         });

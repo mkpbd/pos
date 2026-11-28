@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Accounting\AccountingServiceProvider;
 use App\Modules\AI\AIServiceProvider;
 use App\Modules\Audit\AuditServiceProvider;
 use App\Modules\Authentication\AuthenticationServiceProvider;
@@ -86,6 +87,8 @@ return [
     SmsServiceProvider::class,
     // POS1b: store credit (customer advances) and gift cards / vouchers.
     StoredValueServiceProvider::class,
+    // ACC1: double-entry books (chart of accounts, journals posted from the documents above, ledger).
+    AccountingServiceProvider::class,
     // Registers the storefront catch-all page route, so it stays last.
     StorefrontServiceProvider::class,
 ];

@@ -81,6 +81,8 @@ class ExportableListsTest extends TestCase
             'form submissions' => ['forms/submissions', 'forms/submissions?status=new', 'Received', 'form-submissions', 0],
             // B16.
             'store redirects' => ['storefront/redirects', 'storefront/redirects?source=manual', 'Old address', 'store-redirects', 0],
+            // ACC1: an account's ledger, framed by its opening and closing balance rows.
+            'account ledger' => ['accounting/ledger/{account}', 'accounting/ledger/{account}?date_from=2026-01-01', 'Date', 'account-ledger', 2],
             // Phase 7: every report of the registry exports the same way (one route).
             'reports' => ['reports/{key}', 'reports/sales_by_product?date_from=2026-01-01&date_to=2026-12-31', 'Product', 'report-sales-by-product', 1],
         ];
@@ -111,7 +113,11 @@ class ExportableListsTest extends TestCase
         if ($stocktake !== null) {
             $this->postJson("/api/v1/inventory/stocktakes/{$stocktake}/start")->assertOk();
         }
-        $uri = '/api/v1/'.strtr($uri, ['{customer}' => $customer->id, '{supplier}' => $supplier->id, '{promotion}' => $promotion->id, '{store}' => $store, '{stocktake}' => (string) $stocktake]);
+        // ACC1: the chart of accounts is seeded on first use; the ledger of Cash in hand.
+        $account = str_contains($uri, '{account}')
+            ? collect($this->getJson('/api/v1/accounting/accounts')->assertOk()->json('data'))->firstWhere('code', '1010')['id']
+            : null;
+        $uri = '/api/v1/'.strtr($uri, ['{account}' => (string) $account, '{customer}' => $customer->id, '{supplier}' => $supplier->id, '{promotion}' => $promotion->id, '{store}' => $store, '{stocktake}' => (string) $stocktake]);
         $separator = str_contains($uri, '?') ? '&' : '?';
 
         $xlsx = $this->get($uri.$separator.'export=xlsx')->assertOk();

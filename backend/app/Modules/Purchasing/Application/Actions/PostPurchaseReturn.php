@@ -2,6 +2,7 @@
 
 namespace App\Modules\Purchasing\Application\Actions;
 
+use App\Modules\Accounting\Application\Contracts\JournalPoster;
 use App\Modules\Inventory\Application\Contracts\SerialRegister;
 use App\Modules\Inventory\Application\Contracts\StockLedger;
 use App\Modules\Inventory\Application\Services\StockLineRules;
@@ -49,6 +50,8 @@ class PostPurchaseReturn
         private readonly SequenceGenerator $sequences,
         private readonly AuditTrail $audit,
         private readonly SerialRegister $serialRegister,
+        // ACC1: the journal is posted after commit.
+        private readonly JournalPoster $journals,
     ) {}
 
     /**
@@ -152,6 +155,8 @@ class PostPurchaseReturn
                 'reason' => $return->reason,
             ]);
 
+            $this->journals->queue('purchase_return', $return->id);
+
             return $return;
         });
     }
@@ -218,6 +223,8 @@ class PostPurchaseReturn
                 'total' => $return->total,
                 'reason' => $return->reason,
             ]);
+
+            $this->journals->queue('purchase_return', $return->id);
 
             return $return;
         });

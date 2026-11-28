@@ -2,6 +2,7 @@
 
 namespace App\Modules\Expenses\Application\Actions;
 
+use App\Modules\Accounting\Application\Contracts\JournalPoster;
 use App\Modules\Branches\Application\Contracts\BranchDirectory;
 use App\Modules\Expenses\Domain\EntryType;
 use App\Modules\Expenses\Infrastructure\Models\Expense;
@@ -32,6 +33,8 @@ class RecordExpense
         private readonly PaymentLedger $payments,
         private readonly SequenceGenerator $sequences,
         private readonly AuditTrail $audit,
+        // ACC1: the journal is posted after commit.
+        private readonly JournalPoster $journals,
     ) {}
 
     /**
@@ -81,6 +84,8 @@ class RecordExpense
                 'amount' => $expense->amount,
                 'method' => $method->value,
             ]);
+
+            $this->journals->queue('expense', $expense->id);
 
             return $expense;
         });

@@ -21,6 +21,25 @@ The online store can wear four looks — *Default* (unchanged), *Vegan Store*, *
 #### Tests
 - Backend 768 (PostgreSQL: 767 pass, 1 opt-in skip); vitest 900; mocked Playwright `storefront-themes.spec.ts` (each preset, desktop + mobile) and the admin preset mock.
 
+### ACC1 — Accounting core: chart of accounts, journals posted from every document, trial balance, balance sheet
+
+From [FEATURE_GAP_AUDIT.md](docs/FEATURE_GAP_AUDIT.md) §6 (P1). Owner's choices: a journal posts right after each document (in the background, retried, never blocking the sale); fiscal year July–June. No new packages.
+
+#### Added
+- **Accounting** menu: chart of accounts (default chart ready on first use, own accounts and sub-accounts), journals (search, open, reverse), manual journals, opening balances, account ledger with running balance and export, settings (fiscal year, posting on / off, post from date) and a list of postings that failed with Retry.
+- **Automatic journals** for sales, cancellations, sale returns, customer payments, goods receipts (landed cost included), purchase returns, supplier payments / refunds and their voids, expenses / other income and their voids, stock adjustments and stocktakes — each posted once, after the document is saved; `accounting:post` (hourly) posts anything missed and can post older documents.
+- Reports **Trial balance**, **Balance sheet** and **Profit & loss (from the books)**.
+- Journals can't be changed or deleted and must balance — enforced in the database too.
+
+#### Not yet (ACC1b / ACC2)
+- Web orders, store credit / gift cards / loyalty, cash in / out, exchanges (tender posts to Suspense), cheques (Suspense), landed-cost vouchers and COD fees; bank reconciliation, period lock, Tally / QuickBooks export.
+
+#### Tests
+- Backend 2185 tests, 2184 passed, 1 skipped (PostgreSQL); Pint clean. vitest 3402 passed (386 files); typecheck, lint, build clean. Browser tests not run (owner's instruction).
+
+#### Upgrade
+- `php artisan migrate`; keep the queue worker and scheduler running. Optional: `php artisan accounting:post --from=YYYY-MM-DD` to post older documents, then enter opening balances.
+
 ### B22a — Page builder fixes, the designed header on phones
 
 First of three page-builder phases asked by the owner (B22b product page, B22c editor speed & ease follow). No new packages.

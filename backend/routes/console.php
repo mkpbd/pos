@@ -68,6 +68,9 @@ Schedule::command('storefront:publish-scheduled')->everyMinute()->withoutOverlap
 // Unpaid bank-transfer web orders are cancelled (and restocked) when their payment hold runs out.
 Schedule::command('orders:expire-pending')->everyMinute()->withoutOverlapping();
 
+// ACC1: safety net for automatic journals — posts documents (on or after posted_from) that have none yet.
+Schedule::command('accounting:post')->hourly()->withoutOverlapping();
+
 // G1b: heartbeats for System status (the scheduler itself, and a queued job for the queue worker).
 Schedule::command('pos:heartbeat')->everyMinute();
 

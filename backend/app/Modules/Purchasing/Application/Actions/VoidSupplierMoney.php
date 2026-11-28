@@ -2,6 +2,7 @@
 
 namespace App\Modules\Purchasing\Application\Actions;
 
+use App\Modules\Accounting\Application\Contracts\JournalPoster;
 use App\Modules\Payments\Application\Contracts\PaymentLedger;
 use App\Modules\Payments\Domain\LedgerEntry;
 use App\Modules\Payments\Domain\PaymentDirection;
@@ -28,6 +29,8 @@ class VoidSupplierMoney
     public function __construct(
         private readonly PaymentLedger $payments,
         private readonly AuditTrail $audit,
+        // ACC1: the journal is posted after commit.
+        private readonly JournalPoster $journals,
     ) {}
 
     public function payment(TenantUser $actor, SupplierPayment $payment, string $reason): SupplierPayment
@@ -38,6 +41,7 @@ class VoidSupplierMoney
             /** @var SupplierPayment $locked */
             $locked = SupplierPayment::query()->whereKey($payment->id)->lockForUpdate()->firstOrFail();
             $this->reverse($actor, $locked, PaymentSource::SUPPLIER_PAYMENT, PaymentSource::SUPPLIER_PAYMENT_VOID, PaymentDirection::In, $reason);
+            $this->journals->queue(PaymentSource::SUPPLIER_PAYMENT_VOID, $locked->id);
             $this->audit->record('supplier_payment.voided', $locked, old: ['voided_at' => null], new: ['number' => $locked->number, 'amount' => $locked->amount, 'reason' => $reason]);
 
             return $locked;
@@ -52,6 +56,7 @@ class VoidSupplierMoney
             /** @var SupplierRefund $locked */
             $locked = SupplierRefund::query()->whereKey($refund->id)->lockForUpdate()->firstOrFail();
             $this->reverse($actor, $locked, PaymentSource::SUPPLIER_REFUND, PaymentSource::SUPPLIER_REFUND_VOID, PaymentDirection::Out, $reason);
+            $this->journals->queue(PaymentSource::SUPPLIER_REFUND_VOID, $locked->id);
             $this->audit->record('supplier_refund.voided', $locked, old: ['voided_at' => null], new: ['number' => $locked->number, 'amount' => $locked->amount, 'reason' => $reason]);
 
             return $locked;

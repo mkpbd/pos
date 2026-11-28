@@ -1,0 +1,108 @@
+<?php
+
+namespace App\Modules\Accounting\Domain;
+
+/**
+ * ACC1: the system keys posting rules use to name accounts, and the default chart of
+ * accounts (Bangladesh small retail) seeded per organization on first use.
+ */
+final class SystemAccount
+{
+    public const CASH = 'cash';
+
+    public const CARD = 'card';
+
+    public const MOBILE = 'mobile';
+
+    public const BANK = 'bank';
+
+    public const RECEIVABLES = 'receivables';
+
+    public const INVENTORY = 'inventory';
+
+    public const VAT_INPUT = 'vat_input';
+
+    public const SUSPENSE = 'suspense';
+
+    public const PAYABLES = 'payables';
+
+    public const VAT_OUTPUT = 'vat_output';
+
+    public const STORE_CREDIT = 'store_credit';
+
+    public const GIFT_CARDS = 'gift_cards';
+
+    public const CAPITAL = 'capital';
+
+    public const OPENING_EQUITY = 'opening_equity';
+
+    public const RETAINED_EARNINGS = 'retained_earnings';
+
+    public const SALES = 'sales';
+
+    public const SALES_RETURNS = 'sales_returns';
+
+    public const DELIVERY_INCOME = 'delivery_income';
+
+    public const OTHER_INCOME = 'other_income';
+
+    public const COGS = 'cogs';
+
+    public const INVENTORY_ADJUSTMENTS = 'inventory_adjustments';
+
+    public const EXPENSES = 'expenses';
+
+    /** Prefix of the per-category expense accounts (children of 6010): "expense_category:<uuid>". */
+    public const EXPENSE_CATEGORY_PREFIX = 'expense_category:';
+
+    /**
+     * code => [name, type, system key].
+     *
+     * @var array<string, array{0: string, 1: string, 2: string}>
+     */
+    public const DEFAULT_CHART = [
+        '1010' => ['Cash in hand', AccountType::ASSET, self::CASH],
+        '1020' => ['Card settlements', AccountType::ASSET, self::CARD],
+        '1030' => ['Mobile banking (bKash / Nagad / Rocket)', AccountType::ASSET, self::MOBILE],
+        '1040' => ['Bank', AccountType::ASSET, self::BANK],
+        '1100' => ['Trade receivables (customers)', AccountType::ASSET, self::RECEIVABLES],
+        '1200' => ['Inventory', AccountType::ASSET, self::INVENTORY],
+        '1300' => ['VAT input', AccountType::ASSET, self::VAT_INPUT],
+        '1900' => ['Suspense', AccountType::ASSET, self::SUSPENSE],
+        '2010' => ['Trade payables (suppliers)', AccountType::LIABILITY, self::PAYABLES],
+        '2100' => ['VAT payable (output)', AccountType::LIABILITY, self::VAT_OUTPUT],
+        '2200' => ['Customer store credit', AccountType::LIABILITY, self::STORE_CREDIT],
+        '2210' => ['Gift cards & vouchers outstanding', AccountType::LIABILITY, self::GIFT_CARDS],
+        '3010' => ["Owner's capital", AccountType::EQUITY, self::CAPITAL],
+        '3020' => ['Opening balance equity', AccountType::EQUITY, self::OPENING_EQUITY],
+        '3100' => ['Retained earnings', AccountType::EQUITY, self::RETAINED_EARNINGS],
+        '4010' => ['Sales', AccountType::INCOME, self::SALES],
+        '4020' => ['Sales returns', AccountType::INCOME, self::SALES_RETURNS],
+        '4030' => ['Delivery income', AccountType::INCOME, self::DELIVERY_INCOME],
+        '4090' => ['Other income', AccountType::INCOME, self::OTHER_INCOME],
+        '5010' => ['Cost of goods sold', AccountType::EXPENSE, self::COGS],
+        '5020' => ['Inventory adjustments & losses', AccountType::EXPENSE, self::INVENTORY_ADJUSTMENTS],
+        '6010' => ['Operating expenses', AccountType::EXPENSE, self::EXPENSES],
+    ];
+
+    public static function expenseCategory(string $categoryId): string
+    {
+        return self::EXPENSE_CATEGORY_PREFIX.$categoryId;
+    }
+
+    /**
+     * The money account a payment method lands in: cash → cash, card → card, mobile banking and
+     * the Send-Money methods (bkash / nagad / rocket) → mobile, bank transfer → bank. Anything
+     * else → suspense (the caller logs it).
+     */
+    public static function forPaymentMethod(string $method): string
+    {
+        return match ($method) {
+            'cash' => self::CASH,
+            'card' => self::CARD,
+            'mobile_banking', 'bkash', 'nagad', 'rocket' => self::MOBILE,
+            'bank_transfer' => self::BANK,
+            default => self::SUSPENSE,
+        };
+    }
+}

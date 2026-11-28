@@ -48,7 +48,8 @@ class ReportController
     public function index(Request $request): JsonResponse
     {
         $user = $this->user($request);
-        if (! $user->can('reports.view') && ! $user->can('reports.financial')) {
+        // ACC1: `accounting.view` alone opens the catalog too (trial balance, balance sheet, ledger P&L).
+        if (! $user->can('reports.view') && ! $user->can('reports.financial') && ! $user->can('accounting.view')) {
             throw new AuthorizationException;
         }
         $canViewCost = $user->can('products.view_cost');

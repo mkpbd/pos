@@ -2,6 +2,7 @@
 
 namespace App\Modules\Sales\Application\Actions;
 
+use App\Modules\Accounting\Application\Contracts\JournalPoster;
 use App\Modules\Inventory\Application\Contracts\SerialRegister;
 use App\Modules\Inventory\Application\Contracts\StockLedger;
 use App\Modules\Inventory\Domain\MovementType;
@@ -49,6 +50,8 @@ class CancelSale
         private readonly PromotionRedemptions $redemptions,
         private readonly StoredValueTenders $storedValue,
         private readonly SerialRegister $serialRegister,
+        // ACC1: the journal is posted after commit.
+        private readonly JournalPoster $journals,
     ) {}
 
     public function __invoke(TenantUser $actor, Sale $sale, string $reason): Sale
@@ -131,6 +134,8 @@ class CancelSale
                 'paid_total' => $locked->paid_total,
                 'reason' => $reason,
             ]);
+
+            $this->journals->queue('sale_cancellation', $locked->id);
 
             return $locked;
         });

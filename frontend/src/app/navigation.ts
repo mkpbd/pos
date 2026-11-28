@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { ActivityIcon, SparklesIcon, ChartColumnIcon, LayoutDashboardIcon, BadgePercentIcon, MegaphoneIcon, MessageSquareTextIcon, MonitorSmartphoneIcon, BanknoteIcon, BoxesIcon, BuildingIcon, Building2Icon, ClipboardListIcon, ContactIcon, FileTextIcon, GiftIcon, GlobeIcon, HandCoinsIcon, ImagesIcon, PackageIcon, PackageXIcon, PhoneOffIcon, ReceiptIcon, ReceiptTextIcon, ScanBarcodeIcon, ScrollTextIcon, ShieldCheckIcon, ShoppingBagIcon, ShoppingCartIcon, StarIcon, StoreIcon, TagsIcon, TicketIcon, TruckIcon, Undo2Icon, UsersIcon, WalletIcon } from 'lucide-react'
+import { ActivityIcon, SparklesIcon, ChartColumnIcon, LayoutDashboardIcon, BadgePercentIcon, MegaphoneIcon, MessageSquareTextIcon, MonitorSmartphoneIcon, BanknoteIcon, BoxesIcon, BuildingIcon, Building2Icon, ClipboardListIcon, ContactIcon, FileTextIcon, GiftIcon, GlobeIcon, HandCoinsIcon, ImagesIcon, LandmarkIcon, PackageIcon, PackageXIcon, PhoneOffIcon, ReceiptIcon, ReceiptTextIcon, ScanBarcodeIcon, ScrollTextIcon, ShieldCheckIcon, ShoppingBagIcon, ShoppingCartIcon, StarIcon, StoreIcon, TagsIcon, TicketIcon, TruckIcon, Undo2Icon, UsersIcon, WalletIcon } from 'lucide-react'
 import type { CurrentUser } from '@/features/auth/types'
 
 export type NavItem = {
@@ -35,7 +35,9 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/cash-registers', label: 'Cash registers', icon: WalletIcon, permission: ['cash_registers.view', 'cash_registers.operate', 'cash_registers.manage'] },
   { to: '/payments', label: 'Payments', icon: HandCoinsIcon, permission: 'payments.view' },
   { to: '/expenses', label: 'Expenses', icon: ReceiptIcon, permission: 'expenses.view' },
-  { to: '/reports', label: 'Reports', icon: ChartColumnIcon, permission: ['reports.view', 'reports.financial'] },
+  // ACC1: chart of accounts, journals, ledger, opening balances and posting settings.
+  { to: '/accounting', label: 'Accounting', icon: LandmarkIcon, permission: 'accounting.view' },
+  { to: '/reports', label: 'Reports', icon: ChartColumnIcon, permission: ['reports.view', 'reports.financial', 'accounting.view'] },
   // Shown with the permission even when AI is off: the insight facts are deterministic (Phase 8).
   { to: '/ai', label: 'AI Insights', icon: SparklesIcon, permission: ['ai.insights', 'ai.ask'] },
   { to: '/products', label: 'Products', icon: PackageIcon, permission: 'products.view' },

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Purchasing\Application\Actions;
 
+use App\Modules\Accounting\Application\Contracts\JournalPoster;
 use App\Modules\Inventory\Application\Actions\ResolveBatch;
 use App\Modules\Inventory\Application\Contracts\SerialRegister;
 use App\Modules\Inventory\Application\Contracts\StockLedger;
@@ -63,6 +64,8 @@ class PostGoodsReceipt
         private readonly AuditTrail $audit,
         private readonly ProcurementHistory $history,
         private readonly SerialRegister $serialRegister,
+        // ACC1: the journal is posted after commit.
+        private readonly JournalPoster $journals,
     ) {}
 
     /**
@@ -184,6 +187,8 @@ class PostGoodsReceipt
                 'charges_total' => $receipt->charges_total,
                 'payable_total' => $receipt->payable_total,
             ]);
+
+            $this->journals->queue('goods_receipt', $receipt->id);
 
             return $receipt;
         });

@@ -140,6 +140,14 @@ const pages = {
   paymentsLedger: page(() => import('@/features/payments/pages/payment-pages'), 'PaymentsPage'),
   customerPayments: page(() => import('@/features/payments/pages/payment-pages'), 'CustomerPaymentsPage'),
   expenses: page(() => import('@/features/expenses/pages/expenses-page'), 'ExpensesPage'),
+  // ACC1: the books.
+  chartOfAccounts: page(() => import('@/features/accounting/pages/accounts-page'), 'ChartOfAccountsPage'),
+  journals: page(() => import('@/features/accounting/pages/journal-pages'), 'JournalsPage'),
+  newJournal: page(() => import('@/features/accounting/pages/journal-pages'), 'NewJournalPage'),
+  journal: page(() => import('@/features/accounting/pages/journal-pages'), 'JournalPage'),
+  accountLedger: page(() => import('@/features/accounting/pages/ledger-page'), 'LedgerPage'),
+  openingBalances: page(() => import('@/features/accounting/pages/opening-balances-page'), 'OpeningBalancesPage'),
+  accountingSettings: page(() => import('@/features/accounting/pages/accounting-settings-page'), 'AccountingSettingsPage'),
   loyalty: page(() => import('@/features/loyalty/pages/loyalty-page'), 'LoyaltyPage'),
   // POS1b: gift cards, vouchers and credit notes; issuing and voiding need gift_cards.manage (page and API).
   giftCards: page(() => import('@/features/gift-cards/pages/gift-cards-page'), 'GiftCardsPage'),
@@ -188,7 +196,8 @@ const REGISTER_PERMISSIONS = ['cash_registers.view', 'cash_registers.operate', '
 /** Requesters see their own requisitions; approvers and purchasing staff see the branch's (SC2). */
 const REQUISITION_PERMISSIONS = ['purchases.view', 'purchases.request', 'purchases.approve', 'purchases.approve_high']
 /** Operational and financial reports (Phase 7); each report's own permission is checked by the API. */
-const REPORT_PERMISSIONS = ['reports.view', 'reports.financial']
+// accounting.view runs the trial balance, balance sheet and ledger P&L (ACC1).
+const REPORT_PERMISSIONS = ['reports.view', 'reports.financial', 'accounting.view']
 /** AI Insights (Phase 8): Ask needs ai.ask, the insight tabs ai.insights. Mirrors AI_PAGE_PERMISSIONS. */
 const AI_PAGE_PERMISSIONS = ['ai.insights', 'ai.ask']
 /** The AI settings card lives on the Organization page (ai.manage). */
@@ -280,6 +289,13 @@ export const routes: RouteObject[] = [
               guarded('payments.view', 'payments', pages.paymentsLedger),
               guarded('payments.view', 'payments/customers', pages.customerPayments),
               guarded('expenses.view', 'expenses', pages.expenses),
+              guarded('accounting.view', 'accounting', pages.chartOfAccounts),
+              guarded('accounting.view', 'accounting/journals', pages.journals),
+              guarded('accounting.manage', 'accounting/journals/new', pages.newJournal),
+              guarded('accounting.view', 'accounting/journals/:journalId', pages.journal),
+              guarded('accounting.view', 'accounting/ledger', pages.accountLedger),
+              guarded('accounting.manage', 'accounting/opening-balances', pages.openingBalances),
+              guarded('accounting.manage', 'accounting/settings', pages.accountingSettings),
               guarded(['loyalty.view', 'loyalty.manage'], 'loyalty', pages.loyalty),
               guarded('gift_cards.view', 'gift-cards', pages.giftCards),
               guarded('products.view', 'products', pages.products),

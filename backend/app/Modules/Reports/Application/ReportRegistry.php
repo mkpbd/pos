@@ -44,6 +44,10 @@ final class ReportRegistry
         Reports\SalesRegisterReport::class,
         Reports\PurchaseRegisterReport::class,
         Reports\VatSummaryReport::class,
+        // ACC1: the books (read from the Accounting module's journals; permission accounting.view).
+        Reports\TrialBalanceReport::class,
+        Reports\BalanceSheetReport::class,
+        Reports\LedgerProfitAndLossReport::class,
     ];
 
     /** @var array<string, Report>|null */

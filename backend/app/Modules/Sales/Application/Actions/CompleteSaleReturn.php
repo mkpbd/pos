@@ -2,6 +2,7 @@
 
 namespace App\Modules\Sales\Application\Actions;
 
+use App\Modules\Accounting\Application\Contracts\JournalPoster;
 use App\Modules\Inventory\Application\Contracts\SerialRegister;
 use App\Modules\Inventory\Application\Contracts\StockLedger;
 use App\Modules\Inventory\Domain\MovementType;
@@ -62,6 +63,8 @@ class CompleteSaleReturn
         private readonly IssuedCreditNotes $creditNotes,
         // ST2d: returned serials go back into the serial register.
         private readonly SerialRegister $serials,
+        // ACC1: the journal is posted after commit.
+        private readonly JournalPoster $journals,
     ) {}
 
     /**
@@ -163,6 +166,8 @@ class CompleteSaleReturn
                 'refunded_total' => $locked->refunded_total,
                 'refunds' => array_map(fn (array $r) => ['method' => $r['method']->value, 'amount' => $r['amount']], $refundLines),
             ]);
+
+            $this->journals->queue('sale_return', $locked->id);
 
             return $locked;
         });

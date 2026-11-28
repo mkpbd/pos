@@ -82,5 +82,7 @@ class DatabaseSeeder extends Seeder
         $this->callWith(DemoLandedCostSeeder::class, ['organizationId' => $result['organization']->id, 'adminId' => $result['admin']->id]);
         // Phase 7: 60 days of POS and web history on four products of its own (reports, dashboard); last, so no tested number moves.
         $this->callWith(DemoReportsSeeder::class, ['organizationId' => $result['organization']->id, 'adminId' => $result['admin']->id]);
+        // ACC1: the books — chart of accounts, opening balances and every demo document posted.
+        $this->callWith(DemoAccountingSeeder::class, ['organizationId' => $result['organization']->id, 'adminId' => $result['admin']->id]);
     }
 }

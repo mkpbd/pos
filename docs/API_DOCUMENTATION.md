@@ -2502,6 +2502,17 @@ Admin endpoints are under `/storefront/builder` and tenant-scoped; another organ
 - **`POST /builder/resolve`** also covers `category_card`, `product_spotlight` and `shop_the_look`. A spotlight product with no online listing → `PRODUCT_UNAVAILABLE`.
 - **Templates:** the `requires` value `products` (shop-the-look templates pick products by source).
 
+**Accounting core (ACC1).**
+
+Double-entry books under `/accounting` (`accounting.view` reads — Owner, Branch manager, Accountant; `accounting.manage` writes — Owner, Accountant):
+- `GET|POST /accounts`, `PATCH|DELETE /accounts/{id}` — chart of accounts (code, name, type `asset|liability|equity|income|expense`, parent); the default chart is created on first use; system accounts (cash, bank, receivables, payables, inventory, VAT, suspense…) can be renamed but not deleted or retyped; an account with journal lines cannot be deleted.
+- `GET /journals` (filters: date range, branch, source, kind), `GET /journals/{id}`, `POST /journals` (manual journal; idempotent; must balance), `POST /journals/{id}/reverse` (idempotent; once per journal). Journals are append-only — corrections are reversals.
+- `GET|POST /opening-balances` — opening journal (balancing difference to Opening balance equity).
+- `GET /ledger/{account}` (`date_from`, `date_to`, `branch_id`) — opening balance, lines, running and closing balance; exports as list `account-ledger` (xlsx / pdf, like the other lists).
+- `GET|PATCH /settings` — `fiscal_year_start_month` (default 7, July–June), `posting_enabled`, `posted_from`; `GET /posting-status` — failed postings; `POST /repost` — retry them.
+
+Automatic posting: sales, cancellations, sale returns, customer payments, goods receipts (with landed cost), purchase returns, supplier payments / refunds and their voids, expenses / other income and their voids, stock adjustments and stocktakes post their journal after their transaction commits (queued job, retried; one journal per document and kind — never twice; a failure never blocks the document and is listed in posting status). `php artisan accounting:post [--from=] [--source=] [--organization=]` posts what is missing (scheduled hourly). Reports (`reports.financial` + `accounting.view`): `trial_balance` (`as_of`), `balance_sheet` (`as_of`), `ledger_pnl` (`date_from`, `date_to`) — branch filter on each.
+
 **Page builder fixes and the phone header (B22a).**
 
 `POST /media` accepts AVIF when the server's GD reads AVIF (config `media.avif`, default true): the original is kept, renditions are WebP; otherwise 422 `UNSUPPORTED_IMAGE` with a readable message. `DELETE /cms/pages/{id}` now returns 200 `{data: {design_removed: bool}}` (was 204) and deletes the page's builder design in the same transaction (423 `DOCUMENT_LOCKED` while someone edits it). Builder styles keep `size.width: "auto"` per device (turns "Fill the column width" off over an inherited 100 %).

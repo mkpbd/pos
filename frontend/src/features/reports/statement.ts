@@ -24,6 +24,8 @@ export type StatementLine = {
 
 export type Statement = {
   lines: StatementLine[]
+  /** A position on one day (balance sheet) rather than a period. */
+  asOf: string | null
   hasComparison: boolean
   period: { from: string; to: string } | null
   previousPeriod: { from: string; to: string } | null
@@ -59,8 +61,11 @@ function kindOf(r: Record<string, unknown>): StatementLineKind {
 function toLine(raw: unknown, index: number, depthHint: number): StatementLine | null {
   if (!raw || typeof raw !== 'object') return null
   const r = raw as Record<string, unknown>
-  const label = str(r.label ?? r.title ?? r.name ?? r.category)
-  if (!label) return null
+  const name = str(r.label ?? r.title ?? r.name ?? r.category)
+  if (!name) return null
+  // Account lines (ACC1) carry their code.
+  const code = str(r.code)
+  const label = code ? `${code} ${name}` : name
   const amount = amountOf(r, 'amount', 'current', 'value', 'total')
   const previous = amountOf(r, 'previous', 'previous_amount', 'comparison', 'prior')
   const kind = kindOf(r)
@@ -149,7 +154,8 @@ export function toStatement(run: ReportRun): Statement {
   const params = run.params
   const period = range(data.period) ?? range(params)
   const previousPeriod = range(data.previous_period ?? data.comparison_period) ?? range(run.meta.previous_period ?? run.meta.comparison_period ?? run.meta.comparison) ?? range(params.previous ?? params.comparison)
-  return { lines, hasComparison: lines.some((l) => l.previous !== null), period, previousPeriod }
+  const asOf = str(data.as_of ?? run.meta.as_of ?? params.as_of)
+  return { lines, asOf: period ? null : asOf, hasComparison: lines.some((l) => l.previous !== null), period, previousPeriod }
 }
 
 /** Accounting style: deductions in brackets, "(1,200.00)". */

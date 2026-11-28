@@ -12,7 +12,7 @@ const periodLabel = (p: { from: string; to: string } | null, fallback: string) =
  */
 export function PnlStatement({ title, statement, currency }: { title: string; statement: Statement; currency?: string | null }) {
   const { lines, hasComparison } = statement
-  const current = periodLabel(statement.period, 'This period')
+  const current = statement.asOf ? `As of ${formatDay(statement.asOf)}` : periodLabel(statement.period, 'This period')
   const previous = periodLabel(statement.previousPeriod, 'Previous period')
 
   return (

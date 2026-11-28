@@ -471,6 +471,14 @@ Unique `ai_insights_scope_unique (organization_id, scope_key, period, period_dat
 
 `json` columns (not `jsonb`): the payloads are written and read whole, never queried. No other module's table changes. The CHECKs and the migration ran with the full suite on PostgreSQL 18 (2026-11-11).
 
+### Accounting core ACC1 (implemented)
+
+- `accounts` (organization, `code` unique per organization, name, `type` CHECK `asset|liability|equity|income|expense`, parent, `system_key` — unique per organization where set, `is_active`).
+- `journals` (organization, branch or null, `number` unique per organization, date, memo, `kind` CHECK `post|reversal|manual|opening`, `source_type` / `source_id` / `source_number`, `reverses_journal_id` unique where set, created by / at). Unique `(organization, source_type, source_id, kind)` where a source is set — a document is posted once per kind.
+- `journal_lines` (journal, account, branch, `debit` / `credit` numeric(18,2) — one of them positive, the other zero; `party_type` CHECK `customer|supplier` + party id, description).
+- Triggers: `journals_append_only` / `journal_lines_append_only` (no UPDATE / DELETE) and deferred constraint triggers `journals_balanced` / `journal_lines_balanced` (debits equal credits at commit).
+- `accounting_settings` (organization, `fiscal_year_start_month` 1–12 default 7, `posting_enabled`, `posted_from` date) and `accounting_posting_failures` (organization, source type / id unique, error, attempts, last attempt).
+
 ### Cart reminders and newsletter campaigns BD2b (implemented)
 
 - `carts.reminder_sent_at`; storefront settings `cart_reminders`, `cart_reminder_after_hours` (1–72), `email_shipped`, `email_delivered`; `sms_messages.purpose` adds `cart_reminder`.

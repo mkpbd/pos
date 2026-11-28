@@ -2,6 +2,7 @@
 
 namespace App\Modules\Inventory\Application\Actions;
 
+use App\Modules\Accounting\Application\Contracts\JournalPoster;
 use App\Modules\Inventory\Application\Services\StocktakeAccess;
 use App\Modules\Inventory\Domain\StocktakeStatus;
 use App\Modules\Inventory\Domain\UncountedPolicy;
@@ -26,6 +27,8 @@ class PostStocktake
         private readonly StocktakeAccess $access,
         private readonly PostStockAdjustment $adjustments,
         private readonly AuditTrail $audit,
+        // ACC1: the journal is posted after commit.
+        private readonly JournalPoster $journals,
     ) {}
 
     /**
@@ -69,6 +72,10 @@ class PostStocktake
                 'posted_by' => $actor->getAuthIdentifier(),
                 'adjustment_id' => $adjustment?->id,
             ]);
+
+            if ($adjustment !== null) {
+                $this->journals->queue('stocktake', $locked->id);
+            }
 
             $this->audit->record('stocktake.posted', $locked, old: ['status' => StocktakeStatus::Counting->value], new: [
                 'number' => $locked->number,

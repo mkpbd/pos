@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
-import { ArrowLeftIcon, EyeOffIcon } from 'lucide-react'
+import { AlertTriangleIcon, ArrowLeftIcon, CheckCircle2Icon, EyeOffIcon } from 'lucide-react'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageHeader } from '@/components/common/page-header'
 import { PaginationBar } from '@/components/common/pagination-bar'
@@ -20,6 +20,7 @@ import { DEFAULT_PER_PAGE, missingDefaults, pageValues, paramsProblem, paramValu
 import { toStatement } from '@/features/reports/statement'
 import { ApiError } from '@/lib/api/client'
 import { formatMoney } from '@/lib/money'
+import { cn } from '@/lib/utils'
 
 function runErrorMessage(error: unknown): { title: string; message: string } {
   if (error instanceof ApiError) {
@@ -119,6 +120,7 @@ function ReportView({ definition }: { definition: ReportDefinition }) {
         <div className={run.isFetching ? 'opacity-60 transition-opacity' : 'transition-opacity'} aria-busy={run.isFetching}>
           <div className="flex flex-col gap-4">
             <RunNotes run={run.data} currency={currency} hiddenCost={hiddenCost} timeZone={timeZone} />
+            <BalanceCheck run={run.data} currency={currency} />
             {isEmpty ? (
               <EmptyState title="Nothing to report" description="No records match these filters. Try a longer period or fewer filters." />
             ) : statement ? (
@@ -177,6 +179,35 @@ function RunNotes({ run, currency, hiddenCost, timeZone }: { run: ReportRun; cur
         </p>
       )}
     </div>
+  )
+}
+
+const str = (v: unknown) => (typeof v === 'string' ? v : null)
+
+/**
+ * ACC1 trial balance / balance sheet: the server's `meta.balanced` check, stated with the two
+ * figures it compares (debits vs credits, or assets vs liabilities + equity).
+ */
+function BalanceCheck({ run, currency }: { run: ReportRun; currency: string | null }) {
+  if (typeof run.meta.balanced !== 'boolean') return null
+  const summary = (run.meta.summary ?? {}) as Record<string, unknown>
+  const assets = str(summary.total_assets)
+  const [left, right] = assets !== null
+    ? [`Assets ${formatMoney(assets, currency ?? undefined)}`, `Liabilities + equity ${formatMoney(str(summary.total_liabilities_and_equity), currency ?? undefined)}`]
+    : [`Debits ${formatMoney(str(run.totals?.debit), currency ?? undefined)}`, `Credits ${formatMoney(str(run.totals?.credit), currency ?? undefined)}`]
+  const ok = run.meta.balanced
+  return (
+    <p
+      role={ok ? 'status' : 'alert'}
+      data-testid="balance-check"
+      className={cn('flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border p-3 text-sm', ok ? 'border-success/30 bg-success/5' : 'border-destructive/30 bg-destructive/5 text-destructive')}
+    >
+      {ok ? <CheckCircle2Icon className="size-4 text-success" aria-hidden /> : <AlertTriangleIcon className="size-4" aria-hidden />}
+      <span className="font-mono">{left}</span>
+      <span aria-hidden>{ok ? '=' : '≠'}</span>
+      <span className="font-mono">{right}</span>
+      <span className="font-medium">{ok ? 'Balanced' : 'Out of balance — check the posting status under Accounting → Settings.'}</span>
+    </p>
   )
 }
 

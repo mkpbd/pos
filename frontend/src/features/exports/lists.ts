@@ -58,6 +58,8 @@ export const EXPORTABLE_LISTS = {
   newsletterSubscribers: { label: 'Newsletter subscribers', endpoint: '/cms/newsletter-subscribers', route: '/content/newsletter' },
   users: { label: 'Users', endpoint: '/users', route: '/users' },
   auditLog: { label: 'Audit log', endpoint: '/audit-logs', route: '/audit-log' },
+  // ACC1: opening and closing rows included.
+  accountLedger: { label: 'Account ledger', endpoint: '/accounting/ledger/:account', route: null, screen: 'Accounting → Account ledger' },
   report: { label: 'Report', endpoint: '/reports/:key', route: null, screen: 'Reports → any report page' },
 } as const satisfies Record<string, ExportableList>
 

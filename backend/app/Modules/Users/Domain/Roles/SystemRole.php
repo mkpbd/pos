@@ -65,6 +65,8 @@ enum SystemRole: string
                 'sms.view',
                 // POS1b: store credit and gift cards / vouchers.
                 'store_credit.*', 'gift_cards.*',
+                // ACC1: reads the books (chart of accounts, journals, ledgers, accounting reports).
+                'accounting.view',
             ],
             self::Cashier => [
                 'branches.view', 'products.view', 'customers.view', 'customers.create',
@@ -98,6 +100,8 @@ enum SystemRole: string
                 'ai.ask', 'ai.insights',
                 // POS1b: store credit balances and gift cards (read only).
                 'store_credit.view', 'gift_cards.view',
+                // ACC1: keeps the books (chart of accounts, manual / opening journals, settings, re-post).
+                'accounting.*',
             ],
             // Custom CSS and payment gateway credentials stay with the Organization Admin (ADR-016).
             self::OnlineStoreManager => [

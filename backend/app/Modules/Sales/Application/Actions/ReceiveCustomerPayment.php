@@ -2,6 +2,7 @@
 
 namespace App\Modules\Sales\Application\Actions;
 
+use App\Modules\Accounting\Application\Contracts\JournalPoster;
 use App\Modules\Branches\Application\Contracts\BranchDirectory;
 use App\Modules\Customers\Application\Contracts\CustomerDirectory;
 use App\Modules\Payments\Application\Contracts\PaymentLedger;
@@ -35,6 +36,8 @@ class ReceiveCustomerPayment
         private readonly PaymentLedger $payments,
         private readonly SequenceGenerator $sequences,
         private readonly AuditTrail $audit,
+        // ACC1: the journal is posted after commit.
+        private readonly JournalPoster $journals,
     ) {}
 
     /**
@@ -89,6 +92,8 @@ class ReceiveCustomerPayment
                 'amount' => $payment->amount,
                 'method' => $payment->method,
             ]);
+
+            $this->journals->queue('customer_payment', $payment->id);
 
             return $payment;
         });
