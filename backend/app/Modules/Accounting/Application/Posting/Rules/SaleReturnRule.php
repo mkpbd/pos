@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
  *   Dr sales_returns — the returned value excluding VAT;  Dr vat_output — its VAT
  *   Cr receivables — the part credited against what the customer owed (party: the customer)
  *   Cr each refund method's account (money; store credit / gift cards are liabilities;
- *      loyalty points back on sales; exchange on suspense until ACC1b)
+ *      loyalty points back on sales; exchange on exchange_clearing)
  *   Dr inventory / Cr cogs — the cost of the restocked lines (written-off lines bring nothing back)
  */
 final class SaleReturnRule implements PostingRule

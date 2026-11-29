@@ -21,6 +21,7 @@ use LogicException;
  * @property ?string $branch_id
  * @property string $number
  * @property Carbon $date
+ * @property ?Carbon $document_date the document's own day when it was posted after a period lock (ACC2)
  * @property string $memo
  * @property ?string $source_type
  * @property ?string $source_id
@@ -32,7 +33,7 @@ use LogicException;
  */
 #[Table(timestamps: false)]
 #[Fillable([
-    'id', 'organization_id', 'branch_id', 'number', 'date', 'memo', 'source_type', 'source_id', 'source_number',
+    'id', 'organization_id', 'branch_id', 'number', 'date', 'document_date', 'memo', 'source_type', 'source_id', 'source_number',
     'kind', 'reverses_journal_id', 'created_by', 'created_at',
 ])]
 class Journal extends Model
@@ -43,7 +44,7 @@ class Journal extends Model
 
     protected function casts(): array
     {
-        return ['date' => 'date:Y-m-d', 'created_at' => 'datetime'];
+        return ['date' => 'date:Y-m-d', 'document_date' => 'date:Y-m-d', 'created_at' => 'datetime'];
     }
 
     /** @return HasMany<JournalLine, $this> */

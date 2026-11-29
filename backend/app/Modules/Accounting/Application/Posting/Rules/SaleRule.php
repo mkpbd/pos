@@ -12,7 +12,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * A till sale, dated on its local sale day (a later cancellation is its own reversal journal):
  *   Dr each tender's account (cash net of change, card, mobile, store credit, gift cards;
- *      loyalty points on sales — a discount; exchange on suspense until ACC1b)
+ *      loyalty points on sales — a discount; exchange on exchange_clearing)
+ *   Loyalty points earned accrue nothing: their redemption already reduces sales.
  *   Dr receivables — the due part (party: the customer)
  *   Cr sales — the total excluding VAT;  Cr vat_output — the VAT
  *   Dr cogs / Cr inventory — the stored cost total

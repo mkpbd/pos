@@ -80,6 +80,42 @@ function SettingsForm({ settings }: { settings: AccountingSettings }) {
   )
 }
 
+const todayIso = () => new Date().toLocaleDateString('en-CA')
+
+/** ACC2 period lock: its own save, so moving the lock is a deliberate, separately audited change. */
+function PeriodLockCard({ settings }: { settings: AccountingSettings }) {
+  const save = useSaveAccountingSettingsMutation()
+  const [through, setThrough] = useState(settings.locked_through ?? '')
+  const [error, setError] = useState<string | null>(null)
+  const lock = (value: string | null) =>
+    save.mutate({ locked_through: value }, {
+      onSuccess: (s) => { setError(null); setThrough(s.locked_through ?? ''); toast.success(s.locked_through ? `Books locked through ${s.locked_through}.` : 'The books are unlocked.') },
+      onError: (err) => { const e = fieldErrorMap(err); setError(e.locked_through ?? e.form ?? Object.values(e)[0] ?? null) },
+    })
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Period lock</CardTitle>
+        <CardDescription>
+          {settings.locked_through ? <>Books locked through <span className="font-medium" data-testid="locked-through">{settings.locked_through}</span>.</> : 'The books are open: no period is locked.'}
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form noValidate className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); if (through) lock(through) }}>
+          <FormField label="Books locked through" error={error ?? undefined} hint="Manual journals can't be dated on or before this day; documents dated earlier post on the next open day.">
+            <Input type="date" className="w-44" max={todayIso()} value={through} onChange={(e) => setThrough(e.target.value)} />
+          </FormField>
+          <div className="flex gap-2">
+            <Button type="submit" disabled={save.isPending || !through || through === settings.locked_through}>Lock</Button>
+            <Button type="button" variant="outline" disabled={save.isPending || !settings.locked_through} onClick={() => lock(null)}>Clear</Button>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
+  )
+}
+
 function PostingStatusCard() {
   const can = useCan()
   const status = usePostingStatusQuery()
@@ -166,14 +202,17 @@ export function AccountingSettingsPage() {
   const settings = useAccountingSettingsQuery()
   return (
     <div className="flex flex-col gap-6">
-      <AccountingHeader description="Financial year, automatic posting and documents still waiting to be posted." />
+      <AccountingHeader description="Financial year, automatic posting, the period lock and documents still waiting to be posted." />
       <div className="flex max-w-3xl flex-col gap-6">
         {settings.isPending ? (
           <LoadingState rows={3} label="Loading accounting settings" />
         ) : settings.error ? (
           <ErrorState error={settings.error} onRetry={() => settings.refetch()} />
         ) : (
-          <SettingsForm settings={settings.data} />
+          <>
+            <SettingsForm settings={settings.data} />
+            <PeriodLockCard settings={settings.data} />
+          </>
         )}
         <PostingStatusCard />
       </div>

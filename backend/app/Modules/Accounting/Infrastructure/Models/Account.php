@@ -20,16 +20,30 @@ use Illuminate\Support\Carbon;
  * @property ?string $parent_id
  * @property ?string $system_key
  * @property bool $is_active
+ * @property bool $is_money
+ * @property ?string $bank_name
+ * @property ?string $account_number
+ * @property ?string $bank_branch
  * @property Carbon $created_at
  * @property Carbon $updated_at
  */
-#[Fillable(['id', 'organization_id', 'code', 'name', 'type', 'parent_id', 'system_key', 'is_active'])]
+#[Fillable(['id', 'organization_id', 'code', 'name', 'type', 'parent_id', 'system_key', 'is_active', 'is_money', 'bank_name', 'account_number', 'bank_branch'])]
 class Account extends Model
 {
     use BelongsToOrganization, HasUuids;
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean'];
+        return ['is_active' => 'boolean', 'is_money' => 'boolean'];
+    }
+
+    /** ACC2: a bank account number as the API shows it — every character but the last 4 masked. */
+    public static function maskNumber(?string $number): ?string
+    {
+        if ($number === null || $number === '') {
+            return $number;
+        }
+
+        return str_repeat('*', max(0, mb_strlen($number) - 4)).mb_substr($number, -4);
     }
 }

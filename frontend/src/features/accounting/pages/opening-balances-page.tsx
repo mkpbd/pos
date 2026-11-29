@@ -8,11 +8,10 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { ACCOUNT_TYPES, draftInput, draftTotals, useAccountsQuery, useCurrentOpeningQuery, useOpeningBalancesMutation, type AccountRow, type DraftLine, type JournalDetail } from '@/features/accounting/api'
+import { ACCOUNT_TYPES, bookErrors, draftInput, draftTotals, useAccountsQuery, useCurrentOpeningQuery, useOpeningBalancesMutation, type AccountRow, type DraftLine, type JournalDetail } from '@/features/accounting/api'
 import { AccountingHeader } from '@/features/accounting/pages/accounts-page'
 import { useAuth } from '@/features/auth/use-auth'
 import { isRetryable } from '@/features/returns/api'
-import { fieldErrorMap } from '@/lib/forms'
 import { compareDecimal, formatMoney, isZeroDecimal } from '@/lib/money'
 
 const NONE = 'none'
@@ -79,7 +78,7 @@ function OpeningForm({ accounts, current, branchId, onBranch }: { accounts: Acco
           void navigate(`/accounting/journals/${j.id}`)
         } else toast.success('Opening balances cleared.')
       },
-      onError: (err) => { if (!isRetryable(err)) pending.current = null; setErrors(fieldErrorMap(err)) },
+      onError: (err) => { if (!isRetryable(err)) pending.current = null; setErrors(bookErrors(err)) },
     })
   }
 

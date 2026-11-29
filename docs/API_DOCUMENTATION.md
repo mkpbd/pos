@@ -2502,6 +2502,56 @@ Admin endpoints are under `/storefront/builder` and tenant-scoped; another organ
 - **`POST /builder/resolve`** also covers `category_card`, `product_spotlight` and `shop_the_look`. A spotlight product with no online listing → `PRODUCT_UNAVAILABLE`.
 - **Templates:** the `requires` value `products` (shop-the-look templates pick products by source).
 
+**Bank accounts, reconciliation, period lock, books export (ACC2).**
+
+Under `/accounting`; reads need `accounting.view`, writes need `accounting.manage`.
+
+- **Money accounts.** Accounts take `is_money`, `bank_name`, `account_number` and `bank_branch`.
+  - Asset accounts only; otherwise 422 on `is_money`.
+  - `account_number` is returned masked, last 4 digits shown.
+  - The default chart's cash, card, mobile, bank and cash transfers accounts are money accounts and can't be switched off (`ACCOUNT_SYSTEM`).
+- **`POST /transfers`** (idempotent): `{date, from_account_id, to_account_id, amount, branch_id?, memo, fee_amount?, fee_account_id?}`.
+  - Between two different money accounts.
+  - Writes one `manual` journal with source `transfer`; a fee is a separate credit line on the from-account.
+  - Returns 201 with the journal.
+- **Reconciliations.** Every reconciliation endpoint requires access to all branches; otherwise 403.
+  - `GET /reconciliations?account_id=` — paginated.
+  - `POST /reconciliations` `{account_id, statement_date, statement_balance}` — one draft per account; 409 `RECONCILIATION_OPEN`.
+  - `GET /reconciliations/{id}` — opening balance (the earlier finished reconciliations), candidates (unreconciled lines up to the statement date, `ticked`), cleared balance, difference, `can_undo`.
+  - `PUT /reconciliations/{id}/lines` `{journal_line_ids}` — replaces the ticked set.
+  - `PATCH /reconciliations/{id}` — statement date and balance; moving the date earlier unticks the later lines.
+  - `POST /reconciliations/{id}/finish` — only when the difference is 0; otherwise 422 `RECONCILIATION_NOT_BALANCED`.
+  - `DELETE /reconciliations/{id}` — a draft only.
+  - `POST /reconciliations/{id}/undo` — the account's latest finished one only (422 `RECONCILIATION_NOT_LATEST` / `RECONCILIATION_NOT_FINISHED`; 409 while a draft exists).
+  - Editing a finished one: 422 `RECONCILIATION_FINISHED`.
+  - A journal line is reconciled at most once. The ledger returns `reconciled` per line.
+- **Period lock.** Settings take `locked_through` (a date, not in the future, nullable — clearing it unlocks).
+  - Manual, opening, transfer and user-reversal journals dated on or before it: 422 `PERIOD_LOCKED`, with `details.locked_through`.
+  - Automatic journals are never refused: they are dated the next open day, keep `document_date`, and their memo says "(document date …)".
+  - Journals return `document_date`.
+- **`GET /export?format=tally|quickbooks|csv&date_from&date_to&branch_id`** — the journals of the range (default: this month).
+  - `tally`: Tally import XML — ledger masters, then Journal vouchers.
+  - `quickbooks`: QuickBooks Online journal CSV.
+  - `csv`: flat lines.
+  - Same rate limit and row cap as the other exports (422 `EXPORT_TOO_LARGE`); audited.
+
+**Accounting: the remaining money flows (ACC1b).**
+
+No new endpoints. New journal source types (journals list filter `source`, posting status, `accounting:post --source=`):
+- **Web orders:**
+  - `web_order` — on delivery: receivables / sales, VAT, delivery income (+ COD fee); cost of goods.
+  - `web_order_payment` — each confirmed payment.
+  - `web_order_refund`.
+  - `web_order_return` — at refund.
+  - `cod_remittance` — net money, courier charges, the orders' receivables.
+- **Purchasing:** `landed_cost_voucher` — the on-hand share to inventory, the sold share to its expense, VAT input; payables to the charge supplier.
+- **Store credit and gift cards:** `store_credit_top_up`, `store_credit_withdrawal`, `store_credit_adjustment`, `gift_card_sale`, `gift_card_issue`, `gift_card_void` (remaining balance: vouchers back to promotional vouchers, sold cards to other income).
+- **Till:** `cash_in`, `cash_out` (against Cash transfers) and `register_close` (variance to Cash over / short).
+
+New system accounts, added to existing charts on first use (the next free code if a code is taken): 1050 Cash transfers, 1110 Courier receivables (COD), 1910 Exchange clearing, 6020 Courier & delivery charges, 6030 Promotional vouchers, 6090 Cash over / short.
+
+Payment methods: `exchange` → Exchange clearing (nets to zero); `cheque` → Bank; `other`, a COD payment recorded by hand and `online_gateway` → Suspense (logged).
+
 **Accounting core (ACC1).**
 
 Double-entry books under `/accounting` (`accounting.view` reads — Owner, Branch manager, Accountant; `accounting.manage` writes — Owner, Accountant):

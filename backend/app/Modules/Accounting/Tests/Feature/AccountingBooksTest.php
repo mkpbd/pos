@@ -37,7 +37,9 @@ class AccountingBooksTest extends TestCase
         $this->getJson('/api/v1/accounting/accounts')->assertOk();
 
         $this->assertSame(count(SystemAccount::DEFAULT_CHART), DB::table('accounts')->where('organization_id', $org->id)->count());
-        $this->assertSame(array_map('strval', array_keys(SystemAccount::DEFAULT_CHART)), array_map('strval', array_column($tree, 'code')));
+        $roots = array_filter(SystemAccount::DEFAULT_CHART, fn (array $a) => ! isset(SystemAccount::PARENTS[$a[2]]));
+        $this->assertSame(array_map('strval', array_keys($roots)), array_map('strval', array_column($tree, 'code')));
+        $this->assertSame(['6020', '6030', '6090'], array_column(collect($tree)->firstWhere('code', '6010')['children'], 'code'));
         $cash = collect($tree)->firstWhere('code', '1010');
         $this->assertSame(['Cash in hand', 'asset', 'cash', true, '0.00'], [$cash['name'], $cash['type'], $cash['system_key'], $cash['is_system'], $cash['balance']]);
         $this->assertSame(['liability', 'store_credit'], [collect($tree)->firstWhere('code', '2200')['type'], collect($tree)->firstWhere('code', '2200')['system_key']]);
@@ -66,7 +68,7 @@ class AccountingBooksTest extends TestCase
         $this->patchJson("/api/v1/accounting/accounts/{$expenses['id']}", ['parent_id' => $rent['id']])->assertStatus(422)->assertJsonValidationErrors('parent_id', 'error.details');
 
         $tree = $this->getJson('/api/v1/accounting/accounts')->json('data');
-        $this->assertSame('6100', collect($tree)->firstWhere('code', '6010')['children'][0]['code']);
+        $this->assertSame('6100', collect(collect($tree)->firstWhere('code', '6010')['children'])->last()['code']);
 
         // System accounts: renamed yes; retyped, deactivated or deleted no.
         $this->patchJson("/api/v1/accounting/accounts/{$cash['id']}", ['name' => 'Cash at the counter'])->assertOk()->assertJsonPath('data.name', 'Cash at the counter');

@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, toPaginated, type Paginated } from '@/lib/api/client'
-import { compareDecimal, isZeroDecimal, MONEY_PATTERN, subtractDecimal, sumDecimals } from '@/lib/money'
+import { api, ApiError, toPaginated, type Paginated } from '@/lib/api/client'
+import { fieldErrorMap } from '@/lib/forms'
+import { downloadFile } from '@/lib/api/download'
+import { addDecimal, compareDecimal, isZeroDecimal, MONEY_PATTERN, subtractDecimal, sumDecimals } from '@/lib/money'
 
 /**
  * ACC1 accounting (`/accounting/*`): chart of accounts, journals, the account ledger, opening
@@ -33,7 +35,15 @@ export type Account = {
   /** Including sub-accounts. */
   total_balance?: string | null
   children?: Account[]
+  /** ACC2: holds money (cash, card, mobile, bank…): transfers and reconciliation. Asset accounts only. */
+  is_money?: boolean
+  bank_name?: string | null
+  /** Masked by the server except the last 4 digits. */
+  account_number?: string | null
+  bank_branch?: string | null
 }
+
+export type AccountInput = Partial<Pick<Account, 'code' | 'name' | 'type' | 'parent_id' | 'is_active' | 'is_money' | 'bank_name' | 'account_number' | 'bank_branch'>>
 
 /** An account in tree order with its depth (0 = top level). */
 export type AccountRow = Account & { depth: number }
@@ -74,6 +84,8 @@ export type Journal = {
   reversed_by_number: string | null
   total: string
   created_at: string
+  /** ACC2: the source document's own date when the period lock moved the journal to the first open day. */
+  document_date?: string | null
 }
 
 /** GET /accounting/journals/{id}. */
@@ -93,6 +105,7 @@ export type JournalsParams = {
   source_type?: string
   account_id?: string
   search?: string
+  branch_id?: string
 }
 
 export type JournalLineInput = { account_id: string; debit?: string; credit?: string; description?: string | null }
@@ -111,6 +124,8 @@ export type LedgerLine = {
   credit: string
   /** Running balance after this line, on the account's normal side. */
   balance: string
+  /** ACC2: ticked off in a finished bank reconciliation. */
+  reconciled?: boolean
 }
 
 export type Ledger = {
@@ -131,6 +146,8 @@ export type AccountingSettings = {
   posting_enabled: boolean
   posted_from: string | null
   current_fiscal_year_start?: string
+  /** ACC2 period lock: no manual journal on or before this day. */
+  locked_through?: string | null
 }
 
 export type PostingFailure = {
@@ -159,6 +176,22 @@ export const SOURCE_TYPES: Record<string, string> = {
   expense_void: 'Expense void',
   stock_adjustment: 'Stock adjustment',
   stocktake: 'Stocktake',
+  web_order: 'Web order',
+  web_order_payment: 'Web order payment',
+  web_order_refund: 'Web order refund',
+  web_order_return: 'Web order return',
+  web_order_cancellation: 'Web order cancellation',
+  cod_remittance: 'COD remittance',
+  landed_cost_voucher: 'Landed cost voucher',
+  store_credit_top_up: 'Store credit advance',
+  store_credit_withdrawal: 'Store credit pay-out',
+  store_credit_adjustment: 'Store credit adjustment',
+  gift_card_sale: 'Gift card sale',
+  gift_card_issue: 'Voucher issued',
+  gift_card_void: 'Gift card void',
+  cash_in: 'Cash in',
+  cash_out: 'Cash out',
+  register_close: 'Register close',
 }
 
 export const sourceLabel = (type: string | null | undefined) => (type ? (SOURCE_TYPES[type] ?? type.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())) : 'Manual')
@@ -192,6 +225,32 @@ export function sourceLink(type: string | null | undefined, id: string | null | 
       return { to: `/inventory/adjustments/${at}`, permission: 'inventory.view' }
     case 'stocktake':
       return { to: `/inventory/stocktakes/${at}`, permission: 'inventory.view' }
+    case 'web_order':
+    case 'web_order_cancellation':
+      return { to: `/web-orders/${at}`, permission: 'web_orders.view' }
+    case 'web_order_payment':
+    case 'web_order_refund':
+      return { to: '/web-orders', permission: 'web_orders.view' }
+    case 'web_order_return':
+      return { to: `/web-returns/${at}`, permission: 'web_orders.view' }
+    case 'cod_remittance':
+      return { to: `/cod-remittances/${at}`, permission: 'web_orders.remit' }
+    case 'landed_cost_voucher':
+      return { to: `/purchasing/landed-costs/${at}`, permission: 'purchases.view' }
+    case 'store_credit_top_up':
+    case 'store_credit_withdrawal':
+    case 'store_credit_adjustment':
+      return { to: '/customers', permission: 'customers.view' }
+    case 'gift_card_sale':
+    case 'gift_card_issue':
+    case 'gift_card_void':
+      return { to: '/gift-cards', permission: 'gift_cards.view' }
+    // A cash movement's source is its payments-ledger row: the sessions list.
+    case 'cash_in':
+    case 'cash_out':
+      return { to: '/cash-registers/sessions', permission: 'cash_registers.view' }
+    case 'register_close':
+      return { to: `/cash-registers/sessions/${at}`, permission: 'cash_registers.view' }
     default:
       return null
   }
@@ -258,6 +317,8 @@ export const accountingKeys = {
   ledger: (accountId: string, params: LedgerParams) => ['accounting', 'ledger', accountId, params] as const,
   settings: ['accounting', 'settings'] as const,
   postingStatus: ['accounting', 'posting-status'] as const,
+  reconciliations: (accountId?: string) => ['accounting', 'reconciliations', accountId ?? 'all'] as const,
+  reconciliation: (id: string) => ['accounting', 'reconciliation', id] as const,
 }
 
 export function useAccountsQuery(params: { as_of?: string; branch_id?: string } = {}) {
@@ -315,7 +376,7 @@ function useInvalidateBooks() {
 export function useSaveAccountMutation() {
   const invalidate = useInvalidateBooks()
   return useMutation({
-    mutationFn: ({ id, input }: { id?: string; input: Partial<Pick<Account, 'code' | 'name' | 'type' | 'parent_id' | 'is_active'>> }) =>
+    mutationFn: ({ id, input }: { id?: string; input: AccountInput }) =>
       (id ? api.patch<Account>(`/accounting/accounts/${encodeURIComponent(id)}`, input) : api.post<Account>('/accounting/accounts', input)).then((r) => r.data),
     onSuccess: invalidate,
   })
@@ -382,4 +443,209 @@ export function useRepostMutation() {
     mutationFn: (input: { from?: string; source_type?: string }) => api.post<unknown>('/accounting/repost', input).then((r) => r.data),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: accountingKeys.all }),
   })
+}
+
+// ---------------------------------------------------------------------------------------------
+// ACC2: money accounts, transfers, bank reconciliation, the period lock and the books export.
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Form errors of a failed books write: a 422 PERIOD_LOCKED becomes a readable message under
+ * `form`; anything else as fieldErrorMap.
+ */
+export function bookErrors(error: unknown): Record<string, string> {
+  if (error instanceof ApiError && error.code === 'PERIOD_LOCKED') {
+    const through = [error.details.locked_through, error.details.lock_date, error.details.date].find((v) => typeof v === 'string')
+    return {
+      form: through
+        ? `The books are locked through ${through}. Date it after that day, or ask an accountant to move the lock under Accounting → Settings.`
+        : 'The books are locked for this date. Date it later, or ask an accountant to move the lock under Accounting → Settings.',
+    }
+  }
+  return fieldErrorMap(error)
+}
+
+export type TransferInput = {
+  date: string
+  from_account_id: string
+  to_account_id: string
+  amount: string
+  branch_id?: string | null
+  memo: string
+  fee_amount?: string
+  fee_account_id?: string
+}
+
+export type TransferDraft = { date: string; fromId: string; toId: string; amount: string; branchId: string | null; memo: string; feeAmount: string; feeAccountId: string }
+
+/** Client checks of a transfer before sending (the server checks again): keys are the request fields. */
+export function transferErrors(d: TransferDraft): Record<string, string> {
+  const errors: Record<string, string> = {}
+  if (!d.date) errors.date = 'Choose the date.'
+  if (!d.fromId) errors.from_account_id = 'Choose the account the money leaves.'
+  if (!d.toId) errors.to_account_id = 'Choose the account the money goes to.'
+  else if (d.toId === d.fromId) errors.to_account_id = 'Choose a different account from the one the money leaves.'
+  if (!positive(d.amount)) errors.amount = 'Enter an amount above zero (up to 2 decimals).'
+  if (!d.memo.trim()) errors.memo = 'Say what the transfer is for.'
+  if (d.feeAmount.trim()) {
+    if (!positive(d.feeAmount)) errors.fee_amount = 'Enter a fee above zero (up to 2 decimals), or leave it empty.'
+    else if (!d.feeAccountId) errors.fee_account_id = 'Choose the expense account the fee goes to.'
+  }
+  return errors
+}
+
+export const transferInput = (d: TransferDraft): TransferInput => ({
+  date: d.date,
+  from_account_id: d.fromId,
+  to_account_id: d.toId,
+  amount: d.amount.trim(),
+  branch_id: d.branchId,
+  memo: d.memo.trim(),
+  ...(d.feeAmount.trim() ? { fee_amount: d.feeAmount.trim(), fee_account_id: d.feeAccountId } : {}),
+})
+
+/** Idempotent: pass the same key when retrying the same transfer. */
+export function useTransferMutation() {
+  const invalidate = useInvalidateBooks()
+  return useMutation({
+    mutationFn: ({ input, idempotencyKey }: { input: TransferInput; idempotencyKey: string }) => api.post<JournalDetail>('/accounting/transfers', input, { idempotencyKey }).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+export type Reconciliation = {
+  id: string
+  account: { id: string; code: string; name: string }
+  statement_date: string
+  statement_balance: string
+  status: 'draft' | 'finished'
+  /** The finisher's name. */
+  finished_by: string | null
+  finished_at: string | null
+  created_at?: string
+}
+
+/** An unreconciled journal line of the account (or, once finished, a line it reconciled). */
+export type ReconciliationCandidate = {
+  id: string
+  date: string
+  journal_id: string
+  journal_number: string
+  memo: string | null
+  source: JournalSource
+  debit: string
+  credit: string
+  ticked: boolean
+}
+
+export type ReconciliationDetail = Reconciliation & {
+  opening_balance: string
+  candidates: ReconciliationCandidate[]
+  cleared_balance: string
+  difference: string
+  /** Finished and the account's latest finished one. */
+  can_undo: boolean
+}
+
+/** The ACC2 reconciliation refusals as sentences (else the server's message). */
+export function reconcileErrorText(error: unknown): string {
+  if (!(error instanceof ApiError)) return 'Something went wrong.'
+  switch (error.code) {
+    case 'RECONCILIATION_FINISHED':
+      return 'This reconciliation is finished. Undo it first to change it.'
+    case 'RECONCILIATION_NOT_LATEST':
+      return 'Only the latest finished reconciliation of this account can be undone.'
+    case 'RECONCILIATION_NOT_FINISHED':
+      return 'Only a finished reconciliation can be undone.'
+    case 'RECONCILIATION_OPEN':
+      return 'This account already has a reconciliation in progress. Finish or delete it first.'
+    case 'RECONCILIATION_NOT_BALANCED':
+      return 'The cleared balance does not match the statement yet: the difference must be zero to finish.'
+  }
+  if (error.status === 403) return 'Bank reconciliation covers every branch, so it needs access to all branches. Ask an administrator.'
+  return error.message
+}
+
+/**
+ * Cleared balance (opening + ticked lines, debit − credit: money accounts are assets) and the
+ * difference to the statement, exactly — the live figures while ticking. The server recomputes
+ * them on save and refuses Finish unless the difference is zero.
+ */
+export function reconcileFigures(opening: string, statement: string, lines: Pick<ReconciliationCandidate, 'id' | 'debit' | 'credit'>[], ticked: ReadonlySet<string>) {
+  const net = lines.filter((l) => ticked.has(l.id)).map((l) => subtractDecimal(l.debit, l.credit, 2))
+  const cleared = addDecimal(opening, sumDecimals(net), 2)
+  const difference = subtractDecimal(statement, cleared, 2)
+  return { cleared, difference, balanced: isZeroDecimal(difference) }
+}
+
+/** The latest finished reconciliation of an account in a list. */
+export function latestFinished(list: Reconciliation[], accountId: string): Reconciliation | null {
+  const finished = list.filter((r) => r.account.id === accountId && r.status === 'finished')
+  finished.sort((a, b) => b.statement_date.localeCompare(a.statement_date) || (b.finished_at ?? '').localeCompare(a.finished_at ?? ''))
+  return finished[0] ?? null
+}
+
+export function useReconciliationsQuery(accountId?: string) {
+  return useQuery({
+    queryKey: accountingKeys.reconciliations(accountId),
+    // Paginated, latest statement first: the first (largest) page holds each account's latest ones.
+    queryFn: ({ signal }) => api.get<Reconciliation[]>('/accounting/reconciliations', { signal, query: { account_id: accountId, per_page: 100 } }).then((r) => r.data),
+  })
+}
+
+export function useReconciliationQuery(id: string) {
+  return useQuery({
+    queryKey: accountingKeys.reconciliation(id),
+    queryFn: ({ signal }) => api.get<ReconciliationDetail>(`/accounting/reconciliations/${encodeURIComponent(id)}`, { signal }).then((r) => r.data),
+  })
+}
+
+export function useStartReconciliationMutation() {
+  const invalidate = useInvalidateBooks()
+  return useMutation({
+    mutationFn: (input: { account_id: string; statement_date: string; statement_balance: string }) => api.post<Reconciliation>('/accounting/reconciliations', input).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+const reconciliationPath = (id: string, action = '') => `/accounting/reconciliations/${encodeURIComponent(id)}${action}`
+
+export function useSaveReconciliationLinesMutation() {
+  const invalidate = useInvalidateBooks()
+  return useMutation({
+    mutationFn: ({ id, journalLineIds }: { id: string; journalLineIds: string[] }) => api.put<ReconciliationDetail>(reconciliationPath(id, '/lines'), { journal_line_ids: journalLineIds }).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+export function useUpdateReconciliationMutation() {
+  const invalidate = useInvalidateBooks()
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: { statement_date?: string; statement_balance?: string } }) => api.patch<ReconciliationDetail>(reconciliationPath(id), input).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+/** finish | undo (the latest finished one only) | delete (a draft only). */
+export function useReconciliationActionMutation() {
+  const invalidate = useInvalidateBooks()
+  return useMutation({
+    mutationFn: ({ id, action }: { id: string; action: 'finish' | 'undo' | 'delete' }) =>
+      (action === 'delete' ? api.delete(reconciliationPath(id)) : api.post<unknown>(reconciliationPath(id, `/${action}`), {})).then(() => undefined),
+    onSuccess: invalidate,
+  })
+}
+
+export type BookExportFormat = 'tally' | 'quickbooks' | 'csv'
+
+export const BOOK_EXPORTS: { format: BookExportFormat; label: string; ext: string }[] = [
+  { format: 'tally', label: 'Tally XML', ext: 'xml' },
+  { format: 'quickbooks', label: 'QuickBooks CSV', ext: 'csv' },
+  { format: 'csv', label: 'CSV', ext: 'csv' },
+]
+
+/** GET /accounting/export — the journals of the range as a file, saved by the browser. */
+export function exportBooks(format: BookExportFormat, query: { date_from: string; date_to: string; branch_id?: string }, signal?: AbortSignal) {
+  const ext = BOOK_EXPORTS.find((f) => f.format === format)?.ext ?? 'csv'
+  return downloadFile('/accounting/export', { query: { format, ...query }, signal, fallbackFilename: `books-${format}-${query.date_from}-${query.date_to}.${ext}` })
 }

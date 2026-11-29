@@ -2,6 +2,7 @@
 
 namespace App\Modules\StoredValue\Application\Actions;
 
+use App\Modules\Accounting\Application\Contracts\JournalPoster;
 use App\Modules\Shared\Application\Contracts\AuditTrail;
 use App\Modules\Shared\Application\Contracts\TenantUser;
 use App\Modules\Shared\Domain\ValueObjects\Money;
@@ -22,6 +23,7 @@ class IssueVoucher
         private readonly GiftCardContext $context,
         private readonly GiftCardBook $book,
         private readonly AuditTrail $audit,
+        private readonly JournalPoster $journals,
     ) {}
 
     /**
@@ -46,6 +48,7 @@ class IssueVoucher
                 ['customer_id' => $customer['id'] ?? null, 'note' => $reason],
             );
             $card = $issued['card'];
+            $this->journals->queue('gift_card_issue', $card->id);
 
             $this->audit->record('gift_card.voucher_issued', $card, new: [
                 'kind' => $card->kind->value,

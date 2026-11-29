@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
+import { ArrowLeftRightIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
@@ -14,7 +14,8 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { ACCOUNT_TYPES, useAccountsQuery, useDeleteAccountMutation, useSaveAccountMutation, type AccountRow, type AccountType } from '@/features/accounting/api'
+import { ACCOUNT_TYPES, useAccountsQuery, useDeleteAccountMutation, useSaveAccountMutation, type AccountInput, type AccountRow, type AccountType } from '@/features/accounting/api'
+import { TransferDialog } from '@/features/accounting/pages/transfer-dialog'
 import { useAuth, useCan } from '@/features/auth/use-auth'
 import { SectionTabs } from '@/features/inventory/components/inventory-tabs'
 import { ACCOUNTING_TABS } from '@/features/inventory/sections'
@@ -50,15 +51,25 @@ function AccountForm({ account, accounts, onDone }: { account: AccountRow | null
   const [type, setType] = useState<AccountType>(account?.type ?? 'expense')
   const [parentId, setParentId] = useState(account?.parent_id ?? NONE)
   const [active, setActive] = useState(account?.is_active ?? true)
+  const [isMoney, setIsMoney] = useState(account?.is_money ?? false)
+  const [bankName, setBankName] = useState(account?.bank_name ?? '')
+  const [bankBranch, setBankBranch] = useState(account?.bank_branch ?? '')
+  // The server only returns the number masked: blank keeps it.
+  const [accountNumber, setAccountNumber] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const system = account?.is_system === true
   // A parent of the same type, never the account itself.
   const parents = accounts.filter((a) => a.type === type && a.id !== account?.id)
+  // Only asset accounts hold money; the system money accounts stay so, and only the bank one has bank details.
+  const showBank = type === 'asset' && isMoney && (!system || account?.system_key === 'bank')
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
+    const bank: AccountInput = showBank ? { bank_name: bankName.trim() || null, bank_branch: bankBranch.trim() || null, ...(accountNumber.trim() ? { account_number: accountNumber.trim() } : {}) } : {}
+    // A system account sends is_money only when it was switched on here.
+    const money: AccountInput = type !== 'asset' ? {} : { ...(!system || isMoney !== (account?.is_money ?? false) ? { is_money: isMoney } : {}), ...bank }
     // System accounts keep their type and stay active.
-    const input = { code: code.trim(), name: name.trim(), parent_id: parentId === NONE ? null : parentId, ...(system ? {} : { type, is_active: active }) }
+    const input: AccountInput = { code: code.trim(), name: name.trim(), parent_id: parentId === NONE ? null : parentId, ...(system ? {} : { type, is_active: active }), ...money }
     save.mutate({ id: account?.id, input }, {
       onSuccess: (a) => { toast.success(`${a.code} ${a.name} saved.`); onDone() },
       onError: (err) => setErrors(fieldErrorMap(err)),
@@ -99,6 +110,27 @@ function AccountForm({ account, accounts, onDone }: { account: AccountRow | null
             <Label htmlFor="account-active" className="font-normal">Active</Label>
           </div>
         )}
+        {type === 'asset' && (
+          <div className="flex items-center gap-2 sm:col-span-2">
+            {/* The default chart's money accounts (cash, card, mobile, bank…) stay money accounts. */}
+            <Switch id="account-money" checked={isMoney} disabled={system && account?.is_money === true} onCheckedChange={setIsMoney} />
+            <Label htmlFor="account-money" className="font-normal">Money account (cash or bank: transfers and reconciliation)</Label>
+          </div>
+        )}
+        {errors.is_money && <p className="text-sm text-destructive sm:col-span-2">{errors.is_money}</p>}
+        {showBank && (
+          <>
+            <FormField label="Bank" error={errors.bank_name}>
+              <Input maxLength={120} value={bankName} onChange={(e) => setBankName(e.target.value)} />
+            </FormField>
+            <FormField label="Bank branch" error={errors.bank_branch}>
+              <Input maxLength={120} value={bankBranch} onChange={(e) => setBankBranch(e.target.value)} />
+            </FormField>
+            <FormField label="Account number" error={errors.account_number} className="sm:col-span-2" hint={account?.account_number ? `Now ${account.account_number}; leave blank to keep it.` : undefined}>
+              <Input maxLength={40} className="font-mono" autoComplete="off" value={accountNumber} onChange={(e) => setAccountNumber(e.target.value)} />
+            </FormField>
+          </>
+        )}
         {errors.form && <p role="alert" className="text-sm text-destructive sm:col-span-2">{errors.form}</p>}
       </form>
       <DialogFooter>
@@ -119,6 +151,7 @@ export function ChartOfAccountsPage() {
   const [branchId, setBranchId] = useState(ALL)
   const [editing, setEditing] = useState<AccountRow | null | undefined>(undefined)
   const [deleting, setDeleting] = useState<AccountRow | null>(null)
+  const [transferring, setTransferring] = useState(false)
   const remove = useDeleteAccountMutation()
   const accounts = useAccountsQuery({ as_of: asOf, branch_id: branchId === ALL ? undefined : branchId })
 
@@ -126,7 +159,12 @@ export function ChartOfAccountsPage() {
     <div className="flex flex-col gap-6">
       <AccountingHeader
         description="Accounts the books post to, with their balances. Trial balance, balance sheet and ledger P&L are under Reports."
-        actions={canManage && <Button onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> New account</Button>}
+        actions={canManage && (
+          <>
+            <Button variant="outline" onClick={() => setTransferring(true)}><ArrowLeftRightIcon data-icon="inline-start" /> Transfer money</Button>
+            <Button onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> New account</Button>
+          </>
+        )}
       />
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1.5">
@@ -170,7 +208,9 @@ export function ChartOfAccountsPage() {
                   <TableCell style={{ paddingLeft: `${0.5 + a.depth * 1.5}rem` }}>
                     <Link to={`/accounting/ledger?account=${encodeURIComponent(a.id)}`} className="underline-offset-4 hover:underline">{a.name}</Link>
                     {a.is_system && <Badge variant="soft" className="ml-2">System</Badge>}
+                    {a.is_money && <Badge variant="outline" className="ml-2">Money</Badge>}
                     {!a.is_active && <Badge variant="outline" className="ml-2">Inactive</Badge>}
+                    {(a.bank_name || a.account_number) && <div className="text-xs text-muted-foreground">{a.bank_name}{a.bank_name && a.account_number && ' · '}{a.account_number && <span className="font-mono" data-testid={`account-number-${a.code}`}>{a.account_number}</span>}</div>}
                   </TableCell>
                   <TableCell className="hidden text-sm sm:table-cell">{ACCOUNT_TYPES[a.type] ?? a.type}</TableCell>
                   <TableCell className="text-right font-mono">{formatMoney(a.total_balance ?? a.balance ?? '0', currency)}</TableCell>
@@ -197,6 +237,7 @@ export function ChartOfAccountsPage() {
         pending={remove.isPending}
         onConfirm={() => deleting && remove.mutate(deleting.id, { onSuccess: () => toast.success(`${deleting.code} deleted.`), onError: (e) => toast.error(e.message), onSettled: () => setDeleting(null) })}
       />
+      {canManage && <TransferDialog open={transferring} onOpenChange={setTransferring} />}
       {canManage && (
         <Dialog open={editing !== undefined} onOpenChange={(o) => { if (!o) setEditing(undefined) }}>
           <DialogContent className="sm:max-w-lg">

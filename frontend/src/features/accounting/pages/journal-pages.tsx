@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { ArrowLeftIcon, Loader2Icon, PlusIcon, Trash2Icon, Undo2Icon } from 'lucide-react'
+import { ArrowLeftIcon, DownloadIcon, Loader2Icon, PlusIcon, Trash2Icon, Undo2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { FormField } from '@/components/common/form-field'
 import { PaginationBar } from '@/components/common/pagination-bar'
@@ -9,14 +9,18 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import {
+  BOOK_EXPORTS,
+  bookErrors,
   draftInput,
   draftTotals,
   emptyDraftLine,
+  exportBooks,
   JOURNAL_KINDS,
   SOURCE_TYPES,
   sourceLabel,
@@ -27,14 +31,15 @@ import {
   useJournalsQuery,
   useReverseJournalMutation,
   type AccountRow,
+  type BookExportFormat,
   type DraftLine,
   type JournalSource,
 } from '@/features/accounting/api'
 import { AccountingHeader } from '@/features/accounting/pages/accounts-page'
 import { useAuth, useCan } from '@/features/auth/use-auth'
+import { exportErrorMessage } from '@/features/exports/errors'
 import { isRetryable } from '@/features/returns/api'
 import { ApiError } from '@/lib/api/client'
-import { fieldErrorMap } from '@/lib/forms'
 import { formatMoney, isZeroDecimal } from '@/lib/money'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { useSessionStore } from '@/stores/session-store'
@@ -57,6 +62,38 @@ export function SourceCell({ source }: { source: JournalSource }) {
   return link && can(link.permission) ? <Link to={link.to} className="underline underline-offset-4">{text}</Link> : <>{text}</>
 }
 
+/** "Export books": the journals of the range as Tally XML, QuickBooks CSV or a flat CSV (GET /accounting/export). */
+export function ExportBooksMenu({ query }: { query: { date_from: string; date_to: string; branch_id?: string } }) {
+  const [busy, setBusy] = useState(false)
+  const run = async (format: BookExportFormat) => {
+    setBusy(true)
+    try {
+      const file = await exportBooks(format, query)
+      toast.success(`Downloaded ${file.filename}`)
+    } catch (error) {
+      // The server's EXPORT_TOO_LARGE text names the line count and limit of the books export.
+      toast.error(error instanceof ApiError && error.code === 'EXPORT_TOO_LARGE' ? error.message : exportErrorMessage(error, 'csv'))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" disabled={busy} aria-busy={busy}>
+          {busy ? <Loader2Icon data-icon="inline-start" className="animate-spin" aria-hidden /> : <DownloadIcon data-icon="inline-start" aria-hidden />}
+          Export books
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-auto min-w-44">
+        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Journals {query.date_from} – {query.date_to}</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        {BOOK_EXPORTS.map((f) => <DropdownMenuItem key={f.format} onSelect={() => void run(f.format)}>{f.label}</DropdownMenuItem>)}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 /** /accounting/journals — every journal, newest first. */
 export function JournalsPage() {
   const me = useAuth()
@@ -68,8 +105,10 @@ export function JournalsPage() {
   const [source, setSource] = useState(ALL)
   const [accountId, setAccountId] = useState(ALL)
   const [search, setSearch] = useState('')
+  const [branchId, setBranchId] = useState(ALL)
   const term = useDebouncedValue(search.trim())
   const accounts = useAccountsQuery()
+  const branch = branchId === ALL ? undefined : branchId
   const { data, error, isPending, refetch } = useJournalsQuery({
     page,
     date_from: from,
@@ -77,6 +116,7 @@ export function JournalsPage() {
     source_type: source === ALL ? undefined : source,
     account_id: accountId === ALL ? undefined : accountId,
     search: term || undefined,
+    ...(branch ? { branch_id: branch } : {}),
   })
   const reset = <T,>(set: (v: T) => void) => (v: T) => { set(v); setPage(1) }
   const branchName = (id: string) => me.branches.find((b) => b.id === id)?.name ?? 'Other branch'
@@ -85,7 +125,12 @@ export function JournalsPage() {
     <div className="flex flex-col gap-6">
       <AccountingHeader
         description="Double-entry journals: posted automatically from sales, purchases, payments, expenses and stock, or entered by hand."
-        actions={can('accounting.manage') && <Button asChild><Link to="/accounting/journals/new"><PlusIcon data-icon="inline-start" /> New journal</Link></Button>}
+        actions={(
+          <>
+            <ExportBooksMenu query={{ date_from: from, date_to: to, branch_id: branch }} />
+            {can('accounting.manage') && <Button asChild><Link to="/accounting/journals/new"><PlusIcon data-icon="inline-start" /> New journal</Link></Button>}
+          </>
+        )}
       />
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1.5">
@@ -108,6 +153,13 @@ export function JournalsPage() {
           <SelectContent>
             <SelectItem value={ALL}>All accounts</SelectItem>
             {(accounts.data ?? []).map((a) => <SelectItem key={a.id} value={a.id}>{a.code} {a.name}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={branchId} onValueChange={reset(setBranchId)}>
+          <SelectTrigger className="w-48" aria-label="Filter by branch"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>All branches</SelectItem>
+            {me.branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
           </SelectContent>
         </Select>
         <Input aria-label="Search journals" placeholder="Number, memo or document" className="max-w-xs" value={search} onChange={(e) => reset(setSearch)(e.target.value)} />
@@ -137,7 +189,7 @@ export function JournalsPage() {
                 {data.items.map((j) => (
                   <TableRow key={j.id}>
                     <TableCell className="font-mono text-sm"><Link to={`/accounting/journals/${j.id}`} className="underline underline-offset-4">{j.number}</Link></TableCell>
-                    <TableCell className="text-sm whitespace-nowrap">{j.date}</TableCell>
+                    <TableCell className="text-sm whitespace-nowrap">{j.date}{j.document_date && j.document_date !== j.date && <div className="text-xs text-muted-foreground">Document date {j.document_date}</div>}</TableCell>
                     <TableCell className="text-sm">{j.memo || '—'}{j.branch_id && <div className="text-xs text-muted-foreground">{branchName(j.branch_id)}</div>}</TableCell>
                     <TableCell className="hidden text-sm md:table-cell"><SourceCell source={j.source} /></TableCell>
                     <TableCell className="hidden sm:table-cell">
@@ -191,6 +243,7 @@ export function JournalPage() {
           <h2 className="font-mono text-lg font-bold">{j.number}</h2>
           <dl className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
             <dt className="text-muted-foreground">Date</dt><dd>{j.date}</dd>
+            {j.document_date && j.document_date !== j.date && <><dt className="text-muted-foreground">Document date</dt><dd data-testid="journal-document-date">{j.document_date} <span className="text-muted-foreground">— the books were locked, so it posted on the first open day</span></dd></>}
             <dt className="text-muted-foreground">Memo</dt><dd>{j.memo || '—'}</dd>
             <dt className="text-muted-foreground">Branch</dt><dd>{branch}</dd>
             <dt className="text-muted-foreground">Source</dt><dd data-testid="journal-source"><SourceCell source={j.source} /></dd>
@@ -248,7 +301,7 @@ export function JournalPage() {
               if (reverseKey.current?.fingerprint !== fingerprint) reverseKey.current = { fingerprint, key: crypto.randomUUID() }
               reverse.mutate({ id: j.id, date: reverseDate, idempotencyKey: reverseKey.current.key }, {
                 onSuccess: (r) => { reverseKey.current = null; toast.success(`${r.number} reverses ${j.number}.`); setReversing(false); void navigate(`/accounting/journals/${r.id}`) },
-                onError: (err) => { if (!isRetryable(err)) reverseKey.current = null; toast.error(err instanceof ApiError ? err.message : 'Could not reverse the journal.') },
+                onError: (err) => { if (!isRetryable(err)) reverseKey.current = null; toast.error(err instanceof ApiError ? (bookErrors(err).form ?? err.message) : 'Could not reverse the journal.') },
               })
             }}
           >
@@ -305,7 +358,7 @@ export function NewJournalPage() {
     if (pending.current?.fingerprint !== fingerprint) pending.current = { fingerprint, key: crypto.randomUUID() }
     create.mutate({ input, idempotencyKey: pending.current.key }, {
       onSuccess: (j) => { pending.current = null; toast.success(`${j.number} posted.`); void navigate(`/accounting/journals/${j.id}`) },
-      onError: (err) => { if (!isRetryable(err)) pending.current = null; setErrors(fieldErrorMap(err)) },
+      onError: (err) => { if (!isRetryable(err)) pending.current = null; setErrors(bookErrors(err)) },
     })
   }
 

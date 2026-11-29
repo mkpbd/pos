@@ -148,6 +148,9 @@ const pages = {
   accountLedger: page(() => import('@/features/accounting/pages/ledger-page'), 'LedgerPage'),
   openingBalances: page(() => import('@/features/accounting/pages/opening-balances-page'), 'OpeningBalancesPage'),
   accountingSettings: page(() => import('@/features/accounting/pages/accounting-settings-page'), 'AccountingSettingsPage'),
+  // ACC2: bank reconciliation.
+  reconciliations: page(() => import('@/features/accounting/pages/reconcile-pages'), 'ReconciliationsPage'),
+  reconcile: page(() => import('@/features/accounting/pages/reconcile-pages'), 'ReconcilePage'),
   loyalty: page(() => import('@/features/loyalty/pages/loyalty-page'), 'LoyaltyPage'),
   // POS1b: gift cards, vouchers and credit notes; issuing and voiding need gift_cards.manage (page and API).
   giftCards: page(() => import('@/features/gift-cards/pages/gift-cards-page'), 'GiftCardsPage'),
@@ -296,6 +299,8 @@ export const routes: RouteObject[] = [
               guarded('accounting.view', 'accounting/ledger', pages.accountLedger),
               guarded('accounting.manage', 'accounting/opening-balances', pages.openingBalances),
               guarded('accounting.manage', 'accounting/settings', pages.accountingSettings),
+              guarded('accounting.view', 'accounting/reconciliations', pages.reconciliations),
+              guarded('accounting.view', 'accounting/reconciliations/:reconciliationId', pages.reconcile),
               guarded(['loyalty.view', 'loyalty.manage'], 'loyalty', pages.loyalty),
               guarded('gift_cards.view', 'gift-cards', pages.giftCards),
               guarded('products.view', 'products', pages.products),

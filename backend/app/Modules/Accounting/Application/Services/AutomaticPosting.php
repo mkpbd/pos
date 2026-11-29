@@ -181,6 +181,8 @@ class AutomaticPosting
                 'source_id' => $sourceId,
                 'source_number' => $draft->sourceNumber,
                 'reverses_journal_id' => $reverses,
+                // ACC2: never refused by the period lock — moved to the first open day.
+                'automatic' => true,
             ], $lines);
         });
     }

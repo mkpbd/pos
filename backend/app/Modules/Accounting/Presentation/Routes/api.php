@@ -1,6 +1,8 @@
 <?php
 
 use App\Modules\Accounting\Presentation\Http\Controllers\AccountingController;
+use App\Modules\Accounting\Presentation\Http\Controllers\AccountingExportController;
+use App\Modules\Accounting\Presentation\Http\Controllers\BankingController;
 use Illuminate\Support\Facades\Route;
 
 // ACC1: the books.
@@ -24,4 +26,18 @@ Route::middleware(['auth:sanctum', 'tenant'])->prefix('accounting')->group(funct
     Route::patch('settings', [AccountingController::class, 'updateSettings'])->middleware('can:accounting.manage');
     Route::get('posting-status', [AccountingController::class, 'postingStatus'])->middleware('can:accounting.view');
     Route::post('repost', [AccountingController::class, 'repost'])->middleware('can:accounting.manage');
+
+    // ACC2 §1: money transfers and bank reconciliation.
+    Route::post('transfers', [BankingController::class, 'transfer'])->middleware(['can:accounting.manage', 'idempotent']);
+    Route::get('reconciliations', [BankingController::class, 'index'])->middleware('can:accounting.view');
+    Route::post('reconciliations', [BankingController::class, 'store'])->middleware('can:accounting.manage');
+    Route::get('reconciliations/{reconciliation}', [BankingController::class, 'show'])->whereUuid('reconciliation')->middleware('can:accounting.view');
+    Route::patch('reconciliations/{reconciliation}', [BankingController::class, 'update'])->whereUuid('reconciliation')->middleware('can:accounting.manage');
+    Route::put('reconciliations/{reconciliation}/lines', [BankingController::class, 'lines'])->whereUuid('reconciliation')->middleware('can:accounting.manage');
+    Route::post('reconciliations/{reconciliation}/finish', [BankingController::class, 'finish'])->whereUuid('reconciliation')->middleware('can:accounting.manage');
+    Route::post('reconciliations/{reconciliation}/undo', [BankingController::class, 'undo'])->whereUuid('reconciliation')->middleware('can:accounting.manage');
+    Route::delete('reconciliations/{reconciliation}', [BankingController::class, 'destroy'])->whereUuid('reconciliation')->middleware('can:accounting.manage');
+
+    // ACC2 §3: Tally / QuickBooks / CSV export of the journals.
+    Route::get('export', AccountingExportController::class)->middleware('can:accounting.view');
 });

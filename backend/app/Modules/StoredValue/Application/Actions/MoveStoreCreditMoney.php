@@ -2,6 +2,7 @@
 
 namespace App\Modules\StoredValue\Application\Actions;
 
+use App\Modules\Accounting\Application\Contracts\JournalPoster;
 use App\Modules\Customers\Application\Contracts\CustomerDirectory;
 use App\Modules\Inventory\Application\Services\StoreAccess;
 use App\Modules\Payments\Application\Contracts\PaymentLedger;
@@ -38,6 +39,7 @@ class MoveStoreCreditMoney
         private readonly PaymentLedger $payments,
         private readonly SequenceGenerator $sequences,
         private readonly AuditTrail $audit,
+        private readonly JournalPoster $journals,
     ) {}
 
     /**
@@ -120,6 +122,7 @@ class MoveStoreCreditMoney
                 'store_id' => $store['id'],
                 'created_by' => (string) $actor->getAuthIdentifier(),
             ]);
+            $this->journals->queue($in ? 'store_credit_top_up' : 'store_credit_withdrawal', $entryId);
 
             $this->audit->record($in ? 'store_credit.top_up' : 'store_credit.withdrawal', $entry, new: [
                 'customer' => $customer['code'],

@@ -18,6 +18,8 @@ final readonly class LedgerEntry
         public ?string $customerId = null,
         public ?string $reference = null,
         public ?string $description = null,
+        /** ACC1b: the ledger row's id when the caller needs it (e.g. to post the entry's journal); null = generated. */
+        public ?string $id = null,
     ) {
         if (Decimal::compare($amount, '0') <= 0) {
             throw new InvalidArgumentException('Ledger entry amounts must be positive.');

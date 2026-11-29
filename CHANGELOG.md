@@ -21,6 +21,75 @@ The online store can wear four looks — *Default* (unchanged), *Vegan Store*, *
 #### Tests
 - Backend 768 (PostgreSQL: 767 pass, 1 opt-in skip); vitest 900; mocked Playwright `storefront-themes.spec.ts` (each preset, desktop + mobile) and the admin preset mock.
 
+### ACC2 — Bank accounts, money transfers, bank reconciliation, period lock, Tally / QuickBooks export
+
+The last part of the accounting gap in [FEATURE_GAP_AUDIT.md](docs/FEATURE_GAP_AUDIT.md) §6. No new packages.
+
+#### Added
+- **Money accounts:** any asset account can be marked as a money account, with bank name, number (shown masked) and branch.
+- **Transfer money** between money accounts, with an optional bank charge. For example: card settlement → bank, cash deposit → bank, bank → cash.
+- **Bank reconciliation** (Accounting → Reconcile):
+  - enter the statement date and balance, then tick the lines on the statement;
+  - opening, cleared and difference figures update as you tick;
+  - Finish only when the difference is 0;
+  - Undo the latest finished reconciliation;
+  - the ledger shows a reconciled tick.
+- **Period lock** ("Books locked through"): manual journals, opening balances and transfers can't be dated in a locked period. Sales never stop — a back-dated document posts on the next open day and shows its document date.
+- **Export books** from the Journals page: Tally XML, QuickBooks Online CSV, or plain CSV.
+
+#### Not included
+- Bank statement file import (matching is by ticking).
+- Cheque clearing (cheques post straight to Bank).
+- Year-end closing entries (reports compute retained earnings).
+
+#### Fixed
+- A promotions report test that failed on dates where the default 30-day range began on the test's own date.
+
+#### Tests
+- Backend 2211 tests, 2210 passed, 1 skipped (PostgreSQL); Pint clean.
+- vitest 3420 passed (387 files); typecheck, lint, build clean.
+- Browser tests not run (owner's instruction).
+
+#### Upgrade
+- `php artisan migrate`.
+- Reconciling needs a user with access to all branches.
+- Try a Tally import on a copy of the company first.
+
+### ACC1b — Accounting: web orders, COD, landed cost, store credit, gift cards, till cash
+
+Completes automatic posting started in ACC1: every amount that moves money, stock or a customer / supplier balance now gets a journal. No new packages, no migration.
+
+#### Added
+- Journals for **web orders**:
+  - delivery (sale, VAT, delivery income, cost of goods);
+  - each confirmed payment, refunds, and returns;
+  - **COD remittances**, with the courier's charge.
+- Journals for **landed-cost vouchers**.
+- Journals for **store credit**: top-ups, pay-outs and adjustments.
+- Journals for **gift cards**: sold, free vouchers issued, voided.
+- Journals for **till cash** in / out, and for **cash over / short** when a register is closed.
+- New accounts **Cash transfers, Courier receivables, Exchange clearing, Courier & delivery charges, Promotional vouchers, Cash over / short**, added to existing charts automatically.
+- A check that every kind of money movement has a posting rule.
+
+#### Changed
+- **Exchange** payments post to Exchange clearing, which nets to zero, instead of Suspense.
+- **Cheques** post to Bank.
+
+#### Known limits
+- **Loyalty:** points earned are not accrued; redemptions reduce sales.
+- **Gift cards:** expired cards and vouchers get no breakage journal.
+- **COD by hand:** a COD payment recorded by hand posts to Suspense.
+- **Web-order stock:** between placing a web order and its delivery, the books' inventory is above the stock count, because cost of goods posts with the delivery.
+
+#### Tests
+- Backend 2203 tests, 2202 passed, 1 skipped (PostgreSQL); Pint clean.
+- vitest 3403 passed (386 files); typecheck, lint, build clean.
+- Browser tests not run (owner's instruction).
+
+#### Upgrade
+- Nothing to migrate.
+- Optional: `php artisan accounting:post` to post earlier documents.
+
 ### ACC1 — Accounting core: chart of accounts, journals posted from every document, trial balance, balance sheet
 
 From [FEATURE_GAP_AUDIT.md](docs/FEATURE_GAP_AUDIT.md) §6 (P1). Owner's choices: a journal posts right after each document (in the background, retried, never blocking the sale); fiscal year July–June. No new packages.

@@ -46,7 +46,9 @@ describe('promotion report tab', () => {
       'GET /promotions/pr-1': ok(promotion()),
       'GET /promotions/pr-1/report': (_init, url) => {
         queries.push(url.searchParams)
-        return ok(url.searchParams.get('date_from') === '2026-10-31' ? report({ redemptions: 3, orders: 3, discount_total: '150.00', by_day: [report().by_day[1]!] }) : report())
+        // Keyed on both dates: the default 30-day range can start on 2026-10-31 too.
+        const oneDay = url.searchParams.get('date_from') === '2026-10-31' && url.searchParams.get('date_to') === '2026-10-31'
+        return ok(oneDay ? report({ redemptions: 3, orders: 3, discount_total: '150.00', by_day: [report().by_day[1]!] }) : report())
       },
     })
     renderRoutes(routes, '/promotions/pr-1?tab=report')

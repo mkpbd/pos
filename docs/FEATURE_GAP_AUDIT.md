@@ -116,7 +116,7 @@ storefront, the page builder (B1–B21), shop assistant (AI2b).
 
 | Gap | Pri | Notes |
 |---|---|---|
-| **Accounting core**: chart of accounts, journals, ledger, trial balance, balance sheet, bank accounts & reconciliation, period lock, Tally/QuickBooks export | **Done (ACC1)**: chart of accounts, journals posted from documents, ledger, trial balance, balance sheet. Bank reconciliation, period lock, Tally/QuickBooks export → ACC2 |
+| **Accounting core**: chart of accounts, journals, ledger, trial balance, balance sheet, bank accounts & reconciliation, period lock, Tally/QuickBooks export | **Done (ACC1, ACC1b)**: chart of accounts, journals posted from every document (till, web orders, COD, purchasing, stored value, till cash), ledger, trial balance, balance sheet; bank accounts, transfers, reconciliation, period lock, Tally/QuickBooks export (ACC2) |
 | **Admin in Bangla** (the back office and e-mails are English only; the staff manual is Bangla) | P1 | ARCHITECTURE: "back office stays English" — worth revisiting for Bangla-only cashiers |
 | **Reports missing**: dead stock / stock aging, voids & discounts & cancelled sales (loss prevention), returns | **Done (R1)** | Balance sheet, cash flow, hourly sales, transfers, purchases by supplier, loyalty liability, Z-report as a report — P2 |
 | Scheduled jobs promised in ARCHITECTURE: daily summaries to owners, batch-expiry alerts, unclosed-register reminders | **Done (R1)** | in-app + summary e-mail |

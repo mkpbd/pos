@@ -2,6 +2,7 @@
 
 namespace App\Modules\Orders\Application\Actions;
 
+use App\Modules\Accounting\Application\Contracts\JournalPoster;
 use App\Modules\Orders\Application\Events\OrderStatusChanged;
 use App\Modules\Orders\Application\Queries\OrderPaymentDue;
 use App\Modules\Orders\Domain\OrderStatus;
@@ -19,6 +20,7 @@ use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
 use App\Modules\Shared\Domain\ValueObjects\Money;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -39,6 +41,8 @@ use Illuminate\Validation\ValidationException;
  *   same expiry) — the shopper may submit another claim.
  *
  * Only `submitted` claims can be reviewed (else 422 INVALID_STATUS_TRANSITION).
+ *
+ * ACC1b: a confirmed claim's ledger entry queues its journal (`web_order_payment`).
  */
 class PaymentClaimWorkflow
 {
@@ -46,6 +50,7 @@ class PaymentClaimWorkflow
         private readonly OrderPaymentDue $due,
         private readonly PaymentLedger $payments,
         private readonly AuditTrail $audit,
+        private readonly JournalPoster $journals,
     ) {}
 
     /**
@@ -131,9 +136,11 @@ class PaymentClaimWorkflow
             $wallet = $claim->method->walletName() ?? $claim->method->label();
             $reference = "{$wallet} TrxID {$claim->transaction_id} from {$claim->sender_phone}";
 
+            $entryId = (string) Str::uuid7();
             $this->payments->recordSystem($locked->branch_id, [
-                new LedgerEntry(PaymentDirection::In, LedgerMethod::MobileBanking, $amount->amount(), $locked->customer_id, $reference, "Web order {$locked->number}"),
+                new LedgerEntry(PaymentDirection::In, LedgerMethod::MobileBanking, $amount->amount(), $locked->customer_id, $reference, "Web order {$locked->number}", $entryId),
             ], new PaymentSource(PaymentSource::ONLINE_ORDER, $locked->id, $locked->number), $actorId);
+            $this->journals->queue('web_order_payment', $entryId);
 
             $now = now();
             $claim->update(['status' => OrderPaymentClaim::CONFIRMED, 'reviewed_by' => $actorId, 'reviewed_at' => $now]);

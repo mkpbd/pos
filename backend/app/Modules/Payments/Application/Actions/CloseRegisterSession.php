@@ -2,6 +2,7 @@
 
 namespace App\Modules\Payments\Application\Actions;
 
+use App\Modules\Accounting\Application\Contracts\JournalPoster;
 use App\Modules\Payments\Application\Services\DrawerCash;
 use App\Modules\Payments\Domain\SessionStatus;
 use App\Modules\Payments\Infrastructure\Models\RegisterSession;
@@ -24,6 +25,7 @@ class CloseRegisterSession
     public function __construct(
         private readonly DrawerCash $drawer,
         private readonly AuditTrail $audit,
+        private readonly JournalPoster $journals,
     ) {}
 
     public function __invoke(TenantUser $actor, RegisterSession $session, string $countedCash, ?string $notes): RegisterSession
@@ -58,6 +60,8 @@ class CloseRegisterSession
                 'counted_cash' => $locked->counted_cash,
                 'variance' => $locked->variance,
             ]);
+            // ACC1b: the variance as cash over / short (nothing to post when it is 0).
+            $this->journals->queue('register_close', $locked->id);
 
             return $locked;
         });

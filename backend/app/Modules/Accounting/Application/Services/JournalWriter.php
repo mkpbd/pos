@@ -7,6 +7,7 @@ use App\Modules\Accounting\Infrastructure\Models\JournalLine;
 use App\Modules\Shared\Application\Contracts\SequenceGenerator;
 use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
 use App\Modules\Shared\Domain\ValueObjects\Decimal;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use LogicException;
 
@@ -15,16 +16,25 @@ use LogicException;
  * positive debit or credit, Σ debit = Σ credit), numbers it JV-000001 per organization and
  * inserts it with its lines; the deferred constraint trigger checks the balance again, here
  * (SET CONSTRAINTS … IMMEDIATE) and at commit. Must run inside the caller's transaction.
+ *
+ * ACC2: the period lock is enforced here and only here. A journal dated on or before
+ * accounting_settings.locked_through is refused (PERIOD_LOCKED) — manual, opening, transfer and
+ * user reversal journals — unless the caller marks it `automatic` (AutomaticPosting, the posting
+ * rules): those are never refused, they are dated the first open day, keep the document's own
+ * day in document_date and say so in the memo.
  */
 class JournalWriter
 {
-    public function __construct(private readonly SequenceGenerator $sequences) {}
+    public function __construct(
+        private readonly SequenceGenerator $sequences,
+        private readonly AccountingSettings $settings,
+    ) {}
 
     /**
-     * @param  array{branch_id?: ?string, date: string, memo: string, kind: string, source_type?: ?string, source_id?: ?string, source_number?: ?string, reverses_journal_id?: ?string, created_by?: ?string}  $journal
+     * @param  array{branch_id?: ?string, date: string, memo: string, kind: string, source_type?: ?string, source_id?: ?string, source_number?: ?string, reverses_journal_id?: ?string, created_by?: ?string, automatic?: bool}  $journal
      * @param  list<array{account_id: string, debit: string, credit: string, branch_id?: ?string, description?: ?string, party_type?: ?string, party_id?: ?string}>  $lines
      *
-     * @throws BusinessRuleViolation JOURNAL_UNBALANCED
+     * @throws BusinessRuleViolation JOURNAL_UNBALANCED, PERIOD_LOCKED
      */
     public function write(string $organizationId, array $journal, array $lines): Journal
     {
@@ -33,12 +43,27 @@ class JournalWriter
         }
         self::assertBalanced($lines);
 
+        $date = $journal['date'];
+        $memo = $journal['memo'];
+        $documentDate = null;
+        $lockedThrough = $this->settings->lockedThrough($organizationId);
+        if ($lockedThrough !== null && $date <= $lockedThrough) {
+            if (! ($journal['automatic'] ?? false)) {
+                throw new BusinessRuleViolation('PERIOD_LOCKED', "The books are locked through {$lockedThrough}; date the journal after it.", ['locked_through' => $lockedThrough]);
+            }
+            $documentDate = $date;
+            $date = CarbonImmutable::createFromFormat('!Y-m-d', $lockedThrough)->addDay()->toDateString();
+            $suffix = " (document date {$documentDate})";
+            $memo = mb_substr($memo, 0, 255 - mb_strlen($suffix)).$suffix;
+        }
+
         $entry = Journal::query()->create([
             'organization_id' => $organizationId,
             'branch_id' => $journal['branch_id'] ?? null,
             'number' => $this->sequences->next($organizationId, 'journal', 'JV-'),
-            'date' => $journal['date'],
-            'memo' => mb_substr($journal['memo'], 0, 255),
+            'date' => $date,
+            'document_date' => $documentDate,
+            'memo' => mb_substr($memo, 0, 255),
             'source_type' => $journal['source_type'] ?? null,
             'source_id' => $journal['source_id'] ?? null,
             'source_number' => isset($journal['source_number']) ? mb_substr($journal['source_number'], 0, 60) : null,

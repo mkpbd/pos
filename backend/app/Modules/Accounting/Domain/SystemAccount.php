@@ -16,6 +16,12 @@ final class SystemAccount
 
     public const BANK = 'bank';
 
+    public const CASH_TRANSFERS = 'cash_transfers';
+
+    public const COURIER_RECEIVABLES = 'courier_receivables';
+
+    public const EXCHANGE_CLEARING = 'exchange_clearing';
+
     public const RECEIVABLES = 'receivables';
 
     public const INVENTORY = 'inventory';
@@ -52,6 +58,12 @@ final class SystemAccount
 
     public const EXPENSES = 'expenses';
 
+    public const COURIER_CHARGES = 'courier_charges';
+
+    public const PROMOTIONAL_VOUCHERS = 'promotional_vouchers';
+
+    public const CASH_OVER_SHORT = 'cash_over_short';
+
     /** Prefix of the per-category expense accounts (children of 6010): "expense_category:<uuid>". */
     public const EXPENSE_CATEGORY_PREFIX = 'expense_category:';
 
@@ -65,10 +77,13 @@ final class SystemAccount
         '1020' => ['Card settlements', AccountType::ASSET, self::CARD],
         '1030' => ['Mobile banking (bKash / Nagad / Rocket)', AccountType::ASSET, self::MOBILE],
         '1040' => ['Bank', AccountType::ASSET, self::BANK],
+        '1050' => ['Cash transfers (safe / bank deposits)', AccountType::ASSET, self::CASH_TRANSFERS],
         '1100' => ['Trade receivables (customers)', AccountType::ASSET, self::RECEIVABLES],
+        '1110' => ['Courier receivables (COD)', AccountType::ASSET, self::COURIER_RECEIVABLES],
         '1200' => ['Inventory', AccountType::ASSET, self::INVENTORY],
         '1300' => ['VAT input', AccountType::ASSET, self::VAT_INPUT],
         '1900' => ['Suspense', AccountType::ASSET, self::SUSPENSE],
+        '1910' => ['Exchange clearing', AccountType::ASSET, self::EXCHANGE_CLEARING],
         '2010' => ['Trade payables (suppliers)', AccountType::LIABILITY, self::PAYABLES],
         '2100' => ['VAT payable (output)', AccountType::LIABILITY, self::VAT_OUTPUT],
         '2200' => ['Customer store credit', AccountType::LIABILITY, self::STORE_CREDIT],
@@ -83,6 +98,27 @@ final class SystemAccount
         '5010' => ['Cost of goods sold', AccountType::EXPENSE, self::COGS],
         '5020' => ['Inventory adjustments & losses', AccountType::EXPENSE, self::INVENTORY_ADJUSTMENTS],
         '6010' => ['Operating expenses', AccountType::EXPENSE, self::EXPENSES],
+        '6020' => ['Courier & delivery charges', AccountType::EXPENSE, self::COURIER_CHARGES],
+        '6030' => ['Promotional vouchers', AccountType::EXPENSE, self::PROMOTIONAL_VOUCHERS],
+        '6090' => ['Cash over / short', AccountType::EXPENSE, self::CASH_OVER_SHORT],
+    ];
+
+    /**
+     * ACC2: the system accounts that hold money (transfers, bank reconciliation).
+     *
+     * @var list<string>
+     */
+    public const MONEY = [self::CASH, self::CARD, self::MOBILE, self::BANK, self::CASH_TRANSFERS];
+
+    /**
+     * ACC1b: the default-chart accounts that sit under another one (system key => parent key).
+     *
+     * @var array<string, string>
+     */
+    public const PARENTS = [
+        self::COURIER_CHARGES => self::EXPENSES,
+        self::PROMOTIONAL_VOUCHERS => self::EXPENSES,
+        self::CASH_OVER_SHORT => self::EXPENSES,
     ];
 
     public static function expenseCategory(string $categoryId): string
@@ -92,8 +128,8 @@ final class SystemAccount
 
     /**
      * The money account a payment method lands in: cash → cash, card → card, mobile banking and
-     * the Send-Money methods (bkash / nagad / rocket) → mobile, bank transfer → bank. Anything
-     * else → suspense (the caller logs it).
+     * the Send-Money methods (bkash / nagad / rocket) → mobile, bank transfer and cheque → bank
+     * (ACC1b: until ACC2 adds cheques in hand). Anything else → suspense (the caller logs it).
      */
     public static function forPaymentMethod(string $method): string
     {
@@ -101,7 +137,7 @@ final class SystemAccount
             'cash' => self::CASH,
             'card' => self::CARD,
             'mobile_banking', 'bkash', 'nagad', 'rocket' => self::MOBILE,
-            'bank_transfer' => self::BANK,
+            'bank_transfer', 'cheque' => self::BANK,
             default => self::SUSPENSE,
         };
     }

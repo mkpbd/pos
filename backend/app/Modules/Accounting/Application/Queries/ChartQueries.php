@@ -36,6 +36,10 @@ class ChartQueries
                 'system_key' => $a->system_key,
                 'is_system' => $a->system_key !== null,
                 'is_active' => $a->is_active,
+                'is_money' => $a->is_money,
+                'bank_name' => $a->bank_name,
+                'account_number' => Account::maskNumber($a->account_number),
+                'bank_branch' => $a->bank_branch,
                 'debit' => $t['debit'],
                 'credit' => $t['credit'],
                 'balance' => AccountBalances::balance($a->type, $t['debit'], $t['credit']),
@@ -87,7 +91,10 @@ class ChartQueries
         $rows = $this->balances->lines($account->organization_id, $branchIds, $from, $to)->where('l.account_id', $account->id)
             ->orderBy('j.date')->orderBy('j.number')->orderBy('l.position')
             ->get(['j.id as journal_id', 'j.number', 'j.date', 'j.memo', 'j.kind', 'j.source_type', 'j.source_id', 'j.source_number',
-                'l.id', 'l.debit', 'l.credit', 'l.description', 'l.branch_id', 'l.party_type', 'l.party_id']);
+                'l.id', 'l.debit', 'l.credit', 'l.description', 'l.branch_id', 'l.party_type', 'l.party_id',
+                // ACC2: on a finished bank reconciliation.
+                DB::raw("EXISTS (SELECT 1 FROM bank_reconciliation_lines rl JOIN bank_reconciliations br ON br.id = rl.bank_reconciliation_id
+                    WHERE rl.journal_line_id = l.id AND br.status = 'finished') AS reconciled")]);
 
         $debitNormal = AccountType::isDebitNormal($account->type);
         $totalDebit = $totalCredit = '0.00';
@@ -110,6 +117,7 @@ class ChartQueries
                 'debit' => $debit,
                 'credit' => $credit,
                 'balance' => $balance,
+                'reconciled' => (bool) $r->reconciled,
             ];
         }
 

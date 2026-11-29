@@ -45,6 +45,8 @@ export const ACCOUNTING_TABS: SectionTab[] = [
   { to: '/accounting', label: 'Chart of accounts' },
   { to: '/accounting/journals', label: 'Journals' },
   { to: '/accounting/ledger', label: 'Account ledger' },
+  // ACC2: bank reconciliation of the money accounts.
+  { to: '/accounting/reconciliations', label: 'Reconcile' },
   { to: '/accounting/opening-balances', label: 'Opening balances', permission: 'accounting.manage' },
   { to: '/accounting/settings', label: 'Settings', permission: 'accounting.manage' },
 ]

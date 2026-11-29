@@ -51,6 +51,7 @@ class JournalQueries
             'id' => $journal->id,
             'number' => $journal->number,
             'date' => $journal->date->toDateString(),
+            'document_date' => $journal->document_date?->toDateString(),
             'memo' => $journal->memo,
             'kind' => $journal->kind,
             'branch_id' => $journal->branch_id,

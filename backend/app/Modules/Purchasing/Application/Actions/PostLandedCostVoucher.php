@@ -2,6 +2,7 @@
 
 namespace App\Modules\Purchasing\Application\Actions;
 
+use App\Modules\Accounting\Application\Contracts\JournalPoster;
 use App\Modules\Expenses\Application\Contracts\ExpenseRecorder;
 use App\Modules\Inventory\Application\Contracts\StockValuation;
 use App\Modules\Inventory\Domain\StockReference;
@@ -33,6 +34,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  *     account (ExpenseRecorder, on_account — no payment is recorded);
  *  5. append-only allocation rows per receipt line, the totals and the posted status.
  * The voucher total (with tax) is then owed to the charge supplier (SupplierAccount).
+ * ACC1b: posting queues the voucher's journal (`landed_cost_voucher`).
  */
 class PostLandedCostVoucher
 {
@@ -44,6 +46,7 @@ class PostLandedCostVoucher
         private readonly StockValuation $valuation,
         private readonly ExpenseRecorder $expenses,
         private readonly AuditTrail $audit,
+        private readonly JournalPoster $journals,
     ) {}
 
     public function __invoke(TenantUser $actor, LandedCostVoucher $voucher): LandedCostVoucher
@@ -132,6 +135,7 @@ class PostLandedCostVoucher
                 'posted_at' => $now,
                 'updated_by' => (string) $actor->getAuthIdentifier(),
             ])->save();
+            $this->journals->queue('landed_cost_voucher', $locked->id);
 
             $this->audit->record('landed_cost_voucher.posted', $locked, old: ['status' => 'draft'], new: [
                 'status' => 'posted',

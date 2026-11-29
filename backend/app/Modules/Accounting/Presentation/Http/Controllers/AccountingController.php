@@ -40,6 +40,14 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 class AccountingController
 {
+    /** ACC2: money accounts and their bank details (asset accounts only, checked by SaveAccount). */
+    private const MONEY_RULES = [
+        'is_money' => ['sometimes', 'boolean'],
+        'bank_name' => ['sometimes', 'nullable', 'string', 'max:120'],
+        'account_number' => ['sometimes', 'nullable', 'string', 'max:40'],
+        'bank_branch' => ['sometimes', 'nullable', 'string', 'max:120'],
+    ];
+
     public function __construct(
         private readonly TenantContext $tenant,
         private readonly AccountingSettings $settings,
@@ -64,7 +72,8 @@ class AccountingController
     /**
      * Create an account
      *
-     * `{code, name, type: asset|liability|equity|income|expense, parent_id?, is_active?}`.
+     * `{code, name, type: asset|liability|equity|income|expense, parent_id?, is_active?}`; ACC2:
+     * asset accounts also `is_money?, bank_name?, account_number?, bank_branch?` (else 422).
      */
     public function storeAccount(Request $request, SaveAccount $save): JsonResponse
     {
@@ -74,6 +83,7 @@ class AccountingController
             'type' => ['required', Rule::in(AccountType::ALL)],
             'parent_id' => ['nullable', 'uuid'],
             'is_active' => ['sometimes', 'boolean'],
+            ...self::MONEY_RULES,
         ]);
 
         return ApiResponse::created($this->account($save($this->organization(), null, $data)));
@@ -93,6 +103,7 @@ class AccountingController
             'type' => ['sometimes', Rule::in(AccountType::ALL)],
             'parent_id' => ['sometimes', 'nullable', 'uuid'],
             'is_active' => ['sometimes', 'boolean'],
+            ...self::MONEY_RULES,
         ]);
 
         return ApiResponse::success($this->account($save($this->organization(), $this->findAccount($account), $data)));
@@ -243,7 +254,7 @@ class AccountingController
     /**
      * Accounting settings
      *
-     * `{fiscal_year_start_month, posting_enabled, posted_from, current_fiscal_year_start}`.
+     * `{fiscal_year_start_month, posting_enabled, posted_from, locked_through, current_fiscal_year_start}`.
      */
     public function settings(): JsonResponse
     {
@@ -253,16 +264,19 @@ class AccountingController
     /**
      * Change accounting settings
      *
-     * Any of `{fiscal_year_start_month: 1–12, posting_enabled, posted_from: Y-m-d|null}`.
+     * Any of `{fiscal_year_start_month: 1–12, posting_enabled, posted_from: Y-m-d|null,
+     * locked_through: Y-m-d|null}` — ACC2: locked_through (not in the future; null or an
+     * earlier day unlocks) refuses journals dated on or before it (PERIOD_LOCKED).
      */
     public function updateSettings(Request $request, AuditTrail $audit): JsonResponse
     {
+        $org = $this->organization();
         $data = $request->validate([
             'fiscal_year_start_month' => ['sometimes', 'integer', 'between:1,12'],
             'posting_enabled' => ['sometimes', 'boolean'],
             'posted_from' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
+            'locked_through' => ['sometimes', 'nullable', 'date_format:Y-m-d', 'before_or_equal:'.$this->settings->today($org)],
         ]);
-        $org = $this->organization();
         $old = $this->settings->get($org);
         DB::transaction(function () use ($org, $data, $old, $audit) {
             $this->settings->update($org, $data);
@@ -325,6 +339,10 @@ class AccountingController
             'system_key' => $account->system_key,
             'is_system' => $account->system_key !== null,
             'is_active' => $account->is_active,
+            'is_money' => (bool) ($account->is_money ?? false),
+            'bank_name' => $account->bank_name,
+            'account_number' => Account::maskNumber($account->account_number),
+            'bank_branch' => $account->bank_branch,
         ];
     }
 

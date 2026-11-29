@@ -2,6 +2,7 @@
 
 namespace App\Modules\Orders\Application\Actions;
 
+use App\Modules\Accounting\Application\Contracts\JournalPoster;
 use App\Modules\Inventory\Application\Contracts\StockLedger;
 use App\Modules\Inventory\Domain\MovementType;
 use App\Modules\Inventory\Domain\StockChange;
@@ -53,7 +54,7 @@ use LogicException;
  *            (`recordSystem`), cash from the refunding user's open register session in the
  *            order's branch. The order's `refunded_total` grows and its payment status
  *            becomes `partially_refunded` or `refunded` (refunds = paid total); the order
- *            status stays `delivered`.
+ *            status stays `delivered`. ACC1b: queues the return's journal (`web_order_return`).
  *
  * Every step locks the order row, then the return row (one lock order everywhere), checks
  * the transition (INVALID_STATUS_TRANSITION), appends the return history and is audited
@@ -67,6 +68,7 @@ class OrderReturnWorkflow
         private readonly RefundPayout $payout,
         private readonly SequenceGenerator $sequences,
         private readonly AuditTrail $audit,
+        private readonly JournalPoster $journals,
     ) {}
 
     /**
@@ -394,6 +396,7 @@ class OrderReturnWorkflow
             $paymentFrom = $order->payment_status;
             $paymentTo = $refundedTotal->equals($paid) ? PaymentStatus::Refunded : PaymentStatus::PartiallyRefunded;
             $order->update(['refunded_total' => $refundedTotal->amount(), 'payment_status' => $paymentTo]);
+            $this->journals->queue('web_order_return', $r->id);
 
             $this->history($r, $from, ReturnStatus::Refunded, $reference, $actorId, 'staff');
             $this->audit->record('web_order_return.refunded', $r, ['status' => $from->value], [

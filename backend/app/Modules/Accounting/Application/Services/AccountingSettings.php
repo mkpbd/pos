@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * ACC1: an organization's accounting settings (fiscal year start month, posting on/off, posted
- * from). The row — and the default chart of accounts — is created on first use; posted_from
+ * from; ACC2: the books locked through a day). The row — and the default chart of accounts — is created on first use; posted_from
  * then defaults to that day, so earlier documents are not flooded into the books.
  */
 class AccountingSettings
@@ -21,7 +21,7 @@ class AccountingSettings
     /**
      * The settings, creating them (and seeding the chart) on first use.
      *
-     * @return array{fiscal_year_start_month: int, posting_enabled: bool, posted_from: ?string}
+     * @return array{fiscal_year_start_month: int, posting_enabled: bool, posted_from: ?string, locked_through: ?string}
      */
     public function get(string $organizationId): array
     {
@@ -43,7 +43,19 @@ class AccountingSettings
             'fiscal_year_start_month' => (int) $row->fiscal_year_start_month,
             'posting_enabled' => (bool) $row->posting_enabled,
             'posted_from' => $row->posted_from === null ? null : substr((string) $row->posted_from, 0, 10),
+            'locked_through' => $row->locked_through === null ? null : substr((string) $row->locked_through, 0, 10),
         ];
+    }
+
+    /**
+     * ACC2: the last locked day (Y-m-d) or null, read FOR SHARE so a journal being written and a
+     * change of the lock never interleave. Creates nothing.
+     */
+    public function lockedThrough(string $organizationId): ?string
+    {
+        $value = DB::table('accounting_settings')->where('organization_id', $organizationId)->sharedLock()->value('locked_through');
+
+        return $value === null ? null : substr((string) $value, 0, 10);
     }
 
     /** Whether automatic posting is on, without creating anything (default: on). */
@@ -55,13 +67,13 @@ class AccountingSettings
     }
 
     /**
-     * @param  array{fiscal_year_start_month?: int, posting_enabled?: bool, posted_from?: ?string}  $changes
+     * @param  array{fiscal_year_start_month?: int, posting_enabled?: bool, posted_from?: ?string, locked_through?: ?string}  $changes
      */
     public function update(string $organizationId, array $changes): void
     {
         $this->get($organizationId);
         DB::table('accounting_settings')->where('organization_id', $organizationId)
-            ->update(array_intersect_key($changes, array_flip(['fiscal_year_start_month', 'posting_enabled', 'posted_from'])) + ['updated_at' => now()]);
+            ->update(array_intersect_key($changes, array_flip(['fiscal_year_start_month', 'posting_enabled', 'posted_from', 'locked_through'])) + ['updated_at' => now()]);
     }
 
     public function timezone(string $organizationId): string

@@ -2,6 +2,7 @@
 
 namespace App\Modules\StoredValue\Application\Actions;
 
+use App\Modules\Accounting\Application\Contracts\JournalPoster;
 use App\Modules\Inventory\Application\Services\StoreAccess;
 use App\Modules\Payments\Application\Contracts\PaymentLedger;
 use App\Modules\Payments\Domain\LedgerEntry;
@@ -35,6 +36,7 @@ class SellGiftCard
         private readonly PaymentLedger $payments,
         private readonly SequenceGenerator $sequences,
         private readonly AuditTrail $audit,
+        private readonly JournalPoster $journals,
     ) {}
 
     /**
@@ -82,6 +84,7 @@ class SellGiftCard
                 filled($p['reference'] ?? null) ? trim((string) $p['reference']) : null,
                 "Gift card ••••{$card->code_last4} sold",
             ), $data['payments']), new PaymentSource(PaymentSource::GIFT_CARD_SALE, $card->id, $receipt));
+            $this->journals->queue('gift_card_sale', $card->id);
 
             $this->audit->record('gift_card.sold', $card, new: [
                 'receipt_number' => $receipt,

@@ -16,25 +16,66 @@ use Illuminate\Support\Str;
  */
 class ChartOfAccounts
 {
+    /**
+     * Creates every default-chart system account the organization does not have yet — the whole
+     * chart on first use, and (ACC1b) the system accounts added later for existing
+     * organizations. A default code taken by another account moves to the next free code in its
+     * thousand; a child (SystemAccount::PARENTS) is created once its parent exists.
+     */
     public function ensureSeeded(string $organizationId): void
     {
-        if (DB::table('accounts')->where('organization_id', $organizationId)->where('system_key', SystemAccount::EXPENSES)->exists()) {
-            return;
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $existing = DB::table('accounts')->where('organization_id', $organizationId)->whereNotNull('system_key')
+                ->pluck('id', 'system_key')->map(fn ($id) => (string) $id)->all();
+            $missing = array_filter(SystemAccount::DEFAULT_CHART, fn (array $account) => ! isset($existing[$account[2]]));
+            if ($missing === []) {
+                return;
+            }
+
+            $used = array_flip(DB::table('accounts')->where('organization_id', $organizationId)->pluck('code')->map(fn ($c) => (string) $c)->all());
+            $now = now();
+            $rows = [];
+            foreach ($missing as $code => $account) {
+                $parentKey = SystemAccount::PARENTS[$account[2]] ?? null;
+                if ($parentKey !== null && ! isset($existing[$parentKey])) {
+                    continue; // next round, once the parent is there
+                }
+                $code = $this->freeCode((string) $code, $used);
+                $used[$code] = true;
+                $rows[] = [
+                    'id' => (string) Str::uuid7(),
+                    'organization_id' => $organizationId,
+                    'code' => $code,
+                    'name' => $account[0],
+                    'type' => $account[1],
+                    'parent_id' => $parentKey === null ? null : $existing[$parentKey],
+                    'system_key' => $account[2],
+                    'is_active' => true,
+                    'is_money' => in_array($account[2], SystemAccount::MONEY, true),
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+            }
+            // A concurrent seeder taking the same code or key is absorbed by the unique indexes.
+            DB::table('accounts')->insertOrIgnore($rows);
+        }
+    }
+
+    /**
+     * $code, or the next code after it in its thousand that no account uses.
+     *
+     * @param  array<string, mixed>  $used
+     */
+    private function freeCode(string $code, array $used): string
+    {
+        $end = intdiv((int) $code, 1000) * 1000 + 999;
+        for ($n = (int) $code; $n <= $end; $n++) {
+            if (! isset($used[(string) $n])) {
+                return (string) $n;
+            }
         }
 
-        $now = now();
-        DB::table('accounts')->insertOrIgnore(array_map(fn (string $code, array $account) => [
-            'id' => (string) Str::uuid7(),
-            'organization_id' => $organizationId,
-            'code' => (string) $code,
-            'name' => $account[0],
-            'type' => $account[1],
-            'parent_id' => null,
-            'system_key' => $account[2],
-            'is_active' => true,
-            'created_at' => $now,
-            'updated_at' => $now,
-        ], array_keys(SystemAccount::DEFAULT_CHART), SystemAccount::DEFAULT_CHART));
+        throw new BusinessRuleViolation('ACCOUNT_CODES_EXHAUSTED', "No free account code is left after {$code}.");
     }
 
     /**

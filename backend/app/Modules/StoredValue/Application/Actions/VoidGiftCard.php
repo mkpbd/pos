@@ -2,6 +2,7 @@
 
 namespace App\Modules\StoredValue\Application\Actions;
 
+use App\Modules\Accounting\Application\Contracts\JournalPoster;
 use App\Modules\Shared\Application\Contracts\AuditTrail;
 use App\Modules\Shared\Application\Contracts\TenantUser;
 use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
@@ -21,6 +22,7 @@ class VoidGiftCard
     public function __construct(
         private readonly GiftCardBook $book,
         private readonly AuditTrail $audit,
+        private readonly JournalPoster $journals,
     ) {}
 
     public function __invoke(TenantUser $actor, string $giftCardId, string $reason): GiftCard
@@ -40,6 +42,7 @@ class VoidGiftCard
             $card->voided_by = $actorId;
             $card->voided_at = now();
             $this->book->post($card, GiftCardEntryType::Void, Decimal::negate($writtenOff, 2), $actorId);
+            $this->journals->queue('gift_card_void', $card->id);
 
             $this->audit->record('gift_card.voided', $card, old: ['status' => GiftCard::ACTIVE, 'balance' => $writtenOff], new: [
                 'status' => GiftCard::VOID,

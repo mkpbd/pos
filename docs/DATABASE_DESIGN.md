@@ -471,6 +471,17 @@ Unique `ai_insights_scope_unique (organization_id, scope_key, period, period_dat
 
 `json` columns (not `jsonb`): the payloads are written and read whole, never queried. No other module's table changes. The CHECKs and the migration ran with the full suite on PostgreSQL 18 (2026-11-11).
 
+### Bank reconciliation and period lock ACC2 (implemented)
+
+- **`accounts`:** `is_money boolean not null default false` (backfilled for the cash, card, mobile, bank and cash_transfers system accounts), plus `bank_name`, `account_number` and `bank_branch`.
+- **`bank_reconciliations`:** organization, account, `statement_date`, `statement_balance numeric(18,2)`, `status` CHECK `draft|finished`, finished by / at, created by / at. A partial unique index allows one draft per account.
+- **`bank_reconciliation_lines`:** reconciliation, `journal_line_id` unique (a line is reconciled at most once).
+- **`accounting_settings.locked_through date`** and **`journals.document_date date`:** an automatic journal moved past the lock keeps its document's date here.
+
+### Accounting, remaining money flows ACC1b (implemented)
+
+- No schema change. The new system accounts are ordinary `accounts` rows with a `system_key`, ensured per organization. Journals for `cash_in` / `cash_out` use the payments row as source (`payments.id` now settable through `LedgerEntry`).
+
 ### Accounting core ACC1 (implemented)
 
 - `accounts` (organization, `code` unique per organization, name, `type` CHECK `asset|liability|equity|income|expense`, parent, `system_key` — unique per organization where set, `is_active`).

@@ -71,7 +71,8 @@ class EloquentPaymentLedger implements PaymentLedger
         $now = now();
 
         foreach ($entries as $entry) {
-            Payment::query()->create([
+            Payment::query()->forceCreate([
+                'id' => $entry->id,
                 'organization_id' => $organizationId,
                 'branch_id' => $branchId,
                 'cash_register_session_id' => $session?->id,
@@ -109,7 +110,8 @@ class EloquentPaymentLedger implements PaymentLedger
         $now = now();
 
         foreach ($entries as $entry) {
-            Payment::query()->create([
+            Payment::query()->forceCreate([
+                'id' => $entry->id,
                 'organization_id' => $organizationId,
                 'branch_id' => $branchId,
                 'cash_register_session_id' => null,

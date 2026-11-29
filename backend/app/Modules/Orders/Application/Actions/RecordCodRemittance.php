@@ -2,6 +2,7 @@
 
 namespace App\Modules\Orders\Application\Actions;
 
+use App\Modules\Accounting\Application\Contracts\JournalPoster;
 use App\Modules\Expenses\Application\Contracts\ExpenseRecorder;
 use App\Modules\Orders\Domain\OrderPaymentMethod;
 use App\Modules\Orders\Domain\OrderStatus;
@@ -30,7 +31,8 @@ use Illuminate\Validation\ValidationException;
  * the ledger, method cash_on_delivery — the fee was kept out of the collected cash), the
  * remittance and its lines, and per order the shared COD payment path
  * (OrderWorkflow::recordCodPaymentLocked: `cash_on_delivery` for the order total, order paid,
- * reference = the REM number). Remittances are append-only.
+ * reference = the REM number). Remittances are append-only. ACC1b: queues the remittance's
+ * journal (`cod_remittance`: net money, courier fee, the orders' receivables).
  *
  * BD1c: an order whose advance delivery charge was paid (`partially_paid`) is remitted for
  * the rest (total − paid_total).
@@ -47,6 +49,7 @@ class RecordCodRemittance
         private readonly ExpenseRecorder $expenses,
         private readonly OrderWorkflow $workflow,
         private readonly AuditTrail $audit,
+        private readonly JournalPoster $journals,
     ) {}
 
     /**
@@ -145,6 +148,7 @@ class RecordCodRemittance
                 ]);
                 $this->workflow->recordCodPaymentLocked($order, $number, $actorId);
             }
+            $this->journals->queue('cod_remittance', $remittance->id);
 
             $this->audit->record('cod_remittance.recorded', $remittance, new: [
                 'number' => $number,

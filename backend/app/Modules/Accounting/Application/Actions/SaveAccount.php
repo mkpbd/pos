@@ -3,6 +3,8 @@
 namespace App\Modules\Accounting\Application\Actions;
 
 use App\Modules\Accounting\Application\Services\AccountingSettings;
+use App\Modules\Accounting\Domain\AccountType;
+use App\Modules\Accounting\Domain\SystemAccount;
 use App\Modules\Accounting\Infrastructure\Models\Account;
 use App\Modules\Shared\Application\Contracts\AuditTrail;
 use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
@@ -14,7 +16,8 @@ use Illuminate\Validation\ValidationException;
  * account of the same type and not the account itself or one of its children. System accounts
  * (the posting rules use them) can be renamed and re-coded but not retyped or deactivated; an
  * account with journal lines is not retyped either (ACCOUNT_IN_USE). Deleting is for unused,
- * non-system accounts only.
+ * non-system accounts only. ACC2: asset accounts may be money accounts (is_money, with optional
+ * bank name / account number / branch); the default chart's money accounts stay money accounts.
  */
 class SaveAccount
 {
@@ -24,7 +27,7 @@ class SaveAccount
     ) {}
 
     /**
-     * @param  array{code?: string, name?: string, type?: string, parent_id?: ?string, is_active?: bool}  $data
+     * @param  array{code?: string, name?: string, type?: string, parent_id?: ?string, is_active?: bool, is_money?: bool, bank_name?: ?string, account_number?: ?string, bank_branch?: ?string}  $data
      *
      * @throws BusinessRuleViolation ACCOUNT_SYSTEM, ACCOUNT_IN_USE
      */
@@ -33,7 +36,7 @@ class SaveAccount
         $this->settings->get($organizationId);
 
         return DB::transaction(function () use ($organizationId, $account, $data) {
-            $old = $account?->only(['code', 'name', 'type', 'parent_id', 'is_active']) ?? [];
+            $old = $account === null ? [] : self::audited($account);
             $account ??= new Account(['organization_id' => $organizationId, 'is_active' => true]);
             $type = $data['type'] ?? $account->type;
 
@@ -54,16 +57,23 @@ class SaveAccount
                 throw ValidationException::withMessages(['code' => ['This code is already used by another account.']]);
             }
 
+            $this->assertMoney($account, $data, $type);
+
             $parentId = array_key_exists('parent_id', $data) ? $data['parent_id'] : $account->parent_id;
             if ($parentId !== null) {
                 $this->assertParent($organizationId, $account, $parentId, $type);
             }
 
-            $account->fill(array_intersect_key($data, array_flip(['code', 'name', 'is_active'])) + ['type' => $type, 'parent_id' => $parentId]);
+            foreach (self::BANK_FIELDS as $field) {
+                if (array_key_exists($field, $data)) {
+                    $data[$field] = trim((string) $data[$field]) === '' ? null : trim((string) $data[$field]);
+                }
+            }
+            $account->fill(array_intersect_key($data, array_flip(['code', 'name', 'is_active', 'is_money', ...self::BANK_FIELDS])) + ['type' => $type, 'parent_id' => $parentId]);
             $account->save();
 
             $this->audit->record($old === [] ? 'accounting.account_created' : 'accounting.account_updated', $account,
-                old: $old, new: $account->only(['code', 'name', 'type', 'parent_id', 'is_active']));
+                old: $old, new: self::audited($account));
 
             return $account;
         });
@@ -86,6 +96,38 @@ class SaveAccount
             $this->audit->record('accounting.account_deleted', $account, old: $account->only(['code', 'name', 'type']));
             $account->delete();
         });
+    }
+
+    private const BANK_FIELDS = ['bank_name', 'account_number', 'bank_branch'];
+
+    /**
+     * Money accounts and bank details are for asset accounts; a default-chart money account stays one.
+     *
+     * @param  array<string, mixed>  $data
+     *
+     * @throws BusinessRuleViolation ACCOUNT_SYSTEM
+     */
+    private function assertMoney(Account $account, array $data, string $type): void
+    {
+        $isMoney = (bool) ($data['is_money'] ?? $account->is_money ?? false);
+        if (! $isMoney && in_array($account->system_key, SystemAccount::MONEY, true)) {
+            throw new BusinessRuleViolation('ACCOUNT_SYSTEM', 'This system account holds money and stays a money account.');
+        }
+
+        $hasBankDetails = false;
+        foreach (self::BANK_FIELDS as $field) {
+            $hasBankDetails = $hasBankDetails || trim((string) ($data[$field] ?? $account->{$field} ?? '')) !== '';
+        }
+        if (($isMoney || $hasBankDetails) && $type !== AccountType::ASSET) {
+            throw ValidationException::withMessages(['is_money' => ['Only asset accounts can be money accounts or carry bank details.']]);
+        }
+    }
+
+    /** @return array<string, mixed> */
+    private static function audited(Account $account): array
+    {
+        return $account->only(['code', 'name', 'type', 'parent_id', 'is_active', 'is_money', 'bank_name', 'bank_branch'])
+            + ['account_number' => Account::maskNumber($account->account_number)];
     }
 
     private function hasLines(string $accountId): bool

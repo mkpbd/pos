@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { routes } from '@/app/routes'
-import { draftTotals, flattenAccounts, type Account } from '@/features/accounting/api'
+import { draftTotals, flattenAccounts, sourceLabel, sourceLink, type Account } from '@/features/accounting/api'
 import { useSessionStore } from '@/stores/session-store'
 import { makeCurrentUser } from '@/test/fixtures'
 import { mockApi, ok, renderRoutes } from '@/test/utils'
@@ -47,6 +47,19 @@ describe('accounting helpers', () => {
     expect(draftTotals([line('5', '5'), line('', '')]).ready).toBe(false)
     expect(draftTotals([line('5', ''), { ...line('', '5'), accountId: '' }]).invalid).toBe(true)
     expect(draftTotals([line('5.001', ''), line('', '5.001')]).invalid).toBe(true)
+  })
+
+  it('labels and links the ACC1b source documents', () => {
+    expect(sourceLabel('store_credit_top_up')).toBe('Store credit advance')
+    expect(sourceLabel('cod_remittance')).toBe('COD remittance')
+    expect(sourceLabel('register_close')).toBe('Register close')
+    expect(sourceLink('web_order', 'o1')).toEqual({ to: '/web-orders/o1', permission: 'web_orders.view' })
+    expect(sourceLink('web_order_return', 'r1')).toEqual({ to: '/web-returns/r1', permission: 'web_orders.view' })
+    expect(sourceLink('landed_cost_voucher', 'v1')).toEqual({ to: '/purchasing/landed-costs/v1', permission: 'purchases.view' })
+    expect(sourceLink('gift_card_void', 'g1')).toEqual({ to: '/gift-cards', permission: 'gift_cards.view' })
+    expect(sourceLink('store_credit_adjustment', 'e1')).toEqual({ to: '/customers', permission: 'customers.view' })
+    expect(sourceLink('register_close', 's1')).toEqual({ to: '/cash-registers/sessions/s1', permission: 'cash_registers.view' })
+    expect(sourceLink('cash_out', 'p1')).toEqual({ to: '/cash-registers/sessions', permission: 'cash_registers.view' })
   })
 })
 

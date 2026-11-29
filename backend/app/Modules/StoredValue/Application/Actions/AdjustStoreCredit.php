@@ -2,6 +2,7 @@
 
 namespace App\Modules\StoredValue\Application\Actions;
 
+use App\Modules\Accounting\Application\Contracts\JournalPoster;
 use App\Modules\Customers\Application\Contracts\CustomerDirectory;
 use App\Modules\Sales\Application\Services\SalesContext;
 use App\Modules\Shared\Application\Contracts\AuditTrail;
@@ -25,6 +26,7 @@ class AdjustStoreCredit
         private readonly CustomerDirectory $customers,
         private readonly StoreCreditLedger $ledger,
         private readonly AuditTrail $audit,
+        private readonly JournalPoster $journals,
     ) {}
 
     /**
@@ -50,6 +52,7 @@ class AdjustStoreCredit
                 'note' => $reason,
                 'created_by' => (string) $actor->getAuthIdentifier(),
             ]);
+            $this->journals->queue('store_credit_adjustment', $entry->id);
 
             $this->audit->record('store_credit.adjusted', $entry, new: [
                 'customer' => $customer['code'],

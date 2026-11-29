@@ -57,7 +57,8 @@ final class RuleSupport
     /**
      * The account a till tender (sale payment or return refund) lands in: money methods their
      * money account; store credit and gift cards the liabilities; loyalty points the sales
-     * account (a discount: it reduces revenue); an exchange suspense until ACC1b.
+     * account (a discount: it reduces revenue); an exchange exchange_clearing (the return's
+     * refund and the new sale's tender cancel out).
      */
     public function tenderAccount(string $method, string $sourceType, string $sourceId): string
     {
@@ -65,7 +66,7 @@ final class RuleSupport
             'store_credit' => SystemAccount::STORE_CREDIT,
             'gift_card' => SystemAccount::GIFT_CARDS,
             'loyalty_points' => SystemAccount::SALES,
-            'exchange' => SystemAccount::SUSPENSE,
+            'exchange' => SystemAccount::EXCHANGE_CLEARING,
             default => $this->moneyAccount($method, $sourceType, $sourceId),
         };
     }

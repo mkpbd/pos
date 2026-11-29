@@ -2,6 +2,7 @@
 
 namespace App\Modules\Orders\Application\Actions;
 
+use App\Modules\Accounting\Application\Contracts\JournalPoster;
 use App\Modules\Orders\Application\Events\OrderStatusChanged;
 use App\Modules\Orders\Domain\OrderPaymentMethod;
 use App\Modules\Orders\Domain\OrderStatus;
@@ -25,6 +26,7 @@ use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -45,6 +47,9 @@ use Illuminate\Validation\ValidationException;
  * `mobile_banking`); an advance already paid on a cash-on-delivery order (`partially_paid`)
  * leaves the rest to the courier: the shipment's `cod_amount` and the COD payment / remittance
  * are `total − paid_total`, after which the order is `paid`.
+ *
+ * ACC1b: delivery queues the order's journal (`web_order`), each payment recorded here its own
+ * (`web_order_payment`; a COD payment of a courier remittance is posted with the remittance).
  */
 class OrderWorkflow
 {
@@ -52,6 +57,7 @@ class OrderWorkflow
         private readonly PaymentLedger $payments,
         private readonly AuditTrail $audit,
         private readonly CourierDirectory $couriers,
+        private readonly JournalPoster $journals,
     ) {}
 
     /**
@@ -72,7 +78,7 @@ class OrderWorkflow
             $from->assertCanBecome(OrderStatus::Confirmed, $o->number);
 
             $method = $o->payment_method === OrderPaymentMethod::BankTransfer ? LedgerMethod::BankTransfer : LedgerMethod::MobileBanking;
-            $this->recordPayment($o, $method, $this->balance($o), $reference, $actorId);
+            $this->journals->queue('web_order_payment', $this->recordPayment($o, $method, $this->balance($o), $reference, $actorId));
             $o->update([
                 'status' => OrderStatus::Confirmed,
                 'payment_status' => PaymentStatus::Paid,
@@ -200,16 +206,16 @@ class OrderWorkflow
      */
     public function recordCodPayment(Order $order, ?string $reference, string $actorId): Order
     {
-        return $this->locked($order, fn (Order $o) => $this->recordCodPaymentLocked($o, $reference, $actorId));
+        return $this->locked($order, fn (Order $o) => $this->journals->queue('web_order_payment', $this->recordCodPaymentLocked($o, $reference, $actorId)));
     }
 
     /**
      * The cash-on-delivery payment of an order the caller already locked inside its
      * transaction: the single path shared by "Record COD payment" and courier COD
      * remittances (E10a) — `cash_on_delivery` in the ledger for what is left to pay (the order
-     * total, BD1c: less an advance already paid), order paid.
+     * total, BD1c: less an advance already paid), order paid. Returns the ledger entry's id.
      */
-    public function recordCodPaymentLocked(Order $o, ?string $reference, string $actorId): void
+    public function recordCodPaymentLocked(Order $o, ?string $reference, string $actorId): string
     {
         if (! $o->payment_status->owesMoney()) {
             throw new BusinessRuleViolation('ORDER_ALREADY_PAID', "{$o->number} is already paid.");
@@ -230,11 +236,13 @@ class OrderWorkflow
 
         $amount = $this->balance($o);
         $paymentFrom = $o->payment_status;
-        $this->recordPayment($o, LedgerMethod::CashOnDelivery, $amount, $reference, $actorId);
+        $entryId = $this->recordPayment($o, LedgerMethod::CashOnDelivery, $amount, $reference, $actorId);
         $o->update(['payment_status' => PaymentStatus::Paid, 'paid_total' => $o->total]);
         $this->audit->record('web_order.cod_payment_recorded', $o, ['payment_status' => $paymentFrom->value], [
             'payment_status' => PaymentStatus::Paid->value, 'amount' => $amount, 'reference' => $reference,
         ]);
+
+        return $entryId;
     }
 
     private function deliverLocked(Order $o, ?string $note, ?CarbonImmutable $at, string $actorId): void
@@ -249,6 +257,7 @@ class OrderWorkflow
             $shipment->update(['status' => ShipmentStatus::Delivered, 'delivered_at' => $at]);
             $this->event($shipment, ShipmentStatus::Delivered, $note, $at, $actorId);
         }
+        $this->journals->queue('web_order', $o->id);
     }
 
     /**
@@ -309,11 +318,17 @@ class OrderWorkflow
         }
     }
 
-    private function recordPayment(Order $o, LedgerMethod $method, string $amount, ?string $reference, string $actorId): void
+    /**
+     * @return string the ledger entry's id
+     */
+    private function recordPayment(Order $o, LedgerMethod $method, string $amount, ?string $reference, string $actorId): string
     {
+        $id = (string) Str::uuid7();
         $this->payments->recordSystem($o->branch_id, [
-            new LedgerEntry(PaymentDirection::In, $method, $amount, $o->customer_id, $reference, "Web order {$o->number}"),
+            new LedgerEntry(PaymentDirection::In, $method, $amount, $o->customer_id, $reference, "Web order {$o->number}", $id),
         ], new PaymentSource(PaymentSource::ONLINE_ORDER, $o->id, $o->number), $actorId);
+
+        return $id;
     }
 
     /**

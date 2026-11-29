@@ -128,9 +128,10 @@ final class ListExporter
 
     /**
      * The `exports` limiter (config exports.rate_limit per minute per user), applied here
-     * because the same routes also serve the JSON list.
+     * because the same routes also serve the JSON list. Public for other file downloads that
+     * share the limit (ACC2: the books export).
      */
-    private function throttle(Request $request): void
+    public function throttle(Request $request): void
     {
         $max = max(1, (int) config('exports.rate_limit', 10));
         $key = 'exports|'.($request->user()?->getAuthIdentifier() ?? $request->ip());
