@@ -79,3 +79,27 @@ describe('storefront API client', () => {
     expect(fetchMock).toHaveBeenCalledTimes(4)
   })
 })
+
+describe('phone preview token (B22c)', () => {
+  afterEach(() => window.history.replaceState(null, '', '/'))
+
+  const searchOf = (fetchMock: ReturnType<typeof mockApi>, index = 0) => new URL(String(fetchMock.mock.calls[index]?.[0]), 'http://localhost').searchParams
+
+  it('passes `preview_token` from the page URL on to every /store/* call, unchanged', async () => {
+    window.history.replaceState(null, '', '/p/spring?preview=draft&preview_token=tok_AbC-123')
+    const fetchMock = mockApi({ 'GET /store/bootstrap': ok({}), 'GET /store/products': ok([]) })
+    await storeApi.get('/store/bootstrap', { query: { preview: 'draft' } })
+    await storeApi.get('/store/products?brand=a&brand=b')
+    expect(searchOf(fetchMock, 0).get('preview_token')).toBe('tok_AbC-123')
+    expect(searchOf(fetchMock, 1).get('preview_token')).toBe('tok_AbC-123')
+    expect(searchOf(fetchMock, 1).getAll('brand')).toEqual(['a', 'b'])
+    expect(window.localStorage.length + window.sessionStorage.length).toBe(0)
+  })
+
+  it('sends none without one in the page URL', async () => {
+    window.history.replaceState(null, '', '/p/spring?preview=draft')
+    const fetchMock = mockApi({ 'GET /store/bootstrap': ok({}) })
+    await storeApi.get('/store/bootstrap')
+    expect(searchOf(fetchMock).has('preview_token')).toBe(false)
+  })
+})

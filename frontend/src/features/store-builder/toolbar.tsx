@@ -32,15 +32,19 @@ import {
   CompassIcon,
   LightbulbIcon,
   WandSparklesIcon,
+  ChevronDownIcon,
+  QrCodeIcon,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import type { Device } from '@/storefront/builder/types'
 import { problemCount } from './autosave'
 import { DEVICE_WIDTHS } from './canvas-config'
+import { PHONE_WIDTHS, previewWidth, setPreviewPrefs, TABLET_WIDTHS, turnedWidth, usePreviewPrefs } from './preview-size'
+import { PhonePreviewDialog } from './phone-preview'
 import { IS_MAC, useRelativeTime } from './format'
 import { EDIT_LOCALES } from './inline-edit'
 import { isDirty, useEditor, type SaveState } from './store'
@@ -287,6 +291,68 @@ function LocaleToggle() {
   )
 }
 
+/** B22c: the width inside Mobile / Tablet view, turned sideways, the device frame and (phones) small tap targets. */
+function PreviewSizeMenu({ device }: { device: 'mobile' | 'tablet' }) {
+  const prefs = usePreviewPrefs()
+  const phone = device === 'mobile'
+  const width = previewWidth(device, prefs)
+  const usual = DEVICE_WIDTHS[device]
+  return (
+    <DropdownMenu>
+      <Hint label={phone ? 'Phone size, frame and tap targets' : 'Tablet size and frame'}>
+        <DropdownMenuTrigger asChild>
+          <Button type="button" variant="ghost" size="sm" className="h-8 px-2 tabular-nums" aria-label={`Preview size: ${width} px`} data-testid="preview-size-button">
+            {width} px <ChevronDownIcon aria-hidden />
+          </Button>
+        </DropdownMenuTrigger>
+      </Hint>
+      <DropdownMenuContent align="center">
+        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{phone ? 'Phone width' : 'Tablet width'}</DropdownMenuLabel>
+        <DropdownMenuRadioGroup value={String(phone ? prefs.phone : prefs.tablet)} onValueChange={(value) => setPreviewPrefs(phone ? { phone: Number(value) } : { tablet: Number(value) })}>
+          {(phone ? PHONE_WIDTHS : TABLET_WIDTHS).map((w) => (
+            <DropdownMenuRadioItem key={w} value={String(w)}>
+              {w} px{w === usual ? ' (usual)' : ''}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+        <DropdownMenuSeparator />
+        {phone && (
+          <DropdownMenuCheckboxItem checked={prefs.turned} onCheckedChange={(checked) => setPreviewPrefs({ turned: checked === true })}>
+            Turn sideways ({turnedWidth(prefs.phone)} px)
+          </DropdownMenuCheckboxItem>
+        )}
+        <DropdownMenuCheckboxItem checked={prefs.frame[device]} onCheckedChange={(checked) => setPreviewPrefs({ frame: { ...prefs.frame, [device]: checked === true } })}>
+          {phone ? 'Phone frame' : 'Tablet frame'}
+        </DropdownMenuCheckboxItem>
+        {phone && (
+          <DropdownMenuCheckboxItem checked={prefs.touch} onCheckedChange={(checked) => setPreviewPrefs({ touch: checked === true })}>
+            Show small tap targets
+          </DropdownMenuCheckboxItem>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+/** B22c: "Preview on your phone" — a share link to this draft, with a QR code. */
+function PhonePreviewButton({ documentId, enabled }: { documentId: string; enabled: boolean }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Hint label={enabled ? 'Open this draft on your phone: scan a QR code, no sign-in' : 'Needs a store address — add a domain under Settings & domains'}>
+        <span tabIndex={enabled ? undefined : 0}>
+          <Button type="button" variant="outline" size="icon" disabled={!enabled} onClick={() => setOpen(true)} aria-label="Preview on your phone" data-testid="phone-preview-button">
+            <QrCodeIcon />
+          </Button>
+        </span>
+      </Hint>
+      {open && <PhonePreviewDialog documentId={documentId} onClose={() => setOpen(false)} />}
+    </>
+  )
+}
+
+const PHONE_PREVIEW_KINDS: ReadonlySet<string> = new Set(['page', 'header', 'footer', 'zone', 'product_layout'])
+
 export function Toolbar({ canPublish, canSubmit = false, onSubmitReview, status, onRename, onPreview, onPublish, onDiscard, onHistory, onShowProblem, bangla = false, check, onCommandBox, onShortcuts, insights, abTests, previewAs = true, sample, readOnly = false, people, comments, onDownload, onMotionThemes, onPlayPage, ease }: ToolbarProps) {
   const document = useEditor((s) => s.document)
   const device = useEditor((s) => s.device)
@@ -296,6 +362,7 @@ export function Toolbar({ canPublish, canSubmit = false, onSubmitReview, status,
   const undo = useEditor((s) => s.undo)
   const redo = useEditor((s) => s.redo)
   const isPopup = document.kind === 'popup'
+  const previewPrefs = usePreviewPrefs()
 
   return (
     <header aria-label="Editor toolbar" className="flex h-14 shrink-0 items-center gap-2 overflow-x-auto border-b bg-background px-2 [scrollbar-width:thin]">
@@ -313,12 +380,13 @@ export function Toolbar({ canPublish, canSubmit = false, onSubmitReview, status,
 
       <div className="mx-auto flex items-center gap-1" role="group" aria-label="Canvas width">
         {DEVICES.map(({ device: value, label, icon: Icon }) => (
-          <Hint key={value} label={`${label} (${DEVICE_WIDTHS[value]} px)`}>
+          <Hint key={value} label={`${label} (${previewWidth(value, previewPrefs)} px)`}>
             <Button type="button" variant={device === value ? 'secondary' : 'ghost'} size="icon" aria-pressed={device === value} aria-label={`${label} view`} onClick={() => setDevice(value)} data-tour={value === 'mobile' ? 'phone' : undefined}>
               <Icon />
             </Button>
           </Hint>
         ))}
+        {device !== 'desktop' && <PreviewSizeMenu device={device} />}
       </div>
 
       {people && people.length > 0 && <PresenceAvatars viewers={people} />}
@@ -328,7 +396,7 @@ export function Toolbar({ canPublish, canSubmit = false, onSubmitReview, status,
       {previewAs && <PreviewAsMenu bangla={bangla} />}
 
       {onCommandBox && (
-        <Hint label={`Find an element, a page or an action (${MOD}+K)`}>
+        <Hint label={`Find an element, a page or an action (${MOD}+K) · Press ? for every shortcut`}>
           <Button type="button" variant="ghost" size="icon" aria-label="Find or do anything" aria-keyshortcuts={IS_MAC ? 'Meta+K' : 'Control+K'} onClick={onCommandBox} data-testid="command-box-button">
             <SearchIcon />
           </Button>
@@ -336,7 +404,7 @@ export function Toolbar({ canPublish, canSubmit = false, onSubmitReview, status,
       )}
 
       <div className="flex items-center gap-1">
-        <Hint label={`Undo (${MOD}+Z)`}>
+        <Hint label={`Undo (${MOD}+Z) · Undo steps are kept when you reload the page`}>
           <Button type="button" variant="ghost" size="icon" aria-label="Undo" disabled={!canUndo} onClick={undo}>
             <Undo2Icon />
           </Button>
@@ -411,6 +479,7 @@ export function Toolbar({ canPublish, canSubmit = false, onSubmitReview, status,
           </Button>
         </span>
       </Hint>
+      {PHONE_PREVIEW_KINDS.has(document.kind) && <PhonePreviewButton documentId={document.id} enabled={!!document.preview_url} />}
       {!canPublish && canSubmit ? (
         <Hint label={readOnly ? 'Someone else is editing this page' : 'Send this draft to someone who can publish it'}>
           <Button type="button" onClick={onSubmitReview} disabled={readOnly} data-tour="publish">

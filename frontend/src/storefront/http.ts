@@ -14,24 +14,39 @@ import { getLocaleRuntime } from './i18n/runtime'
  * Every /store/* request carries the shopper's language as `?lang=` (ADR-011): the public API
  * resolves the language only from the URL, so HTTP caches keep one entry per language. An
  * explicit `lang` in the query wins (the first bootstrap asks for the requested language).
+ * B22c: a page URL with `preview_token` passes it on to every /store/* request too.
  */
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
 export const CSRF_REFRESH_PATH = '/store/account/me'
 
+/**
+ * B22c: a phone preview link (`?preview=draft&preview_token=…`, made in the page builder) shows a
+ * draft without signing in. The token is read from the page URL on each call, passed on unchanged
+ * and never stored; the API ignores a token that is wrong or expired.
+ */
+function previewToken(): string | null {
+  if (typeof window === 'undefined') return null
+  return new URLSearchParams(window.location.search).get('preview_token') || null
+}
+
 function withLang(path: string, options: RequestOptions): [string, RequestOptions] {
+  if (!path.startsWith('/store/')) return [path, options]
+  const extra: Record<string, string> = {}
   const { lang } = getLocaleRuntime()
-  if (!lang || !path.startsWith('/store/') || (options.query && 'lang' in options.query)) return [path, options]
-  // A path that already has its query string (repeatable filters) gets the parameter appended.
+  if (lang && !(options.query && 'lang' in options.query)) extra.lang = lang
+  const token = previewToken()
+  if (token && !(options.query && 'preview_token' in options.query)) extra.preview_token = token
+  if (Object.keys(extra).length === 0) return [path, options]
+  // A path that already has its query string (repeatable filters) gets the parameters appended.
   const [base = path, search = ''] = path.split('?', 2)
   if (path.includes('?')) {
     const params = new URLSearchParams(search)
-    if (params.has('lang')) return [path, options]
-    params.set('lang', lang)
+    for (const [key, value] of Object.entries(extra)) if (!params.has(key)) params.set(key, value)
     return [`${base}?${params.toString()}`, options]
   }
-  return [path, { ...options, query: { ...options.query, lang } }]
+  return [path, { ...options, query: { ...options.query, ...extra } }]
 }
 
 export async function storeRequest<T>(method: Method, requestPath: string, requestOptions: RequestOptions = {}): Promise<ApiSuccess<T>> {

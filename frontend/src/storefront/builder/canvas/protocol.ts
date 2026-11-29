@@ -162,6 +162,12 @@ export type ParentMessage =
    * with `template: null` (store fields only).
    */
   | { type: 'page-context'; context: StorePageContext | null; sample?: StorePageSample | null }
+  /**
+   * B22c (additive, v stays 1): the Mobile preview's "Show small tap targets". While on, the
+   * canvas outlines links, buttons and fields smaller than 44 × 44 px. Sent on change and after
+   * each `ready` (a new canvas starts off).
+   */
+  | { type: 'touch-targets'; on: boolean }
 
 /** Canvas → parent. Rects are in the canvas viewport's CSS pixels. */
 export type CanvasMessage =
@@ -223,6 +229,14 @@ export type CanvasMessage =
    * already has a background picture, still goes as `image-drop` (B10, unchanged).
    */
   | { type: 'drop-files'; target: FileDropTarget; files: File[] }
+  /**
+   * B22c (additive, v stays 1): in Mobile view (the render's `device`), the tap targets drawn
+   * smaller than 44 × 44 px, per node (the page check lists them). Sent when the list changes.
+   */
+  | { type: 'small-targets'; targets: SmallTarget[] }
+
+/** B22c: a link, button or field drawn smaller than 44 × 44 px; `id` is the node it is in, `w` / `h` its CSS px. */
+export type SmallTarget = { id: string; what: 'link' | 'button' | 'field'; label: string; w: number; h: number }
 
 /** B10: how a text field is edited in place. */
 export type TextFieldKind = 'line' | 'multiline' | 'html'
@@ -260,8 +274,8 @@ export function envelope<M extends ParentMessage | CanvasMessage>(message: M): M
   return { ...message, source: BUILDER_SOURCE, v: PROTOCOL_VERSION }
 }
 
-const PARENT_TYPES = new Set(['init', 'render', 'scroll-to', 'scroll-by', 'theme', 'play-motion', 'preview-motion', 'preview-scroll', 'edit-text', 'end-text-edit', 'set-locale', 'text-edit-link-result', 'preview-as', 'page-context'])
-const CANVAS_TYPES = new Set(['ready', 'rects', 'click', 'hover', 'key', 'text-edit-start', 'text-edit-commit', 'text-edit-cancel', 'text-edit-link', 'image-drop', 'image-replace', 'drag-files', 'drop-files'])
+const PARENT_TYPES = new Set(['init', 'render', 'scroll-to', 'scroll-by', 'theme', 'play-motion', 'preview-motion', 'preview-scroll', 'edit-text', 'end-text-edit', 'set-locale', 'text-edit-link-result', 'preview-as', 'page-context', 'touch-targets'])
+const CANVAS_TYPES = new Set(['ready', 'rects', 'click', 'hover', 'key', 'text-edit-start', 'text-edit-commit', 'text-edit-cancel', 'text-edit-link', 'image-drop', 'image-replace', 'drag-files', 'drop-files', 'small-targets'])
 
 function accepted(event: MessageEvent, origin: string, from: MessageEventSource | null | undefined, types: Set<string>): boolean {
   if (event.origin !== origin) return false

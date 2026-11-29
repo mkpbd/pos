@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
+import { memo, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { MediaImage } from '../components/media-image'
 import { MenuLink } from '../components/menu-link'
@@ -120,9 +120,16 @@ function UnavailableGlobal({ section }: { section: RenderPageSection }) {
   )
 }
 
-function PageSection({ section, sticky }: { section: RenderPageSection; sticky: boolean }) {
+/** B22c: memoized — a section the editor canvas kept from the last frame doesn't draw again. */
+const PageSection = memo(function PageSection({ section, sticky }: { section: RenderPageSection; sticky: boolean }) {
   if (isUnavailableGlobalSection(section)) return <UnavailableGlobal section={section} />
   return <SectionNode section={section as RenderSection} sticky={sticky} />
+})
+
+/** The page's fields other than `sections` are the same values (the page context's readers never read `sections`). */
+function sameButSections(a: BuilderPage, b: BuilderPage): boolean {
+  const keys = Object.keys(a) as (keyof BuilderPage)[]
+  return keys.length === Object.keys(b).length && keys.every((key) => key === 'sections' || a[key] === b[key])
 }
 
 function SectionNode({ section, sticky }: { section: RenderSection; sticky: boolean }) {
@@ -501,7 +508,13 @@ export function PageRenderer({
   // B19: the LCP picture never waits for a scroll effect.
   const noScroll = useMemo(() => new Set(priorityImage ? [priorityImage] : []), [priorityImage])
   const css = useMemo(() => compileStyles(sections, { media: page.media ?? {}, scope: validScope, noScroll }), [sections, page.media, validScope, noScroll])
-  const context = useMemo(() => ({ page, draft, placeholder }), [page, draft, placeholder])
+  // B22c: a page whose sections alone changed (an edit on the editor canvas) keeps the context, so
+  // the memoized sections that didn't change skip drawing; any other change gives a new context.
+  const [contextPage, setContextPage] = useState(page)
+  const samePage = contextPage === page || sameButSections(contextPage, page)
+  if (!samePage) setContextPage(page)
+  const shownPage = samePage ? contextPage : page
+  const context = useMemo(() => ({ page: shownPage, draft, placeholder }), [shownPage, draft, placeholder])
   const orderContext = useMemo(() => ({ device, order }), [device, order])
   const targets = useMemo(() => motionTargets(sections), [sections])
   // B18: the canvas runs no entrances on its own; with "Preview motion" on its loops run.

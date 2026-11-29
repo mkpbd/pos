@@ -32,6 +32,7 @@ class BuilderPages
         private readonly ContentSchedule $schedule,
         private readonly BuilderElementData $elementData,
         private readonly BuilderGlobals $globals,
+        private readonly PreviewLinkScope $link,
     ) {}
 
     /**
@@ -44,11 +45,17 @@ class BuilderPages
 
     /**
      * The published page, or null when the document does not exist or was never published.
+     * B22c: the draft (never cached) for the one document a phone preview link opens — every
+     * storefront read of a document's published version comes through here.
      *
      * @return array<string, mixed>|null
      */
     public function published(string $key): ?array
     {
+        if ($this->link->opens($key)) {
+            return $this->draft($key);
+        }
+
         return $this->version->remember(
             $this->tenant->requireOrganization(),
             'builder:'.$key,
@@ -112,6 +119,10 @@ class BuilderPages
     public function productZones(string $productId, array $categoryIds, bool $draft): array
     {
         $available = array_flip($draft ? $this->existingZoneKeys() : $this->publishedZoneKeys());
+        // B22c: the zone a phone preview link opens counts, published or not.
+        if ($this->link->key() !== null) {
+            $available[$this->link->key()] = true;
+        }
         $result = [];
         foreach (BuilderDocument::PRODUCT_ZONES as $zone) {
             $candidates = [
@@ -148,6 +159,10 @@ class BuilderPages
             'builder:product-layout-keys',
             fn () => $query()->whereNotNull('published_version_id')->pluck('key')->all(),
         ));
+        // B22c: the layout a phone preview link opens counts, published or not.
+        if ($this->link->key() !== null) {
+            $available[$this->link->key()] = true;
+        }
         foreach (self::targetedCandidates(fn (?string $type, ?string $id) => BuilderDocument::productLayoutKey($type, $id), $productId, $categoryIds) as $key) {
             if (isset($available[$key])) {
                 return $draft ? $this->draft($key) : $this->published($key);
@@ -265,7 +280,8 @@ class BuilderPages
 
         $result = [];
         foreach (ElementRegistry::TEMPLATES as $template) {
-            $result[$template] = in_array(BuilderDocument::TEMPLATE_PREFIX.$template, $keys, true);
+            // B22c: the template a phone preview link opens counts, published or not.
+            $result[$template] = in_array(BuilderDocument::TEMPLATE_PREFIX.$template, $keys, true) || $this->link->opens(BuilderDocument::TEMPLATE_PREFIX.$template);
         }
 
         return $result;
@@ -273,7 +289,9 @@ class BuilderPages
 
     public function hasPublishedHome(): bool
     {
-        return BuilderDocument::query()->where('key', BuilderDocument::HOME)->whereNotNull('published_version_id')->exists();
+        // B22c: a phone preview link of the home page shows its draft, published or not.
+        return $this->link->opens(BuilderDocument::HOME)
+            || BuilderDocument::query()->where('key', BuilderDocument::HOME)->whereNotNull('published_version_id')->exists();
     }
 
     /**
@@ -283,7 +301,8 @@ class BuilderPages
     public function landingTitle(string $slug, bool $draft): ?string
     {
         $query = BuilderDocument::query()->where('key', BuilderDocument::LANDING_PREFIX.$slug);
-        if (! $draft) {
+        // B22c: a phone preview link of the page serves it, published or not.
+        if (! $draft && ! $this->link->opens(BuilderDocument::LANDING_PREFIX.$slug)) {
             $query->whereNotNull('published_version_id');
         }
 

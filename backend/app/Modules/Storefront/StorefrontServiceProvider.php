@@ -21,6 +21,7 @@ use App\Modules\Shared\Infrastructure\Providers\ModuleServiceProvider;
 use App\Modules\Storefront\Application\Builder\BuilderInsightDocuments;
 use App\Modules\Storefront\Application\Builder\BuilderLandingPages;
 use App\Modules\Storefront\Application\Builder\BuilderProductZones;
+use App\Modules\Storefront\Application\Builder\PreviewLinkScope;
 use App\Modules\Storefront\Application\Builder\PublishedOrderForms;
 use App\Modules\Storefront\Application\Builder\Templates\BuilderTemplateLibrary;
 use App\Modules\Storefront\Application\Contracts\StoreAssistantSettings;
@@ -57,7 +58,10 @@ class StorefrontServiceProvider extends ModuleServiceProvider
     public function register(): void
     {
         // E12: storefront content version counters in the default cache store.
-        $this->app->bind(StorefrontContentVersion::class, fn ($app) => new CacheStorefrontContentVersion($app->make('cache.store'), $app->make(LocaleContext::class)));
+        // B22c: the document a phone preview link opens (one shared instance, set and cleared per
+        // storefront request by ResolveStorefront); the content cache stands aside while it is open.
+        $this->app->singleton(PreviewLinkScope::class);
+        $this->app->bind(StorefrontContentVersion::class, fn ($app) => new CacheStorefrontContentVersion($app->make('cache.store'), $app->make(LocaleContext::class), $app->make(PreviewLinkScope::class)));
         $this->app->tag([ThemeMediaReferences::class, SectionMediaReferences::class, BuilderMediaReferences::class], MediaReferences::TAG);
         // X1: the theme logo heads exported PDFs.
         $this->app->extend(DocumentLetterhead::class, fn (DocumentLetterhead $inner, $app) => new ThemeLogoLetterhead(

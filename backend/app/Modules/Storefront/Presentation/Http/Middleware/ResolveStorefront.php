@@ -7,6 +7,7 @@ use App\Modules\Shared\Application\Contracts\TenantUser;
 use App\Modules\Shared\Application\Localization\LocaleContext;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Shared\Infrastructure\Http\Responses\ApiResponse;
+use App\Modules\Storefront\Application\Builder\BuilderPreviewLinks;
 use App\Modules\Storefront\Infrastructure\Models\StorefrontDomain;
 use App\Modules\Storefront\Infrastructure\Models\StorefrontSettings;
 use Closure;
@@ -36,6 +37,7 @@ class ResolveStorefront
         private readonly TenantContext $context,
         private readonly OrganizationDirectory $organizations,
         private readonly LocaleContext $locale,
+        private readonly BuilderPreviewLinks $previewLinks,
     ) {}
 
     public function handle(Request $request, Closure $next, string $mode = 'api'): Response
@@ -78,14 +80,30 @@ class ResolveStorefront
         }
         $this->locale->configure($bangla, $default, LocaleContext::resolve($requested, $bangla, $default), (bool) ($settings->bangla_digits ?? false));
 
+        // B22c: a phone preview link (`?preview_token=`) opens the draft of its one document for
+        // this request; an unknown, expired, revoked or another store's token leaves the published store.
+        $previewToken = $request->query('preview_token');
+        if ($previewToken !== null) {
+            $this->previewLinks->open(is_string($previewToken) ? $previewToken : '');
+            $request->headers->remove('If-None-Match');
+        }
+
         try {
             $response = $next($request);
             $response->headers->set('Content-Language', $this->locale->current());
+            if ($previewToken !== null) {
+                // Valid or not (no hint either way): never stored, indexed or passed on as a referrer.
+                $response->setEtag(null);
+                $response->headers->set('Cache-Control', 'no-store, private');
+                $response->headers->set('X-Robots-Tag', 'noindex');
+                $response->headers->set('Referrer-Policy', 'no-referrer');
+            }
 
             return $response;
         } finally {
             $this->context->setOrganization(null);
             $this->locale->reset();
+            $this->previewLinks->close();
         }
     }
 

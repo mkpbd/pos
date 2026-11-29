@@ -4,6 +4,7 @@ namespace App\Modules\Storefront\Presentation\Http\Controllers;
 
 use App\Modules\Shared\Infrastructure\Http\Responses\ApiResponse;
 use App\Modules\Storefront\Application\Builder\BuilderPopups;
+use App\Modules\Storefront\Application\Builder\PreviewLinkScope;
 use App\Modules\Storefront\Presentation\Http\Support\StaffPreview;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -23,10 +24,12 @@ class StoreBuilderPopupsController
      * `?preview=draft&popup=<id>` from staff of this store holding storefront.view returns that
      * popup's draft only (whatever its switch or schedule; `version` null; `no-store`).
      */
-    public function __invoke(Request $request, BuilderPopups $popups): Response
+    public function __invoke(Request $request, BuilderPopups $popups, PreviewLinkScope $link): Response
     {
-        if (StaffPreview::draft($request) && is_string($request->query('popup'))) {
-            return ApiResponse::success($popups->draft($request->query('popup')))->header('Cache-Control', 'no-store, private');
+        $popup = $request->query('popup');
+        // B22c: or a phone preview link of that popup.
+        if (is_string($popup) && (StaffPreview::draft($request) || $link->opensDocument($popup))) {
+            return ApiResponse::success($popups->draft($popup))->header('Cache-Control', 'no-store, private');
         }
 
         return ApiResponse::success($popups->live());

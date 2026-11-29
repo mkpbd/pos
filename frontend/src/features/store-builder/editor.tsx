@@ -28,7 +28,7 @@ import { useStoreFonts } from '@/features/storefront/api'
 import { useCan } from '@/features/auth/use-auth'
 import { ApiError } from '@/lib/api/client'
 import { cn } from '@/lib/utils'
-import type { CanvasProduct } from '@/storefront/builder/canvas/protocol'
+import type { CanvasProduct, SmallTarget } from '@/storefront/builder/canvas/protocol'
 import type { CanvasThemeSettings } from '@/storefront/builder/canvas/theme-override'
 import type { RenderSection } from '@/storefront/builder/types'
 import { AddPanel } from './add-panel'
@@ -173,6 +173,13 @@ const layerKeyboardCoordinates: KeyboardCoordinateGetter = (event, { currentCoor
   if (event.code === 'ArrowDown' || event.key === 'ArrowDown') return { ...currentCoordinates, y: currentCoordinates.y + LAYER_ROW }
   return undefined
 }
+
+/**
+ * B22c: sensor options made once — a new options object each render made dnd-kit's context new,
+ * and every Layers row (each a draggable) drew again on every keystroke.
+ */
+const POINTER_SENSOR = { activationConstraint: { distance: 5 } }
+const KEYBOARD_SENSOR = { coordinateGetter: layerKeyboardCoordinates }
 
 /** B16: a sensor that never starts a drag, for while someone else edits the page. */
 class NoDragSensor extends PointerSensor {
@@ -749,7 +756,9 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
       },
     }
   }, [inspectorTheme.colors, themeSettings, canvasContext.bootstrap.theme.layout, canvasContext.bootstrap.theme.typography, fonts])
-  const check = usePageCheck({ content: expanded.content, draft: content, documentId: documentInfo.id, document: { kind: documentInfo.kind, key: documentInfo.key }, theme: checkTheme, media: preview.media })
+  // B22c: the tap targets smaller than 44 × 44 px the canvas last reported in Mobile view.
+  const [smallTargets, setSmallTargets] = useState<SmallTarget[] | null>(null)
+  const check = usePageCheck({ content: expanded.content, draft: content, documentId: documentInfo.id, document: { kind: documentInfo.kind, key: documentInfo.key }, theme: checkTheme, media: preview.media, touch: smallTargets })
   const runServerCheck = check.runServer
   const [focus, setFocus] = useState<{ nodeId: string | null; tab: PageCheckTab; field: string | null; token: number } | null>(null)
   const openCheck = useCallback(() => {
@@ -1240,7 +1249,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   }
 
   /* ---------------------------------------------------------------- drag & drop ------------ */
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }), useSensor(KeyboardSensor, { coordinateGetter: layerKeyboardCoordinates }))
+  const sensors = useSensors(useSensor(PointerSensor, POINTER_SENSOR), useSensor(KeyboardSensor, KEYBOARD_SENSOR))
   const [dragged, setDragged] = useState<Dragged | null>(null)
   /** A pointer drag (the canvas overlay catches the pointer); keyboard drags work in Layers only. */
   const [pointerDrag, setPointerDrag] = useState(false)
@@ -1757,6 +1766,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
               pins={pinLayer}
               onCommentAt={comments.mode && commentsShown ? dropComment : null}
               nextStrip={readOnly || single || isPopup ? null : nextStrip}
+              onSmallTargets={setSmallTargets}
             />
             <MotionTimelinePanel nodeId={timelineId} onClose={closeTimeline} />
             <LayoutVariantsPanel sectionId={layoutSectionId} onClose={closeLayouts} />

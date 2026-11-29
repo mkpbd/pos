@@ -1,7 +1,8 @@
-import { useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { DndContext, PointerSensor, pointerWithin, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent, type DragMoveEvent } from '@dnd-kit/core'
-import { ArrowDownIcon, ArrowUpIcon, BookmarkPlusIcon, CircleAlertIcon, CopyIcon, EllipsisIcon, EyeIcon, EyeOffIcon, GripVerticalIcon, RotateCcwIcon, SmartphoneIcon, TabletIcon, Trash2Icon } from 'lucide-react'
+import { ArrowDownIcon, ArrowUpIcon, BookmarkPlusIcon, CircleAlertIcon, CopyIcon, EllipsisIcon, EyeIcon, EyeOffIcon, GripVerticalIcon, RotateCcwIcon, SearchIcon, SmartphoneIcon, TabletIcon, Trash2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 import { DEVICE_ORDER_ROOT, ownDeviceOrder } from '@/storefront/builder/device-order'
@@ -17,6 +18,8 @@ import { ArmGroupHeader, ArmTag } from './experiments/layers-arms'
 import { LayerAudienceBadge } from './audience/audience-badge'
 import type { Audience } from '@/storefront/builder/audience/types'
 import { flattenLayers, layerDropSpot, layerRange, type LayerRow } from './layers'
+import { searchLayers } from './layers-search'
+import { IS_MAC } from './format'
 
 /*
  * The Layers tree (section → column → element). Select a row, drag its handle to reorder or move
@@ -32,6 +35,9 @@ import { flattenLayers, layerDropSpot, layerRange, type LayerRow } from './layer
  */
 
 export type LayerIndicator = { rowId: string; position: LayerPosition } | null
+
+/** B22c: made once (a new object each render made every row's drag context new). */
+const ORDER_POINTER = { activationConstraint: { distance: 5 } }
 
 const DEVICE_WORDS: Record<OrderDevice, { plural: string; badge: string; heading: string }> = {
   tablet: { plural: 'tablets', badge: 'Own tablet order', heading: 'Order on tablets' },
@@ -51,8 +57,10 @@ function OrderBadge({ device, order, containerId }: { device: Device; order: Dev
   )
 }
 
-function LayerItem({ row, selected, group, tabbable, hasErrors, indicator, ordering, device, order, onSelectRow, onResetOrder }: {
+type LayerItemProps = {
   row: LayerRow
+  /** B22c: the row matches the Layers search (highlighted). */
+  found?: boolean
   /** B12: the selected ids when this row is one of several selected (its ⋯ menu acts on all of them). */
   group: string[] | null
   selected: boolean
@@ -65,7 +73,46 @@ function LayerItem({ row, selected, group, tabbable, hasErrors, indicator, order
   order: DeviceOrder | undefined
   onSelectRow: (id: string, event: MouseEvent) => void
   onResetOrder: (containerId: string) => void
-}) {
+}
+
+/** A node's own fields (not its children) are the same objects, and so is a section's first element (its summary). */
+function sameOwnFields(a: LayerRow['node'], b: LayerRow['node']): boolean {
+  if (a === b) return true
+  const x = a as unknown as Record<string, unknown>
+  const y = b as unknown as Record<string, unknown>
+  const keys = Object.keys(x)
+  if (keys.length !== Object.keys(y).length) return false
+  for (const key of keys) if (key !== 'columns' && key !== 'elements' && x[key] !== y[key]) return false
+  return a.type !== 'section' || firstElement(x.columns) === firstElement(y.columns)
+}
+
+function firstElement(columns: unknown): unknown {
+  for (const column of Array.isArray(columns) ? (columns as { elements?: { type: string; columns?: unknown }[] }[]) : []) {
+    for (const element of column.elements ?? []) {
+      if (element.type !== 'inner_row') return element
+      const inner = firstElement(element.columns)
+      if (inner) return inner
+    }
+  }
+  return null
+}
+
+/**
+ * B22c: a row draws again only when what it shows changed — typing in one element redraws its row,
+ * not the 800 others of a big page (a row's ⋯ menu reads the document when it opens).
+ */
+function sameLayerItem(a: LayerItemProps, b: LayerItemProps): boolean {
+  const r = a.row
+  const s = b.row
+  return (
+    r.kind === s.kind && r.depth === s.depth && r.index === s.index && r.count === s.count && r.columnNumber === s.columnNumber && r.parentId === s.parentId && r.containerId === s.containerId &&
+    sameOwnFields(r.node, s.node) &&
+    a.found === b.found && a.group === b.group && a.selected === b.selected && a.tabbable === b.tabbable && a.hasErrors === b.hasErrors && a.indicator === b.indicator &&
+    a.ordering === b.ordering && a.device === b.device && a.order === b.order && a.onSelectRow === b.onSelectRow && a.onResetOrder === b.onResetOrder
+  )
+}
+
+const LayerItem = memo(function LayerItem({ row, selected, group, tabbable, hasErrors, indicator, ordering, device, order, onSelectRow, onResetOrder, found = false }: LayerItemProps) {
   const { registry, globals } = useEditorUi()
   const commands = useCommands()
   const { node, kind } = row
@@ -79,13 +126,6 @@ function LayerItem({ row, selected, group, tabbable, hasErrors, indicator, order
   const { setNodeRef: setDropRef } = useDroppable({ id: `layer:${node.id}`, data: { nodeId: node.id, kind } })
   const words = ordering ? DEVICE_WORDS[ordering] : null
   const ownColumnOrder = ordering && kind === 'column' && ownDeviceOrder(order, ordering, node.id) !== null
-  const store = useEditorStoreApi()
-  // The same words and checks as the canvas mini toolbar (group-ops).
-  const labels = moveLabels(store.getState().content, device, group ?? [node.id])
-  const canGroupMove = (direction: -1 | 1) => {
-    const { content } = store.getState()
-    return labels.deviceOnly ? canMoveInDeviceOrder(content, device, group!, direction) : canMoveGroup(content, group!, direction) === null
-  }
 
   return (
     <li
@@ -94,6 +134,7 @@ function LayerItem({ row, selected, group, tabbable, hasErrors, indicator, order
       aria-selected={selected}
       aria-label={name}
       data-testid={`layer-${node.id}`}
+      data-found={found || undefined}
       className="relative"
     >
       {kind === 'section' && <ArmGroupHeader nodeId={node.id} />}
@@ -103,7 +144,7 @@ function LayerItem({ row, selected, group, tabbable, hasErrors, indicator, order
         ref={setDropRef}
         className={cn(
           'group flex h-8 items-center gap-1 rounded-md pr-1 text-sm',
-          selected ? 'bg-primary/10 text-foreground' : 'hover:bg-muted',
+          selected ? 'bg-primary/10 text-foreground' : found ? 'bg-amber-100 hover:bg-amber-200 dark:bg-amber-900/40 dark:hover:bg-amber-900/60' : 'hover:bg-muted',
           indicator === 'inside' && 'ring-2 ring-blue-600 ring-inset',
           isDragging && 'opacity-40',
           hidden && 'text-muted-foreground',
@@ -177,12 +218,7 @@ function LayerItem({ row, selected, group, tabbable, hasErrors, indicator, order
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               {group && <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{group.length} selected items</DropdownMenuLabel>}
-              <DropdownMenuItem disabled={group ? !canGroupMove(-1) : row.index === 0} onSelect={() => (group ? commands.stepMany(group, -1) : commands.step(node.id, -1))}>
-                <ArrowUpIcon /> {labels.up}
-              </DropdownMenuItem>
-              <DropdownMenuItem disabled={group ? !canGroupMove(1) : row.index === row.count - 1} onSelect={() => (group ? commands.stepMany(group, 1) : commands.step(node.id, 1))}>
-                <ArrowDownIcon /> {labels.down}
-              </DropdownMenuItem>
+              <LayerMoveItems id={node.id} group={group} device={device} first={row.index === 0} last={row.index === row.count - 1} />
               <DropdownMenuItem onSelect={() => (group ? commands.duplicateMany(group) : commands.duplicate(node.id))}>
                 <CopyIcon /> {group ? `Duplicate ${group.length} items` : 'Duplicate'}
               </DropdownMenuItem>
@@ -202,6 +238,25 @@ function LayerItem({ row, selected, group, tabbable, hasErrors, indicator, order
         )}
       </div>
     </li>
+  )
+}, sameLayerItem)
+
+/** The ⋯ menu's Move up / down: the same words and checks as the canvas mini toolbar (group-ops), read when the menu opens. */
+function LayerMoveItems({ id, group, device, first, last }: { id: string; group: string[] | null; device: Device; first: boolean; last: boolean }) {
+  const store = useEditorStoreApi()
+  const commands = useCommands()
+  const { content } = store.getState()
+  const labels = moveLabels(content, device, group ?? [id])
+  const canGroupMove = (direction: -1 | 1) => (labels.deviceOnly ? canMoveInDeviceOrder(content, device, group!, direction) : canMoveGroup(content, group!, direction) === null)
+  return (
+    <>
+      <DropdownMenuItem disabled={group ? !canGroupMove(-1) : first} onSelect={() => (group ? commands.stepMany(group, -1) : commands.step(id, -1))}>
+        <ArrowUpIcon /> {labels.up}
+      </DropdownMenuItem>
+      <DropdownMenuItem disabled={group ? !canGroupMove(1) : last} onSelect={() => (group ? commands.stepMany(group, 1) : commands.step(id, 1))}>
+        <ArrowDownIcon /> {labels.down}
+      </DropdownMenuItem>
+    </>
   )
 }
 
@@ -239,7 +294,8 @@ function OrderBanner({ device, order, onReset }: { device: OrderDevice; order: D
   )
 }
 
-export function LayersPanel({ indicator }: { indicator: LayerIndicator }) {
+/** B22c: memoized — the editor drawing again (save status, panels) doesn't redraw Layers; its own store slices do. */
+export const LayersPanel = memo(function LayersPanel({ indicator }: { indicator: LayerIndicator }) {
   const store = useEditorStoreApi()
   const content = useEditor((s) => s.content)
   const selection = useEditor((s) => s.selection)
@@ -247,11 +303,19 @@ export function LayersPanel({ indicator }: { indicator: LayerIndicator }) {
   const selectedIds = useSelectedIds()
   const errors = useEditor((s) => s.errors)
   const commands = useCommands()
-  const rows = useMemo(() => flattenLayers(content, device), [content, device])
+  const allRows = useMemo(() => flattenLayers(content, device), [content, device])
+  // B22c: "Find in Layers" — matches and their ancestors show, the rest are hidden.
+  const { registry, globals } = useEditorUi()
+  const [query, setQuery] = useState('')
+  const [cursor, setCursor] = useState(-1)
+  const searchRef = useRef<HTMLInputElement>(null)
+  const search = useMemo(() => searchLayers(allRows, query, (row) => (row.kind === 'column' ? `Column ${row.columnNumber} of ${row.count}` : nodeName(row.node, registry, globals))), [allRows, query, registry, globals])
+  const rows = useMemo(() => (search ? allRows.filter((row) => search.shown.has(row.node.id)) : allRows), [allRows, search])
+  const found = useMemo(() => new Set(search?.matches ?? []), [search])
   const treeRef = useRef<HTMLUListElement>(null)
   const ordering = isOrderDevice(device) ? device : null
   const [orderDrop, setOrderDrop] = useState<LayerIndicator>(null)
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
+  const sensors = useSensors(useSensor(PointerSensor, ORDER_POINTER))
 
   const focusRow = (id: string) => {
     requestAnimationFrame(() => treeRef.current?.querySelector<HTMLButtonElement>(`[data-layer-id="${id}"]`)?.focus())
@@ -262,20 +326,32 @@ export function LayersPanel({ indicator }: { indicator: LayerIndicator }) {
     commands.reveal(id)
   }
 
-  const onRowClick = (id: string, event: MouseEvent) => {
-    const state = store.getState()
-    if (event.ctrlKey || event.metaKey) return state.toggleSelect(id)
-    if (event.shiftKey) {
-      const range = layerRange(rows, state.selection, id)
-      return range ? state.selectMany([...state.selectedIds, ...range], id) : state.selectRange(id)
-    }
-    selectRow(id)
-  }
+  // B22c: the row callbacks stay the same functions (memoized rows); they read the rows shown now.
+  const rowsRef = useRef(rows)
+  useLayoutEffect(() => {
+    rowsRef.current = rows
+  })
+  const onRowClick = useCallback(
+    (id: string, event: MouseEvent) => {
+      const state = store.getState()
+      if (event.ctrlKey || event.metaKey) return state.toggleSelect(id)
+      if (event.shiftKey) {
+        const range = layerRange(rowsRef.current, state.selection, id)
+        return range ? state.selectMany([...state.selectedIds, ...range], id) : state.selectRange(id)
+      }
+      state.select(id)
+      commands.reveal(id)
+    },
+    [store, commands],
+  )
 
-  const resetOrder = (containerId: string) => {
-    if (!ordering) return
-    store.getState().apply((c) => resetDeviceOrder(c, ordering, containerId))
-  }
+  const resetOrder = useCallback(
+    (containerId: string) => {
+      if (!ordering) return
+      store.getState().apply((c) => resetDeviceOrder(c, ordering, containerId))
+    },
+    [store, ordering],
+  )
 
   const onKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
     const target = event.target as HTMLElement
@@ -333,7 +409,8 @@ export function LayersPanel({ indicator }: { indicator: LayerIndicator }) {
     const start = event.activatorEvent as PointerEvent | null
     const y = (start && 'clientY' in start ? start.clientY : 0) + event.delta.y
     const rect = event.over.rect
-    return layerDropSpot(rows, dragged.id, overId, y < rect.top + rect.height / 2)
+    // Every row (a search hides some): the place is in the whole container.
+    return layerDropSpot(allRows, dragged.id, overId, y < rect.top + rect.height / 2)
   }
   const onOrderMove = (event: DragMoveEvent) => {
     const spot = spotOf(event)
@@ -349,9 +426,60 @@ export function LayersPanel({ indicator }: { indicator: LayerIndicator }) {
     store.getState().apply((c) => placeInDeviceOrder(c, ordering, spot.containerId, id, spot.index), { select: id })
   }
 
-  if (rows.length === 0) {
+  if (allRows.length === 0) {
     return <p className="p-4 text-sm text-muted-foreground">No sections yet. Add an element to start your page.</p>
   }
+
+  /* B22c: the search box — Enter selects the next match (Shift+Enter the one before), Esc clears. */
+  const onSearchKey = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Escape' && query) {
+      event.preventDefault()
+      event.stopPropagation()
+      setQuery('')
+      setCursor(-1)
+    } else if (event.key === 'Enter' && search && search.matches.length > 0) {
+      event.preventDefault()
+      const n = search.matches.length
+      const next = event.shiftKey ? (cursor <= 0 ? n - 1 : cursor - 1) : (cursor + 1) % n
+      setCursor(next)
+      selectRow(search.matches[next]!)
+    }
+  }
+  // Ctrl/Cmd+F while the panel has the focus (not in a text field) goes to the search box.
+  const onPanelKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== 'f') return
+    const target = event.target as HTMLElement
+    if (target.isContentEditable || target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) return
+    event.preventDefault()
+    searchRef.current?.focus()
+    searchRef.current?.select()
+  }
+  const searchBox = (
+    <div className="mx-2 mt-2 flex flex-col gap-1">
+      <div className="relative">
+        <SearchIcon className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
+        <Input
+          ref={searchRef}
+          type="search"
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value)
+            setCursor(-1)
+          }}
+          onKeyDown={onSearchKey}
+          placeholder={`Find by name or type (${IS_MAC ? '⌘' : 'Ctrl'}+F)`}
+          aria-label="Find in layers"
+          aria-keyshortcuts={IS_MAC ? 'Meta+F' : 'Control+F'}
+          aria-describedby="layers-search-count"
+          className="h-8 pl-7 text-sm"
+          data-testid="layers-search"
+        />
+      </div>
+      <p id="layers-search-count" role="status" aria-live="polite" className={cn('text-xs text-muted-foreground', !search && 'sr-only')}>
+        {search ? (search.matches.length === 0 ? 'Nothing found' : `${search.matches.length} found${cursor >= 0 ? ` · ${cursor + 1} of ${search.matches.length}` : ' · Enter selects the next'}`) : ''}
+      </p>
+    </div>
+  )
 
   // The first row is reachable with Tab when nothing is selected.
   const tabStop = rows.some((row) => row.node.id === selection) ? selection : rows[0]?.node.id
@@ -374,6 +502,7 @@ export function LayersPanel({ indicator }: { indicator: LayerIndicator }) {
           order={content.device_order}
           onSelectRow={onRowClick}
           onResetOrder={resetOrder}
+          found={found.has(row.node.id)}
         />
       ))}
     </ul>
@@ -389,7 +518,8 @@ export function LayersPanel({ indicator }: { indicator: LayerIndicator }) {
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col" onKeyDown={onPanelKey}>
+      {searchBox}
       {ordering && <OrderBanner device={ordering} order={content.device_order} onReset={() => resetOrder(DEVICE_ORDER_ROOT)} />}
       {!ordering && (ownDeviceOrder(content.device_order, 'tablet', DEVICE_ORDER_ROOT) || ownDeviceOrder(content.device_order, 'mobile', DEVICE_ORDER_ROOT)) && (
         <p className="mx-2 mt-2 flex items-center gap-1.5 text-xs text-muted-foreground" data-testid="device-order-note">
@@ -399,4 +529,4 @@ export function LayersPanel({ indicator }: { indicator: LayerIndicator }) {
       <div className="min-h-0 flex-1 overflow-y-auto p-2">{body}</div>
     </div>
   )
-}
+})

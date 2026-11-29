@@ -38,9 +38,11 @@ import {
   type Rect,
 } from './protocol'
 import { sanitizeHtml } from './sanitize'
+import { stableFrame } from './stable-frame'
 import { FormatBar } from './format-bar'
 import { mergeThemeSettings, type CanvasThemeSettings } from './theme-override'
 import { isEditUi, useCanvasEditing } from './use-canvas-editing'
+import { createTouchTargets, SMALL_TAP_CSS } from './touch-targets'
 import { audienceVerdicts } from '../audience/nodes'
 import type { PreviewContext } from '../audience/types'
 import { StorePageCtx, type StorePageRuntime } from '../templates/runtime'
@@ -71,10 +73,21 @@ function cleanSections(sections: RenderPageSection[]): RenderPageSection[] {
   }
   const column = (col: RenderColumn): RenderColumn => ({ ...col, elements: Array.isArray(col.elements) ? col.elements.map(element) : [] })
   // B9: an unavailable global section reference has no columns (drawn as a placeholder).
-  return (Array.isArray(sections) ? sections : []).map((section) =>
-    section.type === 'global_section' ? section : { ...section, columns: Array.isArray(section.columns) ? section.columns.map(column) : [] },
-  )
+  // B22c: a section kept from the last frame (stableFrame) keeps its cleaned copy too.
+  return (Array.isArray(sections) ? sections : []).map((section) => {
+    if (section.type === 'global_section') return section
+    let clean = CLEANED.get(section)
+    if (!clean) {
+      clean = { ...section, columns: Array.isArray(section.columns) ? section.columns.map(column) : [] }
+      CLEANED.set(section, clean)
+    }
+    return clean
+  })
 }
+
+const CLEANED = new WeakMap<RenderPageSection, RenderPageSection>()
+const NO_MEDIA: BuilderPage['media'] = {}
+const NO_DATA: BuilderPage['data'] = {}
 
 const safeIds = (ids: readonly (string | null | undefined)[]) => ids.filter((id): id is string => typeof id === 'string' && NODE_ID.test(id))
 
@@ -111,6 +124,7 @@ html{scroll-behavior:auto}
 .b-page [data-b-global]{box-shadow:inset 0 0 0 1px #8b5cf6}
 [data-b-editing]{outline:2px solid #7c3aed !important;outline-offset:3px;cursor:text !important;-webkit-user-select:text;user-select:text;min-width:1ch}
 [data-b-editing] *{cursor:text !important}
+${SMALL_TAP_CSS}
 `
 
 const PRODUCT_TYPES = new Set(['product_grid', 'product_carousel', 'product_tabs', 'hot_deals', 'category_strip', 'brand_strip', 'blog_posts'])
@@ -457,16 +471,24 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
   // B14: the toolbar's sample for a store page template (live text and the main parts draw it).
   const [storePage, setStorePage] = useState<StorePageRuntime>(NO_SAMPLE)
   const pendingRects = useRef(false)
+  // B22c: the Mobile preview's tap targets smaller than 44 × 44 px (reported with the rects).
+  const [touch] = useState(createTouchTargets)
   const sectionsRef = useRef<readonly unknown[]>([])
   const queryClient = useQueryClient()
 
   const post = useCallback((message: CanvasMessage) => parent.postMessage(envelope(message), origin), [parent, origin])
 
-  const reportRects = useCallback(() => {
+  // B22c: scrolling moves things but never resizes them — the tap-target scan (all links and
+  // buttons of the page) waits for a report that isn't a scroll (drawn frame, resize, load).
+  const tapsDue = useRef(true)
+  const reportRects = useCallback((event?: Event) => {
+    if (event?.type !== 'scroll') tapsDue.current = true
     if (pendingRects.current) return
     pendingRects.current = true
     requestAnimationFrame(() => {
       pendingRects.current = false
+      const taps = tapsDue.current
+      tapsDue.current = false
       const nodes: Record<string, Rect> = {}
       for (const el of Array.from(document.querySelectorAll<HTMLElement>('[data-b]'))) {
         const id = el.dataset.b
@@ -477,8 +499,9 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
         nodes[id] = { x: r.x, y: r.y, w: r.width, h: r.height }
       }
       post({ type: 'rects', nodes, scrollY: window.scrollY, height: document.documentElement.scrollHeight, viewport: { w: window.innerWidth, h: window.innerHeight } })
+      if (taps) touch.measure(document, post)
     })
-  }, [post])
+  }, [post, touch])
 
   const initial = init?.bootstrap ?? null
   // The theme draft (Site styles) over the bootstrap theme: everything that reads the theme sees it.
@@ -489,21 +512,23 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
   const locale: Locale = localeOverride ?? parseLocale(init?.locale) ?? 'en'
 
   const sections = useMemo(() => (frame ? cleanSections(frame.sections) : []), [frame])
+  // B19: the draft's reading progress bar. B22c: the same object until it changes (the page context stays).
+  const scrollProgress = frame?.scroll_progress ?? null
+  const draftDocument = useMemo<BuilderPage['document']>(() => ({ id: 'draft', key: 'canvas', title: '', version: null, source: 'draft', scroll_progress: scrollProgress }), [scrollProgress])
   const livePage = useMemo<BuilderPage | null>(
     () =>
       frame
         ? // B9: unavailable global references ride along in `sections` (BuilderPage types them as sections).
           {
-            // B19: the draft's reading progress bar.
-            document: { id: 'draft', key: 'canvas', title: '', version: null, source: 'draft', scroll_progress: frame.scroll_progress ?? null },
+            document: draftDocument,
             sections: sections as RenderSection[],
-            media: frame.media ?? {},
-            data: frame.data ?? {},
+            media: frame.media ?? NO_MEDIA,
+            data: frame.data ?? NO_DATA,
             // B12: drawn in the editor's device order (PageRenderer `device`).
             device_order: frame.device_order ?? null,
           }
         : null,
-    [frame, sections],
+    [frame, sections, draftDocument],
   )
   // B10: texts edited in place, the format bar's links, pictures dropped from the desktop.
   const editor = useCanvasEditing({ post, sections, page: livePage, locale, selection: frame?.selection ?? null })
@@ -528,7 +553,9 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
         setInit(message)
       } else if (message.type === 'render') {
         // B10: a committed text hands its element back to React just before the new value is drawn.
-        if (!editing.beforeRender(() => setFrame(message))) setFrame(message)
+        // B22c: what didn't change keeps the last frame's objects (only changed sections draw again).
+        const next = (previous: RenderFrame | null) => stableFrame(previous, message)
+        if (!editing.beforeRender(() => setFrame(next))) setFrame(next)
       } else if (message.type === 'theme') {
         setThemeDraft(message.settings)
         if (Array.isArray(message.fonts)) setThemeFonts(message.fonts)
@@ -578,11 +605,15 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
         setLocaleOverride(next)
       } else if (message.type === 'preview-as') setPreviewAs(typeof message.context === 'object' && message.context !== null ? message.context : null)
       else if (message.type === 'page-context') setStorePage({ context: readPageContext(message.context), sample: readSample(message.sample), canvas: true })
+      else if (message.type === 'touch-targets') {
+        touch.setOn(message.on === true)
+        reportRects()
+      }
     }
     window.addEventListener('message', onMessage)
     post({ type: 'ready' })
     return () => window.removeEventListener('message', onMessage)
-  }, [origin, parent, post, queryClient])
+  }, [origin, parent, post, queryClient, touch, reportRects])
 
   // Display only: pointer input selects, links and forms do nothing, editor shortcuts go to the editor.
   // B10: except inside the text being edited and its format bar.
@@ -649,7 +680,7 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
     window.addEventListener('resize', reportRects)
     // Images change the layout as they load.
     document.addEventListener('load', reportRects, options)
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(reportRects)
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => reportRects())
     observer?.observe(document.body)
     return () => {
       document.removeEventListener('click', onClick, options)
@@ -699,7 +730,8 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
   useLayoutEffect(() => {
     sectionsRef.current = sections
   }, [sections])
-  const pending = useMemo(() => new Set(frame?.pending ?? []), [frame])
+  const pendingIds = frame?.pending
+  const pending = useMemo(() => new Set(pendingIds ?? []), [pendingIds])
   const surroundings: CanvasSurroundings = frame?.surroundings && CANVAS_SURROUNDINGS.includes(frame.surroundings) ? frame.surroundings : 'page'
   // P1b: product page zones show the product they are previewed with, in the theme's product layout.
   const productSample = useMemo<ProductSampleProps>(

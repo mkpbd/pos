@@ -41,6 +41,15 @@ const SHORTCUT_GROUPS: { title: string; items: Shortcut[] }[] = [
     ],
   },
   {
+    title: 'In the Layers panel',
+    items: [
+      { keys: [['mod', 'F']], what: 'Find an element by name or type' },
+      { keys: [['Enter'], ['Shift', 'Enter']], what: 'In the search box: select the next or the previous match' },
+      { keys: [['Esc']], what: 'In the search box: clear the search' },
+      { keys: [['alt', '↑'], ['alt', '↓']], what: 'Move the item one place up or down' },
+    ],
+  },
+  {
     title: 'Editing text on the page',
     items: [
       { keys: [['mod', 'B']], what: 'Bold' },

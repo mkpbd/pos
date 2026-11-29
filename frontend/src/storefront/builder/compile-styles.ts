@@ -680,17 +680,37 @@ function hideCss(selectors: string[]): string[] {
   return selectors.length > 0 ? [`${selectors.join(',')}{display:none}`] : []
 }
 
+function emptyOutput(): Output {
+  return { base: [], tablet: [], mobile: [], hideDesktop: [], hideTablet: [], hideMobile: [], reducedMotion: [], motion: [], pointer: [], scroll: [] }
+}
+
+/**
+ * B22c: one section's rules, kept per section object and options — the editor canvas keeps the
+ * sections an edit didn't touch (stableFrame), so a keystroke compiles one section, not the page.
+ * A section's staggered children are its own (motionTargets of that section alone).
+ */
+const SECTION_RULES = new WeakMap<object, { options: CompileOptions; out: Output }>()
+
+function sectionOutput(section: NodeLike, compileOptions: CompileOptions): Output {
+  const hit = SECTION_RULES.get(section)
+  if (hit && hit.options.media === compileOptions.media && hit.options.scope === compileOptions.scope && hit.options.noScroll === compileOptions.noScroll) return hit.out
+  const out = emptyOutput()
+  const staggered = new Set(motionTargets([section]).flatMap((target) => target.children))
+  const options: CompileOptions = { ...compileOptions, staggered }
+  compileNodeStyle(out, section.id as string, 'section', section.style, options, {}, true)
+  compileVisibility(out, section.id as string, section.visibility, options)
+  compileColumns(out, section.columns, options)
+  SECTION_RULES.set(section, { options: compileOptions, out })
+  return out
+}
+
 /** The CSS for a document or render tree (sections). Invalid nodes and values produce nothing. */
 export function compileStyles(sections: readonly unknown[], compileOptions: CompileOptions = {}): string {
-  const out: Output = { base: [], tablet: [], mobile: [], hideDesktop: [], hideTablet: [], hideMobile: [], reducedMotion: [], motion: [], pointer: [], scroll: [] }
-  const staggered = new Set(motionTargets(sections).flatMap((target) => target.children))
-  const options: CompileOptions = { ...compileOptions, staggered }
-
+  const out = emptyOutput()
   for (const section of sections as NodeLike[]) {
     if (typeof section !== 'object' || section === null || !validId(section.id)) continue
-    compileNodeStyle(out, section.id, 'section', section.style, options, {}, true)
-    compileVisibility(out, section.id, section.visibility, options)
-    compileColumns(out, section.columns, options)
+    const own = sectionOutput(section, compileOptions)
+    for (const key of Object.keys(out) as (keyof Output)[]) (out[key] as unknown[]).push(...own[key])
   }
 
   return [
@@ -703,7 +723,7 @@ export function compileStyles(sections: readonly unknown[], compileOptions: Comp
     ...block('(prefers-reduced-motion: no-preference)', rulesCss(out.motion)),
     ...block('(prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine)', rulesCss(out.pointer)),
     // B19: after the entrances, so a node's scroll effect is what it shows while scrolling.
-    ...scrollCss(out.scroll, scopePrefix(options.scope).trimEnd()),
+    ...scrollCss(out.scroll, scopePrefix(compileOptions.scope).trimEnd()),
   ].join('\n')
 }
 

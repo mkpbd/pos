@@ -21,6 +21,55 @@ The online store can wear four looks — *Default* (unchanged), *Vegan Store*, *
 #### Tests
 - Backend 768 (PostgreSQL: 767 pass, 1 opt-in skip); vitest 900; mocked Playwright `storefront-themes.spec.ts` (each preset, desktop + mobile) and the admin preset mock.
 
+### B22c — Page builder: faster on big pages, better mobile preview, find in Layers, preview on your phone
+
+Last of the three page-builder phases asked by the owner. No new packages.
+
+#### Faster
+Measured on a 60-section, 536-element page (jsdom test timings, browser timings lower):
+
+| Action | Before | After |
+|---|---|---|
+| Typing in the inspector | 411 ms per keystroke | 35 ms |
+| Selecting another element | 2022 ms | 118 ms |
+| Moving a section | 570 ms | 92 ms |
+| Undo | 280 ms | 74 ms |
+| Canvas update after a change | 112 ms | 24 ms |
+
+Root causes fixed:
+- Every Layers row redrew on each change; now only the changed row does.
+- Autosave redrew the panels.
+- The canvas rebuilt every section on each change; unchanged sections are now kept, and styles are cached per section.
+
+A test now fails if typing redraws more than one Layers row or sends more than one canvas message per keystroke.
+
+#### Added
+- **Mobile preview sizes:**
+  - phones 360–430 px with **Turn** (landscape), tablets 768–1024 px, remembered;
+  - an optional phone / tablet frame with a status bar;
+  - a note when the chosen width shows a different design on a real device (phone design below 640 px, tablet below 1024 px).
+- **Small tap targets:** an outline in mobile preview, plus a page-check warning for buttons, links and fields smaller than 44 × 44 px.
+- **Search in Layers** by name or type: matches are highlighted and their parents opened; Enter / Shift+Enter go to the next / previous match; Ctrl+F (⌘F) focuses the search.
+- **Preview on your phone:**
+  - a QR code and a link that opens the draft on any phone without signing in;
+  - valid 24 hours, at most 5 per page, "Stop all links";
+  - it shows only that page's draft, and is never cached or indexed.
+- Hints for the existing helpers: undo steps kept across reloads, Ctrl+K command box, `?` for all shortcuts.
+
+#### Known limits
+- Opening the Layers tab on a very big page still draws every row once.
+- A phone preview link shows the draft of its own page only; clicking to another store page shows the published version.
+- The frame and tap-target outline have not been checked in a real browser (browser tests not run).
+
+#### Tests
+- Backend 2228 tests, 2227 passed, 1 skipped (PostgreSQL); Pint clean.
+- vitest 3490 passed, 3 skipped (the opt-in speed benchmark); typecheck, lint, build clean.
+- Browser tests not run (owner's instruction).
+
+#### Upgrade
+- `php artisan migrate`.
+- If access logs record query strings, leave `preview_token` out of them.
+
 ### B22b — Page builder: design the product page
 
 Second of the three page-builder phases asked by the owner (B22a fixes done; B22c editor speed & ease next). No new packages.

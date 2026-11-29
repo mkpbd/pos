@@ -2502,6 +2502,21 @@ Admin endpoints are under `/storefront/builder` and tenant-scoped; another organ
 - **`POST /builder/resolve`** also covers `category_card`, `product_spotlight` and `shop_the_look`. A spotlight product with no online listing → `PRODUCT_UNAVAILABLE`.
 - **Templates:** the `requires` value `products` (shop-the-look templates pick products by source).
 
+**Preview links for phones (B22c).**
+
+`POST /storefront/builder/documents/{id}/preview-link` (`storefront.manage`, 30 per minute):
+- Returns 201 `{url, expires_at}`: the document's preview URL plus `&preview_token=…`, valid for 24 hours.
+- A document can have at most 5 live links; the oldest are revoked first.
+- 422 `PREVIEW_UNAVAILABLE` when the document has no place on the store (no store domain, a global section, or a product part with no live product).
+
+`DELETE /storefront/builder/documents/{id}/preview-links` returns `{revoked: n}`.
+
+Storefront requests with `preview_token`:
+- A valid token shows the draft of **that one document** only. The content cache is neither read nor written.
+- An invalid, expired, revoked or other-store token silently gets the published page.
+- Every token request is sent with `no-store, private`, `X-Robots-Tag: noindex` and `no-referrer`.
+- Only the sha256 of the token is stored. The audit records link creation and revocation, never the token.
+
 **Product page layouts (B22b).**
 
 - **Documents.** New builder document kind `product_layout`.

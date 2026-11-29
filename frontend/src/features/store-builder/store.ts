@@ -284,7 +284,8 @@ export function createEditorStore(detail: DocumentDetail, now: () => number = Da
         set({
           savedContent: content,
           revision,
-          errors: {},
+          // B22c: the same (empty) object when there were none — a new one redrew Layers and resent the canvas.
+          errors: Object.keys(state.errors).length === 0 ? state.errors : {},
           saveState: { status: state.content === content ? 'saved' : 'dirty', savedAt: now() },
         })
       },

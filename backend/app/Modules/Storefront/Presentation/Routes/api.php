@@ -8,6 +8,7 @@ use App\Modules\Storefront\Presentation\Http\Controllers\BuilderCollaborationCon
 use App\Modules\Storefront\Presentation\Http\Controllers\BuilderDocumentController;
 use App\Modules\Storefront\Presentation\Http\Controllers\BuilderExperimentController;
 use App\Modules\Storefront\Presentation\Http\Controllers\BuilderPortabilityController;
+use App\Modules\Storefront\Presentation\Http\Controllers\BuilderPreviewLinkController;
 use App\Modules\Storefront\Presentation\Http\Controllers\BuilderProductLayoutController;
 use App\Modules\Storefront\Presentation\Http\Controllers\BuilderPublishingController;
 use App\Modules\Storefront\Presentation\Http\Controllers\BuilderReviewController;
@@ -173,6 +174,9 @@ Route::middleware(['auth:sanctum', 'tenant'])->prefix('storefront/builder')->gro
         Route::post('sections/copy', [BuilderDocumentController::class, 'copySection']);
         // B10: page check before publish (nothing is saved).
         Route::post('documents/{document}/check', [BuilderDocumentController::class, 'check'])->whereUuid('document');
+        // B22c: "Preview on your phone" — share links of the draft (24 h, at most 5 live), stop them all.
+        Route::post('documents/{document}/preview-link', [BuilderPreviewLinkController::class, 'store'])->whereUuid('document')->middleware('throttle:builder-templates');
+        Route::delete('documents/{document}/preview-links', [BuilderPreviewLinkController::class, 'destroy'])->whereUuid('document');
         Route::post('documents/{document}/publish', [BuilderDocumentController::class, 'publish'])->whereUuid('document')->middleware('can:storefront.publish');
         Route::post('documents/{document}/discard', [BuilderDocumentController::class, 'discard'])->whereUuid('document');
         // B14: "Use the standard page" — a store page design off the store (draft kept).

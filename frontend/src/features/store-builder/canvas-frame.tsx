@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react'
-import { envelope, PAGE_DROP_ID, readCanvasMessage, type CanvasMessage, type CanvasProduct, type CanvasSurroundings, type FileDropHover, type ParentMessage, type Rect } from '@/storefront/builder/canvas/protocol'
+import { envelope, PAGE_DROP_ID, readCanvasMessage, type CanvasMessage, type CanvasProduct, type CanvasSurroundings, type FileDropHover, type ParentMessage, type Rect, type SmallTarget } from '@/storefront/builder/canvas/protocol'
 import type { BuilderData, BuilderMedia, Device, DeviceOrder, PopupSettings, RenderSection, ScrollProgress } from '@/storefront/builder/types'
 import type { StorefrontBootstrap } from '@/storefront/types'
 import type { CanvasThemeSettings } from '@/storefront/builder/canvas/theme-override'
 import type { FontSource } from '@/storefront/fonts'
 import { cn } from '@/lib/utils'
 import { CANVAS_URL, DEVICE_WIDTHS } from './canvas-config'
+import { designNote, previewWidth, usePreviewPrefs } from './preview-size'
 import { ColumnHandles, type ResizePhase, type ResizeRow } from './column-handles'
 import { toolbarPosition } from './toolbar-position'
 import type { DropIndicator } from './drop-targets'
@@ -153,10 +154,16 @@ export type CanvasFrameProps = {
    * page), editor only. `height`: the overlay's height (px). Null / absent: none.
    */
   nextStrip?: ((place: { rect: Rect | null; scale: number; width: number; height: number }) => ReactNode) | null
+  /** B22c: the tap targets smaller than 44 × 44 px the canvas reports in Mobile view (for the page check). */
+  onSmallTargets?: (targets: SmallTarget[]) => void
 }
 
+/** B22c: the device frame's bezel (screen px) and status bar (CSS px of the device, scaled with it). */
+const BEZEL = 10
+const STATUS_BAR = 24
+
 export function CanvasFrame(props: CanvasFrameProps) {
-  const { bootstrap, locale, sections, data, media, pending, selection, selectedIds, deviceOrder, hover, errorIds, device, dragging, indicator, onSelect, onHover, onKey, toolbar, hoverLabel, handleRef, theme, resizeRow, onResize, surroundings = 'page', emptyText, popup, product, previewProduct = null, scrollProgress = null, onEdit, spacing, uploads, fonts, heat, previewAs = null, audienceBadges, arms, pageContext, pageSample = null, pins = null, onCommentAt = null, previewMotion = false, nextStrip = null } = props
+  const { bootstrap, locale, sections, data, media, pending, selection, selectedIds, deviceOrder, hover, errorIds, device, dragging, indicator, onSelect, onHover, onKey, toolbar, hoverLabel, handleRef, theme, resizeRow, onResize, surroundings = 'page', emptyText, popup, product, previewProduct = null, scrollProgress = null, onEdit, spacing, uploads, fonts, heat, previewAs = null, audienceBadges, arms, pageContext, pageSample = null, pins = null, onCommentAt = null, previewMotion = false, nextStrip = null, onSmallTargets } = props
   const areaRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef<HTMLIFrameElement>(null)
   const [area, setArea] = useState({ w: 0, h: 0 })
@@ -171,17 +178,26 @@ export function CanvasFrame(props: CanvasFrameProps) {
   const [rects, setRects] = useState<Record<string, Rect>>({})
   const rectsRef = useRef<Record<string, Rect>>({})
   const viewportRef = useRef({ w: DEVICE_WIDTHS.desktop, h: 0 })
-  const callbacks = useRef({ onSelect, onHover, onKey, onEdit })
+  const callbacks = useRef({ onSelect, onHover, onKey, onEdit, onSmallTargets })
   useLayoutEffect(() => {
-    callbacks.current = { onSelect, onHover, onKey, onEdit }
+    callbacks.current = { onSelect, onHover, onKey, onEdit, onSmallTargets }
   })
   // B10: the node whose text is being edited in the canvas (its toolbar and handles step aside).
   const [editing, setEditing] = useState<string | null>(null)
   const editingRef = useRef<string | null>(null)
 
-  const width = DEVICE_WIDTHS[device]
-  const scale = area.w > 0 ? Math.min(1, (area.w - 32) / width) : 1
-  const frameHeight = scale > 0 ? Math.max(200, area.h / scale) : area.h
+  // B22c: Mobile and Tablet draw at the chosen width, optionally in a device frame (a status bar on top, none sideways).
+  const prefs = usePreviewPrefs()
+  const width = previewWidth(device, prefs)
+  const framed = device !== 'desktop' && prefs.frame[device]
+  const bezel = framed ? BEZEL : 0
+  const scale = area.w > 0 ? Math.min(1, (area.w - 32 - 2 * bezel) / width) : 1
+  const statusBar = framed && !(device === 'mobile' && prefs.turned) ? Math.round(STATUS_BAR * scale) : 0
+  // Room above the frame (a gap, the bezel, the status bar) and below it (the bezel, a gap).
+  const inset = framed ? { top: 16 + bezel + statusBar, bottom: bezel + 16 } : { top: 0, bottom: 0 }
+  const frameHeight = scale > 0 ? Math.max(200, (area.h - inset.top - inset.bottom) / scale) : area.h
+  const note = designNote(device, width)
+  const touch = device === 'mobile' && prefs.touch
   // The mini toolbar's real width (it grows with its buttons), for keeping it inside the canvas.
   const toolbarRef = useRef<HTMLDivElement>(null)
   const [toolbarWidth, setToolbarWidth] = useState(280)
@@ -256,6 +272,10 @@ export function CanvasFrame(props: CanvasFrameProps) {
           // B21: the canvas tells where the files would land (null: nowhere, or they left it).
           setFileOver(message.over ? { over: message.over, ...(message.count !== undefined ? { count: message.count } : {}) } : null)
           break
+        case 'small-targets':
+          // B22c: Mobile view's tap targets smaller than 44 × 44 px.
+          if (Array.isArray(message.targets)) callbacks.current.onSmallTargets?.(message.targets)
+          break
       }
     }
     window.addEventListener('message', onMessage)
@@ -302,6 +322,17 @@ export function CanvasFrame(props: CanvasFrameProps) {
     if (last.ready !== ready && !previewMotion) return
     send({ type: 'preview-motion', on: previewMotion })
   }, [ready, previewMotion, send])
+
+  // B22c: "Show small tap targets" (Mobile view) on change and after every `ready` — a new canvas page starts with it off.
+  const sentTouch = useRef<{ ready: number; on: boolean }>({ ready: 0, on: false })
+  useEffect(() => {
+    if (ready === 0) return
+    const last = sentTouch.current
+    if (last.ready === ready && last.on === touch) return
+    sentTouch.current = { ready, on: touch }
+    if (last.ready !== ready && !touch) return
+    send({ type: 'touch-targets', on: touch })
+  }, [ready, touch, send])
 
   // B14: the page context after every `ready` and on change (before the render that uses it).
   useEffect(() => {
@@ -400,7 +431,24 @@ export function CanvasFrame(props: CanvasFrameProps) {
 
   return (
     <div ref={areaRef} className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-muted/60" data-testid="canvas-area" data-device={device}>
-      <div className="relative mx-auto mt-0 h-full" style={{ width: width * scale }}>
+      <div className={cn('relative mx-auto mt-0', !framed && 'h-full')} style={framed ? { width: width * scale, marginTop: inset.top, height: frameHeight * scale } : { width: width * scale }}>
+        {framed && (
+          // B22c: a thin device outline with a status bar, to judge sticky headers and bottom bars.
+          <div
+            aria-hidden
+            data-testid="device-frame"
+            data-status-bar={statusBar > 0 || undefined}
+            className="pointer-events-none absolute rounded-[20px] border-neutral-900 bg-neutral-900 shadow-lg"
+            style={{ left: -bezel, right: -bezel, top: -(bezel + statusBar), bottom: -bezel, borderWidth: bezel }}
+          >
+            {statusBar > 0 && (
+              <div className="flex items-center justify-between px-3 font-semibold text-white" style={{ height: statusBar, fontSize: Math.max(8, Math.round(11 * scale)) }}>
+                <span>9:41</span>
+                <span className="tracking-widest">▮▮▮ ▭</span>
+              </div>
+            )}
+          </div>
+        )}
         <iframe
           ref={frameRef}
           src={CANVAS_URL}
@@ -484,6 +532,11 @@ export function CanvasFrame(props: CanvasFrameProps) {
           />
         )}
       </div>
+      {note && (
+        <p role="note" data-testid="preview-size-note" className="pointer-events-none absolute inset-x-0 bottom-3 z-20 mx-auto w-fit max-w-[90%] rounded-md bg-amber-100 px-3 py-1.5 text-xs text-amber-950 shadow">
+          {note}
+        </p>
+      )}
     </div>
   )
 }

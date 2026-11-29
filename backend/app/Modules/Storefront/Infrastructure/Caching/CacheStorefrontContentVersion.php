@@ -4,6 +4,7 @@ namespace App\Modules\Storefront\Infrastructure\Caching;
 
 use App\Modules\Shared\Application\Contracts\StorefrontContentVersion;
 use App\Modules\Shared\Application\Localization\LocaleContext;
+use App\Modules\Storefront\Application\Builder\PreviewLinkScope;
 use Carbon\CarbonImmutable;
 use Closure;
 use DateTimeInterface;
@@ -25,6 +26,7 @@ class CacheStorefrontContentVersion implements StorefrontContentVersion
     public function __construct(
         private readonly Repository $cache,
         private readonly LocaleContext $locale,
+        private readonly ?PreviewLinkScope $previewLink = null,
     ) {}
 
     public function current(string $organizationId): int
@@ -62,6 +64,12 @@ class CacheStorefrontContentVersion implements StorefrontContentVersion
 
     public function remember(string $organizationId, string $key, Closure $build, DateTimeInterface|Closure|null $until = null): mixed
     {
+        // B22c: a phone preview link shows one document's draft — nothing is read from or written
+        // to the content cache in that request, so the draft never reaches shoppers.
+        if ($this->previewLink?->active() === true) {
+            return $build();
+        }
+
         $cacheKey = 'storefront:'.$organizationId.':v'.$this->current($organizationId).':'.$this->locale->current().':'.$key;
 
         // The stored envelope tells a cached null apart from a miss.

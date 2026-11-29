@@ -95,7 +95,9 @@ class StorefrontShellController
             + ['preview' => $request->attributes->get(ResolveStorefront::ATTRIBUTE)['preview']];
         // BD1c: pixels and pasted tracking code only on public pages — never in a staff preview
         // (closed store, `?preview=draft`, blog `?preview`) or any `?preview` address.
-        $publicPage = ! $data['preview'] && ! $draftPreview && ! $request->query->has('preview');
+        // B22c: a phone preview link (`?preview_token=`, valid or not) is never a public page either.
+        $linkPreview = $request->query->has('preview_token');
+        $publicPage = ! $data['preview'] && ! $draftPreview && ! $linkPreview && ! $request->query->has('preview');
         if (! $publicPage) {
             $data['tracking'] = null;
         }
@@ -271,7 +273,7 @@ class StorefrontShellController
             }
         }
 
-        $noindex = $data['preview'] || $blogPreview || $draftPreview || $status === 404 || $orderPage || $filtered || $seoNoindex
+        $noindex = $data['preview'] || $blogPreview || $draftPreview || $linkPreview || $status === 404 || $orderPage || $filtered || $seoNoindex
             || in_array($path, self::NOINDEX_PATHS, true)
             || ! ($data['store']['allow_indexing'] ?? true);
 

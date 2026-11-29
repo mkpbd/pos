@@ -54,6 +54,8 @@ Serving the SPA and API from the **same origin** is required for Sanctum cookie 
 
 **Deployment and performance (G1c):** templates in [`deploy/`](../deploy/README.md) (see *Deployment files* above) and CI in `.github/workflows/ci.yml`. `php artisan migrate --force` builds 12 new indexes **concurrently** (the migrations run outside a transaction — do not wrap `migrate` in one): about a minute per 20–50 M sale lines on a busy server and ~190 MB of disk per 2 M sale lines; a build that fails leaves an INVALID index that the next `migrate` drops and rebuilds. PostgreSQL settings for this workload are in [PERFORMANCE.md](PERFORMANCE.md) §7 (`shared_buffers` ≈ 25 % of RAM, `random_page_cost` 1.1 on SSD, `work_mem` 16–32 MB, autovacuum on). `config/database.php` no longer ships a default database password — set `DB_PASSWORD` in `.env`.
 
+**Builder speed, mobile preview, preview links (B22c):** `php artisan migrate` (`builder_preview_links`). Preview links carry a token in the query string: if the web server or a proxy logs full query strings, exclude `preview_token` from access logs (or accept that a 24-hour draft-view token is logged).
+
 **Product page layouts (B22b):** no migration. Stores without a product layout keep today's product page; nothing changes until a layout is published.
 
 **Bank reconciliation, period lock, books export (ACC2):** `php artisan migrate` (money-account columns, reconciliation tables, `locked_through`, `journals.document_date`). Reconciling needs a user with access to all branches. The Tally XML has not yet been tried against a live Tally install — test an import on a copy of the company first.
