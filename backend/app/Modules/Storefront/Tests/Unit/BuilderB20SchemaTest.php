@@ -160,8 +160,8 @@ class BuilderB20SchemaTest extends TestCase
     public function test_where_the_new_elements_may_be_used(): void
     {
         $this->assertSame(ElementRegistry::allowedIn('icon'), ElementRegistry::allowedIn('animated_icon'));
-        $this->assertSame(['page', 'cms', 'header', 'footer', 'zone', 'template', 'popup'], ElementRegistry::allowedIn('animated_icon'));
-        $this->assertSame(['page', 'cms', 'zone', 'template', 'popup'], ElementRegistry::allowedIn('illustration'));
+        $this->assertSame(['page', 'cms', 'header', 'footer', 'zone', 'template', 'product', 'popup'], ElementRegistry::allowedIn('animated_icon'));
+        $this->assertSame(['page', 'cms', 'zone', 'template', 'product', 'popup'], ElementRegistry::allowedIn('illustration'));
         foreach (ElementRegistry::B20 as $type) {
             $this->assertSame('media', ElementRegistry::group($type));
             $this->assertNull(ElementRegistry::sectionType($type));

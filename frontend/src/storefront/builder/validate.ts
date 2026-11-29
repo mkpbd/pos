@@ -1800,7 +1800,7 @@ export function isUnavailableGlobal(value: unknown): value is RenderUnavailableG
 /** Which document contexts a global of each context may be referenced from (never from a global or a popup). */
 export const GLOBAL_CONTEXT_USES: Record<GlobalContext, readonly DocumentContext[]> = {
   // B14: page globals also in store page templates.
-  page: ['page', 'cms', 'zone', 'template'],
+  page: ['page', 'cms', 'zone', 'template', 'product'],
   header: ['header'],
   footer: ['footer'],
 }

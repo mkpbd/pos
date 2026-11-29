@@ -21,4 +21,13 @@ interface ProductPageZones
      * @return array<string, array<string, mixed>|null>
      */
     public function forProduct(string $productId, array $categoryIds, bool $draft): array;
+
+    /**
+     * B22b: the render payload of the product page layout for this product (the most specific
+     * version, resolved like the zones), or null — the store's standard product page.
+     *
+     * @param  list<string>  $categoryIds  the product's category and its ancestors, nearest first
+     * @return array<string, mixed>|null
+     */
+    public function layout(string $productId, array $categoryIds, bool $draft): ?array;
 }

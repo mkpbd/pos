@@ -1,7 +1,7 @@
 import { documentContext, elementMeta } from '@/storefront/builder/registry'
 import { TEMPLATE_CORE_ELEMENT, templateKeyOf, type StoreTemplateKey } from '@/storefront/builder/templates/types'
 import type { DocumentContext } from '@/storefront/builder/types'
-import type { DocumentKind, ProductZoneKey, TargetedZoneKey, ZoneDocumentKey as ZoneKey, ZoneTarget } from './api'
+import type { DocumentKind, ProductLayoutKey, ProductZoneKey, TargetedZoneKey, ZoneDocumentKey as ZoneKey, ZoneTarget } from './api'
 
 /*
  * What kind of document the editor has open (B4) and what that means for people: which elements
@@ -38,11 +38,42 @@ export function targetedZoneKey(zone: ProductZoneKey, type: ZoneTarget['type'], 
   return `${zone}@${type}:${id.toLowerCase()}`
 }
 
+/** B22b: the product page layout for all products (versions: `product_layout@category:<uuid>` / `@product:<uuid>`). */
+export const PRODUCT_LAYOUT_KEY = 'product_layout'
+
+const LAYOUT_TARGETED = /^product_layout@(category|product):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/
+
+/** B22b: a product layout key's target (null: the layout for all products); undefined for other keys. */
+export function parseProductLayoutKey(key: string): { type: ZoneTarget['type']; id: string } | null | undefined {
+  if (key === PRODUCT_LAYOUT_KEY) return null
+  const match = LAYOUT_TARGETED.exec(key)
+  return match ? { type: match[1] as ZoneTarget['type'], id: match[2]! } : undefined
+}
+
+/** B22b: the key of a product layout for a category or a product (ids are lower case on the server). */
+export function productLayoutKey(target: { type: ZoneTarget['type']; id: string } | null): ProductLayoutKey {
+  return target ? `${PRODUCT_LAYOUT_KEY}@${target.type}:${target.id.toLowerCase()}` : PRODUCT_LAYOUT_KEY
+}
+
+/** B22b: the store address of the draft preview on another product (the server's preview URL with the product's path). */
+export function productPreviewUrl(url: string | null, slug: string | null | undefined): string | null {
+  if (!url || !slug) return url
+  try {
+    const next = new URL(url)
+    next.pathname = `/product/${encodeURIComponent(slug)}`
+    return next.toString()
+  } catch {
+    return url
+  }
+}
+
 /** The element context of a document: CMS pages (`cms:<uuid>`) have their own (FAQ list, contact form). */
 export function elementContext(doc: { kind: DocumentKind; key: string; context?: 'page' | 'header' | 'footer' | null }): ElementContext {
   // B9: a global section holds what its context allows (page: pages, CMS pages and shop areas alike).
   if (doc.kind === 'global') return doc.context ?? 'page'
   if (doc.kind === 'header' || doc.kind === 'footer' || doc.kind === 'zone' || doc.kind === 'popup') return doc.kind
+  // B22b: a product page layout holds the product's own blocks and everything a zone may.
+  if (doc.kind === 'product_layout') return 'product'
   return documentContext(doc.key)
 }
 
@@ -144,6 +175,20 @@ const TEMPLATE_PLACEMENT: Record<StoreTemplateKey, string> = {
 
 const TEMPLATE_EMPTY = 'This store page is empty. Add its main part from the Add panel, then anything else around it — banners, text, trust badges.'
 
+const PRODUCT_LAYOUT_EMPTY = 'This product page is empty. Add the product’s blocks from the Product group of the Add panel — photos, name, price, Buy — and anything else around them.'
+
+/** B22b: where a product page layout shows (a version names its category or product; `target.name` null = gone). */
+function productLayoutPlacement(key: string, target: ZoneTarget | null | undefined): string {
+  const parsed = parseProductLayoutKey(key)
+  const after = 'Once published, shoppers see it instead of the standard product page. The canvas shows it with the product chosen under “Preview with”.'
+  if (!parsed) return `Your design for every product page. ${after}`
+  const name = target && target.id === parsed.id ? target.name : null
+  if (name === null) return `Your product page design for a ${parsed.type} that no longer exists, so shoppers don’t see it.`
+  return parsed.type === 'category'
+    ? `Your design for product pages in “${name}” and its subcategories. A product’s own design wins over this one. ${after}`
+    : `Your design for the “${name}” product page only. ${after}`
+}
+
 export function kindInfo(doc: { kind: DocumentKind; key: string; target?: ZoneTarget | null }): KindInfo {
   switch (doc.kind) {
     case 'header':
@@ -183,6 +228,8 @@ export function kindInfo(doc: { kind: DocumentKind; key: string; target?: ZoneTa
         empty: 'This popup is empty. Drag a heading, a text, a button or a form from the Add panel into it.',
         sample: 'behind',
       }
+    case 'product_layout':
+      return { noun: 'product page', placement: productLayoutPlacement(doc.key, doc.target), empty: PRODUCT_LAYOUT_EMPTY, sample: 'none' }
     case 'page': {
       const template = documentTemplate(doc)
       if (template) return { noun: 'store page', placement: TEMPLATE_PLACEMENT[template], empty: TEMPLATE_EMPTY, sample: 'none' }

@@ -1,32 +1,28 @@
-import { useContext, useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useMemo } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { BuyForm } from '../cart/add-to-cart'
-import { useBuyBox } from '../cart/buy-box'
-import { isNotFound, useProductQuery, useProductsBySlugsQuery, useRelatedProductsQuery, type ProductPreview } from '../catalog/api'
+import { isNotFound, useProductQuery, type ProductPreview } from '../catalog/api'
 import { ProductZone } from '../builder/zone'
+import { PageRenderer } from '../builder/page-renderer'
+import { ProductTitleH1Ctx } from '../builder/elements/product-types'
+import type { BuilderPage } from '../builder/types'
 import { Breadcrumbs } from '../catalog/breadcrumbs'
-import { FrequentlyBought } from '../catalog/frequently-bought'
-import { ProductBadges, ProductCard } from '../catalog/product-card'
-import { ProductDetails, type DetailSection } from '../catalog/product-details'
+import { ProductBadges } from '../catalog/product-card'
+import { ProductDetails } from '../catalog/product-details'
 import { ProductGallery } from '../catalog/product-gallery'
-import { detailSectionId, useProductLayout } from '../catalog/product-layout'
-import { PRODUCT_RAIL_ITEM, Rail } from '../catalog/product-rail'
+import { useProductLayout } from '../catalog/product-layout'
 import { ProductSummary } from '../catalog/product-summary'
 import { QuickBuyBar } from '../catalog/quick-buy-bar'
-import { readRecentlyViewed, recordRecentlyViewed } from '../catalog/recently-viewed'
+import { recordRecentlyViewed } from '../catalog/recently-viewed'
 import { useStickySummaryTop } from '../catalog/use-sticky-summary'
-import { galleryPhotos, useProductGallery, useVariantSelection } from '../catalog/use-variant-selection'
-import { REDUCED_MOTION_QUERY, useMediaQuery } from '../components/use-media-query'
-import { usePromotionPricing } from '../promotions/display'
-import { RichText } from '../components/rich-text'
-import { QUESTIONS_TAB_ID, questionsTabLabel, REVIEWS_SECTION_ID, REVIEWS_TAB_ID, reviewsTabLabel } from '../reviews/display'
-import { ProductQuestions } from '../reviews/product-questions'
-import { ProductReviews, RatingSummaryLink } from '../reviews/product-reviews'
+import { galleryPhotos } from '../catalog/use-variant-selection'
+import { REVIEWS_SECTION_ID, REVIEWS_TAB_ID } from '../reviews/display'
+import { RatingSummaryLink } from '../reviews/product-reviews'
 import { ShareBar } from '../social/share-bar'
 import { WhatsAppOrderButton } from '../social/whatsapp'
-import type { ProductCard as Card, ProductDetail, ProductVariant } from '../types'
+import type { ProductDetail } from '../types'
 import { WishlistButton } from '../wishlist/wishlist-button'
 import { useDocumentMeta } from '../use-document-meta'
 import { useLocale } from '../i18n/locale'
@@ -35,6 +31,10 @@ import { productData } from '../tracking/payloads'
 import { track } from '../tracking/track'
 import { useTrackOnce } from '../tracking/use-track-once'
 import { NotFoundPage } from './not-found-page'
+import { ProductPageProvider } from './product-page-context'
+import { useProductPage } from './product-page-state'
+import { RecentlyViewed, RelatedSections } from './product-page-parts'
+import { productLayoutFacts, quickBuyBarOn } from './product-layout-facts'
 
 const PREVIEW_STATES = {
   draft: 'catalog.preview.draft',
@@ -108,102 +108,39 @@ function ProductPageContent({ slug }: { slug: string }) {
  * price, questions & answers next to the reviews, "Frequently bought together" to add in one go, and
  * the `product.after` / `product.bottom` zones — each resolved by the server for this product.
  * P2b: "Order on WhatsApp" under "Buy now" and the share bar at the end of the summary.
+ * B22b: a product layout built in the store builder (`product.layout`) replaces all of it (zones
+ * included), its product blocks sharing the same page state (ProductPageProvider).
  */
 function ProductView({ product }: { product: ProductDetail }) {
-  const [params, setParams] = useSearchParams()
-  const variantParam = params.get('variant')
-
-  const { selection, variant, choose: pick } = useVariantSelection(product, variantParam, (next) => {
-    setParams(
-      (current) => {
-        const updated = new URLSearchParams(current)
-        if (next) updated.set('variant', next.id)
-        else updated.delete('variant')
-        return updated
-      },
-      { replace: true },
-    )
-  })
-  // The variant from the URL shows its own image first; its colour's photos when it has them (P1a).
-  const gallery = useProductGallery(product, selection, variant)
-  const choose = (optionName: string, value: string) => {
-    const next = pick(optionName, value)
-    gallery.follow(next.variant, next.selection)
-  }
-  const promo = usePromotionPricing(product, variant)
   const layout = useProductLayout()
-  const box = useBuyBox(product, variant)
-  // The detail part shown (tabs) or asked for (`request` counts the asks: the rating link opens the reviews each time).
-  const [section, setSection] = useState<{ id?: string; request: number }>({ request: 0 })
+  return (
+    <ProductPageProvider product={product} detailsMode={product.layout ? null : layout.details}>
+      {product.layout ? <ProductBuilderView page={product.layout} /> : <ClassicProductView />}
+    </ProductPageProvider>
+  )
+}
+
+/** The staff preview's notice (an unpublished, scheduled or expired product). */
+function PreviewNotice({ product }: { product: ProductDetail }) {
   const { t } = useLocale()
-  const reducedMotion = useMediaQuery(REDUCED_MOTION_QUERY)
-  const pageRef = useRef<HTMLElement>(null)
-  const buyRef = useRef<HTMLDivElement>(null)
-  const summaryRef = useRef<HTMLDivElement>(null)
-  const stickyTop = useStickySummaryTop(summaryRef, layout.sticky_summary)
-  const behavior: ScrollBehavior = reducedMotion ? 'auto' : 'smooth'
-
-  const openSection = (id: string) => {
-    setSection((current) => ({ id, request: current.request + 1 }))
-    const target = layout.details === 'tabs' ? document.getElementById(REVIEWS_SECTION_ID) : document.getElementById(detailSectionId(id))
-    target?.scrollIntoView?.({ behavior, block: 'start' })
-  }
-
-  /** The quick-buy bar and "Frequently bought together" send the shopper to the first option still to choose. */
-  const chooseOptions = () => {
-    const selector = pageRef.current?.querySelector<HTMLElement>('[data-testid="variant-selector"]')
-    if (!selector) return buyRef.current?.scrollIntoView?.({ behavior, block: 'center' })
-    const missing = Math.max(0, product.options.findIndex((option) => selection[option.name] === undefined))
-    const group = selector.children[missing] ?? selector
-    group.querySelector<HTMLElement>('input:not([disabled]), select')?.focus({ preventScroll: true })
-    group.scrollIntoView?.({ behavior, block: 'center' })
-  }
-
-  /** The bar's "Notify me" for a sold-out variant: the back-in-stock form in the buy area. */
-  const notify = () => {
-    buyRef.current?.querySelector<HTMLElement>('[data-testid="notify-me"] button')?.focus({ preventScroll: true })
-    buyRef.current?.scrollIntoView?.({ behavior, block: 'center' })
-  }
-
-  const sections: DetailSection[] = []
-  if (product.description_html) sections.push({ id: 'description', label: t('catalog.product.description'), content: <RichText html={product.description_html} className="max-w-3xl" /> })
-  if (product.specifications.length > 0) {
-    sections.push({
-      id: 'specifications',
-      label: t('catalog.product.specifications'),
-      content: (
-        <table className="w-full max-w-2xl text-sm">
-          <tbody>
-            {product.specifications.map((spec, i) => (
-              <tr key={`${spec.label}-${i}`} className="border-b last:border-b-0">
-                <th scope="row" className="w-1/3 py-2.5 pr-4 text-left align-top font-semibold text-sf-heading">{spec.label}</th>
-                <td className="py-2.5">{spec.value}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      ),
-    })
-  }
-  if (!product.preview_state) {
-    sections.push({ id: REVIEWS_TAB_ID, label: reviewsTabLabel(product.rating, t), content: <ProductReviews slug={product.slug} /> })
-    // P1b: only stores whose catalog reports questions (the count) have the questions & answers part.
-    if (typeof product.questions_count === 'number') {
-      sections.push({ id: QUESTIONS_TAB_ID, label: questionsTabLabel(product.questions_count, t), content: <ProductQuestions product={product} /> })
-    }
-  }
-
   const previewKey = product.preview_state ? PREVIEW_STATES[product.preview_state as keyof typeof PREVIEW_STATES] : undefined
-  const notice = previewKey ? t(previewKey) : undefined
-  const barImage = gallery.images[gallery.index] ?? product.images[0] ?? null
+  if (!previewKey) return null
+  return (
+    <p role="status" className="bg-neutral-900 px-4 py-1.5 text-center text-xs font-semibold text-white">
+      {t(previewKey)}
+    </p>
+  )
+}
+
+function ClassicProductView() {
+  const { product, variant, selection, choose, gallery, promo, box, section, sections, pageRef, buyRef, summaryRef, ...page } = useProductPage()!
+  const layout = useProductLayout()
+  const { t } = useLocale()
+  const stickyTop = useStickySummaryTop(summaryRef, layout.sticky_summary)
 
   return (
     <article ref={pageRef} data-testid="product-page" data-gallery={layout.gallery} data-details={layout.details}>
-      {notice && (
-        <p role="status" className="bg-neutral-900 px-4 py-1.5 text-center text-xs font-semibold text-white">
-          {notice}
-        </p>
-      )}
+      <PreviewNotice product={product} />
       <div className="bg-sf-surface">
         <div className="mx-auto max-w-sf px-4 py-5">
           <Breadcrumbs items={product.breadcrumbs} />
@@ -242,7 +179,7 @@ function ProductView({ product }: { product: ProductDetail }) {
           >
             <div className="flex flex-col gap-2">
               <h1 className="text-3xl leading-tight font-extrabold lg:text-4xl">{product.name}</h1>
-              <RatingSummaryLink rating={product.rating} onOpen={() => openSection(REVIEWS_TAB_ID)} />
+              <RatingSummaryLink rating={product.rating} onOpen={() => page.openSection(REVIEWS_TAB_ID)} />
             </div>
             <ProductSummary
               product={product}
@@ -289,7 +226,7 @@ function ProductView({ product }: { product: ProductDetail }) {
               label={t('catalog.product.information')}
               active={section.id}
               request={section.request}
-              onActivate={(id) => setSection((current) => ({ ...current, id }))}
+              onActivate={page.activateSection}
             />
           </section>
         )}
@@ -299,58 +236,38 @@ function ProductView({ product }: { product: ProductDetail }) {
       <ProductZone zone="product.after" product={product} />
 
       <div className="mx-auto max-w-sf px-4 pb-8">
-        <RelatedSections product={product} variant={variant} onChooseOptions={chooseOptions} />
+        <RelatedSections product={product} variant={variant} onChooseOptions={page.chooseOptions} />
         <RecentlyViewed currentSlug={product.slug} />
       </div>
 
       {/* P1b: the very end of the product page. */}
       <ProductZone zone="product.bottom" product={product} />
 
-      <QuickBuyBar product={product} variant={variant} box={box} image={barImage} watch={buyRef} onChooseOptions={chooseOptions} onNotify={notify} />
+      <QuickBuyBar product={product} variant={variant} box={box} image={page.barImage} watch={buyRef} onChooseOptions={page.chooseOptions} onNotify={page.notify} />
     </article>
   )
 }
 
-function ProductRow({ title, products }: { title: string; products: Card[] }) {
-  if (products.length === 0) return null
+/**
+ * B22b: the product page as its builder layout draws it — sections, columns, any element and the
+ * product blocks, with per-device styles, schedules, audiences and motion as on any builder page.
+ * One `h1`: the first title block asking for it, else a visually hidden one. The quick-buy bar
+ * follows the Buy block unless the layout turns it off. The product zones are not drawn.
+ */
+function ProductBuilderView({ page: layoutPage }: { page: BuilderPage }) {
+  const { product, variant, box, pageRef, buyRef, ...page } = useProductPage()!
+  const facts = useMemo(() => productLayoutFacts(layoutPage), [layoutPage])
 
   return (
-    <section className="mt-12" aria-label={title}>
-      <h2 className="mb-6 text-2xl font-extrabold lg:text-3xl">{title}</h2>
-      <Rail label={title} count={products.length} itemClassName={PRODUCT_RAIL_ITEM}>
-        {products.map((p) => (
-          <ProductCard key={p.id} product={p} />
-        ))}
-      </Rail>
-    </section>
+    <article ref={pageRef} data-testid="product-page" data-layout="builder">
+      <PreviewNotice product={product} />
+      {facts.h1Id === null && <h1 className="sr-only">{product.name}</h1>}
+      <ProductTitleH1Ctx value={facts.h1Id}>
+        <PageRenderer page={layoutPage} testId="product-layout" scope="product" />
+      </ProductTitleH1Ctx>
+      {facts.hasBuy && quickBuyBarOn(layoutPage) && (
+        <QuickBuyBar product={product} variant={variant} box={box} image={page.barImage} watch={buyRef} onChooseOptions={page.chooseOptions} onNotify={page.notify} />
+      )}
+    </article>
   )
-}
-
-/** "Frequently bought together" (P1b: hand-picked, else from co-purchases) and the related products (hand-picked, else same category / brand). */
-function RelatedSections({ product, variant, onChooseOptions }: { product: ProductDetail; variant: ProductVariant | null; onChooseOptions: () => void }) {
-  const related = useRelatedProductsQuery(product.slug)
-  const { t } = useLocale()
-  if (!related.data) return null
-
-  return (
-    <>
-      <FrequentlyBought
-        product={product}
-        variant={variant}
-        cards={Array.isArray(related.data.frequently_bought) ? related.data.frequently_bought : []}
-        source={related.data.frequently_bought_source ?? null}
-        onChooseOptions={onChooseOptions}
-      />
-      <ProductRow title={t('catalog.product.related')} products={Array.isArray(related.data.related) ? related.data.related : []} />
-    </>
-  )
-}
-
-/** Up to eight products this visitor looked at before, fetched fresh (current prices). */
-function RecentlyViewed({ currentSlug }: { currentSlug: string }) {
-  const [slugs] = useState(() => readRecentlyViewed().filter((s) => s !== currentSlug).slice(0, 8))
-  const products = useProductsBySlugsQuery(slugs)
-  const { t } = useLocale()
-
-  return <ProductRow title={t('catalog.product.recentlyViewed')} products={products.data ?? []} />
 }

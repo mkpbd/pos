@@ -1,4 +1,4 @@
-import type { DocumentSummary } from '../api'
+import type { DocumentSummary, ZoneTarget } from '../api'
 import { formatDate, translate, type ScreenLang } from './messages'
 
 const SLUG = /^[a-z0-9-]{2,60}$/
@@ -78,4 +78,20 @@ export function guideState(documents: DocumentSummary[], theme: ThemeState) {
   const themePending = theme?.has_unpublished_changes === true
   const pending = pendingDocuments.length + (themePending ? 1 : 0)
   return { home, done: [lookChosen, pagesEdited, published] as const, pendingDocuments, themePending, pending }
+}
+
+/** P1b: a version of a targeted document — a product zone's (B22b: a product layout's) for one category or product. */
+export type Version = { summary: DocumentSummary; target: { type: ZoneTarget['type']; id: string }; name: string | null }
+
+/** A version row of a targeted document (B22b: product layouts too). */
+export function toVersion(summary: DocumentSummary, target: Version['target']): Version {
+  // `target.name` null = the category or product is gone; a server without `target` still has the title.
+  const name = summary.target ? (summary.target.id === target.id ? summary.target.name : null) : summary.title
+  return { summary, target, name }
+}
+
+/** Categories, then products; by name; gone ones last. */
+export function sortVersions(versions: Version[]): Version[] {
+  const rank = (v: Version) => (v.target.type === 'category' ? 0 : 2) + (v.name === null ? 1 : 0)
+  return versions.sort((a, b) => rank(a) - rank(b) || (a.name ?? '').localeCompare(b.name ?? ''))
 }

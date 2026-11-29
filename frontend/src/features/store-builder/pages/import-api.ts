@@ -93,7 +93,8 @@ export async function readExportFile(file: File): Promise<{ preview: ExportPrevi
 
 /** The kind of a document of this shop, in the words of an exported file. */
 export function keyKindOf(doc: Pick<DocumentSummary, 'kind' | 'key'>): KeyKind | null {
-  if (doc.kind === 'theme') return null
+  // B22b: product page designs aren't exported or imported as page copies.
+  if (doc.kind === 'theme' || doc.kind === 'product_layout') return null
   if (doc.kind !== 'page') return doc.kind
   if (doc.key === 'home') return 'page'
   if (doc.key.startsWith('landing:')) return 'landing'

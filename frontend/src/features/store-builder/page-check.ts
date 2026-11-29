@@ -8,6 +8,7 @@ import { runSpeedCheck, type CheckFonts } from './page-check-speed'
 import { runMotionCheck } from './page-check-motion'
 import { runScrollCheck } from './page-check-scroll'
 import { runGraphicsCheck } from './page-check-graphics'
+import { runProductLayoutCheck } from './page-check-product'
 import { resolveStyleValue } from './inspector/style-model'
 import { templateKeyOf } from '@/storefront/builder/templates/types'
 import { CORE_NAMES, coreElementOf, elementsOfTypeWithState } from './store-page-core'
@@ -685,7 +686,7 @@ export function runPageCheck(input: PageCheckInput): PageCheckIssue[] {
 
   checkHeadings(headings, context, out)
   checkStorePage(input, out)
-  return sortIssues([...out.issues, ...runSpeedCheck(input).issues, ...runMotionCheck(input), ...runScrollCheck(input), ...runGraphicsCheck(input)], nodeOrder(input.content))
+  return sortIssues([...out.issues, ...runProductLayoutCheck(input), ...runSpeedCheck(input).issues, ...runMotionCheck(input), ...runScrollCheck(input), ...runGraphicsCheck(input)], nodeOrder(input.content))
 }
 
 /**

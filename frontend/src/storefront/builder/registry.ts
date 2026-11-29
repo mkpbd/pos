@@ -5,11 +5,11 @@
  * know which types it can draw.
  */
 
-import type { DocumentContext, ElementType, FormField, FormFieldKind, WrappedSectionType } from './types'
+import type { DocumentContext, ElementType, FormField, FormFieldKind, ProductPageElement, WrappedSectionType } from './types'
 import { TEMPLATE_CORE_ELEMENT, type StoreTemplateKey } from './templates/types'
 
 /** B4: `site` = header / footer parts (logo, menu, account, cart, social icons, …). B6: `media` (gallery, carousels, map). */
-export type ElementGroup = 'layout' | 'content' | 'media' | 'commerce' | 'marketing' | 'site'
+export type ElementGroup = 'layout' | 'content' | 'media' | 'commerce' | 'marketing' | 'site' | 'product'
 
 export type ElementMeta = {
   type: ElementType
@@ -726,6 +726,34 @@ const B20: BaseMeta[] = [
   },
 ]
 
+/**
+ * B22b (contract §1.3): the product page's own blocks, only in product layouts (context `product`).
+ * They draw the product of the page they sit on (../elements/product.tsx); `product_buy` at most once.
+ */
+const PRODUCT_PAGE: BaseMeta[] = [
+  { type: 'product_breadcrumbs', group: 'product', label: 'Breadcrumbs', translatable: [], props: {}, children: null },
+  { type: 'product_gallery', group: 'product', label: 'Product photos', translatable: [], props: { thumbnails: 'bottom', zoom: true, badges: true }, children: null },
+  { type: 'product_title', group: 'product', label: 'Product name', translatable: [], props: { tag: 'h1' }, children: null },
+  { type: 'product_rating', group: 'product', label: 'Rating', translatable: [], props: { show_count: true }, children: null },
+  { type: 'product_price', group: 'product', label: 'Price', translatable: [], props: { show_savings: true }, children: null },
+  { type: 'product_short_description', group: 'product', label: 'Short description', translatable: [], props: {}, children: null },
+  { type: 'product_buy', group: 'product', label: 'Buy', translatable: [], props: { show_quantity: true, show_whatsapp: true, full_width_button: false }, children: null },
+  { type: 'product_wishlist', group: 'product', label: 'Wishlist', translatable: [], props: {}, children: null },
+  { type: 'product_meta', group: 'product', label: 'Product info', translatable: [], props: { fields: ['sku', 'category'] }, children: null },
+  { type: 'product_share', group: 'product', label: 'Share', translatable: [], props: {}, children: null },
+  {
+    type: 'product_details',
+    group: 'product',
+    label: 'Details',
+    translatable: [],
+    props: { layout: 'tabs', sections: ['description', 'specifications', 'reviews', 'questions'] },
+    children: null,
+  },
+  { type: 'product_related', group: 'product', label: 'Related products', translatable: ['title'], props: { title: null }, children: null },
+  { type: 'product_frequently_bought', group: 'product', label: 'Frequently bought together', translatable: [], props: {}, children: null },
+  { type: 'product_recently_viewed', group: 'product', label: 'Recently viewed', translatable: ['title'], props: { title: null }, children: null },
+]
+
 const ALL: readonly DocumentContext[] =['page', 'cms', 'header', 'footer', 'zone']
 const PAGES: readonly DocumentContext[] = ['page', 'cms', 'zone']
 /** B8b: what may sit in a popup (contract §1): simple content, offers and forms; never shop grids, sliders, charts, maps or site parts. */
@@ -811,11 +839,14 @@ const ALLOWED_IN: Record<ElementType, readonly DocumentContext[]> = {
   // B20: the animated icon wherever the icon goes; illustrations in page-like documents and popups.
   animated_icon: IN_POPUP(ALL),
   illustration: IN_POPUP(PAGES),
+  // B22b: the product page's own blocks, in product layouts only.
+  ...(Object.fromEntries(PRODUCT_PAGE.map((meta) => [meta.type, ['product'] as readonly DocumentContext[]])) as Record<ProductPageElement['type'], readonly DocumentContext[]>),
 }
 
-/** B14: a store page template holds everything a page may (plus its own elements). */
+/** B14: a store page template holds everything a page may (plus its own elements). B22b: a product layout everything a zone may. */
 function withTemplate(contexts: readonly DocumentContext[]): readonly DocumentContext[] {
-  return contexts.includes('page') && !contexts.includes('template') ? [...contexts, 'template'] : contexts
+  const withPage = contexts.includes('page') && !contexts.includes('template') ? [...contexts, 'template' as const] : contexts
+  return withPage.includes('zone') && !withPage.includes('product') ? [...withPage, 'product'] : withPage
 }
 
 export const ELEMENT_REGISTRY: readonly ElementMeta[] = [
@@ -838,16 +869,21 @@ export const ELEMENT_REGISTRY: readonly ElementMeta[] = [
   ...B14,
   ...B19,
   ...B20,
+  ...PRODUCT_PAGE,
 ].map((meta) => ({ ...meta, allowed_in: withTemplate(ALLOWED_IN[meta.type]) }))
+
+/** B22b: the product page block types (group `product`). */
+export const PRODUCT_ELEMENT_TYPES = PRODUCT_PAGE.map((meta) => meta.type) as readonly ProductPageElement['type'][]
 
 /** Whether a type may be used in a document of this context (the server answers 422 otherwise). */
 export function isAllowedIn(type: string, context: DocumentContext): boolean {
   return elementMeta(type)?.allowed_in.includes(context) ?? false
 }
 
-/** The document context of a builder document key: `home` / `landing:*` → page, `cms:*`, `header`, `footer`, `zone:*`, B8b `popup:*`, B14 `template:*`. */
+/** The document context of a builder document key: `home` / `landing:*` → page, `cms:*`, `header`, `footer`, `zone:*`, B8b `popup:*`, B14 `template:*`, B22b `product_layout` / `product_layout@…` → product. */
 export function documentContext(key: string): DocumentContext {
   if (key === 'header' || key === 'footer') return key
+  if (key === 'product_layout' || key.startsWith('product_layout@')) return 'product'
   if (key.startsWith('cms:')) return 'cms'
   if (key.startsWith('zone:')) return 'zone'
   if (key.startsWith('popup:')) return 'popup'

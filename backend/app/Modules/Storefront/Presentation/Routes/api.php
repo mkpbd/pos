@@ -8,6 +8,7 @@ use App\Modules\Storefront\Presentation\Http\Controllers\BuilderCollaborationCon
 use App\Modules\Storefront\Presentation\Http\Controllers\BuilderDocumentController;
 use App\Modules\Storefront\Presentation\Http\Controllers\BuilderExperimentController;
 use App\Modules\Storefront\Presentation\Http\Controllers\BuilderPortabilityController;
+use App\Modules\Storefront\Presentation\Http\Controllers\BuilderProductLayoutController;
 use App\Modules\Storefront\Presentation\Http\Controllers\BuilderPublishingController;
 use App\Modules\Storefront\Presentation\Http\Controllers\BuilderReviewController;
 use App\Modules\Storefront\Presentation\Http\Controllers\BuilderTemplateController;
@@ -143,6 +144,8 @@ Route::middleware(['auth:sanctum', 'tenant'])->prefix('storefront/builder')->gro
         Route::get('canvas-context', [BuilderDocumentController::class, 'canvasContext']);
         // B14: the page context a store page template is designed with (orders masked).
         Route::get('sample-context', [BuilderDocumentController::class, 'sampleContext']);
+        // B22b: the product the canvas previews the product page layout with (drafts resolved).
+        Route::get('preview-product', [BuilderProductLayoutController::class, 'previewProduct']);
         // B5: built-in and own templates (no content).
         Route::get('templates', [BuilderTemplateController::class, 'index']);
         // B16: presence (heartbeats; the edit lock), comments pinned on the page, the activity log.
@@ -160,6 +163,8 @@ Route::middleware(['auth:sanctum', 'tenant'])->prefix('storefront/builder')->gro
 
     Route::middleware('can:storefront.manage')->group(function () {
         Route::post('documents', [BuilderDocumentController::class, 'store']);
+        // B22b: the product page layout from today's product page (draft only).
+        Route::post('product-layouts/start', [BuilderProductLayoutController::class, 'start']);
         Route::patch('documents/{document}', [BuilderDocumentController::class, 'rename'])->whereUuid('document');
         // B2: canvas data for unsaved elements and media (validated per element).
         Route::post('resolve', [BuilderDocumentController::class, 'resolve']);

@@ -78,6 +78,8 @@ class StoreCatalogController
      * ({"product.below_price", "product.after", "product.bottom"}: render payload | null — the
      * product's own version, else its category's or an ancestor's, else the all-products one) and
      * `questions_count`. `?preview=draft` (staff, as above) resolves the zones over their drafts.
+     * B22b: `layout` — the builder's product page layout resolved the same way (render payload, or
+     * null for the standard page); the zones are still returned.
      */
     public function product(Request $request, string $slug, ProductPage $page): JsonResponse
     {

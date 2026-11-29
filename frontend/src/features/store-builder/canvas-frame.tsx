@@ -110,6 +110,8 @@ export type CanvasFrameProps = {
   popup?: PopupSettings
   /** P1b: a product page zone's preview product (its photo, name and price fill the sample around the zone). */
   product?: CanvasProduct | null
+  /** B22b: a product page layout's preview product (slug); the canvas fetches and draws it. */
+  previewProduct?: string | null
   /** B19: the draft's reading progress bar (sent with every render; absent = none). */
   scrollProgress?: ScrollProgress | null
   /** B10: the store's uploaded fonts (sent with the theme; absent = the bootstrap's fonts). */
@@ -154,7 +156,7 @@ export type CanvasFrameProps = {
 }
 
 export function CanvasFrame(props: CanvasFrameProps) {
-  const { bootstrap, locale, sections, data, media, pending, selection, selectedIds, deviceOrder, hover, errorIds, device, dragging, indicator, onSelect, onHover, onKey, toolbar, hoverLabel, handleRef, theme, resizeRow, onResize, surroundings = 'page', emptyText, popup, product, scrollProgress = null, onEdit, spacing, uploads, fonts, heat, previewAs = null, audienceBadges, arms, pageContext, pageSample = null, pins = null, onCommentAt = null, previewMotion = false, nextStrip = null } = props
+  const { bootstrap, locale, sections, data, media, pending, selection, selectedIds, deviceOrder, hover, errorIds, device, dragging, indicator, onSelect, onHover, onKey, toolbar, hoverLabel, handleRef, theme, resizeRow, onResize, surroundings = 'page', emptyText, popup, product, previewProduct = null, scrollProgress = null, onEdit, spacing, uploads, fonts, heat, previewAs = null, audienceBadges, arms, pageContext, pageSample = null, pins = null, onCommentAt = null, previewMotion = false, nextStrip = null } = props
   const areaRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef<HTMLIFrameElement>(null)
   const [area, setArea] = useState({ w: 0, h: 0 })
@@ -318,11 +320,12 @@ export function CanvasFrame(props: CanvasFrameProps) {
         ...(emptyText ? { emptyText } : {}),
         ...(popup ? { popup } : {}),
         ...(product ? { product } : {}),
+        ...(previewProduct ? { previewProduct } : {}),
         ...(deviceOrder ? { device_order: deviceOrder } : {}),
         ...(scrollProgress ? { scroll_progress: scrollProgress } : {}),
       })
     }
-  }, [ready, sections, data, media, selection, hover, errorIds, device, pending, surroundings, emptyText, popup, product, deviceOrder, scrollProgress, send, renderTick])
+  }, [ready, sections, data, media, selection, hover, errorIds, device, pending, surroundings, emptyText, popup, product, previewProduct, deviceOrder, scrollProgress, send, renderTick])
 
   useEffect(() => {
     const hasFiles = (event: DragEvent) => Array.from(event.dataTransfer?.types ?? []).includes('Files')

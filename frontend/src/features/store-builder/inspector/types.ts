@@ -50,6 +50,8 @@ export type InspectorCommand =
   | { type: 'preview-scroll'; nodeId: string }
   /** B19: the page's reading progress bar (`content.scroll_progress`; null removes it; one undo step per coalesce key). */
   | { type: 'set-scroll-progress'; value: ScrollProgress | null; coalesceKey?: string }
+  /** B22b: a product layout's quick-buy bar (`content.quick_buy_bar`; true = on, the default). */
+  | { type: 'set-quick-buy-bar'; value: boolean }
   /**
    * A banner of the page was edited from the inspector: in place (`replaced` null) or copied by
    * the server (swap `old_id` for `new_id` in the draft, one undo step). Either way the canvas
@@ -75,7 +77,7 @@ export type InspectorChangeOptions = {
 export type InspectorDocument = {
   id: string
   /** B4: page (default), header, footer or zone, and its key (`cms:<uuid>`, `zone:listing.top`, …). B8b: popup (`popup:<uuid>`). */
-  kind?: 'page' | 'header' | 'footer' | 'theme' | 'zone' | 'popup'
+  kind?: 'page' | 'header' | 'footer' | 'theme' | 'zone' | 'popup' | 'product_layout'
   key?: string
   title: string
   /** null for the header, footer and zones. */

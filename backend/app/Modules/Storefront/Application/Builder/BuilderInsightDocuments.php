@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Cache;
  */
 class BuilderInsightDocuments implements OrderPageAttribution, PageInsightDocuments
 {
-    public const KINDS = [BuilderDocument::KIND_PAGE, BuilderDocument::KIND_HEADER, BuilderDocument::KIND_FOOTER, BuilderDocument::KIND_ZONE];
+    public const KINDS = [BuilderDocument::KIND_PAGE, BuilderDocument::KIND_HEADER, BuilderDocument::KIND_FOOTER, BuilderDocument::KIND_ZONE, BuilderDocument::KIND_PRODUCT_LAYOUT];
 
     private const UUID = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/';
 

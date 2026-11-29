@@ -42,8 +42,13 @@ export function elementsOfTypeWithState(content: BuilderContent, type: string): 
 /** The ids of the elements of a type, in page order. */
 export const elementsOfType = (content: BuilderContent, type: string): string[] => elementsOfTypeWithState(content, type).map((e) => e.id)
 
+/** B22b: why a second Buy block can't be added. */
+export const PRODUCT_BUY_TAKEN = 'This product page already has its Buy block. A page holds one — move the one you have instead.'
+
 /** Why an element can't be added to this store page design now (it holds its main part once), or null. */
 export function coreInsertRefusal(content: BuilderContent, type: string, template: StoreTemplateKey | null): string | null {
+  // B22b: a product page layout holds its Buy block once (only product layouts can hold one).
+  if (type === 'product_buy') return elementsOfType(content, type).length > 0 ? PRODUCT_BUY_TAKEN : null
   if (!template || coreElementOf(template) !== type) return null
   if (elementsOfType(content, type).length === 0) return null
   return `This page already has ${CORE_NAMES[type] ?? 'its main part'}. A store page holds it once — move the one you have instead.`

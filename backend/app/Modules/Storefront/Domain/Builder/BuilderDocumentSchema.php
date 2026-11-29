@@ -58,6 +58,9 @@ use Illuminate\Support\Facades\Validator;
  * B20: animated graphics — the animated_icon and illustration elements (B20ElementProps);
  * StyleSchema knows `style.base.background_fx` (sections and inner rows), kept only when set.
  *
+ * B22b: the product page layout — context `product` (ProductElementProps; the buy block at most
+ * once, the document's `quick_buy_bar`).
+ *
  * B14: store page templates — context `template:<key>` (contextOf(`template:<key>`)): what a
  * page may hold (globals, sticky, audiences, A/B tests; no `seo`) plus the template's main part
  * (ElementRegistry::TEMPLATE_CORE) at most once (TEMPLATE_CORE_DUPLICATE; publishing needs it
@@ -124,7 +127,16 @@ final class BuilderDocumentSchema
     public const SHAPE_HEIGHT = [16, 200];
 
     /** B6: the contexts where a section may be sticky (at most one per document; B14: templates too). */
-    public const STICKY_CONTEXTS = ['page', 'cms', 'zone', 'template'];
+    public const STICKY_CONTEXTS = ['page', 'cms', 'zone', 'template', 'product'];
+
+    /**
+     * B22b: the product page layout (context `product`, keys `product_layout` and
+     * `product_layout@…`): its buy block at most once (PRODUCT_BUY_DUPLICATE), and the document
+     * setting `quick_buy_bar` (bool, kept only when set; absent = on).
+     */
+    public const PRODUCT_LAYOUT_PREFIX = 'product_layout';
+
+    public const PRODUCT_BUY_DUPLICATE = 'PRODUCT_BUY_DUPLICATE';
 
     /** B14: a store page template's document key prefix (`template:<key>`). */
     public const TEMPLATE_PREFIX = 'template:';
@@ -144,7 +156,7 @@ final class BuilderDocumentSchema
     public const GLOBAL_SECTION = 'global_section';
 
     /** B9: the contexts whose documents may refer to global sections. */
-    public const GLOBAL_SECTION_CONTEXTS = ['page', 'cms', 'zone', 'header', 'footer', 'template'];
+    public const GLOBAL_SECTION_CONTEXTS = ['page', 'cms', 'zone', 'header', 'footer', 'template', 'product'];
 
     /** B9: the contexts whose documents have search & sharing settings (`seo`). */
     public const SEO_CONTEXTS = ['page', 'cms'];
@@ -230,6 +242,8 @@ final class BuilderDocumentSchema
             str_starts_with($key, 'cms:') => 'cms',
             $key === 'header', $key === 'footer' => $key,
             str_starts_with($key, 'zone:') => 'zone',
+            // B22b.
+            $key === self::PRODUCT_LAYOUT_PREFIX, str_starts_with($key, self::PRODUCT_LAYOUT_PREFIX.'@') => 'product',
             // B8b.
             str_starts_with($key, 'popup:') => 'popup',
             // B14.
@@ -425,6 +439,21 @@ final class BuilderDocumentSchema
                 $this->error($extra['path'], $extra['id'], 'This store page can hold its main part only once.', self::CORE_DUPLICATE);
             }
         }
+        // B22b: the product page layout — one buy block (the quick-buy bar and focus rely on it)
+        // and whether the quick-buy bar shows (kept only when set; absent = on).
+        $quickBuyBar = $document['quick_buy_bar'] ?? null;
+        if ($quickBuyBar !== null && ($this->context !== 'product' || $this->global || ! is_bool($quickBuyBar))) {
+            $this->error('quick_buy_bar', null, $this->context === 'product' && ! $this->global ? 'The quick-buy bar setting is true or false.' : 'Only the product page layout has a quick-buy bar setting.');
+            $quickBuyBar = null;
+        }
+        if ($this->context === 'product') {
+            $buys = 0;
+            self::walk(['sections' => $sections], function (array $node, string $path, string $kind) use (&$buys) {
+                if ($kind === 'element' && $node['type'] === 'product_buy' && ++$buys > 1) {
+                    $this->error($path, $node['id'], 'The product page can hold the buy block only once.', self::PRODUCT_BUY_DUPLICATE);
+                }
+            });
+        }
         if ($this->errors !== []) {
             throw new InvalidBuilderDocument($this->errors);
         }
@@ -447,6 +476,9 @@ final class BuilderDocumentSchema
         }
         if ($scrollProgress !== null) {
             $result['scroll_progress'] = $scrollProgress;
+        }
+        if ($quickBuyBar !== null) {
+            $result['quick_buy_bar'] = $quickBuyBar;
         }
 
         return $result;
@@ -907,7 +939,7 @@ final class BuilderDocumentSchema
         $otherTemplate = $this->template !== null && in_array($type, ElementRegistry::TEMPLATE_CORE, true)
             && ElementRegistry::TEMPLATE_CORE[$this->template] !== $type;
         if ($otherTemplate || ! in_array($this->context, ElementRegistry::allowedIn($type), true)) {
-            $noun = ['page' => 'this page', 'cms' => 'a content page', 'header' => 'the header', 'footer' => 'the footer', 'zone' => 'a shop area', 'popup' => 'a popup', 'template' => 'this store page'][$this->context];
+            $noun = ['page' => 'this page', 'cms' => 'a content page', 'header' => 'the header', 'footer' => 'the footer', 'zone' => 'a shop area', 'popup' => 'a popup', 'template' => 'this store page', 'product' => 'the product page layout'][$this->context];
             $this->error("{$path}.type", $id, 'The '.ElementRegistry::label($type).' element cannot be used in '.$noun.'.', 'ELEMENT_NOT_ALLOWED');
 
             return null;
@@ -1313,6 +1345,9 @@ final class BuilderDocumentSchema
         }
         if (in_array($type, ElementRegistry::B20, true)) {
             return (new B20ElementProps(fn (string $key, string $message) => $this->error("{$path}.{$key}", $id, $message)))->normalize($type, $props);
+        }
+        if (in_array($type, ElementRegistry::PRODUCT, true)) {
+            return (new ProductElementProps(fn (string $key, string $message) => $this->error("{$path}.{$key}", $id, $message)))->normalize($type, $props);
         }
         if (in_array($type, ElementRegistry::B14, true)) {
             return (new B14ElementProps(

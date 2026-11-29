@@ -13,6 +13,7 @@ import { formatPrice } from '../../money'
 import { applyCssVars, applyDataAttributes, themeDataAttributes, themeToCssVars } from '../../theme'
 import type { StorefrontBootstrap, StorefrontTheme } from '../../types'
 import { PageRenderer } from '../page-renderer'
+import { CanvasProductScope } from './preview-product'
 import { PhoneHeader } from '../phone-header'
 import { hasPhoneSettings } from '../phone-settings'
 import { PopupFrame } from '../popups/popup-frame'
@@ -28,6 +29,7 @@ import {
   envelope,
   isEditorShortcut,
   readCanvasProduct,
+  readPreviewProduct,
   readParentMessage,
   type CanvasMessage,
   type CanvasProduct,
@@ -753,7 +755,10 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
         <PageRenderer page={page} placeholder={placeholder} device={device} />
       </footer>
     ) : (
-      <PageRenderer page={page} placeholder={placeholder} device={device} />
+      // B22b: a product layout draws its product blocks with the product it is previewed with.
+      <CanvasProductScope slug={readPreviewProduct(frame?.previewProduct)} locale={locale}>
+        <PageRenderer page={page} placeholder={placeholder} device={device} />
+      </CanvasProductScope>
     )
 
   return (

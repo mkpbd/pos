@@ -92,7 +92,7 @@ class CopyBuilderSection
         BuilderDocumentSchema::walk($content, function (array $node) use (&$existing) {
             $existing[$node['id']] = true;
         });
-        $copy = $this->freshIds($section, $existing);
+        $copy = self::freshIds($section, $existing);
         if (is_array($copy['props'] ?? null)) {
             $copy['props']['anchor'] = null;
             if (($copy['props']['sticky'] ?? false) === true && (! in_array(BuilderDocumentSchema::baseContext($context), BuilderDocumentSchema::STICKY_CONTEXTS, true) || $this->hasSticky($content))) {
@@ -145,7 +145,7 @@ class CopyBuilderSection
      * @param  array<string, true>  $existing
      * @return array<string, mixed>
      */
-    private function freshIds(array $node, array &$existing): array
+    public static function freshIds(array $node, array &$existing): array
     {
         $type = $node['type'] ?? null;
         $fallback = match ($type) {
@@ -162,7 +162,7 @@ class CopyBuilderSection
 
         foreach (['columns', 'elements'] as $key) {
             if (is_array($node[$key] ?? null) && array_is_list($node[$key])) {
-                $node[$key] = array_map(fn ($child) => is_array($child) ? $this->freshIds($child, $existing) : $child, $node[$key]);
+                $node[$key] = array_map(fn ($child) => is_array($child) ? self::freshIds($child, $existing) : $child, $node[$key]);
             }
         }
 

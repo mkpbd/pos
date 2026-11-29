@@ -392,7 +392,7 @@ class StoreBuilderB14Test extends TestCase
         $byType = array_column($meta['types'], null, 'type');
         $this->assertSame(['page', 'cms', 'template'], $byType['product_listing']['allowed_in']);
         $this->assertSame(['template'], $byType['blog_post_body']['allowed_in']);
-        $this->assertSame(['page', 'cms', 'header', 'footer', 'zone', 'template', 'popup'], $byType['dynamic_text']['allowed_in']);
+        $this->assertSame(['page', 'cms', 'header', 'footer', 'zone', 'template', 'product', 'popup'], $byType['dynamic_text']['allowed_in']);
         $this->assertSame(['prefix', 'suffix', 'fallback'], $byType['dynamic_text']['translatable']);
         $this->assertSame(['heading', 'text'], $byType['not_found_message']['translatable']);
         $this->assertSame(ElementRegistry::TEMPLATES, $meta['enums']['templates']);

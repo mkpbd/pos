@@ -14,7 +14,8 @@ import type { DocumentReview, DocumentSchedule } from './publishing-api'
 
 export type PublishedRef = { version_id: string; number: number; published_at: string | null }
 
-export type DocumentKind = 'page' | 'header' | 'footer' | 'theme' | 'zone' | 'popup' | 'global'
+/** B22b: `product_layout` — the product page designed in the builder (all products, or one category / product). */
+export type DocumentKind = 'page' | 'header' | 'footer' | 'theme' | 'zone' | 'popup' | 'global' | 'product_layout'
 
 /** The CMS page a `cms:<uuid>` document designs (B4; title, slug and status stay in the Cms module). */
 export type CmsPageRef = { id: string; title: string; slug: string; status: 'draft' | 'published'; template?: 'default' | 'faq' | 'contact' }
@@ -43,7 +44,7 @@ export type DocumentSummary = {
   popup?: PopupSummary | null
   /** P1b: a zone document's zone (`product.after`, …); null for other documents. */
   zone?: string | null
-  /** P1b: what a targeted zone version is for; null for the version for all products and other documents. */
+  /** P1b: what a targeted zone version (B22b: product layout) is for; null for the version for all products and other documents. */
   target?: ZoneTarget | null
   /** B9 global sections: where the global may be used (`page`, `header` or `footer`); absent for other documents. */
   context?: 'page' | 'header' | 'footer' | null
@@ -79,7 +80,7 @@ export type DocumentDetail = DocumentSummary & {
   content: BuilderContent
   /** B9: globals only — where it is used (drafts and live versions); null for other documents. */
   global?: { usage_count: number; used_in: GlobalUsage[] } | null
-  /** P1b: product zones only — the matching live product (null when none). */
+  /** P1b: product zones only — the matching live product (null when none). B22b: product layouts too (the canvas's default preview product). */
   preview_product?: PreviewProduct | null
 }
 
@@ -146,11 +147,12 @@ export function documentPath(summary: Pick<DocumentSummary, 'key' | 'path'> & { 
   return '/'
 }
 
+export function fetchDocuments({ signal }: { signal?: AbortSignal } = {}) {
+  return api.get<DocumentSummary[]>(`${BASE}/documents`, { signal }).then((r) => r.data)
+}
+
 export function useDocumentsQuery() {
-  return useQuery({
-    queryKey: builderAdminKeys.documents,
-    queryFn: ({ signal }) => api.get<DocumentSummary[]>(`${BASE}/documents`, { signal }).then((r) => r.data),
-  })
+  return useQuery({ queryKey: builderAdminKeys.documents, queryFn: fetchDocuments })
 }
 
 /** A CMS page as the pages list shows it (B4). */
@@ -250,6 +252,25 @@ export function useCategoryTargetsQuery(enabled: boolean) {
     staleTime: 60_000,
     enabled,
     select: (targets): CategoryTarget[] => (targets.categories ?? []) as CategoryTarget[],
+  })
+}
+
+/** B22b: a product page layout's key — for all products, or a version for one category / product (lower-case uuid). */
+export type ProductLayoutKey = 'product_layout' | `product_layout@${ZoneTarget['type']}:${string}`
+
+/**
+ * B22b: POST /storefront/builder/product-layouts/start — creates the layout's draft from today's
+ * product page (and the matching product zones' content); 409 DOCUMENT_EXISTS when it exists.
+ */
+export function useStartProductLayoutMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: { key: ProductLayoutKey; target?: { type: ZoneTarget['type']; id: string } }) =>
+      api.post<DocumentDetail>(`${BASE}/product-layouts/start`, input.target ? { target: input.target } : {}).then((r) => r.data),
+    onSuccess: (created) => {
+      queryClient.setQueryData(builderAdminKeys.document(created.id), created)
+      void queryClient.invalidateQueries({ queryKey: builderAdminKeys.documents })
+    },
   })
 }
 

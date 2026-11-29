@@ -10,7 +10,7 @@ import { useCategoryTargetsQuery, ZONE_VERSION_LIMIT, type DocumentSummary, type
 import { isProductZone, parseZoneKey, PRODUCT_ZONE_KEYS, targetedZoneKey, ZONE_TITLES } from '../document-kind'
 import type { RemoveRequest } from './builder-parts'
 import type { MessageKey } from './messages'
-import { categoryRows, lastEdited } from './page-helpers'
+import { categoryRows, lastEdited, sortVersions, toVersion, type Version } from './page-helpers'
 import { EditLink, ListRow, StatusBadges, ViewLink } from './page-rows'
 import { useScreenText } from './screen-language'
 import { useStartDocument } from './use-start-document'
@@ -23,7 +23,6 @@ import { useStartDocument } from './use-start-document'
  * category's, then the one for all products.
  */
 
-type Version = { summary: DocumentSummary; target: { type: ZoneTarget['type']; id: string }; name: string | null }
 type ZoneEntry = { all: DocumentSummary | undefined; versions: Version[] }
 
 /** Product zone documents by zone, versions sorted (categories, then products; by name; gone ones last), and how many versions there are. */
@@ -39,12 +38,9 @@ function groupByZone(documents: DocumentSummary[]): { zones: Map<ProductZoneKey,
       continue
     }
     count += 1
-    // `target.name` null = the category or product is gone; a server without `target` still has the title.
-    const name = summary.target ? (summary.target.id === parsed.target.id ? summary.target.name : null) : summary.title
-    entry.versions.push({ summary, target: parsed.target, name })
+    entry.versions.push(toVersion(summary, parsed.target))
   }
-  const rank = (v: Version) => (v.target.type === 'category' ? 0 : 2) + (v.name === null ? 1 : 0)
-  for (const entry of zones.values()) entry.versions.sort((a, b) => rank(a) - rank(b) || (a.name ?? '').localeCompare(b.name ?? ''))
+  for (const entry of zones.values()) sortVersions(entry.versions)
   return { zones, count }
 }
 
@@ -175,7 +171,7 @@ function ZoneBlock({ zone, entry, canManage, onRemove, pending, pendingKey, addD
   )
 }
 
-function VersionRow({ zoneTitle, version, canManage, onRemove }: { zoneTitle: string; version: Version; canManage: boolean; onRemove: (request: RemoveRequest) => void }) {
+export function VersionRow({ zoneTitle, version, canManage, onRemove }: { zoneTitle: string; version: Version; canManage: boolean; onRemove: (request: RemoveRequest) => void }) {
   const { t, lang } = useScreenText()
   const { summary, target, name } = version
   const category = target.type === 'category'
@@ -228,10 +224,10 @@ function VersionRow({ zoneTitle, version, canManage, onRemove }: { zoneTitle: st
 
 /* ---------------------------------------------------------------------------------------------- */
 
-type PickerProps = { zoneTitle: string; taken: Set<string>; disabled: boolean; busy: boolean; onPick: (item: { id: string; name: string }) => void }
+export type PickerProps = { zoneTitle: string; taken: Set<string>; disabled: boolean; busy: boolean; onPick: (item: { id: string; name: string }) => void }
 
 /** Every category of the store (tree order, indented; while searching, with its path), searchable by name. */
-function CategoryPicker({ zoneTitle, taken, disabled, busy, onPick }: PickerProps) {
+export function CategoryPicker({ zoneTitle, taken, disabled, busy, onPick }: PickerProps) {
   const { t, lang } = useScreenText()
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
@@ -288,7 +284,7 @@ function CategoryPicker({ zoneTitle, taken, disabled, busy, onPick }: PickerProp
 }
 
 /** The admin product search (GET /products?search=, name, SKU or barcode). */
-function ProductPicker({ zoneTitle, taken, disabled, busy, onPick }: PickerProps) {
+export function ProductPicker({ zoneTitle, taken, disabled, busy, onPick }: PickerProps) {
   const { t, lang } = useScreenText()
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')

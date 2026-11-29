@@ -51,6 +51,7 @@ import { formatStoreTime } from './publishing/schedule-time'
 import { ReviewChip, ScheduleChip } from './publishing/status-chips'
 import { ReviewScreen, SubmitReviewDialog } from './publishing/review-dialogs'
 import { canvasSurroundings } from './publishing/surroundings'
+import { ProductPreviewPicker, type PreviewChoice } from './product-preview'
 import { entryTitle } from './publishing/version-names'
 import { VersionHistoryDialog, type CompareSupport } from './publishing/versions-panel'
 import { Autosave, problemCount, problemsByNode } from './autosave'
@@ -79,7 +80,7 @@ import { DetachConfirm, MakeGlobalDialog } from './global-dialogs'
 import { GlobalDocBar, GlobalDocPanel, GlobalRefPanel, GlobalSectionsPanel } from './global-panel'
 import { expandGlobals, globalContextFor, globalRefOf, isGlobalRef, mergedDeviceOrder, referencedGlobals } from './global-sections'
 import { ConflictDialog, LeaveDialog, LinkPrompt, PublishDialog } from './dialogs'
-import { documentTemplate, elementContext, isProductZone, kindInfo } from './document-kind'
+import { documentTemplate, elementContext, isProductZone, kindInfo, productPreviewUrl } from './document-kind'
 import { TemplateSampleContext, useTemplateSampleState } from './template-sample-state'
 import { hasSamplePicker, templateLivePath } from './store-pages-api'
 import { computeDropTarget, layerDropTarget, type Dragged, type DropResult } from './drop-targets'
@@ -365,7 +366,7 @@ type LayoutProps = {
 }
 
 /** Where a published header, footer or zone can be seen on the store (version history's "View"). */
-function livePath(doc: { kind: string; key: string; path: string | null; preview_product?: { slug: string } | null }): string | null {
+function livePath(doc: { kind: string; key: string; path: string | null; preview_product?: { slug: string } | null }, layoutSlug?: string | null): string | null {
   if (doc.path) return doc.path
   if (doc.kind === 'header' || doc.kind === 'footer') return '/'
   // B14: a store page design on a page that needs no record (shop, search).
@@ -374,6 +375,8 @@ function livePath(doc: { kind: string; key: string; path: string | null; preview
   if (doc.key === 'zone:listing.top' || doc.key === 'zone:listing.bottom') return '/shop'
   // P1b: a product zone (or one of its versions) on the matching live product.
   if (doc.kind === 'zone' && doc.preview_product?.slug) return `/product/${encodeURIComponent(doc.preview_product.slug)}`
+  // B22b: a product page layout on its "Preview with" product.
+  if (doc.kind === 'product_layout' && layoutSlug) return `/product/${encodeURIComponent(layoutSlug)}`
   return null
 }
 
@@ -414,6 +417,11 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
     () => (productZone && previewProduct ? { name: previewProduct.name, price: previewProduct.price ?? null, image_url: previewProduct.image_url ?? null } : null),
     [productZone, previewProduct],
   )
+  // B22b: a product page layout is drawn with a product: the server's pick, or the one chosen under "Preview with".
+  const productLayout = documentInfo.kind === 'product_layout'
+  const [chosenProduct, setChosenProduct] = useState<PreviewChoice | null>(null)
+  const layoutProduct: PreviewChoice | null = productLayout ? (chosenProduct ?? (previewProduct ? { id: previewProduct.id, slug: previewProduct.slug, name: previewProduct.name } : null)) : null
+  const layoutSlug = layoutProduct?.slug ?? null
   // B8b: a popup is drawn in its layout over a dimmed sample page.
   const isPopup = documentInfo.kind === 'popup'
   const popupSettings = useMemo(() => (isPopup ? readPopupSettings(content.popup) : undefined), [isPopup, content.popup])
@@ -1020,7 +1028,8 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
 
   const openPreviewRef = useRef<() => Promise<void>>(async () => undefined)
   const openPreview = async () => {
-    const url = store.getState().document.preview_url
+    // B22b: a product page layout previews on its "Preview with" product.
+    const url = productPreviewUrl(store.getState().document.preview_url, layoutSlug)
     if (!url) return
     // Opened before the save so the browser does not block it as a pop-up.
     const win = window.open('', '_blank')
@@ -1677,6 +1686,11 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
                   <InfoIcon className="size-4 shrink-0" aria-hidden />
                   <span className="min-w-0">
                     {info.placement}
+                    {productLayout && !layoutProduct && (
+                      <span className="block text-xs" data-testid="preview-product-note">
+                        No product on your online store yet, so the product blocks show as outlines.
+                      </span>
+                    )}
                     {productZone && (
                       <span className="block text-xs" data-testid="preview-product-note">
                         {canvasProduct ? `The canvas shows it on “${canvasProduct.name}”.` : 'No live product matches yet, so the canvas shows grey placeholders.'}
@@ -1684,6 +1698,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
                     )}
                   </span>
                 </p>
+                {productLayout && <ProductPreviewPicker value={layoutProduct} onChange={setChosenProduct} />}
                 {isPopup && (
                   <Button type="button" variant="outline" size="sm" onClick={() => select(null)} aria-pressed={selection === null}>
                     <SlidersHorizontalIcon data-icon="inline-start" /> Popup settings
@@ -1695,6 +1710,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
               surroundings={surroundings}
               popup={popupSettings}
               product={canvasProduct}
+              previewProduct={layoutSlug}
               scrollProgress={content.scroll_progress}
               emptyText={info.empty}
               bootstrap={canvasContext.bootstrap}
@@ -1794,6 +1810,11 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
                     case 'preview-scroll':
                       // B19: the canvas scrolls the node through the screen once.
                       return canvas.current?.previewScroll(command.nodeId)
+                    case 'set-quick-buy-bar': {
+                      // B22b: a product layout's quick-buy bar (absent = on).
+                      const on = command.value
+                      return void state.apply((c) => ({ ...c, quick_buy_bar: on }))
+                    }
                     case 'set-scroll-progress': {
                       const value = command.value
                       return void state.apply((c) => withScrollProgress(c, value), { coalesceKey: command.coalesceKey })
@@ -1905,7 +1926,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
         open={historyOpen}
         onOpenChange={setHistoryOpen}
         liveVersionId={documentInfo.published?.version_id ?? null}
-        liveUrl={canvasContext.store_url && livePath(documentInfo) ? `${canvasContext.store_url}${livePath(documentInfo)}` : null}
+        liveUrl={canvasContext.store_url && livePath(documentInfo, layoutSlug) ? `${canvasContext.store_url}${livePath(documentInfo, layoutSlug)}` : null}
         canRestore={!readOnly}
         canManage={!readOnly}
         activity

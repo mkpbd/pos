@@ -132,7 +132,7 @@ class BuilderB6SchemaTest extends TestCase
     {
         $meta = ElementRegistry::metadata();
         $byType = array_column($meta['types'], null, 'type');
-        $this->assertSame(['layout', 'content', 'media', 'commerce', 'marketing', 'site'], $meta['enums']['groups']);
+        $this->assertSame(['layout', 'content', 'media', 'commerce', 'marketing', 'site', 'product'], $meta['enums']['groups']);
 
         $groups = [
             'content' => ['accordion', 'tabs', 'icon_box', 'icon_list', 'quote', 'notice', 'counter', 'steps', 'chart'],
@@ -146,8 +146,8 @@ class BuilderB6SchemaTest extends TestCase
             }
         }
         // B14: store page templates take what pages take.
-        $all = ['page', 'cms', 'header', 'footer', 'zone', 'template'];
-        $withFooter = ['page', 'cms', 'zone', 'footer', 'template'];
+        $all = ['page', 'cms', 'header', 'footer', 'zone', 'template', 'product'];
+        $withFooter = ['page', 'cms', 'zone', 'footer', 'template', 'product'];
         foreach (ElementRegistry::B6 as $type) {
             $expected = match ($type) {
                 'icon_list', 'marquee' => [...$all, 'popup'],
@@ -155,8 +155,8 @@ class BuilderB6SchemaTest extends TestCase
                 // B17: trust badges go in bars too.
                 'trust_badges' => [...$withFooter, 'popup'],
                 // B8b: notices go in popups too.
-                'notice' => ['page', 'cms', 'zone', 'popup', 'template'],
-                default => ['page', 'cms', 'zone', 'template'],
+                'notice' => ['page', 'cms', 'zone', 'popup', 'template', 'product'],
+                default => ['page', 'cms', 'zone', 'template', 'product'],
             };
             $this->assertEqualsCanonicalizing($expected, ElementRegistry::allowedIn($type), $type);
             $this->assertSame(in_array($type, ['category_card', 'product_spotlight', 'shop_the_look'], true), $byType[$type]['has_data'], $type);

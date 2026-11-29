@@ -53,7 +53,7 @@ class BuilderPageCheck
     public const SEVERITIES = ['error', 'warning', 'tip'];
 
     /** B18: the contexts whose first section is the top of a page (its LCP candidate). */
-    public const MOTION_LCP_CONTEXTS = ['page', 'cms', 'zone', 'header', 'template'];
+    public const MOTION_LCP_CONTEXTS = ['page', 'cms', 'zone', 'header', 'template', 'product'];
 
     /** B18: the elements that are a section's main picture or heading for MOTION_LCP. */
     public const MOTION_LCP_IMAGES = ['image', 'hero_slider', 'image_carousel'];

@@ -70,8 +70,20 @@ class BuilderDocument extends Model
     /** B9: where a global section may be used: page → pages, content pages and shop areas. */
     public const GLOBAL_CONTEXTS = ['page', 'header', 'footer'];
 
+    /**
+     * B22b: the design of the whole product page (`product_layout`, all products), with versions
+     * for a category or one product (`product_layout@category:<uuid>` / `@product:<uuid>`) like
+     * the P1b product zones; validated in context `product`.
+     */
+    public const KIND_PRODUCT_LAYOUT = 'product_layout';
+
+    public const PRODUCT_LAYOUT = 'product_layout';
+
+    /** B22b: `product_layout@<category|product>:<uuid>` (lower-case uuid). */
+    public const TARGETED_LAYOUT_PATTERN = '/^product_layout@(category|product):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/';
+
     /** The kinds of the builder documents API (everything but the theme draft). */
-    public const BUILDER_KINDS = [self::KIND_PAGE, self::KIND_HEADER, self::KIND_FOOTER, self::KIND_ZONE, self::KIND_POPUP, self::KIND_GLOBAL];
+    public const BUILDER_KINDS = [self::KIND_PAGE, self::KIND_HEADER, self::KIND_FOOTER, self::KIND_ZONE, self::KIND_POPUP, self::KIND_GLOBAL, self::KIND_PRODUCT_LAYOUT];
 
     /** B3: the theme draft (one per organization, key `theme`); not a page of the builder API. */
     public const KIND_THEME = 'theme';
@@ -174,6 +186,63 @@ class BuilderDocument extends Model
         $parsed = self::parseTargetedZone($this->key);
 
         return $parsed === null ? null : ['type' => $parsed['type'], 'id' => $parsed['id']];
+    }
+
+    /**
+     * B22b: the document key of the product page layout, or of its version for a category or a product.
+     *
+     * @param  'category'|'product'|null  $targetType
+     */
+    public static function productLayoutKey(?string $targetType = null, ?string $targetId = null): string
+    {
+        return self::PRODUCT_LAYOUT.($targetType === null || $targetId === null ? '' : '@'.$targetType.':'.strtolower($targetId));
+    }
+
+    /**
+     * B22b: `{type, id}` of a targeted zone or product layout key (P1b / B22b versions), else null.
+     *
+     * @return array{type: 'category'|'product', id: string}|null
+     */
+    public static function parseTarget(string $key): ?array
+    {
+        $zone = self::parseTargetedZone($key);
+        if ($zone !== null) {
+            return ['type' => $zone['type'], 'id' => $zone['id']];
+        }
+        if (preg_match(self::TARGETED_LAYOUT_PATTERN, $key, $m) !== 1) {
+            return null;
+        }
+        /** @var 'category'|'product' $type */
+        $type = $m[1];
+
+        return ['type' => $type, 'id' => $m[2]];
+    }
+
+    /**
+     * B22b: `{type, id}` of a product zone or product layout version, else null.
+     *
+     * @return array{type: 'category'|'product', id: string}|null
+     */
+    public function target(): ?array
+    {
+        return self::parseTarget($this->key);
+    }
+
+    /**
+     * B22b: the product page layout (all products or a version).
+     */
+    public function isProductLayout(): bool
+    {
+        return $this->kind === self::KIND_PRODUCT_LAYOUT;
+    }
+
+    /**
+     * B22b: a document shown on product pages — a product zone or the product page layout
+     * (previewed on a matching product).
+     */
+    public function onProductPage(): bool
+    {
+        return $this->isProductLayout() || in_array($this->zone(), self::PRODUCT_ZONES, true);
     }
 
     protected $attributes = [

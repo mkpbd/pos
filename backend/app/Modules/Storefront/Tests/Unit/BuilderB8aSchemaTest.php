@@ -132,7 +132,7 @@ class BuilderB8aSchemaTest extends TestCase
     {
         $meta = ElementRegistry::metadata();
         $byType = array_column($meta['types'], null, 'type');
-        $this->assertSame(['layout', 'content', 'media', 'commerce', 'marketing', 'site'], $meta['enums']['groups']);
+        $this->assertSame(['layout', 'content', 'media', 'commerce', 'marketing', 'site', 'product'], $meta['enums']['groups']);
         $groups = [
             'commerce' => ['pricing_table', 'comparison_table', 'bundle'],
             'marketing' => ['flash_sale_bar', 'review_wall'],
@@ -145,7 +145,7 @@ class BuilderB8aSchemaTest extends TestCase
             }
         }
         foreach (ElementRegistry::B8A as $type) {
-            $expected = $type === 'store_hours' ? ['page', 'cms', 'zone', 'footer', 'template'] : ['page', 'cms', 'zone', 'template'];
+            $expected = $type === 'store_hours' ? ['page', 'cms', 'zone', 'footer', 'template', 'product'] : ['page', 'cms', 'zone', 'template', 'product'];
             $this->assertEqualsCanonicalizing($expected, ElementRegistry::allowedIn($type), $type);
             $this->assertSame(in_array($type, ['comparison_table', 'flash_sale_bar', 'bundle', 'review_wall', 'store_hours'], true), $byType[$type]['has_data'], $type);
         }

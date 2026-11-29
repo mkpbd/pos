@@ -41,12 +41,18 @@ export function BuyForm({
   box,
   buyNow = false,
   extra,
+  showQuantity = true,
+  fullWidth = false,
 }: {
   product: ProductDetail
   variant: ProductVariant | null
   box: BuyBox
   buyNow?: boolean
   extra?: ReactNode
+  /** B22b: the product layout's Buy block may hide the quantity (one at a time) … */
+  showQuantity?: boolean
+  /** … and stretch its buttons across the block. */
+  fullWidth?: boolean
 }) {
   const { t } = useLocale()
 
@@ -64,11 +70,13 @@ export function BuyForm({
   return (
     <form onSubmit={submit} className="flex flex-col gap-2" aria-label={t('cart.add.formLabel')} data-testid="add-to-cart">
       <div className="flex flex-wrap items-center gap-3">
-        <QuantityStepper value={box.quantity} onChange={box.setQuantity} allowDecimal={box.allowDecimal} max={box.max} disabled={box.unavailable || box.busy} label={t('cart.add.quantityOf', { name: product.name })} />
+        {showQuantity && (
+          <QuantityStepper value={box.quantity} onChange={box.setQuantity} allowDecimal={box.allowDecimal} max={box.max} disabled={box.unavailable || box.busy} label={t('cart.add.quantityOf', { name: product.name })} />
+        )}
         {/* Not disabled while adding: a disabled button would lose focus, which returns to it from the mini-cart. */}
         <button
           type="submit"
-          className={cn(primaryButtonClass, 'relative', buyNow ? 'min-w-0 flex-1 basis-32 px-4 sm:px-6' : 'min-w-44 flex-1 sm:flex-none')}
+          className={cn(primaryButtonClass, 'relative', buyNow ? 'min-w-0 flex-1 basis-32 px-4 sm:px-6' : 'min-w-44 flex-1 sm:flex-none', fullWidth && 'basis-full sm:basis-full sm:flex-1')}
           disabled={box.unavailable}
           aria-disabled={box.busy || undefined}
         >
@@ -79,7 +87,7 @@ export function BuyForm({
         {buyNow && !box.soldOut && (
           <button
             type="button"
-            className={cn(buyNowButtonClass, 'min-w-0 flex-1 basis-full px-4 sm:basis-40 sm:px-6')}
+            className={cn(buyNowButtonClass, 'min-w-0 flex-1 basis-full px-4 sm:basis-40 sm:px-6', fullWidth && 'sm:basis-full')}
             disabled={box.unavailable}
             aria-disabled={box.busy || undefined}
             onClick={(event) => box.buyNow('form', event.currentTarget)}

@@ -196,7 +196,7 @@ class ImportBuilderDocument
             throw new BusinessRuleViolation('IMPORT_INVALID', 'This page file is damaged or incomplete.', ['reason' => 'structure', 'errors' => $validator->errors()->toArray()]);
         }
         $context = $data['document']['context'];
-        if (! in_array(BuilderDocumentSchema::baseContext($context), ['page', 'cms', 'zone', 'header', 'footer', 'popup', 'template'], true)) {
+        if (! in_array(BuilderDocumentSchema::baseContext($context), ['page', 'cms', 'zone', 'header', 'footer', 'popup', 'template', 'product'], true)) {
             throw $invalid('context');
         }
         $bytes = 0;

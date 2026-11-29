@@ -72,8 +72,9 @@ class ManageBuilderDocuments
         if ($pageId !== null && $page === null) {
             throw new BusinessRuleViolation('CMS_PAGE_NOT_FOUND', 'This content page does not exist.', ['key' => $key]);
         }
-        // P1b: a product zone's version for a category or a product of this organization.
-        $target = BuilderDocument::parseTargetedZone($key);
+        // P1b: a product zone's version for a category or a product of this organization (B22b:
+        // and the product page layout's).
+        $target = BuilderDocument::parseTarget($key);
         if ($target !== null && $this->catalog->existing($target['type'], [$target['id']]) === []) {
             throw new BusinessRuleViolation('ZONE_TARGET_NOT_FOUND', $target['type'] === BuilderDocument::TARGET_CATEGORY
                 ? 'This category does not exist. Choose one of your categories.'
@@ -103,6 +104,11 @@ class ManageBuilderDocuments
             if (BuilderDocument::query()->where('key', $attributes['key'])->lockForUpdate()->exists()) {
                 throw new BusinessRuleViolation('DOCUMENT_EXISTS', match (true) {
                     $attributes['key'] === BuilderDocument::HOME => 'The store already has a builder home page.',
+                    $attributes['kind'] === BuilderDocument::KIND_PRODUCT_LAYOUT => match ($target['type'] ?? null) {
+                        BuilderDocument::TARGET_CATEGORY => 'This category already has its own product page layout.',
+                        BuilderDocument::TARGET_PRODUCT => 'This product already has its own product page layout.',
+                        default => 'The store already has a product page layout.',
+                    },
                     $attributes['kind'] === BuilderDocument::KIND_HEADER => 'The store already has a builder header.',
                     $attributes['kind'] === BuilderDocument::KIND_FOOTER => 'The store already has a builder footer.',
                     $target !== null => $target['type'] === BuilderDocument::TARGET_CATEGORY
@@ -117,7 +123,7 @@ class ManageBuilderDocuments
             if ($target !== null && $this->targetedZoneCount() >= BuilderDocument::MAX_TARGETED_ZONES) {
                 throw new BusinessRuleViolation(
                     'ZONE_VERSION_LIMIT',
-                    'Your store already has '.BuilderDocument::MAX_TARGETED_ZONES.' area versions for categories and products. Delete one you no longer need first.',
+                    'Your store already has '.BuilderDocument::MAX_TARGETED_ZONES.' area and product page versions for categories and products. Delete one you no longer need first.',
                     ['limit' => BuilderDocument::MAX_TARGETED_ZONES],
                 );
             }
@@ -493,12 +499,15 @@ class ManageBuilderDocuments
     }
 
     /**
-     * P1b: how many product zone versions (for a category or a product) the organization has.
+     * P1b: how many product zone versions (for a category or a product) the organization has
+     * (B22b: product page layout versions share the allowance).
      */
     public function targetedZoneCount(): int
     {
-        return BuilderDocument::query()->where('kind', BuilderDocument::KIND_ZONE)
-            ->where('key', 'like', BuilderDocument::ZONE_PREFIX.'%@%')->count();
+        return BuilderDocument::query()->where(fn ($q) => $q
+            ->where(fn ($z) => $z->where('kind', BuilderDocument::KIND_ZONE)->where('key', 'like', BuilderDocument::ZONE_PREFIX.'%@%'))
+            ->orWhere(fn ($l) => $l->where('kind', BuilderDocument::KIND_PRODUCT_LAYOUT)->where('key', 'like', BuilderDocument::PRODUCT_LAYOUT.'@%')))
+            ->count();
     }
 
     /**

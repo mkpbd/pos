@@ -20,6 +20,8 @@ use Illuminate\Validation\Validator;
  *   category or a product, `zone:<product zone>@category:<uuid>` / `@product:<uuid>` (lower-case);
  * - `popup` (B8b): no key (the server makes `popup:<uuid>`; `key` and `from` are ignored), an
  *   optional `template` (a built-in popup template id).
+ * - `product_layout` (B22b): `product_layout`, or its version for a category or a product,
+ *   `product_layout@category:<uuid>` / `@product:<uuid>` (lower-case);
  * - `global` (B9): no key (the server makes `global:<uuid>`), `context` (page | header | footer),
  *   `from` blank (default) | section with `section` (a section from a draft).
  *
@@ -38,7 +40,7 @@ class CreateBuilderDocumentRequest extends FormRequest
     {
         // P1b: the target id of a zone version is stored lower-case, whatever the client sent.
         $key = $this->input('key');
-        if ($this->input('kind') === BuilderDocument::KIND_ZONE && is_string($key) && str_contains($key, '@')) {
+        if (in_array($this->input('kind'), [BuilderDocument::KIND_ZONE, BuilderDocument::KIND_PRODUCT_LAYOUT], true) && is_string($key) && str_contains($key, '@')) {
             [$zone, $target] = explode('@', $key, 2);
             $this->merge(['key' => $zone.'@'.strtolower($target)]);
         }
@@ -115,12 +117,15 @@ class CreateBuilderDocumentRequest extends FormRequest
                 BuilderDocument::KIND_FOOTER => $key === BuilderDocument::FOOTER,
                 BuilderDocument::KIND_ZONE => in_array($key, array_map(fn (string $z) => BuilderDocument::ZONE_PREFIX.$z, BuilderDocument::ZONES), true)
                     || BuilderDocument::parseTargetedZone($key) !== null,
+                // B22b: the product page layout, or its version for a category or a product.
+                BuilderDocument::KIND_PRODUCT_LAYOUT => $key === BuilderDocument::PRODUCT_LAYOUT || preg_match(BuilderDocument::TARGETED_LAYOUT_PATTERN, $key) === 1,
                 default => false,
             };
             if (! $valid) {
                 $validator->errors()->add('key', match ($kind) {
                     BuilderDocument::KIND_HEADER => 'The key of the header is "header".',
                     BuilderDocument::KIND_FOOTER => 'The key of the footer is "footer".',
+                    BuilderDocument::KIND_PRODUCT_LAYOUT => 'The key of the product page layout is product_layout; its version for a category or a product adds @category:<id> or @product:<id>.',
                     BuilderDocument::KIND_ZONE => 'The key of an area is zone:listing.top, zone:listing.bottom, zone:product.below_price, zone:product.after or zone:product.bottom; a product area\'s version for a category or a product adds @category:<id> or @product:<id>.',
                     default => 'The key is "home", "landing:" followed by 2–60 lower-case letters, digits and dashes, "cms:" followed by a content page id, or a store page template (template:shop, template:category, template:brand, template:search, template:blog_post, template:order, template:not_found).',
                 });

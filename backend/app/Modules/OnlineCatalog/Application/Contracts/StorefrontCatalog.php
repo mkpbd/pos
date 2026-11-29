@@ -168,13 +168,33 @@ interface StorefrontCatalog
      * product id, in the given order. Live products only; `$preview` also opens drafts,
      * scheduled and ended listings (with `preview_state`, as the staff product preview does).
      * Other organizations' and unknown ids are left out. P1b: without what only the product
-     * page itself shows — `delivery`, `zones` (a zone could otherwise hold itself) and
-     * `questions_count`; `video` and `badges` are included.
+     * page itself shows — `delivery`, `zones` (a zone could otherwise hold itself), B22b `layout`
+     * and `questions_count`; `video` and `badges` are included.
      *
      * @param  list<string>  $productIds
      * @return array<string, array<string, mixed>>
      */
     public function productDetails(array $productIds, bool $preview = false): array;
+
+    /**
+     * B22b: the product page of any of the organization's products (drafts, scheduled and ended
+     * listings too) exactly as GET /store/products/{slug}?preview=draft answers staff — with
+     * `zones` and `layout` over the builder drafts — for the store builder's canvas. Unknown
+     * slugs (another organization's included) throw ModelNotFoundException.
+     *
+     * @return array<string, mixed>
+     */
+    public function previewProductPage(string $slug): array;
+
+    /**
+     * B22b: the categories a product page resolves builder versions with — a product's category
+     * and its ancestors, or a category and its ancestors (nearest first); [] when unknown or
+     * without a category.
+     *
+     * @param  'product'|'category'  $type
+     * @return list<string>
+     */
+    public function categoryChain(string $type, string $id): array;
 
     /**
      * B8a: ids of the live products (on sale online now), for restricting other modules'

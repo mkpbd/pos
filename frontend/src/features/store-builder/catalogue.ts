@@ -82,6 +82,12 @@ import {
   GalleryThumbnailsIcon,
   WandSparklesIcon,
   BrushIcon,
+  NavigationIcon,
+  TypeIcon,
+  TagIcon,
+  AlignLeftIcon,
+  ListIcon,
+  PanelBottomIcon,
   type LucideIcon,
 } from 'lucide-react'
 import type { ElementGroup } from '@/storefront/builder/registry'
@@ -179,6 +185,21 @@ export const ELEMENT_ICONS: Record<string, LucideIcon> = {
   // B20
   animated_icon: WandSparklesIcon,
   illustration: BrushIcon,
+  // B22b: the product page's own blocks (product layouts only).
+  product_breadcrumbs: NavigationIcon,
+  product_gallery: ImagesIcon,
+  product_title: TypeIcon,
+  product_rating: StarIcon,
+  product_price: TagIcon,
+  product_short_description: AlignLeftIcon,
+  product_buy: ShoppingCartIcon,
+  product_wishlist: HeartIcon,
+  product_meta: ListIcon,
+  product_share: Share2Icon,
+  product_details: PanelBottomIcon,
+  product_related: LayoutGridIcon,
+  product_frequently_bought: PackagePlusIcon,
+  product_recently_viewed: HistoryIcon,
 }
 
 export function elementIcon(type: string): LucideIcon {
@@ -267,10 +288,26 @@ export const ELEMENT_HINTS: Record<string, string> = {
   horizontal_gallery: 'Pictures or products that move sideways as shoppers scroll down.',
   animated_icon: 'A line icon that draws itself, bounces or pops: delivery, cash on delivery, returns, offers and more.',
   illustration: 'A small moving picture: a delivery van, a gift opening, a parcel on its way and more.',
+  product_breadcrumbs: 'Home › category › product: where this product sits in your shop.',
+  product_gallery: 'The product’s photos (and video), with zoom and small photos to switch between.',
+  product_title: 'The product’s name, the page’s main heading.',
+  product_rating: 'The product’s stars and its number of reviews.',
+  product_price: 'The price of the chosen option, with the saving on a sale.',
+  product_short_description: 'The product’s short summary, when it has one.',
+  product_buy: 'Options, quantity and Add to cart (or “Notify me” when sold out). One per page.',
+  product_wishlist: 'Save to wishlist.',
+  product_meta: 'SKU, category, brand and stock, as you choose.',
+  product_share: 'Share the product on Facebook, WhatsApp and more.',
+  product_details: 'Description, specifications, reviews and questions: as tabs, open-and-close or one below the other.',
+  product_related: 'Other products shoppers may like.',
+  product_frequently_bought: 'Products often bought with this one, added together in one click.',
+  product_recently_viewed: 'Products this shopper looked at before.',
 }
 
 /** B4: the server may group the header / footer parts as `site`. */
 export const GROUP_LABELS: Record<ElementGroup | 'site', string> = {
+  /** B22b: the product page's own blocks (only in product layouts). */
+  product: 'Product',
   layout: 'Layout',
   content: 'Content',
   commerce: 'Commerce',
@@ -279,4 +316,4 @@ export const GROUP_LABELS: Record<ElementGroup | 'site', string> = {
   media: 'Media',
 }
 
-export const GROUP_ORDER: (ElementGroup | 'site')[] = ['layout', 'site', 'content', 'media', 'commerce', 'marketing']
+export const GROUP_ORDER: (ElementGroup | 'site')[] = ['layout', 'product', 'site', 'content', 'media', 'commerce', 'marketing']

@@ -587,6 +587,12 @@ export type ProductDetail = {
   delivery?: ProductDelivery | null
   /** P1b: the product zones' payloads for this product. Absent (before P1b) = the bootstrap's store-wide `product.after`. */
   zones?: ProductZones | null
+  /**
+   * B22b: the product page layout built in the store builder — the most specific published
+   * `product_layout` (product → category → all products; staff `?preview=draft`: the draft). Null or
+   * absent = the classic product page (with its zones).
+   */
+  layout?: BuilderPage | null
   /** P1b: published questions; absent = the store has no questions & answers (no Questions tab). */
   questions_count?: number
 }

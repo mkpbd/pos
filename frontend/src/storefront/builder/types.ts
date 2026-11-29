@@ -874,6 +874,45 @@ export type NotFoundMessageElement = ElementOf<'not_found_message', NotFoundMess
 
 export type B14Element = DynamicTextElement | ProductListingElement | BlogPostBodyElement | OrderSummaryElement | NotFoundMessageElement
 
+/* ----------------------------------------------------------------------------------------------
+ * B22b: the product page's own blocks (group `product`, only in `product_layout*` documents —
+ * context `product`). All props optional; defaults in the registry (PRODUCT_ELEMENT_TYPES).
+ * -------------------------------------------------------------------------------------------- */
+
+export type ProductDetailsSectionKey = 'description' | 'specifications' | 'reviews' | 'questions'
+export type ProductMetaField = 'sku' | 'category' | 'brand' | 'stock'
+
+export type ProductBreadcrumbsElement = ElementOf<'product_breadcrumbs', Record<string, never>>
+export type ProductGalleryElement = ElementOf<'product_gallery', { thumbnails?: 'bottom' | 'left' | 'none'; zoom?: boolean; badges?: boolean }>
+export type ProductTitleElement = ElementOf<'product_title', { tag?: 'h1' | 'h2' }>
+export type ProductRatingElement = ElementOf<'product_rating', { show_count?: boolean }>
+export type ProductPriceElement = ElementOf<'product_price', { show_savings?: boolean }>
+export type ProductShortDescriptionElement = ElementOf<'product_short_description', Record<string, never>>
+export type ProductBuyElement = ElementOf<'product_buy', { show_quantity?: boolean; show_whatsapp?: boolean; full_width_button?: boolean }>
+export type ProductWishlistElement = ElementOf<'product_wishlist', Record<string, never>>
+export type ProductMetaElement = ElementOf<'product_meta', { fields?: ProductMetaField[] }>
+export type ProductShareElement = ElementOf<'product_share', Record<string, never>>
+export type ProductDetailsElement = ElementOf<'product_details', { layout?: 'tabs' | 'accordion' | 'stacked'; sections?: ProductDetailsSectionKey[] }>
+export type ProductRelatedElement = ElementOf<'product_related', { title?: string | null }>
+export type ProductFrequentlyBoughtElement = ElementOf<'product_frequently_bought', Record<string, never>>
+export type ProductRecentlyViewedElement = ElementOf<'product_recently_viewed', { title?: string | null }>
+
+export type ProductPageElement =
+  | ProductBreadcrumbsElement
+  | ProductGalleryElement
+  | ProductTitleElement
+  | ProductRatingElement
+  | ProductPriceElement
+  | ProductShortDescriptionElement
+  | ProductBuyElement
+  | ProductWishlistElement
+  | ProductMetaElement
+  | ProductShareElement
+  | ProductDetailsElement
+  | ProductRelatedElement
+  | ProductFrequentlyBoughtElement
+  | ProductRecentlyViewedElement
+
 export type Element =
   | HeadingElement
   | TextElement
@@ -892,6 +931,7 @@ export type Element =
   | B14Element
   | B19Element
   | B20Element
+  | ProductPageElement
 
 export type ElementType = Element['type']
 
@@ -1027,6 +1067,8 @@ export type BuilderDocument = {
   motion_theme?: MotionTheme
   /** B19: the reading progress bar (page, cms and template documents; absent = none). */
   scroll_progress?: ScrollProgress
+  /** B22b: product layouts only — the quick-buy bar once the buy block scrolls away (absent = on). */
+  quick_buy_bar?: boolean
 }
 
 /**
@@ -1270,7 +1312,17 @@ export type BuilderData = StoreSection | ElementData
 
 export type BuilderPage = {
   /** B9: `seo` on page and cms documents (null / absent = none set). */
-  document: { id: string; key: string; title: string; version: number | null; source: 'published' | 'draft'; seo?: RenderSeo | null; scroll_progress?: ScrollProgress | null }
+  document: {
+    id: string
+    key: string
+    title: string
+    version: number | null
+    source: 'published' | 'draft'
+    seo?: RenderSeo | null
+    scroll_progress?: ScrollProgress | null
+    /** B22b: a product layout's quick-buy bar (absent / null = on). */
+    quick_buy_bar?: boolean | null
+  }
   sections: RenderSection[]
   media: Record<string, BuilderMedia>
   /**
@@ -1292,8 +1344,8 @@ export type BuilderPage = {
  * B4: document contexts, zones and the bootstrap's builder block
  * -------------------------------------------------------------------------------------------- */
 
-/** Where an element may be used (registry `allowed_in`): home / landing pages, CMS pages, header, footer, zones; B8b popups; B14 store page templates (`template:<key>`). */
-export type DocumentContext = 'page' | 'cms' | 'header' | 'footer' | 'zone' | 'popup' | 'template'
+/** Where an element may be used (registry `allowed_in`): home / landing pages, CMS pages, header, footer, zones; B8b popups; B14 store page templates (`template:<key>`); B22b product layouts (`product_layout*`). */
+export type DocumentContext = 'page' | 'cms' | 'header' | 'footer' | 'zone' | 'popup' | 'template' | 'product'
 
 export type ZoneKey = 'listing.top' | 'listing.bottom' | 'product.after'
 

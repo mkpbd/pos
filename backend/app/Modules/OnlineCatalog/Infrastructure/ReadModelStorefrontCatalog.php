@@ -35,6 +35,19 @@ class ReadModelStorefrontCatalog implements StorefrontCatalog
         return $this->productPage->details($productIds, $preview);
     }
 
+    public function previewProductPage(string $slug): array
+    {
+        return $this->productPage->show($slug, true, true);
+    }
+
+    public function categoryChain(string $type, string $id): array
+    {
+        $categoryId = $type === 'category' ? $id : DB::table('products')
+            ->where('organization_id', $this->catalog->organizationId())->where('id', $id)->value('category_id');
+
+        return $categoryId === null ? [] : $this->catalog->categoryTree()->selfAndAncestors((string) $categoryId);
+    }
+
     public function liveProductIds(): array
     {
         return array_values(array_map(fn (array $record) => (string) $record['id'], $this->catalog->products()));

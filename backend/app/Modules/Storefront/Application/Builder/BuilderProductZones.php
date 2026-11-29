@@ -16,4 +16,9 @@ final class BuilderProductZones implements ProductPageZones
     {
         return $this->pages->productZones(strtolower($productId), array_values(array_map('strtolower', $categoryIds)), $draft);
     }
+
+    public function layout(string $productId, array $categoryIds, bool $draft): ?array
+    {
+        return $this->pages->productLayout(strtolower($productId), array_values(array_map('strtolower', $categoryIds)), $draft);
+    }
 }

@@ -63,7 +63,7 @@ The no-code store builder (brief §14) is built into the existing POS and online
 ## 5. Known limitations
 
 - **Header on phones:** *fixed in B22a* — the designed header works on phones (compact row + menu drawer, or the phone design). Between 640 and 767 px a header with its own phone settings uses the phone order and menu button but tablet styles.
-- **Functional pages:** product, cart, checkout and account pages stay functional pages. They are customized through zones, theme settings and the header and footer, not freely.
+- **Functional pages:** cart, checkout and account pages stay functional pages. They are customized through theme settings and the header and footer, not freely. *The product page can be designed freely since B22b* (product layouts per store, category or product).
 - **Brand templates:** the two brand templates have no screenshot, because the demo stores have no brands.
 - **Divider colour:** *fixed in B22a* (full colour control).
 - **Full width on smaller devices:** *fixed in B22a* (an explicit `auto` width per device).

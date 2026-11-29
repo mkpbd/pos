@@ -17,6 +17,8 @@ import { B19ElementContent } from './elements/b19'
 import { isB19Type } from './elements/b19-types'
 import { B20ElementContent } from './elements/b20'
 import { isB20Type } from './elements/b20-types'
+import { ProductElementContent } from './elements/product'
+import { isProductElementType } from './elements/product-types'
 import { isB14Type } from './elements/b14-types'
 import { isB17Type } from './elements/b17-types'
 import { isB8aType } from './elements/b8a-types'
@@ -236,6 +238,8 @@ function ElementContent({ element }: { element: RenderElement }): ReactNode {
       if (isB14Type(element.type)) return <B14ElementContent element={element} />
       if (isB19Type(element.type)) return <B19ElementContent element={element} />
       if (isB20Type(element.type)) return <B20ElementContent element={element} />
+      // B22b: the product page's own blocks (product layouts).
+      if (isProductElementType(element.type)) return <ProductElementContent element={element} />
       // A type this build does not know yet (newer API): skip it rather than break the page.
       return null
   }

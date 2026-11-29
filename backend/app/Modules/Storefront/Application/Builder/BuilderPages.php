@@ -132,6 +132,49 @@ class BuilderPages
     }
 
     /**
+     * B22b: the product page layout of one product — the most specific version: the product's
+     * own (`product_layout@product:<id>`), else the first of its categories that has one, else
+     * the all-products one; null when none. Published only (renders and keys cached per content
+     * version like the zones); `$draft` (staff preview): any existing document, with its draft.
+     *
+     * @param  list<string>  $categoryIds  the product's category and its ancestors, nearest first
+     * @return array<string, mixed>|null
+     */
+    public function productLayout(string $productId, array $categoryIds, bool $draft): ?array
+    {
+        $query = fn () => BuilderDocument::query()->where('kind', BuilderDocument::KIND_PRODUCT_LAYOUT);
+        $available = array_flip($draft ? $query()->pluck('key')->all() : $this->version->remember(
+            $this->tenant->requireOrganization(),
+            'builder:product-layout-keys',
+            fn () => $query()->whereNotNull('published_version_id')->pluck('key')->all(),
+        ));
+        foreach (self::targetedCandidates(fn (?string $type, ?string $id) => BuilderDocument::productLayoutKey($type, $id), $productId, $categoryIds) as $key) {
+            if (isset($available[$key])) {
+                return $draft ? $this->draft($key) : $this->published($key);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * P1b / B22b: the keys a product page looks for, most specific first — the product's own
+     * version, its categories' (nearest first), then the all-products one.
+     *
+     * @param  callable(?string, ?string): string  $key  (target type, target id) → document key
+     * @param  list<string>  $categoryIds
+     * @return list<string>
+     */
+    public static function targetedCandidates(callable $key, ?string $productId, array $categoryIds): array
+    {
+        return [
+            ...($productId === null ? [] : [$key(BuilderDocument::TARGET_PRODUCT, $productId)]),
+            ...array_map(fn (string $id) => $key(BuilderDocument::TARGET_CATEGORY, $id), $categoryIds),
+            $key(null, null),
+        ];
+    }
+
+    /**
      * P1b: keys of the organization's published product zone documents (all products and
      * versions), cached per content version (publishing or deleting bumps it).
      *

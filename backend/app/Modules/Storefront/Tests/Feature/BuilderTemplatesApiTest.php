@@ -315,7 +315,7 @@ class BuilderTemplatesApiTest extends TestCase
             $saved['scope'], $saved['preset'], $saved['category'], $saved['name'], $saved['description'], $saved['thumbnail_url'], $saved['source'], $saved['requires'],
         ]);
         // Headings and text are allowed everywhere.
-        $this->assertSame(['page', 'cms', 'header', 'footer', 'zone', 'popup', 'template'], $saved['allowed_in']);
+        $this->assertSame(['page', 'cms', 'header', 'footer', 'zone', 'popup', 'template', 'product'], $saved['allowed_in']);
         $this->assertNotNull($saved['created_at']);
         $this->assertDatabaseHas('audit_logs', ['action' => 'storefront.builder_template_saved']);
 

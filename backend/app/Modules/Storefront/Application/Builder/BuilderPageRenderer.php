@@ -160,6 +160,8 @@ class BuilderPageRenderer
                 'seo' => $this->seo($content['seo'] ?? null, $media),
                 // B19: the page reading progress bar, or null.
                 'scroll_progress' => $content['scroll_progress'] ?? null,
+                // B22b: the product page layout's quick-buy bar (true unless switched off).
+                ...($document->contentContext() === 'product' ? ['quick_buy_bar' => $content['quick_buy_bar'] ?? true] : []),
             ],
             'sections' => BuilderJson::present(['sections' => $sections])['sections'],
             // B12: the order on tablets and phones of what is shown (null: the base order everywhere).

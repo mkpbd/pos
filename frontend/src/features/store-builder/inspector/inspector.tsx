@@ -40,6 +40,8 @@ import { B20_TYPES } from './b20-model'
 import { B14Form } from './b14-forms'
 import { B14_TYPES } from './b14-model'
 import { P2aForm } from './order-form'
+import { PRODUCT_TYPES, ProductForm } from './product-forms'
+import { ToggleField } from './pickers'
 import { ButtonForm, ColumnInfo, DividerForm, HeadingForm, ImageForm, InnerRowForm, SectionForm, SpacerForm, TextForm } from './content-forms'
 import { errorMap, isInlineProblem } from './errors'
 import { PopupSettingsPanel } from './popup-settings'
@@ -72,7 +74,7 @@ const ICONS: Record<string, typeof HeadingIcon> = {
   divider: MinusIcon,
   inner_row: Columns2Icon,
 }
-const GROUP_ICONS: Record<string, typeof HeadingIcon> = { commerce: ShoppingBagIcon, marketing: MegaphoneIcon, content: FileTextIcon }
+const GROUP_ICONS: Record<string, typeof HeadingIcon> = { commerce: ShoppingBagIcon, marketing: MegaphoneIcon, content: FileTextIcon, product: ShoppingBagIcon }
 
 /** Advanced tab error keys; everything else belongs to the Content tab. */
 const ADVANCED_KEYS = new Set(['starts_at', 'ends_at', 'anchor', 'visibility', 'hidden'])
@@ -109,6 +111,7 @@ function ContentForm({ node, onChange, onCommand, errors, bangla, content, b4, d
   if (B14_TYPES.has(node.type)) return <B14Form key={node.id} node={node as Element} {...common} context={b4.context} template={b4.template} />
   if (B17_TYPES.has(node.type)) return <B17Form key={node.id} node={node as Element} {...common} context={b4.context} enums={b4.enums} />
   if (B19_TYPES.has(node.type)) return <B19Form key={node.id} node={node as Element} {...common} context={b4.context} limits={b4.limits} />
+  if (PRODUCT_TYPES.has(node.type)) return <ProductForm key={node.id} node={node as Element} {...common} context={b4.context} />
   if (B20_TYPES.has(node.type)) return <B20Form key={node.id} node={node as Element} {...common} context={b4.context} enums={b4.enums} theme={b4.theme} />
   switch (node.type) {
     case 'section':
@@ -156,7 +159,7 @@ function PageSettings({ document, content, locales, onCommand, errors, theme }: 
   const kind = document.kind ?? 'page'
   const info = kindInfo({ kind, key: document.key ?? '', target: document.target })
   const template = documentTemplate({ kind, key: document.key })
-  const heading = kind === 'header' ? 'Header' : kind === 'footer' ? 'Footer' : kind === 'zone' ? 'Area' : template ? 'Store page' : 'Page'
+  const heading = kind === 'header' ? 'Header' : kind === 'footer' ? 'Footer' : kind === 'zone' ? 'Area' : kind === 'product_layout' ? 'Product page' : template ? 'Store page' : 'Page'
   const cms = (document.key ?? '').startsWith('cms:')
   return (
     <div className="flex flex-col gap-5 p-4">
@@ -237,10 +240,21 @@ function PageSettings({ document, content, locales, onCommand, errors, theme }: 
           error={errors.find((p) => p.path === 'scroll_progress' || p.path.startsWith('scroll_progress.'))?.message}
         />
       )}
+      {kind === 'product_layout' && (
+        <div className="flex flex-col gap-2 rounded-md border p-3" data-testid="quick-buy-bar-setting">
+          <h3 className="text-sm font-semibold">Quick-buy bar</h3>
+          <ToggleField
+            label="Show the quick-buy bar"
+            checked={content.quick_buy_bar !== false}
+            onChange={(value) => onCommand({ type: 'set-quick-buy-bar', value })}
+            hint="A bar with the price and Add to cart stays at the bottom of the screen once the Buy block scrolls away. It needs a Buy block on the page."
+          />
+        </div>
+      )}
       <div className="flex flex-col gap-2 rounded-md border p-3">
         <h3 className="text-sm font-semibold">Site styles</h3>
         <p className="text-sm text-muted-foreground">
-          {kind === 'zone' && (document.key ?? '').startsWith('zone:product.')
+          {(kind === 'zone' && (document.key ?? '').startsWith('zone:product.')) || kind === 'product_layout'
             ? 'Colours, fonts and buttons for the whole store, and the product page layout: photos left or right, small photos, a buy box that stays in view, tabs or sections for the details.'
             : 'Colours, fonts, text sizes, buttons and the product page layout for the whole store.'}{' '}
           Changes show here at once and go live when you publish them.

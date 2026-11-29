@@ -183,8 +183,8 @@ class StoreBuilderB20Test extends TestCase
         $data = $this->getJson('/api/v1/storefront/builder/elements')->assertOk()->json('data');
         $types = array_column($data['types'], null, 'type');
         $this->assertSame('media', $types['animated_icon']['group']);
-        $this->assertSame(['page', 'cms', 'header', 'footer', 'zone', 'template', 'popup'], $types['animated_icon']['allowed_in']);
-        $this->assertSame(['page', 'cms', 'zone', 'template', 'popup'], $types['illustration']['allowed_in']);
+        $this->assertSame(['page', 'cms', 'header', 'footer', 'zone', 'template', 'product', 'popup'], $types['animated_icon']['allowed_in']);
+        $this->assertSame(['page', 'cms', 'zone', 'template', 'product', 'popup'], $types['illustration']['allowed_in']);
         $this->assertSame(['label'], $types['animated_icon']['translatable']);
         $this->assertContains('rickshaw_van', $data['enums']['animated_icon_names']);
         $this->assertSame('delivery', $data['enums']['animated_icon_groups'][0]['key']);

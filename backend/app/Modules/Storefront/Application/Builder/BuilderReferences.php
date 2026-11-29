@@ -254,7 +254,7 @@ class BuilderReferences
         $documentContext = BuilderDocumentSchema::baseContext($documentContext);
 
         return $globalContext === 'page'
-            ? in_array($documentContext, ['page', 'cms', 'zone', 'template'], true)
+            ? in_array($documentContext, ['page', 'cms', 'zone', 'template', 'product'], true)
             : $globalContext === $documentContext;
     }
 

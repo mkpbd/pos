@@ -2502,6 +2502,20 @@ Admin endpoints are under `/storefront/builder` and tenant-scoped; another organ
 - **`POST /builder/resolve`** also covers `category_card`, `product_spotlight` and `shop_the_look`. A spotlight product with no online listing → `PRODUCT_UNAVAILABLE`.
 - **Templates:** the `requires` value `products` (shop-the-look templates pick products by source).
 
+**Product page layouts (B22b).**
+
+- **Documents.** New builder document kind `product_layout`.
+  - Keys: `product_layout` (all products), `product_layout@category:<uuid>`, `product_layout@product:<uuid>`. The most specific published one is used.
+  - Context `product`: every zone element, plus the product blocks `product_breadcrumbs`, `product_gallery`, `product_title`, `product_rating`, `product_price`, `product_short_description`, `product_buy` (at most one: `PRODUCT_BUY_DUPLICATE`), `product_wishlist`, `product_meta`, `product_share`, `product_details`, `product_related`, `product_frequently_bought`, `product_recently_viewed`.
+  - Top-level document key `quick_buy_bar` (bool, default on).
+  - Draft, publish, versions, targets and limits work as for the P1b product zones.
+- **`POST /storefront/builder/product-layouts/start`** `{target?: {type: category|product, id}}`
+  - Creates the draft from today's page, with the matching zones copied into place.
+  - 201 with the document and `preview_product`; 409 `DOCUMENT_EXISTS`.
+- **`GET /storefront/builder/preview-product?slug=&lang=`** (`storefront.view`)
+  - The product detail for the editor canvas, with the draft layout and zones; unpublished listings included; no-store.
+- **`GET /store/products/{slug}`** adds `layout`: the resolved product layout page, or null; the draft with `?preview=draft` for staff. With a layout the zones are not rendered.
+
 **Bank accounts, reconciliation, period lock, books export (ACC2).**
 
 Under `/accounting`; reads need `accounting.view`, writes need `accounting.manage`.

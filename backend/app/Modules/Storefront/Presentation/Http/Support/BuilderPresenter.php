@@ -34,6 +34,9 @@ final class BuilderPresenter
      *
      * B11: `schedule` and `review` (BuilderPublishingPresenter::states()).
      *
+     * B22b: the product page layout (kind product_layout) has `target` and `preview_url` like a
+     * product zone (`zone` null).
+     *
      * @param  string|false|null  $storeUrl  the primary store URL when already known (false: look it up)
      * @param  array<string, array<string, mixed>>|null  $cmsPages  CMS page summaries by id when already known
      * @param  array{names: array<string, array<string, string>>, slugs: array<string, ?string>}|null  $zones  P1b: target names and matching product slugs when already known (zoneContext())
@@ -52,8 +55,9 @@ final class BuilderPresenter
             $cmsPage = $cmsPages[$pageId] ?? null;
         }
         $zone = $document->zone();
-        $target = $document->zoneTarget();
-        if ($zone !== null && ($target !== null || in_array($zone, BuilderDocument::PRODUCT_ZONES, true))) {
+        // B22b: the product page layout's versions have targets and preview on a product too.
+        $target = $document->target();
+        if ($target !== null || $document->onProductPage()) {
             $zones ??= self::zoneContext([$document], $storeUrl !== null);
         }
         $path = $cmsPage !== null ? '/pages/'.$cmsPage['slug'] : $document->storePath();
@@ -63,7 +67,7 @@ final class BuilderPresenter
         $previewPath = $path ?? match (true) {
             in_array($document->key, [BuilderDocument::HEADER, BuilderDocument::FOOTER], true) => '/',
             in_array($zone, ['listing.top', 'listing.bottom'], true) => '/shop',
-            in_array($zone, BuilderDocument::PRODUCT_ZONES, true) => $productSlug === null ? null : '/product/'.$productSlug,
+            $document->onProductPage() => $productSlug === null ? null : '/product/'.$productSlug,
             // B14: a store page template on a page of its kind.
             $document->templateKey() !== null && $storeUrl !== null => self::templatePreviewPath((string) $document->templateKey()),
             default => null,
@@ -164,11 +168,11 @@ final class BuilderPresenter
         $targets = [BuilderDocument::TARGET_CATEGORY => [], BuilderDocument::TARGET_PRODUCT => []];
         $productZones = [];
         foreach ($documents as $document) {
-            $target = $document->zoneTarget();
+            $target = $document->target();
             if ($target !== null) {
                 $targets[$target['type']][] = $target['id'];
             }
-            if (in_array($document->zone(), BuilderDocument::PRODUCT_ZONES, true)) {
+            if ($document->onProductPage()) {
                 $productZones[] = $document;
             }
         }
@@ -183,7 +187,7 @@ final class BuilderPresenter
                 : array_map(fn (array $s) => $s['slug'], $catalog->productSummaries(array_values(array_unique($targets[BuilderDocument::TARGET_PRODUCT]))));
             $latest = [];
             foreach ($productZones as $document) {
-                $target = $document->zoneTarget();
+                $target = $document->target();
                 $slugs[$document->key] = match ($target['type'] ?? null) {
                     BuilderDocument::TARGET_PRODUCT => $productSlugs[$target['id']] ?? null,
                     BuilderDocument::TARGET_CATEGORY => $latest[$target['id']] ??= $catalog->latestProductSlug($target['id']),
@@ -203,7 +207,7 @@ final class BuilderPresenter
      */
     public static function previewProduct(BuilderDocument $document): ?array
     {
-        if (! in_array($document->zone(), BuilderDocument::PRODUCT_ZONES, true)) {
+        if (! $document->onProductPage()) {
             return null;
         }
         $catalog = app(StorefrontCatalog::class);

@@ -84,6 +84,13 @@ export type ParentMessage =
       /** P1b (additive): with a product page zone, the product its sample shows (absent = grey blocks). */
       product?: CanvasProduct
       /**
+       * B22b (additive): a product layout (`product_layout*`, context `product`) — the slug of the
+       * product it is previewed with. The canvas loads that product's detail (GET
+       * /store/products/{slug}, as the store does) and draws the document with it, product blocks
+       * included; absent / invalid = the product blocks show as outlines. Use with `surroundings: 'page'`.
+       */
+      previewProduct?: string | null
+      /**
        * B12 (additive): the draft's per-device order. The canvas draws sections and column
        * elements in `device`'s order (mobile → tablet → base). Absent = base order.
        */
@@ -299,6 +306,13 @@ export function readCanvasProduct(value: unknown): CanvasProduct | null {
     price: typeof price === 'string' && PRICE.test(price) ? price : null,
     image_url: typeof image === 'string' && isImageUrl(image) ? image : null,
   }
+}
+
+/** B22b: the render message's `previewProduct` (a product slug) as the canvas may load it, or null. */
+export function readPreviewProduct(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const slug = value.trim()
+  return slug !== '' && slug.length <= 255 ? slug : null
 }
 
 /** Shortcut keys the canvas hands to the editor (so they work while focus is in the iframe). */

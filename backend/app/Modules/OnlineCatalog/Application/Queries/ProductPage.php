@@ -113,8 +113,11 @@ class ProductPage
         $data = $this->detail($record, $preview);
         // {options: [{zone, method, min_days, max_days, fee, free_over}], cod_available} | null.
         $data['delivery'] = $this->delivery->current();
+        $categories = $this->categoryChain($record['category_id']);
         // {"product.below_price": page|null, "product.after": page|null, "product.bottom": page|null}.
-        $data['zones'] = $this->zones()->forProduct($record['id'], $this->categoryChain($record['category_id']), $draftZones);
+        $data['zones'] = $this->zones()->forProduct($record['id'], $categories, $draftZones);
+        // B22b: the builder's product page layout (resolved like the zones) or null.
+        $data['layout'] = $this->zones()->layout($record['id'], $categories, $draftZones);
         $data['questions_count'] = $this->questions->publishedCount($record['id']);
 
         return $data;

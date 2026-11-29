@@ -17,7 +17,7 @@ use App\Modules\Storefront\Domain\ThemeSchema;
 final class ElementRegistry
 {
     /** B4: `site` holds the header / footer parts (logo, menu, cart, …); B6: `media` the galleries, carousels and map. */
-    public const GROUPS = ['layout', 'content', 'media', 'commerce', 'marketing', 'site'];
+    public const GROUPS = ['layout', 'content', 'media', 'commerce', 'marketing', 'site', 'product'];
 
     /** Elements defined by the builder itself (not homepage section types). */
     public const BASIC = ['heading', 'text', 'image', 'button', 'spacer', 'divider', 'inner_row'];
@@ -75,6 +75,26 @@ final class ElementRegistry
      * storefront) and a small animated illustration scene.
      */
     public const B20 = ['animated_icon', 'illustration'];
+
+    /**
+     * B22b: the product page's own blocks (group `product`, context `product` only), each showing
+     * what the product detail API returns (ProductElementProps).
+     */
+    public const PRODUCT = [
+        'product_breadcrumbs', 'product_gallery', 'product_title', 'product_rating', 'product_price',
+        'product_short_description', 'product_buy', 'product_wishlist', 'product_meta', 'product_share',
+        'product_details', 'product_related', 'product_frequently_bought', 'product_recently_viewed',
+    ];
+
+    public const PRODUCT_GALLERY_THUMBNAILS = ['bottom', 'left', 'none'];
+
+    public const PRODUCT_TITLE_TAGS = ['h1', 'h2'];
+
+    public const PRODUCT_META_FIELDS = ['sku', 'category', 'brand', 'stock'];
+
+    public const PRODUCT_DETAILS_LAYOUTS = ['tabs', 'accordion', 'stacked'];
+
+    public const PRODUCT_DETAILS_SECTIONS = ['description', 'specifications', 'reviews', 'questions'];
 
     /**
      * B20: the animated icon set by group (`key` => [en label, bn label, icons]); every icon has
@@ -287,7 +307,7 @@ final class ElementRegistry
      * bars (`popup:<uuid>`). B14: store page templates (`template:<key>`; BuilderDocumentSchema
      * validates in `template:<key>` for the template's own rules).
      */
-    public const CONTEXTS = ['page', 'cms', 'header', 'footer', 'zone', 'popup', 'template'];
+    public const CONTEXTS = ['page', 'cms', 'header', 'footer', 'zone', 'popup', 'template', 'product'];
 
     /**
      * B8b: the elements a popup or bar may hold (basics, calls to action, offers, the newsletter
@@ -726,6 +746,9 @@ final class ElementRegistry
         // B20: an icon's accessible name and an illustration's description ('' = decorative).
         'animated_icon' => ['label' => 80],
         'illustration' => ['alt' => 200],
+        // B22b: the product page rails' own titles ('' = the store's standard title).
+        'product_related' => ['title' => 120],
+        'product_recently_viewed' => ['title' => 120],
     ];
 
     /** Translatable fields stored in a nested prop (dot keys in `translations`): field => [prop, key]. */
@@ -807,7 +830,7 @@ final class ElementRegistry
      */
     public static function types(): array
     {
-        return [...self::BASIC, ...array_map(fn (SectionType $t) => $t->value, SectionType::cases()), ...self::B4, ...self::B6, ...self::B8A, ...self::B8B, ...self::P2A, ...self::B17, ...self::B14, ...self::B19, ...self::B20];
+        return [...self::BASIC, ...array_map(fn (SectionType $t) => $t->value, SectionType::cases()), ...self::B4, ...self::B6, ...self::B8A, ...self::B8B, ...self::P2A, ...self::B17, ...self::B14, ...self::B19, ...self::B20, ...self::PRODUCT];
     }
 
     public static function exists(mixed $type): bool
@@ -822,7 +845,7 @@ final class ElementRegistry
     {
         return in_array($type, self::BASIC, true) || in_array($type, self::B4, true) || in_array($type, self::B6, true) || in_array($type, self::B8A, true) || in_array($type, self::B8B, true)
             || in_array($type, self::P2A, true) || in_array($type, self::B17, true) || in_array($type, self::B14, true)
-            || in_array($type, self::B19, true) || in_array($type, self::B20, true)
+            || in_array($type, self::B19, true) || in_array($type, self::B20, true) || in_array($type, self::PRODUCT, true)
             ? null
             : SectionType::tryFrom($type);
     }
@@ -859,6 +882,10 @@ final class ElementRegistry
      */
     public static function allowedIn(string $type): array
     {
+        // B22b: the product page's own blocks only in its layout.
+        if (in_array($type, self::PRODUCT, true)) {
+            return ['product'];
+        }
         $contexts = match ($type) {
             'inner_row', 'heading', 'text', 'button', 'icon', 'image', 'divider', 'spacer',
             'social_icons', 'contact_block', 'custom_html', 'icon_list', 'marquee',
@@ -886,6 +913,10 @@ final class ElementRegistry
         if (in_array('page', $contexts, true) || in_array($type, ['blog_post_body', 'order_summary', 'not_found_message'], true)) {
             $contexts[] = 'template';
         }
+        // B22b: the product page layout takes whatever a shop area takes.
+        if (in_array('zone', $contexts, true)) {
+            $contexts[] = 'product';
+        }
 
         // B8b: popups and bars take a fixed set of elements.
         return in_array($type, self::POPUP_ELEMENTS, true) ? [...$contexts, 'popup'] : $contexts;
@@ -893,6 +924,10 @@ final class ElementRegistry
 
     public static function group(string $type): string
     {
+        if (in_array($type, self::PRODUCT, true)) {
+            return 'product';
+        }
+
         return match ($type) {
             'spacer', 'divider', 'inner_row' => 'layout',
             'heading', 'text', 'image', 'button', 'rich_text', 'blog_posts',
@@ -988,6 +1023,21 @@ final class ElementRegistry
             'horizontal_gallery' => 'Horizontal gallery',
             'animated_icon' => 'Animated icon',
             'illustration' => 'Illustration',
+            // B22b.
+            'product_breadcrumbs' => 'Breadcrumbs',
+            'product_gallery' => 'Product photos',
+            'product_title' => 'Product name',
+            'product_rating' => 'Rating',
+            'product_price' => 'Price',
+            'product_short_description' => 'Short description',
+            'product_buy' => 'Buy',
+            'product_wishlist' => 'Wishlist button',
+            'product_meta' => 'Product facts',
+            'product_share' => 'Share',
+            'product_details' => 'Description & reviews',
+            'product_related' => 'Related products',
+            'product_frequently_bought' => 'Frequently bought together',
+            'product_recently_viewed' => 'Recently viewed products',
             default => SectionType::from($type)->label(),
         };
     }
@@ -1559,6 +1609,16 @@ final class ElementRegistry
                 'color_role' => 'primary', 'background' => 'none', 'label' => '',
             ],
             'illustration' => ['name' => 'delivery_scene', 'play' => 'view', 'size' => 'medium', 'align' => 'center', 'palette' => 'theme', 'alt' => ''],
+            // B22b: the product page's blocks.
+            'product_breadcrumbs', 'product_short_description', 'product_wishlist', 'product_share', 'product_frequently_bought' => [],
+            'product_gallery' => ['thumbnails' => 'bottom', 'zoom' => true, 'badges' => true],
+            'product_title' => ['tag' => 'h1'],
+            'product_rating' => ['show_count' => true],
+            'product_price' => ['show_savings' => true],
+            'product_buy' => ['show_quantity' => true, 'show_whatsapp' => true, 'full_width_button' => false],
+            'product_meta' => ['fields' => ['sku', 'category']],
+            'product_details' => ['layout' => 'tabs', 'sections' => self::PRODUCT_DETAILS_SECTIONS],
+            'product_related', 'product_recently_viewed' => ['title' => ''],
             default => ['title' => null, 'subtitle' => null, 'config' => SectionType::from($type)->defaults(), 'items' => []],
         };
     }
@@ -1882,6 +1942,12 @@ final class ElementRegistry
                 'wizard_looks' => WizardOptions::LOOKS,
                 'wizard_languages' => WizardOptions::LANGUAGES,
                 'wizard_default_goals' => WizardOptions::DEFAULT_GOALS,
+                // B22b: the product page layout's blocks.
+                'product_gallery_thumbnails' => self::PRODUCT_GALLERY_THUMBNAILS,
+                'product_title_tags' => self::PRODUCT_TITLE_TAGS,
+                'product_meta_fields' => self::PRODUCT_META_FIELDS,
+                'product_details_layouts' => self::PRODUCT_DETAILS_LAYOUTS,
+                'product_details_sections' => self::PRODUCT_DETAILS_SECTIONS,
             ],
             // B8b: the settings a new popup starts with.
             'popup_defaults' => PopupSettings::present(PopupSettings::defaults()),

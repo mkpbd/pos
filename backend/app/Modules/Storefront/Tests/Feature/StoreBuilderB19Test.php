@@ -269,7 +269,7 @@ class StoreBuilderB19Test extends TestCase
         $data = $this->getJson('/api/v1/storefront/builder/elements')->assertOk()->json('data');
         $types = array_column($data['types'], null, 'type');
         $this->assertSame('media', $types['scroll_story']['group']);
-        $this->assertSame(['page', 'cms', 'zone', 'template'], $types['horizontal_gallery']['allowed_in']);
+        $this->assertSame(['page', 'cms', 'zone', 'template', 'product'], $types['horizontal_gallery']['allowed_in']);
         $this->assertSame('source=products', $data['data_when']['horizontal_gallery']);
         $this->assertContains('reveal_circle', $data['enums']['scroll_effects']);
         $this->assertSame(['none', 'zoom_in', 'zoom_out', 'pan_up', 'pan_down'], $data['enums']['background_scrolls']);

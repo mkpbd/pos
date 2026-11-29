@@ -21,6 +21,34 @@ The online store can wear four looks — *Default* (unchanged), *Vegan Store*, *
 #### Tests
 - Backend 768 (PostgreSQL: 767 pass, 1 opt-in skip); vitest 900; mocked Playwright `storefront-themes.spec.ts` (each preset, desktop + mobile) and the admin preset mock.
 
+### B22b — Page builder: design the product page
+
+Second of the three page-builder phases asked by the owner (B22a fixes done; B22c editor speed & ease next). No new packages.
+
+#### Added
+- **Product page design** (Online store → Pages → Shop pages):
+  - Lay out the whole product page in the builder: gallery, title, rating, price, short description, buy box (variants, quantity, add to cart, WhatsApp), wishlist, product facts (SKU, category, brand, stock), share, details (tabs, accordion or one after another), related, frequently bought together and recently viewed.
+  - Mix these with any other element, and style them per device.
+- **Separate designs** for all products, for a category, or for one product. The most specific one shows.
+- **Start from the current layout** copies today's page, including content already placed in the product zones.
+- **Preview** in the editor with any product on the online store; a quick-buy bar switch; checks for a missing title or buy box, and a refusal of a second buy box.
+
+#### Unchanged
+- Stores without a product design keep today's product page exactly.
+- SEO, structured data and tracking are unchanged.
+
+#### Known limits
+- In the editor canvas, related / frequently bought / recently viewed / reviews show as outlines (they load on the store).
+- A title hidden on one device still counts as the page's main heading.
+
+#### Tests
+- Backend 2222 tests, 2221 passed, 1 skipped (PostgreSQL); Pint clean.
+- vitest 3461 passed (392 files); typecheck, lint, build clean.
+- Browser tests not run (owner's instruction).
+
+#### Upgrade
+- Nothing to run.
+
 ### ACC2 — Bank accounts, money transfers, bank reconciliation, period lock, Tally / QuickBooks export
 
 The last part of the accounting gap in [FEATURE_GAP_AUDIT.md](docs/FEATURE_GAP_AUDIT.md) §6. No new packages.

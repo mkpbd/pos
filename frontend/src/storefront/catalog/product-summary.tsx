@@ -14,7 +14,7 @@ import { VariantSelector } from './variant-selector'
 import type { Selection } from './variant-selection'
 
 /** In stock / out of stock / low stock — "Only 2 left" when the server tells how many (P1a `stock_left`). */
-function Availability({ inStock, lowStock, stockLeft }: { inStock: boolean; lowStock: boolean; stockLeft: number | null }) {
+export function Availability({ inStock, lowStock, stockLeft }: { inStock: boolean; lowStock: boolean; stockLeft: number | null }) {
   const { t } = useLocale()
   const [Icon, text, tone] = !inStock
     ? [XCircleIcon, t('catalog.stock.out'), 'text-sf-sale']
@@ -32,25 +32,31 @@ function Availability({ inStock, lowStock, stockLeft }: { inStock: boolean; lowS
   )
 }
 
+/** The product's brand line (the product page summary and the B22b Product info block). */
+export function SummaryBrand({ product }: { product: ProductDetail }) {
+  const { t } = useLocale()
+  if (!product.brand) return null
+  return (
+    <p className="text-sm">
+      {t('catalog.summary.brand')}{' '}
+      {product.brand.slug ? (
+        <Link to={`/brand/${product.brand.slug}`} className="font-semibold text-sf-link hover:underline">
+          {product.brand.name}
+        </Link>
+      ) : (
+        <span className="font-semibold text-sf-heading">{product.brand.name}</span>
+      )}
+    </p>
+  )
+}
+
 /**
- * Brand, price, availability, SKU and the variant selector — the product page and quick
- * view share it. Price, SKU and availability follow the selected variant (announced politely).
- * P1b: the delivery estimate and cash-on-delivery note follow the price, then `belowPrice` (the
- * product page's `product.below_price` builder zone).
+ * The price (with the promotion or sale saving), availability and SKU — announced politely as the
+ * variant changes — then the promotion's name and countdown. The one price markup of the product
+ * page: the summary and the B22b Price block draw it. `showSavings` off: the price alone (no
+ * crossed-out price, discount or offer badge).
  */
-export function ProductSummary({
-  product,
-  variant,
-  selection,
-  onChoose,
-  belowPrice,
-}: {
-  product: ProductDetail
-  variant: ProductVariant | null
-  selection: Selection
-  onChoose: (optionName: string, value: string) => void
-  belowPrice?: ReactNode
-}) {
+export function SummaryPrice({ product, variant, showSavings = true }: { product: ProductDetail; variant: ProductVariant | null; showSavings?: boolean }) {
   const { store } = useStorefront()
   const { t } = useLocale()
   const inStock = variant ? variant.in_stock : product.in_stock
@@ -58,30 +64,17 @@ export function ProductSummary({
   const range = compareDecimal(product.price, product.price_max) !== 0
 
   return (
-    <div className="flex flex-col gap-5">
-      {product.brand && (
-        <p className="text-sm">
-          {t('catalog.summary.brand')}{' '}
-          {product.brand.slug ? (
-            <Link to={`/brand/${product.brand.slug}`} className="font-semibold text-sf-link hover:underline">
-              {product.brand.name}
-            </Link>
-          ) : (
-            <span className="font-semibold text-sf-heading">{product.brand.name}</span>
-          )}
-        </p>
-      )}
-
+    <>
       <div aria-live="polite" className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-3">
           {promo ? (
-            <Price price={promo.price} compareAt={promo.base} from={!variant && range} size="lg" />
+            <Price price={promo.price} compareAt={showSavings ? promo.base : null} from={!variant && range} size="lg" />
           ) : variant ? (
-            <Price price={variant.price} compareAt={variant.on_sale ? variant.compare_at_price : null} size="lg" />
+            <Price price={variant.price} compareAt={showSavings && variant.on_sale ? variant.compare_at_price : null} size="lg" />
           ) : (
             <Price price={product.price} priceMax={product.price_max} size="lg" />
           )}
-          {promo ? (
+          {!showSavings ? null : promo ? (
             promo.label && (
               <span className="rounded-full bg-sf-sale px-2.5 py-0.5 text-sm font-bold text-white" data-testid="promotion-badge">
                 <span className="sr-only">{t('catalog.badges.offer')}</span>
@@ -113,6 +106,33 @@ export function ProductSummary({
           {promo.promotion.show_countdown && <Countdown endsAt={promo.promotion.ends_at} />}
         </div>
       )}
+    </>
+  )
+}
+
+/**
+ * Brand, price, availability, SKU and the variant selector — the product page and quick
+ * view share it. Price, SKU and availability follow the selected variant (announced politely).
+ * P1b: the delivery estimate and cash-on-delivery note follow the price, then `belowPrice` (the
+ * product page's `product.below_price` builder zone).
+ */
+export function ProductSummary({
+  product,
+  variant,
+  selection,
+  onChoose,
+  belowPrice,
+}: {
+  product: ProductDetail
+  variant: ProductVariant | null
+  selection: Selection
+  onChoose: (optionName: string, value: string) => void
+  belowPrice?: ReactNode
+}) {
+  return (
+    <div className="flex flex-col gap-5">
+      <SummaryBrand product={product} />
+      <SummaryPrice product={product} variant={variant} />
 
       <DeliveryNote delivery={product.delivery} />
       {belowPrice}

@@ -41,7 +41,7 @@ export function ProductGallery({
   /** P1b: the product video, shown as the last slide. */
   video?: GalleryVideo | null
   /** P1b: the theme's thumbnail position. */
-  thumbnails?: 'bottom' | 'side'
+  thumbnails?: 'bottom' | 'side' | 'none'
   overlay?: ReactNode
 }) {
   const { t } = useLocale()
@@ -89,7 +89,8 @@ export function ProductGallery({
 
   const label = (i: number) => t('catalog.gallery.imageLabel', { name, index: i + 1, count: imageCount })
 
-  const thumbs = count > 1 && (
+  // B22b: a product layout's gallery may go without thumbnails (arrows and swipes still change the photo).
+  const thumbs = count > 1 && thumbnails !== 'none' && (
     <ul
       className={cn('grid grid-cols-5 gap-2', side && 'md:absolute md:inset-0 md:flex md:flex-col md:overflow-y-auto md:pr-1 md:[scrollbar-width:thin]')}
       aria-label={t('catalog.gallery.images')}

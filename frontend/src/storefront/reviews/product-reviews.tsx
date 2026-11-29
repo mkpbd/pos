@@ -13,7 +13,7 @@ import { Stars } from './stars'
 
 
 /** Stars + "4.5 (12 reviews)" near the product title, opening the Reviews tab. Nothing without approved reviews. */
-export function RatingSummaryLink({ rating, onOpen }: { rating: ProductDetail['rating']; onOpen: () => void }) {
+export function RatingSummaryLink({ rating, onOpen, showCount = true }: { rating: ProductDetail['rating']; onOpen: () => void; showCount?: boolean }) {
   const { t, digits } = useLocale()
   if (!rating || rating.count === 0) return null
   const open = (event: MouseEvent<HTMLAnchorElement>) => {
@@ -24,7 +24,8 @@ export function RatingSummaryLink({ rating, onOpen }: { rating: ProductDetail['r
     <a href={`#${REVIEWS_SECTION_ID}`} onClick={open} className="inline-flex items-center gap-2 self-start text-sm hover:text-sf-accent" data-testid="rating-summary">
       <Stars rating={rating.average} />
       <span>
-        <span className="font-semibold text-sf-heading">{digits(rating.average)}</span> ({reviewsLabel(rating.count, t)})
+        <span className="font-semibold text-sf-heading">{digits(rating.average)}</span>
+        {showCount && <> ({reviewsLabel(rating.count, t)})</>}
       </span>
     </a>
   )

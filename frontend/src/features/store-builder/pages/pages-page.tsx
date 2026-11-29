@@ -18,6 +18,7 @@ import { ImportPageDialog } from './import-page-dialog'
 import { importWord } from './import-words'
 import { ListingColumnsCard } from './listing-columns-card'
 import { PopupsCard } from './popups-card'
+import { ProductLayoutsCard } from './product-layouts-card'
 import { ProductZonesCard } from './product-zones-card'
 import { useReviewsQuery } from '../publishing-api'
 import { ReviewScreen } from '../publishing/review-dialogs'
@@ -42,7 +43,7 @@ import { BuildForMeButton } from '../wizard/wizard-dialog'
  *  - Header & footer: the store's header and footer;
  *  - Shop pages: the areas around the product grid, the products per row of the listings (theme
  *    `layout.listing_columns`) and, P1b, the product page areas with their versions for one
- *    category or one product.
+ *    category or one product; B22b, the product page designs (./product-layouts-card.tsx).
  * Status, creating, editing and deleting (back to the classic rendering) for each. B5: above the
  * groups, the demo looks (drafts → review → publish all).
  * B7: English / বাংলা for this screen (remembered in the browser), a state-aware 3-step guide on
@@ -229,6 +230,8 @@ function PagesScreen() {
     const parsed = parseZoneKey(d.key)
     return parsed !== null && isProductZone(parsed.zone)
   })
+  // B22b: the product page designs (all products, and versions for a category or a product).
+  const productLayouts = all.filter((d) => d.kind === 'product_layout')
   const popups = all.filter((d) => d.kind === 'popup')
   const storePages = pages.filter((d) => d.key.startsWith('template:'))
 
@@ -322,6 +325,7 @@ function PagesScreen() {
               <ZonesCard documents={zones} canManage={canManage} onRemove={setRemoving}>
                 <ListingColumnsCard canManage={canManage} canPublish={canPublish} />
               </ZonesCard>
+              <ProductLayoutsCard documents={productLayouts} canManage={canManage} onRemove={setRemoving} />
               <ProductZonesCard documents={productZones} canManage={canManage} onRemove={setRemoving} />
             </section>
             <section aria-labelledby="group-popups" className="flex flex-col gap-4">

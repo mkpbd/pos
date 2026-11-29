@@ -278,7 +278,7 @@ class BuilderB19SchemaTest extends TestCase
     public function test_the_new_elements_fit_pages_content_pages_shop_areas_and_templates_only(): void
     {
         foreach (ElementRegistry::B19 as $type) {
-            $this->assertSame(['page', 'cms', 'zone', 'template'], ElementRegistry::allowedIn($type), $type);
+            $this->assertSame(['page', 'cms', 'zone', 'template', 'product'], ElementRegistry::allowedIn($type), $type);
             $this->assertSame('media', ElementRegistry::group($type));
             foreach (['header', 'footer', 'popup'] as $context) {
                 $doc = $this->doc([$this->el('e_x', $type, [])]);

@@ -13,4 +13,9 @@ final class NoProductPageZones implements ProductPageZones
     {
         return array_fill_keys(self::ZONES, null);
     }
+
+    public function layout(string $productId, array $categoryIds, bool $draft): ?array
+    {
+        return null;
+    }
 }

@@ -112,6 +112,16 @@ describe('canvas frame (editor side)', () => {
     expect(posted.at(-1)).toMatchObject({ type: 'render', surroundings: 'zone:product.bottom' })
     expect(posted.at(-1)).not.toHaveProperty('product')
   })
+
+  it('B22b: a product page layout sends its preview product’s slug with every render; without one, no field', () => {
+    const { posted, fromCanvas, view, props } = setup({ previewProduct: 'red-sneaker' })
+    fromCanvas({ type: 'ready' })
+    expect(posted.at(-1)).toMatchObject({ type: 'render', surroundings: 'page', previewProduct: 'red-sneaker' })
+    view.rerender(<CanvasFrame {...props} previewProduct="blue-sneaker" />)
+    expect(posted.at(-1)).toMatchObject({ type: 'render', previewProduct: 'blue-sneaker' })
+    view.rerender(<CanvasFrame {...props} previewProduct={null} />)
+    expect(posted.at(-1)).not.toHaveProperty('previewProduct')
+  })
 })
 
 describe('canvas frame (B3)', () => {
