@@ -1,7 +1,7 @@
 import type { FieldValues, Path, UseFormSetError } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
-import { withAcceptedQuantity, type LineValue } from '@/components/common/line-values'
+import { inPack, withAcceptedQuantity, type LineValue } from '@/components/common/line-values'
 import { ApiError } from '@/lib/api/client'
 import { handleFormError } from '@/lib/forms'
 import { compareDecimal, decimalPattern } from '@/lib/money'
@@ -63,6 +63,11 @@ export function linesSchema(options: Options) {
         rejected_quantity: z.string().optional(),
         rejection_reason: z.string().optional(),
         rejection_note: z.string().optional(),
+        pack_barcode_id: z.string().optional(),
+        pack_quantity: z.string().optional(),
+        pack_unit_cost: z.string().optional(),
+        units_per_pack: z.string().optional(),
+        pack_name: z.string().nullable().optional(),
       }),
     )
     .min(1, 'Add at least one line.')
@@ -81,7 +86,12 @@ export function linesSchema(options: Options) {
           if (line.variant?.track_batches && !line.batch_id) issue('batch_id', 'Choose the batch you counted.')
           return
         }
-        if (!(options.signed ? SIGNED_QUANTITY : QUANTITY).test(quantity)) {
+        // SC8: a line in packs checks the packs and the price per pack; quantity and unit cost are derived from them.
+        const packed = inPack(line)
+        const packQuantity = (line.pack_quantity ?? '').trim()
+        if (packed && (!QUANTITY.test(packQuantity) || /^0+(\.0+)?$/.test(packQuantity))) {
+          issue('pack_quantity', 'A positive number of packs (up to 3 decimals).')
+        } else if (!(options.signed ? SIGNED_QUANTITY : QUANTITY).test(quantity)) {
           issue('quantity', options.signed ? 'A quantity like 5 or -2 (up to 3 decimals).' : 'A positive quantity (up to 3 decimals).')
         } else if (/^-?0+(\.0+)?$/.test(quantity)) {
           issue('quantity', 'Must not be zero.')
@@ -91,9 +101,11 @@ export function linesSchema(options: Options) {
           issue('quantity', `At most ${line.max_quantity}.`)
         }
 
+        const packCost = (line.pack_unit_cost ?? '').trim()
         const cost = line.unit_cost.trim()
-        if (options.cost === 'required' && !negative && !COST.test(cost)) issue('unit_cost', 'Cost with up to 4 decimals.')
-        if (options.cost === 'optional' && cost !== '' && !COST.test(cost)) issue('unit_cost', 'Cost with up to 4 decimals.')
+        if (packed && options.cost && (options.cost === 'required' || packCost !== '') && !COST.test(packCost)) issue('pack_unit_cost', 'Price with up to 4 decimals.')
+        else if (options.cost === 'required' && !negative && !COST.test(cost)) issue('unit_cost', 'Cost with up to 4 decimals.')
+        else if (options.cost === 'optional' && cost !== '' && !COST.test(cost)) issue('unit_cost', 'Cost with up to 4 decimals.')
         if (options.tax && line.tax_rate.trim() !== '' && !decimalPattern(4).test(line.tax_rate.trim())) issue('tax_rate', 'A percentage.')
 
         if (options.discount) {
@@ -138,6 +150,18 @@ export function toApiLine(line: LineValue, options: Options & { sourceField?: st
     ...(options.sourceField && line.source_line_id ? { [options.sourceField]: line.source_line_id } : {}),
     ...(rejects ? { rejected_quantity: rejected, rejection_reason: line.rejection_reason ?? '', rejection_note: line.rejection_note?.trim() || null } : {}),
   }
+}
+
+/**
+ * SC8 purchase order / receipt line: a line in packs goes as `pack_barcode_id` + `pack_quantity`
+ * (+ `pack_unit_cost`) and the server derives quantity and unit cost; pieces chosen explicitly
+ * send `pack_barcode_id: null`, so a receipt does not default to the order's pack.
+ */
+export function toPurchaseApiLine(line: LineValue, options: Options & { sourceField?: string }) {
+  const { quantity, unit_cost, ...rest } = toApiLine(line, options)
+  if (!inPack(line)) return { ...rest, quantity, ...(unit_cost !== undefined ? { unit_cost } : {}), ...(line.pack_barcode_id === '' ? { pack_barcode_id: null } : {}) }
+  const packCost = (line.pack_unit_cost ?? '').trim()
+  return { ...rest, pack_barcode_id: line.pack_barcode_id, pack_quantity: (line.pack_quantity ?? '').trim(), ...(packCost !== '' ? { pack_unit_cost: packCost } : {}) }
 }
 
 /** Stock count line (Q1 §1): the counted quantity; the server works out the change (counted − in stock) under a row lock. */

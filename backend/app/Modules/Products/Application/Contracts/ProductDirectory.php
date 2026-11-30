@@ -10,7 +10,7 @@ namespace App\Modules\Products\Application\Contracts;
  *   track_stock: bool, track_batches: bool, track_serials: bool, allow_decimal: bool, unit_code: ?string,
  *   tax_rate: ?string, purchase_price: string, selling_price: string, wholesale_price: ?string,
  *   price_tiers: list<array{min_quantity: string, price: string}>,
- *   packs: list<array{barcode: string, units: string, pack_name: ?string}>, reorder_level: string, weight_grams: ?int,
+ *   packs: list<array{id: string, barcode: string, units: string, pack_name: ?string}>, reorder_level: string, weight_grams: ?int,
  *   max_discount_percent: ?string, category_id: ?string, brand_id: ?string, open_price: bool, sellable: bool
  * }
  */
@@ -28,10 +28,10 @@ interface ProductDirectory
     /**
      * G1c: only the stock flags of {@see self::variants()} (same values), without loading the
      * full descriptions — for screens that first decide over every variant of a store which
-     * few to show (reorder suggestions).
+     * few to show (reorder suggestions). SC8: with the product's category (demand events).
      *
      * @param  list<string>  $variantIds
-     * @return array<string, array{track_stock: bool, sellable: bool, allow_decimal: bool}>
+     * @return array<string, array{track_stock: bool, sellable: bool, allow_decimal: bool, category_id: ?string}>
      */
     public function stockFlags(string $organizationId, array $variantIds): array;
 

@@ -58,6 +58,8 @@ final class ReorderRows
                 'supplier' => $row['supplier']['name'] ?? null,
                 'lead_time_days' => $row['lead_time_days'],
                 'draft_on_order' => $row['draft_on_order'] ?? '0.000',
+                // SC8: method used, recent / last-year rates, trend and event uplift behind avg_daily_sales.
+                'forecast' => $row['forecast'] ?? null,
             ];
             if ($canViewCost) {
                 $item['unit_cost'] = $row['unit_cost'];

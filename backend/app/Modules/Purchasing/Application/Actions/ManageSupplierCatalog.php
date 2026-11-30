@@ -2,8 +2,10 @@
 
 namespace App\Modules\Purchasing\Application\Actions;
 
+use App\Modules\Organizations\Application\Support\OrganizationDate;
 use App\Modules\Products\Application\Contracts\ProductDirectory;
 use App\Modules\Purchasing\Application\Services\PurchasingContext;
+use App\Modules\Purchasing\Application\Services\SupplierPriceHistory;
 use App\Modules\Purchasing\Infrastructure\Models\SupplierProduct;
 use App\Modules\Shared\Application\Contracts\AuditTrail;
 use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
@@ -17,6 +19,7 @@ use Illuminate\Validation\ValidationException;
  * order and lead time; at most one active, preferred row per variant — choosing a new
  * preferred supplier unsets the previous one in the same transaction (the partial unique
  * index catches races). Last purchase cost is written by goods receipts only.
+ * SC8: a new row, or a changed unit cost, adds a point to the supplier's price history.
  */
 class ManageSupplierCatalog
 {
@@ -27,6 +30,8 @@ class ManageSupplierCatalog
         private readonly ProductDirectory $products,
         private readonly SupplierDirectory $suppliers,
         private readonly AuditTrail $audit,
+        private readonly SupplierPriceHistory $priceHistory,
+        private readonly OrganizationDate $dates,
     ) {}
 
     /**
@@ -156,6 +161,7 @@ class ManageSupplierCatalog
                 $this->clearPreferred($row);
             }
             $row->fill($values)->save();
+            $this->priceHistory->catalog($row->organization_id, $row->supplier_id, $row->variant_id, $row->id, $creating ? null : (string) $before['unit_cost'], (string) $row->unit_cost, $this->dates->today());
             $this->audit->record($action, $row, old: $before, new: $row->only(self::FIELDS) + ['supplier_id' => $row->supplier_id, 'variant_id' => $row->variant_id]);
 
             return $row;

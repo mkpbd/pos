@@ -26,8 +26,11 @@ import {
   type CatalogVariant,
   type ReorderRule,
   type SupplierProduct,
+  variantDisplayName,
 } from '@/features/supply-chain/api'
+import { PriceChange, PriceHistoryButton } from '@/features/supply-chain/components/price-history-dialog'
 import { SupplierProductDialog } from '@/features/supply-chain/components/supplier-product-dialog'
+import { PRICE_HISTORY_PERMISSION } from '@/features/supply-chain/price-history'
 import { isWholeQuantity, normalizeQuantity, QUANTITY_PATTERN } from '@/features/supply-chain/quantities'
 import { ApiError } from '@/lib/api/client'
 import { compareDecimal, formatMoney, trimDecimal } from '@/lib/money'
@@ -45,6 +48,7 @@ function toCatalogVariant(product: Product, v: ProductVariant): CatalogVariant {
 function SuppliersPanel({ variant }: { variant: CatalogVariant }) {
   const can = useCan()
   const canManage = can(SUPPLY_PERMISSIONS.managePurchasing)
+  const canCost = can(PRICE_HISTORY_PERMISSION)
   const { data, error, isPending, refetch } = useSupplierProductsQuery({ variant_id: variant.id, per_page: 50 })
   const preferred = useSetPreferredSupplierMutation()
   const remove = useDeleteSupplierProductMutation()
@@ -55,7 +59,10 @@ function SuppliersPanel({ variant }: { variant: CatalogVariant }) {
     <section aria-labelledby={`suppliers-${variant.id}`} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id={`suppliers-${variant.id}`} className="text-sm font-semibold">Suppliers</h3>
-        {canManage && <Button type="button" size="sm" variant="outline" onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> Add supplier</Button>}
+        <div className="flex flex-wrap gap-2">
+          <PriceHistoryButton variantId={variant.id} name={variantDisplayName(variant)} />
+          {canManage && <Button type="button" size="sm" variant="outline" onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> Add supplier</Button>}
+        </div>
       </div>
       {isPending ? (
         <LoadingState rows={2} label="Loading suppliers" />
@@ -74,6 +81,7 @@ function SuppliersPanel({ variant }: { variant: CatalogVariant }) {
                 <TableHead className="hidden text-right md:table-cell">Min order</TableHead>
                 <TableHead className="hidden text-right sm:table-cell">Lead time</TableHead>
                 <TableHead className="hidden text-right md:table-cell">Last cost</TableHead>
+                {canCost && <TableHead className="hidden text-right md:table-cell">90 days</TableHead>}
                 {canManage && <TableHead className="w-28"><span className="sr-only">Actions</span></TableHead>}
               </TableRow>
             </TableHeader>
@@ -95,6 +103,7 @@ function SuppliersPanel({ variant }: { variant: CatalogVariant }) {
                     <TableCell className="hidden text-right font-mono md:table-cell">{row.min_order_qty ? normalizeQuantity(row.min_order_qty) : '—'}</TableCell>
                     <TableCell className="hidden text-right sm:table-cell">{row.lead_time_days} d</TableCell>
                     <TableCell className="hidden text-right font-mono md:table-cell">{row.last_purchase_cost ? formatMoney(row.last_purchase_cost, undefined, 2) : '—'}</TableCell>
+                    {canCost && <TableCell className="hidden text-right md:table-cell"><PriceChange percent={row.price_change_90d_percent} /></TableCell>}
                     {canManage && (
                       <TableCell className="text-right whitespace-nowrap">
                         {!row.is_preferred && row.is_active && (

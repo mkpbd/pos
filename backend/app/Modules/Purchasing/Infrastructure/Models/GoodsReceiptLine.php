@@ -35,9 +35,14 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $accepted_quantity SC5: quantity − rejected_quantity (generated): what was billed and, with the bonus, stocked
  * @property ?RejectionReason $rejection_reason SC5
  * @property ?string $rejection_note SC5
+ * @property ?string $pack_barcode_id SC8: the pack (carton) the delivered quantity was entered in; null = pieces
+ * @property ?string $pack_quantity SC8: delivered packs (quantity = pack_quantity × units_per_pack)
+ * @property ?string $units_per_pack SC8: snapshot of the pack's units
+ * @property ?string $pack_name SC8: snapshot of the pack's name
+ * @property ?string $pack_unit_cost SC8: the price per pack when it was given
  */
 #[Table(timestamps: false)]
-#[Fillable(['organization_id', 'goods_receipt_id', 'purchase_order_line_id', 'variant_id', 'batch_id', 'quantity', 'unit_cost', 'tax_rate', 'line_subtotal', 'line_tax', 'line_total', 'landed_cost', 'landed_unit_cost', 'returned_quantity', 'discount_percent', 'bonus_quantity', 'effective_unit_cost', 'serials', 'bill_discount_amount', 'ordered_unit_cost', 'price_variance_percent', 'rejected_quantity', 'rejection_reason', 'rejection_note'])]
+#[Fillable(['organization_id', 'goods_receipt_id', 'purchase_order_line_id', 'variant_id', 'batch_id', 'quantity', 'unit_cost', 'tax_rate', 'line_subtotal', 'line_tax', 'line_total', 'landed_cost', 'landed_unit_cost', 'returned_quantity', 'discount_percent', 'bonus_quantity', 'effective_unit_cost', 'serials', 'bill_discount_amount', 'ordered_unit_cost', 'price_variance_percent', 'rejected_quantity', 'rejection_reason', 'rejection_note', 'pack_barcode_id', 'pack_quantity', 'units_per_pack', 'pack_name', 'pack_unit_cost'])]
 class GoodsReceiptLine extends Model
 {
     use BelongsToOrganization, HasUuids;
@@ -63,6 +68,9 @@ class GoodsReceiptLine extends Model
             'price_variance_percent' => 'decimal:2',
             'rejected_quantity' => 'decimal:3',
             'accepted_quantity' => 'decimal:3',
+            'pack_quantity' => 'decimal:3',
+            'units_per_pack' => 'decimal:3',
+            'pack_unit_cost' => 'decimal:4',
             'rejection_reason' => RejectionReason::class,
         ];
     }

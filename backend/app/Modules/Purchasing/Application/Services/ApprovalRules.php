@@ -4,6 +4,7 @@ namespace App\Modules\Purchasing\Application\Services;
 
 use App\Modules\Purchasing\Domain\Procurement\ApprovalLevel;
 use App\Modules\Purchasing\Domain\Procurement\ApprovalPolicy;
+use App\Modules\Purchasing\Infrastructure\Models\PurchaseApprovalBranchLimit;
 use App\Modules\Purchasing\Infrastructure\Models\PurchaseApprovalSettings;
 use App\Modules\Shared\Application\Contracts\TenantUser;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
@@ -29,23 +30,45 @@ class ApprovalRules
 
     /**
      * Saved settings, or the defaults (10 000.00 / 100 000.00 / PO approval on / 2.00 % price tolerance).
+     * SC8: with a branch, that branch's own limits (when set) replace the organization's two limits.
      *
      * @return array{auto_approve_limit: string, manager_limit: string, require_po_approval: bool, price_tolerance_percent: string, inspection_required: bool, updated_at: ?string}
      */
-    public function settings(?string $organizationId = null): array
+    public function settings(?string $organizationId = null, ?string $branchId = null): array
     {
         $organizationId ??= $this->tenant->requireOrganization();
         $row = PurchaseApprovalSettings::query()->withoutGlobalScope('organization')->where('organization_id', $organizationId)->first();
+        $branch = $branchId === null ? null : PurchaseApprovalBranchLimit::query()->withoutGlobalScope('organization')
+            ->where('organization_id', $organizationId)->where('branch_id', $branchId)->first();
 
         return [
-            'auto_approve_limit' => $row->auto_approve_limit ?? PurchaseApprovalSettings::DEFAULTS['auto_approve_limit'],
-            'manager_limit' => $row->manager_limit ?? PurchaseApprovalSettings::DEFAULTS['manager_limit'],
+            'auto_approve_limit' => $branch->auto_approve_limit ?? $row->auto_approve_limit ?? PurchaseApprovalSettings::DEFAULTS['auto_approve_limit'],
+            'manager_limit' => $branch->manager_limit ?? $row->manager_limit ?? PurchaseApprovalSettings::DEFAULTS['manager_limit'],
             'require_po_approval' => $row->require_po_approval ?? PurchaseApprovalSettings::DEFAULTS['require_po_approval'],
             'price_tolerance_percent' => $row->price_tolerance_percent ?? PurchaseApprovalSettings::DEFAULTS['price_tolerance_percent'],
             // SC5: two-step receiving (quality check before stock is added).
             'inspection_required' => $row->inspection_required ?? PurchaseApprovalSettings::DEFAULTS['inspection_required'],
             'updated_at' => $row?->updated_at?->toIso8601String(),
         ];
+    }
+
+    /**
+     * SC8: the branches with their own limits.
+     *
+     * @return list<array{branch_id: string, auto_approve_limit: string, manager_limit: string, updated_at: ?string}>
+     */
+    public function branchLimits(?string $organizationId = null): array
+    {
+        $organizationId ??= $this->tenant->requireOrganization();
+
+        return PurchaseApprovalBranchLimit::query()->withoutGlobalScope('organization')->where('organization_id', $organizationId)
+            ->orderBy('created_at')->orderBy('id')->get()
+            ->map(fn (PurchaseApprovalBranchLimit $limit) => [
+                'branch_id' => $limit->branch_id,
+                'auto_approve_limit' => $limit->auto_approve_limit,
+                'manager_limit' => $limit->manager_limit,
+                'updated_at' => $limit->updated_at?->toIso8601String(),
+            ])->all();
     }
 
     public function levelFor(string $amount, ?array $settings = null): ApprovalLevel

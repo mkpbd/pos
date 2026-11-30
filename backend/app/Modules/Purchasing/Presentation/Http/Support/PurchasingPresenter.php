@@ -128,6 +128,14 @@ class PurchasingPresenter
                     'rejection_reason' => $l instanceof GoodsReceiptLine ? $l->rejection_reason?->value : false,
                     'rejection_reason_label' => $l instanceof GoodsReceiptLine ? $l->rejection_reason?->label() : false,
                     'rejection_note' => $l instanceof GoodsReceiptLine ? $l->rejection_note : false,
+                    // SC8: the pack (carton) the line was entered in, all null in pieces; quantity = pack_quantity ×
+                    // units_per_pack, pack_unit_cost the price per pack when it was given (receipts: delivered packs).
+                    // Purchase return lines have no pack: `false` drops the keys (array_filter below), as for the discount.
+                    'pack_barcode_id' => $l instanceof PurchaseReturnLine ? false : $l->pack_barcode_id,
+                    'pack_quantity' => $l instanceof PurchaseReturnLine ? false : $l->pack_quantity,
+                    'units_per_pack' => $l instanceof PurchaseReturnLine ? false : $l->units_per_pack,
+                    'pack_name' => $l instanceof PurchaseReturnLine ? false : $l->pack_name,
+                    'pack_unit_cost' => $l instanceof PurchaseReturnLine ? false : $l->pack_unit_cost,
                 ], fn ($v) => $v !== false);
             })->values()->all(),
         ];

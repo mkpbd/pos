@@ -3,11 +3,14 @@
 namespace App\Modules\Purchasing\Application\Queries;
 
 use App\Modules\Branches\Application\Contracts\BranchDirectory;
+use App\Modules\Catalog\Application\Contracts\CatalogDirectory;
 use App\Modules\Inventory\Application\Contracts\ReplenishmentData;
 use App\Modules\Products\Application\Contracts\ProductDirectory;
 use App\Modules\Purchasing\Domain\PurchaseOrderStatus;
+use App\Modules\Purchasing\Domain\Reorder\DemandForecast;
 use App\Modules\Purchasing\Domain\Reorder\ReorderCalculator;
 use App\Modules\Purchasing\Domain\Reorder\ReorderInput;
+use App\Modules\Purchasing\Infrastructure\Models\DemandEvent;
 use App\Modules\Purchasing\Infrastructure\Models\SupplierProduct;
 use App\Modules\Shared\Domain\ValueObjects\Decimal;
 use App\Modules\Shared\Infrastructure\Persistence\WhereInChunks;
@@ -29,6 +32,7 @@ class ReorderSuggestions
         private readonly ProductDirectory $products,
         private readonly SupplierDirectory $suppliers,
         private readonly BranchDirectory $branches,
+        private readonly CatalogDirectory $catalog,
     ) {}
 
     /**
@@ -38,7 +42,8 @@ class ReorderSuggestions
     public function forStore(string $organizationId, string $storeId, array $filters = []): array
     {
         $settings = $this->replenishment->settings($organizationId);
-        $since = CarbonImmutable::now()->subDays($settings['velocity_days']);
+        $now = CarbonImmutable::now();
+        $since = $now->subDays($settings['velocity_days']);
         $inputs = $this->replenishment->storeInputs($organizationId, $storeId, $since);
 
         // G1c: the decision over every variant of the store needs only the stock flags; the full
@@ -59,9 +64,10 @@ class ReorderSuggestions
         // Not yet committed to a supplier (SC2: orders waiting for approval count as drafts).
         $drafts = $this->openOrderQuantities($organizationId, $storeId, $ids, [PurchaseOrderStatus::Draft, PurchaseOrderStatus::PendingApproval]);
         $source = $this->sourceStore($organizationId, $settings['source_store_id'], $storeId);
+        $forecasts = $this->forecasts($organizationId, $storeId, $now, $settings, $ids, $inputs, $flags, $preferred);
 
         // First pass without a source, to find what needs reordering at all.
-        $calculate = function (string $variantId, ?string $surplus) use ($inputs, $flags, $preferred, $onOrder, $settings) {
+        $calculate = function (string $variantId, ?string $surplus) use ($inputs, $flags, $preferred, $onOrder, $settings, $forecasts) {
             $in = $inputs[$variantId];
             $catalog = $preferred[$variantId] ?? null;
 
@@ -80,6 +86,7 @@ class ReorderSuggestions
                 minOrderQty: $catalog['min_order_qty'] ?? null,
                 wholeUnits: ! $flags[$variantId]['allow_decimal'],
                 sourceSurplus: $surplus,
+                avgDaily: $forecasts[$variantId]['avg_daily'],
             ));
         };
         $results = [];
@@ -144,6 +151,8 @@ class ReorderSuggestions
                 'max_qty' => $inputs[$variantId]['max_qty'],
                 'has_rule' => $inputs[$variantId]['has_rule'],
                 'draft_on_order' => $drafts[$variantId] ?? '0.000',
+                // SC8: how avg_daily was forecast (recent / last year / trend / events).
+                'forecast' => $forecasts[$variantId]['forecast'],
             ];
         }
 
@@ -156,6 +165,81 @@ class ReorderSuggestions
             <=> [mb_strtolower($b['variant']['product_name']), mb_strtolower((string) $b['variant']['variant_name']), $b['variant']['sku']]);
 
         return ['settings' => $settings, 'source_store' => $source, 'rows' => $rows];
+    }
+
+    /**
+     * SC8: the demand forecast per variant ({@see DemandForecast}). Last year's sales come from one
+     * grouped query for the store (a column per distinct order window D); the events overlapping
+     * the windows are read once and matched to each variant's category and its parents.
+     *
+     * @param  array{velocity_days: int, safety_days: int, coverage_days: int, forecast_method: string, trend_min: string, trend_max: string}  $settings
+     * @param  list<string>  $ids
+     * @param  array<string, array{sold: string}>  $inputs
+     * @param  array<string, array{category_id: ?string}>  $flags
+     * @param  array<string, array{lead_time_days: int}>  $preferred
+     * @return array<string, array{forecast: array<string, ?string>, avg_daily: ?string}>
+     */
+    private function forecasts(string $organizationId, string $storeId, CarbonImmutable $now, array $settings, array $ids, array $inputs, array $flags, array $preferred): array
+    {
+        $seasonal = $settings['forecast_method'] === 'seasonal';
+        $days = [];
+        foreach ($ids as $variantId) {
+            $days[$variantId] = ($preferred[$variantId]['lead_time_days'] ?? SupplierProduct::DEFAULT_LEAD_TIME_DAYS) + $settings['safety_days'] + $settings['coverage_days'];
+        }
+        $lastYear = $seasonal && $days !== []
+            ? $this->replenishment->lastYearSales($organizationId, $storeId, $now, $settings['velocity_days'], array_values(array_unique($days)))
+            : [];
+
+        $today = $now->startOfDay();
+        $events = ! $seasonal || $days === [] ? collect() : DemandEvent::query()->withoutGlobalScope('organization')
+            ->where('organization_id', $organizationId)
+            ->where('ends_on', '>=', $today->toDateString())
+            ->where('starts_on', '<', $today->addDays(max($days))->toDateString())
+            ->get(['starts_on', 'ends_on', 'uplift_percent', 'category_ids']);
+        // A category event covers its subcategories: each event's categories with all below them.
+        $scopes = [];
+        if ($events->contains(fn (DemandEvent $e) => $e->category_ids !== null)) {
+            $children = [];
+            foreach ($this->catalog->categories($organizationId) as $category) {
+                $children[$category['parent_id'] ?? ''][] = $category['id'];
+            }
+            foreach ($events as $i => $event) {
+                if ($event->category_ids !== null) {
+                    $covered = [];
+                    for ($queue = $event->category_ids; $queue !== [];) {
+                        $id = array_pop($queue);
+                        if (! isset($covered[$id])) {
+                            $covered[$id] = true;
+                            array_push($queue, ...($children[$id] ?? []));
+                        }
+                    }
+                    $scopes[$i] = $covered;
+                }
+            }
+        }
+        $events = $events->map(fn (DemandEvent $e) => ['starts_on' => $e->starts_on->toDateString(), 'ends_on' => $e->ends_on->toDateString(), 'uplift_percent' => (string) $e->uplift_percent])->all();
+
+        $factors = [];
+        $result = [];
+        foreach ($ids as $variantId) {
+            $category = $flags[$variantId]['category_id'] ?? null;
+            $matching = array_keys(array_filter($events, fn ($e, int $i) => ! isset($scopes[$i]) || ($category !== null && isset($scopes[$i][$category])), ARRAY_FILTER_USE_BOTH));
+            $d = $days[$variantId];
+            $factor = $factors[implode(',', $matching).'|'.$d] ??= DemandForecast::upliftFactor(array_values(array_intersect_key($events, array_flip($matching))), $today, $d);
+            $ly = $lastYear[$variantId] ?? null;
+            $result[$variantId] = DemandForecast::forecast(
+                $seasonal,
+                $inputs[$variantId]['sold'],
+                $settings['velocity_days'],
+                $d,
+                $ly === null ? null : ['window' => $ly['windows'][$d], 'base' => $ly['base'], 'has_history' => $ly['has_history']],
+                $settings['trend_min'],
+                $settings['trend_max'],
+                $factor,
+            );
+        }
+
+        return $result;
     }
 
     /**

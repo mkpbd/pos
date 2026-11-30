@@ -2502,6 +2502,46 @@ Admin endpoints are under `/storefront/builder` and tenant-scoped; another organ
 - **`POST /builder/resolve`** also covers `category_card`, `product_spotlight` and `shop_the_look`. A spotlight product with no online listing → `PRODUCT_UNAVAILABLE`.
 - **Templates:** the `requires` value `products` (shop-the-look templates pick products by source).
 
+**Seasonal reorder forecast, branch approval limits, supplier price history, ordering in cartons (SC8).**
+
+**Seasonal reorder forecast**
+- **Settings** (`GET|PATCH /inventory/replenishment-settings`): `forecast_method` (`recent|seasonal`, default `seasonal`), `trend_min` (0.50), `trend_max` (2.00).
+- **How the daily demand is worked out:**
+  - For each store and variant, `D` = lead time + safety + coverage days.
+  - Seasonal demand = last year's sales over the same `D` days (shifted 364 days, so weekdays line up) × a trend.
+  - The trend is the recent `velocity_days` of sales against the same period a year earlier, clamped between `trend_min` and `trend_max`.
+  - The result is blended with the recent average and never falls below it.
+  - With less than a year of history, or no sales in last year's window, it falls back to the recent average.
+- **Demand events** (`GET|POST|PUT|DELETE /purchasing/demand-events`; read `purchases.view`, write `purchases.settings`):
+  - Fields: `{name, starts_on, ends_on, uplift_percent (−90…500), category_ids? (subcategories included), notes}`.
+  - An event lifts the demand of the days it covers; when events overlap, the largest uplift wins.
+  - Seasonal mode only.
+- **Response:** each reorder suggestion carries `forecast {method_used, recent_avg, last_year_avg, trend, seasonal_avg, event_uplift_percent, avg_daily}`.
+
+**Approval limits per branch**
+- `GET /purchasing/approval-settings` adds `branch_limits[]`.
+- `PUT|DELETE /purchasing/approval-settings/branches/{branch}` sets a branch's limits or resets it to the organization's (`purchases.settings`).
+- Purchase orders and requisitions use their branch's limits.
+
+**Supplier price history**
+- History records the net price per piece after the line discount, before the bill discount. Points come from:
+  - posted receipts (one per receipt and variant, weighted by quantity);
+  - recorded quotes;
+  - changes to the catalog cost.
+- Existing receipts and quotes are back-filled.
+- `GET /purchasing/price-history?variant_id=&supplier_id=&from=&to=` (`purchases.view` + `products.view_cost`) returns the points, per-supplier last / min / max / average and 90-day change, and the cheapest current supplier.
+- Catalog rows add `price_change_90d_percent`.
+
+**Ordering in cartons**
+- Purchase order and receipt lines accept `pack_barcode_id`, `pack_quantity` and `pack_unit_cost`.
+  - The server derives `quantity` (pieces) and `unit_cost` (per piece). If they are also sent and don't match: 422.
+  - The pack must belong to the line's variant and hold more than 1 unit.
+- Responses add `units_per_pack`, `pack_name` and `pack_unit_cost`.
+- A receipt against a PO line defaults to that line's pack.
+- Reorder → PO uses the catalog `pack_size` when it matches a pack.
+- Variant `packs[]` carry `id`.
+- PO and GRN PDFs show cartons.
+
 **Warehouse basics: locations, put-away, pick lists (SC7).**
 
 **Locations**

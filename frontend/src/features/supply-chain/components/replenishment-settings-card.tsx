@@ -11,20 +11,30 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useBranchesQuery } from '@/features/branches/api'
-import { useReplenishmentSettingsQuery, useSaveReplenishmentSettingsMutation, type ReplenishmentSettings } from '@/features/supply-chain/api'
+import { useReplenishmentSettingsQuery, useSaveReplenishmentSettingsMutation, type ForecastMethod, type ReplenishmentSettings } from '@/features/supply-chain/api'
 import { handleFormError } from '@/lib/forms'
+import { compareDecimal, trimDecimal } from '@/lib/money'
 
 const NONE = '__none__'
 
 const days = (min: number, max: number) =>
   z.string().trim().regex(/^\d{1,3}$/, `Whole days, ${min}–${max}.`).refine((v) => Number(v) >= min && Number(v) <= max, `Whole days, ${min}–${max}.`)
 
-const schema = z.object({
-  source_store_id: z.string(),
-  coverage_days: days(1, 180),
-  velocity_days: days(7, 180),
-  safety_days: days(0, 60),
-})
+// SC8: the trend (this year ÷ last year) is clamped to these bounds.
+const TREND = /^\d{1,2}(\.\d{1,2})?$/
+const trend = (check: (v: string) => boolean, message: string) =>
+  z.string().trim().regex(TREND, message).refine((v) => !TREND.test(v) || check(v), message)
+
+const schema = z
+  .object({
+    source_store_id: z.string(),
+    coverage_days: days(1, 180),
+    velocity_days: days(7, 180),
+    safety_days: days(0, 60),
+    forecast_method: z.enum(['recent', 'seasonal']),
+    trend_min: trend((v) => compareDecimal(v, '0.1') >= 0 && compareDecimal(v, '1') <= 0, 'From 0.1 to 1.'),
+    trend_max: trend((v) => compareDecimal(v, '1') >= 0 && compareDecimal(v, '10') <= 0, 'From 1 to 10.'),
+  })
 type Values = z.infer<typeof schema>
 
 const toValues = (s: ReplenishmentSettings | undefined): Values => ({
@@ -32,7 +42,12 @@ const toValues = (s: ReplenishmentSettings | undefined): Values => ({
   coverage_days: String(s?.coverage_days ?? 14),
   velocity_days: String(s?.velocity_days ?? 30),
   safety_days: String(s?.safety_days ?? 3),
+  forecast_method: s?.forecast_method ?? 'seasonal',
+  trend_min: trimDecimal(s?.trend_min ?? '0.50'),
+  trend_max: trimDecimal(s?.trend_max ?? '2.00'),
 })
+
+const METHODS: Record<ForecastMethod, string> = { seasonal: 'Seasonal (last year × trend)', recent: 'Recent sales' }
 
 function SourceStoreSelect({ value, onChange, invalid }: { value: string; onChange: (v: string) => void; invalid?: boolean }) {
   const branches = useBranchesQuery({ page: 1, per_page: 100, is_active: true })
@@ -73,13 +88,16 @@ export function ReplenishmentSettingsCard() {
         coverage_days: Number(v.coverage_days),
         velocity_days: Number(v.velocity_days),
         safety_days: Number(v.safety_days),
+        forecast_method: v.forecast_method,
+        trend_min: v.trend_min.trim(),
+        trend_max: v.trend_max.trim(),
       },
       {
         onSuccess: (saved) => {
           form.reset(toValues(saved))
           toast.success('Replenishment settings saved.')
         },
-        onError: (e) => handleFormError(e, form.setError, ['source_store_id', 'coverage_days', 'velocity_days', 'safety_days']),
+        onError: (e) => handleFormError(e, form.setError, ['source_store_id', 'coverage_days', 'velocity_days', 'safety_days', 'forecast_method', 'trend_min', 'trend_max']),
       },
     ),
   )
@@ -108,6 +126,26 @@ export function ReplenishmentSettingsCard() {
             </FormField>
             <FormField label="Safety stock (days)" error={errors.safety_days?.message} hint="Extra days of sales on top of the lead time (0–60).">
               <Input inputMode="numeric" {...form.register('safety_days')} />
+            </FormField>
+            <FormField label="Forecast method" error={errors.forecast_method?.message} hint="Seasonal uses the same weeks last year, adjusted by this year's trend, when there is a year of history.">
+              <Controller
+                control={form.control}
+                name="forecast_method"
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger className="w-full" aria-label="Forecast method"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {Object.entries(METHODS).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            </FormField>
+            <FormField label="Trend at least (×)" error={errors.trend_min?.message} hint="This year ÷ last year is never taken below this (e.g. 0.5).">
+              <Input inputMode="decimal" {...form.register('trend_min')} />
+            </FormField>
+            <FormField label="Trend at most (×)" error={errors.trend_max?.message} hint="…nor above this (e.g. 2).">
+              <Input inputMode="decimal" {...form.register('trend_max')} />
             </FormField>
           </CardContent>
           <CardFooter className="justify-end pt-4">

@@ -14,8 +14,8 @@ export type VariantOption = {
   /** Only present for users who may see costs. */
   purchase_price?: string
   tax_rate: string | null
-  /** ST2c: pack barcodes (carton, box) with their units, for the lines editor's "Pack" helper. */
-  packs?: { barcode: string; units: string; pack_name: string | null }[]
+  /** ST2c / SC8: pack barcodes (carton, box) with their units; purchase lines can be entered in them (`id` = pack_barcode_id). */
+  packs?: { id?: string; barcode: string; units: string; pack_name: string | null }[]
 }
 
 export function toVariantOptions(products: Product[]): VariantOption[] {

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Purchasing\Presentation\Http\Controllers;
 
+use App\Modules\Branches\Application\Contracts\BranchDirectory;
 use App\Modules\Purchasing\Application\Actions\UpdateApprovalSettings;
 use App\Modules\Purchasing\Application\Queries\ApprovalInbox;
 use App\Modules\Purchasing\Application\Services\ApprovalRules;
@@ -29,6 +30,7 @@ class ApprovalController
     public function __construct(
         private readonly ApprovalRules $rules,
         private readonly PurchasingContext $context,
+        private readonly BranchDirectory $branches,
     ) {}
 
     /**
@@ -76,6 +78,7 @@ class ApprovalController
      *
      * Defaults until saved: auto-approve up to 10 000.00, manager approval up to 100 000.00,
      * purchase order approval required. Readable by anyone working with purchasing.
+     * SC8: `branch_limits` lists the branches with their own auto-approve / manager limits.
      */
     public function settings(Request $request): JsonResponse
     {
@@ -92,11 +95,49 @@ class ApprovalController
     }
 
     /**
+     * Set a branch's approval limits
+     *
+     * SC8: overrides the organization's auto-approve and manager limits for requisitions and
+     * purchase orders of the branch submitted from now on.
+     */
+    public function updateBranch(Request $request, string $branchId, UpdateApprovalSettings $update): JsonResponse
+    {
+        $data = $request->validate([
+            'auto_approve_limit' => ['required', 'decimal:0,2', 'min:0', 'max:9999999999999999'],
+            'manager_limit' => ['required', 'decimal:0,2', 'min:0', 'max:9999999999999999'],
+        ]);
+        $update->branch($branchId, $data);
+
+        return ApiResponse::success($this->presentSettings());
+    }
+
+    /**
+     * Reset a branch to the organization's approval limits
+     */
+    public function resetBranch(string $branchId, UpdateApprovalSettings $update): JsonResponse
+    {
+        $update->resetBranch($branchId);
+
+        return ApiResponse::success($this->presentSettings());
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function presentSettings(): array
     {
-        return $this->rules->settings() + ['currency' => $this->context->currency()];
+        $organizationId = $this->context->organizationId();
+        $limits = $this->rules->branchLimits($organizationId);
+        $names = array_column($this->branches->summaries($organizationId, array_column($limits, 'branch_id')), null, 'id');
+
+        return $this->rules->settings($organizationId) + [
+            'currency' => $this->context->currency(),
+            // SC8: branches with their own limits (the others use the organization's).
+            'branch_limits' => array_map(fn (array $limit) => [
+                'branch_id' => $limit['branch_id'],
+                'branch_name' => $names[$limit['branch_id']]['name'] ?? null,
+            ] + $limit, $limits),
+        ];
     }
 
     private function user(Request $request): TenantUser

@@ -123,6 +123,7 @@ class ReplenishmentConfigurationTest extends TestCase
 
         $this->assertSame([
             'source_store' => null, 'source_store_id' => null, 'coverage_days' => 14, 'velocity_days' => 30, 'safety_days' => 3, 'write_off_approval_limit' => '5000.00',
+            'forecast_method' => 'seasonal', 'trend_min' => '0.50', 'trend_max' => '2.00',
         ], $this->getJson('/api/v1/inventory/replenishment-settings')->assertOk()->json('data'));
 
         $this->patchJson('/api/v1/inventory/replenishment-settings', ['source_store_id' => $store, 'coverage_days' => 21, 'safety_days' => 0])->assertOk()

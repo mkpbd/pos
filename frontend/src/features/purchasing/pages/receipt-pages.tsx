@@ -7,7 +7,7 @@ import { toast } from 'sonner'
 import { z } from 'zod'
 import { FormField } from '@/components/common/form-field'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
-import { emptyLine, withAcceptedQuantity, type LineValue } from '@/components/common/line-values'
+import { emptyLine, packValues, withAcceptedQuantity, type LineValue } from '@/components/common/line-values'
 import { LinesEditor } from '@/components/common/lines-editor'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageHeader } from '@/components/common/page-header'
@@ -31,7 +31,7 @@ import { SectionTabs } from '@/features/inventory/components/inventory-tabs'
 import { PURCHASING_TABS } from '@/features/inventory/sections'
 import { variantLabel } from '@/features/inventory/api'
 import { prefillLine, prefillOf } from '@/features/inventory/batch-api'
-import { handleLinesError, linesSchema, serialErrors, toApiLine } from '@/features/inventory/lines'
+import { handleLinesError, linesSchema, serialErrors, toApiLine, toPurchaseApiLine } from '@/features/inventory/lines'
 import { DocumentLinesTable, EFFECTIVE_COST_LABEL, LinesTotalsPreview } from '@/features/purchasing/components/document-totals'
 import { SupplierSelect } from '@/features/purchasing/components/supplier-select'
 import { ReceiptPaymentStatus } from '@/features/purchasing/components/receipt-payment-status'
@@ -224,6 +224,8 @@ function linesFromOrder(order: PurchaseOrder): LineValue[] {
       // Free units come with the first delivery of the line; a later one starts at none.
       bonus_quantity: isZeroDecimal(line.received_quantity) ? trimDecimal(line.bonus_quantity ?? '') : '',
       source_line_id: line.id,
+      // SC8: received in the order's pack (pieces when the open quantity is not whole packs).
+      ...packValues(line, open),
     }))
 }
 
@@ -277,7 +279,7 @@ export function NewReceiptPage() {
         invoice_date: values.invoice_date,
         due_date: values.due_date || null,
         notes: values.notes.trim() || null,
-        lines: values.lines.map((l) => toApiLine(l, { ...LINE_OPTIONS, quality: !inspection, sourceField: 'purchase_order_line_id' })),
+        lines: values.lines.map((l) => toPurchaseApiLine(l, { ...LINE_OPTIONS, quality: !inspection, sourceField: 'purchase_order_line_id' })),
         ...(values.charges.length > 0 ? { charges: values.charges.map(toChargeInput) } : {}),
         ...(values.bill_discount.value.trim() ? { bill_discount: { type: values.bill_discount.type, value: values.bill_discount.value.trim() } } : {}),
         ...(approveVariance ? { approve_variance: true } : {}),

@@ -22,6 +22,9 @@ use InvalidArgumentException;
  *   days_of_cover = on_hand / avg_daily (null when nothing sold)
  *
  * `ceil` rounds up to whole units for every product (a reorder point of 2.4 kg becomes 3).
+ *
+ * SC8: with a forecast rate (`avgDaily`, {@see DemandForecast}) the same formulas use it instead
+ * of sold / velocity_days; without one the SC1 arithmetic is unchanged.
  */
 final class ReorderCalculator
 {
@@ -37,10 +40,13 @@ final class ReorderCalculator
         }
 
         $sold = Decimal::max(Decimal::round($in->sold, 3), '0');
-        $reorderPoint = self::reorderPoint($sold, $in->velocityDays, $in->minQty, $in->leadTimeDays, $in->safetyDays);
+        $rate = $in->avgDaily === null ? null : Decimal::max($in->avgDaily, '0');
+        $reorderPoint = $rate === null
+            ? self::reorderPoint($sold, $in->velocityDays, $in->minQty, $in->leadTimeDays, $in->safetyDays)
+            : Decimal::max(Decimal::round($in->minQty, 3), self::daysAtRate($rate, $in->leadTimeDays + $in->safetyDays));
         $target = $in->maxQty !== null
             ? Decimal::round($in->maxQty, 3)
-            : Decimal::add($reorderPoint, self::daysOfSales($sold, $in->velocityDays, $in->coverageDays), 3);
+            : Decimal::add($reorderPoint, $rate === null ? self::daysOfSales($sold, $in->velocityDays, $in->coverageDays) : self::daysAtRate($rate, $in->coverageDays), 3);
         $available = Decimal::add(Decimal::add($in->onHand, $in->onOrder, 3), $in->inTransit, 3);
         $needsReorder = Decimal::compare($available, $reorderPoint) <= 0;
 
@@ -63,7 +69,12 @@ final class ReorderCalculator
             }
         }
 
-        $avgDaily = Decimal::div($sold, (string) $in->velocityDays, self::SCALE);
+        $avgDaily = $rate ?? Decimal::div($sold, (string) $in->velocityDays, self::SCALE);
+        $daysOfCover = match (true) {
+            $rate !== null => Decimal::isZero($rate) ? null : Decimal::max(Decimal::div($in->onHand, $rate, 1), '0.0'),
+            Decimal::isZero($sold) => null,
+            default => Decimal::max(Decimal::div(Decimal::mul($in->onHand, (string) $in->velocityDays, 3), $sold, 1), '0.0'),
+        };
 
         return new ReorderSuggestion(
             avgDaily: Decimal::round($avgDaily, 3),
@@ -74,8 +85,7 @@ final class ReorderCalculator
             suggestedTransfer: $transfer,
             suggestedPurchase: $purchase,
             reason: $needsReorder ? (Decimal::compare($available, $in->minQty) <= 0 ? ReorderReason::BelowMin : ReorderReason::Velocity) : null,
-            daysOfCover: Decimal::isZero($sold) ? null
-                : Decimal::max(Decimal::div(Decimal::mul($in->onHand, (string) $in->velocityDays, 3), $sold, 1), '0.0'),
+            daysOfCover: $daysOfCover,
         );
     }
 
@@ -107,6 +117,16 @@ final class ReorderCalculator
         $quantity = Decimal::mul($packs, $packSize, 3);
 
         return $wholeUnits ? Decimal::round(Decimal::ceil($quantity), 3) : $quantity;
+    }
+
+    /** SC8: ceil(rate x days) for a forecast daily rate. */
+    private static function daysAtRate(string $rate, int $days): string
+    {
+        if (Decimal::isZero($rate) || $days <= 0) {
+            return '0.000';
+        }
+
+        return Decimal::round(Decimal::ceil(Decimal::mul($rate, (string) $days, self::SCALE)), 3);
     }
 
     /** ceil(sold / velocity_days x days), exact: computed as ceil(sold x days / velocity_days). */

@@ -7,7 +7,7 @@ import { toast } from 'sonner'
 import { z } from 'zod'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
-import { emptyLine, type LineValue } from '@/components/common/line-values'
+import { emptyLine, packValues, type LineValue } from '@/components/common/line-values'
 import { LinesEditor } from '@/components/common/lines-editor'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageHeader } from '@/components/common/page-header'
@@ -26,7 +26,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { useAuth, useCan } from '@/features/auth/use-auth'
 import { SectionTabs } from '@/features/inventory/components/inventory-tabs'
 import { PURCHASING_TABS } from '@/features/inventory/sections'
-import { linesSchema, toApiLine } from '@/features/inventory/lines'
+import { linesSchema, toPurchaseApiLine } from '@/features/inventory/lines'
 import { DocumentLinesTable, LinesTotalsPreview } from '@/features/purchasing/components/document-totals'
 import { SupplierSelect } from '@/features/purchasing/components/supplier-select'
 import { DeliveryActionDialog, type DeliveryAction } from '@/features/purchasing/components/delivery-actions'
@@ -141,6 +141,8 @@ function toFormLines(order: PurchaseOrder): LineValue[] {
     tax_rate: trimDecimal(l.tax_rate),
     discount_percent: trimDecimal(l.discount_percent ?? ''),
     bonus_quantity: trimDecimal(l.bonus_quantity ?? ''),
+    // SC8: a line ordered in cartons is edited in cartons.
+    ...packValues(l, l.quantity),
   }))
 }
 
@@ -483,7 +485,7 @@ function OrderForm({ order }: { order?: PurchaseOrder }) {
           input: {
             supplier_id: values.supplier_id, store_id: values.store_id, order_date: values.order_date,
             expected_date: values.expected_date || null, notes: values.notes.trim() || null,
-            lines: values.lines.map((l) => toApiLine(l, LINE_OPTIONS)),
+            lines: values.lines.map((l) => toPurchaseApiLine(l, LINE_OPTIONS)),
           },
         },
         {

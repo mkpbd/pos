@@ -18,7 +18,9 @@ import {
   variantDisplayName,
   type SupplierProduct,
 } from '@/features/supply-chain/api'
+import { PriceChange, PriceHistoryButton } from '@/features/supply-chain/components/price-history-dialog'
 import { SupplierProductDialog } from '@/features/supply-chain/components/supplier-product-dialog'
+import { PRICE_HISTORY_PERMISSION } from '@/features/supply-chain/price-history'
 import { normalizeQuantity } from '@/features/supply-chain/quantities'
 import { formatMoney } from '@/lib/money'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
@@ -27,6 +29,8 @@ import { useDebouncedValue } from '@/lib/use-debounced-value'
 export function SupplierCatalog({ supplierId, supplierName, currency }: { supplierId: string; supplierName: string; currency?: string }) {
   const can = useCan()
   const canManage = can(SUPPLY_PERMISSIONS.managePurchasing)
+  // SC8: price history and the 90-day change need cost access.
+  const canCost = can(PRICE_HISTORY_PERMISSION)
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [editing, setEditing] = useState<SupplierProduct | null | undefined>(undefined)
@@ -69,8 +73,9 @@ export function SupplierCatalog({ supplierId, supplierName, currency }: { suppli
                   <TableHead className="hidden text-right md:table-cell">Min order</TableHead>
                   <TableHead className="hidden text-right sm:table-cell">Lead time</TableHead>
                   <TableHead className="hidden text-right lg:table-cell">Last cost</TableHead>
+                  {canCost && <TableHead className="hidden text-right md:table-cell">90 days</TableHead>}
                   <TableHead>Status</TableHead>
-                  {canManage && <TableHead className="w-28"><span className="sr-only">Actions</span></TableHead>}
+                  {(canManage || canCost) && <TableHead className="w-28"><span className="sr-only">Actions</span></TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -90,15 +95,17 @@ export function SupplierCatalog({ supplierId, supplierName, currency }: { suppli
                       <TableCell className="hidden text-right font-mono lg:table-cell" title={row.last_purchased_at ? `Received ${row.last_purchased_at.slice(0, 10)}` : undefined}>
                         {row.last_purchase_cost ? formatMoney(row.last_purchase_cost, currency) : '—'}
                       </TableCell>
+                      {canCost && <TableCell className="hidden text-right md:table-cell"><PriceChange percent={row.price_change_90d_percent} /></TableCell>}
                       <TableCell>
                         <div className="flex flex-wrap gap-1">
                           {row.is_preferred && <Badge variant="soft"><StarIcon aria-hidden /> Preferred</Badge>}
                           {!row.is_active && <Badge variant="outline">Inactive</Badge>}
                         </div>
                       </TableCell>
-                      {canManage && (
+                      {(canManage || canCost) && (
                         <TableCell className="text-right whitespace-nowrap">
-                          {!row.is_preferred && row.is_active && (
+                          {row.variant && <PriceHistoryButton iconOnly variantId={row.variant.id} name={name} supplierId={supplierId} currency={currency} />}
+                          {canManage && !row.is_preferred && row.is_active && (
                             <Button
                               variant="ghost"
                               size="icon-sm"
@@ -109,8 +116,12 @@ export function SupplierCatalog({ supplierId, supplierName, currency }: { suppli
                               <StarIcon />
                             </Button>
                           )}
-                          <Button variant="ghost" size="icon-sm" aria-label={`Edit ${name}`} onClick={() => setEditing(row)}><PencilIcon /></Button>
-                          <Button variant="ghost" size="icon-sm" aria-label={`Remove ${name}`} onClick={() => setRemoving(row)}><Trash2Icon /></Button>
+                          {canManage && (
+                            <>
+                              <Button variant="ghost" size="icon-sm" aria-label={`Edit ${name}`} onClick={() => setEditing(row)}><PencilIcon /></Button>
+                              <Button variant="ghost" size="icon-sm" aria-label={`Remove ${name}`} onClick={() => setRemoving(row)}><Trash2Icon /></Button>
+                            </>
+                          )}
                         </TableCell>
                       )}
                     </TableRow>

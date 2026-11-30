@@ -64,9 +64,9 @@
                 <td class="right">{{ $i + 1 }}</td>
                 <td>{{ $line['sku'] }}</td>
                 <td>{{ $line['name'] }}</td>
-                <td class="right">{{ $line['quantity'] }} {{ $line['unit'] }}</td>
+                <td class="right">{{ $line['quantity'] }} {{ $line['unit'] }}@if ($line['pack'])<br><span style="color:#52606d">{{ $line['pack'] }}</span>@endif</td>
                 <td class="right">{{ $line['bonus'] }}</td>
-                <td class="right">{{ $line['unit_cost'] }}</td>
+                <td class="right">@if ($line['pack_cost']){{ $line['pack_cost'] }}<br><span style="color:#52606d">{{ $line['unit_cost'] }} / {{ $line['unit'] ?: 'unit' }}</span>@else{{ $line['unit_cost'] }}@endif</td>
                 <td class="right">{{ $line['discount'] }}</td>
                 <td class="right">{{ $line['tax'] }}</td>
                 <td class="right">{{ $line['total'] }}</td>

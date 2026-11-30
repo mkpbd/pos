@@ -43,6 +43,8 @@ export type SupplierProduct = {
   last_purchase_cost: string | null
   last_purchased_at: string | null
   is_active: boolean
+  /** SC8: change of this supplier's price vs. 90 days ago (%, signed decimal string); null without history or cost access. */
+  price_change_90d_percent?: string | null
 }
 
 /** supplier_id and variant_id are set on create only (the API prohibits changing them). */
@@ -91,6 +93,25 @@ export type ReplenishmentSettings = {
   safety_days: number
   /** SC6: stock write-offs worth more than this at cost wait for approval; "0.00" = all of them (NUMERIC string). */
   write_off_approval_limit?: string
+  /** SC8: last year's same season × this year's trend (`seasonal`), or the plain recent average. */
+  forecast_method?: ForecastMethod
+  /** SC8: the trend (this year ÷ last year) is clamped to [trend_min, trend_max] (decimal strings). */
+  trend_min?: string
+  trend_max?: string
+}
+
+export type ForecastMethod = 'recent' | 'seasonal'
+
+/** SC8: how a suggestion's daily demand was worked out (decimal strings; null where not used). */
+export type ReorderForecast = {
+  method_used: ForecastMethod
+  recent_avg: string
+  last_year_avg: string | null
+  trend: string | null
+  seasonal_avg: string | null
+  /** Effective uplift of demand events over the covered days (0 = none). */
+  event_uplift_percent: string | null
+  avg_daily: string
 }
 
 export type SuggestionReason = 'below_min' | 'velocity'
@@ -115,6 +136,8 @@ export type ReorderSuggestion = {
   min_order_qty?: string | null
   /** Quantity already on draft (not yet placed) purchase orders for the store. */
   draft_on_order?: string
+  /** SC8: the forecast behind avg_daily. */
+  forecast?: ReorderForecast
 }
 
 export type SuggestionFilter = 'purchase' | 'transfer' | 'all'

@@ -48,6 +48,12 @@ export type PurchaseLine = {
   rejection_reason?: string | null
   rejection_note?: string | null
   accepted_quantity?: string | null
+  /** SC8: the line was entered in a pack (null = pieces): which, how many, its units (snapshot) and the price per pack when given. */
+  pack_barcode_id?: string | null
+  pack_quantity?: string | null
+  units_per_pack?: string | null
+  pack_name?: string | null
+  pack_unit_cost?: string | null
 }
 
 type DocumentBase = {
@@ -185,7 +191,8 @@ export type SupplierRefund = {
 export type StatementEntry = { date: string; type: 'goods_receipt' | 'receipt_charge' | 'landed_cost_voucher' | 'purchase_return' | 'payment' | 'refund' | 'payment_void' | 'refund_void'; id: string; number: string; reference: string | null; amount: string; balance: string }
 export type SupplierStatement = { supplier: SupplierRef; opening_balance: string; entries: StatementEntry[]; closing_balance: string }
 
-type LineInput = { variant_id: string; quantity: string; unit_cost?: string | null; tax_rate?: string | null; discount_percent?: string; bonus_quantity?: string; batch_number?: string; expires_on?: string | null; purchase_order_line_id?: string; serials?: string[]; rejected_quantity?: string; rejection_reason?: string; rejection_note?: string | null }
+/** SC8: `pack_barcode_id` + `pack_quantity` (+ `pack_unit_cost`) instead of `quantity` (+ `unit_cost`) for a line in packs. */
+type LineInput = { variant_id: string; quantity?: string; pack_barcode_id?: string | null; pack_quantity?: string; pack_unit_cost?: string; unit_cost?: string | null; tax_rate?: string | null; discount_percent?: string; bonus_quantity?: string; batch_number?: string; expires_on?: string | null; purchase_order_line_id?: string; serials?: string[]; rejected_quantity?: string; rejection_reason?: string; rejection_note?: string | null }
 
 export type PurchaseOrderInput = { supplier_id: string; store_id: string; order_date: string; expected_date: string | null; notes: string | null; lines: LineInput[] }
 export type GoodsReceiptInput = {

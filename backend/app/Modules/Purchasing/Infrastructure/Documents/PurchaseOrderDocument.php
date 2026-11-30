@@ -4,6 +4,7 @@ namespace App\Modules\Purchasing\Infrastructure\Documents;
 
 use App\Modules\Branches\Application\Contracts\BranchDirectory;
 use App\Modules\Products\Application\Contracts\ProductDirectory;
+use App\Modules\Purchasing\Infrastructure\Models\GoodsReceiptLine;
 use App\Modules\Purchasing\Infrastructure\Models\PurchaseOrder;
 use App\Modules\Purchasing\Infrastructure\Models\PurchaseOrderLine;
 use App\Modules\Shared\Application\Contracts\DocumentLetterhead;
@@ -76,6 +77,9 @@ class PurchaseOrderDocument
                     'quantity' => ExportValues::quantity($line->quantity),
                     'bonus' => ExportValues::quantity($line->bonus_quantity),
                     'unit_cost' => self::cost($line->unit_cost),
+                    // SC8: "10 Carton × 24 = 240 pcs" and the price per carton when it was given.
+                    'pack' => self::packLabel($line, $line->quantity, $variant['unit_code'] ?? ''),
+                    'pack_cost' => self::packCost($line),
                     'discount' => self::percent($line->discount_percent),
                     'tax' => ExportValues::grouped($line->line_tax, 2),
                     'total' => ExportValues::grouped($line->line_total, 2),
@@ -98,6 +102,26 @@ class PurchaseOrderDocument
         [$whole, $fraction] = explode('.', ExportValues::grouped($value, 4));
 
         return $whole.'.'.str_pad(rtrim($fraction, '0'), 2, '0');
+    }
+
+    /**
+     * SC8: a line entered in packs as "10 Carton × 24 = 240 pcs" (null in pieces); `$quantity`
+     * is the stock-unit quantity shown (the order's, or a receipt's delivered quantity).
+     */
+    public static function packLabel(PurchaseOrderLine|GoodsReceiptLine $line, string $quantity, string $unit): ?string
+    {
+        if ($line->units_per_pack === null || $line->pack_quantity === null) {
+            return null;
+        }
+
+        return ExportValues::quantity($line->pack_quantity).' '.($line->pack_name ?? 'pack').' × '.ExportValues::quantity($line->units_per_pack)
+            .' = '.trim(ExportValues::quantity($quantity).' '.$unit);
+    }
+
+    /** SC8: "432.00 / Carton" when the line's price per pack was given; null otherwise. */
+    public static function packCost(PurchaseOrderLine|GoodsReceiptLine $line): ?string
+    {
+        return $line->pack_unit_cost === null || $line->units_per_pack === null ? null : self::cost($line->pack_unit_cost).' / '.($line->pack_name ?? 'pack');
     }
 
     public static function percent(string $value): string

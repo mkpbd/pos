@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * Saves the organization's replenishment settings (SC1): the central source store
  * (nullable) and the coverage / velocity / safety days of reorder suggestions; SC6: the
- * write-off approval limit.
+ * write-off approval limit; SC8: the forecast method and trend limits.
  */
 class UpdateReplenishmentSettings
 {
@@ -23,7 +23,7 @@ class UpdateReplenishmentSettings
     ) {}
 
     /**
-     * @param  array{source_store_id?: ?string, coverage_days?: int, velocity_days?: int, safety_days?: int, write_off_approval_limit?: string}  $data
+     * @param  array{source_store_id?: ?string, coverage_days?: int, velocity_days?: int, safety_days?: int, write_off_approval_limit?: string, forecast_method?: string, trend_min?: string, trend_max?: string}  $data
      */
     public function __invoke(array $data): ReplenishmentSettings
     {

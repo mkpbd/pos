@@ -173,7 +173,7 @@ class ChangePurchaseOrderStatus
      */
     public function approvalNeeded(PurchaseOrder $order): array
     {
-        $settings = $this->rules->settings($order->organization_id);
+        $settings = $this->rules->settings($order->organization_id, $order->branch_id);
         if (! $settings['require_po_approval']) {
             return [null, 'Purchase order approval is not required.'];
         }

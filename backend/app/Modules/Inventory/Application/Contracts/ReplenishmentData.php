@@ -12,9 +12,10 @@ use Carbon\CarbonImmutable;
 interface ReplenishmentData
 {
     /**
-     * The organization's settings (defaults when never saved); SC6: with the write-off approval limit.
+     * The organization's settings (defaults when never saved); SC6: with the write-off approval limit;
+     * SC8: with the forecast method (`recent` | `seasonal`) and the trend clamp.
      *
-     * @return array{source_store_id: ?string, coverage_days: int, velocity_days: int, safety_days: int, write_off_approval_limit: string}
+     * @return array{source_store_id: ?string, coverage_days: int, velocity_days: int, safety_days: int, write_off_approval_limit: string, forecast_method: string, trend_min: string, trend_max: string}
      */
     public function settings(string $organizationId): array;
 
@@ -32,4 +33,17 @@ interface ReplenishmentData
      * @return array<string, array{on_hand: string, in_transit: string, sold: string, min_qty: string, max_qty: ?string, has_rule: bool}>
      */
     public function storeInputs(string $organizationId, string $storeId, CarbonImmutable $since, ?array $variantIds = null): array;
+
+    /**
+     * SC8: last year's net units sold per variant of the store, in ONE grouped query, shifted
+     * 364 days back from `$now` (whole weeks, so weekdays line up):
+     * - `base`: the `$velocityDays` before that point (last year's counterpart of `sold`);
+     * - `windows[D]`: the D days from that point, for every requested D (the days an order covers);
+     * - `has_history`: the variant's first sale in the store is at least 365 days old.
+     * Only variants with sales in those ranges are returned; quantities never below zero.
+     *
+     * @param  list<int>  $windowDays
+     * @return array<string, array{base: string, windows: array<int, string>, has_history: bool}>
+     */
+    public function lastYearSales(string $organizationId, string $storeId, CarbonImmutable $now, int $velocityDays, array $windowDays): array;
 }

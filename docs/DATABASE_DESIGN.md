@@ -471,6 +471,20 @@ Unique `ai_insights_scope_unique (organization_id, scope_key, period, period_dat
 
 `json` columns (not `jsonb`): the payloads are written and read whole, never queried. No other module's table changes. The CHECKs and the migration ran with the full suite on PostgreSQL 18 (2026-11-11).
 
+### Forecast, branch limits, price history, cartons SC8 (implemented)
+
+- **`replenishment_settings`:** `forecast_method` CHECK `recent|seasonal` (default `seasonal`), `trend_min`, `trend_max`.
+- **`demand_events`:**
+  - columns: name, starts / ends on, `uplift_percent`, `category_ids` jsonb, notes.
+- **`purchase_approval_branch_limits`:**
+  - one row per organization and branch;
+  - CHECK 0 ≤ auto ≤ manager.
+- **`supplier_price_history`:**
+  - columns: supplier, variant, `unit_cost numeric(18,4)`, `source_type` (goods_receipt | supplier_quote | catalog), source id, `recorded_on`;
+  - indexes: (supplier, variant, recorded_on) and (organization, variant, recorded_on);
+  - a partial unique index on the source makes the back-fill idempotent.
+- **Purchase order and receipt lines:** `pack_barcode_id` (set null when the barcode is removed), `pack_quantity`, `units_per_pack`, `pack_name`, `pack_unit_cost`.
+
 ### Storage locations SC7 (implemented)
 
 - `storage_locations`:

@@ -4,15 +4,15 @@ import { PlusIcon, Trash2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { acceptedQuantity, emptyLine, packQuantity, packUnitCost, withAcceptedQuantity, type LinesForm } from '@/components/common/line-values'
+import { acceptedQuantity, emptyLine, exactPackCount, inPack, linePacks, packPrice, packQuantity, packUnitCost, withAcceptedQuantity, type LinesForm } from '@/components/common/line-values'
 import { SerialsDialog } from '@/components/common/serials-dialog'
 import { VariantPicker } from '@/components/common/variant-picker'
 import { useBatchesQuery, useStockOnHandQuery } from '@/features/inventory/api'
 import { serialsMode, serialsNeeded } from '@/features/inventory/lines'
-import { isZeroDecimal, subtractDecimal, trimDecimal } from '@/lib/money'
+import { formatMoney, isZeroDecimal, subtractDecimal, trimDecimal } from '@/lib/money'
 
-/** The "Pack" select's single-units choice. */
-const UNITS = '__units__'
+/** The unit select's "pieces" (stock units) choice. */
+const PIECES = '__pieces__'
 
 type Config = {
   /** Show a unit cost column. */
@@ -150,17 +150,35 @@ export function LinesEditor<T extends LinesForm>({ control, register, setValue, 
               const batchMode = config.count ? 'out' : config.batch === 'signed' ? (negative ? 'out' : 'in') : config.batch
               const countLine: CountLine = { variantId: variant?.id, storeId: config.storeId, batchId: line?.batch_id, trackBatches: !!variant?.track_batches }
               const err = (f: string) => lineError(errs, i, f)
-              // ST2c: entering in packs (carton of 24) fills quantity = packs × units and unit cost = pack cost ÷ units.
-              const packs = config.cost && !config.count && !config.signed ? (variant?.packs ?? []) : []
-              const pack = packs.find((p) => p.barcode === line?.pack)
-              const packUnits = pack?.units ?? ''
-              const fillFromPacks = (next: { units?: string; count?: string; cost?: string }) => {
+              // SC8 (replaces the ST2c "Pack" helper): a line can be entered in one of the variant's packs
+              // (carton of 24) — packs × units = quantity, price per pack ÷ units = unit cost (4 dp).
+              const packs = config.cost && !config.count && !config.signed ? linePacks(line) : []
+              const packed = packs.length > 0 && inPack(line)
+              const packUnits = packed ? (line?.units_per_pack ?? '') : ''
+              const pieceUnit = variant?.unit_code ?? 'pcs'
+              const fillFromPack = (next: { units?: string; count?: string; cost?: string }) => {
                 const units = next.units ?? packUnits
                 if (!units) return
-                const quantity = packQuantity(next.count ?? line?.pack_count ?? '', units)
-                if (quantity !== null) set(`lines.${i}.quantity`, quantity, { shouldValidate: !!err('quantity') })
-                const cost = config.cost ? packUnitCost(next.cost ?? line?.pack_cost ?? '', units) : null
-                if (cost !== null) set(`lines.${i}.unit_cost`, cost, { shouldValidate: !!err('unit_cost') })
+                set(`lines.${i}.quantity`, packQuantity(next.count ?? line?.pack_quantity ?? '', units) ?? '', { shouldValidate: !!err('quantity') })
+                if (config.cost) set(`lines.${i}.unit_cost`, packUnitCost(next.cost ?? line?.pack_unit_cost ?? '', units) ?? '', { shouldValidate: !!err('unit_cost') })
+              }
+              const choosePack = (id: string) => {
+                const pack = packs.find((p) => p.id === id)
+                if (!pack) {
+                  set(`lines.${i}.pack_barcode_id`, '')
+                  set(`lines.${i}.pack_quantity`, '')
+                  set(`lines.${i}.pack_unit_cost`, '')
+                  return
+                }
+                // Keep what was typed in pieces when it converts exactly (48 pcs → 2 cartons of 24).
+                const count = exactPackCount(line?.quantity ?? '', pack.units) ?? ''
+                const price = line?.unit_cost?.trim() ? (packPrice(line.unit_cost, pack.units) ?? '') : ''
+                set(`lines.${i}.pack_barcode_id`, pack.id)
+                set(`lines.${i}.units_per_pack`, pack.units)
+                set(`lines.${i}.pack_name`, pack.pack_name)
+                set(`lines.${i}.pack_quantity`, count)
+                set(`lines.${i}.pack_unit_cost`, price)
+                fillFromPack({ units: pack.units, count, cost: price })
               }
 
               const rejected = (line?.rejected_quantity ?? '').trim()
@@ -188,7 +206,9 @@ export function LinesEditor<T extends LinesForm>({ control, register, setValue, 
                             aria-label={`Product of line ${i + 1}`}
                             onChange={(option) => {
                               f.onChange(option)
-                              set(`lines.${i}.pack`, '')
+                              set(`lines.${i}.pack_barcode_id`, undefined)
+                              set(`lines.${i}.pack_quantity`, '')
+                              set(`lines.${i}.pack_unit_cost`, '')
                               set(`lines.${i}.serials`, [])
                               // Pre-fill the last known cost; the user can overwrite it.
                               if (config.cost && !config.costPlaceholder && !line?.unit_cost && option.purchase_price) set(`lines.${i}.unit_cost`, option.purchase_price)
@@ -201,17 +221,39 @@ export function LinesEditor<T extends LinesForm>({ control, register, setValue, 
                   </td>
                   {config.count && <StockNowCell line={countLine} />}
                   <td className="pr-2">
-                    <Input
-                      aria-label={`${config.count ? 'Counted quantity' : 'Quantity'} of line ${i + 1}`}
-                      inputMode="decimal"
-                      placeholder={config.signed && !config.count ? '+/−' : '0'}
-                      aria-invalid={!!err('quantity') || undefined}
-                      {...reg(`lines.${i}.quantity`)}
-                    />
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {variant?.unit_code}{line?.max_quantity && ` · max ${line.max_quantity}`}
-                    </p>
-                    {err('quantity') && <p className="text-xs text-destructive">{err('quantity')}</p>}
+                    {packed ? (
+                      <>
+                        <Input
+                          key="packs"
+                          aria-label={`Packs of line ${i + 1}`}
+                          inputMode="decimal"
+                          placeholder={line?.pack_name || 'Packs'}
+                          aria-invalid={!!(err('pack_quantity') || err('quantity')) || undefined}
+                          {...reg(`lines.${i}.pack_quantity`, { onChange: (e: { target: { value: string } }) => fillFromPack({ count: e.target.value }) })}
+                        />
+                        <output className="mt-1 block text-xs text-muted-foreground" aria-label={`In pieces, line ${i + 1}`}>
+                          = {trimDecimal(line?.quantity) || '—'} {pieceUnit}
+                          {config.cost && line?.unit_cost ? ` @ ${formatMoney(line.unit_cost, undefined, 4)} / ${pieceUnit}` : ''}
+                          {line?.max_quantity ? ` · max ${line.max_quantity}` : ''}
+                        </output>
+                        {(err('pack_quantity') || err('quantity')) && <p className="text-xs text-destructive">{err('pack_quantity') ?? err('quantity')}</p>}
+                      </>
+                    ) : (
+                      <>
+                        <Input
+                          key="pieces"
+                          aria-label={`${config.count ? 'Counted quantity' : 'Quantity'} of line ${i + 1}`}
+                          inputMode="decimal"
+                          placeholder={config.signed && !config.count ? '+/−' : '0'}
+                          aria-invalid={!!err('quantity') || undefined}
+                          {...reg(`lines.${i}.quantity`)}
+                        />
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {variant?.unit_code}{line?.max_quantity && ` · max ${line.max_quantity}`}
+                        </p>
+                        {err('quantity') && <p className="text-xs text-destructive">{err('quantity')}</p>}
+                      </>
+                    )}
                     {config.serials && line && variant?.track_serials && (
                       <div className="mt-1">
                         <Controller
@@ -232,30 +274,13 @@ export function LinesEditor<T extends LinesForm>({ control, register, setValue, 
                       </div>
                     )}
                     {packs.length > 0 && (
-                      <div className="mt-1 flex flex-col gap-1">
-                        <Select
-                          value={pack?.barcode ?? UNITS}
-                          onValueChange={(v) => {
-                            set(`lines.${i}.pack`, v === UNITS ? '' : v)
-                            fillFromPacks({ units: packs.find((p) => p.barcode === v)?.units ?? '' })
-                          }}
-                        >
-                          <SelectTrigger size="sm" className="w-full" aria-label={`Pack of line ${i + 1}`}><SelectValue /></SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value={UNITS}>Units</SelectItem>
-                            {packs.map((p) => <SelectItem key={p.barcode} value={p.barcode}>{p.pack_name ?? 'Pack'} ({trimDecimal(p.units)})</SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                        {packUnits && (
-                          <Input
-                            aria-label={`Packs of line ${i + 1}`}
-                            className="h-8"
-                            inputMode="decimal"
-                            placeholder="Packs"
-                            {...reg(`lines.${i}.pack_count`, { onChange: (e: { target: { value: string } }) => fillFromPacks({ count: e.target.value }) })}
-                          />
-                        )}
-                      </div>
+                      <Select value={packed ? line?.pack_barcode_id : PIECES} onValueChange={choosePack}>
+                        <SelectTrigger size="sm" className="mt-1 w-full" aria-label={`Unit of line ${i + 1}`}><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value={PIECES}>Pieces{variant?.unit_code ? ` (${variant.unit_code})` : ''}</SelectItem>
+                          {packs.map((p) => <SelectItem key={p.id} value={p.id}>{p.pack_name ?? 'Pack'} ({trimDecimal(p.units)})</SelectItem>)}
+                        </SelectContent>
+                      </Select>
                     )}
                   </td>
                   {config.count && <DifferenceCell line={countLine} counted={(line?.quantity ?? '').trim()} />}
@@ -267,16 +292,23 @@ export function LinesEditor<T extends LinesForm>({ control, register, setValue, 
                   )}
                   {config.cost && (
                     <td className="pr-2">
-                      <Input aria-label={`Unit cost of line ${i + 1}`} inputMode="decimal" placeholder={config.costPlaceholder ?? '0.00'} aria-invalid={!!err('unit_cost') || undefined} disabled={config.signed && !config.count && negative} {...reg(`lines.${i}.unit_cost`)} />
-                      {err('unit_cost') && <p className="mt-1 text-xs text-destructive">{err('unit_cost')}</p>}
-                      {packUnits && (
-                        <Input
-                          aria-label={`Pack cost of line ${i + 1}`}
-                          className="mt-1 h-8"
-                          inputMode="decimal"
-                          placeholder="Per pack"
-                          {...reg(`lines.${i}.pack_cost`, { onChange: (e: { target: { value: string } }) => fillFromPacks({ cost: e.target.value }) })}
-                        />
+                      {packed ? (
+                        <>
+                          <Input
+                            key="pack-price"
+                            aria-label={`Price per pack of line ${i + 1}`}
+                            inputMode="decimal"
+                            placeholder={`Per ${(line?.pack_name || 'pack').toLowerCase()}`}
+                            aria-invalid={!!(err('pack_unit_cost') || err('unit_cost')) || undefined}
+                            {...reg(`lines.${i}.pack_unit_cost`, { onChange: (e: { target: { value: string } }) => fillFromPack({ cost: e.target.value }) })}
+                          />
+                          {(err('pack_unit_cost') || err('unit_cost')) && <p className="mt-1 text-xs text-destructive">{err('pack_unit_cost') ?? err('unit_cost')}</p>}
+                        </>
+                      ) : (
+                        <>
+                          <Input key="unit-cost" aria-label={`Unit cost of line ${i + 1}`} inputMode="decimal" placeholder={config.costPlaceholder ?? '0.00'} aria-invalid={!!err('unit_cost') || undefined} disabled={config.signed && !config.count && negative} {...reg(`lines.${i}.unit_cost`)} />
+                          {err('unit_cost') && <p className="mt-1 text-xs text-destructive">{err('unit_cost')}</p>}
+                        </>
                       )}
                     </td>
                   )}

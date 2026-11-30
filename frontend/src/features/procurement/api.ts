@@ -143,7 +143,11 @@ export type ApprovalSettings = {
   /** SC5: receipts wait for a quality check (purchases.inspect) before stock and the bill are posted. */
   inspection_required?: boolean
   currency?: string
+  /** SC8: branches with their own limits (the others use the organization's). */
+  branch_limits?: BranchApprovalLimit[]
 }
+
+export type BranchApprovalLimit = { branch_id: string; branch_name?: string | null; auto_approve_limit: string; manager_limit: string }
 
 /** SC6: `write_off` = a stock write-off over the approval limit (inventory.approve_write_off). */
 export type ApprovalKind = 'requisition' | 'purchase_order' | 'write_off'
@@ -461,7 +465,20 @@ export function useApprovalSettingsQuery(enabled = true) {
 export function useSaveApprovalSettingsMutation() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (input: Omit<ApprovalSettings, 'currency'>) => api.patch<ApprovalSettings>('/purchasing/approval-settings', input).then((r) => r.data),
+    mutationFn: (input: Omit<ApprovalSettings, 'currency' | 'branch_limits'>) => api.patch<ApprovalSettings>('/purchasing/approval-settings', input).then((r) => r.data),
+    onSuccess: (settings) => queryClient.setQueryData(procurementKeys.settings, settings),
+  })
+}
+
+/** SC8: set a branch's own limits (`limits`), or return it to the organization's (null). Answers with all settings. */
+export function useSaveBranchLimitsMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ branchId, limits }: { branchId: string; limits: Pick<BranchApprovalLimit, 'auto_approve_limit' | 'manager_limit'> | null }) =>
+      (limits
+        ? api.put<ApprovalSettings>(`/purchasing/approval-settings/branches/${branchId}`, limits)
+        : api.delete<ApprovalSettings>(`/purchasing/approval-settings/branches/${branchId}`)
+      ).then((r) => r.data),
     onSuccess: (settings) => queryClient.setQueryData(procurementKeys.settings, settings),
   })
 }

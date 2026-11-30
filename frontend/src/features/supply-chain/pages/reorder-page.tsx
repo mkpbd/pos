@@ -37,7 +37,9 @@ import {
   type ReorderSuggestion,
   type SuggestionFilter,
 } from '@/features/supply-chain/api'
+import { ForecastPopover } from '@/features/supply-chain/components/forecast-popover'
 import { PurchasePreviewDialog, TransferDialog } from '@/features/supply-chain/components/reorder-dialogs'
+import { eventLifts, upliftLabel } from '@/features/supply-chain/forecast'
 import { PROCUREMENT_PERMISSIONS } from '@/features/procurement/api'
 import { RaiseRequisitionDialog } from '@/features/procurement/components/raise-requisition-dialog'
 import { catalogHint, normalizeQuantity } from '@/features/supply-chain/quantities'
@@ -398,6 +400,7 @@ export function ReorderPage() {
                             <div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
                               <span className="font-mono">{row.variant.sku}</span>
                               <Badge variant={row.reason === 'below_min' ? 'warning' : 'info'}>{row.reason === 'below_min' ? 'Below minimum' : 'Sales velocity'}</Badge>
+                              {eventLifts(row.forecast) && <Badge variant="soft" title="Demand events raise the forecast">Event {upliftLabel(row.forecast?.event_uplift_percent)}</Badge>}
                             </div>
                             <div className="text-xs text-muted-foreground">Reorder at {trimDecimal(row.reorder_point)} · up to {trimDecimal(row.target)} {unit}</div>
                             {row.draft_on_order && !isZeroDecimal(row.draft_on_order) && (
@@ -407,7 +410,7 @@ export function ReorderPage() {
                           <TableCell className="text-right font-mono">{trimDecimal(row.on_hand)}</TableCell>
                           <TableCell className="hidden text-right font-mono md:table-cell">{trimDecimal(row.on_order)}</TableCell>
                           <TableCell className="hidden text-right font-mono md:table-cell">{trimDecimal(row.in_transit)}</TableCell>
-                          <TableCell className="hidden text-right font-mono lg:table-cell">{row.avg_daily}</TableCell>
+                          <TableCell className="hidden text-right lg:table-cell"><ForecastPopover forecast={row.forecast} avgDaily={row.avg_daily} unit={unit} name={name} /></TableCell>
                           <TableCell className="hidden text-right sm:table-cell">{row.days_of_cover === null ? <span className="text-muted-foreground" title="No sales in the period">—</span> : `${trimDecimal(row.days_of_cover)} d`}</TableCell>
                           {showPurchase && (
                             <TableCell className="text-right align-top">

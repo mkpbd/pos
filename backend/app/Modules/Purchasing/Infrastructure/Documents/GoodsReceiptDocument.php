@@ -88,6 +88,9 @@ class GoodsReceiptDocument
                     'rejection_reason' => $line->rejection_reason?->label(),
                     'bonus' => ExportValues::quantity($line->bonus_quantity),
                     'unit_cost' => PurchaseOrderDocument::cost($line->unit_cost),
+                    // SC8: the delivered packs ("10 Carton × 24 = 240 pcs") and the price per pack when given.
+                    'pack' => PurchaseOrderDocument::packLabel($line, $line->quantity, $variant['unit_code'] ?? ''),
+                    'pack_cost' => PurchaseOrderDocument::packCost($line),
                     'discount' => PurchaseOrderDocument::percent($line->discount_percent),
                     'effective_cost' => PurchaseOrderDocument::cost($line->effective_unit_cost),
                     'tax' => $money($line->line_tax),

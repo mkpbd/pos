@@ -40,7 +40,7 @@ class EloquentProductDirectory implements ProductDirectory
         // Plain rows instead of models: the same rules as describe(), at a fraction of the cost.
         $rows = WhereInChunks::get(DB::table('product_variants as v')->join('products as p', 'p.id', '=', 'v.product_id')
             ->where('v.organization_id', $organizationId), 'v.id', $variantIds,
-            ['v.id', 'v.is_active as variant_active', 'v.deleted_at as variant_deleted_at', 'p.is_active', 'p.deleted_at', 'p.type', 'p.track_stock', 'p.unit_id']);
+            ['v.id', 'v.is_active as variant_active', 'v.deleted_at as variant_deleted_at', 'p.is_active', 'p.deleted_at', 'p.type', 'p.track_stock', 'p.unit_id', 'p.category_id']);
         $units = $this->catalog->describe($organizationId, ['units' => $rows->pluck('unit_id')->filter()->unique()->values()->all()])['units'];
 
         $flags = [];
@@ -49,6 +49,7 @@ class EloquentProductDirectory implements ProductDirectory
                 'track_stock' => $row->type === ProductType::Standard->value && (bool) $row->track_stock,
                 'sellable' => $row->variant_deleted_at === null && $row->deleted_at === null && (bool) $row->variant_active && (bool) $row->is_active,
                 'allow_decimal' => (bool) ($units[$row->unit_id]['allow_decimal'] ?? false),
+                'category_id' => $row->category_id,
             ];
         }
 
@@ -206,9 +207,9 @@ class EloquentProductDirectory implements ProductDirectory
             ->map(fn (Collection $rows) => $rows->map(fn ($t) => ['min_quantity' => (string) $t->min_quantity, 'price' => (string) $t->price])->values()->all());
         // ST2c: pack barcodes (units > 1) a till or purchase line can scan or pick.
         $packs = WhereInChunks::get(DB::table('product_barcodes')->where('organization_id', $organizationId)->where('units', '>', 1)->orderBy('units'),
-            'variant_id', $variants->pluck('id')->all(), ['variant_id', 'barcode', 'units', 'pack_name'])
+            'variant_id', $variants->pluck('id')->all(), ['id', 'variant_id', 'barcode', 'units', 'pack_name'])
             ->groupBy('variant_id')
-            ->map(fn (Collection $rows) => $rows->map(fn ($b) => ['barcode' => (string) $b->barcode, 'units' => (string) $b->units, 'pack_name' => $b->pack_name])->values()->all());
+            ->map(fn (Collection $rows) => $rows->map(fn ($b) => ['id' => (string) $b->id, 'barcode' => (string) $b->barcode, 'units' => (string) $b->units, 'pack_name' => $b->pack_name])->values()->all());
 
         return $variants->mapWithKeys(function (ProductVariant $v) use ($refs, $tiers, $packs) {
             /** @var Product $p */

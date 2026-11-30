@@ -30,13 +30,18 @@ class PostGoodsReceiptRequest extends FormRequest
             'lines' => ['required', 'array', 'min:1', 'max:500'],
             'lines.*.variant_id' => ['required', 'uuid'],
             'lines.*.purchase_order_line_id' => [Rule::prohibitedIf(! $this->filled('purchase_order_id')), 'nullable', 'uuid'],
-            'lines.*.quantity' => ['required', 'regex:/^\d{1,15}(\.\d{1,3})?$/', 'not_regex:/^0+(\.0+)?$/'],
-            'lines.*.unit_cost' => ['required', 'decimal:0,4', 'min:0', 'max:99999999999999'],
+            // SC8: or in packs — `pack_quantity` (delivered packs; optionally `pack_unit_cost`, the price per pack) of
+            // `pack_barcode_id`. Left out on a line received against an order line ordered in a pack, that pack applies.
+            'lines.*.quantity' => ['required_without:lines.*.pack_quantity', 'regex:/^\d{1,15}(\.\d{1,3})?$/', 'not_regex:/^0+(\.0+)?$/'],
+            'lines.*.unit_cost' => ['required_without:lines.*.pack_unit_cost', 'decimal:0,4', 'min:0', 'max:99999999999999'],
             'lines.*.tax_rate' => ['nullable', 'decimal:0,4', 'min:0', 'max:100'],
             // ST2a: line discount % (below 100) and free units on top of the quantity. Left out on a
             // line received against a purchase order, the order line's values apply.
             'lines.*.discount_percent' => ['nullable', 'decimal:0,4', 'min:0', 'max:99.9999'],
             'lines.*.bonus_quantity' => ['nullable', 'regex:/^\d{1,15}(\.\d{1,3})?$/'],
+            'lines.*.pack_barcode_id' => ['nullable', 'uuid'],
+            'lines.*.pack_quantity' => ['nullable', 'regex:/^\d{1,15}(\.\d{1,3})?$/', 'not_regex:/^0+(\.0+)?$/'],
+            'lines.*.pack_unit_cost' => ['nullable', 'decimal:0,4', 'min:0', 'max:99999999999999'],
             'lines.*.batch_number' => ['nullable', 'string', 'max:64'],
             'lines.*.expires_on' => ['nullable', 'date_format:Y-m-d'],
             'lines.*.manufactured_on' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:'.app(OrganizationDate::class)->today()],

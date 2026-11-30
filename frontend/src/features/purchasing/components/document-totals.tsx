@@ -16,6 +16,12 @@ const DISCOUNT_COLUMNS: ExtraColumn[] = [
   { header: 'Disc %', cell: (l) => trimDecimal(l.discount_percent ?? '0') || '0' },
 ]
 
+/** SC8: "10 Carton × 24 = 240 pcs" for a line entered in a pack; null in pieces. */
+function packSummary(l: Pick<PurchaseLine, 'pack_quantity' | 'units_per_pack' | 'pack_name' | 'quantity' | 'variant'>): string | null {
+  if (!l.pack_quantity || !l.units_per_pack) return null
+  return `${trimDecimal(l.pack_quantity)} ${l.pack_name || 'pack'} × ${trimDecimal(l.units_per_pack)} = ${trimDecimal(l.quantity)} ${l.variant?.unit_code ?? 'pcs'}`
+}
+
 /** Read-only lines and server-computed totals of a purchase document. */
 export function DocumentLinesTable({ lines, currency, subtotal, taxTotal, total, extra, discounts, billDiscount }: {
   lines: PurchaseLine[]
@@ -51,9 +57,15 @@ export function DocumentLinesTable({ lines, currency, subtotal, taxTotal, total,
                 <div className="font-medium">{variantLabel(l.variant)}</div>
                 <div className="font-mono text-xs text-muted-foreground">{l.variant?.sku}{l.batch && ` · batch ${l.batch.batch_number}`}</div>
               </TableCell>
-              <TableCell className="text-right font-mono">{trimDecimal(l.quantity)} {l.variant?.unit_code}</TableCell>
+              <TableCell className="text-right font-mono">
+                {trimDecimal(l.quantity)} {l.variant?.unit_code}
+                {packSummary(l) && <div className="text-xs text-muted-foreground">{packSummary(l)}</div>}
+              </TableCell>
               {extras.map((x) => <TableCell key={x.header} className="text-right font-mono">{x.cell(l)}</TableCell>)}
-              <TableCell className="text-right font-mono">{formatMoney(l.unit_cost, undefined, 2)}</TableCell>
+              <TableCell className="text-right font-mono">
+                {formatMoney(l.unit_cost, undefined, 2)}
+                {l.pack_unit_cost && l.units_per_pack && <div className="text-xs text-muted-foreground">{formatMoney(l.pack_unit_cost, undefined, 2)} / {(l.pack_name || 'pack').toLowerCase()}</div>}
+              </TableCell>
               <TableCell className="hidden text-right font-mono sm:table-cell">{formatMoney(l.line_tax)} <span className="text-xs text-muted-foreground">({trimDecimal(l.tax_rate)}%)</span></TableCell>
               <TableCell className="text-right font-mono">{formatMoney(l.line_total)}</TableCell>
             </TableRow>

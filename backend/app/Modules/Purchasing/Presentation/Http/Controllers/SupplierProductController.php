@@ -4,6 +4,7 @@ namespace App\Modules\Purchasing\Presentation\Http\Controllers;
 
 use App\Modules\Products\Application\Contracts\ProductDirectory;
 use App\Modules\Purchasing\Application\Actions\ManageSupplierCatalog;
+use App\Modules\Purchasing\Application\Queries\SupplierPriceTrends;
 use App\Modules\Purchasing\Infrastructure\Models\SupplierProduct;
 use App\Modules\Purchasing\Presentation\Http\Exports\SupplierCatalogExport;
 use App\Modules\Purchasing\Presentation\Http\Requests\SaveSupplierProductRequest;
@@ -18,6 +19,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -39,6 +41,7 @@ class SupplierProductController
         private readonly TenantContext $tenant,
         private readonly SupplierDirectory $suppliers,
         private readonly ProductDirectory $products,
+        private readonly SupplierPriceTrends $trends,
     ) {}
 
     /**
@@ -158,8 +161,12 @@ class SupplierProductController
         $org = $this->tenant->requireOrganization();
         $suppliers = $this->suppliers->summaries($org, $rows->pluck('supplier_id')->unique()->values()->all());
         $variants = $this->products->variants($org, $rows->pluck('variant_id')->unique()->values()->all());
+        // SC8: the price change against 90 days ago (cost data: only with products.view_cost).
+        $changes = Gate::allows('products.view_cost')
+            ? $this->trends->changes($org, $rows->pluck('supplier_id')->unique()->values()->all(), $rows->pluck('variant_id')->unique()->values()->all())
+            : [];
 
-        return function (SupplierProduct $row) use ($suppliers, $variants) {
+        return function (SupplierProduct $row) use ($suppliers, $variants, $changes) {
             $variant = $variants[$row->variant_id] ?? null;
 
             return [
@@ -182,6 +189,7 @@ class SupplierProductController
                 'is_preferred' => $row->is_preferred,
                 'last_purchase_cost' => $row->last_purchase_cost,
                 'last_purchased_at' => $row->last_purchased_at?->toIso8601String(),
+                'price_change_90d_percent' => $changes[$row->supplier_id.'|'.$row->variant_id] ?? null,
                 'is_active' => $row->is_active,
                 'created_at' => $row->created_at?->toIso8601String(),
                 'updated_at' => $row->updated_at?->toIso8601String(),

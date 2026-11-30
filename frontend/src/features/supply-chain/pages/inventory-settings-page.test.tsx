@@ -43,7 +43,7 @@ describe('Inventory settings — Replenishment', () => {
     await user.type(coverage, '21')
     await user.click(screen.getByRole('button', { name: 'Save settings' }))
 
-    await waitFor(() => expect(patched).toEqual({ source_store_id: 's-2', coverage_days: 21, velocity_days: 60, safety_days: 3 }))
+    await waitFor(() => expect(patched).toEqual({ source_store_id: 's-2', coverage_days: 21, velocity_days: 60, safety_days: 3, forecast_method: 'seasonal', trend_min: '0.5', trend_max: '2' }))
   })
 
   it('is not offered without inventory.manage', async () => {

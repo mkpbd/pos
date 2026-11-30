@@ -13,7 +13,9 @@ use App\Modules\Inventory\Domain\StockChange;
 use App\Modules\Inventory\Domain\StockReference;
 use App\Modules\Purchasing\Application\Services\ApprovalRules;
 use App\Modules\Purchasing\Application\Services\ProcurementHistory;
+use App\Modules\Purchasing\Application\Services\PurchasePacks;
 use App\Modules\Purchasing\Application\Services\PurchasingContext;
+use App\Modules\Purchasing\Application\Services\SupplierPriceHistory;
 use App\Modules\Purchasing\Domain\GoodsReceiptStatus;
 use App\Modules\Purchasing\Domain\LandedCost\LandedCostAllocator;
 use App\Modules\Purchasing\Domain\Procurement\ApprovalPolicy;
@@ -92,6 +94,10 @@ class PostGoodsReceipt
         private readonly JournalPoster $journals,
         // SC4b: the price tolerance and who may approve prices above it.
         private readonly ApprovalRules $approvalRules,
+        // SC8: lines entered in packs (cartons), defaulting to the order line's pack.
+        private readonly PurchasePacks $packs,
+        // SC8: supplier price history (accepted lines, when the receipt posts).
+        private readonly SupplierPriceHistory $priceHistory,
     ) {}
 
     /**
@@ -151,6 +157,11 @@ class PostGoodsReceipt
         $supplier = $this->context->requireActiveSupplier($data['supplier_id']);
         $store = $this->storeAccess->require($actor, $data['store_id']);
         $lines = array_values($data['lines']);
+        // SC8: a line in packs gets its quantity and unit cost in stock units here (a receipt awaiting
+        // inspection keeps the packs it was stored with: its lines carry no `pack`).
+        if ($existing === null) {
+            $lines = $this->packs->apply($organizationId, $lines, $this->packs->orderDefaults($data['purchase_order_id'] ?? null, $lines));
+        }
         $variants = $this->lineRules->validate($organizationId, $lines, 'in', requireTracked: false, requireSellable: true);
         $orderDefaults = $this->orderLineDefaults($data, $lines);
         $lines = $this->context->discountAndBonus($lines, $variants, $orderDefaults);
@@ -301,6 +312,7 @@ class PostGoodsReceipt
                 'landed_cost' => $landed['lines'][$i]['landed_cost'],
                 'landed_unit_cost' => $landed['lines'][$i]['landed_unit_cost'],
                 'serials' => $p['serials'][$i] ?? null,
+                ...($line['pack'] ?? []),
             ];
             if (isset($line['id'])) {
                 /** @var GoodsReceiptLine $model */
@@ -345,6 +357,7 @@ class PostGoodsReceipt
             }
         }
         $this->recordCatalogCosts($receipt->supplier_id, $lines);
+        $this->priceHistory->receipt($organizationId, $receipt->supplier_id, $receipt->id, $receipt->invoice_date->toDateString(), $lines);
 
         if ($order !== null) {
             $this->updateOrder($order, $lines);

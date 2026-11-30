@@ -84,6 +84,8 @@ class ReorderSuggestionsTest extends TestCase
             'max_qty' => null,
             'has_rule' => true,
             'draft_on_order' => '5.000',
+            // SC8: no sales history → the recent rate, no events.
+            'forecast' => ['method_used' => 'recent', 'recent_avg' => '0.000', 'last_year_avg' => null, 'trend' => null, 'seasonal_avg' => null, 'event_uplift_percent' => '0.00', 'avg_daily' => '0.000'],
         ], $rows['Mango Juice']);
 
         // No rule: the variant's reorder level is the minimum; no supplier: the variant's cost.

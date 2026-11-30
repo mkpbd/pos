@@ -1,9 +1,11 @@
 <?php
 
 use App\Modules\Purchasing\Presentation\Http\Controllers\ApprovalController;
+use App\Modules\Purchasing\Presentation\Http\Controllers\DemandEventController;
 use App\Modules\Purchasing\Presentation\Http\Controllers\ExpectedDeliveryController;
 use App\Modules\Purchasing\Presentation\Http\Controllers\GoodsReceiptController;
 use App\Modules\Purchasing\Presentation\Http\Controllers\LandedCostVoucherController;
+use App\Modules\Purchasing\Presentation\Http\Controllers\PriceHistoryController;
 use App\Modules\Purchasing\Presentation\Http\Controllers\PurchaseOrderController;
 use App\Modules\Purchasing\Presentation\Http\Controllers\PurchaseReturnController;
 use App\Modules\Purchasing\Presentation\Http\Controllers\ReorderSuggestionController;
@@ -78,16 +80,27 @@ Route::prefix('purchasing')->middleware(['auth:sanctum', 'tenant'])->group(funct
     Route::patch('supplier-products/{supplierProduct}', [SupplierProductController::class, 'update'])->whereUuid('supplierProduct')->middleware('can:purchases.manage');
     Route::delete('supplier-products/{supplierProduct}', [SupplierProductController::class, 'destroy'])->whereUuid('supplierProduct')->middleware('can:purchases.manage');
     Route::post('supplier-products/{supplierProduct}/preferred', [SupplierProductController::class, 'prefer'])->whereUuid('supplierProduct')->middleware('can:purchases.manage');
+    // SC8: supplier price history.
+    Route::get('price-history', [PriceHistoryController::class, 'index'])->middleware(['can:purchases.view', 'can:products.view_cost']);
 
     // SC1: reorder suggestions → draft purchase orders and replenishment transfers.
     Route::get('reorder-suggestions', [ReorderSuggestionController::class, 'index'])->middleware('can:purchases.view');
     Route::post('reorder-suggestions/purchase-orders', [ReorderSuggestionController::class, 'purchaseOrders'])->middleware(['can:purchases.manage', 'idempotent']);
     Route::post('reorder-suggestions/transfers', [ReorderSuggestionController::class, 'transfers'])->middleware(['can:inventory.transfer', 'idempotent']);
+    // SC8: demand events (festival / season dates) that lift the reorder forecast.
+    Route::get('demand-events', [DemandEventController::class, 'index'])->middleware('can:purchases.view');
+    Route::post('demand-events', [DemandEventController::class, 'store'])->middleware('can:purchases.settings');
+    Route::get('demand-events/{demandEvent}', [DemandEventController::class, 'show'])->whereUuid('demandEvent')->middleware('can:purchases.view');
+    Route::put('demand-events/{demandEvent}', [DemandEventController::class, 'update'])->whereUuid('demandEvent')->middleware('can:purchases.settings');
+    Route::delete('demand-events/{demandEvent}', [DemandEventController::class, 'destroy'])->whereUuid('demandEvent')->middleware('can:purchases.settings');
 
     // SC2: approval limits, purchase order approval, requisitions, RFQs and the approvals inbox.
     // Routes without a `can:` guard check "any of" permissions in the controller.
     Route::get('approval-settings', [ApprovalController::class, 'settings']);
     Route::patch('approval-settings', [ApprovalController::class, 'updateSettings'])->middleware('can:purchases.settings');
+    // SC8: approval limits per branch.
+    Route::put('approval-settings/branches/{branchId}', [ApprovalController::class, 'updateBranch'])->whereUuid('branchId')->middleware('can:purchases.settings');
+    Route::delete('approval-settings/branches/{branchId}', [ApprovalController::class, 'resetBranch'])->whereUuid('branchId')->middleware('can:purchases.settings');
     Route::get('approvals', [ApprovalController::class, 'index']);
 
     Route::post('orders/{order}/submit', [PurchaseOrderController::class, 'submit'])->middleware(['can:purchases.manage', 'idempotent']);

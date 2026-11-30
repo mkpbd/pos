@@ -2,7 +2,9 @@
 
 namespace App\Modules\Purchasing\Application\Actions;
 
+use App\Modules\Organizations\Application\Support\OrganizationDate;
 use App\Modules\Products\Application\Contracts\ProductDirectory;
+use App\Modules\Purchasing\Application\Services\SupplierPriceHistory;
 use App\Modules\Purchasing\Domain\Procurement\QuoteStatus;
 use App\Modules\Purchasing\Domain\Procurement\RfqStatus;
 use App\Modules\Purchasing\Infrastructure\Models\Rfq;
@@ -25,6 +27,8 @@ class RecordSupplierQuote
     public function __construct(
         private readonly ProductDirectory $products,
         private readonly AuditTrail $audit,
+        private readonly SupplierPriceHistory $priceHistory,
+        private readonly OrganizationDate $dates,
     ) {}
 
     /**
@@ -70,6 +74,14 @@ class RecordSupplierQuote
                     'notes' => filled($line['notes'] ?? null) ? trim((string) $line['notes']) : null,
                 ]);
             }
+
+            // SC8: the quoted prices join the supplier's price history (replacing a previous answer's).
+            $variantIds = $locked->lines()->pluck('variant_id', 'id');
+            $prices = [];
+            foreach ($lines as $line) {
+                $prices[$variantIds[$line['rfq_line_id']]] = (string) $line['unit_price'];
+            }
+            $this->priceHistory->quote($locked->organization_id, $invited->supplier_id, $quote->id, $this->dates->today(), $prices);
 
             $this->audit->record($status === QuoteStatus::Received ? 'rfq.quote_recorded' : 'rfq.quote_declined', $locked, new: [
                 'supplier_id' => $invited->supplier_id,

@@ -9,6 +9,7 @@ use App\Modules\Purchasing\Application\Services\PurchasingContext;
 use App\Modules\Purchasing\Infrastructure\Models\PurchaseOrder;
 use App\Modules\Purchasing\Infrastructure\Models\SupplierProduct;
 use App\Modules\Shared\Application\Contracts\TenantUser;
+use App\Modules\Shared\Domain\ValueObjects\Decimal;
 use App\Modules\Suppliers\Application\Contracts\SupplierDirectory;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -41,7 +42,7 @@ class CreateReorderPurchaseOrders
         $organizationId = $this->context->organizationId();
         $store = $this->storeAccess->require($actor, $data['store_id']);
         $lines = array_values($data['lines']);
-        $this->lineRules->validate($organizationId, $lines, 'in', requireTracked: true, checkBatches: false, requireSellable: true);
+        $variants = $this->lineRules->validate($organizationId, $lines, 'in', requireTracked: true, checkBatches: false, requireSellable: true);
 
         $errors = [];
         $groups = [];
@@ -58,14 +59,15 @@ class CreateReorderPurchaseOrders
             throw ValidationException::withMessages($errors);
         }
 
-        $leadTimes = SupplierProduct::query()
+        $catalog = SupplierProduct::query()
             ->whereIn('supplier_id', array_keys($groups))
             ->whereIn('variant_id', array_column($lines, 'variant_id'))
-            ->get(['supplier_id', 'variant_id', 'lead_time_days'])
-            ->mapWithKeys(fn (SupplierProduct $p) => [$p->supplier_id.'|'.$p->variant_id => $p->lead_time_days]);
+            ->get(['supplier_id', 'variant_id', 'lead_time_days', 'pack_size'])
+            ->keyBy(fn (SupplierProduct $p) => $p->supplier_id.'|'.$p->variant_id);
+        $leadTimes = $catalog->map(fn (SupplierProduct $p) => $p->lead_time_days);
         $today = CarbonImmutable::parse($this->dates->today());
 
-        return DB::transaction(function () use ($actor, $store, $groups, $leadTimes, $today) {
+        return DB::transaction(function () use ($actor, $store, $groups, $leadTimes, $today, $catalog, $variants) {
             $orders = [];
             foreach ($groups as $supplierId => $supplierLines) {
                 $lead = max(array_map(fn (array $l) => $leadTimes[$supplierId.'|'.$l['variant_id']] ?? SupplierProduct::DEFAULT_LEAD_TIME_DAYS, $supplierLines));
@@ -79,11 +81,35 @@ class CreateReorderPurchaseOrders
                         'variant_id' => $l['variant_id'],
                         'quantity' => $l['quantity'],
                         'unit_cost' => $l['unit_cost'],
+                        ...self::pack($l, $catalog->get($supplierId.'|'.$l['variant_id'])?->pack_size, $variants[$l['variant_id']]['packs'] ?? []),
                     ], $supplierLines),
                 ]);
             }
 
             return $orders;
         });
+    }
+
+    /**
+     * SC8: a line is ordered in cartons when the supplier's catalog pack size is one of the
+     * variant's packs (same units) and the quantity is a whole number of them — always the case
+     * for suggestions, which round up to the pack size; otherwise in pieces.
+     *
+     * @param  array{quantity: string}  $line
+     * @param  list<array{id: string, units: string}>  $packs
+     * @return array{pack_barcode_id?: string, pack_quantity?: string}
+     */
+    private static function pack(array $line, ?string $packSize, array $packs): array
+    {
+        if ($packSize === null || Decimal::compare($packSize, '1') <= 0) {
+            return [];
+        }
+        $pack = collect($packs)->first(fn (array $p) => Decimal::compare($p['units'], $packSize) === 0);
+        $count = Decimal::div((string) $line['quantity'], $packSize, 0);
+        if ($pack === null || Decimal::compare(Decimal::mul($count, $packSize, 3), (string) $line['quantity']) !== 0) {
+            return [];
+        }
+
+        return ['pack_barcode_id' => $pack['id'], 'pack_quantity' => $count];
     }
 }

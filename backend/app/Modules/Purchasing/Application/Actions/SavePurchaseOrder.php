@@ -5,6 +5,7 @@ namespace App\Modules\Purchasing\Application\Actions;
 use App\Modules\Inventory\Application\Services\StockLineRules;
 use App\Modules\Inventory\Application\Services\StoreAccess;
 use App\Modules\Purchasing\Application\Services\ProcurementHistory;
+use App\Modules\Purchasing\Application\Services\PurchasePacks;
 use App\Modules\Purchasing\Application\Services\PurchasingContext;
 use App\Modules\Purchasing\Domain\PurchaseOrderStatus;
 use App\Modules\Purchasing\Domain\PurchaseTotals;
@@ -34,10 +35,12 @@ class SavePurchaseOrder
         private readonly SequenceGenerator $sequences,
         private readonly AuditTrail $audit,
         private readonly ProcurementHistory $history,
+        // SC8: lines entered in packs (cartons).
+        private readonly PurchasePacks $packs,
     ) {}
 
     /**
-     * @param  array{supplier_id: string, store_id: string, order_date: string, expected_date?: ?string, notes?: ?string, lines: list<array{variant_id: string, quantity: string, unit_cost: string, tax_rate?: ?string, discount_percent?: ?string, bonus_quantity?: ?string, requisition_line_id?: ?string}>}  $data
+     * @param  array{supplier_id: string, store_id: string, order_date: string, expected_date?: ?string, notes?: ?string, lines: list<array{variant_id: string, quantity: string, unit_cost: string, tax_rate?: ?string, discount_percent?: ?string, bonus_quantity?: ?string, requisition_line_id?: ?string, pack_barcode_id?: ?string, pack_quantity?: ?string, pack_unit_cost?: ?string}>}  $data
      */
     public function __invoke(TenantUser $actor, ?PurchaseOrder $order, array $data): PurchaseOrder
     {
@@ -48,7 +51,8 @@ class SavePurchaseOrder
         $organizationId = $this->context->organizationId();
         $this->context->requireActiveSupplier($data['supplier_id']);
         $store = $this->storeAccess->require($actor, $data['store_id']);
-        $lines = array_values($data['lines']);
+        // SC8: a line in packs gets its quantity and unit cost in stock units here.
+        $lines = $this->packs->apply($organizationId, array_values($data['lines']));
         $variants = $this->lineRules->validate($organizationId, $lines, 'in', requireTracked: false, checkBatches: false, requireSellable: true);
         $lines = $this->context->discountAndBonus($lines, $variants);
 
@@ -93,6 +97,7 @@ class SavePurchaseOrder
                     'discount_percent' => $line['discount_percent'],
                     'bonus_quantity' => $line['bonus_quantity'],
                     'sort_order' => $i,
+                    ...$line['pack'],
                     ...$totals['lines'][$i],
                 ]);
             }

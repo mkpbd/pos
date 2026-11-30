@@ -1,0 +1,91 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { api, toPaginated, type Paginated } from '@/lib/api/client'
+import { supplyKeys, type ReorderForecast } from '@/features/supply-chain/api'
+import { compareDecimal, isZeroDecimal, trimDecimal } from '@/lib/money'
+
+/**
+ * SC8: seasonal reorder forecast. Demand events (Ramadan, Eid, …) lift the daily demand of the
+ * days they cover; the server does every calculation, this file only explains it.
+ */
+
+/** Names the event form offers; the owner enters the dates each year (no Hijri calculation). */
+export const DEMAND_EVENT_PRESETS = ['Ramadan', 'Eid-ul-Fitr', 'Eid-ul-Adha', 'Pohela Boishakh', 'Durga Puja', 'Winter'] as const
+
+export type DemandEvent = {
+  id: string
+  name: string
+  starts_on: string
+  ends_on: string
+  /** −90 … 500 (decimal string). */
+  uplift_percent: string
+  /** null = every category. */
+  category_ids: string[] | null
+  /** Names of category_ids (reads only). */
+  categories?: { id: string; name: string | null }[] | null
+  notes: string | null
+}
+
+export type DemandEventInput = Omit<DemandEvent, 'id' | 'categories'>
+
+const eventKeys = { list: [...supplyKeys.all, 'demand-events'] as const }
+
+export function useDemandEventsQuery() {
+  return useQuery<Paginated<DemandEvent>>({
+    queryKey: eventKeys.list,
+    queryFn: ({ signal }) => api.get<DemandEvent[]>('/purchasing/demand-events', { signal, query: { per_page: 100 } }).then(toPaginated),
+  })
+}
+
+function useInvalidateEvents() {
+  const queryClient = useQueryClient()
+  return () => {
+    void queryClient.invalidateQueries({ queryKey: eventKeys.list })
+    void queryClient.invalidateQueries({ queryKey: supplyKeys.suggestions })
+  }
+}
+
+export function useSaveDemandEventMutation() {
+  const invalidate = useInvalidateEvents()
+  return useMutation({
+    mutationFn: ({ id, input }: { id?: string; input: DemandEventInput }) =>
+      (id ? api.put<DemandEvent>(`/purchasing/demand-events/${id}`, input) : api.post<DemandEvent>('/purchasing/demand-events', input)).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+export function useDeleteDemandEventMutation() {
+  const invalidate = useInvalidateEvents()
+  return useMutation({
+    mutationFn: (id: string) => api.delete(`/purchasing/demand-events/${id}`).then(() => undefined),
+    onSuccess: invalidate,
+  })
+}
+
+/** "+30 %" / "−20 %" (null for none). */
+export function upliftLabel(percent: string | null | undefined): string | null {
+  if (!percent || isZeroDecimal(percent)) return null
+  const value = trimDecimal(percent.replace('-', ''))
+  return `${percent.startsWith('-') ? '−' : '+'}${value} %`
+}
+
+/** True when demand events raise the forecast. */
+export const eventLifts = (f: ReorderForecast | undefined): boolean => !!f?.event_uplift_percent && compareDecimal(f.event_uplift_percent, '0') > 0
+
+/** The forecast in short plain sentences, in the order the server works it out. */
+export function forecastExplanation(f: ReorderForecast, unit: string): string[] {
+  const perDay = (v: string | null) => `${trimDecimal(v ?? '0') || '0'} ${unit || 'units'} a day`
+  const lines: string[] = []
+  if (f.method_used === 'seasonal') {
+    lines.push(`Recent sales: ${perDay(f.recent_avg)}.`)
+    lines.push(`Same weeks last year: ${perDay(f.last_year_avg)}.`)
+    if (f.trend) lines.push(`This year is selling ×${trimDecimal(f.trend)} of last year, so the season points to ${perDay(f.seasonal_avg)}.`)
+    lines.push('Half recent, half seasonal — never below recent sales.')
+  } else {
+    lines.push(`Based on recent sales: ${perDay(f.recent_avg)}.`)
+    lines.push('No sales history for the same weeks last year (or the seasonal forecast is off).')
+  }
+  const uplift = upliftLabel(f.event_uplift_percent)
+  if (uplift) lines.push(`Demand events change the days ordered for by ${uplift} on average.`)
+  lines.push(`Planned: ${perDay(f.avg_daily)}.`)
+  return lines
+}

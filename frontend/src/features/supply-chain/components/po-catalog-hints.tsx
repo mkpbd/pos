@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useWatch, type Control, type UseFormSetValue } from 'react-hook-form'
 import { AlertTriangleIcon, BookOpenIcon } from 'lucide-react'
-import type { LinesForm } from '@/components/common/line-values'
+import { exactPackCount, inPack, packPrice, type LinesForm } from '@/components/common/line-values'
 import { Button } from '@/components/ui/button'
 import { useCatalogLookupQuery, type CatalogTerms } from '@/features/supply-chain/api'
 import { catalogHint, normalizeQuantity } from '@/features/supply-chain/quantities'
@@ -45,7 +45,11 @@ export function PurchaseOrderCatalogHints<T extends Form>(props: { control: Cont
       // Only replace an empty cost or one filled automatically (product cost price or an earlier catalog cost).
       const automatic = cost === '' || trimDecimal(cost) === trimDecimal(variant.purchase_price ?? '') || previous.has(trimDecimal(cost))
       const catalogCost = trimDecimal(terms.unit_cost)
-      if (automatic && trimDecimal(cost) !== catalogCost) setValue(`lines.${i}.unit_cost`, catalogCost, { shouldDirty: true })
+      if (automatic && trimDecimal(cost) !== catalogCost) {
+        setValue(`lines.${i}.unit_cost`, catalogCost, { shouldDirty: true })
+        // SC8: a line in packs keeps its price per pack in step.
+        if (inPack(line)) setValue(`lines.${i}.pack_unit_cost`, packPrice(catalogCost, line.units_per_pack ?? '') ?? '', { shouldDirty: true })
+      }
       previous.add(catalogCost)
       autoCosts.current.set(variant.id, previous)
     })
@@ -63,6 +67,12 @@ export function PurchaseOrderCatalogHints<T extends Form>(props: { control: Cont
       <ul className="flex flex-col gap-1.5">
         {rows.map(({ line, i, terms }) => {
           const hint = catalogHint(line.quantity, terms.pack_size, terms.min_order_qty)
+          // SC8: a line in packs takes the rounded quantity only as whole packs.
+          const roundedPacks = hint?.rounded && inPack(line) ? exactPackCount(hint.rounded, line.units_per_pack ?? '') : null
+          const applyRounded = (rounded: string) => {
+            if (roundedPacks) setValue(`lines.${i}.pack_quantity`, roundedPacks, { shouldDirty: true })
+            setValue(`lines.${i}.quantity`, rounded, { shouldDirty: true, shouldValidate: true })
+          }
           const facts = [
             terms.unit_cost && `cost ${formatMoney(terms.unit_cost, undefined, 2)}`,
             compareOne(terms.pack_size) && `packs of ${normalizeQuantity(terms.pack_size)}`,
@@ -77,8 +87,8 @@ export function PurchaseOrderCatalogHints<T extends Form>(props: { control: Cont
               {hint && !hint.ok && (
                 <span className="inline-flex items-center gap-1 text-warning-soft-foreground">
                   <AlertTriangleIcon className="size-3.5" aria-hidden /> {hint.text}
-                  {hint.rounded && (
-                    <Button type="button" variant="link" size="sm" className="h-auto p-0" onClick={() => setValue(`lines.${i}.quantity`, hint.rounded as string, { shouldDirty: true, shouldValidate: true })}>
+                  {hint.rounded && (!inPack(line) || roundedPacks) && (
+                    <Button type="button" variant="link" size="sm" className="h-auto p-0" onClick={() => applyRounded(hint.rounded as string)}>
                       Use {hint.rounded}
                     </Button>
                   )}

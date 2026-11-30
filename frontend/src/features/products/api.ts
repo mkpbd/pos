@@ -33,7 +33,8 @@ export type ProductVariant = {
   branch_prices?: BranchPrice[]
 }
 
-export type VariantPack = { barcode: string; units: string; pack_name: string | null }
+/** `id` (reads only) is the product_barcodes row a purchase line's `pack_barcode_id` names (SC8). */
+export type VariantPack = { id?: string; barcode: string; units: string; pack_name: string | null }
 export type PriceTier = { min_quantity: string; price: string }
 export type BranchPrice = { branch_id: string; price: string }
 

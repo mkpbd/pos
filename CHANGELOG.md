@@ -21,6 +21,41 @@ The online store can wear four looks — *Default* (unchanged), *Vegan Store*, *
 #### Tests
 - Backend 768 (PostgreSQL: 767 pass, 1 opt-in skip); vitest 900; mocked Playwright `storefront-themes.spec.ts` (each preset, desktop + mobile) and the admin preset mock.
 
+### SC8 — Seasonal reorder forecast, demand events, approval limits per branch, supplier price history, ordering in cartons
+
+Sixth supply-chain step. No new packages.
+
+#### Added
+- **Seasonal reorder forecast:**
+  - suggestions use last year's sales for the same period, adjusted by this year's trend, and never go below the recent average;
+  - a **Forecast** popover on the reorder page explains each number;
+  - products with less than a year of history keep the recent average;
+  - **Forecast method** (Seasonal / Recent sales) and the trend limits in Inventory settings.
+- **Demand events** (Purchasing):
+  - Ramadan, Eid-ul-Fitr, Eid-ul-Adha, Pohela Boishakh, Durga Puja, Winter or any name, each with dates, an uplift % and, optionally, categories;
+  - an "Event +x %" badge shows on lifted suggestions.
+- **Approval limits per branch** (Purchasing settings → **Branch limits**); other branches keep the organization's limits.
+- **Supplier price history:**
+  - built from receipts, quotes and catalog changes (past receipts and quotes included);
+  - a **Price history** chart per supplier with last / min / max / average and the cheapest current supplier;
+  - catalog rows show the 90-day change.
+- **Ordering in cartons:**
+  - each PO / receipt line has a **Unit** (pieces or one of the product's packs) with **Packs** and **Price per pack**, e.g. 10 ctn × 24 = 240 pcs;
+  - the PO PDF sent to the supplier shows cartons; stock and cost stay per piece;
+  - this replaces the earlier Pack helper.
+
+#### Known limits
+- Editing a product replaces its barcodes, so an older order line loses the link to its pack. The carton size and name stay on the line, but receiving it then starts in pieces.
+
+#### Tests
+- Backend 2326 tests, 2325 passed, 1 skipped (PostgreSQL); Pint clean.
+- vitest 3600 passed, 3 skipped; typecheck, lint, build clean.
+- Browser tests not run (owner's instruction).
+
+#### Upgrade
+- `php artisan migrate`.
+- Enter this year's festival dates under Demand events.
+
 ### SC7 — Warehouse basics: shelf/bin locations, put-away lists, pick lists, counting by location
 
 Fifth supply-chain step. No new packages.

@@ -34,6 +34,9 @@ class EloquentReplenishmentData implements ReplenishmentData
             'velocity_days' => $row->velocity_days,
             'safety_days' => $row->safety_days,
             'write_off_approval_limit' => (string) $row->write_off_approval_limit,
+            'forecast_method' => $row->forecast_method,
+            'trend_min' => (string) $row->trend_min,
+            'trend_max' => (string) $row->trend_max,
         ];
     }
 
@@ -99,6 +102,58 @@ class EloquentReplenishmentData implements ReplenishmentData
         }
 
         return $inputs;
+    }
+
+    public function lastYearSales(string $organizationId, string $storeId, CarbonImmutable $now, int $velocityDays, array $windowDays): array
+    {
+        $windowDays = array_values(array_unique(array_filter($windowDays, fn (int $d) => $d > 0)));
+        if ($windowDays === []) {
+            return [];
+        }
+        $yearAgo = $now->subDays(364);
+        $baseStart = $yearAgo->subDays($velocityDays);
+        $historyCutoff = $now->subDays(365);
+        $types = array_map(fn (MovementType $t) => $t->value, self::SALES_TYPES);
+        $typeList = implode(', ', array_fill(0, count($types), '?'));
+
+        // One pass over last year's ranges of the store's sales (index on organization_id,
+        // created_at); a column per window length. The history check probes the
+        // (store_id, variant_id, created_at) index once per variant that sold in those ranges.
+        $columns = ['m.variant_id', 'SUM(m.quantity) FILTER (WHERE m.created_at < ?) AS base'];
+        $bindings = [$yearAgo];
+        foreach ($windowDays as $i => $days) {
+            $columns[] = "SUM(m.quantity) FILTER (WHERE m.created_at >= ? AND m.created_at < ?) AS w{$i}";
+            array_push($bindings, $yearAgo, $yearAgo->addDays($days));
+        }
+        $columns[] = "EXISTS (SELECT 1 FROM stock_movements h WHERE h.store_id = ? AND h.variant_id = m.variant_id AND h.type IN ({$typeList}) AND h.created_at <= ?) AS has_history";
+        array_push($bindings, $storeId, ...$types);
+        $bindings[] = $historyCutoff;
+
+        $rows = DB::table('stock_movements as m')
+            ->selectRaw(implode(', ', $columns), $bindings)
+            ->where('m.organization_id', $organizationId)
+            ->where('m.store_id', $storeId)
+            ->whereIn('m.type', $types)
+            ->where('m.created_at', '>=', $baseStart)
+            ->where('m.created_at', '<', $yearAgo->addDays(max($windowDays)))
+            ->groupBy('m.variant_id')
+            ->get();
+
+        $net = function (mixed $sum): string {
+            $value = Decimal::negate(self::q($sum), 3);
+
+            return Decimal::isNegative($value) ? '0.000' : $value;
+        };
+        $result = [];
+        foreach ($rows as $row) {
+            $windows = [];
+            foreach ($windowDays as $i => $days) {
+                $windows[$days] = $net($row->{'w'.$i});
+            }
+            $result[$row->variant_id] = ['base' => $net($row->base), 'windows' => $windows, 'has_history' => (bool) $row->has_history];
+        }
+
+        return $result;
     }
 
     private static function q(mixed $value): string

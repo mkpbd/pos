@@ -46,7 +46,7 @@ class ChangeRequisitionStatus
                 throw new BusinessRuleViolation('REQUISITION_EMPTY', 'Add at least one line before submitting.');
             }
 
-            $level = $this->rules->levelFor($locked->estimated_total);
+            $level = $this->rules->levelFor($locked->estimated_total, $this->rules->settings($locked->organization_id, $locked->branch_id));
             $locked->forceFill(['status' => RequisitionStatus::Submitted, 'approval_level' => $level, 'submitted_at' => now()])->save();
             $this->history->requisition($locked, RequisitionStatus::Draft->value, RequisitionStatus::Submitted->value);
             $this->audit->record('purchase_requisition.submitted', $locked, ['status' => 'draft'], ['status' => 'submitted', 'approval_level' => $level->value, 'estimated_total' => $locked->estimated_total]);

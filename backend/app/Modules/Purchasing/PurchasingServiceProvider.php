@@ -66,7 +66,7 @@ class PurchasingServiceProvider extends ModuleServiceProvider
             'purchases.request' => 'Raise, edit and submit own purchase requisitions',
             'purchases.approve' => 'Approve requisitions and purchase orders up to the manager limit',
             'purchases.approve_high' => 'Approve requisitions and purchase orders above the manager limit',
-            'purchases.settings' => 'Change purchase approval limits',
+            'purchases.settings' => 'Change purchase approval limits and demand events',
             // SC3: landed costs billed after the goods (freight, duty…).
             'purchases.landed_cost' => 'Create, edit, delete and post landed cost vouchers',
             // SC5: the quality check of deliveries awaiting inspection.

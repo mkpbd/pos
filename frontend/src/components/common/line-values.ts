@@ -1,4 +1,5 @@
 import type { VariantOption } from '@/components/common/variant-options'
+import { trimDecimal } from '@/lib/money'
 
 export type LineValue = {
   variant: VariantOption | null
@@ -18,12 +19,16 @@ export type LineValue = {
   /** ST2d serial-tracked products: one serial number per unit (received units include the free ones). */
   serials?: string[]
   /**
-   * ST2c front-end helper (never sent): the chosen pack's barcode ('' = single units), the number
-   * of packs and the cost of one pack; they fill `quantity` and `unit_cost`.
+   * SC8 purchase lines in packs (replaces the ST2c front-end "Pack" helper): the chosen pack
+   * (product_barcodes id; '' = pieces chosen, undefined = never chosen), the number of packs and
+   * the price of one pack. `quantity` and `unit_cost` always hold the derived stock-unit values.
    */
-  pack?: string
-  pack_count?: string
-  pack_cost?: string
+  pack_barcode_id?: string
+  pack_quantity?: string
+  pack_unit_cost?: string
+  /** Snapshot of the chosen pack (from the variant's packs or the order line). */
+  units_per_pack?: string
+  pack_name?: string | null
   /** SC5 receipt lines: units rejected at the quality check (of the delivered quantity), why, and a note. */
   rejected_quantity?: string
   rejection_reason?: string
@@ -47,7 +52,7 @@ function format(n: bigint, scale: number): string {
   return body.includes('.') ? body.replace(/0+$/, '').replace(/\.$/, '') : body
 }
 
-/** ST2c: packs × units per pack, exactly ("2" × "24.000" → "48"); null when either is not a number. */
+/** Packs × units per pack, exactly ("2" × "24.000" → "48"); null when either is not a number. */
 export function packQuantity(packs: string, units: string): string | null {
   if (!DECIMAL.test(packs.trim()) || !DECIMAL.test(units.trim())) return null
   const a = scaled(packs)
@@ -80,7 +85,7 @@ export function withAcceptedQuantity<T extends { quantity: string; rejected_quan
   return accepted === null ? line : { ...line, quantity: accepted }
 }
 
-/** ST2c: pack cost ÷ units per pack, rounded half up to 4 decimals ("100" ÷ "3" → "33.3333"); null when invalid. */
+/** Pack cost ÷ units per pack, rounded half up to 4 decimals ("100" ÷ "3" → "33.3333"); null when invalid. */
 export function packUnitCost(cost: string, units: string): string | null {
   if (!DECIMAL.test(cost.trim()) || !DECIMAL.test(units.trim())) return null
   const c = scaled(cost)
@@ -90,4 +95,59 @@ export function packUnitCost(cost: string, units: string): string | null {
   const num = c.n * 10n ** BigInt(u.scale + 4)
   const den = u.n * 10n ** BigInt(c.scale)
   return format((2n * num + den) / (2n * den), 4)
+}
+
+/** SC8: unit cost × units per pack (the price of one pack), rounded half up to 4 decimals; null when invalid. */
+export function packPrice(unitCost: string, units: string): string | null {
+  if (!DECIMAL.test(unitCost.trim()) || !DECIMAL.test(units.trim())) return null
+  const c = scaled(unitCost)
+  const u = scaled(units)
+  const scale = c.scale + u.scale
+  const product = c.n * u.n
+  if (scale <= 4) return format(product, scale)
+  const div = 10n ** BigInt(scale - 4)
+  return format((2n * product + div) / (2n * div), 4)
+}
+
+/** SC8: how many packs make exactly `quantity` (at 3 decimals: 120 of 24 → "5"); null when they don't. */
+export function exactPackCount(quantity: string, units: string): string | null {
+  if (!QUANTITY.test(quantity.trim()) || !QUANTITY.test(units.trim())) return null
+  const u = milli(units.trim())
+  if (u === 0n) return null
+  const n = milli(quantity.trim()) * 1000n
+  return n % u === 0n ? format(n / u, 3) : null
+}
+
+export type LinePack = { id: string; units: string; pack_name: string | null }
+
+/** SC8: the packs a line can be entered in — the variant's, plus the line's own snapshot (e.g. the order's pack). */
+export function linePacks(line: Pick<LineValue, 'variant' | 'pack_barcode_id' | 'units_per_pack' | 'pack_name'> | undefined): LinePack[] {
+  const packs: LinePack[] = (line?.variant?.packs ?? []).flatMap((p) => (p.id ? [{ id: p.id, units: p.units, pack_name: p.pack_name }] : []))
+  const own = line?.pack_barcode_id
+  if (own && line.units_per_pack && !packs.some((p) => p.id === own)) packs.push({ id: own, units: line.units_per_pack, pack_name: line.pack_name ?? null })
+  return packs
+}
+
+/** SC8: true when the line is entered in a pack. */
+export const inPack = (line: Pick<LineValue, 'pack_barcode_id' | 'units_per_pack'> | undefined): boolean => !!line?.pack_barcode_id && !!line.units_per_pack
+
+/** A purchase document line's SC8 pack fields (null = pieces). */
+type DocumentPack = { pack_barcode_id?: string | null; units_per_pack?: string | null; pack_name?: string | null; pack_unit_cost?: string | null; unit_cost: string }
+
+/**
+ * SC8: the line values of a document line's pack for `quantity` stock units (editing an order,
+ * or receiving its open quantity); pieces when the line has no pack or the quantity is not a
+ * whole number of packs (25 of a carton of 24).
+ */
+export function packValues(line: DocumentPack, quantity: string): Pick<LineValue, 'pack_barcode_id' | 'units_per_pack' | 'pack_name' | 'pack_quantity' | 'pack_unit_cost'> {
+  if (!line.pack_barcode_id || !line.units_per_pack) return {}
+  const count = exactPackCount(trimDecimal(quantity), trimDecimal(line.units_per_pack))
+  if (count === null) return { pack_barcode_id: '' }
+  return {
+    pack_barcode_id: line.pack_barcode_id,
+    units_per_pack: trimDecimal(line.units_per_pack),
+    pack_name: line.pack_name ?? null,
+    pack_quantity: count,
+    pack_unit_cost: trimDecimal(line.pack_unit_cost ?? packPrice(trimDecimal(line.unit_cost), trimDecimal(line.units_per_pack)) ?? ''),
+  }
 }
