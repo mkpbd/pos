@@ -21,6 +21,27 @@ The online store can wear four looks — *Default* (unchanged), *Vegan Store*, *
 #### Tests
 - Backend 768 (PostgreSQL: 767 pass, 1 opt-in skip); vitest 900; mocked Playwright `storefront-themes.spec.ts` (each preset, desktop + mobile) and the admin preset mock.
 
+
+### DOC1 — Bangla staff manual brought up to date
+
+[USER_MANUAL.bn.md](docs/USER_MANUAL.bn.md) now covers every feature from POS1a to B22c. Every button name was checked against the screens' source.
+- **Till:** tills and PIN sign-in, price changes and approvals, coupons, gift cards and store credit, exchanges, receipt printer / drawer / digital receipts, wholesale and quantity prices, the Mushak-6.3 receipt.
+- **Stock and purchasing:** imports, barcodes and labels, pack barcodes, weight, serial numbers, stocktake, transfers, past-date stock value, purchase discounts / free quantity / close short, PO and GRN printing, supplier refunds.
+- **Online:**
+  - phone / Facebook orders, COD checks and blocked numbers, Send Money payments, delivery areas and weight fees;
+  - cart reminders, the order e-mails and the Mushak invoice;
+  - promotions per channel, newsletters, tracking pixels;
+  - the shopper's SMS sign-in, Track order and TrxID.
+- **Builder:** 17.26–17.28 — the B22a fixes, product page design, mobile preview, Layers search, preview on a phone.
+- **Settings and reports:**
+  - settings for tills, alerts, SMS and gift cards;
+  - the new reports and the Mushak 6.1 / 6.2 / 9.1;
+  - new chapters **22** (System status) and **23** (Accounting);
+  - daily checklist and troubleshooting additions.
+- Four outdated passages corrected: promotions at the till, the phone header, AVIF pictures, the shopper's payment methods.
+
+No new screenshots (browser runs are off).
+
 ### B22c — Page builder: faster on big pages, better mobile preview, find in Layers, preview on your phone
 
 Last of the three page-builder phases asked by the owner. No new packages.
