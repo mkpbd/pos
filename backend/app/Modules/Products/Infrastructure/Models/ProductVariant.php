@@ -91,4 +91,24 @@ class ProductVariant extends Model
     {
         return $this->hasMany(ProductBranchPrice::class, 'variant_id');
     }
+
+    /**
+     * SC9: the kit's bill of materials (empty = not a kit).
+     *
+     * @return HasMany<ProductComponent, $this>
+     */
+    public function components(): HasMany
+    {
+        return $this->hasMany(ProductComponent::class, 'kit_variant_id')->orderBy('sort');
+    }
+
+    /**
+     * SC9: the bill-of-materials lines that use this variant as a component.
+     *
+     * @return HasMany<ProductComponent, $this>
+     */
+    public function kitUsages(): HasMany
+    {
+        return $this->hasMany(ProductComponent::class, 'component_variant_id');
+    }
 }

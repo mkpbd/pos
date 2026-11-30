@@ -21,6 +21,7 @@ use App\Modules\Inventory\Infrastructure\Ledger\EloquentStockLevels;
 use App\Modules\Inventory\Infrastructure\Ledger\EloquentStockValuation;
 use App\Modules\Inventory\Infrastructure\Models\Batch;
 use App\Modules\Inventory\Infrastructure\Models\StockAdjustment;
+use App\Modules\Inventory\Infrastructure\Models\StockAssembly;
 use App\Modules\Inventory\Infrastructure\Models\StockReorderRule;
 use App\Modules\Inventory\Infrastructure\Models\Stocktake;
 use App\Modules\Inventory\Infrastructure\Models\StockTransfer;
@@ -60,6 +61,7 @@ class InventoryServiceProvider extends ModuleServiceProvider
     public function boot(): void
     {
         Route::model('adjustment', StockAdjustment::class);
+        Route::model('assembly', StockAssembly::class);
         Route::model('transfer', StockTransfer::class);
         Route::model('reorderRule', StockReorderRule::class);
         Route::model('stocktake', Stocktake::class);
@@ -88,6 +90,8 @@ class InventoryServiceProvider extends ModuleServiceProvider
             'inventory.approve_write_off' => 'Approve or reject write-offs above the approval limit',
             // SC6: recall a batch (block its sales, text its customers) and lift the recall.
             'inventory.recall' => 'Recall batches and lift recalls',
+            // SC9: kit assemblies (components → kits) and break-downs (kits → components).
+            'inventory.assemble' => 'Assemble and break down kits',
         ];
     }
 }

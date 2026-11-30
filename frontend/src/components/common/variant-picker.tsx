@@ -15,6 +15,8 @@ type Props = {
   onChange: (option: VariantOption) => void
   /** Only stock-tracked goods (adjustments, transfers). */
   stockedOnly?: boolean
+  /** Further narrows the results (SC9: kits only, or valid kit components). */
+  filter?: (option: VariantOption) => boolean
   invalid?: boolean
   'aria-label'?: string
 }
@@ -22,7 +24,7 @@ type Props = {
 /**
  * Searches active products by name, SKU or scanned barcode and picks one variant.
  */
-export function VariantPicker({ value, onChange, stockedOnly = false, invalid, ...props }: Props) {
+export function VariantPicker({ value, onChange, stockedOnly = false, filter, invalid, ...props }: Props) {
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
   const term = useDebouncedValue(search, 250)
@@ -34,7 +36,7 @@ export function VariantPicker({ value, onChange, stockedOnly = false, invalid, .
     enabled: open,
     staleTime: 30_000,
   })
-  const options = (results.data ?? []).filter((o) => !stockedOnly || o.track_stock)
+  const options = (results.data ?? []).filter((o) => (!stockedOnly || o.track_stock) && (!filter || filter(o)))
 
   return (
     <Popover open={open} onOpenChange={setOpen}>

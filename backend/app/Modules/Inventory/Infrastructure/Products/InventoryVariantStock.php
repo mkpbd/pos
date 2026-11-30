@@ -15,6 +15,7 @@ use App\Modules\Shared\Domain\ValueObjects\Decimal;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 /**
  * P1a: Inventory's side of the product variant grid. Opening stock goes through the regular
@@ -108,5 +109,35 @@ class InventoryVariantStock implements VariantStock
         }
 
         return array_filter(array_map(fn (array $home) => $home['primary']['code'] ?? null, $this->homes->forStore($store['id'], $variantIds)));
+    }
+
+    public function averageCosts(TenantUser $user, array $variantIds, ?string $storeId = null): array
+    {
+        if ($storeId !== null) {
+            $store = $this->branches->store($storeId, $this->tenant->requireOrganization());
+            if ($store === null || ! $user->canAccessBranch($store['branch_id'])) {
+                throw ValidationException::withMessages(['store_id' => ['The selected store does not exist.']]);
+            }
+        }
+
+        $totals = [];
+        if ($variantIds !== []) {
+            StockLevel::query()
+                ->whereIn('variant_id', $variantIds)
+                ->where('quantity', '>', 0)
+                ->when($storeId, fn ($q, string $id) => $q->where('store_id', $id))
+                ->get(['variant_id', 'quantity', 'average_cost'])
+                ->each(function (StockLevel $l) use (&$totals) {
+                    [$quantity, $value] = $totals[$l->variant_id] ?? ['0', '0'];
+                    $totals[$l->variant_id] = [Decimal::add($quantity, $l->quantity, 3), Decimal::add($value, Decimal::mul($l->quantity, $l->average_cost, 8), 8)];
+                });
+        }
+
+        $result = [];
+        foreach ($variantIds as $id) {
+            $result[$id] = isset($totals[$id]) ? Decimal::div($totals[$id][1], $totals[$id][0], 4) : '0.0000';
+        }
+
+        return $result;
     }
 }

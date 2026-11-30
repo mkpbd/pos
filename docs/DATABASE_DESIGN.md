@@ -471,6 +471,18 @@ Unique `ai_insights_scope_unique (organization_id, scope_key, period, period_dat
 
 `json` columns (not `jsonb`): the payloads are written and read whole, never queried. No other module's table changes. The CHECKs and the migration ran with the full suite on PostgreSQL 18 (2026-11-11).
 
+### Kits and assemblies SC9 (implemented)
+
+- **`product_components`:**
+  - columns: organization, `kit_variant_id`, `component_variant_id`, `quantity numeric(18,3)`, `sort`;
+  - unique (kit, component); CHECK quantity > 0; CHECK kit ≠ component.
+  - Nesting is refused in the application under a per-organization advisory lock.
+- **`stock_assemblies`:**
+  - columns: organization, branch, store, `number` (`ASM-`), `kind` CHECK `assemble|disassemble`, kit variant, `quantity`, `kit_batch_id`, `kit_unit_cost numeric(18,4)`, `total_cost numeric(18,2)`, notes, created by, `posted_at`.
+- **`stock_assembly_lines`:**
+  - columns: component variant, `quantity` (BOM snapshot × kits), `unit_cost`, `total_cost`, `allocations` jsonb (batch, quantity, unit cost).
+- **Stock movements:** new types `assembly_in` (inbound) and `assembly_out` (never negative).
+
 ### Forecast, branch limits, price history, cartons SC8 (implemented)
 
 - **`replenishment_settings`:** `forecast_method` CHECK `recent|seasonal` (default `seasonal`), `trend_min`, `trend_max`.

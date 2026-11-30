@@ -37,6 +37,8 @@ export type MovementType =
   | 'opening' | 'adjustment_in' | 'adjustment_out' | 'transfer_out' | 'transfer_in'
   | 'purchase_receipt' | 'purchase_return' | 'sale' | 'sale_cancellation' | 'sale_return'
   | 'online_order' | 'online_order_cancel' | 'online_return' | 'landed_cost'
+  /** SC9: kit assembly / break-down (reference type `stock_assembly`). */
+  | 'assembly_in' | 'assembly_out'
 
 export type Movement = {
   id: string
@@ -289,6 +291,7 @@ export function serialReferencePath(type: string | null, id: string | null): str
     purchase_return: `/purchasing/returns/${id}`,
     stock_adjustment: `/inventory/adjustments/${id}`,
     stock_transfer: `/inventory/transfers/${id}`,
+    stock_assembly: `/inventory/assemblies/${id}`,
     sale: `/sales/${id}`,
     sale_cancellation: `/sales/${id}`,
     sale_return: `/returns/${id}`,
@@ -400,6 +403,8 @@ export const MOVEMENT_LABELS: Record<MovementType, string> = {
   online_order_cancel: 'Online order cancelled',
   online_return: 'Online return',
   landed_cost: 'Landed cost (value only)',
+  assembly_in: 'Kit assembly in',
+  assembly_out: 'Kit assembly out',
 }
 
 export const REASON_LABELS: Record<AdjustmentReason, string> = {

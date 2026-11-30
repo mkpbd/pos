@@ -85,6 +85,8 @@ enum SystemRole: string
                 'branches.view', 'products.*', 'categories.*', 'brands.*', 'units.*',
                 // Phase 7: operational reports (cost columns via products.view_cost) and the dashboard.
                 'suppliers.*', 'inventory.view', 'inventory.adjust', 'inventory.transfer', 'inventory.manage', 'inventory.stocktake', 'reports.view', 'dashboard.view',
+                // SC9: assembles and breaks down kits.
+                'inventory.assemble',
                 // SC6: writes stock off; write-offs above the limit are approved by a Branch Manager / Organization Admin.
                 // SC2: runs purchasing (requisitions → orders, RFQs) but does not approve.
                 'purchases.view', 'purchases.manage', 'purchases.receive', 'purchases.return', 'purchases.pay', 'purchases.request',

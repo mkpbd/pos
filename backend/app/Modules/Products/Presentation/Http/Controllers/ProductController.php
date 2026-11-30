@@ -65,7 +65,7 @@ class ProductController
 
         $search = trim((string) $request->query('search', ''));
         $query = Product::query()
-            ->with(['variants.barcodes', 'images'])
+            ->with(['variants' => fn ($q) => $q->withCount(['components', 'kitUsages']), 'variants.barcodes', 'images'])
             ->when($request->boolean('archived'), fn (Builder $q) => $q->onlyTrashed())
             ->when($request->query('category_id'), fn (Builder $q, string $id) => $q->where('category_id', $id))
             ->when($request->query('brand_id'), fn (Builder $q, string $id) => $q->where('brand_id', $id))
@@ -135,7 +135,7 @@ class ProductController
     {
         $data = $request->validate(['code' => ['required', 'string', 'max:128']]);
         $variant = $find($data['code']);
-        $product = $variant->product->setRelation('variants', collect([$variant->load('barcodes')]));
+        $product = $variant->product->setRelation('variants', collect([$variant->load('barcodes')->loadCount(['components', 'kitUsages'])]));
 
         return ApiResponse::success($this->present($request, $product, loadVariants: false));
     }
@@ -249,7 +249,7 @@ class ProductController
             return ($this->presenter($request, collect([$product])))($product);
         }
 
-        $product->load(['variants.barcodes', 'variants.priceTiers', 'variants.branchPrices', 'images', 'optionImages']);
+        $product->load(['variants' => fn ($q) => $q->withCount(['components', 'kitUsages']), 'variants.barcodes', 'variants.priceTiers', 'variants.branchPrices', 'images', 'optionImages']);
         $ids = $product->variants->pluck('id')->all();
         /** @var TenantUser $user */
         $user = $request->user();

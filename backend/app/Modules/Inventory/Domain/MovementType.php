@@ -23,6 +23,10 @@ enum MovementType: string
      * the stock value of the level grows by the movement's `value`, so its average cost rises.
      */
     case LandedCost = 'landed_cost';
+    /** SC9: components leaving for a kit assembly, or a kit leaving when it is broken down. */
+    case AssemblyOut = 'assembly_out';
+    /** SC9: kits made by an assembly, or components put back when a kit is broken down. */
+    case AssemblyIn = 'assembly_in';
 
     public function isValueOnly(): bool
     {
@@ -35,14 +39,15 @@ enum MovementType: string
      */
     public function isInbound(): bool
     {
-        return in_array($this, [self::Opening, self::AdjustmentIn, self::TransferIn, self::PurchaseReceipt, self::SaleCancellation, self::SaleReturn, self::OnlineOrderCancel, self::OnlineReturn], true);
+        return in_array($this, [self::Opening, self::AdjustmentIn, self::TransferIn, self::PurchaseReceipt, self::SaleCancellation, self::SaleReturn, self::OnlineOrderCancel, self::OnlineReturn, self::AssemblyIn], true);
     }
 
     /**
-     * Web orders never oversell (ADR-004): the branch's allow_negative_stock does not apply.
+     * Web orders never oversell (ADR-004), and kits are never built from (or broken out of)
+     * stock that is not there (SC9): the branch's allow_negative_stock does not apply.
      */
     public function forbidsNegativeStock(): bool
     {
-        return $this === self::OnlineOrder;
+        return $this === self::OnlineOrder || $this === self::AssemblyOut;
     }
 }

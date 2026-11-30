@@ -31,6 +31,10 @@ export type ProductVariant = {
   price_tiers?: PriceTier[]
   /** ST2c: selling price per branch. */
   branch_prices?: BranchPrice[]
+  /** SC9: has kit components (a bill of materials). */
+  is_kit?: boolean
+  /** SC9: how many kits use this variant as a component. */
+  used_in_kits_count?: number
 }
 
 /** `id` (reads only) is the product_barcodes row a purchase line's `pack_barcode_id` names (SC8). */

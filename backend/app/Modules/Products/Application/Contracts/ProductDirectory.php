@@ -91,4 +91,12 @@ interface ProductDirectory
      * @return array<string, string>
      */
     public function primaryBarcodes(string $organizationId, array $variantIds): array;
+
+    /**
+     * SC9: the bill of materials of a kit variant, in its order — the component variants and
+     * the quantity of each per kit. Empty when the variant is not a kit.
+     *
+     * @return list<array{variant_id: string, quantity: string}>
+     */
+    public function kitComponents(string $organizationId, string $kitVariantId): array;
 }

@@ -26,6 +26,7 @@ import {
   type Product,
 } from '@/features/products/api'
 import { BackInStockCard } from '@/features/products/components/back-in-stock-card'
+import { KitComponentsCard } from '@/features/products/components/kit-components-card'
 import { OptionPhotosCard } from '@/features/products/components/option-photos-card'
 import { VariantFields } from '@/features/products/components/variant-fields'
 import { VariantGrid } from '@/features/products/components/variant-grid'
@@ -340,6 +341,7 @@ export function ProductEditorPage() {
       </div>
       <VariantSupplySection product={data} />
       <VariantLocationsSection key={`loc-${data.id}`} product={data} />
+      <KitComponentsCard key={`kit-${data.id}`} product={data} />
       {can('online_catalog.view') && (
         <div className="mx-auto w-full max-w-5xl">
           <OnlineListingSection productId={data.id} />

@@ -15,7 +15,7 @@ import { Switch } from '@/components/ui/switch'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useAuth, useCan } from '@/features/auth/use-auth'
 import { ImportButton } from '@/features/imports/components/import-button'
-import { useBatchesQuery, useMovementsQuery, useStockQuery, useValuationQuery, MOVEMENT_LABELS, variantLabel } from '@/features/inventory/api'
+import { useBatchesQuery, useMovementsQuery, useStockQuery, useValuationQuery, MOVEMENT_LABELS, serialReferencePath, variantLabel } from '@/features/inventory/api'
 import { BatchLink } from '@/features/inventory/components/batch-link'
 import { LocationFilter, SetLocationBar } from '@/features/inventory/components/stock-locations'
 import { locationQuery, type LocationFilterValue } from '@/features/inventory/locations-api'
@@ -206,6 +206,12 @@ export function BatchesPage() {
   )
 }
 
+/** The document behind a movement links to its page when it has one (SC9: kit assemblies). */
+function ReferenceLink({ type, id, children }: { type: string; id: string; children: ReactNode }) {
+  const to = serialReferencePath(type, id)
+  return to ? <Link to={to} className="underline-offset-4 hover:underline">{children}</Link> : <>{children}</>
+}
+
 export function MovementsPage() {
   const me = useAuth()
   const [page, setPage] = useState(1)
@@ -246,7 +252,10 @@ export function MovementsPage() {
                       {m.quantity.startsWith('-') ? '' : '+'}{trimDecimal(m.quantity)}
                     </TableCell>
                     <TableCell className="hidden text-right font-mono sm:table-cell">{trimDecimal(m.balance_after)}</TableCell>
-                    <TableCell className="hidden font-mono text-xs lg:table-cell">{m.reference.number ?? m.reference.type}{m.unit_cost && ` @ ${formatMoney(m.unit_cost, me.organization?.base_currency, 2)}`}</TableCell>
+                    <TableCell className="hidden font-mono text-xs lg:table-cell">
+                      <ReferenceLink type={m.reference.type} id={m.reference.id}>{m.reference.number ?? m.reference.type}</ReferenceLink>
+                      {m.unit_cost && ` @ ${formatMoney(m.unit_cost, me.organization?.base_currency, 2)}`}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>

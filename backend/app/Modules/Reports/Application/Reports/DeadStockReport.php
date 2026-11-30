@@ -23,14 +23,14 @@ use Illuminate\Support\Facades\DB;
  *   value             Σ quantity × weighted average cost (cost-sensitive)
  *   last_sold_on      the last such sale's local day (null = never sold in these stores)
  *   last_received_on  the last stock received (opening stock, purchase receipt, transfer in or
- *                     adjustment in); null = none recorded
+ *                     adjustment in, SC9 kit assembly in); null = none recorded
  * `meta.aging`: the listed stock per days since it was last received (0–30, 31–60, 61–90,
  * 91–180, over 180; never received counts as over 180) — items, quantity and value (value only
  * with `products.view_cost`).
  */
 class DeadStockReport implements Report
 {
-    private const RECEIVED = ['opening', 'purchase_receipt', 'transfer_in', 'adjustment_in'];
+    private const RECEIVED = ['opening', 'purchase_receipt', 'transfer_in', 'adjustment_in', 'assembly_in'];
 
     private const BUCKETS = ['days_0_30' => '0–30 days', 'days_31_60' => '31–60 days', 'days_61_90' => '61–90 days', 'days_91_180' => '91–180 days', 'days_over_180' => 'Over 180 days'];
 

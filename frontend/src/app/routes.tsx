@@ -77,6 +77,10 @@ const pages = {
   adjustment: page(() => import('@/features/inventory/pages/adjustment-pages'), 'AdjustmentPage'),
   transfers: page(() => import('@/features/inventory/pages/transfer-pages'), 'TransfersPage'),
   // ST1: stocktake sessions (count with a scanner, post the differences).
+  // SC9: kit assemblies; posting needs inventory.assemble (page and API).
+  assemblies: page(() => import('@/features/inventory/pages/assembly-pages'), 'AssembliesPage'),
+  newAssembly: page(() => import('@/features/inventory/pages/assembly-pages'), 'NewAssemblyPage'),
+  assembly: page(() => import('@/features/inventory/pages/assembly-pages'), 'AssemblyPage'),
   stocktakes: page(() => import('@/features/inventory/pages/stocktake-pages'), 'StocktakesPage'),
   stocktake: page(() => import('@/features/inventory/pages/stocktake-pages'), 'StocktakePage'),
   newTransfer: page(() => import('@/features/inventory/pages/transfer-pages'), 'NewTransferPage'),
@@ -353,6 +357,9 @@ export const routes: RouteObject[] = [
               guarded('inventory.transfer', 'inventory/transfers/new', pages.newTransfer),
               guarded('inventory.transfer', 'inventory/transfers/request', pages.requestTransfer),
               guarded('inventory.view', 'inventory/transfers/:transferId', pages.transfer),
+              guarded('inventory.view', 'inventory/assemblies', pages.assemblies),
+              guarded('inventory.assemble', 'inventory/assemblies/new', pages.newAssembly),
+              guarded('inventory.view', 'inventory/assemblies/:assemblyId', pages.assembly),
               // ST1: counters may hold inventory.stocktake without inventory.view; posting needs inventory.adjust (page and API).
               guarded(STOCKTAKE_PERMISSIONS, 'inventory/stocktakes', pages.stocktakes),
               guarded(STOCKTAKE_PERMISSIONS, 'inventory/stocktakes/:stocktakeId', pages.stocktake),

@@ -22,7 +22,7 @@ class BatchTrace
 {
     public const LIMIT = 500;
 
-    private const MOVE_TYPES = ['transfer_out', 'transfer_in', 'opening', 'adjustment_in', 'adjustment_out', 'purchase_return'];
+    private const MOVE_TYPES = ['transfer_out', 'transfer_in', 'opening', 'adjustment_in', 'adjustment_out', 'purchase_return', 'assembly_in', 'assembly_out'];
 
     /**
      * @param  ?list<string>  $branchIds

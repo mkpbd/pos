@@ -84,7 +84,7 @@ batches, weighted-average cost, transfers, adjustments, CSV/Excel/PDF export of 
 | Print / e-mail PO, goods receipt, transfer documents | **Done (ST2b)** — PO e-mailed; receipt and challan print only | Only the RFQ has a document |
 | Serial-number stock register (phones, electronics) | **Done (ST2d)** — web orders do not record serials yet | Serials only captured at sale (deferred by design) |
 | Stock valuation as of a past date (month-end) | **Done (ST2d)** | Only "as of now"; FIFO option P2 |
-| Recipes / BOM / kits & combos | P2 (P1 restaurants) | — |
+| Recipes / BOM / kits & combos | **Kits / BOM done (SC9)** — pre-built kits with assembly and break-down; recipes and sale-time combos not built | — |
 | Seasonal / festival demand forecast, per-branch approval limits, supplier price history, ordering in cartons | **Done (SC8)** | — |
 | Bin / shelf locations, bulk product edits, near-expiry alerts, write-off approval, wastage & dead-stock reports, supplier invoice allocation & advances | P2 — *supplier bill allocation & advances done (SC4a)*; quality check at receiving and late deliveries done (SC5); recall, near-expiry, write-off approval, wastage done (SC6); bin / shelf locations, put-away and pick lists done (SC7) | — |
 
@@ -111,7 +111,7 @@ storefront, the page builder (B1–B21), shop assistant (AI2b).
 | Better search (typo tolerance, Banglish → Bangla; trigram index exists but unused) | P2 | — |
 | Meta live posting tested only against a fake Graph API; checkout load test; Lighthouse | Unverified | — |
 
-*Out of scope by decision (ADR-017):* multi-currency, subscriptions, product bundles, digital products, offline PWA checkout.
+*Out of scope by decision (ADR-017):* multi-currency, subscriptions, product bundles (pre-built kits are in, SC9 / ADR-019), digital products, offline PWA checkout.
 
 ## 6. Platform, reports, accounting
 

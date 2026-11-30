@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Inventory\Presentation\Http\Controllers\AdjustmentController;
+use App\Modules\Inventory\Presentation\Http\Controllers\AssemblyController;
 use App\Modules\Inventory\Presentation\Http\Controllers\BatchRecallController;
 use App\Modules\Inventory\Presentation\Http\Controllers\LocationController;
 use App\Modules\Inventory\Presentation\Http\Controllers\NearExpiryController;
@@ -37,6 +38,12 @@ Route::prefix('inventory')->middleware(['auth:sanctum', 'tenant'])->group(functi
     Route::post('adjustments/{adjustment}/approve', [AdjustmentController::class, 'approve'])->whereUuid('adjustment')->middleware('can:inventory.approve_write_off');
     Route::post('adjustments/{adjustment}/reject', [AdjustmentController::class, 'reject'])->whereUuid('adjustment')->middleware('can:inventory.approve_write_off');
     Route::get('near-expiry', [NearExpiryController::class, 'index'])->middleware('can:inventory.view');
+
+    // SC9: kit assemblies and break-downs (posted on create).
+    Route::get('assemblies', [AssemblyController::class, 'index'])->middleware('can:inventory.view');
+    Route::get('assemblies/preview', [AssemblyController::class, 'preview'])->middleware('can:inventory.view');
+    Route::post('assemblies', [AssemblyController::class, 'store'])->middleware('can:inventory.assemble');
+    Route::get('assemblies/{assembly}', [AssemblyController::class, 'show'])->whereUuid('assembly')->middleware('can:inventory.view');
 
     Route::get('transfers', [TransferController::class, 'index'])->middleware('can:inventory.view');
     Route::post('transfers', [TransferController::class, 'store'])->middleware('can:inventory.transfer');

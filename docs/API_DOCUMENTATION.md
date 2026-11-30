@@ -2502,6 +2502,31 @@ Admin endpoints are under `/storefront/builder` and tenant-scoped; another organ
 - **`POST /builder/resolve`** also covers `category_card`, `product_spotlight` and `shop_the_look`. A spotlight product with no online listing → `PRODUCT_UNAVAILABLE`.
 - **Templates:** the `requires` value `products` (shop-the-look templates pick products by source).
 
+**Kits: bill of materials, assembling and breaking down (SC9).**
+
+**Bill of materials** (one level, no kit inside a kit)
+- `GET /products/variants/{variant}/components` (`products.view`; optional `store_id` for costs)
+  - Returns `{kit_variant_id, components: [{component_variant_id, product_id, product_name, variant_name, sku, quantity, unit, average_cost}], kit_cost_estimate}`.
+  - `average_cost` and `kit_cost_estimate` are null without `products.view_cost`.
+- `PUT` the same path `{components: [{variant_id, quantity}]}` (`products.manage`)
+  - Replaces the set; an empty list removes it. 1–50 components.
+  - 422 `KIT_INVALID_PRODUCT`: the kit and the components must be standard, stock-tracked, non-serial products.
+  - 422 `KIT_NESTED`: a kit used as a component, a component given components, or the kit listing itself.
+  - Audited as `products.kit_components_updated`.
+- Product resources add `is_kit` and `used_in_kits_count` per variant.
+
+**Assemblies** (posted on create; to undo, run the opposite kind)
+- `GET /inventory/assemblies/preview?store_id&kit_variant_id&quantity&kind` (`inventory.view`)
+  - Returns component rows (needed, on hand, short, estimated cost), the `kit` row, `max_buildable`, `estimated_kit_unit_cost`, `estimated_total_cost` and `can_post`.
+- `POST /inventory/assemblies` `{store_id, kind: assemble|disassemble, kit_variant_id, quantity, notes?}` (`inventory.assemble`)
+  - **Assemble:** takes components out first-expiry-first (recalled and expired batches skipped), and puts the kit in at the consumed value ÷ quantity. A batch-tracked kit gets a batch numbered after the assembly, expiring with the earliest component batch.
+  - **Break down:** takes the kit out at its average cost and puts the components back, the value split by BOM quantity × each component's average cost.
+  - Never negative, even where the store allows negative stock. 422 `INSUFFICIENT_STOCK` lists `details.short: [{variant_id, needed, available}]`.
+  - 422 `DISASSEMBLY_BATCH_TRACKED` when breaking down a kit that has batch-tracked components; 422 `KIT_NO_COMPONENTS` when the variant has no BOM.
+  - Movements `assembly_out` / `assembly_in`, reference `stock_assembly`, number `ASM-`. Audited as `inventory.assembly_posted`. No journal: the value moves from inventory to inventory.
+- `GET /inventory/assemblies` (filters `branch_id`, `store_id`, `kind`, `variant_id` matching the kit or a component, `from` / `to`, `search`)
+- `GET /inventory/assemblies/{id}`: header, lines with batch allocations and `kit_allocations`; costs hidden without `products.view_cost`.
+
 **Seasonal reorder forecast, branch approval limits, supplier price history, ordering in cartons (SC8).**
 
 **Seasonal reorder forecast**

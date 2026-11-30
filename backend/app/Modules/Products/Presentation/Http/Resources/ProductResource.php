@@ -94,6 +94,9 @@ class ProductResource extends JsonResource
             'packs' => $variant->barcodes->filter(fn (ProductBarcode $b) => Decimal::compare($b->units, '1') > 0)
                 ->map(fn (ProductBarcode $b) => ['id' => $b->id, 'barcode' => $b->barcode, 'units' => $b->units, 'pack_name' => $b->pack_name])->values(),
             'is_active' => $variant->is_active,
+            // SC9: has a bill of materials / how many kits use it as a component (withCount, no N+1).
+            'is_kit' => (int) ($variant->components_count ?? 0) > 0,
+            'used_in_kits_count' => (int) ($variant->kit_usages_count ?? 0),
         ];
         // ST2c: quantity breaks and branch prices (product page / save responses).
         if ($variant->relationLoaded('priceTiers')) {

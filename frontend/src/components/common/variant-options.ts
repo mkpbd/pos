@@ -16,6 +16,8 @@ export type VariantOption = {
   tax_rate: string | null
   /** ST2c / SC8: pack barcodes (carton, box) with their units; purchase lines can be entered in them (`id` = pack_barcode_id). */
   packs?: { id?: string; barcode: string; units: string; pack_name: string | null }[]
+  /** SC9: the variant has a bill of materials (components). */
+  is_kit?: boolean
 }
 
 export function toVariantOptions(products: Product[]): VariantOption[] {
@@ -34,6 +36,7 @@ export function toVariantOptions(products: Product[]): VariantOption[] {
         purchase_price: v.purchase_price,
         tax_rate: p.tax_rate?.rate ?? null,
         ...(v.packs?.length ? { packs: v.packs } : {}),
+        ...(v.is_kit ? { is_kit: true } : {}),
       })),
   )
 }

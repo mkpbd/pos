@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Products\Presentation\Http\Controllers\KitComponentController;
 use App\Modules\Products\Presentation\Http\Controllers\ProductController;
 use Illuminate\Support\Facades\Route;
 
@@ -8,6 +9,9 @@ Route::middleware(['auth:sanctum', 'tenant'])->group(function () {
     Route::post('products/barcodes/generate', [ProductController::class, 'generateBarcodes'])->middleware('can:products.manage');
     Route::get('products/labels', [ProductController::class, 'labels'])->middleware('can:products.view');
     Route::get('products/lookup', [ProductController::class, 'lookup'])->middleware('can:products.view');
+    // SC9: a kit variant's bill of materials.
+    Route::get('products/variants/{variant}/components', [KitComponentController::class, 'show'])->whereUuid('variant')->middleware('can:products.view');
+    Route::put('products/variants/{variant}/components', [KitComponentController::class, 'update'])->whereUuid('variant')->middleware('can:products.manage');
     Route::get('products', [ProductController::class, 'index'])->middleware('can:products.view');
     Route::post('products', [ProductController::class, 'store'])->middleware('can:products.manage');
     Route::get('products/{product}', [ProductController::class, 'show'])->middleware('can:products.view');

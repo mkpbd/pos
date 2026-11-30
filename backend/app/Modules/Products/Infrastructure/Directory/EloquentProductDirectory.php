@@ -107,6 +107,17 @@ class EloquentProductDirectory implements ProductDirectory
         return $barcodes;
     }
 
+    public function kitComponents(string $organizationId, string $kitVariantId): array
+    {
+        return DB::table('product_components')
+            ->where('organization_id', $organizationId)
+            ->where('kit_variant_id', $kitVariantId)
+            ->orderBy('sort')->orderBy('id')
+            ->get(['component_variant_id', 'quantity'])
+            ->map(fn (object $c) => ['variant_id' => (string) $c->component_variant_id, 'quantity' => (string) $c->quantity])
+            ->all();
+    }
+
     public function branchPrices(string $organizationId, string $branchId, array $variantIds): array
     {
         if ($variantIds === []) {

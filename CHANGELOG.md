@@ -21,6 +21,39 @@ The online store can wear four looks — *Default* (unchanged), *Vegan Store*, *
 #### Tests
 - Backend 768 (PostgreSQL: 767 pass, 1 opt-in skip); vitest 900; mocked Playwright `storefront-themes.spec.ts` (each preset, desktop + mobile) and the admin preset mock.
 
+### SC9 — Kits: bill of materials, assembling and breaking down
+
+Sixth supply-chain step. No new packages.
+
+Design (ADR-019): a kit is an ordinary stocked product. You **assemble** kits from component stock before selling them, so the till, the online store, returns and the accounts treat a kit like any other product. Combos that take components out at the moment of sale are not built.
+
+#### Added
+- **Kit components** on the product page:
+  - the products that go into one unit, with quantities and a cost estimate;
+  - packaging (e.g. a gift box) is just another component;
+  - component products show "Used in N kits".
+- **Inventory → Assemblies:**
+  - **Assemble kits:** a live preview shows what is needed, what is in stock, what is short, and "You can make up to N".
+    - Components leave first-expiry-first, skipping recalled and expired batches.
+    - The kit's cost is the value of what went in.
+    - A kit that tracks batches gets its own batch, expiring with its earliest component.
+  - **Break down kits:** puts the components back, e.g. an unsold hamper after Eid, or a sack split into packets.
+  - List and detail pages, with the batches used.
+- Stock movements show "Kit assembly in / out", linked to the assembly.
+- New permission **Assemble and break down kits** (`inventory.assemble`), included in the Inventory Manager role.
+
+#### Not included
+- Combos taken from stock at the moment of sale, combo-price promotions, kits inside kits, serial-numbered kits, labour cost on assembly, recipes.
+- Breaking down a kit whose components track batches.
+
+#### Tests
+- Backend 2337 tests: 2336 passed, 1 skipped (PostgreSQL); Pint clean.
+- vitest 3615 passed, 3 skipped; typecheck, lint, build clean.
+- Browser tests not run (owner's instruction).
+
+#### Upgrade
+- `php artisan migrate`, then `php artisan pos:permissions:sync`.
+
 ### SC8 — Seasonal reorder forecast, demand events, approval limits per branch, supplier price history, ordering in cartons
 
 Sixth supply-chain step. No new packages.

@@ -30,4 +30,9 @@ class NoVariantStock implements VariantStock
     {
         return [];
     }
+
+    public function averageCosts(TenantUser $user, array $variantIds, ?string $storeId = null): array
+    {
+        return array_fill_keys($variantIds, '0.0000');
+    }
 }

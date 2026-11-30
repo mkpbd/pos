@@ -117,8 +117,15 @@ Phase **E3**. Status of every record: **Accepted 2026-10-31** (owner proceeded p
 ## ADR-017 Out of scope for v1
 
 Product compare, multi-currency, split fulfilment across stores, marketplace, subscriptions, bundles, blog comments, Instagram API feed (footer gallery is admin-curated media), drag-and-drop page builder, offline/PWA checkout.
+*As built (SC9):* pre-built kits with a bill of materials are in (ADR-019); on-the-fly bundles stay out.
 
 ## ADR-018 Registration never links POS customers
 
 *Accepted 2026-10-31 (E7).*
 Registration never links POS customers. Every sign-up creates a new `customers` row (CUS sequence) with its 1:1 `customer_accounts` row. It never attaches to an existing customer with the same e-mail or phone, because proving ownership of a known number would allow account takeover. The phone goes on the new customer only when no other live customer uses it, so the till's unique lookup and non-enumeration both hold. Staff linking or merging of online and POS customers is out of scope (later phase).
+
+## ADR-019 Pre-built kits, not on-the-fly bundles
+
+*Accepted 2026-11-30 (SC9).*
+A kit (gift pack, Eid hamper, combo pack, a sack broken into packets) is an ordinary stocked product with a one-level bill of materials (`product_components`). An **assembly** turns component stock into kit stock and a **break-down** reverses it, both through `StockLedger`, so the till, web orders, returns, receipts and COGS see a normal product and needed no change. Packaging goes in as a component; there is no labour or overhead cost.
+Still out of scope (ADR-017 stands for these): bundles priced on the fly, combos that take components out at the moment of sale, combo-price promotions, kits inside kits, serial-tracked kits or components, restaurant recipes.

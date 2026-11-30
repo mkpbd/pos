@@ -13,6 +13,8 @@ export const INVENTORY_TABS: SectionTab[] = [
   { to: '/inventory/movements', label: 'Movements' },
   { to: '/inventory/adjustments', label: 'Adjustments' },
   { to: '/inventory/transfers', label: 'Transfers' },
+  // SC9: kits built from components (and broken back down).
+  { to: '/inventory/assemblies', label: 'Assemblies' },
   { to: '/inventory/stocktakes', label: 'Stocktakes', permission: ['inventory.view', 'inventory.stocktake'] },
   // SC7: shelf / bin locations per store.
   { to: '/inventory/locations', label: 'Locations' },

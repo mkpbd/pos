@@ -49,4 +49,15 @@ interface VariantStock
      * @return array<string, string> variant id => location code
      */
     public function locationCodes(TenantUser $user, string $storeId, array $variantIds): array;
+
+    /**
+     * SC9: the weighted average cost (4 dp) of each variant's stock on hand — across the
+     * organization, or in one store — keyed by variant id; '0.0000' without stock on hand.
+     *
+     * @param  list<string>  $variantIds
+     * @return array<string, string>
+     *
+     * @throws ValidationException keyed `store_id` when the store is unknown or not accessible
+     */
+    public function averageCosts(TenantUser $user, array $variantIds, ?string $storeId = null): array;
 }
