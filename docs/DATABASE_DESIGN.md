@@ -471,6 +471,14 @@ Unique `ai_insights_scope_unique (organization_id, scope_key, period, period_dat
 
 `json` columns (not `jsonb`): the payloads are written and read whole, never queried. No other module's table changes. The CHECKs and the migration ran with the full suite on PostgreSQL 18 (2026-11-11).
 
+### Supplier bill allocations SC4a (implemented)
+
+- `supplier_allocations`: organization, supplier, `credit_type` (payment | purchase_return | opening_balance) and credit id, `debit_type` (goods_receipt | receipt_charge | landed_cost_voucher | opening_balance | refund) and debit id, `amount numeric(18,2) > 0`, `allocated_on`, created by / at. CHECKs on the types.
+- Code keeps Σ per credit ≤ the credit and Σ per bill ≤ the bill, under a transaction advisory lock per supplier.
+- Voiding a payment deletes its allocations (audited).
+- The migration backfills existing credits oldest due first.
+- `alert_runs` kind `supplier_bills_due`.
+
 ### Phone preview links B22c (implemented)
 
 - `builder_preview_links`: organization, builder document, `token_hash` (sha256, unique — the token itself is never stored), `expires_at` (24 h), created by / at, `revoked_at`. At most 5 live links per document, enforced under a lock on the document row.

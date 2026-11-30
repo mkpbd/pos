@@ -4,6 +4,7 @@ import type { BatchRef, StoreRef } from '@/features/inventory/api'
 import { inventoryKeys } from '@/features/inventory/api'
 import type { ChargeInput, ReceiptCharge } from '@/features/landed-cost/api'
 import { useInvalidateMoney as useInvalidateLedger } from '@/features/payments/api'
+import type { AllocationInput, BillStatus, ReceiptAllocation } from '@/features/purchasing/bills'
 
 export type PurchaseOrderStatus = 'draft' | 'pending_approval' | 'ordered' | 'partially_received' | 'received' | 'cancelled' | 'closed'
 export type PaymentMethod = 'cash' | 'bank_transfer' | 'mobile_banking' | 'cheque' | 'card' | 'other'
@@ -106,6 +107,11 @@ export type GoodsReceipt = DocumentBase & {
   payable_total?: string | null
   /** Landed cost vouchers posted against this receipt later. */
   landed_cost_vouchers?: { id: string; number: string; voucher_date?: string; amount?: string | null }[]
+  /** SC4a: how much of the bill is paid, and by which payments / returns. */
+  paid?: string
+  open?: string
+  payment_status?: BillStatus
+  allocations?: ReceiptAllocation[]
 }
 /** ST2a: `goods_receipt_id` is null for a return without a receipt. */
 export type PurchaseReturn = DocumentBase & { goods_receipt_id: string | null; reason: string }
@@ -289,8 +295,19 @@ export function usePostDirectReturnMutation() {
   })
 }
 
-export type SupplierPaymentInput = { supplier_id: string; branch_id: string | null; amount: string; method: PaymentMethod; reference: string | null; paid_on: string; notes: string | null }
-export type SupplierRefundInput = Omit<SupplierPaymentInput, 'paid_on'> & { received_on: string }
+export type SupplierPaymentInput = {
+  supplier_id: string
+  branch_id: string | null
+  amount: string
+  method: PaymentMethod
+  reference: string | null
+  paid_on: string
+  notes: string | null
+  /** SC4a: the bills it pays (the rest stays an advance); neither given = oldest due first on the server. */
+  allocations?: AllocationInput[]
+  auto_allocate?: boolean
+}
+export type SupplierRefundInput = Omit<SupplierPaymentInput, 'paid_on' | 'allocations' | 'auto_allocate'> & { received_on: string }
 
 /** Money moved (ST1): purchasing documents, and the payments ledger / cash drawer. */
 function useInvalidateMoney() {

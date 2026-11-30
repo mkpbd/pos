@@ -63,6 +63,11 @@ class DailySummaryNotification extends Notification implements ShouldQueue
         if ($p['top_products'] !== []) {
             $mail->line('Top products: '.implode(', ', array_map(fn (array $t) => $t['name'].' ('.$money($t['net_sales']).')', $p['top_products'])));
         }
+        // SC4a: supplier bills overdue / due soon (recipients who pay suppliers).
+        if (is_array($p['supplier_bills'] ?? null)) {
+            $b = $p['supplier_bills'];
+            $mail->line('Supplier bills: '.$b['overdue_count'].' overdue ('.$money($b['overdue_amount']).'), '.$b['due_soon_count'].' due soon ('.$money($b['due_soon_amount']).')');
+        }
 
         return $mail->action('Open the dashboard', rtrim((string) config('pos.frontend_url'), '/').'/admin'.$p['link']);
     }

@@ -46,6 +46,8 @@ export const EXPORTABLE_LISTS = {
   purchaseReturns: { label: 'Purchase returns', endpoint: '/purchasing/returns', route: '/purchasing/returns' },
   landedCostVouchers: { label: 'Landed cost vouchers', endpoint: '/purchasing/landed-cost-vouchers', route: '/purchasing/landed-costs' },
   supplierPerformance: { label: 'Supplier performance', endpoint: '/purchasing/supplier-performance', route: '/purchasing/supplier-performance' },
+  // SC4a: bills by due date (status / due / supplier / branch filters carry over).
+  supplierBills: { label: 'Supplier bills', endpoint: '/purchasing/supplier-bills', route: '/purchasing/bills' },
   supplierPayments: { label: 'Supplier payments', endpoint: '/purchasing/payments', route: '/purchasing/payments' },
   supplierRefunds: { label: 'Supplier refunds', endpoint: '/purchasing/supplier-refunds', route: '/purchasing/supplier-refunds' },
   supplierStatement: { label: 'Supplier statement', endpoint: '/purchasing/suppliers/:id/statement', route: null, screen: 'Suppliers → Statement sheet' },

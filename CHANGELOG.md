@@ -21,6 +21,31 @@ The online store can wear four looks — *Default* (unchanged), *Vegan Store*, *
 #### Tests
 - Backend 768 (PostgreSQL: 767 pass, 1 opt-in skip); vitest 900; mocked Playwright `storefront-themes.spec.ts` (each preset, desktop + mobile) and the admin preset mock.
 
+### SC4a — Supplier bills paid bill by bill: advances, aging by due date, bills to pay
+
+First step of the supply-chain plan asked by the owner (SC4a → SC4b matching & debit notes → SC5 quality check & late deliveries → SC6 recall & write-offs → SC7 warehouse → SC8 forecasting → SC9 kits). No new packages.
+
+#### Added
+- **Pay a supplier bill by bill:** the payment form lists the supplier's open bills; type an amount per bill or press **Pay oldest first**. What is left over stays as an **advance**.
+- **Advances and returns** can be applied to bills later, and unapplied (supplier → **Bills & advance**). A purchase return settles its own receipt first.
+- **Bills to pay** (Purchasing):
+  - tabs Overdue / Due this week / All open / Paid, filtered by supplier and branch;
+  - pay several bills of one supplier at once;
+  - export.
+- **Receipts** show Unpaid / Partly paid / Paid, with the payments applied and **Pay this bill**.
+- Report **Payables aging** — open bills by days past the **due date**, equal to Supplier dues in total.
+- Daily **Supplier bills due** alert (in-app and in the daily summary) for bills due within 3 days (1–14, adjustable) and overdue ones.
+
+#### Changed
+- Existing payments and returns are matched to bills oldest first on upgrade. Supplier balances do not change, and neither do accounting journals.
+
+#### Tests
+- Backend 2237 tests, 2236 passed, 1 skipped (an order-dependent export test fixed) (PostgreSQL); Pint clean.
+- vitest 3507 passed, 3 skipped; typecheck, lint, build clean.
+- Browser tests not run (owner's instruction).
+
+#### Upgrade
+- `php artisan migrate`.
 
 ### DOC1 — Bangla staff manual brought up to date
 

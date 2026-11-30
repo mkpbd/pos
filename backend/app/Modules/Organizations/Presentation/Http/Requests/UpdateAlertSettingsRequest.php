@@ -18,6 +18,9 @@ class UpdateAlertSettingsRequest extends FormRequest
             'due_reminders' => ['sometimes', 'string', Rule::in(AlertSettings::DUE_REMINDER_SCHEDULES)],
             'due_reminder_min' => ['sometimes', 'numeric', 'decimal:0,2', 'min:0', 'max:999999999'],
             'due_reminder_weekday' => ['sometimes', 'integer', 'between:1,7'],
+            // SC4a: the daily "Supplier bills due" alert.
+            'supplier_bills_due' => ['sometimes', 'boolean'],
+            'supplier_bills_days_ahead' => ['sometimes', 'integer', 'between:1,14'],
         ];
     }
 }

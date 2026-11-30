@@ -1,0 +1,169 @@
+import { useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
+import { WalletIcon, XIcon } from 'lucide-react'
+import { ExportMenu } from '@/components/common/export-menu'
+import { PageHeader } from '@/components/common/page-header'
+import { PaginationBar } from '@/components/common/pagination-bar'
+import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useAuth, useCan } from '@/features/auth/use-auth'
+import { SectionTabs } from '@/features/inventory/components/inventory-tabs'
+import { PURCHASING_TABS } from '@/features/inventory/sections'
+import { OverdueBadge } from '@/features/purchasing/components/bill-allocations'
+import { SupplierSelect } from '@/features/purchasing/components/supplier-select'
+import { BILL_STATUS, BILLS_VIEWS, billKey, billLabel, billPath, billsQuery, DEBIT_LABELS, prefillFromBills, useSupplierBillsQuery, type BillsView, type SupplierBill } from '@/features/purchasing/bills'
+import { RecordPaymentDialog, type PaymentPrefill } from '@/features/purchasing/pages/payment-pages'
+import { compareDecimal, formatMoney } from '@/lib/money'
+
+const ALL = '__all__'
+
+/** /purchasing/bills — supplier bills by due date; pay several of one supplier at once (SC4a). */
+export function BillsPage() {
+  const me = useAuth()
+  const can = useCan()
+  const canPay = can('purchases.pay')
+  const currency = me.organization?.base_currency
+  const [params, setParams] = useSearchParams()
+  const requested = params.get('view') as BillsView | null
+  const view: BillsView = BILLS_VIEWS.some((v) => v.value === requested) ? (requested as BillsView) : 'open'
+  const supplierId = params.get('supplier_id') ?? ''
+  const branchId = params.get('branch_id') ?? ''
+  const [page, setPage] = useState(1)
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [paying, setPaying] = useState<{ supplierId: string; prefill: PaymentPrefill } | null>(null)
+  const query = billsQuery(view, supplierId, branchId)
+  const { data, error, isPending, refetch } = useSupplierBillsQuery({ ...query, page })
+
+  const update = (key: string, value: string) => {
+    const next = new URLSearchParams(params)
+    if (value) next.set(key, value)
+    else next.delete(key)
+    setParams(next, { replace: true })
+    setPage(1)
+    setSelected(new Set())
+  }
+
+  const rows = data?.items ?? []
+  const payable = (b: SupplierBill) => canPay && b.status !== 'paid' && compareDecimal(b.open, '0') > 0
+  const chosen = rows.filter((b) => selected.has(billKey(b)) && payable(b))
+  const suppliers = new Set(chosen.map((b) => b.supplier?.id))
+  const oneSupplier = chosen.length > 0 && suppliers.size === 1 && !suppliers.has(undefined)
+
+  const toggle = (bill: SupplierBill, on: boolean) => {
+    const next = new Set(selected)
+    if (on) next.add(billKey(bill))
+    else next.delete(billKey(bill))
+    setSelected(next)
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title="Purchasing"
+        description="Supplier bills by due date: what is overdue, due soon, and already paid."
+        actions={<ExportMenu list="supplierBills" query={query} disabled={!data?.items.length} />}
+      />
+      <SectionTabs tabs={PURCHASING_TABS} label="Purchasing sections" />
+      <div className="flex flex-wrap items-end gap-3">
+        <Tabs value={view} onValueChange={(v) => update('view', v === 'open' ? '' : v)}>
+          <TabsList aria-label="Which bills">
+            {BILLS_VIEWS.map((v) => <TabsTrigger key={v.value} value={v.value}>{v.label}</TabsTrigger>)}
+          </TabsList>
+        </Tabs>
+        <div className="flex w-64 items-center gap-1">
+          <SupplierSelect value={supplierId || null} onChange={(id) => update('supplier_id', id)} />
+          {supplierId && <Button variant="ghost" size="icon-sm" aria-label="All suppliers" onClick={() => update('supplier_id', '')}><XIcon /></Button>}
+        </div>
+        {me.branches.length > 1 && (
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="bills-branch" className="sr-only">Branch</Label>
+            <Select value={branchId || ALL} onValueChange={(v) => update('branch_id', v === ALL ? '' : v)}>
+              <SelectTrigger id="bills-branch" className="w-48" aria-label="Branch"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>All branches</SelectItem>
+                {me.branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+      </div>
+      {canPay && chosen.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3 rounded-md border bg-muted/40 p-3 text-sm" role="status">
+          <span>{chosen.length === 1 ? '1 bill' : `${chosen.length} bills`} selected · {formatMoney(prefillFromBills(chosen).amount, currency)} open</span>
+          {oneSupplier ? (
+            <Button size="sm" onClick={() => setPaying({ supplierId: chosen[0]?.supplier?.id as string, prefill: prefillFromBills(chosen) })}>
+              <WalletIcon data-icon="inline-start" /> Pay selected
+            </Button>
+          ) : (
+            <span className="text-destructive">Pick bills of one supplier to pay them together.</span>
+          )}
+          <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>Clear</Button>
+        </div>
+      )}
+      {isPending ? (
+        <LoadingState rows={4} label="Loading bills" />
+      ) : error ? (
+        <ErrorState error={error} onRetry={() => refetch()} />
+      ) : rows.length === 0 ? (
+        <EmptyState title={view === 'paid' ? 'No paid bills' : view === 'overdue' ? 'Nothing overdue' : 'No open bills'} />
+      ) : (
+        <>
+          <div className="overflow-x-auto rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  {canPay && <TableHead className="w-8"><span className="sr-only">Select</span></TableHead>}
+                  <TableHead>Supplier</TableHead>
+                  <TableHead>Bill</TableHead>
+                  <TableHead className="hidden md:table-cell">Date</TableHead>
+                  <TableHead>Due date</TableHead>
+                  <TableHead className="hidden sm:table-cell">Days overdue</TableHead>
+                  <TableHead className="hidden text-right lg:table-cell">Amount</TableHead>
+                  <TableHead className="hidden text-right lg:table-cell">Paid</TableHead>
+                  <TableHead className="text-right">Open</TableHead>
+                  <TableHead>Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rows.map((b) => {
+                  const key = billKey(b)
+                  const path = billPath(b)
+                  const label = billLabel(b)
+                  return (
+                    <TableRow key={key}>
+                      {canPay && (
+                        <TableCell>
+                          {payable(b) && <Checkbox aria-label={`Select ${label}`} checked={selected.has(key)} onCheckedChange={(c) => toggle(b, c === true)} />}
+                        </TableCell>
+                      )}
+                      <TableCell className="text-sm">{b.supplier ? <Link to={`/suppliers/${b.supplier.id}?tab=bills`} className="hover:underline">{b.supplier.name}</Link> : '—'}</TableCell>
+                      <TableCell className="text-sm">
+                        {path ? <Link to={path} className="font-mono hover:underline">{label}</Link> : <span className="font-mono">{label}</span>}
+                        {b.number && <div className="text-xs text-muted-foreground">{DEBIT_LABELS[b.type]}</div>}
+                      </TableCell>
+                      <TableCell className="hidden text-sm md:table-cell">{b.date}</TableCell>
+                      <TableCell className="text-sm">{b.due_date ?? '—'}</TableCell>
+                      <TableCell className="hidden sm:table-cell">{b.status === 'paid' ? '—' : (b.days_overdue ?? 0) > 0 ? <OverdueBadge days={b.days_overdue} /> : <span className="text-sm text-muted-foreground">Not due</span>}</TableCell>
+                      <TableCell className="hidden text-right font-mono text-sm lg:table-cell">{formatMoney(b.amount)}</TableCell>
+                      <TableCell className="hidden text-right font-mono text-sm lg:table-cell">{formatMoney(b.paid)}</TableCell>
+                      <TableCell className="text-right font-mono text-sm">{formatMoney(b.open)}</TableCell>
+                      <TableCell><Badge variant={BILL_STATUS[b.status].variant}>{BILL_STATUS[b.status].label}</Badge></TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+          </div>
+          <PaginationBar pagination={data.pagination} onPageChange={setPage} />
+        </>
+      )}
+      {canPay && <RecordPaymentDialog open={paying !== null} onOpenChange={(o) => { if (!o) setPaying(null) }} supplierId={paying?.supplierId} prefill={paying?.prefill} />}
+    </div>
+  )
+}

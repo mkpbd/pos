@@ -7,6 +7,7 @@ use App\Modules\Purchasing\Presentation\Http\Controllers\PurchaseOrderController
 use App\Modules\Purchasing\Presentation\Http\Controllers\ReorderSuggestionController;
 use App\Modules\Purchasing\Presentation\Http\Controllers\RequisitionController;
 use App\Modules\Purchasing\Presentation\Http\Controllers\RfqController;
+use App\Modules\Purchasing\Presentation\Http\Controllers\SupplierBillController;
 use App\Modules\Purchasing\Presentation\Http\Controllers\SupplierPaymentController;
 use App\Modules\Purchasing\Presentation\Http\Controllers\SupplierPerformanceController;
 use App\Modules\Purchasing\Presentation\Http\Controllers\SupplierProductController;
@@ -48,6 +49,11 @@ Route::prefix('purchasing')->middleware(['auth:sanctum', 'tenant'])->group(funct
     Route::post('supplier-refunds/{supplierRefund}/void', [SupplierRefundController::class, 'void'])->whereUuid('supplierRefund')->middleware('can:purchases.pay');
     Route::get('supplier-balances', [SupplierPaymentController::class, 'balances'])->middleware('can:purchases.view');
     Route::get('suppliers/{supplierId}/statement', [SupplierPaymentController::class, 'statement'])->whereUuid('supplierId')->middleware('can:purchases.view');
+    // SC4a: bills paid bill by bill (allocations), advances.
+    Route::get('supplier-bills', [SupplierBillController::class, 'index'])->middleware('can:purchases.view');
+    Route::get('suppliers/{supplierId}/allocations', [SupplierBillController::class, 'credits'])->whereUuid('supplierId')->middleware('can:purchases.view');
+    Route::post('suppliers/{supplierId}/allocations', [SupplierBillController::class, 'apply'])->whereUuid('supplierId')->middleware(['can:purchases.pay', 'idempotent']);
+    Route::delete('supplier-allocations/{supplierAllocation}', [SupplierBillController::class, 'unapply'])->whereUuid('supplierAllocation')->middleware('can:purchases.pay');
 
     // SC1: supplier catalog.
     Route::get('supplier-products', [SupplierProductController::class, 'index'])->middleware('can:purchases.view');

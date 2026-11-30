@@ -8,6 +8,7 @@ use App\Modules\Payments\Domain\LedgerEntry;
 use App\Modules\Payments\Domain\PaymentDirection;
 use App\Modules\Payments\Domain\PaymentMethod as LedgerMethod;
 use App\Modules\Payments\Domain\PaymentSource;
+use App\Modules\Purchasing\Application\Services\SupplierAllocator;
 use App\Modules\Purchasing\Infrastructure\Models\SupplierPayment;
 use App\Modules\Purchasing\Infrastructure\Models\SupplierRefund;
 use App\Modules\Shared\Application\Contracts\AuditTrail;
@@ -31,6 +32,7 @@ class VoidSupplierMoney
         private readonly AuditTrail $audit,
         // ACC1: the journal is posted after commit.
         private readonly JournalPoster $journals,
+        private readonly SupplierAllocator $allocator,
     ) {}
 
     public function payment(TenantUser $actor, SupplierPayment $payment, string $reason): SupplierPayment
@@ -42,6 +44,9 @@ class VoidSupplierMoney
             $locked = SupplierPayment::query()->whereKey($payment->id)->lockForUpdate()->firstOrFail();
             $this->reverse($actor, $locked, PaymentSource::SUPPLIER_PAYMENT, PaymentSource::SUPPLIER_PAYMENT_VOID, PaymentDirection::In, $reason);
             $this->journals->queue(PaymentSource::SUPPLIER_PAYMENT_VOID, $locked->id);
+            // SC4a: the bills it paid re-open.
+            SupplierAllocator::lock($locked->supplier_id);
+            $this->allocator->release('credit', 'payment', $locked->id, 'payment_voided');
             $this->audit->record('supplier_payment.voided', $locked, old: ['voided_at' => null], new: ['number' => $locked->number, 'amount' => $locked->amount, 'reason' => $reason]);
 
             return $locked;
@@ -57,6 +62,9 @@ class VoidSupplierMoney
             $locked = SupplierRefund::query()->whereKey($refund->id)->lockForUpdate()->firstOrFail();
             $this->reverse($actor, $locked, PaymentSource::SUPPLIER_REFUND, PaymentSource::SUPPLIER_REFUND_VOID, PaymentDirection::Out, $reason);
             $this->journals->queue(PaymentSource::SUPPLIER_REFUND_VOID, $locked->id);
+            // SC4a: the credits it consumed are free again.
+            SupplierAllocator::lock($locked->supplier_id);
+            $this->allocator->release('debit', 'refund', $locked->id, 'refund_voided');
             $this->audit->record('supplier_refund.voided', $locked, old: ['voided_at' => null], new: ['number' => $locked->number, 'amount' => $locked->amount, 'reason' => $reason]);
 
             return $locked;

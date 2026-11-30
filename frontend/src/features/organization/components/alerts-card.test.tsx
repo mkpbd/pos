@@ -71,6 +71,7 @@ describe('Organization → Alerts & reminders (R1)', () => {
     expect(patches[0]).toEqual({
       daily_summary: false, daily_summary_hour: 21, expiry_alert_days: 0, register_open_hours: 14,
       due_reminders: 'weekly', due_reminder_weekday: 5, due_reminder_min: '250',
+      supplier_bills_due: true, supplier_bills_days_ahead: 3,
     })
     await waitFor(() => expect(within(c).getByLabelText('Minimum amount owed')).toHaveValue('250.00'))
     expect(within(c).getByRole('button', { name: 'Save alerts' })).toBeDisabled()

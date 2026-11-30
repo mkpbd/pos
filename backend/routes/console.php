@@ -54,6 +54,9 @@ Schedule::command('reports:daily-summary')->hourly()->withoutOverlapping();
 Schedule::command('inventory:expiry-alerts')->hourly()->withoutOverlapping();
 Schedule::command('payments:open-register-reminders')->hourly()->withoutOverlapping();
 Schedule::command('customers:due-reminders')->hourly()->withoutOverlapping();
+// SC4a: "Supplier bills due" (overdue and due within `alerts.supplier_bills_days_ahead` days) to
+// users who pay suppliers, from 08:00 local; once per organization and local day (alert_runs).
+Schedule::command('purchasing:supplier-bills-due')->hourly()->withoutOverlapping();
 
 // Phase 8: yesterday's business insights per organization and branch, from 07:30 in each
 // organization's timezone (runs every 30 minutes; one cached insight per scope and day).

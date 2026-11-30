@@ -9,6 +9,7 @@ use App\Modules\Payments\Domain\PaymentDirection;
 use App\Modules\Payments\Domain\PaymentMethod as LedgerMethod;
 use App\Modules\Payments\Domain\PaymentSource;
 use App\Modules\Purchasing\Application\Services\PurchasingContext;
+use App\Modules\Purchasing\Application\Services\SupplierAllocator;
 use App\Modules\Purchasing\Application\Services\SupplierMoneyBranch;
 use App\Modules\Purchasing\Infrastructure\Models\SupplierPayment;
 use App\Modules\Shared\Application\Contracts\AuditTrail;
@@ -35,10 +36,15 @@ class RecordSupplierPayment
         private readonly AuditTrail $audit,
         // ACC1: the journal is posted after commit.
         private readonly JournalPoster $journals,
+        private readonly SupplierAllocator $allocator,
     ) {}
 
     /**
-     * @param  array{supplier_id: string, amount: string, method: string, reference?: ?string, paid_on: string, notes?: ?string, branch_id?: ?string}  $data
+     * SC4a: `allocations` (bills this payment pays: each ≤ the bill's open amount, all together ≤
+     * the amount) or `auto_allocate` (true: oldest due date first). Neither given = auto; the rest
+     * stays unallocated (an advance), also when nothing is open.
+     *
+     * @param  array{supplier_id: string, amount: string, method: string, reference?: ?string, paid_on: string, notes?: ?string, branch_id?: ?string, allocations?: ?list<array{debit_type: string, debit_id?: ?string, amount: string}>, auto_allocate?: ?bool}  $data
      */
     public function __invoke(TenantUser $actor, array $data): SupplierPayment
     {
@@ -81,6 +87,15 @@ class RecordSupplierPayment
             ]);
 
             $this->journals->queue('supplier_payment', $payment->id);
+
+            SupplierAllocator::lock($payment->supplier_id);
+            $on = $payment->paid_on->toDateString();
+            $userId = $actor->getAuthIdentifier();
+            if (isset($data['allocations'])) {
+                $this->allocator->apply($payment->supplier_id, 'payment', $payment->id, $data['allocations'], $on, $userId, 'payment');
+            } elseif ($data['auto_allocate'] ?? true) {
+                $this->allocator->applyOldestFirst($payment->supplier_id, 'payment', $payment->id, $payment->amount, $on, $userId, 'payment');
+            }
 
             return $payment;
         });

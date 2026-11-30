@@ -9,6 +9,7 @@ use App\Modules\Payments\Domain\PaymentDirection;
 use App\Modules\Payments\Domain\PaymentMethod as LedgerMethod;
 use App\Modules\Payments\Domain\PaymentSource;
 use App\Modules\Purchasing\Application\Services\PurchasingContext;
+use App\Modules\Purchasing\Application\Services\SupplierAllocator;
 use App\Modules\Purchasing\Application\Services\SupplierMoneyBranch;
 use App\Modules\Purchasing\Infrastructure\Models\SupplierRefund;
 use App\Modules\Shared\Application\Contracts\AuditTrail;
@@ -33,6 +34,7 @@ class RecordSupplierRefund
         private readonly AuditTrail $audit,
         // ACC1: the journal is posted after commit.
         private readonly JournalPoster $journals,
+        private readonly SupplierAllocator $allocator,
     ) {}
 
     /**
@@ -79,6 +81,10 @@ class RecordSupplierRefund
             ]);
 
             $this->journals->queue('supplier_refund', $refund->id);
+
+            // SC4a: the refund consumes unallocated credit (oldest first); any rest is an open bill.
+            SupplierAllocator::lock($refund->supplier_id);
+            $this->allocator->settleFromCredits($refund->supplier_id, 'refund', $refund->id, $refund->amount, $refund->received_on->toDateString(), $actor->getAuthIdentifier(), 'refund');
 
             return $refund;
         });

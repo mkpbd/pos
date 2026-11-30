@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { AlertTriangleIcon, BanIcon, Loader2Icon, PlusIcon } from 'lucide-react'
 import { toast } from 'sonner'
@@ -23,6 +23,16 @@ import { useAuth, useCan } from '@/features/auth/use-auth'
 import { SectionTabs } from '@/features/inventory/components/inventory-tabs'
 import { PURCHASING_TABS } from '@/features/inventory/sections'
 import { SupplierSelect } from '@/features/purchasing/components/supplier-select'
+import { BillAllocations } from '@/features/purchasing/components/bill-allocations'
+import {
+  allocationProblems,
+  hasProblems,
+  toAllocationInput,
+  useOpenBillsQuery,
+  useSupplierAllocationsQuery,
+  type AllocationValues,
+} from '@/features/purchasing/bills'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   PAYMENT_METHODS,
   today,
@@ -39,7 +49,7 @@ import {
 import { useIdempotencyKey } from '@/features/returns/api'
 import { ApiError } from '@/lib/api/client'
 import { handleFormError } from '@/lib/forms'
-import { formatMoney, MONEY_PATTERN } from '@/lib/money'
+import { compareDecimal, formatMoney, MONEY_PATTERN } from '@/lib/money'
 import { useSessionStore } from '@/stores/session-store'
 
 /** "Other" is kept only on older payments; new entries use the payments ledger's methods (ST1). */
@@ -76,7 +86,10 @@ const COPY: Record<MoneyKind, { title: string; description: string; date: string
 }
 
 /** Mounted inside DialogContent, so each opening starts empty (and with a fresh idempotency key). */
-function SupplierMoneyForm({ kind, supplierId, onDone }: { kind: MoneyKind; supplierId?: string; onDone: () => void }) {
+/** SC4a: bills chosen before the form opens ("Pay selected", "Pay this bill"): each at its amount; the payment is their sum. */
+export type PaymentPrefill = { amount: string; values: AllocationValues }
+
+function SupplierMoneyForm({ kind, supplierId, prefill, onDone }: { kind: MoneyKind; supplierId?: string; prefill?: PaymentPrefill; onDone: () => void }) {
   const payment = useRecordPaymentMutation()
   const refund = useRecordRefundMutation()
   const record = kind === 'payment' ? payment : refund
@@ -84,19 +97,32 @@ function SupplierMoneyForm({ kind, supplierId, onDone }: { kind: MoneyKind; supp
   const branchId = useSessionStore((s) => s.activeBranchId)
   const idempotency = useIdempotencyKey()
   const [drawerError, setDrawerError] = useState<ApiError | null>(null)
+  const [allocations, setAllocations] = useState<AllocationValues>(prefill?.values ?? {})
+  const [advanceOnly, setAdvanceOnly] = useState(false)
+  const [allocationError, setAllocationError] = useState<string | null>(null)
   const copy = COPY[kind]
   const form = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: { supplier_id: supplierId ?? '', amount: '', method: 'bank_transfer', reference: '', date: today(), notes: '' },
+    defaultValues: { supplier_id: supplierId ?? '', amount: prefill?.amount ?? '', method: 'bank_transfer', reference: '', date: today(), notes: '' },
   })
   const { errors } = form.formState
+  const [chosenSupplier, amount] = useWatch({ control: form.control, name: ['supplier_id', 'amount'] })
+  // Bills and the advance matter only to payments (a refund consumes credit on the server).
+  const billsSupplier = kind === 'payment' ? chosenSupplier : null
+  const bills = useOpenBillsQuery(billsSupplier)
+  const credit = useSupplierAllocationsQuery(billsSupplier)
+  const problems = allocationProblems(amount, bills.data?.items ?? [], allocations)
+  const advance = credit.data?.unallocated_total
 
   const onSubmit = form.handleSubmit((v) => {
+    if (kind === 'payment' && hasProblems(problems)) return
     const base = { supplier_id: v.supplier_id, branch_id: branchId ?? null, amount: v.amount, method: v.method, reference: v.reference.trim() || null, notes: v.notes.trim() || null }
     const onError = (e: Error) => {
       idempotency.settle(e)
       if (e instanceof ApiError && DRAWER_ERRORS.has(e.code)) return setDrawerError(e)
       setDrawerError(null)
+      const allocationMessage = e instanceof ApiError ? Object.entries(e.fieldErrors).find(([key]) => key.startsWith('allocations'))?.[1][0] : undefined
+      setAllocationError(allocationMessage ?? null)
       handleFormError(e, form.setError, ['supplier_id', 'amount', 'method', 'reference', 'date', 'notes'])
       // The date is named after the document on the server.
       if (e instanceof ApiError && e.fieldErrors[copy.dateField]) form.setError('date', { type: 'server', message: e.fieldErrors[copy.dateField]?.[0] })
@@ -107,7 +133,10 @@ function SupplierMoneyForm({ kind, supplierId, onDone }: { kind: MoneyKind; supp
       onDone()
     }
     if (kind === 'payment') {
-      const input = { ...base, paid_on: v.date }
+      // Bills chosen → exactly those (the rest is an advance); none → oldest first on the server, or all kept as an advance.
+      const chosen = toAllocationInput(allocations)
+      const allocation = chosen.length > 0 ? { auto_allocate: false, allocations: chosen } : advanceOnly ? { auto_allocate: false, allocations: [] } : {}
+      const input = { ...base, paid_on: v.date, ...allocation }
       payment.mutate({ input, idempotencyKey: idempotency.keyFor(input) }, { onSuccess, onError })
     } else {
       const input = { ...base, received_on: v.date }
@@ -123,7 +152,20 @@ function SupplierMoneyForm({ kind, supplierId, onDone }: { kind: MoneyKind; supp
       </DialogHeader>
       <form id={`supplier-${kind}-form`} onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
         <FormField label="Supplier" error={errors.supplier_id?.message} className="sm:col-span-2">
-          <Controller control={form.control} name="supplier_id" render={({ field }) => <SupplierSelect value={field.value || null} onChange={field.onChange} invalid={!!errors.supplier_id} />} />
+          <Controller
+            control={form.control}
+            name="supplier_id"
+            render={({ field }) => (
+              <SupplierSelect
+                value={field.value || null}
+                onChange={(id) => {
+                  if (id !== field.value) setAllocations({})
+                  field.onChange(id)
+                }}
+                invalid={!!errors.supplier_id}
+              />
+            )}
+          />
         </FormField>
         <FormField label={`Amount (${me.organization?.base_currency ?? ''})`} error={errors.amount?.message}><Input inputMode="decimal" {...form.register('amount')} /></FormField>
         <FormField label={copy.date} error={errors.date?.message}><Input type="date" max={today()} {...form.register('date')} /></FormField>
@@ -136,6 +178,42 @@ function SupplierMoneyForm({ kind, supplierId, onDone }: { kind: MoneyKind; supp
           )} />
         </FormField>
         <FormField label="Reference" error={errors.reference?.message}><Input placeholder="Cheque / transaction no." {...form.register('reference')} /></FormField>
+        {billsSupplier && (
+          <div className="flex flex-col gap-2 sm:col-span-2">
+            {advance && compareDecimal(advance, '0') > 0 && (
+              <p className="rounded-md border bg-muted/40 p-2 text-sm">
+                Advance with this supplier: <span className="font-mono">{formatMoney(advance, me.organization?.base_currency)}</span>.{' '}
+                <Link to={`/suppliers/${billsSupplier}?tab=bills`} className="underline" onClick={onDone}>Apply advance to bills</Link>
+              </p>
+            )}
+            <BillAllocations
+              bills={bills.data?.items}
+              isPending={bills.isPending}
+              error={bills.error}
+              onRetry={() => bills.refetch()}
+              values={allocations}
+              onChange={(next) => {
+                setAllocations(next)
+                setAllocationError(null)
+              }}
+              total={amount}
+              problems={problems}
+              currency={me.organization?.base_currency}
+              fillLabel="Pay oldest first"
+              remainderLabel="Advance (not applied to a bill)"
+              emptyHint={
+                <div className="flex flex-col gap-2">
+                  <span>Leave the boxes empty to pay the oldest bills first.</span>
+                  <Label className="font-normal">
+                    <Checkbox checked={advanceOnly} onCheckedChange={(c) => setAdvanceOnly(c === true)} />
+                    Keep it all as an advance
+                  </Label>
+                </div>
+              }
+            />
+            {allocationError && <p role="alert" className="text-sm text-destructive">{allocationError}</p>}
+          </div>
+        )}
         <FormField label="Notes" error={errors.notes?.message} className="sm:col-span-2"><Textarea rows={2} {...form.register('notes')} /></FormField>
       </form>
       {drawerError && (
@@ -158,15 +236,17 @@ function SupplierMoneyForm({ kind, supplierId, onDone }: { kind: MoneyKind; supp
   )
 }
 
-function SupplierMoneyDialog({ kind, open, onOpenChange, supplierId }: { kind: MoneyKind; open: boolean; onOpenChange: (open: boolean) => void; supplierId?: string }) {
+function SupplierMoneyDialog({ kind, open, onOpenChange, supplierId, prefill }: { kind: MoneyKind; open: boolean; onOpenChange: (open: boolean) => void; supplierId?: string; prefill?: PaymentPrefill }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>{open && <SupplierMoneyForm kind={kind} supplierId={supplierId} onDone={() => onOpenChange(false)} />}</DialogContent>
+      <DialogContent className={kind === 'payment' ? 'max-h-[90vh] overflow-y-auto sm:max-w-2xl' : undefined}>
+        {open && <SupplierMoneyForm kind={kind} supplierId={supplierId} prefill={prefill} onDone={() => onOpenChange(false)} />}
+      </DialogContent>
     </Dialog>
   )
 }
 
-export function RecordPaymentDialog(props: { open: boolean; onOpenChange: (open: boolean) => void; supplierId?: string }) {
+export function RecordPaymentDialog(props: { open: boolean; onOpenChange: (open: boolean) => void; supplierId?: string; prefill?: PaymentPrefill }) {
   return <SupplierMoneyDialog kind="payment" {...props} />
 }
 

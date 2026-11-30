@@ -33,6 +33,8 @@ final class ReportRegistry
         Reports\SalesByCustomerReport::class,
         Reports\CustomerDuesReport::class,
         Reports\SupplierDuesReport::class,
+        // SC4a: payables aged by due date from the bill-by-bill allocations.
+        Reports\PayablesAgingReport::class,
         Reports\PaymentCollectionsReport::class,
         Reports\TaxReport::class,
         Reports\ExpensesReport::class,

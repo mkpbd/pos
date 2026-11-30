@@ -28,6 +28,7 @@ import { variantLabel } from '@/features/inventory/api'
 import { handleLinesError, linesSchema, serialErrors, toApiLine } from '@/features/inventory/lines'
 import { DocumentLinesTable, EFFECTIVE_COST_LABEL, LinesTotalsPreview } from '@/features/purchasing/components/document-totals'
 import { SupplierSelect } from '@/features/purchasing/components/supplier-select'
+import { ReceiptPaymentStatus } from '@/features/purchasing/components/receipt-payment-status'
 import {
   today,
   receiptPdfPath,
@@ -375,6 +376,7 @@ export function ReceiptPage() {
           <div><span className="text-muted-foreground">Store</span><div className="font-medium">{data.store?.name}</div></div>
         </CardContent>
       </Card>
+      <ReceiptPaymentStatus receipt={data} />
       <DocumentLinesTable
         lines={data.lines ?? []}
         currency={data.currency}

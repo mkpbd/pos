@@ -2502,6 +2502,30 @@ Admin endpoints are under `/storefront/builder` and tenant-scoped; another organ
 - **`POST /builder/resolve`** also covers `category_card`, `product_spotlight` and `shop_the_look`. A spotlight product with no online listing → `PRODUCT_UNAVAILABLE`.
 - **Templates:** the `requires` value `products` (shop-the-look templates pick products by source).
 
+**Supplier bills paid bill by bill (SC4a).**
+
+Bills (debits) and credits:
+- Bills: goods receipts, receipt charges, landed cost vouchers, a positive opening balance, supplier refunds.
+- Credits: payments, purchase returns, a negative opening balance.
+- A credit is matched to bills by allocations. Allocations never change the supplier balance; an unallocated credit is an advance.
+
+Endpoints:
+- **`POST /purchasing/payments`** takes `allocations?: [{debit_type, debit_id, amount}]` and `auto_allocate?`.
+  - Without either: oldest due date first.
+  - An explicit list wins; any remainder is an advance.
+  - `allocations: []` makes the whole payment an advance.
+- **Purchase returns:** a return applies to its own receipt first, then oldest due. A refund uses up unallocated credit. A voided payment's allocations are removed, so its bills re-open.
+- **`GET /purchasing/supplier-bills`** (`status=open|paid|all`, `due=overdue|this_week|all`, `supplier_id`, `branch_id`; paginated; export list `supplier-bills`).
+  - Each row: `{type, id, number, reference, receipt_id, supplier, branch_id, date, due_date, days_overdue, amount, paid, open, status}`.
+  - Due dates: the receipt's due date; charges and vouchers use their date + the supplier's terms.
+- **Allocations:**
+  - `GET /purchasing/suppliers/{id}/allocations` returns the credits, each with its allocations, plus the advance.
+  - `POST /purchasing/suppliers/{id}/allocations` (apply credit; `purchases.pay`; idempotent).
+  - `DELETE /purchasing/supplier-allocations/{id}` (unapply).
+- **Receipt detail and supplier statement:** the receipt detail adds `paid`, `open`, `payment_status` and `allocations`. The supplier statement adds `bills` and `advance`.
+- **Report `payables_aging`** (`reports.financial`): open bills by days past the **due date** (not due, 1–30, 31–60, 61–90, over 90), with the advance and the net. The net equals `supplier_dues`.
+- **Daily alert `supplier_bills_due`** (organization alerts `supplier_bills_due`, `supplier_bills_days_ahead` 1–14, default 3; users with `purchases.pay`; also in the daily summary).
+
 **Preview links for phones (B22c).**
 
 `POST /storefront/builder/documents/{id}/preview-link` (`storefront.manage`, 30 per minute):

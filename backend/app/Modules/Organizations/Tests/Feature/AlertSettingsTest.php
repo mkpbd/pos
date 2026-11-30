@@ -24,6 +24,8 @@ class AlertSettingsTest extends TestCase
         'due_reminders' => 'off',
         'due_reminder_min' => '100.00',
         'due_reminder_weekday' => 6,
+        'supplier_bills_due' => true,
+        'supplier_bills_days_ahead' => 3,
     ];
 
     public function test_defaults_partial_updates_and_audit(): void

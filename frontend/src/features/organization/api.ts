@@ -70,6 +70,9 @@ export type AlertSettings = {
   due_reminder_min: string
   /** ISO weekday, 1 = Monday … 7 = Sunday. */
   due_reminder_weekday: number
+  /** SC4a: daily "Supplier bills due" alert to people who pay suppliers; bills due within this many days (1–14). */
+  supplier_bills_due?: boolean
+  supplier_bills_days_ahead?: number
 }
 
 export const alertSettingsKey = ['organization', 'alerts'] as const

@@ -50,6 +50,8 @@ class ExportableListsTest extends TestCase
             'supplier payments' => ['purchasing/payments', 'purchasing/payments', 'Number', 'supplier-payments', 0],
             // ST1.
             'supplier refunds' => ['purchasing/supplier-refunds', 'purchasing/supplier-refunds', 'Number', 'supplier-refunds', 0],
+            // SC4a.
+            'supplier bills' => ['purchasing/supplier-bills', 'purchasing/supplier-bills?status=all', 'Supplier', 'supplier-bills', 0],
             'stocktake lines' => ['inventory/stocktakes/{stocktake}/lines', 'inventory/stocktakes/{stocktake}/lines?filter=all', 'Product', 'stocktake-lines', 1],
             'supplier statement' => ['purchasing/suppliers/{supplierId}/statement', 'purchasing/suppliers/{supplier}/statement', 'Date', 'supplier-statement', 0],
             'supplier catalog' => ['purchasing/supplier-products', 'purchasing/supplier-products?is_active=1', 'Product', 'supplier-catalog', 1],

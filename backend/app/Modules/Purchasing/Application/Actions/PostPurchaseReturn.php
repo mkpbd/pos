@@ -13,6 +13,7 @@ use App\Modules\Inventory\Domain\StockChange;
 use App\Modules\Inventory\Domain\StockReference;
 use App\Modules\Products\Application\Contracts\ProductDirectory;
 use App\Modules\Purchasing\Application\Services\PurchasingContext;
+use App\Modules\Purchasing\Application\Services\SupplierAllocator;
 use App\Modules\Purchasing\Domain\PurchaseTotals;
 use App\Modules\Purchasing\Infrastructure\Models\GoodsReceipt;
 use App\Modules\Purchasing\Infrastructure\Models\GoodsReceiptLine;
@@ -52,6 +53,8 @@ class PostPurchaseReturn
         private readonly SerialRegister $serialRegister,
         // ACC1: the journal is posted after commit.
         private readonly JournalPoster $journals,
+        // SC4a: the return's credit is applied to bills.
+        private readonly SupplierAllocator $allocator,
     ) {}
 
     /**
@@ -157,6 +160,11 @@ class PostPurchaseReturn
 
             $this->journals->queue('purchase_return', $return->id);
 
+            // SC4a: the credit settles its receipt first, then the oldest bills due.
+            SupplierAllocator::lock($return->supplier_id);
+            $this->allocator->applyOldestFirst($return->supplier_id, 'purchase_return', $return->id, $return->total, $this->allocator->today(),
+                $actor->getAuthIdentifier(), 'purchase_return', ['type' => 'goods_receipt', 'id' => $receipt->id]);
+
             return $return;
         });
     }
@@ -225,6 +233,11 @@ class PostPurchaseReturn
             ]);
 
             $this->journals->queue('purchase_return', $return->id);
+
+            // SC4a: the credit settles the oldest bills due.
+            SupplierAllocator::lock($return->supplier_id);
+            $this->allocator->applyOldestFirst($return->supplier_id, 'purchase_return', $return->id, $return->total, $this->allocator->today(),
+                $actor->getAuthIdentifier(), 'purchase_return');
 
             return $return;
         });

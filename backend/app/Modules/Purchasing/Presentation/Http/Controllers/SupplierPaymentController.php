@@ -5,6 +5,7 @@ namespace App\Modules\Purchasing\Presentation\Http\Controllers;
 use App\Modules\Purchasing\Application\Actions\RecordSupplierPayment;
 use App\Modules\Purchasing\Application\Actions\VoidSupplierMoney;
 use App\Modules\Purchasing\Application\Queries\SupplierAccount;
+use App\Modules\Purchasing\Application\Queries\SupplierSettlement;
 use App\Modules\Purchasing\Infrastructure\Models\SupplierPayment;
 use App\Modules\Purchasing\Presentation\Http\Exports\SupplierPaymentsExport;
 use App\Modules\Purchasing\Presentation\Http\Exports\SupplierStatementExport;
@@ -60,7 +61,8 @@ class SupplierPaymentController
     /**
      * Record a supplier payment
      *
-     * `{supplier_id, amount, method, paid_on, reference?, notes?, branch_id?}`; methods: cash,
+     * `{supplier_id, amount, method, paid_on, reference?, notes?, branch_id?, allocations?: [{debit_type,
+     * debit_id, amount}], auto_allocate?}` (SC4a: neither = oldest due first; the rest is an advance); methods: cash,
      * bank_transfer, mobile_banking, cheque, card. ST1: booked in the payments ledger — cash
      * comes out of the caller's open register session drawer (CASH_SESSION_REQUIRED,
      * INSUFFICIENT_CASH); without `branch_id` the session's branch (or the user's only branch)
@@ -109,7 +111,7 @@ class SupplierPaymentController
      * Receipts (+), returns (−), payments (−) and ST1 refunds (+) with running balance; a void
      * adds an opposite line (`payment_void` +, `refund_void` −) on its day. `from`/`to` limit the period.
      */
-    public function statement(Request $request, string $supplierId, SupplierAccount $account, ListExporter $exports, SupplierStatementExport $export): Response
+    public function statement(Request $request, string $supplierId, SupplierAccount $account, ListExporter $exports, SupplierStatementExport $export, SupplierSettlement $settlement): Response
     {
         $data = $request->validate(['from' => ['sometimes', 'date_format:Y-m-d'], 'to' => ['sometimes', 'date_format:Y-m-d', 'after_or_equal:from']]);
 
@@ -118,6 +120,7 @@ class SupplierPaymentController
             return $exports->download($request, $format, $export, RowSource::fromRows($export->rows($statement, $data['from'] ?? null, $data['to'] ?? null)));
         }
 
-        return ApiResponse::success($statement);
+        // SC4a: the bill-wise section — open bills and the advance (unallocated credit), as of now.
+        return ApiResponse::success($statement + $settlement->statementSection($supplierId));
     }
 }

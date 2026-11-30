@@ -22,8 +22,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  *   + posted landed cost vouchers it billed − purchase returns − payments + refunds it gave back.
  * ST1: a voided payment or refund keeps its line and gets a second, opposite line (`payment_void`,
  * `refund_void`) dated the day it was voided, so the balance nets to zero from that day on.
- * Payments are on account (not matched to documents), so a charge document is settled like
- * any invoice: by paying the supplier.
+ * SC4a: which bills a payment or return settles is recorded separately (`supplier_allocations`,
+ * SupplierAllocator); allocations never change this balance — an unallocated credit is an advance.
  * Positive = we owe the supplier. Computed from the posted documents (no stored balance
  * to drift out of sync).
  */

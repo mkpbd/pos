@@ -6,11 +6,13 @@ use App\Modules\Products\Application\Contracts\LabelSources;
 use App\Modules\Purchasing\Application\Queries\PurchaseLabelSources;
 use App\Modules\Purchasing\Infrastructure\Console\SendReorderNotificationsCommand;
 use App\Modules\Purchasing\Infrastructure\Console\SendRfqRemindersCommand;
+use App\Modules\Purchasing\Infrastructure\Console\SendSupplierBillsDueCommand;
 use App\Modules\Purchasing\Infrastructure\Models\GoodsReceipt;
 use App\Modules\Purchasing\Infrastructure\Models\LandedCostVoucher;
 use App\Modules\Purchasing\Infrastructure\Models\PurchaseOrder;
 use App\Modules\Purchasing\Infrastructure\Models\PurchaseRequisition;
 use App\Modules\Purchasing\Infrastructure\Models\Rfq;
+use App\Modules\Purchasing\Infrastructure\Models\SupplierAllocation;
 use App\Modules\Purchasing\Infrastructure\Models\SupplierPayment;
 use App\Modules\Purchasing\Infrastructure\Models\SupplierRefund;
 use App\Modules\Shared\Infrastructure\Providers\ModuleServiceProvider;
@@ -42,11 +44,12 @@ class PurchasingServiceProvider extends ModuleServiceProvider
         Route::model('landedCostVoucher', LandedCostVoucher::class);
         Route::model('supplierPayment', SupplierPayment::class);
         Route::model('supplierRefund', SupplierRefund::class);
+        Route::model('supplierAllocation', SupplierAllocation::class);
 
         parent::boot();
 
         if ($this->app->runningInConsole()) {
-            $this->commands([SendReorderNotificationsCommand::class, SendRfqRemindersCommand::class]);
+            $this->commands([SendReorderNotificationsCommand::class, SendRfqRemindersCommand::class, SendSupplierBillsDueCommand::class]);
         }
     }
 

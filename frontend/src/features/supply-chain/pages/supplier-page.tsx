@@ -9,9 +9,10 @@ import { useAuth, useCan } from '@/features/auth/use-auth'
 import { useSupplierQuery, type Supplier } from '@/features/suppliers/api'
 import { SUPPLY_PERMISSIONS } from '@/features/supply-chain/api'
 import { SupplierCatalog } from '@/features/supply-chain/components/supplier-catalog'
+import { SupplierBillsTab } from '@/features/supply-chain/components/supplier-bills-tab'
 import { SupplierPerformanceTab } from '@/features/supplier-performance/components/supplier-performance-tab'
 
-const SECONDARY_TABS = ['performance', 'details'] as const
+const SECONDARY_TABS = ['bills', 'performance', 'details'] as const
 
 function Details({ supplier }: { supplier: Supplier }) {
   const rows: [string, string | null][] = [
@@ -63,11 +64,15 @@ export function SupplierPage() {
         <Tabs value={tab} onValueChange={(v) => setParams(v === 'catalog' ? {} : { tab: v }, { replace: true })}>
           <TabsList>
             <TabsTrigger value="catalog">Catalog</TabsTrigger>
+            <TabsTrigger value="bills">Bills & advance</TabsTrigger>
             <TabsTrigger value="performance">Performance</TabsTrigger>
             <TabsTrigger value="details">Details</TabsTrigger>
           </TabsList>
           <TabsContent value="catalog" className="pt-4">
             <SupplierCatalog supplierId={data.id} supplierName={data.name} currency={me.organization?.base_currency} />
+          </TabsContent>
+          <TabsContent value="bills" className="pt-4">
+            {tab === 'bills' && <SupplierBillsTab supplierId={data.id} currency={me.organization?.base_currency} />}
           </TabsContent>
           <TabsContent value="performance" className="pt-4">
             {tab === 'performance' && <SupplierPerformanceTab supplierId={data.id} />}

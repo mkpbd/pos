@@ -69,7 +69,8 @@ class ReportExportTest extends TestCase
         $this->assertCount(1 + 4, $movements, 'two openings and two sale movements');
 
         $audited = AuditLog::query()->withoutGlobalScopes()->where('action', 'export.created')->get()->map(fn (AuditLog $log) => $log->context['list'] ?? null)->all();
-        $this->assertSame(['report-sales-daily', 'report-sales-by-product', 'report-profit-and-loss', 'report-stock-movements'], $audited);
+        // Unordered query: compare as a set (rows can share a timestamp).
+        $this->assertEqualsCanonicalizing(['report-sales-daily', 'report-sales-by-product', 'report-profit-and-loss', 'report-stock-movements'], $audited);
         $this->get("/api/v1/reports/sales_daily?{$query}&export=docx")->assertStatus(422);
     }
 

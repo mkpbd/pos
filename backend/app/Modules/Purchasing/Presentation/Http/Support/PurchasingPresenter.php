@@ -5,6 +5,7 @@ namespace App\Modules\Purchasing\Presentation\Http\Support;
 use App\Modules\Branches\Application\Contracts\BranchDirectory;
 use App\Modules\Inventory\Application\Contracts\BatchDirectory;
 use App\Modules\Products\Application\Contracts\ProductDirectory;
+use App\Modules\Purchasing\Application\Queries\SupplierSettlement;
 use App\Modules\Purchasing\Infrastructure\Models\GoodsReceipt;
 use App\Modules\Purchasing\Infrastructure\Models\GoodsReceiptCharge;
 use App\Modules\Purchasing\Infrastructure\Models\GoodsReceiptLine;
@@ -33,6 +34,7 @@ class PurchasingPresenter
         private readonly BranchDirectory $branches,
         private readonly ProductDirectory $products,
         private readonly BatchDirectory $batches,
+        private readonly SupplierSettlement $settlement,
     ) {}
 
     public function scopeBranches(Builder $query, TenantUser $user): void
@@ -120,6 +122,8 @@ class PurchasingPresenter
 
         if ($doc instanceof GoodsReceipt) {
             $document += $this->receiptLandedCost($doc);
+            // SC4a: paid / open / payment_status and the credits applied to this bill.
+            $document += $this->settlement->receipt($doc);
         }
 
         return $document;
