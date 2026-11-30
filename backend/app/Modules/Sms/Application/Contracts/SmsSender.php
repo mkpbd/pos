@@ -21,6 +21,9 @@ interface SmsSender
     /** BD2b: an abandoned-cart reminder to a signed-in shopper (template event and `sms_messages.purpose`). */
     public const CART_REMINDER = 'cart_reminder';
 
+    /** SC6: a batch recall notice to a customer who bought from the batch (template event and `sms_messages.purpose`). */
+    public const BATCH_RECALL = 'batch_recall';
+
     /** SMS is switched on and the gateway is configured (driver `log`, or `http` with a URL). */
     public function ready(string $orgId): bool;
 

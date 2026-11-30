@@ -35,6 +35,7 @@ class StocktakeLinesExport extends InventoryListExport
     public function columns(): array
     {
         return [
+            ExportColumn::text('location', 'Location'),
             ExportColumn::text('variant.product_name', 'Product'),
             ExportColumn::text('variant.name', 'Variant'),
             ExportColumn::text('variant.sku', 'SKU'),

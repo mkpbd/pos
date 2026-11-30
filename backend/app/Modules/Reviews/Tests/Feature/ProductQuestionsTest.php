@@ -110,7 +110,7 @@ class ProductQuestionsTest extends TestCase
             return $notifiable->routes['mail'] === 'rina@example.test' && $mail->language === 'en' && $mail->productName === 'Shirt'
                 && $mail->url === 'http://shop.example.test/product/shirt' && $mail->answer === 'Pre-washed: it keeps its size at 30 °C.';
         });
-        $audits = AuditLog::query()->withoutGlobalScopes()->where('action', 'like', 'product_question.%')->pluck('action')->countBy()->all();
+        $audits = AuditLog::query()->withoutGlobalScopes()->where('action', 'like', 'product_question.%')->pluck('action')->countBy()->sortKeys()->all();
         $this->assertSame(['product_question.answered' => 1, 'product_question.published' => 2], $audits);
 
         // The Bangla question's answer goes out in Bangla.

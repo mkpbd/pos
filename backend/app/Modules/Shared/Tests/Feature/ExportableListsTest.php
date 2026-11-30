@@ -52,7 +52,7 @@ class ExportableListsTest extends TestCase
             'supplier refunds' => ['purchasing/supplier-refunds', 'purchasing/supplier-refunds', 'Number', 'supplier-refunds', 0],
             // SC4a.
             'supplier bills' => ['purchasing/supplier-bills', 'purchasing/supplier-bills?status=all', 'Supplier', 'supplier-bills', 0],
-            'stocktake lines' => ['inventory/stocktakes/{stocktake}/lines', 'inventory/stocktakes/{stocktake}/lines?filter=all', 'Product', 'stocktake-lines', 1],
+            'stocktake lines' => ['inventory/stocktakes/{stocktake}/lines', 'inventory/stocktakes/{stocktake}/lines?filter=all', 'Location', 'stocktake-lines', 1],
             'supplier statement' => ['purchasing/suppliers/{supplierId}/statement', 'purchasing/suppliers/{supplier}/statement', 'Date', 'supplier-statement', 0],
             'supplier catalog' => ['purchasing/supplier-products', 'purchasing/supplier-products?is_active=1', 'Product', 'supplier-catalog', 1],
             'reorder suggestions' => ['purchasing/reorder-suggestions', 'purchasing/reorder-suggestions?store_id={store}&only=purchase', 'Product', 'reorder-suggestions', 1],
@@ -65,6 +65,8 @@ class ExportableListsTest extends TestCase
             'expected deliveries' => ['purchasing/expected-deliveries', 'purchasing/expected-deliveries?view=overdue', 'Order', 'expected-deliveries', 0],
             'stock' => ['inventory/stock', 'inventory/stock?low_stock=0', 'Product', 'stock', 1],
             'batches' => ['inventory/batches', 'inventory/batches', 'Product', 'batches', 1],
+            // SC6.
+            'near expiry' => ['inventory/near-expiry', 'inventory/near-expiry?days=3650', 'Product', 'near-expiry', 0],
             'stock movements' => ['inventory/movements', 'inventory/movements', 'Date', 'stock-movements', 1],
             'valuation' => ['inventory/valuation', 'inventory/valuation', 'Store', 'stock-valuation', 1],
             'adjustments' => ['inventory/adjustments', 'inventory/adjustments', 'Adjustment', 'stock-adjustments', 1],

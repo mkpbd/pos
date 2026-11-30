@@ -65,7 +65,7 @@ class BarcodeLabelsTest extends TestCase
         $this->assertSame([
             'variant_id' => $juice->id, 'product_name' => 'Juice', 'variant_name' => null, 'sku' => $juice->sku,
             'barcode' => '4006381333931', 'barcode_format' => 'ean13', 'price' => '25.50', 'currency' => 'BDT',
-            'unit' => 'pcs', 'quantity' => 1, 'batch_number' => null, 'expires_on' => null,
+            'unit' => 'pcs', 'quantity' => 1, 'batch_number' => null, 'expires_on' => null, 'location' => null,
         ], $data['labels'][0]);
         $this->assertSame([null, 'code128'], [$data['labels'][1]['barcode'], $data['labels'][1]['barcode_format']]);
 

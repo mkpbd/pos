@@ -12,9 +12,9 @@ use Carbon\CarbonImmutable;
 interface ReplenishmentData
 {
     /**
-     * The organization's settings (defaults when never saved).
+     * The organization's settings (defaults when never saved); SC6: with the write-off approval limit.
      *
-     * @return array{source_store_id: ?string, coverage_days: int, velocity_days: int, safety_days: int}
+     * @return array{source_store_id: ?string, coverage_days: int, velocity_days: int, safety_days: int, write_off_approval_limit: string}
      */
     public function settings(string $organizationId): array;
 

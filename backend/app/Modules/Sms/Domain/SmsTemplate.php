@@ -18,12 +18,12 @@ namespace App\Modules\Sms\Domain;
  */
 final class SmsTemplate
 {
-    public const PLACEHOLDERS = ['shop', 'name', 'order', 'total', 'link', 'courier', 'tracking', 'tracking_link', 'invoice', 'due'];
+    public const PLACEHOLDERS = ['shop', 'name', 'order', 'total', 'link', 'courier', 'tracking', 'tracking_link', 'invoice', 'due', 'product', 'batch', 'shop_phone'];
 
     public const MAX_LENGTH = 480;
 
     /** Events switched on until the merchant changes them (payment confirmations are off). */
-    public const ENABLED_BY_DEFAULT = ['order_placed' => true, 'order_confirmed' => false, 'order_shipped' => true, 'order_delivered' => true, 'order_cancelled' => true, 'sale_receipt' => true, 'due_reminder' => true, 'cart_reminder' => true];
+    public const ENABLED_BY_DEFAULT = ['order_placed' => true, 'order_confirmed' => false, 'order_shipped' => true, 'order_delivered' => true, 'order_cancelled' => true, 'sale_receipt' => true, 'due_reminder' => true, 'cart_reminder' => true, 'batch_recall' => true];
 
     /**
      * @param  array<string, string|int|float|null>  $vars
@@ -81,6 +81,10 @@ final class SmsTemplate
             'cart_reminder' => [
                 'en' => '{shop}: Hi {name}, you left something in your cart. Complete your order: {link}',
                 'bn' => '{shop}: প্রিয় {name}, আপনার কার্টে কিছু পণ্য রয়ে গেছে। অর্ডার সম্পন্ন করুন: {link}',
+            ],
+            'batch_recall' => [
+                'en' => '{shop}: Important - {product}, batch {batch}, has been recalled. Please stop using it and bring it back for a refund or replacement. Call {shop_phone}',
+                'bn' => '{shop}: জরুরি - {product}, ব্যাচ {batch}, প্রত্যাহার করা হয়েছে। অনুগ্রহ করে ব্যবহার বন্ধ করে ফেরত দিন, টাকা ফেরত বা বদলে দেওয়া হবে। যোগাযোগ: {shop_phone}',
             ],
         ];
 

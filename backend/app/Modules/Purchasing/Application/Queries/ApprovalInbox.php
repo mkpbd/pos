@@ -3,7 +3,9 @@
 namespace App\Modules\Purchasing\Application\Queries;
 
 use App\Modules\Branches\Application\Contracts\BranchDirectory;
+use App\Modules\Inventory\Application\Contracts\PendingWriteOffs;
 use App\Modules\Purchasing\Application\Services\ApprovalRules;
+use App\Modules\Purchasing\Application\Services\PurchasingContext;
 use App\Modules\Purchasing\Domain\Procurement\ApprovalLevel;
 use App\Modules\Purchasing\Domain\Procurement\RequisitionStatus;
 use App\Modules\Purchasing\Domain\PurchaseOrderStatus;
@@ -18,7 +20,9 @@ use Illuminate\Database\Eloquent\Builder;
 /**
  * "Waiting for my approval" (SC2): submitted requisitions and purchase orders pending
  * approval in the user's branches, at levels the user may approve, that the user did not
- * raise or submit — oldest submission first.
+ * raise or submit — oldest submission first. SC6: also the write-offs waiting for approval (kind
+ * `write_off`, Inventory's PendingWriteOffs) for users with `inventory.approve_write_off`; their
+ * amount is the value at cost (null without `products.view_cost`).
  */
 class ApprovalInbox
 {
@@ -28,6 +32,8 @@ class ApprovalInbox
         private readonly BranchDirectory $branches,
         private readonly SupplierDirectory $suppliers,
         private readonly UserDirectory $users,
+        private readonly PendingWriteOffs $writeOffs,
+        private readonly PurchasingContext $context,
     ) {}
 
     /**
@@ -37,23 +43,25 @@ class ApprovalInbox
     public function for(TenantUser $user, array $filters = []): array
     {
         $org = $this->tenant->requireOrganization();
+        $kind = $filters['kind'] ?? null;
+        $search = trim((string) ($filters['search'] ?? ''));
+        $writeOffs = in_array($kind, [null, 'write_off'], true) && ($filters['approval_level'] ?? null) === null
+            && $this->rules->hasAny($user, ['inventory.approve_write_off']) ? $this->writeOffRows($org, $user, $search) : [];
         $levels = array_map(fn (ApprovalLevel $l) => $l->value, $this->rules->approvableLevels($user));
         if (($filters['approval_level'] ?? null) !== null) {
             $levels = array_values(array_intersect($levels, [$filters['approval_level']]));
         }
-        if ($levels === []) {
-            return [];
+        if ($levels === [] || $kind === 'write_off') {
+            return $writeOffs;
         }
         $me = (string) $user->getAuthIdentifier();
         $branches = $user->accessibleBranchIds();
-        $search = trim((string) ($filters['search'] ?? ''));
         $scope = function (Builder $q) use ($branches, $levels, $search) {
             $q->whereIn('approval_level', $levels)
                 ->when($branches !== null, fn (Builder $b) => $b->whereIn('branch_id', $branches))
                 ->when($search !== '', fn (Builder $b) => $b->whereLike('number', '%'.addcslashes($search, '%_\\').'%'));
         };
 
-        $kind = $filters['kind'] ?? null;
         $requisitions = $kind === 'purchase_order' ? collect() : PurchaseRequisition::query()
             ->where('status', RequisitionStatus::Submitted->value)
             ->where('requested_by', '!=', $me)
@@ -117,8 +125,47 @@ class ApprovalInbox
                 'link' => '/purchasing/orders/'.$o->id,
             ];
         }
+        $rows = [...$rows, ...$writeOffs];
         usort($rows, fn (array $a, array $b) => [$a['submitted_at'] ?? '', $a['number']] <=> [$b['submitted_at'] ?? '', $b['number']]);
 
         return $rows;
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function writeOffRows(string $org, TenantUser $user, string $search): array
+    {
+        $pending = $this->writeOffs->forApprover($user, $search);
+        if ($pending === []) {
+            return [];
+        }
+        $stores = $this->branches->storeSummaries($org, array_column($pending, 'store_id'));
+        $names = $this->users->names($org, array_values(array_filter(array_column($pending, 'created_by'))));
+        $withCost = $this->rules->hasAny($user, ['products.view_cost']);
+
+        return array_map(function (array $w) use ($stores, $names, $withCost) {
+            $store = $stores[$w['store_id']] ?? null;
+
+            return [
+                'kind' => 'write_off',
+                'id' => $w['id'],
+                'number' => $w['number'],
+                'status' => 'pending_approval',
+                'amount' => $withCost ? $w['value'] : null,
+                'currency' => $this->context->currency(),
+                'approval_level' => null,
+                'approver_permission' => 'inventory.approve_write_off',
+                'requested_by' => $w['created_by'] === null ? null : ['id' => $w['created_by'], 'name' => $names[$w['created_by']] ?? null],
+                'submitted_at' => $w['created_at'],
+                'needed_by' => null,
+                'branch' => $store === null ? ['id' => $w['branch_id'], 'name' => null] : ['id' => $store['branch_id'], 'name' => $store['branch_name']],
+                'store' => $store,
+                'supplier' => null,
+                'line_count' => $w['line_count'],
+                'link' => '/inventory/adjustments/'.$w['id'],
+                'reason' => $w['reason'],
+            ];
+        }, $pending);
     }
 }

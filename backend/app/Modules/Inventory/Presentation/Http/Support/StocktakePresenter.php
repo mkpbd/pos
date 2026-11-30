@@ -4,11 +4,13 @@ namespace App\Modules\Inventory\Presentation\Http\Support;
 
 use App\Modules\Catalog\Application\Contracts\CatalogDirectory;
 use App\Modules\Inventory\Application\Queries\StocktakeFigures;
+use App\Modules\Inventory\Application\Services\LocationHomes;
 use App\Modules\Inventory\Domain\StocktakeScope;
 use App\Modules\Inventory\Infrastructure\Models\Batch;
 use App\Modules\Inventory\Infrastructure\Models\StockAdjustment;
 use App\Modules\Inventory\Infrastructure\Models\Stocktake;
 use App\Modules\Inventory\Infrastructure\Models\StocktakeLine;
+use App\Modules\Inventory\Infrastructure\Models\StorageLocation;
 use App\Modules\Products\Application\Contracts\ProductDirectory;
 use App\Modules\Shared\Application\Contracts\TenantUser;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
@@ -30,6 +32,7 @@ class StocktakePresenter
         private readonly CatalogDirectory $catalog,
         private readonly UserDirectory $users,
         private readonly StocktakeFigures $figures,
+        private readonly LocationHomes $homes,
     ) {}
 
     public static function seesSystem(TenantUser $user, Stocktake $stocktake): bool
@@ -92,6 +95,9 @@ class StocktakePresenter
         $names = match ($stocktake->scope) {
             StocktakeScope::Categories => $this->catalog->describe($org, ['categories' => $ids])['categories'],
             StocktakeScope::Products => $this->products->products($org, $ids),
+            // SC7: a location's name is its code (and name).
+            StocktakeScope::Location => StorageLocation::query()->whereKey($ids)->get()
+                ->mapWithKeys(fn (StorageLocation $l) => [$l->id => ['name' => $l->code.($l->name ? ' — '.$l->name : '')]])->all(),
             StocktakeScope::All => [],
         };
         $summary = $this->figures->summary($stocktake);
@@ -121,11 +127,12 @@ class StocktakePresenter
         $variants = $this->products->variants($org, $variantIds);
         $barcodes = $this->products->primaryBarcodes($org, $variantIds);
         $batches = Batch::query()->whereKey($lines->pluck('batch_id')->filter()->unique()->values()->all())->get(['id', 'batch_number', 'expires_on'])->keyBy('id');
+        $homes = $this->homes->forStore($stocktake->store_id, $variantIds);
         $users = $this->users->names($org, $lines->pluck('counted_by')->filter()->unique()->values()->all());
         $seesSystem = self::seesSystem($user, $stocktake);
         $values = $seesSystem && self::seesCost($user) ? $this->figures->values($stocktake, $lines) : [];
 
-        return $lines->map(function (StocktakeLine $l, int $i) use ($variants, $barcodes, $batches, $users, $seesSystem, $values) {
+        return $lines->map(function (StocktakeLine $l, int $i) use ($variants, $barcodes, $batches, $users, $seesSystem, $values, $homes) {
             $v = $variants[$l->variant_id] ?? null;
             $b = $l->batch_id !== null ? $batches->get($l->batch_id) : null;
             $difference = $l->counted_quantity === null ? null : Decimal::sub((string) $l->counted_quantity, (string) $l->system_quantity, 3);
@@ -143,6 +150,8 @@ class StocktakePresenter
                     'track_batches' => $v['track_batches'],
                 ],
                 'batch' => $b === null ? null : ['id' => $b->id, 'number' => $b->batch_number, 'expires_on' => $b->expires_on?->toDateString()],
+                // SC7: the primary location's code in the stocktake's store.
+                'location' => $homes[$l->variant_id]['primary']['code'] ?? null,
                 'is_extra' => $l->is_extra,
                 'system_quantity' => $seesSystem ? $l->system_quantity : null,
                 'counted_quantity' => $l->counted_quantity,

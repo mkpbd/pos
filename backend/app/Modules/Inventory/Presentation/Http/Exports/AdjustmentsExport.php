@@ -26,6 +26,7 @@ class AdjustmentsExport extends InventoryListExport
             ExportColumn::text('number', 'Adjustment'),
             ExportColumn::dateTime('created_at', 'Date'),
             ExportColumn::status('reason', 'Reason'),
+            ExportColumn::status('status', 'Status'),
             ExportColumn::text('store.name', 'Store'),
             ExportColumn::number('lines_count', 'Lines'),
             ExportColumn::text('note', 'Note'),
@@ -35,6 +36,6 @@ class AdjustmentsExport extends InventoryListExport
 
     public function filters(Request $request): array
     {
-        return $this->summary($request)->value('reason', 'Reason')->all();
+        return $this->summary($request)->value('reason', 'Reason')->value('status', 'Status')->all();
     }
 }

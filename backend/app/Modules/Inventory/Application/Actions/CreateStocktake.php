@@ -7,6 +7,7 @@ use App\Modules\Inventory\Application\Services\StoreAccess;
 use App\Modules\Inventory\Domain\StocktakeScope;
 use App\Modules\Inventory\Domain\StocktakeStatus;
 use App\Modules\Inventory\Infrastructure\Models\Stocktake;
+use App\Modules\Inventory\Infrastructure\Models\StorageLocation;
 use App\Modules\Products\Application\Contracts\ProductDirectory;
 use App\Modules\Shared\Application\Contracts\AuditTrail;
 use App\Modules\Shared\Application\Contracts\SequenceGenerator;
@@ -45,14 +46,22 @@ class CreateStocktake
         $ids = $scope === StocktakeScope::All ? null : array_values(array_unique(array_map('strtolower', $data['scope_ids'] ?? [])));
 
         if ($ids !== null) {
+            $noun = match ($scope) {
+                StocktakeScope::Categories => 'category',
+                StocktakeScope::Location => 'location',
+                default => 'product',
+            };
             if ($ids === []) {
-                throw ValidationException::withMessages(['scope_ids' => ['Choose at least one '.($scope === StocktakeScope::Categories ? 'category.' : 'product.')]]);
+                throw ValidationException::withMessages(['scope_ids' => ["Choose at least one {$noun}."]]);
             }
-            $known = $scope === StocktakeScope::Categories
-                ? array_keys($this->catalog->describe($organizationId, ['categories' => $ids])['categories'])
-                : array_keys($this->products->products($organizationId, $ids));
+            $known = match ($scope) {
+                StocktakeScope::Categories => array_keys($this->catalog->describe($organizationId, ['categories' => $ids])['categories']),
+                // SC7: locations of this store.
+                StocktakeScope::Location => StorageLocation::query()->where('store_id', $store['id'])->whereKey($ids)->pluck('id')->all(),
+                default => array_keys($this->products->products($organizationId, $ids)),
+            };
             if (count(array_diff($ids, array_map('strtolower', $known))) > 0) {
-                throw ValidationException::withMessages(['scope_ids' => [$scope === StocktakeScope::Categories ? 'A selected category does not exist.' : 'A selected product does not exist.']]);
+                throw ValidationException::withMessages(['scope_ids' => ["A selected {$noun} does not exist."]]);
             }
         }
 

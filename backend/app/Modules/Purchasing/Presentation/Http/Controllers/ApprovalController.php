@@ -36,14 +36,15 @@ class ApprovalController
      *
      * Submitted requisitions and purchase orders pending approval that the current user may
      * approve (permission for the level, branch access, not raised or submitted by them), oldest
-     * first. Filters: `kind=requisition|purchase_order`, `approval_level`, `search` (number).
+     * first; SC6: plus write-offs waiting for approval (`kind=write_off`, `inventory.approve_write_off`).
+     * Filters: `kind=requisition|purchase_order|write_off`, `approval_level`, `search` (number).
      */
     public function index(Request $request, ApprovalInbox $inbox, ListExporter $exports): Response
     {
         $user = $this->user($request);
-        $this->rules->requireAny($user, ['purchases.approve', 'purchases.approve_high']);
+        $this->rules->requireAny($user, ['purchases.approve', 'purchases.approve_high', 'inventory.approve_write_off']);
         $request->validate([
-            'kind' => ['sometimes', Rule::in(['requisition', 'purchase_order'])],
+            'kind' => ['sometimes', Rule::in(['requisition', 'purchase_order', 'write_off'])],
             'approval_level' => ['sometimes', Rule::in([ApprovalLevel::Manager->value, ApprovalLevel::High->value])],
             'search' => ['sometimes', 'nullable', 'string', 'max:100'],
         ]);
@@ -65,6 +66,7 @@ class ApprovalController
             'counts' => [
                 'requisition' => count(array_filter($rows, fn (array $r) => $r['kind'] === 'requisition')),
                 'purchase_order' => count(array_filter($rows, fn (array $r) => $r['kind'] === 'purchase_order')),
+                'write_off' => count(array_filter($rows, fn (array $r) => $r['kind'] === 'write_off')),
             ],
         ]);
     }

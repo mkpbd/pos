@@ -31,6 +31,8 @@ export const EXPORTABLE_LISTS = {
   products: { label: 'Products', endpoint: '/products', route: '/products' },
   stock: { label: 'Stock levels', endpoint: '/inventory/stock', route: '/inventory' },
   batches: { label: 'Batches and expiry', endpoint: '/inventory/batches', route: '/inventory/batches' },
+  // SC6: the near-expiry worklist (days / store / supplier filters carry over).
+  nearExpiry: { label: 'Near expiry', endpoint: '/inventory/near-expiry', route: '/inventory/near-expiry' },
   valuation: { label: 'Stock valuation', endpoint: '/inventory/valuation', route: '/inventory/valuation' },
   movements: { label: 'Stock movements', endpoint: '/inventory/movements', route: '/inventory/movements' },
   adjustments: { label: 'Stock adjustments', endpoint: '/inventory/adjustments', route: '/inventory/adjustments' },

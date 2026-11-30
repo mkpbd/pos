@@ -17,6 +17,7 @@ export type PrintLabel = {
   currency: string
   batch_number?: string | null
   expires_on?: string | null
+  location?: string | null
 }
 
 const mm = (n: number) => `${Math.round(n * 100) / 100}mm`
@@ -29,10 +30,11 @@ function Label({ label, template, fields, layout, shopName, outline }: { label: 
   const format = label.barcode ? (label.barcode_format ?? detectBarcodeFormat(label.barcode)) : 'code128'
   // The SKU line is left out when the barcode already spells the SKU under the bars.
   const skuShown = !label.barcode && fields.digits
-  const meta = [fields.sku && !skuShown ? label.sku : null, fields.batch && label.batch_number ? `Batch ${label.batch_number}` : null, fields.batch && label.expires_on ? `Exp ${label.expires_on}` : null]
+  const shelf = template.group === 'shelf'
+  // SC7: shelf labels lead the small print with the home location code.
+  const meta = [shelf && label.location ? label.location : null, fields.sku && !skuShown ? label.sku : null, fields.batch && label.batch_number ? `Batch ${label.batch_number}` : null, fields.batch && label.expires_on ? `Exp ${label.expires_on}` : null]
     .filter(Boolean)
     .join(' · ')
-  const shelf = template.group === 'shelf'
 
   return (
     <div
@@ -73,7 +75,7 @@ type SheetProps = {
 
 /** One page of labels at true size: the label grid placed from the page margins. */
 export function LabelPage({ labels, template, fields, shopName, outline = false, ariaLabel }: SheetProps) {
-  const layout = labelLayout(template, fields)
+  const layout = labelLayout(template, fields, labels.some((l) => l.location))
   return (
     <div
       className="label-page bg-white"

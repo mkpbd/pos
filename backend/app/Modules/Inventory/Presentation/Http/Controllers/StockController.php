@@ -44,6 +44,9 @@ class StockController
      *
      * One row per store and variant (batches summed). Filters: `branch_id`, `store_id`,
      * `variant_id`, `search` (name/SKU/barcode), `low_stock=1` (at or below reorder level).
+     * SC7: `location` is the code of the variant's primary (active) location in the store;
+     * `location_id` keeps variants homed there (primary or overflow), `unassigned=1` those with
+     * no primary location.
      */
     public function index(Request $request, ListExporter $exports): Response
     {
@@ -54,6 +57,8 @@ class StockController
             'low_stock' => ['sometimes', 'boolean'],
             'search' => ['sometimes', 'string', 'max:100'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+            'location_id' => ['sometimes', 'uuid'],
+            'unassigned' => ['sometimes', 'boolean'],
         ]);
         /** @var TenantUser $user */
         $user = $request->user();
@@ -61,10 +66,13 @@ class StockController
 
         $query = DB::table('stock_levels as sl')
             ->join('product_variants as pv', 'pv.id', '=', 'sl.variant_id')
+            // SC7: at most one primary location per store and variant (partial unique index).
+            ->leftJoin('variant_locations as vl', fn ($j) => $j->on('vl.store_id', '=', 'sl.store_id')->on('vl.variant_id', '=', 'sl.variant_id')->where('vl.is_primary', true))
+            ->leftJoin('storage_locations as loc', fn ($j) => $j->on('loc.id', '=', 'vl.location_id')->where('loc.is_active', true))
             ->where('sl.organization_id', $organizationId)
-            ->groupBy('sl.store_id', 'sl.branch_id', 'sl.variant_id', 'pv.reorder_level')
+            ->groupBy('sl.store_id', 'sl.branch_id', 'sl.variant_id', 'pv.reorder_level', 'loc.id', 'loc.code')
             ->select([
-                'sl.store_id', 'sl.branch_id', 'sl.variant_id', 'pv.reorder_level',
+                'sl.store_id', 'sl.branch_id', 'sl.variant_id', 'pv.reorder_level', 'loc.id as location_id', 'loc.code as location',
                 DB::raw('SUM(sl.quantity) as quantity'),
                 DB::raw('SUM(sl.quantity * sl.average_cost) as value'),
                 DB::raw('MAX(sl.updated_at) as updated_at'),
@@ -75,7 +83,10 @@ class StockController
         $this->presenter->scopeBranches($query, $user, $request->query('branch_id'), 'sl.branch_id');
         $query->when($request->query('store_id'), fn (QueryBuilder $q, string $id) => $q->where('sl.store_id', $id))
             ->when($request->query('variant_id'), fn (QueryBuilder $q, string $id) => $q->where('sl.variant_id', $id))
-            ->when($request->boolean('low_stock'), fn (QueryBuilder $q) => $q->where('pv.reorder_level', '>', 0)->havingRaw('SUM(sl.quantity) <= pv.reorder_level'));
+            ->when($request->boolean('low_stock'), fn (QueryBuilder $q) => $q->where('pv.reorder_level', '>', 0)->havingRaw('SUM(sl.quantity) <= pv.reorder_level'))
+            ->when($request->query('location_id'), fn (QueryBuilder $q, string $id) => $q->whereExists(fn (QueryBuilder $e) => $e->from('variant_locations as home')
+                ->whereColumn('home.store_id', 'sl.store_id')->whereColumn('home.variant_id', 'sl.variant_id')->where('home.location_id', $id)))
+            ->when($request->boolean('unassigned'), fn (QueryBuilder $q) => $q->whereNull('loc.id'));
 
         $search = trim((string) $request->query('search', ''));
         if ($search !== '') {
@@ -253,6 +264,9 @@ class StockController
             'quantity' => Decimal::round((string) $row->quantity, 3),
             'reorder_level' => Decimal::round((string) $row->reorder_level, 3),
             'is_low' => Decimal::compare((string) $row->reorder_level, '0') > 0 && Decimal::compare((string) $row->quantity, (string) $row->reorder_level) <= 0,
+            // SC7: the primary location's code in this store (null: no location).
+            'location' => $row->location,
+            'location_id' => $row->location_id,
             'value' => $withCost ? Decimal::round((string) $row->value, 2) : null,
             'updated_at' => $row->updated_at,
         ])->values();

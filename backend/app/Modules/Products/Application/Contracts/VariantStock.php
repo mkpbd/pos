@@ -40,4 +40,13 @@ interface VariantStock
      * @throws ValidationException keyed `store_id` or `lines.{index}.{field}` (index in $quantities order)
      */
     public function postOpening(TenantUser $actor, string $storeId, array $quantities, string $note): string;
+
+    /**
+     * SC7: the code of each variant's primary location in the store (shelf labels); variants
+     * without one are left out, and so is everything when the user may not access the store.
+     *
+     * @param  list<string>  $variantIds
+     * @return array<string, string> variant id => location code
+     */
+    public function locationCodes(TenantUser $user, string $storeId, array $variantIds): array;
 }

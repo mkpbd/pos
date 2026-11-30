@@ -63,10 +63,15 @@ const pages = {
   systemError: page(() => import('@/features/system/pages/system-error-page'), 'SystemErrorPage'),
   stock: page(() => import('@/features/inventory/pages/stock-page'), 'StockPage'),
   batches: page(() => import('@/features/inventory/pages/stock-page'), 'BatchesPage'),
+  // SC6: batch trace and recall, recalled batches, and the near-expiry worklist.
+  batchTrace: page(() => import('@/features/inventory/pages/batch-trace-page'), 'BatchTracePage'),
+  recalls: page(() => import('@/features/inventory/pages/recalls-page'), 'RecallsPage'),
+  nearExpiry: page(() => import('@/features/inventory/pages/near-expiry-page'), 'NearExpiryPage'),
   movements: page(() => import('@/features/inventory/pages/stock-page'), 'MovementsPage'),
   // ST2d: stock value as of a past date, and the serial number register.
   valuation: page(() => import('@/features/inventory/pages/stock-page'), 'ValuationPage'),
   serials: page(() => import('@/features/inventory/pages/serials-page'), 'SerialsPage'),
+  locations: page(() => import('@/features/inventory/pages/locations-page'), 'LocationsPage'),
   adjustments: page(() => import('@/features/inventory/pages/adjustment-pages'), 'AdjustmentsPage'),
   newAdjustment: page(() => import('@/features/inventory/pages/adjustment-pages'), 'NewAdjustmentPage'),
   adjustment: page(() => import('@/features/inventory/pages/adjustment-pages'), 'AdjustmentPage'),
@@ -329,8 +334,12 @@ export const routes: RouteObject[] = [
               guarded('suppliers.view', 'suppliers/:supplierId', pages.supplier),
               guarded('inventory.view', 'inventory', pages.stock),
               guarded('inventory.view', 'inventory/batches', pages.batches),
+              guarded('inventory.view', 'inventory/batches/:batchId', pages.batchTrace),
+              guarded('inventory.view', 'inventory/near-expiry', pages.nearExpiry),
+              guarded('inventory.view', 'inventory/recalls', pages.recalls),
               guarded('inventory.view', 'inventory/movements', pages.movements),
               guarded('inventory.view', 'inventory/serials', pages.serials),
+              guarded('inventory.view', 'inventory/locations', pages.locations),
               {
                 // The value needs cost access as well as inventory.view (as the API does).
                 element: <RequirePermission permission="inventory.view" />,
@@ -353,7 +362,7 @@ export const routes: RouteObject[] = [
               guarded(REQUISITION_PERMISSIONS, 'purchasing/requisitions', pages.requisitions),
               guarded('purchases.request', 'purchasing/requisitions/new', pages.requisition),
               guarded(REQUISITION_PERMISSIONS, 'purchasing/requisitions/:requisitionId', pages.requisition),
-              guarded(['purchases.approve', 'purchases.approve_high'], 'purchasing/approvals', pages.approvals),
+              guarded(['purchases.approve', 'purchases.approve_high', 'inventory.approve_write_off'], 'purchasing/approvals', pages.approvals),
               // Viewers see RFQs read-only; creating, sending, quotes and awards need purchases.manage.
               guarded('purchases.view', 'purchasing/rfqs', pages.rfqs),
               guarded('purchases.manage', 'purchasing/rfqs/new', pages.rfq),

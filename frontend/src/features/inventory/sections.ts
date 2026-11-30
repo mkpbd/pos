@@ -7,10 +7,15 @@ export const INVENTORY_TABS: SectionTab[] = [
   { to: '/inventory/serials', label: 'Serial numbers' },
   { to: '/inventory/valuation', label: 'Valuation', permission: 'products.view_cost' },
   { to: '/inventory/batches', label: 'Batches & expiry' },
+  // SC6: act on expiring stock (return / write off), and recalled batches.
+  { to: '/inventory/near-expiry', label: 'Near expiry' },
+  { to: '/inventory/recalls', label: 'Recalls' },
   { to: '/inventory/movements', label: 'Movements' },
   { to: '/inventory/adjustments', label: 'Adjustments' },
   { to: '/inventory/transfers', label: 'Transfers' },
   { to: '/inventory/stocktakes', label: 'Stocktakes', permission: ['inventory.view', 'inventory.stocktake'] },
+  // SC7: shelf / bin locations per store.
+  { to: '/inventory/locations', label: 'Locations' },
   { to: '/inventory/settings', label: 'Settings', permission: 'inventory.manage' },
 ]
 
@@ -18,7 +23,8 @@ export const INVENTORY_TABS: SectionTab[] = [
 export const PURCHASING_TABS: SectionTab[] = [
   { to: '/purchasing/orders', label: 'Purchase orders', permission: 'purchases.view' },
   { to: '/purchasing/requisitions', label: 'Requisitions', permission: ['purchases.view', 'purchases.request', 'purchases.approve', 'purchases.approve_high'] },
-  { to: '/purchasing/approvals', label: 'Approvals', permission: ['purchases.approve', 'purchases.approve_high'] },
+  // SC6: write-offs over the approval limit wait here too.
+  { to: '/purchasing/approvals', label: 'Approvals', permission: ['purchases.approve', 'purchases.approve_high', 'inventory.approve_write_off'] },
   { to: '/purchasing/rfqs', label: 'RFQs', permission: 'purchases.view' },
   { to: '/purchasing/reorder', label: 'Reorder', permission: 'purchases.view' },
   { to: '/purchasing/expected-deliveries', label: 'Expected deliveries', permission: 'purchases.view' },

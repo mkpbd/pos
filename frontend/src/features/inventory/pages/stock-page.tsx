@@ -8,6 +8,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-
 import { StoreSelect } from '@/components/common/store-select'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
@@ -15,6 +16,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useAuth, useCan } from '@/features/auth/use-auth'
 import { ImportButton } from '@/features/imports/components/import-button'
 import { useBatchesQuery, useMovementsQuery, useStockQuery, useValuationQuery, MOVEMENT_LABELS, variantLabel } from '@/features/inventory/api'
+import { BatchLink } from '@/features/inventory/components/batch-link'
+import { LocationFilter, SetLocationBar } from '@/features/inventory/components/stock-locations'
+import { locationQuery, type LocationFilterValue } from '@/features/inventory/locations-api'
 import { SectionTabs } from '@/features/inventory/components/inventory-tabs'
 import { INVENTORY_TABS } from '@/features/inventory/sections'
 import { todayIn } from '@/features/cod-remittances/remittances'
@@ -45,15 +49,26 @@ function Header({ exportMenu }: { exportMenu: ReactNode }) {
 
 export function StockPage() {
   const me = useAuth()
+  const can = useCan()
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
-  const [storeId, setStoreId] = useState<string | null>(null)
   const [params] = useSearchParams()
+  const [storeId, setStoreIdState] = useState<string | null>(params.get('store_id'))
   const [lowOnly, setLowOnly] = useState(params.get('low_stock') === '1')
+  // SC7: locations belong to one store, so the location filter and bulk "Set location" need one.
+  const [location, setLocation] = useState<LocationFilterValue>(params.get('location_id') ?? '')
+  const setStoreId = (id: string | null) => { setStoreIdState(id); setLocation('') }
   const term = useDebouncedValue(search)
-  const filters = { search: term || undefined, store_id: storeId ?? undefined, low_stock: lowOnly ? 1 : undefined }
+  const filters = { search: term || undefined, store_id: storeId ?? undefined, low_stock: lowOnly ? 1 : undefined, ...(storeId ? locationQuery(location) : {}) }
   const { data, error, isPending, refetch } = useStockQuery({ page, ...filters })
   const currency = me.organization?.base_currency
+  const canLocate = !!storeId && can('inventory.manage')
+  const listKey = JSON.stringify({ page, ...filters })
+  const [selection, setSelection] = useState<{ key: string; ids: string[] }>({ key: listKey, ids: [] })
+  const selected = selection.key === listKey ? selection.ids : []
+  const setSelected = (ids: string[]) => setSelection({ key: listKey, ids })
+  const rowIds = (data?.items ?? []).map((r) => r.variant?.id).filter((id): id is string => !!id)
+  const allSelected = rowIds.length > 0 && rowIds.every((id) => selected.includes(id))
 
   return (
     <div className="flex flex-col gap-6">
@@ -66,12 +81,14 @@ export function StockPage() {
         <div className="w-56">
           <StoreSelect value={storeId} onChange={(id) => { setStoreId(id); setPage(1) }} placeholder="All stores" aria-label="Filter by store" />
         </div>
+        {storeId && <LocationFilter storeId={storeId} value={location} onChange={(v) => { setLocation(v); setPage(1) }} />}
         {storeId && <Button variant="ghost" size="sm" onClick={() => setStoreId(null)}>Clear store</Button>}
         <div className="flex items-center gap-2">
           <Switch id="low-only" checked={lowOnly} onCheckedChange={(v) => { setLowOnly(v); setPage(1) }} />
           <Label htmlFor="low-only" className="font-normal">Low stock only</Label>
         </div>
       </div>
+      {storeId && canLocate && selected.length > 0 && <SetLocationBar storeId={storeId} variantIds={selected} onDone={() => setSelected([])} />}
 
       {isPending ? (
         <LoadingState rows={6} label="Loading stock" />
@@ -85,8 +102,14 @@ export function StockPage() {
             <Table>
               <TableHeader>
                 <TableRow>
+                  {canLocate && (
+                    <TableHead className="w-10">
+                      <Checkbox aria-label="Select all on this page" checked={allSelected ? true : selected.length > 0 ? 'indeterminate' : false} onCheckedChange={(on) => setSelected(on === true ? rowIds : [])} />
+                    </TableHead>
+                  )}
                   <TableHead>Product</TableHead>
                   <TableHead>Store</TableHead>
+                  <TableHead>Location</TableHead>
                   <TableHead className="text-right">On hand</TableHead>
                   <TableHead className="hidden text-right md:table-cell">Reorder at</TableHead>
                   <TableHead className="hidden text-right lg:table-cell">Value</TableHead>
@@ -95,11 +118,23 @@ export function StockPage() {
               <TableBody>
                 {data.items.map((row) => (
                   <TableRow key={`${row.store?.id}-${row.variant?.id}`}>
+                    {canLocate && (
+                      <TableCell>
+                        {row.variant && (
+                          <Checkbox
+                            aria-label={`Select ${variantLabel(row.variant)}`}
+                            checked={selected.includes(row.variant.id)}
+                            onCheckedChange={(on) => setSelected(on === true ? [...selected, row.variant!.id] : selected.filter((id) => id !== row.variant!.id))}
+                          />
+                        )}
+                      </TableCell>
+                    )}
                     <TableCell>
                       <div className="font-medium">{variantLabel(row.variant)}</div>
                       <div className="font-mono text-xs text-muted-foreground">{row.variant?.sku}</div>
                     </TableCell>
                     <TableCell className="text-sm">{row.store?.name}<div className="text-xs text-muted-foreground">{row.store?.branch_name}</div></TableCell>
+                    <TableCell className="font-mono text-sm">{row.location ?? <span className="font-sans text-xs text-muted-foreground">No location</span>}</TableCell>
                     <TableCell className="text-right font-mono">
                       {trimDecimal(row.quantity)} {row.variant?.unit_code}
                       {row.is_low && <Badge variant="warning" className="ml-2">Low</Badge>}
@@ -154,7 +189,7 @@ export function BatchesPage() {
               {data.map((row) => (
                 <TableRow key={`${row.store?.id}-${row.batch.id}`}>
                   <TableCell className="font-medium">{variantLabel(row.variant)}</TableCell>
-                  <TableCell className="font-mono text-sm">{row.batch.batch_number}</TableCell>
+                  <TableCell className="font-mono text-sm"><BatchLink id={row.batch.id}>{row.batch.batch_number}</BatchLink></TableCell>
                   <TableCell>
                     {row.batch.expires_on ?? '—'}
                     {row.is_expired && <Badge variant="destructive" className="ml-2">Expired</Badge>}
@@ -205,7 +240,7 @@ export function MovementsPage() {
                   <TableRow key={m.id}>
                     <TableCell className="text-sm whitespace-nowrap">{new Date(m.created_at).toLocaleString()}</TableCell>
                     <TableCell><Badge variant="outline">{MOVEMENT_LABELS[m.type]}</Badge></TableCell>
-                    <TableCell className="text-sm">{variantLabel(m.variant)}{m.batch && <span className="ml-1 font-mono text-xs text-muted-foreground">#{m.batch.batch_number}</span>}</TableCell>
+                    <TableCell className="text-sm">{variantLabel(m.variant)}{m.batch && <BatchLink id={m.batch.id} className="ml-1 font-mono text-xs text-muted-foreground">#{m.batch.batch_number}</BatchLink>}</TableCell>
                     <TableCell className="hidden text-sm md:table-cell">{m.store?.name}</TableCell>
                     <TableCell className={`text-right font-mono ${m.quantity.startsWith('-') ? 'text-destructive' : 'text-emerald-600 dark:text-emerald-400'}`}>
                       {m.quantity.startsWith('-') ? '' : '+'}{trimDecimal(m.quantity)}

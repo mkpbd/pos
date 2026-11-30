@@ -125,7 +125,7 @@ class StocktakeController
     /**
      * New stocktake
      *
-     * `{store_id, scope: all|categories|products, scope_ids?, blind?, notes?}` → draft. Another
+     * `{store_id, scope: all|categories|products|location, scope_ids?, blind?, notes?}` → draft. Another
      * open stocktake of the store → 409 STOCKTAKE_OPEN (`details.stocktake_id`, `details.number`).
      */
     public function store(CreateStocktakeRequest $request, CreateStocktake $create): JsonResponse

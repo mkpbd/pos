@@ -27,6 +27,7 @@ class AlertSettingsTest extends TestCase
         'supplier_bills_due' => true,
         'supplier_bills_days_ahead' => 3,
         'purchase_orders_overdue' => true,
+        'write_offs_pending' => true,
     ];
 
     public function test_defaults_partial_updates_and_audit(): void

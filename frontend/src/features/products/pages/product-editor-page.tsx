@@ -30,6 +30,7 @@ import { OptionPhotosCard } from '@/features/products/components/option-photos-c
 import { VariantFields } from '@/features/products/components/variant-fields'
 import { VariantGrid } from '@/features/products/components/variant-grid'
 import { VariantSupplySection } from '@/features/supply-chain/components/variant-supply-section'
+import { VariantLocationsSection } from '@/features/inventory/components/variant-locations-section'
 import { productFormSchema, toFormValues, toProductInput, type ProductFormValues } from '@/features/products/product-form'
 import { handleFormError } from '@/lib/forms'
 import { trimDecimal } from '@/lib/money'
@@ -338,6 +339,7 @@ export function ProductEditorPage() {
         {can('online_catalog.view') && <BackInStockCard productId={data.id} />}
       </div>
       <VariantSupplySection product={data} />
+      <VariantLocationsSection key={`loc-${data.id}`} product={data} />
       {can('online_catalog.view') && (
         <div className="mx-auto w-full max-w-5xl">
           <OnlineListingSection productId={data.id} />

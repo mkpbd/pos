@@ -4,6 +4,7 @@ use App\Modules\Orders\Presentation\Http\Controllers\AccountOrderController;
 use App\Modules\Orders\Presentation\Http\Controllers\AccountReturnController;
 use App\Modules\Orders\Presentation\Http\Controllers\BlockedPhoneController;
 use App\Modules\Orders\Presentation\Http\Controllers\CodRemittanceController;
+use App\Modules\Orders\Presentation\Http\Controllers\OrderPickListController;
 use App\Modules\Orders\Presentation\Http\Controllers\StaffOrderController;
 use App\Modules\Orders\Presentation\Http\Controllers\StoreCheckoutController;
 use App\Modules\Orders\Presentation\Http\Controllers\StoreCheckoutPhoneController;
@@ -95,6 +96,9 @@ Route::prefix('web-orders')->middleware(['auth:sanctum', 'tenant'])->group(funct
     // E10b: staff-created returns.
     Route::post('{webOrder}/returns', [WebOrderReturnController::class, 'store'])->whereUuid('webOrder')->middleware(['can:web_orders.refund', 'idempotent']);
 });
+
+// SC7: one pick list for many web orders (generated, not stored; mark_processing also needs web_orders.manage).
+Route::post('orders/pick-list', OrderPickListController::class)->middleware(['auth:sanctum', 'tenant', 'can:web_orders.view']);
 
 // Staff: online returns and refunds (E10b).
 Route::prefix('web-order-returns')->middleware(['auth:sanctum', 'tenant'])->group(function () {

@@ -84,7 +84,8 @@ enum SystemRole: string
             self::InventoryManager => [
                 'branches.view', 'products.*', 'categories.*', 'brands.*', 'units.*',
                 // Phase 7: operational reports (cost columns via products.view_cost) and the dashboard.
-                'suppliers.*', 'inventory.*', 'reports.view', 'dashboard.view',
+                'suppliers.*', 'inventory.view', 'inventory.adjust', 'inventory.transfer', 'inventory.manage', 'inventory.stocktake', 'reports.view', 'dashboard.view',
+                // SC6: writes stock off; write-offs above the limit are approved by a Branch Manager / Organization Admin.
                 // SC2: runs purchasing (requisitions → orders, RFQs) but does not approve.
                 'purchases.view', 'purchases.manage', 'purchases.receive', 'purchases.return', 'purchases.pay', 'purchases.request',
                 // SC3: books landed cost vouchers (freight / duty bills that arrive later).

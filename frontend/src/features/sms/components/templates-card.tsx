@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/features/auth/use-auth'
-import { CART_REMINDER_EVENT, DUE_REMINDER_EVENT, SALE_RECEIPT_EVENT, templateEvents, useSaveSmsSettingsMutation, type SmsSettings, type SmsTemplate, type SmsTemplates, type TemplateEvent } from '@/features/sms/api'
+import { BATCH_RECALL_EVENT, BATCH_RECALL_EXAMPLES, BATCH_RECALL_PLACEHOLDERS, CART_REMINDER_EVENT, DUE_REMINDER_EVENT, SALE_RECEIPT_EVENT, templateEvents, useSaveSmsSettingsMutation, type SmsSettings, type SmsTemplate, type SmsTemplates, type TemplateEvent } from '@/features/sms/api'
 import { analyzeSms, describeSms, EXAMPLE_VALUES, insertAt, renderSmsTemplate } from '@/features/sms/sms-text'
 import { fieldErrorMap } from '@/lib/forms'
 
@@ -22,6 +22,7 @@ const EVENTS: Record<TemplateEvent, { title: string; hint: string }> = {
   sale_receipt: { title: 'Sale receipt', hint: 'When a shop sale’s receipt is sent by SMS from the till or the sale’s page.' },
   due_reminder: { title: 'Due reminder', hint: 'When a customer who owes money is reminded — on the schedule in Organization → Alerts & reminders, or from the customer’s account.' },
   cart_reminder: { title: 'Cart reminder', hint: 'When a signed-in shopper with no e-mail address left items in the cart — switch cart reminders on in Online store settings.' },
+  batch_recall: { title: 'Batch recall', hint: 'When a batch is recalled with “Text customers” — to every customer who bought from it. The recall can replace the text.' },
 }
 
 /** POS1d: the sale receipt knows the invoice, not an order or a courier. */
@@ -41,7 +42,8 @@ function eventPlaceholders(event: TemplateEvent, all: string[], vars: Record<str
   if (event === SALE_RECEIPT_EVENT) return { placeholders: SALE_RECEIPT_PLACEHOLDERS, vars: { ...vars, ...SALE_RECEIPT_EXAMPLES } }
   if (event === DUE_REMINDER_EVENT) return { placeholders: DUE_REMINDER_PLACEHOLDERS, vars: { ...vars, ...DUE_REMINDER_EXAMPLES } }
   if (event === CART_REMINDER_EVENT) return { placeholders: CART_REMINDER_PLACEHOLDERS, vars: { ...vars, ...CART_REMINDER_EXAMPLES } }
-  return { placeholders: all.filter((p) => p !== 'invoice' && p !== 'due'), vars }
+  if (event === BATCH_RECALL_EVENT) return { placeholders: BATCH_RECALL_PLACEHOLDERS, vars: { ...vars, ...BATCH_RECALL_EXAMPLES } }
+  return { placeholders: all.filter((p) => !['invoice', 'due', 'product', 'batch', 'shop_phone'].includes(p)), vars }
 }
 
 const EMPTY: SmsTemplate = { enabled: false, en: '', bn: '' }

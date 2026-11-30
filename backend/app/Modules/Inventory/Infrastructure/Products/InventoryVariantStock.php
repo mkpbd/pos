@@ -4,6 +4,7 @@ namespace App\Modules\Inventory\Infrastructure\Products;
 
 use App\Modules\Branches\Application\Contracts\BranchDirectory;
 use App\Modules\Inventory\Application\Actions\PostStockAdjustment;
+use App\Modules\Inventory\Application\Services\LocationHomes;
 use App\Modules\Inventory\Domain\AdjustmentReason;
 use App\Modules\Inventory\Infrastructure\Models\StockLevel;
 use App\Modules\Inventory\Infrastructure\Models\StockMovement;
@@ -25,6 +26,7 @@ class InventoryVariantStock implements VariantStock
         private readonly TenantContext $tenant,
         private readonly BranchDirectory $branches,
         private readonly PostStockAdjustment $adjust,
+        private readonly LocationHomes $homes,
     ) {}
 
     public function levels(TenantUser $user, array $variantIds): ?array
@@ -96,5 +98,15 @@ class InventoryVariantStock implements VariantStock
         ]);
 
         return $adjustment->number;
+    }
+
+    public function locationCodes(TenantUser $user, string $storeId, array $variantIds): array
+    {
+        $store = $this->branches->store($storeId, $this->tenant->requireOrganization());
+        if ($store === null || ! $user->canAccessBranch($store['branch_id'])) {
+            return [];
+        }
+
+        return array_filter(array_map(fn (array $home) => $home['primary']['code'] ?? null, $this->homes->forStore($store['id'], $variantIds)));
     }
 }

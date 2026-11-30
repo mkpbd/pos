@@ -16,6 +16,8 @@ export type LabelData = {
   quantity: number | string
   batch_number?: string | null
   expires_on?: string | null
+  /** SC7: home location code in the chosen store (`store_id`), printed on shelf labels. */
+  location?: string | null
 }
 
 export type LabelShop = { name: string; currency: string }
@@ -23,11 +25,12 @@ export type LabelShop = { name: string; currency: string }
 export type LabelsResponse = { labels: LabelData[]; shop: LabelShop | null }
 
 /** Where labels come from: picked variants, a goods receipt, a purchase order or a category. */
-export type LabelSource =
+export type LabelSource = (
   | { variant_ids: string[] }
   | { goods_receipt_id: string }
   | { purchase_order_id: string }
   | { category_id: string }
+) & { store_id?: string } // SC7: the store whose home locations go on shelf labels
 
 /** Variant ids per request: keeps the query string well under server URL limits. */
 const IDS_PER_REQUEST = 100
@@ -38,6 +41,7 @@ function sourceQuery(source: LabelSource): string[] {
     for (let i = 0; i < source.variant_ids.length; i += IDS_PER_REQUEST) {
       const params = new URLSearchParams()
       for (const id of source.variant_ids.slice(i, i + IDS_PER_REQUEST)) params.append('variant_ids[]', id)
+      if (source.store_id) params.append('store_id', source.store_id)
       chunks.push(params.toString())
     }
     return chunks

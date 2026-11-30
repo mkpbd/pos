@@ -30,6 +30,7 @@ import { useAuth, useCan } from '@/features/auth/use-auth'
 import { SectionTabs } from '@/features/inventory/components/inventory-tabs'
 import { PURCHASING_TABS } from '@/features/inventory/sections'
 import { variantLabel } from '@/features/inventory/api'
+import { prefillLine, prefillOf } from '@/features/inventory/batch-api'
 import { handleLinesError, linesSchema, serialErrors, toApiLine } from '@/features/inventory/lines'
 import { DocumentLinesTable, EFFECTIVE_COST_LABEL, LinesTotalsPreview } from '@/features/purchasing/components/document-totals'
 import { SupplierSelect } from '@/features/purchasing/components/supplier-select'
@@ -53,6 +54,7 @@ import {
   type PurchaseOrder,
   type ReceiptWarning,
 } from '@/features/purchasing/api'
+import { receiptPutAwayPath } from '@/features/inventory/locations-api'
 import { DEFAULT_PRICE_TOLERANCE, formatVariance, netUnitCost, overToleranceLines, previewBillDiscount, type VarianceLine } from '@/features/purchasing/receipt-pricing'
 import { useApprovalSettingsQuery } from '@/features/procurement/api'
 import { lineSubtotal } from '@/features/landed-cost/allocation'
@@ -550,6 +552,7 @@ export function ReceiptPage() {
         <div className="flex flex-wrap gap-2">
           <PdfButton path={receiptPdfPath(data.id)} filename={`${data.number}.pdf`} />
           {rejected && <PdfButton path={rejectionNotePdfPath(data.id)} filename={`${data.number}-rejection-note.pdf`} label="Print rejection note" />}
+          {!awaiting && <PdfButton path={receiptPutAwayPath(data.id)} filename={`${data.number}-put-away.pdf`} label="Put-away list" />}
           {awaiting ? (
             <>
               {can('purchases.receive') && <Button variant="outline" onClick={() => setDiscarding(true)}><Trash2Icon data-icon="inline-start" /> Discard</Button>}
@@ -729,9 +732,13 @@ export function NewReturnPage() {
   const me = useAuth()
   const post = usePostDirectReturnMutation()
   const key = useIdempotencyKey()
+  // SC6: "Return to supplier" from the near-expiry list arrives with the supplier, store, batch and quantity.
+  const prefill = prefillOf(useLocation().state)
   const form = useForm<DirectValues>({
     resolver: zodResolver(directSchema),
-    defaultValues: { supplier_id: '', store_id: '', reason: '', notes: '', lines: [emptyLine()] },
+    defaultValues: prefill
+      ? { supplier_id: prefill.supplier_id ?? '', store_id: prefill.store_id, reason: 'Near expiry', notes: '', lines: [prefillLine(prefill, trimDecimal(prefill.quantity))] }
+      : { supplier_id: '', store_id: '', reason: '', notes: '', lines: [emptyLine()] },
   })
   const { errors } = form.formState
   const storeId = useWatch({ control: form.control, name: 'store_id' })

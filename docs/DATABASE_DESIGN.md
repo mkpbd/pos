@@ -471,6 +471,31 @@ Unique `ai_insights_scope_unique (organization_id, scope_key, period, period_dat
 
 `json` columns (not `jsonb`): the payloads are written and read whole, never queried. No other module's table changes. The CHECKs and the migration ran with the full suite on PostgreSQL 18 (2026-11-11).
 
+### Storage locations SC7 (implemented)
+
+- `storage_locations`:
+  - columns: organization, store, `code` varchar(30), name, zone, `sort_order`, `is_active`, created / updated by, timestamps;
+  - unique (store, lower(code)).
+- `variant_locations`:
+  - columns: organization, store, variant, location, `is_primary`, `sort`;
+  - unique (store, variant, location);
+  - one primary per (store, variant), as a partial unique index;
+  - a foreign key (location, store) keeps every home in its own store.
+- `stocktakes.scope` allows `location`.
+
+### Batch recall and write-off approval SC6 (implemented)
+
+- **`batches` recall columns:**
+  - `recalled_at`, `recall_reason`, `recall_blocks_sales`, `recalled_by`;
+  - lift columns.
+- **`batch_recall_notices`:** batch, customer, masked phone, SMS message id, status; unique per recall and phone.
+- **`stock_adjustments`:**
+  - `status` `posted|pending_approval|rejected` (existing rows are `posted`);
+  - approved / rejected by and at;
+  - reject reason.
+- **Replenishment / inventory settings:** `write_off_approval_limit numeric(18,2) default 5000.00`.
+- **`alert_runs` kind:** `write_offs_pending`.
+
 ### Receiving quality and delivery tracking SC5 (implemented)
 
 - **`goods_receipts.status`:** `posted` | `awaiting_inspection`; existing rows are `posted`.

@@ -24,12 +24,17 @@ export const SALE_RECEIPT_EVENT = 'sale_receipt'
 export const DUE_REMINDER_EVENT = 'due_reminder'
 /** BD2b: a signed-in shopper left items in the cart (sent when the shopper has no e-mail address). */
 export const CART_REMINDER_EVENT = 'cart_reminder'
-const EXTRA_EVENTS = [SALE_RECEIPT_EVENT, DUE_REMINDER_EVENT, CART_REMINDER_EVENT] as const
+/** SC6: customers who bought from a recalled batch (Inventory → batch trace → Recall batch). */
+export const BATCH_RECALL_EVENT = 'batch_recall'
+/** Its placeholders ({shop} {product} {batch} {shop_phone}) and example values for previews. */
+export const BATCH_RECALL_PLACEHOLDERS = ['shop', 'product', 'batch', 'shop_phone']
+export const BATCH_RECALL_EXAMPLES: Record<string, string> = { product: 'Mango Juice 1L', batch: 'L-7', shop_phone: '01711-000000' }
+const EXTRA_EVENTS = [SALE_RECEIPT_EVENT, DUE_REMINDER_EVENT, CART_REMINDER_EVENT, BATCH_RECALL_EVENT] as const
 export type TemplateEvent = OrderEvent | (typeof EXTRA_EVENTS)[number]
 
 export type SmsTemplate = { enabled: boolean; en: string; bn: string }
 /** `sale_receipt` (POS1d), `due_reminder` (R1) and `cart_reminder` (BD2b) are present when the server has them. */
-export type SmsTemplates = Record<OrderEvent, SmsTemplate> & { sale_receipt?: SmsTemplate; due_reminder?: SmsTemplate; cart_reminder?: SmsTemplate }
+export type SmsTemplates = Record<OrderEvent, SmsTemplate> & { sale_receipt?: SmsTemplate; due_reminder?: SmsTemplate; cart_reminder?: SmsTemplate; batch_recall?: SmsTemplate }
 
 /** The events the templates have, in display order: the order events, then the sale receipt and the reminders when the server lists them. */
 export function templateEvents(templates: SmsTemplates): TemplateEvent[] {
@@ -237,6 +242,7 @@ export const PURPOSE_LABELS: Record<SmsPurpose, string> = {
   sale_receipt: 'Sale receipt',
   due_reminder: 'Due reminder',
   cart_reminder: 'Cart reminder',
+  batch_recall: 'Batch recall',
   test: 'Test message',
 }
 

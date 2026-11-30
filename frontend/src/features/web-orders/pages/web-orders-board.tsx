@@ -41,6 +41,7 @@ import {
   visibleBoardTabs,
 } from '@/features/web-orders/orders'
 import { BulkConfirmButton, BulkConfirmResultDialog } from '@/features/web-orders/components/bulk-confirm'
+import { PickListButton } from '@/features/web-orders/components/pick-list'
 import { RiskIndicator } from '@/features/web-orders/components/risk-indicator'
 import { confirmableIds } from '@/features/web-orders/risk'
 import { staffSourceLabel } from '@/features/web-orders/order-entry'
@@ -270,6 +271,7 @@ export function WebOrdersPage() {
               {bulk.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <PackageIcon data-icon="inline-start" />} Mark processing
             </Button>
           )}
+          <PickListButton orderIds={selected} canManage={canManage} />
           <Button size="sm" variant="outline" onClick={() => navigate(printPath(selected, 'packing_slip'))}><PrinterIcon data-icon="inline-start" /> Print packing slips</Button>
           <Button size="sm" variant="outline" onClick={() => navigate(printPath(selected, 'invoice'))}><PrinterIcon data-icon="inline-start" /> Print invoices</Button>
           <Button size="sm" variant="ghost" onClick={() => setSelected([])}>Clear selection</Button>

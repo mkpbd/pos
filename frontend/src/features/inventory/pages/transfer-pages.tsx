@@ -36,9 +36,11 @@ import {
   type UserRef,
 } from '@/features/inventory/api'
 import { DispatchRequestDialog, ReceiveTransferDialog } from '@/features/inventory/components/transfer-dialogs'
+import { transferPickListPath, transferPutAwayPath } from '@/features/inventory/locations-api'
 import { ReasonDialog } from '@/features/procurement/components/shared'
 import { formatDateTime } from '@/features/web-orders/orders'
 import { formatMoney, isZeroDecimal, trimDecimal } from '@/lib/money'
+import { BatchLink } from '@/features/inventory/components/batch-link'
 import { SectionTabs } from '@/features/inventory/components/inventory-tabs'
 import { INVENTORY_TABS } from '@/features/inventory/sections'
 import { handleLinesError, linesSchema, toApiLine } from '@/features/inventory/lines'
@@ -307,6 +309,9 @@ export function TransferPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           {t.dispatched_at && <PdfButton path={transferChallanPath(t.id)} filename={`${t.number}-challan.pdf`} label="Print challan" />}
+          {/* SC7: pick from the source store's shelves; put away at the destination once received. */}
+          {atSource && (t.status === 'requested' || t.status === 'in_transit') && <PdfButton path={transferPickListPath(t.id)} filename={`${t.number}-pick-list.pdf`} label="Pick list" />}
+          {received && <PdfButton path={transferPutAwayPath(t.id)} filename={`${t.number}-put-away.pdf`} label="Put-away list" />}
           {canTransfer && t.can_cancel && <Button variant="outline" onClick={() => setOpen('cancel')}><XCircleIcon data-icon="inline-start" /> Cancel</Button>}
           {canReject && <Button variant="outline" onClick={() => { setRejectError(null); setOpen('reject') }}><BanIcon data-icon="inline-start" /> Reject</Button>}
           {canDispatch && <Button onClick={() => setOpen('dispatch')}><TruckIcon data-icon="inline-start" /> Dispatch</Button>}
@@ -360,7 +365,7 @@ export function TransferPage() {
             {lines.map((l) => (
               <TableRow key={l.id}>
                 <TableCell className="text-sm">{variantLabel(l.variant)}<div className="text-xs text-muted-foreground">{l.variant?.sku}</div></TableCell>
-                <TableCell className="text-sm">{l.batch ? `${l.batch.batch_number}${l.batch.expires_on ? ` · exp. ${l.batch.expires_on}` : ''}` : '—'}</TableCell>
+                <TableCell className="text-sm">{l.batch ? <><BatchLink id={l.batch.id}>{l.batch.batch_number}</BatchLink>{l.batch.expires_on ? ` · exp. ${l.batch.expires_on}` : ''}</> : '—'}</TableCell>
                 {requested && <TableCell className="text-right">{trimDecimal(l.requested_quantity ?? '0')}</TableCell>}
                 <TableCell className="text-right">{trimDecimal(l.quantity)}</TableCell>
                 {received && <TableCell className="text-right">{trimDecimal(l.received_quantity ?? l.quantity)}</TableCell>}

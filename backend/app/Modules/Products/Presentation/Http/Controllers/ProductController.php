@@ -214,7 +214,8 @@ class ProductController
      * ST1: one source — `variant_ids[]`, `goods_receipt_id` (received quantities, batches; needs
      * `purchases.view`), `purchase_order_id` (ordered quantities; needs `purchases.view`) or
      * `category_id` (with sub-categories, active products). At most 2 000 products
-     * (422 `LABELS_TOO_MANY`). Returns `{shop: {name, currency}, labels: [...]}`.
+     * (422 `LABELS_TOO_MANY`). Returns `{shop: {name, currency}, labels: [...]}`. SC7: `store_id`
+     * adds each label's `location` (primary location code in that store, or null).
      */
     public function labels(Request $request, LabelData $labels): JsonResponse
     {
@@ -225,6 +226,8 @@ class ProductController
             'goods_receipt_id' => ['sometimes', 'uuid'],
             'purchase_order_id' => ['sometimes', 'uuid'],
             'category_id' => ['sometimes', 'uuid'],
+            // SC7: print each variant's primary location in this store on shelf labels.
+            'store_id' => ['sometimes', 'uuid'],
         ]);
         if (count(array_intersect_key($data, array_flip($sources))) > 1) {
             throw ValidationException::withMessages(['variant_ids' => ['Choose one source: products, a goods receipt, a purchase order or a category.']]);

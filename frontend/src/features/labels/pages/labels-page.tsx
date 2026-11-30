@@ -63,11 +63,13 @@ function saveSettings(settings: Settings) {
 
 /** The label source in the URL: `?variant_ids=a,b`, `?goods_receipt_id=`, `?purchase_order_id=` or `?category_id=`. */
 function sourceFromParams(params: URLSearchParams): LabelSource | null {
+  // SC7: `&store_id=` adds that store's home location codes (shelf labels).
+  const store = params.get('store_id') ? { store_id: params.get('store_id')! } : {}
   const ids = (params.get('variant_ids') ?? '').split(',').map((s) => s.trim()).filter(Boolean)
-  if (ids.length) return { variant_ids: ids }
+  if (ids.length) return { variant_ids: ids, ...store }
   for (const key of ['goods_receipt_id', 'purchase_order_id', 'category_id'] as const) {
     const value = params.get(key)
-    if (value) return { [key]: value } as LabelSource
+    if (value) return { [key]: value, ...store } as LabelSource
   }
   return null
 }

@@ -2,6 +2,9 @@
 
 namespace App\Modules\Purchasing\Presentation\Http\Controllers;
 
+use App\Modules\Branches\Application\Contracts\BranchDirectory;
+use App\Modules\Inventory\Application\Queries\PutAwayList;
+use App\Modules\Inventory\Infrastructure\Documents\PutAwayDocument;
 use App\Modules\Purchasing\Application\Actions\DiscardGoodsReceipt;
 use App\Modules\Purchasing\Application\Actions\PostGoodsReceipt;
 use App\Modules\Purchasing\Application\Actions\PostPurchaseReturn;
@@ -9,6 +12,7 @@ use App\Modules\Purchasing\Domain\GoodsReceiptStatus;
 use App\Modules\Purchasing\Infrastructure\Documents\GoodsReceiptDocument;
 use App\Modules\Purchasing\Infrastructure\Documents\RejectionNoteDocument;
 use App\Modules\Purchasing\Infrastructure\Models\GoodsReceipt;
+use App\Modules\Purchasing\Infrastructure\Models\GoodsReceiptLine;
 use App\Modules\Purchasing\Infrastructure\Models\PurchaseReturn;
 use App\Modules\Purchasing\Presentation\Http\Exports\GoodsReceiptsExport;
 use App\Modules\Purchasing\Presentation\Http\Exports\PurchaseReturnsExport;
@@ -17,6 +21,8 @@ use App\Modules\Purchasing\Presentation\Http\Requests\PostGoodsReceiptRequest;
 use App\Modules\Purchasing\Presentation\Http\Requests\PostPurchaseReturnRequest;
 use App\Modules\Purchasing\Presentation\Http\Support\PurchasingPresenter;
 use App\Modules\Shared\Application\Contracts\TenantUser;
+use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
+use App\Modules\Shared\Domain\ValueObjects\Decimal;
 use App\Modules\Shared\Infrastructure\Http\Exports\ListExporter;
 use App\Modules\Shared\Infrastructure\Http\Exports\RowSource;
 use App\Modules\Shared\Infrastructure\Http\Queries\ListQuery;
@@ -111,6 +117,50 @@ class GoodsReceiptController
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="'.GoodsReceiptDocument::filename($receipt, $supplier).'"',
             'Cache-Control' => 'no-store, private',
+        ]);
+    }
+
+    /**
+     * Put-away list of a receipt (SC7)
+     *
+     * `{receipt: {id, number, store}, lines: [...]}`: accepted + bonus quantity per line with the
+     * variant's primary and overflow locations in the receiving store, in location order (no
+     * location last, `location` null). `?format=pdf` returns the PDF. A receipt awaiting
+     * inspection → 422 `PUT_AWAY_UNAVAILABLE`.
+     */
+    public function putAway(Request $request, GoodsReceipt $receipt, PutAwayList $list, PutAwayDocument $document, SupplierDirectory $suppliers, BranchDirectory $branches): Response
+    {
+        $request->validate(['format' => ['sometimes', 'in:json,pdf']]);
+        $this->presenter->assertVisible($this->user($request), $receipt->branch_id);
+        if ($receipt->status !== GoodsReceiptStatus::Posted) {
+            throw new BusinessRuleViolation('PUT_AWAY_UNAVAILABLE', 'Inspect the receipt first: nothing is put away before the quality check.');
+        }
+        $lines = $list->lines($receipt->organization_id, $receipt->store_id, $receipt->lines()->get()->map(fn (GoodsReceiptLine $l) => [
+            'variant_id' => $l->variant_id,
+            'batch_id' => $l->batch_id,
+            'quantity' => Decimal::add($l->accepted_quantity, $l->bonus_quantity, 3),
+        ])->all());
+        $store = $branches->storeSummaries($receipt->organization_id, [$receipt->store_id])[$receipt->store_id] ?? null;
+
+        if ($request->query('format') === 'pdf') {
+            $supplier = $suppliers->contacts($receipt->organization_id, [$receipt->supplier_id])[$receipt->supplier_id] ?? null;
+
+            return response($document->render($receipt->organization_id, [
+                'number' => $receipt->number,
+                'store' => $store === null ? '' : $store['name'].' — '.$store['branch_name'],
+                'source_label' => 'Supplier',
+                'source' => trim(($supplier['name'] ?? '').($receipt->supplier_invoice_number ? ' · Invoice '.$receipt->supplier_invoice_number : '')),
+                'date' => $receipt->created_at,
+            ], $lines), 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'inline; filename="'.PutAwayDocument::filename($receipt->number).'"',
+                'Cache-Control' => 'no-store, private',
+            ]);
+        }
+
+        return ApiResponse::success([
+            'receipt' => ['id' => $receipt->id, 'number' => $receipt->number, 'store' => $store],
+            'lines' => $lines,
         ]);
     }
 

@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ArrowLeftIcon, Loader2Icon, PlusIcon } from 'lucide-react'
+import { ArrowLeftIcon, BanIcon, CheckIcon, Loader2Icon, PlusIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { FormField } from '@/components/common/form-field'
@@ -19,17 +19,37 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
-import { useCan } from '@/features/auth/use-auth'
-import { REASON_LABELS, useAdjustmentQuery, useAdjustmentsQuery, usePostAdjustmentMutation, variantLabel, type Adjustment, type AdjustmentReason } from '@/features/inventory/api'
+import { useAuth, useCan } from '@/features/auth/use-auth'
+import {
+  ADJUSTMENT_STATUS, REASON_LABELS, useAdjustmentQuery, useAdjustmentsQuery, usePostAdjustmentMutation, variantLabel,
+  type Adjustment, type AdjustmentReason, type AdjustmentStatus, type UserRef,
+} from '@/features/inventory/api'
+import { APPROVE_WRITE_OFF_PERMISSION, prefillLine, prefillOf, useAdjustmentDecisionMutation } from '@/features/inventory/batch-api'
+import { BatchLink } from '@/features/inventory/components/batch-link'
 import { SectionTabs } from '@/features/inventory/components/inventory-tabs'
+import { ReasonDialog } from '@/features/procurement/components/shared'
+import { useIdempotencyKey } from '@/features/returns/api'
+import { ApiError } from '@/lib/api/client'
 import { INVENTORY_TABS } from '@/features/inventory/sections'
 import { handleLinesError, linesSchema, toApiLine, toCountApiLine } from '@/features/inventory/lines'
 import { formatMoney, trimDecimal } from '@/lib/money'
 
+const STATUS_FILTERS = [{ value: 'all', label: 'All statuses' }, ...(Object.keys(ADJUSTMENT_STATUS) as AdjustmentStatus[]).map((s) => ({ value: s, label: ADJUSTMENT_STATUS[s].label }))]
+
+function StatusBadge({ status }: { status: AdjustmentStatus | undefined }) {
+  const s = ADJUSTMENT_STATUS[status ?? 'posted']
+  return <Badge variant={s.variant}>{s.label}</Badge>
+}
+
 export function AdjustmentsPage() {
   const can = useCan()
   const [page, setPage] = useState(1)
-  const { data, error, isPending, refetch } = useAdjustmentsQuery({ page })
+  const [status, setStatus] = useState('all')
+  const filters = { status: status === 'all' ? undefined : status }
+  const { data, error, isPending, refetch } = useAdjustmentsQuery({ page, ...filters })
+  // SC6: write-offs waiting for a decision (the count only).
+  const mayApprove = can(APPROVE_WRITE_OFF_PERMISSION)
+  const pending = useAdjustmentsQuery({ status: 'pending_approval', per_page: 1 }, mayApprove).data?.pagination.total ?? 0
 
   return (
     <div className="flex flex-col gap-6">
@@ -38,18 +58,33 @@ export function AdjustmentsPage() {
         description="Stock adjustments: opening stock, counts, damage and other corrections."
         actions={
           <>
-            <ExportMenu list="adjustments" disabled={!data?.items.length} />
+            <ExportMenu list="adjustments" query={filters} disabled={!data?.items.length} />
             {can('inventory.adjust') && <Button asChild><Link to="/inventory/adjustments/new"><PlusIcon data-icon="inline-start" /> New adjustment</Link></Button>}
           </>
         }
       />
       <SectionTabs tabs={INVENTORY_TABS} label="Inventory sections" />
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="w-56">
+          <Select value={status} onValueChange={(v) => { setStatus(v); setPage(1) }}>
+            <SelectTrigger className="w-full" aria-label="Status"><SelectValue /></SelectTrigger>
+            <SelectContent>{STATUS_FILTERS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
+          </Select>
+        </div>
+        {mayApprove && pending > 0 && status !== 'pending_approval' && (
+          <Button variant="outline" size="sm" onClick={() => { setStatus('pending_approval'); setPage(1) }}>
+            {pending} {pending === 1 ? 'write-off is' : 'write-offs are'} waiting for your approval
+          </Button>
+        )}
+      </div>
       {isPending ? (
         <LoadingState rows={5} label="Loading adjustments" />
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <EmptyState title="No adjustments yet" description="Start by posting your opening stock." />
+        status === 'all'
+          ? <EmptyState title="No adjustments yet" description="Start by posting your opening stock." />
+          : <EmptyState title="No adjustments with this status" />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
@@ -59,6 +94,7 @@ export function AdjustmentsPage() {
                   <TableHead>Number</TableHead>
                   <TableHead>Reason</TableHead>
                   <TableHead>Store</TableHead>
+                  <TableHead>Status</TableHead>
                   <TableHead className="text-right">Lines</TableHead>
                   <TableHead className="hidden md:table-cell">Posted</TableHead>
                 </TableRow>
@@ -71,6 +107,7 @@ export function AdjustmentsPage() {
                     </TableCell>
                     <TableCell><Badge variant="outline">{REASON_LABELS[a.reason]}</Badge></TableCell>
                     <TableCell className="text-sm">{a.store?.name}</TableCell>
+                    <TableCell><StatusBadge status={a.status} /></TableCell>
                     <TableCell className="text-right">{a.lines_count}</TableCell>
                     <TableCell className="hidden text-sm text-muted-foreground md:table-cell">{new Date(a.created_at).toLocaleString()}</TableCell>
                   </TableRow>
@@ -84,6 +121,8 @@ export function AdjustmentsPage() {
     </div>
   )
 }
+
+const PENDING_NOTICE = "Waiting for a manager's approval — stock is not changed yet."
 
 const REASONS = Object.keys(REASON_LABELS) as AdjustmentReason[]
 const LINE_OPTIONS = { signed: true, cost: 'optional', batch: 'signed', serials: 'signed' } as const
@@ -109,12 +148,20 @@ function reasonHint(reason: AdjustmentReason): string {
   return 'Positive adds stock, negative removes it.'
 }
 
+/** SC6: a write-off from the near-expiry list arrives with its store, batch and quantity (reason Expiry). */
+function defaultsFrom(state: unknown): Values {
+  const p = prefillOf(state)
+  if (!p) return { store_id: '', reason: 'opening', note: '', lines: [emptyLine()] }
+  return { store_id: p.store_id, reason: 'expiry', note: '', lines: [prefillLine(p, `-${trimDecimal(p.quantity)}`)] }
+}
+
 export function NewAdjustmentPage() {
   const navigate = useNavigate()
+  const location = useLocation()
   const post = usePostAdjustmentMutation()
   const form = useForm<Values>({
     resolver: (values, context, options) => (values.reason === 'count' ? countResolver : signedResolver)(values, context, options),
-    defaultValues: { store_id: '', reason: 'opening', note: '', lines: [emptyLine()] },
+    defaultValues: defaultsFrom(location.state),
   })
   const { errors } = form.formState
   const [storeId, reason] = useWatch({ control: form.control, name: ['store_id', 'reason'] })
@@ -125,6 +172,11 @@ export function NewAdjustmentPage() {
       { store_id: values.store_id, reason: values.reason, note: values.note.trim() || null, lines: values.lines.map((l) => (values.reason === 'count' ? toCountApiLine(l, COUNT_OPTIONS) : toApiLine(l, LINE_OPTIONS))) },
       {
         onSuccess: (adjustment) => {
+          if (adjustment.status === 'pending_approval') {
+            toast.info(`Adjustment ${adjustment.number}: ${PENDING_NOTICE}`)
+            navigate(`/inventory/adjustments/${adjustment.id}`)
+            return
+          }
           toast.success(`Adjustment ${adjustment.number} posted.`)
           navigate(values.reason === 'count' ? `/inventory/adjustments/${adjustment.id}` : '/inventory/adjustments')
         },
@@ -192,23 +244,93 @@ export function AdjustmentPage() {
   return <AdjustmentView adjustment={data} />
 }
 
+const personName = (ref: UserRef | undefined): string | null => (ref && typeof ref === 'object' ? ref.name : null)
+
+/** SC6: approve (posts it now, re-checking stock) or reject a write-off waiting for approval. */
+function ApprovalActions({ adjustment }: { adjustment: Adjustment }) {
+  const me = useAuth()
+  const decide = useAdjustmentDecisionMutation()
+  const key = useIdempotencyKey()
+  const [rejecting, setRejecting] = useState(false)
+  const [rejectError, setRejectError] = useState<string | null>(null)
+  const creator = adjustment.created_by && typeof adjustment.created_by === 'object' ? adjustment.created_by.id : adjustment.created_by
+  const own = !!creator && creator === me.user.id
+
+  const run = (action: 'approve' | 'reject', reason?: string) => {
+    const payload = { id: adjustment.id, action, reason }
+    setRejectError(null)
+    decide.mutate({ ...payload, idempotencyKey: key.keyFor(payload) }, {
+      onSuccess: () => {
+        key.settle()
+        toast.success(action === 'approve' ? `Adjustment ${adjustment.number} approved and posted.` : `Adjustment ${adjustment.number} rejected.`)
+        setRejecting(false)
+      },
+      onError: (error) => {
+        key.settle(error)
+        const message = error instanceof ApiError ? error.message : 'Please try again.'
+        if (action === 'reject') setRejectError(message)
+        else toast.error(`Not approved: ${message}`)
+      },
+    })
+  }
+
+  return (
+    <>
+      {own ? (
+        <p className="text-sm text-muted-foreground">You saved this write-off: another manager must approve it.</p>
+      ) : (
+        <div className="flex gap-2">
+          <Button variant="outline" disabled={decide.isPending} onClick={() => setRejecting(true)}><BanIcon data-icon="inline-start" /> Reject</Button>
+          <Button disabled={decide.isPending} onClick={() => run('approve')}>
+            {decide.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <CheckIcon data-icon="inline-start" />} Approve
+          </Button>
+        </div>
+      )}
+      <ReasonDialog
+        key={rejecting ? 'reject' : 'closed'}
+        open={rejecting}
+        onOpenChange={(open) => !open && setRejecting(false)}
+        title={`Reject ${adjustment.number}`}
+        description="Nothing is posted; the person who saved it sees your reason."
+        confirmLabel="Reject"
+        pending={decide.isPending}
+        error={rejectError}
+        onConfirm={(reason) => run('reject', reason)}
+      />
+    </>
+  )
+}
+
 function AdjustmentView({ adjustment }: { adjustment: Adjustment }) {
+  const can = useCan()
   const lines = adjustment.lines ?? []
   const counted = lines.some((l) => l.counted_quantity != null)
   const withCost = lines.some((l) => l.unit_cost !== null)
+  const status = adjustment.status ?? 'posted'
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <div className="flex flex-wrap items-center gap-2">
-        <Button asChild variant="ghost" size="icon" aria-label="Back to adjustments"><Link to="/inventory/adjustments"><ArrowLeftIcon /></Link></Button>
-        <h1 className="font-heading text-2xl font-semibold tracking-tight">Adjustment {adjustment.number}</h1>
-        <Badge variant="outline">{REASON_LABELS[adjustment.reason]}</Badge>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild variant="ghost" size="icon" aria-label="Back to adjustments"><Link to="/inventory/adjustments"><ArrowLeftIcon /></Link></Button>
+          <h1 className="font-heading text-2xl font-semibold tracking-tight">Adjustment {adjustment.number}</h1>
+          <Badge variant="outline">{REASON_LABELS[adjustment.reason]}</Badge>
+          <StatusBadge status={adjustment.status} />
+        </div>
+        {status === 'pending_approval' && can(APPROVE_WRITE_OFF_PERMISSION) && <ApprovalActions adjustment={adjustment} />}
       </div>
+      {status === 'pending_approval' && <p role="status" className="rounded-md bg-warning/18 p-3 text-sm text-warning-soft-foreground">{PENDING_NOTICE}</p>}
+      {status === 'rejected' && (
+        <p className="rounded-md bg-destructive/15 p-3 text-sm text-destructive-soft-foreground">
+          Rejected{personName(adjustment.rejected_by) && ` by ${personName(adjustment.rejected_by)}`}: {adjustment.rejection_reason ?? '—'}. Nothing was posted.
+        </p>
+      )}
       <Card>
         <CardContent className="pt-6">
           <dl className="grid gap-3 text-sm sm:grid-cols-3">
             <div><dt className="text-muted-foreground">Store</dt><dd>{adjustment.store?.name ?? '—'}</dd></div>
-            <div><dt className="text-muted-foreground">Posted</dt><dd>{new Date(adjustment.created_at).toLocaleString()}</dd></div>
+            <div><dt className="text-muted-foreground">{status === 'posted' ? 'Posted' : 'Saved'}</dt><dd>{new Date(adjustment.created_at).toLocaleString()}{personName(adjustment.created_by) && ` · ${personName(adjustment.created_by)}`}</dd></div>
+            {adjustment.value != null && <div><dt className="text-muted-foreground">Value at cost</dt><dd className="font-mono">{formatMoney(adjustment.value)}</dd></div>}
             {adjustment.note && <div className="sm:col-span-3"><dt className="text-muted-foreground">Note</dt><dd className="whitespace-pre-line">{adjustment.note}</dd></div>}
           </dl>
         </CardContent>
@@ -234,7 +356,7 @@ function AdjustmentView({ adjustment }: { adjustment: Adjustment }) {
                     <div className="font-medium">{variantLabel(l.variant)}</div>
                     <div className="font-mono text-xs text-muted-foreground">{l.variant?.sku}</div>
                   </TableCell>
-                  <TableCell className="hidden text-sm sm:table-cell">{l.batch ? `${l.batch.batch_number}${l.batch.expires_on ? ` · exp ${l.batch.expires_on}` : ''}` : '—'}</TableCell>
+                  <TableCell className="hidden text-sm sm:table-cell">{l.batch ? <><BatchLink id={l.batch.id}>{l.batch.batch_number}</BatchLink>{l.batch.expires_on ? ` · exp ${l.batch.expires_on}` : ''}</> : '—'}</TableCell>
                   {counted && <TableCell className="text-right font-mono">{l.counted_quantity != null ? trimDecimal(l.counted_quantity) : '—'}</TableCell>}
                   {counted && <TableCell className="text-right font-mono">{l.system_quantity != null ? trimDecimal(l.system_quantity) : '—'}</TableCell>}
                   <TableCell className={negative ? 'text-right font-mono text-destructive-soft-foreground' : 'text-right font-mono text-success-soft-foreground'}>

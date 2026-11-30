@@ -36,6 +36,7 @@ const schema = z.object({
   supplier_bills_due: z.boolean(),
   supplier_bills_days_ahead: whole(14, 'Whole days, 1–14.').refine((v) => Number(v) >= 1, 'Whole days, 1–14.'),
   purchase_orders_overdue: z.boolean(),
+  write_offs_pending: z.boolean(),
 })
 type Values = z.infer<typeof schema>
 
@@ -50,11 +51,12 @@ const toValues = (s: AlertSettings | undefined): Values => ({
   supplier_bills_due: s?.supplier_bills_due ?? true,
   supplier_bills_days_ahead: String(s?.supplier_bills_days_ahead ?? 3),
   purchase_orders_overdue: s?.purchase_orders_overdue ?? true,
+  write_offs_pending: s?.write_offs_pending ?? true,
 })
 
 const FIELDS = [
   'daily_summary', 'daily_summary_hour', 'expiry_alert_days', 'register_open_hours', 'due_reminders', 'due_reminder_weekday', 'due_reminder_min',
-  'supplier_bills_due', 'supplier_bills_days_ahead', 'purchase_orders_overdue',
+  'supplier_bills_due', 'supplier_bills_days_ahead', 'purchase_orders_overdue', 'write_offs_pending',
 ] as const
 
 function ChoiceField({ label, value, options, onChange, disabled }: { label: string; value: string; options: { value: string; label: string }[]; onChange: (v: string) => void; disabled?: boolean }) {
@@ -83,6 +85,7 @@ export function AlertsCard() {
   const { errors, isDirty } = form.formState
   const billsSwitchId = useId()
   const overdueSwitchId = useId()
+  const writeOffSwitchId = useId()
   const [summaryOn, schedule] = useWatch({ control: form.control, name: ['daily_summary', 'due_reminders'] })
 
   useEffect(() => {
@@ -102,6 +105,7 @@ export function AlertsCard() {
         supplier_bills_due: v.supplier_bills_due,
         supplier_bills_days_ahead: Number(v.supplier_bills_days_ahead),
         purchase_orders_overdue: v.purchase_orders_overdue,
+        write_offs_pending: v.write_offs_pending,
       },
       {
         onSuccess: (saved) => {
@@ -180,6 +184,13 @@ export function AlertsCard() {
                 <Label htmlFor={overdueSwitchId}>Overdue purchase orders</Label>
               </div>
               <p className="text-sm text-muted-foreground">Each morning, purchase orders past their expected delivery date and follow-ups due today — to people who manage purchasing.</p>
+            </div>
+            <div className="flex flex-col gap-1.5 sm:col-span-2">
+              <div className="flex items-center gap-2">
+                <Controller control={form.control} name="write_offs_pending" render={({ field }) => <Switch id={writeOffSwitchId} checked={field.value} onCheckedChange={field.onChange} />} />
+                <Label htmlFor={writeOffSwitchId}>Pending write-offs</Label>
+              </div>
+              <p className="text-sm text-muted-foreground">Each morning, stock write-offs waiting for approval for more than a day — to people who approve them.</p>
             </div>
           </CardContent>
           <CardFooter className="justify-end pt-4">

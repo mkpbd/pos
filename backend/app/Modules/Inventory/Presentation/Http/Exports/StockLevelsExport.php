@@ -28,6 +28,7 @@ class StockLevelsExport extends InventoryListExport
             ...self::productColumns(),
             ExportColumn::text('store.name', 'Store'),
             ExportColumn::text('store.branch_name', 'Branch'),
+            ExportColumn::text('location', 'Location'),
             ExportColumn::quantity('quantity', 'On hand'),
             ExportColumn::text('variant.unit_code', 'Unit'),
             ExportColumn::quantity('reorder_level', 'Reorder level'),

@@ -3,6 +3,7 @@
 namespace App\Modules\Inventory\Application\Actions;
 
 use App\Modules\Catalog\Application\Contracts\CatalogDirectory;
+use App\Modules\Inventory\Application\Services\LocationHomes;
 use App\Modules\Inventory\Application\Services\StocktakeAccess;
 use App\Modules\Inventory\Application\Services\StoreAccess;
 use App\Modules\Inventory\Domain\StocktakeScope;
@@ -32,6 +33,7 @@ class StartStocktake
         private readonly CatalogDirectory $catalog,
         private readonly ProductDirectory $products,
         private readonly AuditTrail $audit,
+        private readonly LocationHomes $homes,
     ) {}
 
     public function __invoke(TenantUser $actor, Stocktake $stocktake): Stocktake
@@ -87,6 +89,8 @@ class StartStocktake
             }
         }
         $products = $stocktake->scope === StocktakeScope::Products ? array_fill_keys($stocktake->scope_ids ?? [], true) : null;
+        // SC7: variants homed at the chosen locations.
+        $homed = $stocktake->scope === StocktakeScope::Location ? array_fill_keys($this->homes->variantsAt($stocktake->store_id, $stocktake->scope_ids ?? []), true) : null;
 
         $candidates = [];
         foreach ($levels as $level) {
@@ -98,6 +102,9 @@ class StartStocktake
                 continue;
             }
             if ($products !== null && ! isset($products[$variant['product_id']])) {
+                continue;
+            }
+            if ($homed !== null && ! isset($homed[$level->variant_id])) {
                 continue;
             }
             // Batch-tracked: one line per batch that has stock; otherwise the product's (un-batched) row.
@@ -115,8 +122,38 @@ class StartStocktake
             return mb_strtolower($v['product_name'].' '.($v['variant_name'] ?? '')).'|'.($b?->expires_on?->toDateString() ?? '9999').'|'.($b?->batch_number ?? '');
         };
         $candidates = array_values($candidates);
-        usort($candidates, fn (array $a, array $b) => strcmp($sortKey($a), $sortKey($b)));
+        // SC7: count-sheet order follows the store's locations (sort order, code; for a location
+        // scope the first chosen location the variant is homed at), then the product name; no location last.
+        $places = $this->locationsOf($stocktake, array_values(array_unique(array_column($candidates, 'variant_id'))));
+        usort($candidates, fn (array $a, array $b) => LocationHomes::compare($places[$a['variant_id']] ?? null, $places[$b['variant_id']] ?? null)
+            ?: strcmp($sortKey($a), $sortKey($b)));
 
         return array_map(fn (array $c, int $i) => $c + ['position' => $i + 1], $candidates, array_keys($candidates));
+    }
+
+    /**
+     * @param  list<string>  $variantIds
+     * @return array<string, array{code: string, sort_order: int}> the location each variant is counted at
+     */
+    private function locationsOf(Stocktake $stocktake, array $variantIds): array
+    {
+        $scoped = $stocktake->scope === StocktakeScope::Location ? array_fill_keys($stocktake->scope_ids ?? [], true) : null;
+        $places = [];
+        foreach ($this->homes->forStore($stocktake->store_id, $variantIds) as $variantId => $home) {
+            if ($scoped === null) {
+                if ($home['primary'] !== null) {
+                    $places[$variantId] = $home['primary'];
+                }
+
+                continue;
+            }
+            $in = array_filter([$home['primary'], ...$home['overflow']], fn (?array $l) => $l !== null && isset($scoped[strtolower($l['id'])]));
+            usort($in, [LocationHomes::class, 'compare']);
+            if ($in !== []) {
+                $places[$variantId] = $in[0];
+            }
+        }
+
+        return $places;
     }
 }

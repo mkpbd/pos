@@ -60,6 +60,9 @@ Schedule::command('purchasing:supplier-bills-due')->hourly()->withoutOverlapping
 // SC5: "Overdue purchase orders" (a day or more late, and follow-ups due) to users who manage
 // purchases, from 08:00 local; once per organization and local day (alert_runs).
 Schedule::command('purchasing:overdue-orders')->hourly()->withoutOverlapping();
+// SC6: "Write-offs waiting for approval" (over 24 h) to approvers, from 08:00 local; once per
+// organization and local day (alert_runs).
+Schedule::command('inventory:pending-write-offs')->hourly()->withoutOverlapping();
 
 // Phase 8: yesterday's business insights per organization and branch, from 07:30 in each
 // organization's timezone (runs every 30 minutes; one cached insight per scope and day).

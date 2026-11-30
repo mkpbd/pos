@@ -21,6 +21,70 @@ The online store can wear four looks — *Default* (unchanged), *Vegan Store*, *
 #### Tests
 - Backend 768 (PostgreSQL: 767 pass, 1 opt-in skip); vitest 900; mocked Playwright `storefront-themes.spec.ts` (each preset, desktop + mobile) and the admin preset mock.
 
+### SC7 — Warehouse basics: shelf/bin locations, put-away lists, pick lists, counting by location
+
+Fifth supply-chain step. No new packages.
+
+Design: each product has a **home location** (plus overflow spots) per store. Stock is still counted per store, because till sales don't say which shelf an item came from. Web orders already take stock when placed, so no extra reservation was needed.
+
+#### Added
+- **Locations** (Inventory):
+  - shelf / bin codes per store, with zone and walking order;
+  - **Generate** many at once (e.g. A-01-01 … A-05-04, max 500);
+  - deactivate;
+  - print **Shelf labels** for a location (labels now show the location).
+- **Product locations:** a primary and overflow spots per store on the product page; on the stock list, a Location column, **No location** filter and bulk **Set location**.
+- **Put-away list** (print) on goods receipts and received transfers, in shelf order, items without a location last.
+- **Pick list** for web orders:
+  - select orders → one list in shelf order with per-order quantities, then a section per order for packing;
+  - optionally **Mark confirmed orders as processing**.
+  - Transfers get a pick list too.
+- **Stocktake by location**; count sheets follow shelf order.
+
+#### Not included
+- Quantity per bin, picking by scanning bin codes, importing locations from a file.
+
+#### Tests
+- Backend 2301 tests, 2300 passed, 1 skipped (PostgreSQL); Pint clean.
+- vitest 3585 passed, 3 skipped; typecheck, lint, build clean.
+- Browser tests not run (owner's instruction).
+
+#### Upgrade
+- `php artisan migrate`.
+
+### SC6 — Batch recall, near-expiry actions, write-off approval, wastage report
+
+Fourth supply-chain step. No new packages.
+
+#### Added
+- **Batch trace:** open any batch (batch numbers now link to it) to see:
+  - where it came from and how much each store holds;
+  - its transfers and write-offs;
+  - which till sales and web orders it went to, and the customers (phones partly hidden).
+- **Recall batch:**
+  - block it from being sold;
+  - optionally text everyone who bought it (one SMS per phone, editable **Batch recall** SMS template);
+  - **Lift recall** later;
+  - a **Recalls** page lists them.
+- **Near expiry** page: stock expiring soon or already expired, with value and last supplier.
+  - **Return to supplier** opens a pre-filled return.
+  - **Write off** opens a pre-filled adjustment.
+- **Write-off approval:**
+  - damage, expiry and theft write-offs worth more than the **Write-off approval limit** (default 5,000) wait for a manager — stock is not changed until **Approve**;
+  - nobody can approve their own;
+  - they also show in Approvals;
+  - a daily **Pending write-offs** alert.
+- Report **Wastage** — losses by reason, product, category, store or month, with goods rejected at receiving shown separately.
+
+#### Tests
+- Backend 2284 tests, 2283 passed, 1 skipped (an order-dependent product questions test fixed) (PostgreSQL); Pint clean.
+- vitest 3571 passed, 3 skipped; typecheck, lint, build clean.
+- Browser tests not run (owner's instruction).
+
+#### Upgrade
+- `php artisan migrate`, then `php artisan pos:permissions:sync`.
+- Check the write-off approval limit.
+
 ### SC5 — Quality check when receiving, late-delivery tracking
 
 Third supply-chain step. No new packages.

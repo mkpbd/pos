@@ -38,6 +38,8 @@ Route::prefix('purchasing')->middleware(['auth:sanctum', 'tenant'])->group(funct
     Route::post('receipts', [GoodsReceiptController::class, 'store'])->middleware('can:purchases.receive');
     Route::get('receipts/{receipt}', [GoodsReceiptController::class, 'show'])->middleware('can:purchases.view');
     Route::get('receipts/{receipt}/pdf', [GoodsReceiptController::class, 'pdf'])->middleware('can:purchases.view');
+    // SC7: where the received goods go, in the store's location order.
+    Route::get('receipts/{receipt}/put-away', [GoodsReceiptController::class, 'putAway'])->middleware('can:purchases.view');
     Route::post('receipts/{receipt}/returns', [GoodsReceiptController::class, 'storeReturn'])->middleware('can:purchases.return');
     // SC5: the quality check — inspect / discard a receipt awaiting inspection; the rejection note.
     Route::post('receipts/{receipt}/inspect', [GoodsReceiptController::class, 'inspect'])->middleware('can:purchases.inspect');

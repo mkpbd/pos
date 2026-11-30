@@ -75,6 +75,8 @@ export type AlertSettings = {
   supplier_bills_days_ahead?: number
   /** SC5: daily "Overdue purchase orders" alert (and follow-ups due today) to people who manage purchasing. */
   purchase_orders_overdue?: boolean
+  /** SC6: daily "Pending write-offs" alert to approvers, for write-offs waiting over 24 hours. */
+  write_offs_pending?: boolean
 }
 
 export const alertSettingsKey = ['organization', 'alerts'] as const

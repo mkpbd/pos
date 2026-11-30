@@ -33,6 +33,7 @@ class EloquentReplenishmentData implements ReplenishmentData
             'coverage_days' => $row->coverage_days,
             'velocity_days' => $row->velocity_days,
             'safety_days' => $row->safety_days,
+            'write_off_approval_limit' => (string) $row->write_off_approval_limit,
         ];
     }
 

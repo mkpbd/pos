@@ -16,6 +16,9 @@ export type DownloadOptions = {
   signal?: AbortSignal
   /** Used when the response has no usable Content-Disposition filename. */
   fallbackFilename: string
+  /** SC7: a POST with a JSON body (pick list of several orders); GET otherwise. */
+  method?: 'GET' | 'POST'
+  body?: unknown
 }
 
 export type DownloadedFile = { filename: string; size: number; contentType: string }
@@ -127,9 +130,11 @@ async function toApiError(response: Response): Promise<ApiError> {
 export async function downloadFile(path: string, options: DownloadOptions): Promise<DownloadedFile> {
   let response: Response
   try {
+    const post = options.method === 'POST'
     response = await fetch(buildUrl(path, options.query), {
-      method: 'GET',
-      headers: requestHeaders(),
+      method: post ? 'POST' : 'GET',
+      headers: post ? { ...requestHeaders(), 'Content-Type': 'application/json' } : requestHeaders(),
+      body: post ? JSON.stringify(options.body ?? {}) : undefined,
       credentials: 'include',
       signal: options.signal,
     })

@@ -44,6 +44,7 @@ import {
   type StocktakeStatus,
 } from '@/features/inventory/stocktake-api'
 import type { Product } from '@/features/products/api'
+import { useLocationsQuery } from '@/features/inventory/locations-api'
 import { api, ApiError } from '@/lib/api/client'
 import { formatMoney, trimDecimal } from '@/lib/money'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
@@ -147,6 +148,7 @@ function NewStocktakeForm({ onCancel }: { onCancel: () => void }) {
   const [scope, setScope] = useState<StocktakeScope>('all')
   const [categoryIds, setCategoryIds] = useState<string[]>([])
   const [products, setProducts] = useState<Picked[]>([])
+  const [locationIds, setLocationIds] = useState<string[]>([])
   const [blind, setBlind] = useState(false)
   const [notes, setNotes] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -159,11 +161,12 @@ function NewStocktakeForm({ onCancel }: { onCancel: () => void }) {
     if (!storeId) local.store_id = 'Choose a store.'
     if (scope === 'categories' && categoryIds.length === 0) local.scope_ids = 'Choose at least one category.'
     if (scope === 'products' && products.length === 0) local.scope_ids = 'Add at least one product.'
+    if (scope === 'location' && locationIds.length === 0) local.scope_ids = 'Choose at least one location.'
     setOpenId(null)
     if (Object.keys(local).length > 0 || !storeId) return setErrors(local)
     setErrors({})
 
-    const scopeIds = scope === 'categories' ? categoryIds : scope === 'products' ? products.map((p) => p.id) : undefined
+    const scopeIds = scope === 'categories' ? categoryIds : scope === 'products' ? products.map((p) => p.id) : scope === 'location' ? locationIds : undefined
     create.mutate({ store_id: storeId, scope, ...(scopeIds ? { scope_ids: scopeIds } : {}), blind, notes: notes.trim() || null }, {
       onSuccess: (draft) =>
         start.mutate({ id: draft.id, action: 'start' }, {
@@ -200,7 +203,7 @@ function NewStocktakeForm({ onCancel }: { onCancel: () => void }) {
       </DialogHeader>
       <form id="new-stocktake-form" onSubmit={submit} noValidate className="grid min-w-0 gap-4">
         <FormField label="Store" error={errors.store_id}>
-          <StoreSelect value={storeId} onChange={setStoreId} invalid={!!errors.store_id} />
+          <StoreSelect value={storeId} onChange={(id) => { setStoreId(id); setLocationIds([]) }} invalid={!!errors.store_id} />
         </FormField>
         <FormField label="What to count" error={errors.scope}>
           <Select value={scope} onValueChange={(v) => setScope(v as StocktakeScope)}>
@@ -210,6 +213,7 @@ function NewStocktakeForm({ onCancel }: { onCancel: () => void }) {
         </FormField>
         {scope === 'categories' && <CategoryScope value={categoryIds} onChange={setCategoryIds} error={errors.scope_ids} />}
         {scope === 'products' && <ProductScope value={products} onChange={setProducts} error={errors.scope_ids} />}
+        {scope === 'location' && <LocationScope storeId={storeId} value={locationIds} onChange={setLocationIds} error={errors.scope_ids} />}
         <div className="flex items-start gap-3">
           <Switch id="stocktake-blind" checked={blind} onCheckedChange={setBlind} />
           <div className="grid gap-0.5">
@@ -235,6 +239,36 @@ function NewStocktakeForm({ onCancel }: { onCancel: () => void }) {
         </Button>
       </DialogFooter>
     </>
+  )
+}
+
+/** SC7: count the products homed at some shelves / bins of the chosen store; the sheet follows the walking order. */
+function LocationScope({ storeId, value, onChange, error }: { storeId: string | null; value: string[]; onChange: (ids: string[]) => void; error?: string }) {
+  const locations = useLocationsQuery(storeId)
+  const rows = (locations.data ?? []).filter((l) => l.is_active)
+  const toggle = (id: string, on: boolean) => onChange(on ? [...value, id] : value.filter((v) => v !== id))
+
+  return (
+    <fieldset className="flex min-w-0 flex-col gap-1.5">
+      <legend className="mb-1 text-sm font-medium">Locations</legend>
+      <div className="max-h-48 overflow-y-auto rounded-md border p-2" aria-invalid={error ? true : undefined}>
+        {!storeId ? (
+          <p className="text-sm text-muted-foreground">Choose a store first.</p>
+        ) : locations.isPending ? (
+          <p className="text-sm text-muted-foreground">Loading locations…</p>
+        ) : rows.length === 0 ? (
+          <p className="text-sm text-muted-foreground">This store has no locations yet.</p>
+        ) : (
+          rows.map((l) => (
+            <div key={l.id} className="flex items-center gap-2 py-1">
+              <Checkbox id={`scope-loc-${l.id}`} checked={value.includes(l.id)} onCheckedChange={(on) => toggle(l.id, on === true)} />
+              <Label htmlFor={`scope-loc-${l.id}`} className="font-normal"><span className="font-mono">{l.code}</span>{l.name && <span className="text-muted-foreground"> · {l.name}</span>}</Label>
+            </div>
+          ))
+        )}
+      </div>
+      {error && <p className="text-sm text-destructive">{error}</p>}
+    </fieldset>
   )
 }
 
@@ -575,6 +609,7 @@ function LineRow({ stocktakeId, line, editable, showSystem, currency }: { stockt
       <TableCell className="max-w-48 sm:max-w-none">
         <div className="truncate font-medium whitespace-normal">{name}</div>
         <div className="truncate font-mono text-xs text-muted-foreground">
+          {line.location && `${line.location} · `}
           {line.variant?.sku}
           {line.batch && ` · batch ${line.batch.number}${line.batch.expires_on ? ` (exp ${line.batch.expires_on})` : ''}`}
         </div>

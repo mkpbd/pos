@@ -3,11 +3,13 @@
 namespace App\Modules\Inventory\Application\Actions;
 
 use App\Modules\Accounting\Application\Contracts\JournalPoster;
+use App\Modules\Inventory\Application\Contracts\ReplenishmentData;
 use App\Modules\Inventory\Application\Contracts\SerialRegister;
 use App\Modules\Inventory\Application\Contracts\StockLedger;
 use App\Modules\Inventory\Application\Services\StockLineRules;
 use App\Modules\Inventory\Application\Services\StoreAccess;
 use App\Modules\Inventory\Domain\AdjustmentReason;
+use App\Modules\Inventory\Domain\AdjustmentStatus;
 use App\Modules\Inventory\Domain\MovementType;
 use App\Modules\Inventory\Domain\SerialStatus;
 use App\Modules\Inventory\Domain\StockChange;
@@ -35,6 +37,12 @@ use Illuminate\Validation\ValidationException;
  * read, the difference `counted − on hand` becomes the line's signed quantity, and both numbers
  * are kept on the line. Batch-tracked products are counted per batch. Lines that match the
  * stock are skipped; when nothing differs the adjustment is refused (NOTHING_TO_ADJUST).
+ *
+ * SC6: a write-off (reason damage / expiry / theft) worth more at cost (Σ |quantity| × the stock
+ * row's average cost, rounded per line) than the organization's `write_off_approval_limit` — or
+ * any write-off when the limit is 0 — is saved `pending_approval`: its lines keep the quantities,
+ * the estimated cost and the serials, but no stock, serial or journal moves until DecideWriteOff
+ * approves it.
  */
 class PostStockAdjustment
 {
@@ -50,6 +58,8 @@ class PostStockAdjustment
         private readonly SerialRegister $serialRegister,
         // ACC1: the journal is posted after commit.
         private readonly JournalPoster $journals,
+        // SC6: the write-off approval limit.
+        private readonly ReplenishmentData $settings,
     ) {}
 
     /**
@@ -140,6 +150,10 @@ class PostStockAdjustment
                 throw new BusinessRuleViolation('NOTHING_TO_ADJUST', 'Every counted quantity matches the stock, so there is nothing to adjust.');
             }
             $entries = array_values(array_map(fn (array $e, int $i) => $e + ['serials' => $serials[$i] ?? []], $entries, array_keys($entries)));
+
+            if ($reason->isLossOnly() && ($pending = $this->writeOffAwaitingApproval($actor, $organizationId, $store, $reason, $data, $entries)) !== null) {
+                return $pending;
+            }
 
             $adjustment = StockAdjustment::query()->create([
                 'organization_id' => $organizationId,
@@ -309,6 +323,63 @@ class PostStockAdjustment
 
             return ['adjustment' => $adjustment, 'system' => $system];
         });
+    }
+
+    /**
+     * SC6: saves a write-off worth more than the approval limit (any write-off when it is 0) as
+     * pending approval, valued at the stock rows' current average cost; null = post it now.
+     *
+     * @param  array<string, mixed>  $store
+     * @param  array<string, mixed>  $data
+     * @param  list<array{line: array<string, mixed>, batch_id: ?string, quantity: string, serials: list<string>}>  $entries
+     */
+    private function writeOffAwaitingApproval(TenantUser $actor, string $organizationId, array $store, AdjustmentReason $reason, array $data, array $entries): ?StockAdjustment
+    {
+        $costs = StockLevel::query()->where('store_id', $store['id'])
+            ->whereIn('variant_id', array_values(array_unique(array_map(fn (array $e) => $e['line']['variant_id'], $entries))))
+            ->get(['variant_id', 'batch_id', 'average_cost'])
+            ->mapWithKeys(fn (StockLevel $l) => [$this->lockKey($store['id'], $l->variant_id, $l->batch_id) => (string) $l->average_cost])
+            ->all();
+        $value = '0.00';
+        foreach ($entries as $i => $entry) {
+            $entries[$i]['unit_cost'] = $costs[$this->lockKey($store['id'], $entry['line']['variant_id'], $entry['batch_id'])] ?? '0';
+            $value = Decimal::add($value, Decimal::mul(Decimal::negate($entry['quantity'], 3), $entries[$i]['unit_cost'], 2), 2);
+        }
+        $limit = (string) $this->settings->settings($organizationId)['write_off_approval_limit'];
+        if (! Decimal::isZero($limit) && Decimal::compare($value, $limit) <= 0) {
+            return null;
+        }
+
+        $adjustment = StockAdjustment::query()->create([
+            'organization_id' => $organizationId,
+            'branch_id' => $store['branch_id'],
+            'store_id' => $store['id'],
+            'number' => $this->sequences->next($organizationId, 'stock_adjustment', 'ADJ-'),
+            'reason' => $reason->value,
+            'note' => $data['note'] ?? null,
+            'created_by' => $actor->getAuthIdentifier(),
+            'status' => AdjustmentStatus::PendingApproval->value,
+        ]);
+        foreach ($entries as $entry) {
+            $adjustment->lines()->create([
+                'organization_id' => $organizationId,
+                'variant_id' => $entry['line']['variant_id'],
+                'batch_id' => $entry['batch_id'],
+                'quantity' => $entry['quantity'],
+                'unit_cost' => $entry['unit_cost'],
+                'serials' => $entry['serials'] === [] ? null : $entry['serials'],
+            ]);
+        }
+        $this->audit->record('stock_adjustment.submitted', $adjustment, new: [
+            'number' => $adjustment->number,
+            'reason' => $reason->value,
+            'store_id' => $store['id'],
+            'lines' => count($entries),
+            'value' => $value,
+            'approval_limit' => $limit,
+        ]);
+
+        return $adjustment;
     }
 
     /**

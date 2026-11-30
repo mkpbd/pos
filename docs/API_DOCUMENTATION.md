@@ -2502,6 +2502,66 @@ Admin endpoints are under `/storefront/builder` and tenant-scoped; another organ
 - **`POST /builder/resolve`** also covers `category_card`, `product_spotlight` and `shop_the_look`. A spotlight product with no online listing → `PRODUCT_UNAVAILABLE`.
 - **Templates:** the `requires` value `products` (shop-the-look templates pick products by source).
 
+**Warehouse basics: locations, put-away, pick lists (SC7).**
+
+**Locations**
+- `GET /inventory/stores/{store}/locations`
+  - Filters: `is_active`, `zone`, `search`.
+  - Rows come in walking order, each with `products_count`.
+- `POST`, `PATCH`, `DELETE .../locations/{location}`
+  - Delete only deactivates while products are homed at the location.
+- `POST .../locations/generate` `{prefix?, aisles, shelves, levels?, zone?}`
+  - Creates codes such as `A-01-03`, at most 500 at a time; existing codes are skipped.
+
+**Home locations** (one primary per store and variant, plus overflow; quantities stay per store)
+- `GET /inventory/variant-locations?store_id|variant_id|location_id`
+- `PUT /inventory/variants/{variant}/locations` replaces a variant's set. 409 `LOCATIONS_CHANGED` on concurrent edits.
+- `POST /inventory/variant-locations/bulk`
+- Stock list rows add `location` / `location_id`, and the list filters by `location_id` and `unassigned=1`.
+- Labels take `store_id` and return `location`.
+
+**Stocktakes**
+- New scope `location`.
+- Count sheets follow location order, with a Location column in the export.
+
+**Put-away lists** (`?format=pdf` for print, otherwise JSON; 422 `PUT_AWAY_UNAVAILABLE` while awaiting inspection or not yet sent)
+- `GET /purchasing/receipts/{id}/put-away`
+- `GET /inventory/transfers/{id}/put-away`
+
+**Pick lists**
+- `POST /orders/pick-list` `{order_ids (1–100), store_id?, mark_processing?}` (`web_orders.view`; `mark_processing` needs `web_orders.manage`).
+  - Only confirmed / processing orders of one store; otherwise 422 `PICK_LIST_INVALID_STATUS` / `PICK_LIST_MIXED_STORES` with `details.numbers`.
+  - Lines are aggregated by variant and batch in location order, followed by a per-order section.
+  - Audited as `orders.pick_list_printed`.
+- `GET /inventory/transfers/{id}/pick-list` (source branch only).
+
+**Batch recall, near-expiry actions, write-off approval, wastage (SC6).**
+
+**Batch trace and recall**
+- `GET /inventory/batches/{id}/trace` (`inventory.view`) returns the batch with its recall state, totals, on hand per store, receipts, moves, till sales, web orders, returns and a recall preview.
+  - Customers appear only with `customers.view`, with phones masked.
+  - Each list is capped at 500 rows.
+- `POST /inventory/batches/{id}/recall` `{reason, block_sales, notify_customers, message?}` (`inventory.recall`, idempotent).
+  - A blocking recall makes stock allocation skip the batch, as it already does for expired batches.
+  - Notifying sends one SMS per distinct buyer phone (template `batch_recall`, purpose `batch_recall`, recorded in `batch_recall_notices`, never sent twice to the same phone).
+- `POST /inventory/batches/{id}/lift-recall` `{note}` (`inventory.recall`, idempotent).
+- `GET /inventory/recalls` lists recalled batches.
+
+**Near-expiry and write-offs**
+- `GET /inventory/near-expiry?days=&store_id=&supplier_id=` lists batches with stock that expire within `days` (default: the expiry alert days) or have already expired, with value at cost and the last supplier. Export list `near-expiry`.
+- A direct purchase return accepts a batch.
+- **Write-off approval:**
+  - The setting `write_off_approval_limit` (default 5000.00, on the replenishment settings) sets the limit.
+  - Decrease adjustments for damage / expiry / theft above the limit (or all of them when the limit is 0) are saved as `pending_approval`. Nothing posts until approval.
+  - `POST /inventory/adjustments/{id}/approve` (`inventory.approve_write_off`; the creator cannot approve their own: 422 `SELF_APPROVAL`; stock is re-checked) posts the adjustment.
+  - `POST /inventory/adjustments/{id}/reject` `{reason}` rejects it.
+  - Pending write-offs also appear in `/purchasing/approvals` (`kind: write_off`).
+- Daily alert `write_offs_pending` (approvals waiting more than 24 h).
+
+**Report `wastage`** (`reports.view`; `group_by=reason|product|category|store|month`)
+- Covers adjustment and stocktake losses and transfer damage.
+- Goods rejected at receiving appear as an information-only row.
+
 **Quality check at receiving, late deliveries (SC5).**
 
 **Rejected quantities on receipt lines.** Each receipt line takes `rejected_quantity`, `rejection_reason` (`damaged|expired|short_expiry|wrong_item|quality|other`) and `rejection_note`.

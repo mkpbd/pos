@@ -89,6 +89,8 @@ export type ReplenishmentSettings = {
   coverage_days: number
   velocity_days: number
   safety_days: number
+  /** SC6: stock write-offs worth more than this at cost wait for approval; "0.00" = all of them (NUMERIC string). */
+  write_off_approval_limit?: string
 }
 
 export type SuggestionReason = 'below_min' | 'velocity'
@@ -282,7 +284,7 @@ export function useReplenishmentSettingsQuery(enabled = true) {
 export function useSaveReplenishmentSettingsMutation() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (input: Omit<ReplenishmentSettings, 'source_store'>) => api.patch<ReplenishmentSettings>('/inventory/replenishment-settings', input).then((r) => r.data),
+    mutationFn: (input: Partial<Omit<ReplenishmentSettings, 'source_store'>>) => api.patch<ReplenishmentSettings>('/inventory/replenishment-settings', input).then((r) => r.data),
     onSuccess: (settings) => {
       queryClient.setQueryData(supplyKeys.settings, settings)
       void queryClient.invalidateQueries({ queryKey: supplyKeys.suggestions })

@@ -36,7 +36,7 @@ class SmsMessage extends Model
 {
     use BelongsToOrganization, HasUuids;
 
-    public const PURPOSES = ['otp', 'order_placed', 'order_confirmed', 'order_shipped', 'order_delivered', 'order_cancelled', 'test', 'sale_receipt', 'due_reminder', 'cart_reminder'];
+    public const PURPOSES = ['otp', 'order_placed', 'order_confirmed', 'order_shipped', 'order_delivered', 'order_cancelled', 'test', 'sale_receipt', 'due_reminder', 'cart_reminder', 'batch_recall'];
 
     public const STATUSES = ['queued', 'sent', 'failed', 'skipped'];
 

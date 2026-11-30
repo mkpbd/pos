@@ -6,6 +6,7 @@ use App\Modules\Branches\Application\Contracts\BranchDirectory;
 use App\Modules\Inventory\Application\Contracts\StockLedger;
 use App\Modules\Inventory\Application\Events\StockBecameAvailable;
 use App\Modules\Inventory\Application\Events\StockFellBelowReorderLevel;
+use App\Modules\Inventory\Domain\MovementType;
 use App\Modules\Inventory\Domain\StockChange;
 use App\Modules\Inventory\Domain\StockReference;
 use App\Modules\Inventory\Infrastructure\Models\Batch;
@@ -73,6 +74,10 @@ class EloquentStockLedger implements StockLedger
             $store = $stores[$change->storeId];
             $pairKey = $change->storeId.'|'.$change->variantId;
             $totalsBefore[$pairKey] ??= [$store, $variant, $this->storeTotal($change->storeId, $change->variantId)];
+
+            if ($change->batchId !== null && in_array($change->type, [MovementType::Sale, MovementType::OnlineOrder], true)) {
+                $this->assertNotRecalled($change->batchId);
+            }
 
             $pieces = $change->allocateBatches && $variant['track_batches']
                 ? $this->allocate($store, $variant, $change)
@@ -161,8 +166,9 @@ class EloquentStockLedger implements StockLedger
 
     /**
      * First-expiry-first-out split of an outbound change over the store's batches.
-     * Expired batches are never picked. When negative stock is allowed, a shortfall is
-     * booked on the last batch used (or the newest batch, or untracked stock).
+     * Expired batches and batches recalled with a sales block (SC6) are never picked. When
+     * negative stock is allowed, a shortfall is booked on the last batch used (or the newest
+     * batch that is not blocked, or untracked stock).
      *
      * @param  array<string, mixed>  $store
      * @param  array<string, mixed>  $variant
@@ -186,6 +192,7 @@ class EloquentStockLedger implements StockLedger
                 <=> [$b['batch']->expires_on === null, $b['batch']->expires_on?->toDateString(), $b['batch']->batch_number])
             ->values();
         $usable = $candidates->filter(fn (array $c) => Decimal::compare($c['level']->quantity, '0') > 0
+            && ! $c['batch']->recall_blocks_sales
             && ($c['batch']->expires_on === null || $c['batch']->expires_on->toDateString() >= $today));
 
         $remaining = Decimal::round($change->quantity, 3);
@@ -208,11 +215,20 @@ class EloquentStockLedger implements StockLedger
                 $last = array_key_last($pieces);
                 $pieces[$last][1] = Decimal::add($pieces[$last][1], $remaining, 3);
             } else {
-                $pieces[] = [$candidates->last()['batch']->id ?? null, $remaining];
+                $pieces[] = [$candidates->reject(fn (array $c) => $c['batch']->recall_blocks_sales)->last()['batch']->id ?? null, $remaining];
             }
         }
 
         return array_map(fn (array $p) => $change->withBatch($p[0], $p[1]), $pieces);
+    }
+
+    /** SC6: a sale may not name a batch recalled with a sales block. */
+    private function assertNotRecalled(string $batchId): void
+    {
+        $batch = Batch::query()->whereKey($batchId)->first(['id', 'batch_number', 'recall_blocks_sales']);
+        if ($batch !== null && $batch->recall_blocks_sales) {
+            throw new BusinessRuleViolation('BATCH_RECALLED', "Batch {$batch->batch_number} has been recalled and cannot be sold.", ['batch_id' => $batch->id]);
+        }
     }
 
     /**

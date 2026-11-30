@@ -25,4 +25,9 @@ class NoVariantStock implements VariantStock
     {
         throw new BusinessRuleViolation('INVENTORY_UNAVAILABLE', 'Stock cannot be recorded here.');
     }
+
+    public function locationCodes(TenantUser $user, string $storeId, array $variantIds): array
+    {
+        return [];
+    }
 }

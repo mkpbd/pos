@@ -27,6 +27,8 @@ export type StockRow = {
   /** Null without products.view_cost. */
   value: string | null
   updated_at: string | null
+  /** SC7: code of the primary (home) location in this store; null = no location. */
+  location?: string | null
 }
 
 export type BatchRow = { store: StoreRef | null; variant: VariantRef | null; batch: BatchRef; quantity: string; is_expired: boolean }
@@ -72,6 +74,25 @@ export type Adjustment = {
   lines_count?: number
   lines?: DocumentLine[]
   created_at: string
+  /** SC6: large write-offs wait for approval; nothing posts until approved. Absent = posted. */
+  status?: AdjustmentStatus
+  /** Value at cost of the removed stock (NUMERIC string), when the server shows it. */
+  value?: string | null
+  /** User ids (or `{id, name}`). */
+  created_by?: UserRef
+  approved_by?: UserRef
+  approved_at?: string | null
+  rejected_by?: UserRef
+  rejected_at?: string | null
+  rejection_reason?: string | null
+}
+
+export type AdjustmentStatus = 'posted' | 'pending_approval' | 'rejected'
+
+export const ADJUSTMENT_STATUS: Record<AdjustmentStatus, { label: string; variant: 'success' | 'warning' | 'destructive' }> = {
+  posted: { label: 'Posted', variant: 'success' },
+  pending_approval: { label: 'Waiting for approval', variant: 'warning' },
+  rejected: { label: 'Rejected', variant: 'destructive' },
 }
 
 export type TransferStatus = 'requested' | 'in_transit' | 'received' | 'cancelled' | 'rejected'
@@ -162,7 +183,7 @@ function usePagedList<T>(path: string, params: Query, enabled = true) {
 
 export const useStockQuery = (params: Query) => usePagedList<StockRow>('/inventory/stock', params)
 export const useMovementsQuery = (params: Query) => usePagedList<Movement>('/inventory/movements', params)
-export const useAdjustmentsQuery = (params: Query) => usePagedList<Adjustment>('/inventory/adjustments', params)
+export const useAdjustmentsQuery = (params: Query, enabled = true) => usePagedList<Adjustment>('/inventory/adjustments', params, enabled)
 export const useTransfersQuery = (params: Query) => usePagedList<Transfer>('/inventory/transfers', params)
 
 export function useTransferQuery(id: string | undefined) {

@@ -1,17 +1,27 @@
 <?php
 
 use App\Modules\Inventory\Presentation\Http\Controllers\AdjustmentController;
+use App\Modules\Inventory\Presentation\Http\Controllers\BatchRecallController;
+use App\Modules\Inventory\Presentation\Http\Controllers\LocationController;
+use App\Modules\Inventory\Presentation\Http\Controllers\NearExpiryController;
+use App\Modules\Inventory\Presentation\Http\Controllers\PutAwayController;
 use App\Modules\Inventory\Presentation\Http\Controllers\ReorderRuleController;
 use App\Modules\Inventory\Presentation\Http\Controllers\ReplenishmentSettingsController;
 use App\Modules\Inventory\Presentation\Http\Controllers\SerialController;
 use App\Modules\Inventory\Presentation\Http\Controllers\StockController;
 use App\Modules\Inventory\Presentation\Http\Controllers\StocktakeController;
 use App\Modules\Inventory\Presentation\Http\Controllers\TransferController;
+use App\Modules\Inventory\Presentation\Http\Controllers\TransferPickListController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('inventory')->middleware(['auth:sanctum', 'tenant'])->group(function () {
     Route::get('stock', [StockController::class, 'index'])->middleware('can:inventory.view');
     Route::get('batches', [StockController::class, 'batches'])->middleware('can:inventory.view');
+    // SC6: batch trace and recalls.
+    Route::get('batches/{batch}/trace', [BatchRecallController::class, 'trace'])->whereUuid('batch')->middleware('can:inventory.view');
+    Route::post('batches/{batch}/recall', [BatchRecallController::class, 'recall'])->whereUuid('batch')->middleware(['can:inventory.recall', 'idempotent']);
+    Route::post('batches/{batch}/lift-recall', [BatchRecallController::class, 'lift'])->whereUuid('batch')->middleware(['can:inventory.recall', 'idempotent']);
+    Route::get('recalls', [BatchRecallController::class, 'index'])->middleware('can:inventory.view');
     Route::get('movements', [StockController::class, 'movements'])->middleware('can:inventory.view');
     Route::get('valuation', [StockController::class, 'valuation'])->middleware(['can:inventory.view', 'can:products.view_cost']);
 
@@ -23,12 +33,18 @@ Route::prefix('inventory')->middleware(['auth:sanctum', 'tenant'])->group(functi
     Route::get('adjustments', [AdjustmentController::class, 'index'])->middleware('can:inventory.view');
     Route::post('adjustments', [AdjustmentController::class, 'store'])->middleware('can:inventory.adjust');
     Route::get('adjustments/{adjustment}', [AdjustmentController::class, 'show'])->middleware('can:inventory.view');
+    // SC6: write-offs above the approval limit wait for a manager; the near-expiry worklist.
+    Route::post('adjustments/{adjustment}/approve', [AdjustmentController::class, 'approve'])->whereUuid('adjustment')->middleware('can:inventory.approve_write_off');
+    Route::post('adjustments/{adjustment}/reject', [AdjustmentController::class, 'reject'])->whereUuid('adjustment')->middleware('can:inventory.approve_write_off');
+    Route::get('near-expiry', [NearExpiryController::class, 'index'])->middleware('can:inventory.view');
 
     Route::get('transfers', [TransferController::class, 'index'])->middleware('can:inventory.view');
     Route::post('transfers', [TransferController::class, 'store'])->middleware('can:inventory.transfer');
     Route::get('transfers/source-stores', [TransferController::class, 'sourceStores'])->middleware('can:inventory.transfer');
     Route::get('transfers/{transfer}', [TransferController::class, 'show'])->middleware('can:inventory.view');
     Route::get('transfers/{transfer}/challan.pdf', [TransferController::class, 'challan'])->middleware('can:inventory.view');
+    // SC7: what to pick in the source store, in its location order.
+    Route::get('transfers/{transfer}/pick-list', TransferPickListController::class)->middleware('can:inventory.view');
     Route::post('transfers/{transfer}/receive', [TransferController::class, 'receive'])->middleware('can:inventory.transfer');
     Route::post('transfers/{transfer}/cancel', [TransferController::class, 'cancel'])->middleware('can:inventory.transfer');
     // ST2b: transfer requests (the destination asks, the source dispatches or rejects).
@@ -42,6 +58,17 @@ Route::prefix('inventory')->middleware(['auth:sanctum', 'tenant'])->group(functi
     Route::delete('reorder-rules/{reorderRule}', [ReorderRuleController::class, 'destroy'])->whereUuid('reorderRule')->middleware('can:inventory.manage');
     Route::get('replenishment-settings', [ReplenishmentSettingsController::class, 'show'])->middleware('can:inventory.view');
     Route::patch('replenishment-settings', [ReplenishmentSettingsController::class, 'update'])->middleware('can:inventory.manage');
+
+    // SC7: shelf / bin locations, home locations of variants, put-away lists.
+    Route::get('stores/{store}/locations', [LocationController::class, 'index'])->whereUuid('store')->middleware('can:inventory.view');
+    Route::post('stores/{store}/locations', [LocationController::class, 'store'])->whereUuid('store')->middleware('can:inventory.manage');
+    Route::post('stores/{store}/locations/generate', [LocationController::class, 'generate'])->whereUuid('store')->middleware('can:inventory.manage');
+    Route::patch('stores/{store}/locations/{location}', [LocationController::class, 'update'])->whereUuid(['store', 'location'])->middleware('can:inventory.manage');
+    Route::delete('stores/{store}/locations/{location}', [LocationController::class, 'destroy'])->whereUuid(['store', 'location'])->middleware('can:inventory.manage');
+    Route::get('variant-locations', [LocationController::class, 'variantLocations'])->middleware('can:inventory.view');
+    Route::post('variant-locations/bulk', [LocationController::class, 'bulkAssign'])->middleware('can:inventory.manage');
+    Route::put('variants/{variant}/locations', [LocationController::class, 'saveVariantLocations'])->whereUuid('variant')->middleware('can:inventory.manage');
+    Route::get('transfers/{transfer}/put-away', [PutAwayController::class, 'transfer'])->middleware('can:inventory.view');
 
     // ST1: stocktake sessions. Reading needs inventory.view or inventory.stocktake (checked in the controller).
     Route::get('stocktakes', [StocktakeController::class, 'index']);

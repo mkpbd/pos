@@ -5,6 +5,7 @@ namespace App\Modules\Products\Application\Queries;
 use App\Modules\Catalog\Application\Contracts\CatalogDirectory;
 use App\Modules\Organizations\Application\Contracts\OrganizationDirectory;
 use App\Modules\Products\Application\Contracts\LabelSources;
+use App\Modules\Products\Application\Contracts\VariantStock;
 use App\Modules\Products\Domain\Barcode;
 use App\Modules\Products\Infrastructure\Models\ProductVariant;
 use App\Modules\Shared\Application\Contracts\TenantUser;
@@ -28,10 +29,14 @@ final class LabelData
         private readonly LabelSources $sources,
         private readonly CatalogDirectory $catalog,
         private readonly OrganizationDirectory $organizations,
+        private readonly VariantStock $stock,
     ) {}
 
     /**
-     * @param  array{variant_ids?: list<string>, goods_receipt_id?: string, purchase_order_id?: string, category_id?: string}  $source
+     * SC7: with `store_id`, each label carries the variant's primary location code in that store
+     * (`location`, null when it has none) for shelf labels.
+     *
+     * @param  array{variant_ids?: list<string>, goods_receipt_id?: string, purchase_order_id?: string, category_id?: string, store_id?: string}  $source
      * @return array{shop: array{name: string, currency: string}, labels: list<array<string, mixed>>}
      */
     public function __invoke(TenantUser $user, string $organizationId, array $source): array
@@ -52,6 +57,7 @@ final class LabelData
         $units = $this->catalog->describe($organizationId, ['units' => $variants->pluck('product.unit_id')->filter()->unique()->values()->all()])['units'];
         $summary = $this->organizations->summary($organizationId);
         $currency = $summary['base_currency'] ?? (string) config('pos.default_currency', 'BDT');
+        $locations = isset($source['store_id']) ? $this->stock->locationCodes($user, $source['store_id'], $variants->keys()->all()) : [];
 
         $labels = [];
         foreach ($lines as $line) {
@@ -76,6 +82,7 @@ final class LabelData
                 'quantity' => self::quantity($line['quantity'], (bool) ($unit['allow_decimal'] ?? false)),
                 'batch_number' => $line['batch_number'],
                 'expires_on' => $line['expires_on'],
+                'location' => $locations[$variant->id] ?? null,
             ];
         }
 

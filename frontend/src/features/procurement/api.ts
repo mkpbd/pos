@@ -145,7 +145,8 @@ export type ApprovalSettings = {
   currency?: string
 }
 
-export type ApprovalKind = 'requisition' | 'purchase_order'
+/** SC6: `write_off` = a stock write-off over the approval limit (inventory.approve_write_off). */
+export type ApprovalKind = 'requisition' | 'purchase_order' | 'write_off'
 
 /** One document waiting for the current user's decision (normalised from GET /purchasing/approvals). */
 export type ApprovalItem = {
@@ -382,7 +383,7 @@ type RawApprovalDoc = Partial<Requisition & PurchaseOrder> & {
   type?: string
   kind?: string
   document_type?: string
-  amount?: string
+  amount?: string | null
   total?: string
   level?: ApprovalLevel | null
   submitted_by?: UserRef | null
@@ -391,12 +392,13 @@ type RawApprovalDoc = Partial<Requisition & PurchaseOrder> & {
 
 function toApprovalItem(raw: RawApprovalDoc, fallback: ApprovalKind): ApprovalItem {
   const type = raw.kind ?? raw.type ?? raw.document_type
-  const kind: ApprovalKind = type === 'purchase_order' || type === 'requisition' ? type : fallback
+  const kind: ApprovalKind = type === 'purchase_order' || type === 'requisition' || type === 'write_off' ? type : fallback
   return {
     kind,
     id: raw.id,
     number: raw.number,
-    amount: raw.amount ?? raw.estimated_total ?? raw.total ?? '0.00',
+    // A write-off's value at cost is null without products.view_cost ('' = not shown).
+    amount: raw.amount === null ? '' : (raw.amount ?? raw.estimated_total ?? raw.total ?? '0.00'),
     currency: raw.currency,
     level: raw.level ?? raw.approval_level ?? null,
     requested_by: raw.requested_by ?? raw.submitted_by ?? raw.created_by ?? null,

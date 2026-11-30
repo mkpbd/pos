@@ -97,7 +97,7 @@ const LINE = 1.15
  * what they need from the top; the barcode gets the rest of the label (but never less than
  * 4 mm — very small labels with every field on simply crop the last text line).
  */
-export function labelLayout(t: LabelTemplate, fields: LabelFields): LabelLayout {
+export function labelLayout(t: LabelTemplate, fields: LabelFields, withLocation = false): LabelLayout {
   const innerW = t.label.width - 2 * t.padding
   const innerH = t.label.height - 2 * t.padding
   const shelf = t.group === 'shelf'
@@ -108,7 +108,8 @@ export function labelLayout(t: LabelTemplate, fields: LabelFields): LabelLayout 
     productLines: fields.product ? (shelf || t.label.height >= 30 ? 2 : 1) : 0,
     variant: fields.variant ? base * 0.9 : 0,
     price: fields.price ? (shelf ? 9 : base * 1.25) : 0,
-    meta: fields.sku || fields.batch ? base * 0.8 : 0,
+    // SC7: shelf labels with a home location keep a line for its code.
+    meta: fields.sku || fields.batch || (shelf && withLocation) ? base * 0.8 : 0,
     barcodeWidth: innerW,
     barcodeHeight: 0,
   }

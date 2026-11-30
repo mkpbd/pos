@@ -44,6 +44,8 @@ final class ReportRegistry
         Reports\LossPreventionReport::class,
         Reports\ReturnsReport::class,
         Reports\DeadStockReport::class,
+        // SC6: stock written off, lost in stocktakes and in transfer (rejections at receiving apart).
+        Reports\WastageReport::class,
         // VAT1: Bangladesh VAT registers (Mushak-6.2 / 6.1) and the monthly summary for Mushak-9.1.
         Reports\SalesRegisterReport::class,
         Reports\PurchaseRegisterReport::class,

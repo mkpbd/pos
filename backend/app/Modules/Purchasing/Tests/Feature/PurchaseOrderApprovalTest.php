@@ -216,7 +216,7 @@ class PurchaseOrderApprovalTest extends TestCase
         $this->transition("orders/{$order['id']}/submit")->assertOk();
 
         $inbox = $this->actingAsUser($manager)->getJson('/api/v1/purchasing/approvals')->assertOk()
-            ->assertJsonPath('meta.counts', ['requisition' => 1, 'purchase_order' => 1])->json('data');
+            ->assertJsonPath('meta.counts', ['requisition' => 1, 'purchase_order' => 1, 'write_off' => 0])->json('data');
         $this->assertSame([$managerLevel['number'], $order['number']], array_column($inbox, 'number'));
         $this->assertSame(['requisition', 'purchase_order'], array_column($inbox, 'kind'));
         $this->assertSame(['20000.00', '30000.00'], array_column($inbox, 'amount'));

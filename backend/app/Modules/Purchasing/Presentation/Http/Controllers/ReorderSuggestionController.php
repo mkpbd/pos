@@ -78,7 +78,8 @@ class ReorderSuggestionController
         return ApiResponse::paginated($page, fn (array $row) => new JsonResource($row), [
             'store' => ['id' => $store['id'], 'code' => $store['code'], 'name' => $store['name'], 'branch_id' => $store['branch_id'], 'branch_name' => $store['branch_name']],
             'source_store' => $result['source_store'],
-            'settings' => array_diff_key($result['settings'], ['source_store_id' => true]),
+            // The days that shaped the suggestions (SC6's write-off limit lives in the same settings).
+            'settings' => array_intersect_key($result['settings'], ['coverage_days' => true, 'velocity_days' => true, 'safety_days' => true]),
         ]);
     }
 

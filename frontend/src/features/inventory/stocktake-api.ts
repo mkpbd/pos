@@ -5,7 +5,8 @@ import { inventoryKeys, type StoreRef } from '@/features/inventory/api'
 
 /** Stocktake sessions (ST1 §3): count a store over time, then post one count adjustment. */
 export type StocktakeStatus = 'draft' | 'counting' | 'posted' | 'cancelled'
-export type StocktakeScope = 'all' | 'categories' | 'products'
+/** SC7 `location`: the variants homed at the chosen locations (`scope_ids` = location ids). */
+export type StocktakeScope = 'all' | 'categories' | 'products' | 'location'
 export type UncountedPolicy = 'ignore' | 'zero'
 export type LinesFilter = 'all' | 'uncounted' | 'counted' | 'variance'
 
@@ -74,6 +75,8 @@ export type StocktakeLine = {
   counted_at: string | null
   counted_by: Person | null
   note?: string | null
+  /** SC7: primary location code in the store (the sheet is in walking order). */
+  location?: string | null
 }
 
 export type StocktakeInput = { store_id: string; scope: StocktakeScope; scope_ids?: string[]; blind: boolean; notes: string | null }
@@ -90,6 +93,7 @@ export const SCOPE_LABELS: Record<StocktakeScope, string> = {
   all: 'All products',
   categories: 'Some categories',
   products: 'Some products',
+  location: 'By location',
 }
 
 export const stocktakeKeys = {

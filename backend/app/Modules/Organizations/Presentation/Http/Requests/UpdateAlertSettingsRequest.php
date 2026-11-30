@@ -23,6 +23,8 @@ class UpdateAlertSettingsRequest extends FormRequest
             'supplier_bills_days_ahead' => ['sometimes', 'integer', 'between:1,14'],
             // SC5: the daily "Overdue purchase orders" alert.
             'purchase_orders_overdue' => ['sometimes', 'boolean'],
+            // SC6: the daily "Write-offs waiting for approval" alert.
+            'write_offs_pending' => ['sometimes', 'boolean'],
         ];
     }
 }
