@@ -11,9 +11,11 @@ use App\Modules\Inventory\Application\Services\StoreAccess;
 use App\Modules\Inventory\Domain\MovementType;
 use App\Modules\Inventory\Domain\StockChange;
 use App\Modules\Inventory\Domain\StockReference;
+use App\Modules\Purchasing\Application\Services\ApprovalRules;
 use App\Modules\Purchasing\Application\Services\ProcurementHistory;
 use App\Modules\Purchasing\Application\Services\PurchasingContext;
 use App\Modules\Purchasing\Domain\LandedCost\LandedCostAllocator;
+use App\Modules\Purchasing\Domain\Procurement\ApprovalPolicy;
 use App\Modules\Purchasing\Domain\PurchaseOrderStatus;
 use App\Modules\Purchasing\Domain\PurchaseTotals;
 use App\Modules\Purchasing\Infrastructure\Models\GoodsReceipt;
@@ -51,6 +53,14 @@ use Illuminate\Validation\ValidationException;
  *
  * ST2d: lines of serial-tracked variants name one serial per unit (quantity + bonus); they enter
  * the serial register in stock at the store (SerialRegister::receive) and stay on the line.
+ *
+ * SC4b: an optional whole-bill discount (amount or %) is spread over the lines by their net
+ * value (PurchaseTotals::billDiscountShares); each line's subtotal, VAT and effective unit cost
+ * are after its share, so the totals, stock cost, journal, returns and reports follow. Lines
+ * received against an order line keep the ordered net price and the variance %; a price above
+ * the order by more than the tolerance (purchase approval settings) needs `purchases.approve`
+ * and `approve_variance` (else 422 PRICE_VARIANCE); the approver is stored and audited. Direct
+ * receipts above the supplier's catalog price only get `warnings`.
  */
 class PostGoodsReceipt
 {
@@ -66,10 +76,20 @@ class PostGoodsReceipt
         private readonly SerialRegister $serialRegister,
         // ACC1: the journal is posted after commit.
         private readonly JournalPoster $journals,
+        // SC4b: the price tolerance and who may approve prices above it.
+        private readonly ApprovalRules $approvalRules,
     ) {}
 
     /**
-     * @param  array{supplier_id: string, store_id: string, purchase_order_id?: ?string, supplier_invoice_number?: ?string, invoice_date: string, due_date?: ?string, notes?: ?string, lines: list<array{variant_id: string, quantity: string, unit_cost: string, tax_rate?: ?string, discount_percent?: ?string, bonus_quantity?: ?string, purchase_order_line_id?: ?string, batch_number?: ?string, expires_on?: ?string, manufactured_on?: ?string}>, charges?: list<array{type: string, description?: ?string, amount: string, tax_amount?: ?string, allocation: string, charge_supplier_id?: ?string}>}  $data
+     * SC4b: information for the last posted receipt (direct receipts priced above the supplier's
+     * catalog); returned with the created receipt, never a block.
+     *
+     * @var list<array<string, mixed>>
+     */
+    public array $warnings = [];
+
+    /**
+     * @param  array{supplier_id: string, store_id: string, purchase_order_id?: ?string, supplier_invoice_number?: ?string, invoice_date: string, due_date?: ?string, notes?: ?string, lines: list<array{variant_id: string, quantity: string, unit_cost: string, tax_rate?: ?string, discount_percent?: ?string, bonus_quantity?: ?string, purchase_order_line_id?: ?string, batch_number?: ?string, expires_on?: ?string, manufactured_on?: ?string}>, charges?: list<array{type: string, description?: ?string, amount: string, tax_amount?: ?string, allocation: string, charge_supplier_id?: ?string}>, bill_discount?: ?array{type: string, value: string}, approve_variance?: bool}  $data
      */
     public function __invoke(TenantUser $actor, array $data): GoodsReceipt
     {
@@ -78,30 +98,41 @@ class PostGoodsReceipt
         $store = $this->storeAccess->require($actor, $data['store_id']);
         $lines = array_values($data['lines']);
         $variants = $this->lineRules->validate($organizationId, $lines, 'in', requireTracked: false, requireSellable: true);
-        $lines = $this->context->discountAndBonus($lines, $variants, $this->orderLineDefaults($data, $lines));
+        $orderDefaults = $this->orderLineDefaults($data, $lines);
+        $lines = $this->context->discountAndBonus($lines, $variants, $orderDefaults);
         $serials = $this->lineRules->serials(array_map(fn (array $l) => ['variant_id' => $l['variant_id'], 'quantity' => Decimal::add($l['quantity'], $l['bonus_quantity'], 3), 'serials' => $l['serials'] ?? null], $lines), $variants);
 
         foreach ($lines as $i => $line) {
             $lines[$i]['tax_rate'] = Decimal::round($line['tax_rate'] ?? $variants[$line['variant_id']]['tax_rate'] ?? '0', 4);
         }
         $currency = $this->context->currency();
+        $tolerance = (string) $this->approvalRules->settings($organizationId)['price_tolerance_percent'];
+        $lines = $this->priceVariances($lines, $orderDefaults);
+        $this->warnings = ! filled($data['purchase_order_id'] ?? null) ? $this->catalogWarnings($data['supplier_id'], $lines, $variants, $tolerance) : [];
+        [$lines, $billDiscount] = $this->billDiscount($lines, $data['bill_discount'] ?? null, $currency);
         $totals = PurchaseTotals::calculate($lines, $currency);
         foreach ($lines as $i => $line) {
             $lines[$i]['stock_quantity'] = Decimal::add($line['quantity'], $line['bonus_quantity'], 3);
-            // cost × (100 − discount) × quantity ÷ (100 × (quantity + bonus)): exact until the one
-            // rounding at the end, so a line without discount or bonus keeps exactly its unit cost.
-            $lines[$i]['effective_unit_cost'] = Decimal::div(
-                Decimal::mul(Decimal::mul((string) $line['unit_cost'], Decimal::sub('100', $line['discount_percent'], 4), 8), (string) $line['quantity'], 11),
+            // (cost × (100 − discount) × quantity − 100 × bill discount share) ÷ (100 × (quantity + bonus)):
+            // exact until the one rounding at the end, so a line without discounts or bonus keeps exactly its unit cost.
+            // (Never below 0: a bill discount of the whole bill may exceed a sub-cent line's exact value.)
+            $lines[$i]['effective_unit_cost'] = Decimal::max('0.0000', Decimal::div(
+                Decimal::sub(
+                    Decimal::mul(Decimal::mul((string) $line['unit_cost'], Decimal::sub('100', $line['discount_percent'], 4), 8), (string) $line['quantity'], 11),
+                    Decimal::mul('100', $line['bill_discount_amount'], 2),
+                    11,
+                ),
                 Decimal::mul('100', $lines[$i]['stock_quantity'], 3),
                 4,
-            );
+            ));
         }
         $dueDate = $data['due_date'] ?? Carbon::parse($data['invoice_date'])->addDays($supplier['payment_terms_days'])->toDateString();
         $charges = $this->charges(array_values($data['charges'] ?? []));
         $landed = $this->landedCosts($charges, $lines, $totals, $currency);
 
-        return DB::transaction(function () use ($actor, $organizationId, $store, $data, $lines, $serials, $totals, $currency, $dueDate, $charges, $landed) {
+        return DB::transaction(function () use ($actor, $organizationId, $store, $data, $lines, $serials, $totals, $currency, $dueDate, $charges, $landed, $billDiscount, $tolerance) {
             $order = isset($data['purchase_order_id']) ? $this->lockOrder($data, $store['id'], $lines) : null;
+            $overTolerance = $this->overTolerance($actor, $lines, $tolerance, (bool) ($data['approve_variance'] ?? false));
 
             $receipt = GoodsReceipt::query()->create([
                 'organization_id' => $organizationId,
@@ -122,6 +153,11 @@ class PostGoodsReceipt
                 'charges_tax_total' => $landed['charges_tax_total'],
                 'landed_total' => $landed['landed_total'],
                 'payable_total' => $landed['payable_total'],
+                'bill_discount_type' => $billDiscount['type'],
+                'bill_discount_value' => $billDiscount['value'],
+                'bill_discount_total' => $billDiscount['total'],
+                'variance_approved_by' => $overTolerance === [] ? null : $actor->getAuthIdentifier(),
+                'variance_approved_at' => $overTolerance === [] ? null : now(),
                 'created_by' => $actor->getAuthIdentifier(),
             ]);
 
@@ -158,6 +194,9 @@ class PostGoodsReceipt
                     'discount_percent' => $line['discount_percent'],
                     'bonus_quantity' => $line['bonus_quantity'],
                     'effective_unit_cost' => $line['effective_unit_cost'],
+                    'bill_discount_amount' => $line['bill_discount_amount'],
+                    'ordered_unit_cost' => $line['ordered_unit_cost'],
+                    'price_variance_percent' => $line['price_variance_percent'],
                     ...$totals['lines'][$i],
                     'landed_cost' => $landed['lines'][$i]['landed_cost'],
                     'landed_unit_cost' => $landed['lines'][$i]['landed_unit_cost'],
@@ -186,12 +225,140 @@ class PostGoodsReceipt
                 'total' => $receipt->total,
                 'charges_total' => $receipt->charges_total,
                 'payable_total' => $receipt->payable_total,
+                'bill_discount_total' => $receipt->bill_discount_total,
             ]);
+            if ($overTolerance !== []) {
+                $this->audit->record('goods_receipt.price_variance_approved', $receipt, new: [
+                    'number' => $receipt->number,
+                    'purchase_order_id' => $receipt->purchase_order_id,
+                    'tolerance_percent' => $tolerance,
+                    'lines' => $overTolerance,
+                ]);
+            }
 
             $this->journals->queue('goods_receipt', $receipt->id);
 
             return $receipt;
         });
+    }
+
+    /**
+     * SC4b: per line, the ordered net price snapshot (4 dp) and the variance % of the received
+     * net price (before the bill discount) against it; null on lines without an order line.
+     *
+     * @param  list<array<string, mixed>>  $lines
+     * @param  array<int, array{ordered_net: string}>  $orderDefaults
+     * @return list<array<string, mixed>>
+     */
+    private function priceVariances(array $lines, array $orderDefaults): array
+    {
+        foreach ($lines as $i => $line) {
+            $ordered = $orderDefaults[$i]['ordered_net'] ?? null;
+            $received = ApprovalPolicy::netUnitCost((string) $line['unit_cost'], $line['discount_percent']);
+            $lines[$i]['received_net'] = $received;
+            $lines[$i]['ordered_unit_cost'] = $ordered === null ? null : Decimal::round($ordered, 4);
+            $lines[$i]['price_variance_percent'] = $ordered === null ? null : ApprovalPolicy::priceVariancePercent($ordered, $received);
+        }
+
+        return $lines;
+    }
+
+    /**
+     * SC4b: lines priced above the order by more than the tolerance need `purchases.approve`
+     * and `approve_variance`; otherwise 422 PRICE_VARIANCE listing them. Returns the approved
+     * lines (empty when none were over).
+     *
+     * @param  list<array<string, mixed>>  $lines
+     * @return list<array{line: int, variant_id: string, ordered: string, received: string, variance_percent: string}>
+     */
+    private function overTolerance(TenantUser $actor, array $lines, string $tolerance, bool $approve): array
+    {
+        $over = [];
+        foreach ($lines as $i => $line) {
+            if (ApprovalPolicy::overPriceTolerance($line['price_variance_percent'], $tolerance)) {
+                $over[] = [
+                    'line' => $i,
+                    'variant_id' => $line['variant_id'],
+                    'ordered' => $line['ordered_unit_cost'],
+                    'received' => Decimal::round($line['received_net'], 4),
+                    'variance_percent' => $line['price_variance_percent'],
+                ];
+            }
+        }
+        if ($over !== [] && (! $approve || ! $this->approvalRules->has($actor, 'purchases.approve'))) {
+            throw new BusinessRuleViolation('PRICE_VARIANCE', "Prices above the purchase order by more than {$tolerance} % need a manager's approval.", [
+                'tolerance_percent' => $tolerance,
+                'lines' => $over,
+            ]);
+        }
+
+        return $over;
+    }
+
+    /**
+     * SC4b: direct receipts only — lines priced (net) above the supplier's catalog cost by
+     * more than the tolerance, as information (never a block).
+     *
+     * @param  list<array<string, mixed>>  $lines
+     * @param  array<string, array<string, mixed>>  $variants
+     * @return list<array{code: string, line: int, variant_id: string, catalog_unit_cost: string, received: string, variance_percent: string, message: string}>
+     */
+    private function catalogWarnings(string $supplierId, array $lines, array $variants, string $tolerance): array
+    {
+        $catalog = SupplierProduct::query()->where('supplier_id', $supplierId)->where('is_active', true)
+            ->whereIn('variant_id', array_column($lines, 'variant_id'))->pluck('unit_cost', 'variant_id');
+        $warnings = [];
+        foreach ($lines as $i => $line) {
+            $listed = $catalog[$line['variant_id']] ?? null;
+            $variance = $listed === null ? null : ApprovalPolicy::priceVariancePercent((string) $listed, $line['received_net']);
+            if (! ApprovalPolicy::overPriceTolerance($variance, $tolerance)) {
+                continue;
+            }
+            $received = Decimal::round($line['received_net'], 4);
+            $name = $variants[$line['variant_id']]['product_name'] ?? 'Line '.($i + 1);
+            $warnings[] = [
+                'code' => 'ABOVE_CATALOG_PRICE',
+                'line' => $i,
+                'variant_id' => $line['variant_id'],
+                'catalog_unit_cost' => (string) $listed,
+                'received' => $received,
+                'variance_percent' => $variance,
+                'message' => "{$name}: {$received} is {$variance} % above the supplier's catalog price {$listed}.",
+            ];
+        }
+
+        return $warnings;
+    }
+
+    /**
+     * SC4b: the whole-bill discount (amount or % of the lines' net total) spread over the lines
+     * (PurchaseTotals::billDiscountShares) as `bill_discount_amount`; 422 above the lines' total.
+     *
+     * @param  list<array<string, mixed>>  $lines
+     * @param  ?array{type?: ?string, value?: ?string}  $input
+     * @return array{0: list<array<string, mixed>>, 1: array{type: ?string, value: ?string, total: string}}
+     */
+    private function billDiscount(array $lines, ?array $input, string $currency): array
+    {
+        $nets = array_column(PurchaseTotals::calculate($lines, $currency)['lines'], 'line_subtotal');
+        $none = Money::zero($currency)->amount();
+        if ($input === null || ! filled($input['type'] ?? null) || Decimal::isZero((string) ($input['value'] ?? '0'))) {
+            return [array_map(fn (array $l) => $l + ['bill_discount_amount' => $none], $lines), ['type' => null, 'value' => null, 'total' => $none]];
+        }
+
+        $type = (string) $input['type'];
+        $value = Decimal::round((string) $input['value'], 4);
+        $net = array_reduce($nets, fn (string $sum, string $n) => Decimal::add($sum, $n, 2), '0');
+        $total = PurchaseTotals::billDiscountTotal($type, $value, $net, $currency);
+        if (Decimal::compare($total, $net) > 0) {
+            throw ValidationException::withMessages(['bill_discount.value' => ["The bill discount cannot be more than the lines' total ({$net})."]]);
+        }
+        $shares = PurchaseTotals::billDiscountShares($nets, $total, $currency);
+        foreach ($lines as $i => $line) {
+            $lines[$i]['bill_discount_amount'] = $shares[$i];
+        }
+
+        return [$lines, ['type' => $type, 'value' => $value, 'total' => $total]];
     }
 
     /**
@@ -287,7 +454,7 @@ class PostGoodsReceipt
      *
      * @param  array<string, mixed>  $data
      * @param  list<array<string, mixed>>  $lines
-     * @return array<int, array{discount_percent: string, bonus_quantity: string}>
+     * @return array<int, array{discount_percent: string, bonus_quantity: string, ordered_net: string}>
      */
     private function orderLineDefaults(array $data, array $lines): array
     {
@@ -296,15 +463,20 @@ class PostGoodsReceipt
             return [];
         }
         $orderLines = PurchaseOrderLine::query()->where('purchase_order_id', $data['purchase_order_id'])->whereKey($ids)
-            ->get(['id', 'discount_percent', 'bonus_quantity', 'received_quantity'])->keyBy('id');
+            ->get(['id', 'variant_id', 'unit_cost', 'discount_percent', 'bonus_quantity', 'received_quantity'])->keyBy('id');
 
         $defaults = [];
         foreach ($lines as $i => $line) {
             $orderLine = $orderLines[$line['purchase_order_line_id'] ?? ''] ?? null;
-            if ($orderLine !== null) {
+            if ($orderLine !== null && $orderLine->variant_id === $line['variant_id']) {
                 // The order's free units come with its first delivery only, so later part-deliveries do not count them again.
                 $bonus = Decimal::isZero($orderLine->received_quantity) ? $orderLine->bonus_quantity : '0';
-                $defaults[$i] = ['discount_percent' => $orderLine->discount_percent, 'bonus_quantity' => $bonus];
+                $defaults[$i] = [
+                    'discount_percent' => $orderLine->discount_percent,
+                    'bonus_quantity' => $bonus,
+                    // SC4b: the ordered net price, for the price check.
+                    'ordered_net' => ApprovalPolicy::netUnitCost($orderLine->unit_cost, $orderLine->discount_percent),
+                ];
             }
         }
 

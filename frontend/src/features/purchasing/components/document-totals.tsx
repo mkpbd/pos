@@ -1,10 +1,12 @@
 import { useWatch, type Control } from 'react-hook-form'
 import type { LinesForm } from '@/components/common/line-values'
+import { Badge } from '@/components/ui/badge'
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { variantLabel } from '@/features/inventory/api'
 import { effectiveUnitCost, lineSubtotal, lineTax, sumMoney } from '@/features/landed-cost/allocation'
 import type { PurchaseLine } from '@/features/purchasing/api'
-import { formatMoney, trimDecimal } from '@/lib/money'
+import { formatVariance, isOverTolerance, previewBillDiscount, priceChecks, type BillDiscount } from '@/features/purchasing/receipt-pricing'
+import { formatMoney, isZeroDecimal, subtractDecimal, trimDecimal } from '@/lib/money'
 
 type ExtraColumn = { header: string; cell: (line: PurchaseLine) => string }
 
@@ -15,7 +17,7 @@ const DISCOUNT_COLUMNS: ExtraColumn[] = [
 ]
 
 /** Read-only lines and server-computed totals of a purchase document. */
-export function DocumentLinesTable({ lines, currency, subtotal, taxTotal, total, extra, discounts }: {
+export function DocumentLinesTable({ lines, currency, subtotal, taxTotal, total, extra, discounts, billDiscount }: {
   lines: PurchaseLine[]
   currency: string
   subtotal: string
@@ -24,6 +26,8 @@ export function DocumentLinesTable({ lines, currency, subtotal, taxTotal, total,
   extra?: ExtraColumn | ExtraColumn[]
   /** Show the free quantity and discount % of each line (ST2a). */
   discounts?: boolean
+  /** SC4b receipts: the whole-bill discount, already spread into the line values. */
+  billDiscount?: { label: string; amount: string } | null
 }) {
   const extras = [...(discounts ? DISCOUNT_COLUMNS : []), ...(extra === undefined ? [] : Array.isArray(extra) ? extra : [extra])]
   const span = 4 + extras.length
@@ -56,6 +60,12 @@ export function DocumentLinesTable({ lines, currency, subtotal, taxTotal, total,
           ))}
         </TableBody>
         <TableFooter>
+          {billDiscount && (
+            <TableRow aria-label="Bill discount">
+              <TableCell colSpan={span} className="text-right">{billDiscount.label} <span className="text-xs text-muted-foreground">(spread over the lines above)</span></TableCell>
+              <TableCell className="text-right font-mono">−{formatMoney(billDiscount.amount)}</TableCell>
+            </TableRow>
+          )}
           <TableRow><TableCell colSpan={span} className="text-right">Subtotal</TableCell><TableCell className="text-right font-mono">{formatMoney(subtotal)}</TableCell></TableRow>
           <TableRow><TableCell colSpan={span} className="text-right">Tax</TableCell><TableCell className="text-right font-mono">{formatMoney(taxTotal)}</TableCell></TableRow>
           <TableRow><TableCell colSpan={span} className="text-right font-semibold">Total</TableCell><TableCell className="text-right font-mono font-semibold">{formatMoney(total, currency)}</TableCell></TableRow>
@@ -73,25 +83,34 @@ export const EFFECTIVE_COST_LABEL = 'Cost per unit after discount and free goods
  * subtotal = quantity × unit cost less the discount, rounded once; tax on that subtotal (an empty
  * tax % uses the product's rate). Preview only — the server recomputes everything.
  */
-export function LinesTotalsPreview<T extends LinesForm>({ control, currency, effectiveCost, unpricedNote }: {
+export function LinesTotalsPreview<T extends LinesForm>({ control, currency, effectiveCost, unpricedNote, billDiscount, priceCheck }: {
   control: Control<T>
   currency?: string
   /** Show the cost per unit after discount and free goods (receipts). */
   effectiveCost?: boolean
   /** Shown when a line has no cost yet (e.g. the server prices it). */
   unpricedNote?: string
+  /** SC4b receipts: the whole-bill discount, spread over the lines before VAT. */
+  billDiscount?: BillDiscount
+  /** SC4b receipts against an order: PO line id → ordered net unit cost, and the tolerance %. */
+  priceCheck?: { ordered: Record<string, string>; tolerance: string }
 }) {
   const lines = useWatch({ control: control as unknown as Control<LinesForm>, name: 'lines' }) ?? []
-  const rows = lines.map((l) => {
+  const nets = lines.map((l) => lineSubtotal(l.quantity ?? '', l.unit_cost ?? '', l.discount_percent ?? ''))
+  const bill = previewBillDiscount(billDiscount, nets)
+  const checks = priceCheck ? priceChecks(lines.map((l) => ({ ...l, unit_cost: l.unit_cost ?? '' })), priceCheck.ordered) : []
+  const rows = lines.map((l, i) => {
     const priced = (l.unit_cost ?? '').trim() !== ''
-    const subtotal = lineSubtotal(l.quantity ?? '', l.unit_cost ?? '', l.discount_percent ?? '')
+    const share = bill.shares[i] ?? '0.00'
+    const subtotal = share === '0.00' ? (nets[i] as string) : subtractDecimal(nets[i] as string, share, 2)
     const tax = lineTax(subtotal, (l.tax_rate ?? '').trim() || l.variant?.tax_rate || '0')
-    const effective = effectiveUnitCost(l.quantity ?? '', l.unit_cost ?? '', l.discount_percent ?? '', l.bonus_quantity ?? '')
-    return { name: l.variant?.label, priced, subtotal, tax, total: sumMoney([subtotal, tax]), effective }
+    const effective = effectiveUnitCost(l.quantity ?? '', l.unit_cost ?? '', l.discount_percent ?? '', l.bonus_quantity ?? '', share)
+    return { name: l.variant?.label, priced, subtotal, tax, total: sumMoney([subtotal, tax]), effective, check: checks[i] ?? null }
   })
-  const subtotal = sumMoney(rows.map((r) => r.subtotal))
+  const discounted = bill.amount !== null && bill.problem === null && !isZeroDecimal(bill.amount)
+  const subtotal = sumMoney(discounted ? nets : rows.map((r) => r.subtotal))
   const tax = sumMoney(rows.map((r) => r.tax))
-  const span = effectiveCost ? 4 : 3
+  const span = (effectiveCost ? 4 : 3) + (priceCheck ? 1 : 0)
 
   return (
     <section aria-label="Totals preview" className="mt-4 flex flex-col gap-2">
@@ -100,6 +119,7 @@ export function LinesTotalsPreview<T extends LinesForm>({ control, currency, eff
           <TableHeader>
             <TableRow>
               <TableHead>Product</TableHead>
+              {priceCheck && <TableHead className="text-right">Ordered price</TableHead>}
               <TableHead className="hidden text-right sm:table-cell">After discount</TableHead>
               <TableHead className="hidden text-right sm:table-cell">Tax</TableHead>
               {effectiveCost && <TableHead className="text-right">{EFFECTIVE_COST_LABEL}</TableHead>}
@@ -110,6 +130,14 @@ export function LinesTotalsPreview<T extends LinesForm>({ control, currency, eff
             {rows.map((r, i) => (
               <TableRow key={i} aria-label={r.name ?? `Line ${i + 1}`}>
                 <TableCell className="font-medium">{r.name ?? `Line ${i + 1}`}</TableCell>
+                {priceCheck && (
+                  <TableCell className="text-right font-mono" data-testid={`ordered-price-${i}`}>
+                    {r.check ? formatMoney(r.check.ordered, undefined, 4) : '—'}
+                    {r.check && isOverTolerance(r.check.variance_percent, priceCheck.tolerance) && (
+                      <Badge variant="destructive" className="ml-2">{formatVariance(r.check.variance_percent)} over order</Badge>
+                    )}
+                  </TableCell>
+                )}
                 <TableCell className="hidden text-right font-mono sm:table-cell">{r.priced ? formatMoney(r.subtotal) : '—'}</TableCell>
                 <TableCell className="hidden text-right font-mono sm:table-cell">{r.priced ? formatMoney(r.tax) : '—'}</TableCell>
                 {effectiveCost && <TableCell className="text-right font-mono" data-testid={`effective-cost-${i}`}>{r.priced && r.effective ? formatMoney(r.effective, undefined, 4) : '—'}</TableCell>}
@@ -119,8 +147,17 @@ export function LinesTotalsPreview<T extends LinesForm>({ control, currency, eff
           </TableBody>
           <TableFooter>
             <TableRow><TableCell colSpan={span} className="text-right">Subtotal</TableCell><TableCell className="text-right font-mono">{formatMoney(subtotal)}</TableCell></TableRow>
+            {discounted && (
+              <TableRow>
+                <TableCell colSpan={span} className="text-right">Bill discount{billDiscount?.type === 'percent' ? ` (${trimDecimal(billDiscount.value)} %)` : ''}</TableCell>
+                <TableCell className="text-right font-mono" aria-label="Previewed bill discount">−{formatMoney(bill.amount)}</TableCell>
+              </TableRow>
+            )}
             <TableRow><TableCell colSpan={span} className="text-right">Tax</TableCell><TableCell className="text-right font-mono">{formatMoney(tax)}</TableCell></TableRow>
-            <TableRow><TableCell colSpan={span} className="text-right font-semibold">Total</TableCell><TableCell className="text-right font-mono font-semibold" aria-label="Previewed total">{formatMoney(sumMoney([subtotal, tax]), currency)}</TableCell></TableRow>
+            <TableRow>
+              <TableCell colSpan={span} className="text-right font-semibold">Total</TableCell>
+              <TableCell className="text-right font-mono font-semibold" aria-label="Previewed total">{formatMoney(sumMoney([...rows.map((r) => r.subtotal), tax]), currency)}</TableCell>
+            </TableRow>
           </TableFooter>
         </Table>
       </div>

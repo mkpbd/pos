@@ -471,6 +471,13 @@ Unique `ai_insights_scope_unique (organization_id, scope_key, period, period_dat
 
 `json` columns (not `jsonb`): the payloads are written and read whole, never queried. No other module's table changes. The CHECKs and the migration ran with the full suite on PostgreSQL 18 (2026-11-11).
 
+### Bill discount, price variance, debit notes SC4b (implemented)
+
+- **`goods_receipts`:** `bill_discount_type`, `bill_discount_value`, `bill_discount_total`, `variance_approved_by`, `variance_approved_at`.
+- **`goods_receipt_lines`:** `bill_discount_amount numeric(18,2) default 0`, `ordered_unit_cost numeric(18,4)` and `price_variance_percent numeric(9,2)` (both null for direct receipts).
+- **`purchase_approval_settings`:** `price_tolerance_percent numeric(5,2) default 2.00`.
+- **`purchase_returns`:** `emailed_at`, `emailed_to`.
+
 ### Supplier bill allocations SC4a (implemented)
 
 - `supplier_allocations`: organization, supplier, `credit_type` (payment | purchase_return | opening_balance) and credit id, `debit_type` (goods_receipt | receipt_charge | landed_cost_voucher | opening_balance | refund) and debit id, `amount numeric(18,2) > 0`, `allocated_on`, created by / at. CHECKs on the types.

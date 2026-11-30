@@ -26,9 +26,9 @@ class ReportAccessTest extends TestCase
         $keys = fn (User $user) => array_column($this->actingAsUser($user)->getJson('/api/v1/reports')->assertOk()->json('data'), 'key');
 
         $all = $keys($admin);
-        $this->assertCount(28, $all);
+        $this->assertCount(29, $all);
         $this->assertSame(['sales_daily', 'sales_monthly', 'sales_by_product', 'sales_by_category', 'sales_by_branch', 'sales_by_cashier', 'profit_and_loss',
-            'inventory_valuation', 'stock_movements', 'low_stock', 'expiry', 'purchases', 'sales_by_customer', 'customer_dues', 'supplier_dues', 'payables_aging', 'payment_collections', 'tax', 'expenses',
+            'inventory_valuation', 'stock_movements', 'low_stock', 'expiry', 'purchases', 'purchase_price_variance', 'sales_by_customer', 'customer_dues', 'supplier_dues', 'payables_aging', 'payment_collections', 'tax', 'expenses',
             'loss_prevention', 'returns', 'dead_stock', 'mushak_6_2', 'mushak_6_1', 'mushak_9_1',
             // ACC1: the books (accounting.view).
             'trial_balance', 'balance_sheet', 'ledger_pnl'], $all);

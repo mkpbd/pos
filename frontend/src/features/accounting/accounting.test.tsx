@@ -56,6 +56,7 @@ describe('accounting helpers', () => {
     expect(sourceLink('web_order', 'o1')).toEqual({ to: '/web-orders/o1', permission: 'web_orders.view' })
     expect(sourceLink('web_order_return', 'r1')).toEqual({ to: '/web-returns/r1', permission: 'web_orders.view' })
     expect(sourceLink('landed_cost_voucher', 'v1')).toEqual({ to: '/purchasing/landed-costs/v1', permission: 'purchases.view' })
+    expect(sourceLink('purchase_return', 'pr-1')).toEqual({ to: '/purchasing/returns/pr-1', permission: 'purchases.view' })
     expect(sourceLink('gift_card_void', 'g1')).toEqual({ to: '/gift-cards', permission: 'gift_cards.view' })
     expect(sourceLink('store_credit_adjustment', 'e1')).toEqual({ to: '/customers', permission: 'customers.view' })
     expect(sourceLink('register_close', 's1')).toEqual({ to: '/cash-registers/sessions/s1', permission: 'cash_registers.view' })

@@ -27,9 +27,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $bonus_quantity ST2a: free units received on top of the quantity
  * @property string $effective_unit_cost ST2a: unit_cost × (100 − discount %) / 100 × quantity / (quantity + bonus_quantity), 4 dp
  * @property ?list<string> $serials ST2d: serial numbers received (serial-tracked variants)
+ * @property string $bill_discount_amount SC4b: the line's share of the receipt's bill discount (in line_subtotal and effective_unit_cost)
+ * @property ?string $ordered_unit_cost SC4b: the PO line's net unit cost (cost × (100 − discount %) / 100) when received against an order
+ * @property ?string $price_variance_percent SC4b: (received net − ordered net) / ordered net × 100, before the bill discount
  */
 #[Table(timestamps: false)]
-#[Fillable(['organization_id', 'goods_receipt_id', 'purchase_order_line_id', 'variant_id', 'batch_id', 'quantity', 'unit_cost', 'tax_rate', 'line_subtotal', 'line_tax', 'line_total', 'landed_cost', 'landed_unit_cost', 'returned_quantity', 'discount_percent', 'bonus_quantity', 'effective_unit_cost', 'serials'])]
+#[Fillable(['organization_id', 'goods_receipt_id', 'purchase_order_line_id', 'variant_id', 'batch_id', 'quantity', 'unit_cost', 'tax_rate', 'line_subtotal', 'line_tax', 'line_total', 'landed_cost', 'landed_unit_cost', 'returned_quantity', 'discount_percent', 'bonus_quantity', 'effective_unit_cost', 'serials', 'bill_discount_amount', 'ordered_unit_cost', 'price_variance_percent'])]
 class GoodsReceiptLine extends Model
 {
     use BelongsToOrganization, HasUuids;
@@ -50,6 +53,9 @@ class GoodsReceiptLine extends Model
             'bonus_quantity' => 'decimal:3',
             'effective_unit_cost' => 'decimal:4',
             'serials' => 'array',
+            'bill_discount_amount' => 'decimal:2',
+            'ordered_unit_cost' => 'decimal:4',
+            'price_variance_percent' => 'decimal:2',
         ];
     }
 }

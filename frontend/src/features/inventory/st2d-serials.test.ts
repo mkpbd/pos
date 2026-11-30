@@ -57,6 +57,7 @@ describe('serial lines', () => {
   it('links history events to their documents', () => {
     expect(serialReferencePath('goods_receipt', 'gr-1')).toBe('/purchasing/receipts/gr-1')
     expect(serialReferencePath('stock_transfer', 't-1')).toBe('/inventory/transfers/t-1')
+    expect(serialReferencePath('purchase_return', 'pr-1')).toBe('/purchasing/returns/pr-1')
     expect(serialReferencePath('sale', 'sa-1')).toBe('/sales/sa-1')
     expect(serialReferencePath('something_else', 'x')).toBeNull()
     expect(serialReferencePath(null, null)).toBeNull()

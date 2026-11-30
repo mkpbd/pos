@@ -5,6 +5,7 @@ import { inventoryKeys } from '@/features/inventory/api'
 import type { ChargeInput, ReceiptCharge } from '@/features/landed-cost/api'
 import { useInvalidateMoney as useInvalidateLedger } from '@/features/payments/api'
 import type { AllocationInput, BillStatus, ReceiptAllocation } from '@/features/purchasing/bills'
+import type { BillDiscountType } from '@/features/purchasing/receipt-pricing'
 
 export type PurchaseOrderStatus = 'draft' | 'pending_approval' | 'ordered' | 'partially_received' | 'received' | 'cancelled' | 'closed'
 export type PaymentMethod = 'cash' | 'bank_transfer' | 'mobile_banking' | 'cheque' | 'card' | 'other'
@@ -37,6 +38,10 @@ export type PurchaseLine = {
   landed_unit_cost?: string | null
   /** Σ posted landed cost vouchers allocated to the line later. */
   voucher_landed_cost?: string | null
+  /** SC4b receipt lines: the line's share of the bill discount; the PO net unit cost and the variance % (null without a PO line). */
+  bill_discount_amount?: string | null
+  ordered_unit_cost?: string | null
+  price_variance_percent?: string | null
 }
 
 type DocumentBase = {
@@ -112,9 +117,19 @@ export type GoodsReceipt = DocumentBase & {
   open?: string
   payment_status?: BillStatus
   allocations?: ReceiptAllocation[]
+  /** SC4b: the whole-bill discount as entered and the amount spread over the lines. */
+  bill_discount_type?: BillDiscountType | null
+  bill_discount_value?: string | null
+  bill_discount_total?: string | null
+  /** SC4b: who approved prices above the order's tolerance, and when. */
+  variance_approved_by?: PersonRef | null
+  variance_approved_at?: string | null
+  /** SC4b, on the POST response: non-blocking notes (e.g. above the supplier's catalog price). */
+  warnings?: ReceiptWarning[]
 }
-/** ST2a: `goods_receipt_id` is null for a return without a receipt. */
-export type PurchaseReturn = DocumentBase & { goods_receipt_id: string | null; reason: string }
+export type ReceiptWarning = string | { message?: string; line?: number; [key: string]: unknown }
+/** ST2a: `goods_receipt_id` is null for a return without a receipt. SC4b: last e-mailed (debit note). */
+export type PurchaseReturn = DocumentBase & { goods_receipt_id: string | null; reason: string; emailed_at?: string | null; emailed_to?: string | null }
 
 export type SupplierPayment = {
   id: string
@@ -169,6 +184,9 @@ export type GoodsReceiptInput = {
   notes: string | null
   lines: LineInput[]
   charges?: ChargeInput[]
+  /** SC4b: whole-bill discount, and the approval of prices above the order's tolerance. */
+  bill_discount?: { type: BillDiscountType; value: string }
+  approve_variance?: boolean
 }
 
 export const purchasingKeys = { all: ['purchasing'] as const }
@@ -198,10 +216,13 @@ export const usePaymentsQuery = (params: Query) => usePaged<SupplierPayment>('/p
 export const useSupplierRefundsQuery = (params: Query) => usePaged<SupplierRefund>('/purchasing/supplier-refunds', params)
 export const usePurchaseOrderQuery = (id?: string) => useDocument<PurchaseOrder>(id ? `/purchasing/orders/${id}` : null)
 export const useReceiptQuery = (id?: string) => useDocument<GoodsReceipt>(id ? `/purchasing/receipts/${id}` : null)
+export const usePurchaseReturnQuery = (id?: string) => useDocument<PurchaseReturn>(id ? `/purchasing/returns/${id}` : null)
 
 /** ST2b: printable documents. */
 export const purchaseOrderPdfPath = (id: string): string => `/purchasing/orders/${id}/pdf`
 export const receiptPdfPath = (id: string): string => `/purchasing/receipts/${id}/pdf`
+/** SC4b: the debit note of a purchase return. */
+export const debitNotePdfPath = (id: string): string => `/purchasing/returns/${id}/document`
 
 export function useSupplierStatementQuery(supplierId: string | null, params: { from?: string; to?: string }) {
   return useQuery({
@@ -259,10 +280,25 @@ export function useEmailPurchaseOrderMutation() {
   })
 }
 
+/** SC4b: e-mail the debit note PDF to the supplier (`to` defaults to the supplier's address on the server). */
+export function useEmailPurchaseReturnMutation() {
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: ({ id, to, message }: { id: string; to?: string; message?: string }) =>
+      api.post<{ emailed_at: string; emailed_to: string }>(`/purchasing/returns/${id}/email`, { ...(to ? { to } : {}), ...(message ? { message } : {}) }).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
 export function usePostReceiptMutation() {
   const invalidate = useInvalidate()
   return useMutation({
-    mutationFn: (input: GoodsReceiptInput) => api.post<GoodsReceipt>('/purchasing/receipts', input).then((r) => r.data),
+    // SC4b: warnings may come on the receipt or next to it in meta.
+    mutationFn: (input: GoodsReceiptInput) =>
+      api.post<GoodsReceipt>('/purchasing/receipts', input).then((r) => {
+        const warnings = r.data.warnings ?? (r.meta as { warnings?: ReceiptWarning[] }).warnings
+        return warnings ? { ...r.data, warnings } : r.data
+      }),
     onSuccess: invalidate,
   })
 }

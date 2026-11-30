@@ -67,9 +67,19 @@ class GoodsReceiptController
         return ApiResponse::paginated($page, fn (GoodsReceipt $r) => new JsonResource($header($r)));
     }
 
+    /**
+     * Post a goods receipt
+     *
+     * SC4b: `bill_discount` {type: amount|percent, value} is spread over the lines; lines priced
+     * above their order line by more than the tolerance need `purchases.approve` and
+     * `approve_variance: true` (else 422 PRICE_VARIANCE). The response carries `warnings`
+     * (direct receipts priced above the supplier's catalog; information only).
+     */
     public function store(PostGoodsReceiptRequest $request, PostGoodsReceipt $post): JsonResponse
     {
-        return ApiResponse::created($this->presenter->document($post($this->user($request), $request->validated())));
+        $receipt = $post($this->user($request), $request->validated());
+
+        return ApiResponse::created($this->presenter->document($receipt) + ['warnings' => $post->warnings]);
     }
 
     public function show(Request $request, GoodsReceipt $receipt): JsonResponse

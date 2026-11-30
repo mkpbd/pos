@@ -66,4 +66,19 @@ class ApprovalPolicyTest extends TestCase
         $this->assertSame('purchases.approve_high', ApprovalLevel::High->requiredPermission());
         $this->assertNull(ApprovalLevel::None->requiredPermission());
     }
+
+    public function test_price_variance_against_the_order(): void
+    {
+        $ordered = ApprovalPolicy::netUnitCost('20', '10'); // 18
+        $this->assertSame('0.00', ApprovalPolicy::priceVariancePercent($ordered, ApprovalPolicy::netUnitCost('20', '10')));
+        $this->assertSame('2.00', ApprovalPolicy::priceVariancePercent($ordered, ApprovalPolicy::netUnitCost('20.40', '10')));
+        $this->assertSame('2.50', ApprovalPolicy::priceVariancePercent($ordered, ApprovalPolicy::netUnitCost('20.50', '10')));
+        $this->assertSame('-25.00', ApprovalPolicy::priceVariancePercent($ordered, ApprovalPolicy::netUnitCost('15', '10')));
+        $this->assertNull(ApprovalPolicy::priceVariancePercent('0', '5'));
+
+        $this->assertFalse(ApprovalPolicy::overPriceTolerance('2.00', '2.00'));
+        $this->assertTrue(ApprovalPolicy::overPriceTolerance('2.01', '2.00'));
+        $this->assertFalse(ApprovalPolicy::overPriceTolerance('-25.00', '0.00'));
+        $this->assertFalse(ApprovalPolicy::overPriceTolerance(null, '0.00'));
+    }
 }

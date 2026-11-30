@@ -29,6 +29,8 @@ final class ReportRegistry
         Reports\LowStockReport::class,
         Reports\ExpiryReport::class,
         Reports\PurchasesReport::class,
+        // SC4b: receipt prices against the purchase order.
+        Reports\PurchasePriceVarianceReport::class,
         // Phase 8: per-customer purchases (also the input of the AI's RFM customer insights).
         Reports\SalesByCustomerReport::class,
         Reports\CustomerDuesReport::class,

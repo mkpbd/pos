@@ -21,7 +21,7 @@ class UpdateApprovalSettings
     ) {}
 
     /**
-     * @param  array{auto_approve_limit?: string, manager_limit?: string, require_po_approval?: bool}  $data
+     * @param  array{auto_approve_limit?: string, manager_limit?: string, require_po_approval?: bool, price_tolerance_percent?: string}  $data
      */
     public function __invoke(array $data): PurchaseApprovalSettings
     {
@@ -34,7 +34,7 @@ class UpdateApprovalSettings
             $before = $settings->exists ? $settings->only($fields) : [];
 
             $values = array_intersect_key($data, PurchaseApprovalSettings::DEFAULTS);
-            foreach (['auto_approve_limit', 'manager_limit'] as $field) {
+            foreach (['auto_approve_limit', 'manager_limit', 'price_tolerance_percent'] as $field) {
                 if (isset($values[$field])) {
                     $values[$field] = Decimal::round((string) $values[$field], 2);
                 }

@@ -12,6 +12,7 @@ class UpdateApprovalSettingsRequest extends FormRequest
             'auto_approve_limit' => ['sometimes', 'required', 'decimal:0,2', 'min:0', 'max:9999999999999999'],
             'manager_limit' => ['sometimes', 'required', 'decimal:0,2', 'min:0', 'max:9999999999999999'],
             'require_po_approval' => ['sometimes', 'required', 'boolean'],
+            'price_tolerance_percent' => ['sometimes', 'required', 'decimal:0,2', 'min:0', 'max:100'],
         ];
     }
 }

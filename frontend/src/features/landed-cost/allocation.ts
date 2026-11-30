@@ -89,17 +89,19 @@ export function lineTax(subtotal: string, taxRate: string): string {
 /**
  * ST2a: what each unit that enters stock costs after the line discount and the free (bonus)
  * units: unit cost × (100 − discount %) ÷ 100 × quantity ÷ (quantity + free quantity), rounded
- * once to 4 decimals (no discount and no free units = the unit cost). Null while the quantity or
- * cost is not usable.
+ * once to 4 decimals (no discount and no free units = the unit cost). SC4b: less the line's
+ * share of the bill discount (never below 0). Null while the quantity or cost is not usable.
  */
-export function effectiveUnitCost(quantity: string, unitCost: string, discountPercent = '', bonusQuantity = ''): string | null {
+export function effectiveUnitCost(quantity: string, unitCost: string, discountPercent = '', bonusQuantity = '', billDiscountShare = ''): string | null {
   const q = toScaled(quantity, 3)
   const b = (bonusQuantity ?? '').trim() === '' ? 0n : toScaled(bonusQuantity, 3)
   const c = toScaled(unitCost, 4)
   const d = discountScaled(discountPercent)
-  if (q === null || b === null || c === null || d === null || q + b === 0n) return null
-  // c is at scale 4 (the result's); (10^6 − d) / 10^6 is the share kept; q / (q + b) share the same scale.
-  return fromScaled(divideRounded(c * (1_000_000n - d) * q, 1_000_000n * (q + b)), 4)
+  const share = (billDiscountShare ?? '').trim() === '' ? 0n : toScaled(billDiscountShare, 2)
+  if (q === null || b === null || c === null || d === null || share === null || q + b === 0n) return null
+  // c × (10^6 − d) × q is at scale 13; the share (scale 2) is brought to it; ÷ 10^6 × (q + b) → scale 4.
+  const value = c * (1_000_000n - d) * q - share * 10n ** 11n
+  return fromScaled(value <= 0n ? 0n : divideRounded(value, 1_000_000n * (q + b)), 4)
 }
 
 /** quantity + free quantity at 3 decimals (empty free quantity = 0). */
@@ -160,7 +162,8 @@ export function sumMoney(values: (string | null | undefined)[]): string {
   return fromScaled(values.reduce<bigint>((sum, v) => sum + (toScaled(v, 2) ?? 0n), 0n), 2)
 }
 
-export type PreviewLine = { quantity: string; unit_cost: string; discount_percent?: string; bonus_quantity?: string }
+/** SC4b: `bill_discount_amount` is the line's share of the bill discount (charges spread on the value after it). */
+export type PreviewLine = { quantity: string; unit_cost: string; discount_percent?: string; bonus_quantity?: string; bill_discount_amount?: string }
 export type PreviewCharge = { amount: string; allocation: ChargeAllocation }
 
 export type LandedLinePreview = {
@@ -186,7 +189,11 @@ const POSITIVE_MONEY = /^\d{1,16}(\.\d{1,2})?$/
  * weigh zero; charges with an invalid amount are skipped (the form flags them).
  */
 export function previewLandedCosts(lines: PreviewLine[], charges: PreviewCharge[]): LandedCostPreview {
-  const subtotals = lines.map((l) => lineSubtotal(l.quantity, l.unit_cost, l.discount_percent))
+  const subtotals = lines.map((l) => {
+    const net = toScaled(lineSubtotal(l.quantity, l.unit_cost, l.discount_percent), 2) as bigint
+    const value = net - (toScaled(l.bill_discount_amount, 2) ?? 0n)
+    return fromScaled(value < 0n ? 0n : value, 2)
+  })
   // ST2a: by quantity counts the free units too (they enter stock).
   const quantities = lines.map((l) => (toScaled(l.quantity, 3) === null ? '0' : stockQuantity(l.quantity, l.bonus_quantity)))
   const landed = lines.map(() => 0n)
@@ -211,7 +218,7 @@ export function previewLandedCosts(lines: PreviewLine[], charges: PreviewCharge[
     lines: lines.map((l, i) => {
       const cost = fromScaled(landed[i] as bigint, 2)
       // ST2a: stock enters at the effective cost (after discount and free units) over quantity + free quantity.
-      const effective = effectiveUnitCost(l.quantity, l.unit_cost, l.discount_percent, l.bonus_quantity)
+      const effective = effectiveUnitCost(l.quantity, l.unit_cost, l.discount_percent, l.bonus_quantity, l.bill_discount_amount)
       return { subtotal: subtotals[i] as string, landed_cost: cost, landed_unit_cost: effective === null ? null : landedUnitCost(effective, cost, stockQuantity(l.quantity, l.bonus_quantity)) }
     }),
     goods_total: goods,

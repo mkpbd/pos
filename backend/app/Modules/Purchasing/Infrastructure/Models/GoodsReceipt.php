@@ -30,13 +30,19 @@ use Illuminate\Support\Carbon;
  * @property string $charges_tax_total SC3: Σ charge tax (recoverable, not capitalised)
  * @property string $landed_total SC3: subtotal + charges_total
  * @property string $payable_total SC3: total + charges (with tax) billed on the main supplier's invoice
+ * @property ?string $bill_discount_type SC4b: amount | percent (null: no bill discount)
+ * @property ?string $bill_discount_value SC4b: the amount or percent given
+ * @property string $bill_discount_total SC4b: Σ line bill_discount_amount (subtotal is after it)
+ * @property ?string $variance_approved_by SC4b: who approved prices above the order tolerance
+ * @property ?Carbon $variance_approved_at
  * @property ?string $created_by
  * @property Carbon $created_at
  */
 #[Fillable([
     'organization_id', 'number', 'supplier_id', 'branch_id', 'store_id', 'purchase_order_id', 'supplier_invoice_number',
     'invoice_date', 'due_date', 'notes', 'currency', 'subtotal', 'tax_total', 'total', 'charges_total', 'charges_tax_total',
-    'landed_total', 'payable_total', 'created_by',
+    'landed_total', 'payable_total', 'created_by', 'bill_discount_type', 'bill_discount_value', 'bill_discount_total',
+    'variance_approved_by', 'variance_approved_at',
 ])]
 class GoodsReceipt extends Model
 {
@@ -54,6 +60,9 @@ class GoodsReceipt extends Model
             'charges_tax_total' => 'decimal:2',
             'landed_total' => 'decimal:2',
             'payable_total' => 'decimal:2',
+            'bill_discount_value' => 'decimal:4',
+            'bill_discount_total' => 'decimal:2',
+            'variance_approved_at' => 'datetime',
         ];
     }
 

@@ -41,7 +41,34 @@ describe('PurchasingSettingsPage', () => {
     await user.type(auto, '5000.50')
     await user.click(screen.getByRole('switch', { name: /Purchase orders need approval/ }))
     await user.click(screen.getByRole('button', { name: 'Save limits' }))
-    await waitFor(() => expect(body).toEqual({ auto_approve_limit: '5000.50', manager_limit: '100000', require_po_approval: false }))
+    await waitFor(() => expect(body).toEqual({ auto_approve_limit: '5000.50', manager_limit: '100000', require_po_approval: false, price_tolerance_percent: '2' }))
+  })
+
+  it('edits the price tolerance against purchase orders (SC4b), 0 to 100 %', async () => {
+    const user = userEvent.setup()
+    let body: Record<string, unknown> | undefined
+    mockApi({
+      'GET /auth/me': ok(owner()),
+      'GET /purchasing/approval-settings': ok({ auto_approve_limit: '10000.00', manager_limit: '100000.00', require_po_approval: true, price_tolerance_percent: '2.50', currency: 'BDT' }),
+      'PATCH /purchasing/approval-settings': (init) => {
+        body = JSON.parse(String(init.body))
+        return ok({ ...body, currency: 'BDT' })
+      },
+    })
+    renderRoutes(routes, '/purchasing/settings')
+
+    const tolerance = await screen.findByLabelText('Price tolerance (%)')
+    await waitFor(() => expect(tolerance).toHaveValue('2.5'))
+    await user.clear(tolerance)
+    await user.type(tolerance, '150')
+    await user.click(screen.getByRole('button', { name: 'Save limits' }))
+    expect(await screen.findByText('From 0 to 100 %.')).toBeInTheDocument()
+    expect(body).toBeUndefined()
+
+    await user.clear(tolerance)
+    await user.type(tolerance, '5')
+    await user.click(screen.getByRole('button', { name: 'Save limits' }))
+    await waitFor(() => expect(body).toMatchObject({ price_tolerance_percent: '5' }))
   })
 
   it('is hidden from users without the settings permission', async () => {

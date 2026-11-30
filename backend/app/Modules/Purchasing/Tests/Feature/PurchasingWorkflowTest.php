@@ -91,7 +91,7 @@ class PurchasingWorkflowTest extends TestCase
         $this->postJson("/api/v1/purchasing/orders/{$order['id']}/place");
         $lineId = $order['lines'][0]['id'];
 
-        $receive = fn (string $qty, string $cost, int $status = 201) => $this->postJson('/api/v1/purchasing/receipts', [
+        $receive = fn (string $qty, string $cost, int $status = 201, array $extra = []) => $this->postJson('/api/v1/purchasing/receipts', $extra + [
             'supplier_id' => $supplier->id, 'store_id' => $store, 'purchase_order_id' => $order['id'],
             'invoice_date' => now()->toDateString(),
             'lines' => [['variant_id' => $variant->id, 'purchase_order_line_id' => $lineId, 'quantity' => $qty, 'unit_cost' => $cost]],
@@ -102,7 +102,8 @@ class PurchasingWorkflowTest extends TestCase
             ->assertJsonPath('data.lines.0.received_quantity', '4.000');
 
         $receive('7', '20', 422)->assertJsonPath('error.details', ['lines.0.quantity' => ['Only 6.000 still open on the order.']]);
-        $receive('6', '23'); // price changed on the invoice
+        $receive('6', '23', 422)->assertJsonPath('error.code', 'PRICE_VARIANCE'); // price changed on the invoice: +15 % (SC4b)
+        $receive('6', '23', 201, ['approve_variance' => true]);
         $this->getJson("/api/v1/purchasing/orders/{$order['id']}")->assertJsonPath('data.status', 'received');
         $receive('1', '20', 422)->assertJsonPath('error.code', 'PURCHASE_ORDER_NOT_OPEN');
 

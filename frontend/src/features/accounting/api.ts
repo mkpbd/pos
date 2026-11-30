@@ -211,7 +211,7 @@ export function sourceLink(type: string | null | undefined, id: string | null | 
     case 'goods_receipt':
       return { to: `/purchasing/receipts/${at}`, permission: 'purchases.view' }
     case 'purchase_return':
-      return { to: '/purchasing/returns', permission: 'purchases.view' }
+      return { to: `/purchasing/returns/${at}`, permission: 'purchases.view' }
     case 'supplier_payment':
     case 'supplier_payment_void':
       return { to: '/purchasing/payments', permission: 'purchases.view' }

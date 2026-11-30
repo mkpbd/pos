@@ -18,6 +18,7 @@ use App\Modules\Shared\Application\Contracts\TenantUser;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Shared\Domain\ValueObjects\Decimal;
 use App\Modules\Suppliers\Application\Contracts\SupplierDirectory;
+use App\Modules\Users\Application\Contracts\UserDirectory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -35,6 +36,7 @@ class PurchasingPresenter
         private readonly ProductDirectory $products,
         private readonly BatchDirectory $batches,
         private readonly SupplierSettlement $settlement,
+        private readonly UserDirectory $users,
     ) {}
 
     public function scopeBranches(Builder $query, TenantUser $user): void
@@ -116,6 +118,10 @@ class PurchasingPresenter
                     'voucher_landed_cost' => $l instanceof GoodsReceiptLine ? ($voucherCosts[$l->id] ?? '0.00') : false,
                     // ST2d: the serial numbers received / returned (null: not serial-tracked, or posted before the register).
                     'serials' => $l instanceof PurchaseOrderLine ? false : $l->serials,
+                    // SC4b: the line's share of the bill discount; the ordered net price and the variance % (null: no order line).
+                    'bill_discount_amount' => $l instanceof GoodsReceiptLine ? $l->bill_discount_amount : false,
+                    'ordered_unit_cost' => $l instanceof GoodsReceiptLine ? $l->ordered_unit_cost : false,
+                    'price_variance_percent' => $l instanceof GoodsReceiptLine ? $l->price_variance_percent : false,
                 ], fn ($v) => $v !== false);
             })->values()->all(),
         ];
@@ -124,6 +130,11 @@ class PurchasingPresenter
             $document += $this->receiptLandedCost($doc);
             // SC4a: paid / open / payment_status and the credits applied to this bill.
             $document += $this->settlement->receipt($doc);
+            // SC4b: who approved prices above the order tolerance.
+            $approver = $doc->variance_approved_by;
+            $document['variance_approved_by'] = $approver === null ? null
+                : ['id' => $approver, 'name' => $this->users->names($doc->organization_id, [$approver])[$approver] ?? null];
+            $document['variance_approved_at'] = $doc->variance_approved_at?->toIso8601String();
         }
 
         return $document;
@@ -229,10 +240,17 @@ class PurchasingPresenter
                 'charges_tax_total' => $doc->charges_tax_total,
                 'landed_total' => $doc->landed_total,
                 'payable_total' => $doc->payable_total,
+                // SC4b: the whole-bill discount (subtotal is after it).
+                'bill_discount_type' => $doc->bill_discount_type,
+                'bill_discount_value' => $doc->bill_discount_value,
+                'bill_discount_total' => $doc->bill_discount_total,
             ],
             default => $base + [
                 'goods_receipt_id' => $doc->goods_receipt_id,
                 'reason' => $doc->reason,
+                // SC4b: the debit note last e-mailed to the supplier.
+                'emailed_at' => $doc->emailed_at?->toIso8601String(),
+                'emailed_to' => $doc->emailed_to,
             ],
         };
     }

@@ -16,14 +16,15 @@ use Illuminate\Support\Carbon;
  * @property string $auto_approve_limit
  * @property string $manager_limit
  * @property bool $require_po_approval
+ * @property string $price_tolerance_percent SC4b: receipt price may exceed the order's by this % without approval
  * @property ?Carbon $updated_at
  */
-#[Fillable(['organization_id', 'auto_approve_limit', 'manager_limit', 'require_po_approval'])]
+#[Fillable(['organization_id', 'auto_approve_limit', 'manager_limit', 'require_po_approval', 'price_tolerance_percent'])]
 class PurchaseApprovalSettings extends Model
 {
     use BelongsToOrganization, HasUuids, TracksAuthor;
 
-    public const DEFAULTS = ['auto_approve_limit' => '10000.00', 'manager_limit' => '100000.00', 'require_po_approval' => true];
+    public const DEFAULTS = ['auto_approve_limit' => '10000.00', 'manager_limit' => '100000.00', 'require_po_approval' => true, 'price_tolerance_percent' => '2.00'];
 
     protected $table = 'purchase_approval_settings';
 
@@ -33,6 +34,7 @@ class PurchaseApprovalSettings extends Model
             'auto_approve_limit' => 'decimal:2',
             'manager_limit' => 'decimal:2',
             'require_po_approval' => 'boolean',
+            'price_tolerance_percent' => 'decimal:2',
         ];
     }
 }

@@ -265,7 +265,7 @@ export function serialReferencePath(type: string | null, id: string | null): str
   if (!type || !id) return null
   const pages: Record<string, string> = {
     goods_receipt: `/purchasing/receipts/${id}`,
-    purchase_return: '/purchasing/returns',
+    purchase_return: `/purchasing/returns/${id}`,
     stock_adjustment: `/inventory/adjustments/${id}`,
     stock_transfer: `/inventory/transfers/${id}`,
     sale: `/sales/${id}`,

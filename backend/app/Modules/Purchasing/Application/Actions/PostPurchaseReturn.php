@@ -18,10 +18,12 @@ use App\Modules\Purchasing\Domain\PurchaseTotals;
 use App\Modules\Purchasing\Infrastructure\Models\GoodsReceipt;
 use App\Modules\Purchasing\Infrastructure\Models\GoodsReceiptLine;
 use App\Modules\Purchasing\Infrastructure\Models\PurchaseReturn;
+use App\Modules\Purchasing\Infrastructure\Models\PurchaseReturnLine;
 use App\Modules\Shared\Application\Contracts\AuditTrail;
 use App\Modules\Shared\Application\Contracts\SequenceGenerator;
 use App\Modules\Shared\Application\Contracts\TenantUser;
 use App\Modules\Shared\Domain\ValueObjects\Decimal;
+use App\Modules\Shared\Domain\ValueObjects\Money;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -30,7 +32,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * Returns goods to the supplier against the receipt they came on. Each line is limited to
  * what is still returnable on its receipt line (quantity + free units − returned, locked while
  * checked), is priced and leaves stock at the line's effective unit cost (after discount and
- * free units, ST2a) and reduces the amount owed to the supplier.
+ * free units, ST2a) and reduces the amount owed to the supplier. SC4b: the return that takes a
+ * line's last units is valued at what is left of the line, so a full return exactly reverses it.
  *
  * ST2a: `direct()` returns goods without a receipt (e.g. bought before the system was used):
  * stock leaves at the current average cost and the supplier's credit is the given unit cost,
@@ -106,7 +109,7 @@ class PostPurchaseReturn
                 'unit_cost' => $receiptLines[$l['goods_receipt_line_id']]->effective_unit_cost,
                 'tax_rate' => $receiptLines[$l['goods_receipt_line_id']]->tax_rate,
             ], $requested);
-            $totals = PurchaseTotals::calculate($priced, $receipt->currency);
+            $totals = $this->closeLines(PurchaseTotals::calculate($priced, $receipt->currency), $requested, $receiptLines->all(), $receipt->currency);
 
             $return = PurchaseReturn::query()->create([
                 'organization_id' => $organizationId,
@@ -241,6 +244,50 @@ class PostPurchaseReturn
 
             return $return;
         });
+    }
+
+    /**
+     * SC4b: a return that takes the last units of a receipt line is valued at what is left of
+     * the line (its subtotal and VAT minus the earlier returns), so returning everything exactly
+     * reverses the receipt line — also when the effective unit cost (after the line and bill
+     * discounts and free units) is rounded. Applies to lines named once in the return.
+     *
+     * @param  array{lines: list<array{line_subtotal: string, line_tax: string, line_total: string}>, subtotal: string, tax_total: string, total: string}  $totals
+     * @param  list<array<string, mixed>>  $requested
+     * @param  array<string, GoodsReceiptLine>  $receiptLines
+     * @return array{lines: list<array{line_subtotal: string, line_tax: string, line_total: string}>, subtotal: string, tax_total: string, total: string}
+     */
+    private function closeLines(array $totals, array $requested, array $receiptLines, string $currency): array
+    {
+        $named = array_count_values(array_column($requested, 'goods_receipt_line_id'));
+        $closing = [];
+        foreach ($requested as $i => $line) {
+            $receiptLine = $receiptLines[$line['goods_receipt_line_id']];
+            $after = Decimal::add($receiptLine->returned_quantity, $line['quantity'], 3);
+            if ($named[$receiptLine->id] === 1 && Decimal::compare($after, Decimal::add($receiptLine->quantity, $receiptLine->bonus_quantity, 3)) === 0) {
+                $closing[$i] = $receiptLine;
+            }
+        }
+        if ($closing === []) {
+            return $totals;
+        }
+
+        $earlier = PurchaseReturnLine::query()->whereIn('goods_receipt_line_id', array_map(fn (GoodsReceiptLine $l) => $l->id, $closing))
+            ->groupBy('goods_receipt_line_id')
+            ->selectRaw('goods_receipt_line_id, SUM(line_subtotal) as subtotal, SUM(line_tax) as tax')->get()->keyBy('goods_receipt_line_id');
+        foreach ($closing as $i => $receiptLine) {
+            $subtotal = Money::of($receiptLine->line_subtotal, $currency)->minus(Money::of((string) ($earlier[$receiptLine->id]->subtotal ?? '0'), $currency));
+            $tax = Money::of($receiptLine->line_tax, $currency)->minus(Money::of((string) ($earlier[$receiptLine->id]->tax ?? '0'), $currency));
+            $totals['lines'][$i] = ['line_subtotal' => $subtotal->amount(), 'line_tax' => $tax->amount(), 'line_total' => $subtotal->plus($tax)->amount()];
+        }
+        $subtotal = Money::zero($currency);
+        $tax = Money::zero($currency);
+        foreach ($totals['lines'] as $line) {
+            $subtotal = $subtotal->plus(Money::of($line['line_subtotal'], $currency));
+            $tax = $tax->plus(Money::of($line['line_tax'], $currency));
+        }
+
+        return ['lines' => $totals['lines'], 'subtotal' => $subtotal->amount(), 'tax_total' => $tax->amount(), 'total' => $subtotal->plus($tax)->amount()];
     }
 
     /**

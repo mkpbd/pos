@@ -1,8 +1,9 @@
 import { useWatch, type Control } from 'react-hook-form'
 import type { LineValue } from '@/components/common/line-values'
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { previewLandedCosts, sumMoney } from '@/features/landed-cost/allocation'
+import { lineSubtotal, previewLandedCosts, sumMoney } from '@/features/landed-cost/allocation'
 import type { ChargeValue } from '@/features/landed-cost/charges'
+import { previewBillDiscount, type BillDiscount } from '@/features/purchasing/receipt-pricing'
 import { formatMoney, trimDecimal } from '@/lib/money'
 
 type Form = { lines: LineValue[]; charges: ChargeValue[] }
@@ -13,15 +14,17 @@ const money = (v: string) => (MONEY.test(v.trim()) ? v.trim() : '0')
 /**
  * Live allocation of the receipt's charges over its lines — the landed unit cost each line
  * will enter stock at. Computed exactly like the server (largest remainder, 4-dp unit costs).
+ * SC4b: by each line's value after its share of the bill discount.
  */
-export function ReceiptLandedPreview<T extends Form>({ control, currency }: { control: Control<T>; currency?: string }) {
+export function ReceiptLandedPreview<T extends Form>({ control, currency, billDiscount }: { control: Control<T>; currency?: string; billDiscount?: BillDiscount }) {
   const c = control as unknown as Control<Form>
   const lines = useWatch({ control: c, name: 'lines' }) ?? []
   const charges = useWatch({ control: c, name: 'charges' }) ?? []
   if (charges.length === 0) return null
 
+  const shares = previewBillDiscount(billDiscount, lines.map((l) => lineSubtotal(l.quantity ?? '', l.unit_cost ?? '', l.discount_percent ?? ''))).shares
   const preview = previewLandedCosts(
-    lines.map((l) => ({ quantity: l.quantity ?? '', unit_cost: l.unit_cost ?? '', discount_percent: l.discount_percent ?? '', bonus_quantity: l.bonus_quantity ?? '' })),
+    lines.map((l, i) => ({ quantity: l.quantity ?? '', unit_cost: l.unit_cost ?? '', discount_percent: l.discount_percent ?? '', bonus_quantity: l.bonus_quantity ?? '', bill_discount_amount: shares[i] })),
     charges.map((ch) => ({ amount: ch.amount ?? '', allocation: ch.allocation })),
   )
   const onInvoice = sumMoney(charges.filter((ch) => !ch.charge_supplier_id).flatMap((ch) => [money(ch.amount), money(ch.tax_amount)]))

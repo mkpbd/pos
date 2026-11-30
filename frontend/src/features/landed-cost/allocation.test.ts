@@ -131,3 +131,26 @@ describe('ST2a discount, tax and free units (PurchaseTotals)', () => {
     expect(preview.lines.map((l) => l.landed_cost)).toEqual(['11.00', '9.00'])
   })
 })
+
+describe('SC4b: charges after the bill discount', () => {
+  it('takes the bill discount share off the effective cost (never below 0)', () => {
+    // (100 × 95 % × 10 − 95) ÷ 11
+    expect(effectiveUnitCost('10', '100', '5', '1', '95.00')).toBe('77.7273')
+    expect(effectiveUnitCost('1', '0.004', '', '', '0.01')).toBe('0.0000')
+  })
+
+  it('spreads charges over the line values after the bill discount, and lands the stock at the discounted cost', () => {
+    const preview = previewLandedCosts(
+      [
+        { quantity: '10', unit_cost: '100', discount_percent: '5', bonus_quantity: '1', bill_discount_amount: '95.00' },
+        { quantity: '30', unit_cost: '60', bill_discount_amount: '180.00' },
+      ],
+      [{ amount: '247.50', allocation: 'value' }],
+    )
+    expect(preview.lines.map((l) => l.subtotal)).toEqual(['855.00', '1620.00'])
+    expect(preview.lines.map((l) => l.landed_cost)).toEqual(['85.50', '162.00'])
+    expect(preview.lines.map((l) => l.landed_unit_cost)).toEqual(['85.5000', '59.4000'])
+    expect(preview.goods_total).toBe('2475.00')
+    expect(preview.landed_total).toBe('2722.50')
+  })
+})

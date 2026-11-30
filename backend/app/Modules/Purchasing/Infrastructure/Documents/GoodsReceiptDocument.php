@@ -10,6 +10,7 @@ use App\Modules\Purchasing\Infrastructure\Models\GoodsReceiptLine;
 use App\Modules\Purchasing\Infrastructure\Models\PurchaseOrder;
 use App\Modules\Shared\Application\Contracts\DocumentLetterhead;
 use App\Modules\Shared\Application\Export\PdfRenderer;
+use App\Modules\Shared\Domain\ValueObjects\Decimal;
 use App\Modules\Shared\Infrastructure\Export\ExportValues;
 use App\Modules\Shared\Infrastructure\Export\PdfFonts;
 use App\Modules\Suppliers\Application\Contracts\SupplierDirectory;
@@ -20,7 +21,7 @@ use Illuminate\Support\Str;
 /**
  * The goods receipt (ST2b): letterhead, GRN number, supplier and its invoice number / date,
  * the receiving store, lines (quantity, free quantity, unit cost, discount %, effective cost,
- * tax, line total), the charges and the totals. Rendered like the RFQ document.
+ * tax, line total), the charges and the totals (SC4b: with the bill discount). Rendered like the RFQ document.
  */
 class GoodsReceiptDocument
 {
@@ -63,6 +64,10 @@ class GoodsReceiptDocument
                 'due_date' => $receipt->due_date?->format('d M Y'),
                 'currency' => $receipt->currency,
                 'subtotal' => $money($receipt->subtotal),
+                // SC4b: the whole-bill discount, taken off the goods before tax.
+                'bill_discount_total' => Decimal::isZero($receipt->bill_discount_total) ? null : $money($receipt->bill_discount_total),
+                'bill_discount_label' => $receipt->bill_discount_type === 'percent' ? 'Bill discount ('.PurchaseOrderDocument::percent($receipt->bill_discount_value).' %)' : 'Bill discount',
+                'gross_subtotal' => $money(Decimal::add($receipt->subtotal, $receipt->bill_discount_total, 2)),
                 'tax_total' => $money($receipt->tax_total),
                 'total' => $money($receipt->total),
                 'charges_total' => $money($receipt->charges_total),

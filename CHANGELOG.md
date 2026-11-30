@@ -21,6 +21,36 @@ The online store can wear four looks — *Default* (unchanged), *Vegan Store*, *
 #### Tests
 - Backend 768 (PostgreSQL: 767 pass, 1 opt-in skip); vitest 900; mocked Playwright `storefront-themes.spec.ts` (each preset, desktop + mobile) and the admin preset mock.
 
+### SC4b — Whole-bill discount, receipt ↔ purchase order price check, debit notes
+
+Second supply-chain step. No new packages.
+
+#### Added
+- **Bill discount on goods receipts** (amount or %):
+  - shared across the lines by value, with VAT on the discounted price;
+  - stock cost, returns, the accounting journal, Mushak-6.1, the purchases report and the bill to pay all use the discounted values;
+  - the receipt print shows it.
+- **Price check against the purchase order:**
+  - each line shows the ordered price, with a red "+x % over order" badge;
+  - a price more than the tolerance (default 2 %, **Price tolerance (%)** in Purchasing settings) above the order needs a user with approval permission — **Approve prices above the order?** → **Approve and post** — and is recorded;
+  - others see "A manager must approve prices above the order";
+  - a lower price always posts;
+  - receipts without an order warn when priced above the supplier's catalog price.
+- **Debit note** for purchase returns: a new return detail page with **Print debit note** and **E-mail to supplier** (PDF attached).
+- Report **Purchase price variance**: ordered vs received, extra cost, who approved; "only over tolerance" filter.
+
+#### Changed
+- A return of a receipt line's last units is valued at what is left of that line, so a full return reverses the receipt to the cent.
+
+#### Tests
+- Backend 2254 tests, 2253 passed, 1 skipped (PostgreSQL); Pint clean.
+- vitest 3527 passed, 3 skipped; typecheck, lint, build clean.
+- Browser tests not run (owner's instruction).
+
+#### Upgrade
+- `php artisan migrate`.
+- Check the price tolerance (default 2 %) under Purchasing settings.
+
 ### SC4a — Supplier bills paid bill by bill: advances, aging by due date, bills to pay
 
 First step of the supply-chain plan asked by the owner (SC4a → SC4b matching & debit notes → SC5 quality check & late deliveries → SC6 recall & write-offs → SC7 warehouse → SC8 forecasting → SC9 kits). No new packages.

@@ -138,6 +138,8 @@ export type ApprovalSettings = {
   auto_approve_limit: string
   manager_limit: string
   require_po_approval: boolean
+  /** SC4b: how far (%) a received price may be above the order's before it needs approval. */
+  price_tolerance_percent?: string
   currency?: string
 }
 

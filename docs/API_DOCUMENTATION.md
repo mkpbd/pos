@@ -2502,6 +2502,32 @@ Admin endpoints are under `/storefront/builder` and tenant-scoped; another organ
 - **`POST /builder/resolve`** also covers `category_card`, `product_spotlight` and `shop_the_look`. A spotlight product with no online listing → `PRODUCT_UNAVAILABLE`.
 - **Templates:** the `requires` value `products` (shop-the-look templates pick products by source).
 
+**Whole-bill discount, receipt ↔ order price check, debit notes (SC4b).**
+
+**`POST /purchasing/receipts`** takes `bill_discount: {type: amount|percent, value}` and `approve_variance?`.
+- **Bill discount.** It is spread over the lines pro rata by their net value after the line discount; the remainder goes to the largest line.
+  - VAT is on the discounted value.
+  - `subtotal` is after the bill discount; before it, the subtotal is `subtotal + bill_discount_total`.
+  - Charges are allocated on the discounted values.
+  - A discount above the lines' total gets 422 on `bill_discount.value`.
+- **Price check against the order.** A line received against a PO whose net price is more than `price_tolerance_percent` above the ordered net price (strictly above, compared at 2 decimals) needs `purchases.approve` plus `approve_variance: true`.
+  - Without them: 422 `PRICE_VARIANCE` with `details {tolerance_percent, lines: [{line, variant_id, ordered, received, variance_percent}]}`.
+  - Direct receipts get `warnings` (`ABOVE_CATALOG_PRICE`) instead, never a block.
+
+**Fields:**
+- Receipts: `bill_discount_type`, `bill_discount_value`, `bill_discount_total`, `variance_approved_by {id, name}`, `variance_approved_at`.
+- Receipt lines: `bill_discount_amount`, `ordered_unit_cost`, `price_variance_percent`.
+- `GET|PATCH /purchasing/approval-settings` adds `price_tolerance_percent` (0–100, default 2.00).
+- A return that takes the last units of a receipt line is valued at that line's remaining value, so a full return reverses the receipt exactly.
+
+**Debit notes.**
+- `GET /purchasing/returns/{id}/document` (`purchases.view`): the debit note PDF.
+- `POST /purchasing/returns/{id}/email` `{to?, message?}` (`purchases.return`): the PDF attached; `emailed_at` / `emailed_to` on the return.
+
+**Report `purchase_price_variance`** (`reports.view`; `date_from`, `date_to`, `branch_id`, `only_over_tolerance`):
+- columns ordered, received, variance %, quantity, extra cost, approved by;
+- `only_over_tolerance` uses the current tolerance.
+
 **Supplier bills paid bill by bill (SC4a).**
 
 Bills (debits) and credits:

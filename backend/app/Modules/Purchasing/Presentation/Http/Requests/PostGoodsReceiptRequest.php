@@ -46,6 +46,12 @@ class PostGoodsReceiptRequest extends FormRequest
             ...self::chargeRules('charges'),
             // Who bills the charge; empty = included in the main supplier's invoice.
             'charges.*.charge_supplier_id' => ['nullable', 'uuid'],
+            // SC4b: a whole-bill discount spread over the lines; and the approval of prices above the order tolerance.
+            'bill_discount' => ['nullable', 'array'],
+            'bill_discount.type' => ['required_with:bill_discount', Rule::in(['amount', 'percent'])],
+            'bill_discount.value' => ['required_with:bill_discount', 'regex:/^\d{1,15}(\.\d{1,4})?$/',
+                ...($this->input('bill_discount.type') === 'percent' ? ['decimal:0,4', 'max:100'] : ['decimal:0,2'])],
+            'approve_variance' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -77,6 +83,8 @@ class PostGoodsReceiptRequest extends FormRequest
             'charges.*.amount.regex' => 'Enter an amount with up to 2 decimals.',
             'charges.*.amount.not_regex' => 'Enter an amount greater than zero.',
             'charges.*.tax_amount.regex' => 'Enter a tax amount of zero or more with up to 2 decimals.',
+            'bill_discount.value.regex' => 'Enter a discount of zero or more.',
+            'bill_discount.value.decimal' => 'Enter an amount with up to 2 decimals (a percent with up to 4).',
         ];
     }
 }

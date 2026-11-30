@@ -4,6 +4,7 @@ use App\Modules\Purchasing\Presentation\Http\Controllers\ApprovalController;
 use App\Modules\Purchasing\Presentation\Http\Controllers\GoodsReceiptController;
 use App\Modules\Purchasing\Presentation\Http\Controllers\LandedCostVoucherController;
 use App\Modules\Purchasing\Presentation\Http\Controllers\PurchaseOrderController;
+use App\Modules\Purchasing\Presentation\Http\Controllers\PurchaseReturnController;
 use App\Modules\Purchasing\Presentation\Http\Controllers\ReorderSuggestionController;
 use App\Modules\Purchasing\Presentation\Http\Controllers\RequisitionController;
 use App\Modules\Purchasing\Presentation\Http\Controllers\RfqController;
@@ -37,6 +38,9 @@ Route::prefix('purchasing')->middleware(['auth:sanctum', 'tenant'])->group(funct
     // ST2a: a return without a goods receipt.
     Route::post('returns', [GoodsReceiptController::class, 'storeDirectReturn'])->middleware('can:purchases.return');
     Route::get('returns/{purchaseReturn}', [GoodsReceiptController::class, 'showReturn'])->middleware('can:purchases.view');
+    // SC4b: the return's debit note as PDF, and e-mailed to the supplier.
+    Route::get('returns/{purchaseReturn}/document', [PurchaseReturnController::class, 'document'])->middleware('can:purchases.view');
+    Route::post('returns/{purchaseReturn}/email', [PurchaseReturnController::class, 'email'])->middleware('can:purchases.return');
 
     Route::get('payments', [SupplierPaymentController::class, 'index'])->middleware('can:purchases.view');
     // ST1: payments go through the payments ledger (cash out of the caller's drawer) and can be voided.

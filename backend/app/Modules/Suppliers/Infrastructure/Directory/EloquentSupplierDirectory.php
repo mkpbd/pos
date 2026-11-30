@@ -56,6 +56,7 @@ class EloquentSupplierDirectory implements SupplierDirectory
                 'email' => filled($s->email) ? trim((string) $s->email) : null,
                 'phone' => $s->phone,
                 'address' => $s->address,
+                'tax_number' => $s->tax_number,
                 'is_active' => $s->is_active,
                 'archived' => $s->trashed(),
             ]])

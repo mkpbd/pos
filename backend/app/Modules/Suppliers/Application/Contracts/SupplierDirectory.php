@@ -16,10 +16,11 @@ interface SupplierDirectory
     public function summaries(string $organizationId, array $supplierIds): array;
 
     /**
-     * Contact details for documents sent to suppliers (SC2: RFQ PDFs and e-mails).
+     * Contact details for documents sent to suppliers (SC2: RFQ PDFs and e-mails; SC4b: the
+     * BIN / tax number on debit notes).
      *
      * @param  list<string>  $supplierIds
-     * @return array<string, array{id: string, code: string, name: string, contact_person: ?string, email: ?string, phone: ?string, address: ?string, is_active: bool, archived: bool}>
+     * @return array<string, array{id: string, code: string, name: string, contact_person: ?string, email: ?string, phone: ?string, address: ?string, tax_number: ?string, is_active: bool, archived: bool}>
      */
     public function contacts(string $organizationId, array $supplierIds): array;
 }

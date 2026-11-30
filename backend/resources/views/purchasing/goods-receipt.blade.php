@@ -91,6 +91,10 @@
 @endif
 
 <table class="totals">
+    @if ($receipt['bill_discount_total'] !== null)
+        <tr><td>Goods before bill discount</td><td class="right">{{ $receipt['gross_subtotal'] }}</td></tr>
+        <tr><td>{{ $receipt['bill_discount_label'] }}</td><td class="right">-{{ $receipt['bill_discount_total'] }}</td></tr>
+    @endif
     <tr><td>Goods subtotal (after discounts)</td><td class="right">{{ $receipt['subtotal'] }}</td></tr>
     <tr><td>Goods tax</td><td class="right">{{ $receipt['tax_total'] }}</td></tr>
     <tr><td>Goods total</td><td class="right">{{ $receipt['total'] }}</td></tr>

@@ -28,9 +28,9 @@ class ApprovalRules
     ) {}
 
     /**
-     * Saved settings, or the defaults (10 000.00 / 100 000.00 / PO approval on).
+     * Saved settings, or the defaults (10 000.00 / 100 000.00 / PO approval on / 2.00 % price tolerance).
      *
-     * @return array{auto_approve_limit: string, manager_limit: string, require_po_approval: bool, updated_at: ?string}
+     * @return array{auto_approve_limit: string, manager_limit: string, require_po_approval: bool, price_tolerance_percent: string, updated_at: ?string}
      */
     public function settings(?string $organizationId = null): array
     {
@@ -41,6 +41,7 @@ class ApprovalRules
             'auto_approve_limit' => $row->auto_approve_limit ?? PurchaseApprovalSettings::DEFAULTS['auto_approve_limit'],
             'manager_limit' => $row->manager_limit ?? PurchaseApprovalSettings::DEFAULTS['manager_limit'],
             'require_po_approval' => $row->require_po_approval ?? PurchaseApprovalSettings::DEFAULTS['require_po_approval'],
+            'price_tolerance_percent' => $row->price_tolerance_percent ?? PurchaseApprovalSettings::DEFAULTS['price_tolerance_percent'],
             'updated_at' => $row?->updated_at?->toIso8601String(),
         ];
     }
