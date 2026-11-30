@@ -69,7 +69,7 @@ class PurchasesReport implements Report
         $received = fn (bool $grouped) => $this->receipts($context)
             ->leftJoinSub($allocations, 'a', 'a.goods_receipt_line_id', '=', 'l.id')
             ->when($grouped, fn (Builder $q) => $q->groupByRaw($receiptKey))
-            ->selectRaw(($grouped ? $receiptKey.' as group_id, ' : '').'COUNT(DISTINCT r.id) as receipts, SUM(l.quantity) as quantity, SUM(l.line_subtotal) as goods, '
+            ->selectRaw(($grouped ? $receiptKey.' as group_id, ' : '').'COUNT(DISTINCT r.id) as receipts, SUM(l.accepted_quantity) as quantity, SUM(l.line_subtotal) as goods, '
                 .'SUM(l.line_tax) as tax, SUM(l.landed_cost + COALESCE(a.amount, 0)) as landed_cost');
         $returned = fn (bool $grouped) => $this->returns($context)
             ->when($grouped, fn (Builder $q) => $q->groupByRaw($returnKey))
@@ -123,7 +123,7 @@ class PurchasesReport implements Report
         $query = DB::table('goods_receipt_lines as l')
             ->join('goods_receipts as r', 'r.id', '=', 'l.goods_receipt_id')
             ->join('product_variants as pv', 'pv.id', '=', 'l.variant_id')
-            ->where('r.organization_id', $context->organizationId)
+            ->where('r.organization_id', $context->organizationId)->where('r.status', 'posted')
             ->where('r.invoice_date', '>=', $context->from())
             ->where('r.invoice_date', '<', $context->toExclusive());
         $context->scopeBranches($query, 'r.branch_id');

@@ -6,6 +6,7 @@ import type { ChargeInput, ReceiptCharge } from '@/features/landed-cost/api'
 import { useInvalidateMoney as useInvalidateLedger } from '@/features/payments/api'
 import type { AllocationInput, BillStatus, ReceiptAllocation } from '@/features/purchasing/bills'
 import type { BillDiscountType } from '@/features/purchasing/receipt-pricing'
+import type { ReceiptStatus } from '@/features/purchasing/quality'
 
 export type PurchaseOrderStatus = 'draft' | 'pending_approval' | 'ordered' | 'partially_received' | 'received' | 'cancelled' | 'closed'
 export type PaymentMethod = 'cash' | 'bank_transfer' | 'mobile_banking' | 'cheque' | 'card' | 'other'
@@ -42,6 +43,11 @@ export type PurchaseLine = {
   bill_discount_amount?: string | null
   ordered_unit_cost?: string | null
   price_variance_percent?: string | null
+  /** SC5 receipt lines: units rejected at the quality check (quantity stays the delivered one), why, and the accepted rest. */
+  rejected_quantity?: string | null
+  rejection_reason?: string | null
+  rejection_note?: string | null
+  accepted_quantity?: string | null
 }
 
 type DocumentBase = {
@@ -96,6 +102,12 @@ export type PurchaseOrder = DocumentBase & PurchaseOrderApproval & {
   /** ST2b: last e-mailed to the supplier. */
   emailed_at?: string | null
   emailed_to?: string | null
+  /** SC5: the first promised date (kept when the expected date changes), its changes and the follow-ups. */
+  original_expected_date?: string | null
+  expected_date_history?: unknown[]
+  follow_ups?: unknown[]
+  /** SC5 detail: the same, nested (as GET /purchasing/orders/{id} sends it). */
+  delivery_tracking?: { original_expected_date?: string | null; expected_date_history?: unknown[]; follow_ups?: unknown[]; reminder_count?: number } | null
 }
 export type GoodsReceipt = DocumentBase & {
   purchase_order_id: string | null
@@ -126,6 +138,8 @@ export type GoodsReceipt = DocumentBase & {
   variance_approved_at?: string | null
   /** SC4b, on the POST response: non-blocking notes (e.g. above the supplier's catalog price). */
   warnings?: ReceiptWarning[]
+  /** SC5: awaiting_inspection = nothing in stock or owed yet (missing = posted). */
+  status?: ReceiptStatus
 }
 export type ReceiptWarning = string | { message?: string; line?: number; [key: string]: unknown }
 /** ST2a: `goods_receipt_id` is null for a return without a receipt. SC4b: last e-mailed (debit note). */
@@ -171,7 +185,7 @@ export type SupplierRefund = {
 export type StatementEntry = { date: string; type: 'goods_receipt' | 'receipt_charge' | 'landed_cost_voucher' | 'purchase_return' | 'payment' | 'refund' | 'payment_void' | 'refund_void'; id: string; number: string; reference: string | null; amount: string; balance: string }
 export type SupplierStatement = { supplier: SupplierRef; opening_balance: string; entries: StatementEntry[]; closing_balance: string }
 
-type LineInput = { variant_id: string; quantity: string; unit_cost?: string | null; tax_rate?: string | null; discount_percent?: string; bonus_quantity?: string; batch_number?: string; expires_on?: string | null; purchase_order_line_id?: string; serials?: string[] }
+type LineInput = { variant_id: string; quantity: string; unit_cost?: string | null; tax_rate?: string | null; discount_percent?: string; bonus_quantity?: string; batch_number?: string; expires_on?: string | null; purchase_order_line_id?: string; serials?: string[]; rejected_quantity?: string; rejection_reason?: string; rejection_note?: string | null }
 
 export type PurchaseOrderInput = { supplier_id: string; store_id: string; order_date: string; expected_date: string | null; notes: string | null; lines: LineInput[] }
 export type GoodsReceiptInput = {
@@ -223,6 +237,8 @@ export const purchaseOrderPdfPath = (id: string): string => `/purchasing/orders/
 export const receiptPdfPath = (id: string): string => `/purchasing/receipts/${id}/pdf`
 /** SC4b: the debit note of a purchase return. */
 export const debitNotePdfPath = (id: string): string => `/purchasing/returns/${id}/document`
+/** SC5: the rejection note of a receipt with rejected lines. */
+export const rejectionNotePdfPath = (id: string): string => `/purchasing/receipts/${id}/rejection-note`
 
 export function useSupplierStatementQuery(supplierId: string | null, params: { from?: string; to?: string }) {
   return useQuery({
@@ -299,6 +315,27 @@ export function usePostReceiptMutation() {
         const warnings = r.data.warnings ?? (r.meta as { warnings?: ReceiptWarning[] }).warnings
         return warnings ? { ...r.data, warnings } : r.data
       }),
+    onSuccess: invalidate,
+  })
+}
+
+export type InspectionLine = { line_id: string; rejected_quantity: string; rejection_reason?: string; rejection_note?: string | null }
+
+/** SC5: complete a receipt awaiting inspection — it posts like a one-step receipt (idempotent). */
+export function useInspectReceiptMutation(receiptId: string) {
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: ({ lines, idempotencyKey }: { lines: InspectionLine[]; idempotencyKey: string }) =>
+      api.post<GoodsReceipt>(`/purchasing/receipts/${receiptId}/inspect`, { lines }, { idempotencyKey }).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+/** SC5: drop a receipt still awaiting inspection (nothing was posted). */
+export function useDiscardReceiptMutation(receiptId: string) {
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: () => api.post<unknown>(`/purchasing/receipts/${receiptId}/discard`).then((r) => r.data),
     onSuccess: invalidate,
   })
 }

@@ -2,9 +2,12 @@
 
 namespace App\Modules\Purchasing\Presentation\Http\Controllers;
 
+use App\Modules\Purchasing\Application\Actions\DiscardGoodsReceipt;
 use App\Modules\Purchasing\Application\Actions\PostGoodsReceipt;
 use App\Modules\Purchasing\Application\Actions\PostPurchaseReturn;
+use App\Modules\Purchasing\Domain\GoodsReceiptStatus;
 use App\Modules\Purchasing\Infrastructure\Documents\GoodsReceiptDocument;
+use App\Modules\Purchasing\Infrastructure\Documents\RejectionNoteDocument;
 use App\Modules\Purchasing\Infrastructure\Models\GoodsReceipt;
 use App\Modules\Purchasing\Infrastructure\Models\PurchaseReturn;
 use App\Modules\Purchasing\Presentation\Http\Exports\GoodsReceiptsExport;
@@ -24,6 +27,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -36,8 +40,8 @@ class GoodsReceiptController
     /**
      * Purchase history
      *
-     * Filters: `supplier_id`, `purchase_order_id`, `branch_id` (SC3), `from`/`to` (invoice date); `search` matches
-     * our number or the supplier's invoice number.
+     * Filters: `supplier_id`, `purchase_order_id`, `branch_id` (SC3), `from`/`to` (invoice date), `status` (SC5:
+     * posted | awaiting_inspection); `search` matches our number or the supplier's invoice number.
      */
     public function index(Request $request, ListExporter $exports): Response
     {
@@ -47,8 +51,10 @@ class GoodsReceiptController
             'branch_id' => ['sometimes', 'uuid'],
             'from' => ['sometimes', 'date'],
             'to' => ['sometimes', 'date', 'after_or_equal:from'],
+            'status' => ['sometimes', Rule::enum(GoodsReceiptStatus::class)],
         ]);
         $query = GoodsReceipt::query()
+            ->when($request->query('status'), fn (Builder $q, string $v) => $q->where('status', $v))
             ->when($request->query('supplier_id'), fn (Builder $q, string $v) => $q->where('supplier_id', $v))
             // SC3: the landed cost voucher editor picks receipts of one branch.
             ->when($request->query('branch_id'), fn (Builder $q, string $v) => $q->where('branch_id', $v))
@@ -74,6 +80,10 @@ class GoodsReceiptController
      * above their order line by more than the tolerance need `purchases.approve` and
      * `approve_variance: true` (else 422 PRICE_VARIANCE). The response carries `warnings`
      * (direct receipts priced above the supplier's catalog; information only).
+     *
+     * SC5: lines may reject part of the delivered `quantity` (`rejected_quantity`, `rejection_reason`,
+     * `rejection_note`); only the accepted quantity is stocked and billed. With `inspection_required`
+     * on, the receipt is created `awaiting_inspection` and nothing is posted until it is inspected.
      */
     public function store(PostGoodsReceiptRequest $request, PostGoodsReceipt $post): JsonResponse
     {
@@ -100,6 +110,54 @@ class GoodsReceiptController
         return response($document->render($receipt), 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="'.GoodsReceiptDocument::filename($receipt, $supplier).'"',
+            'Cache-Control' => 'no-store, private',
+        ]);
+    }
+
+    /**
+     * Inspect a receipt awaiting inspection (SC5)
+     *
+     * `lines`: {line_id, rejected_quantity, rejection_reason, rejection_note?, serials?} per line with
+     * rejections (lines left out are accepted in full; serial-tracked lines with a rejection name the
+     * accepted serials). Posts the receipt like a one-step receipt. Idempotent: a posted receipt is
+     * returned unchanged.
+     */
+    public function inspect(Request $request, GoodsReceipt $receipt, PostGoodsReceipt $post): JsonResponse
+    {
+        $this->presenter->assertVisible($this->user($request), $receipt->branch_id);
+        $data = $request->validate([
+            'lines' => ['sometimes', 'array', 'max:500'],
+            'lines.*.line_id' => ['required', 'uuid'],
+            ...PostGoodsReceiptRequest::rejectionRules('lines.*'),
+            'lines.*.serials' => ['sometimes', 'nullable', 'array', 'max:10000'],
+            'lines.*.serials.*' => ['string', 'max:100'],
+        ]);
+
+        return ApiResponse::success($this->presenter->document($post->inspect($this->user($request), $receipt, $data['lines'] ?? [])));
+    }
+
+    /**
+     * Discard a receipt awaiting inspection (SC5)
+     */
+    public function discard(Request $request, GoodsReceipt $receipt, DiscardGoodsReceipt $discard): JsonResponse
+    {
+        $this->presenter->assertVisible($this->user($request), $receipt->branch_id);
+        $discard($this->user($request), $receipt);
+
+        return ApiResponse::success(['id' => $receipt->id, 'discarded' => true]);
+    }
+
+    /**
+     * The rejection note of a receipt with rejected lines, as PDF (SC5)
+     */
+    public function rejectionNote(Request $request, GoodsReceipt $receipt, RejectionNoteDocument $document, SupplierDirectory $suppliers): Response
+    {
+        $this->presenter->assertVisible($this->user($request), $receipt->branch_id);
+        $supplier = $suppliers->contacts($receipt->organization_id, [$receipt->supplier_id])[$receipt->supplier_id];
+
+        return response($document->render($receipt), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.RejectionNoteDocument::filename($receipt, $supplier).'"',
             'Cache-Control' => 'no-store, private',
         ]);
     }

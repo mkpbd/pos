@@ -68,6 +68,11 @@ class DailySummaryNotification extends Notification implements ShouldQueue
             $b = $p['supplier_bills'];
             $mail->line('Supplier bills: '.$b['overdue_count'].' overdue ('.$money($b['overdue_amount']).'), '.$b['due_soon_count'].' due soon ('.$money($b['due_soon_amount']).')');
         }
+        // SC5: late purchase orders and follow-ups due (recipients who manage purchases).
+        if (is_array($p['overdue_purchase_orders'] ?? null)) {
+            $o = $p['overdue_purchase_orders'];
+            $mail->line('Overdue purchase orders: '.$o['overdue_count'].' (follow-ups due: '.$o['follow_ups_due_count'].')');
+        }
 
         return $mail->action('Open the dashboard', rtrim((string) config('pos.frontend_url'), '/').'/admin'.$p['link']);
     }

@@ -97,7 +97,8 @@ class SupplierAccount
     private function entries(string $supplierId): Collection
     {
         // SC3: a receipt is owed at its payable total (goods + charges billed on the same invoice).
-        $receipts = GoodsReceipt::query()->where('supplier_id', $supplierId)->get()->map(fn (GoodsReceipt $r) => [
+        // SC5: receipts awaiting inspection are not owed yet.
+        $receipts = GoodsReceipt::query()->where('supplier_id', $supplierId)->where('status', 'posted')->get()->map(fn (GoodsReceipt $r) => [
             'date' => $r->invoice_date->toDateString(), 'type' => 'goods_receipt', 'id' => $r->id, 'number' => $r->number,
             'reference' => $r->supplier_invoice_number, 'amount' => $r->payable_total, 'created_at' => $r->created_at,
         ]);
@@ -105,7 +106,7 @@ class SupplierAccount
         // like an invoice; `id`/`number` are the receipt's.
         $charges = GoodsReceiptCharge::query()
             ->join('goods_receipts as r', 'r.id', '=', 'goods_receipt_charges.goods_receipt_id')
-            ->where('goods_receipt_charges.charge_supplier_id', $supplierId)
+            ->where('goods_receipt_charges.charge_supplier_id', $supplierId)->where('r.status', 'posted')
             ->get(['goods_receipt_charges.*', 'r.number as receipt_number', 'r.invoice_date as receipt_date', 'r.created_at as receipt_created_at'])
             ->map(fn (GoodsReceiptCharge $c) => [
                 'date' => substr((string) $c->getAttribute('receipt_date'), 0, 10), 'type' => 'receipt_charge', 'id' => $c->goods_receipt_id,

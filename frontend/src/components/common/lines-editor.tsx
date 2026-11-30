@@ -1,9 +1,10 @@
+import { Fragment } from 'react'
 import { Controller, useFieldArray, useWatch, type Control, type FieldErrors, type UseFormRegister, type UseFormSetValue } from 'react-hook-form'
 import { PlusIcon, Trash2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { emptyLine, packQuantity, packUnitCost, type LinesForm } from '@/components/common/line-values'
+import { acceptedQuantity, emptyLine, packQuantity, packUnitCost, withAcceptedQuantity, type LinesForm } from '@/components/common/line-values'
 import { SerialsDialog } from '@/components/common/serials-dialog'
 import { VariantPicker } from '@/components/common/variant-picker'
 import { useBatchesQuery, useStockOnHandQuery } from '@/features/inventory/api'
@@ -36,6 +37,10 @@ type Config = {
   costPlaceholder?: string
   /** ST2d serial-tracked products: 'in' types / scans new serials, 'out' also offers the store's in-stock serials, 'signed' decides by the quantity's sign. */
   serials?: 'in' | 'out' | 'signed'
+  /** SC5 receipts: a "Quality check" row per line — rejected quantity, reason and note; serials are for the accepted units. */
+  quality?: boolean
+  /** SC5: the rejection reasons offered (value → label). */
+  rejectionReasons?: Record<string, string>
 }
 
 type Props<T extends LinesForm> = {
@@ -116,6 +121,7 @@ export function LinesEditor<T extends LinesForm>({ control, register, setValue, 
   const errs = errors as FieldErrors<LinesForm>
   const { fields, append, remove } = useFieldArray({ control: c, name: 'lines' })
   const lines = useWatch({ control: c, name: 'lines' })
+  const columns = 3 + (config.count ? 2 : 0) + (config.discount ? 2 : 0) + (config.cost ? 1 : 0) + (config.tax ? 1 : 0) + (config.batch ? 1 : 0)
 
   return (
     <div className="flex flex-col gap-2">
@@ -157,8 +163,13 @@ export function LinesEditor<T extends LinesForm>({ control, register, setValue, 
                 if (cost !== null) set(`lines.${i}.unit_cost`, cost, { shouldValidate: !!err('unit_cost') })
               }
 
+              const rejected = (line?.rejected_quantity ?? '').trim()
+              const rejects = rejected !== '' && !/^0+(\.0+)?$/.test(rejected)
+              const accepted = acceptedQuantity(line?.quantity ?? '', line?.rejected_quantity)
+
               return (
-                <tr key={field.id} className="align-top">
+                <Fragment key={field.id}>
+                <tr className="align-top">
                   <td className="pr-2">
                     {config.fixedProducts ? (
                       <div className="py-1.5">
@@ -210,7 +221,7 @@ export function LinesEditor<T extends LinesForm>({ control, register, setValue, 
                             <SerialsDialog
                               label={variant.label}
                               buttonLabel={`Serials of line ${i + 1}`}
-                              quantity={String(serialsNeeded(line, config) ?? '')}
+                              quantity={String(serialsNeeded(config.quality ? withAcceptedQuantity(line) : line, config) ?? '')}
                               serials={f.value ?? []}
                               onChange={f.onChange}
                               pickFrom={serialsMode(config, line.quantity) === 'out' ? { storeId: config.storeId, variantId: variant.id } : undefined}
@@ -308,6 +319,46 @@ export function LinesEditor<T extends LinesForm>({ control, register, setValue, 
                     ) : null}
                   </td>
                 </tr>
+                {config.quality && (
+                  <tr aria-label={`Quality check of line ${i + 1}`}>
+                    <td colSpan={columns} className="pb-2">
+                      <div className="flex flex-wrap items-start gap-2 rounded-md bg-muted/50 px-2 py-1.5">
+                        <span className="py-1.5 text-xs font-medium text-muted-foreground">Quality check</span>
+                        <div className="w-24">
+                          <Input aria-label={`Rejected of line ${i + 1}`} className="h-8" inputMode="decimal" placeholder="Rejected" aria-invalid={!!err('rejected_quantity') || undefined} {...reg(`lines.${i}.rejected_quantity`)} />
+                          {err('rejected_quantity') && <p className="mt-1 text-xs text-destructive">{err('rejected_quantity')}</p>}
+                        </div>
+                        {rejects && (
+                          <>
+                            <div className="w-40">
+                              <Controller
+                                control={c}
+                                name={`lines.${i}.rejection_reason`}
+                                render={({ field: f }) => (
+                                  <Select value={f.value || undefined} onValueChange={f.onChange}>
+                                    <SelectTrigger size="sm" className="w-full" aria-label={`Rejection reason of line ${i + 1}`} aria-invalid={!!err('rejection_reason') || undefined}><SelectValue placeholder="Reason" /></SelectTrigger>
+                                    <SelectContent>
+                                      {Object.entries(config.rejectionReasons ?? {}).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+                                    </SelectContent>
+                                  </Select>
+                                )}
+                              />
+                              {err('rejection_reason') && <p className="mt-1 text-xs text-destructive">{err('rejection_reason')}</p>}
+                            </div>
+                            <div className="min-w-40 flex-1">
+                              <Input aria-label={`Rejection note of line ${i + 1}`} className="h-8" placeholder="Note (optional)" {...reg(`lines.${i}.rejection_note`)} />
+                              {err('rejection_note') && <p className="mt-1 text-xs text-destructive">{err('rejection_note')}</p>}
+                            </div>
+                          </>
+                        )}
+                        <output className="py-1.5 text-xs" aria-label={`Accepted of line ${i + 1}`}>
+                          Accepted: <span className="font-mono">{accepted ?? '—'}</span> {variant?.unit_code}
+                        </output>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
               )
             })}
           </tbody>

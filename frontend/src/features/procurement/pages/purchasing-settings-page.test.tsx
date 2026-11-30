@@ -41,7 +41,7 @@ describe('PurchasingSettingsPage', () => {
     await user.type(auto, '5000.50')
     await user.click(screen.getByRole('switch', { name: /Purchase orders need approval/ }))
     await user.click(screen.getByRole('button', { name: 'Save limits' }))
-    await waitFor(() => expect(body).toEqual({ auto_approve_limit: '5000.50', manager_limit: '100000', require_po_approval: false, price_tolerance_percent: '2' }))
+    await waitFor(() => expect(body).toEqual({ auto_approve_limit: '5000.50', manager_limit: '100000', require_po_approval: false, price_tolerance_percent: '2', inspection_required: false }))
   })
 
   it('edits the price tolerance against purchase orders (SC4b), 0 to 100 %', async () => {

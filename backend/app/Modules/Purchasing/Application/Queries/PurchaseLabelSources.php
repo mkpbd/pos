@@ -28,12 +28,13 @@ final class PurchaseLabelSources implements LabelSources
         }
 
         $lines = GoodsReceiptLine::query()->withoutGlobalScope('organization')
-            ->where('goods_receipt_id', $receipt->id)->orderBy('id')->get(['variant_id', 'batch_id', 'quantity']);
+            ->where('goods_receipt_id', $receipt->id)->orderBy('id')->get(['variant_id', 'batch_id', 'accepted_quantity']);
         $batches = $this->batches->summaries($organizationId, $lines->pluck('batch_id')->filter()->unique()->values()->all());
 
         return $lines->map(fn (GoodsReceiptLine $line) => [
             'variant_id' => $line->variant_id,
-            'quantity' => (string) $line->quantity,
+            // SC5: labels for the accepted units.
+            'quantity' => (string) $line->accepted_quantity,
             'batch_number' => $line->batch_id === null ? null : ($batches[$line->batch_id]['batch_number'] ?? null),
             'expires_on' => $line->batch_id === null ? null : ($batches[$line->batch_id]['expires_on'] ?? null),
         ])->all();

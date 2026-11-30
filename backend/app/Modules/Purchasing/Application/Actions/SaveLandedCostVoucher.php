@@ -5,6 +5,7 @@ namespace App\Modules\Purchasing\Application\Actions;
 use App\Modules\Branches\Application\Contracts\BranchDirectory;
 use App\Modules\Organizations\Application\Support\OrganizationDate;
 use App\Modules\Purchasing\Application\Services\PurchasingContext;
+use App\Modules\Purchasing\Domain\GoodsReceiptStatus;
 use App\Modules\Purchasing\Domain\LandedCost\LandedCostVoucherStatus;
 use App\Modules\Purchasing\Infrastructure\Models\GoodsReceipt;
 use App\Modules\Purchasing\Infrastructure\Models\LandedCostVoucher;
@@ -140,6 +141,12 @@ class SaveLandedCostVoucher
             $receipt = $found[$id] ?? null;
             if ($receipt === null || $receipt->branch_id !== $data['branch_id']) {
                 $errors["receipt_ids.{$i}"] = ['Choose a goods receipt of the voucher\'s branch.'];
+
+                continue;
+            }
+            // SC5: a receipt awaiting inspection has no stock to carry the cost yet.
+            if ($receipt->status !== GoodsReceiptStatus::Posted) {
+                $errors["receipt_ids.{$i}"] = ["Goods receipt {$receipt->number} is awaiting inspection."];
 
                 continue;
             }

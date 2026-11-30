@@ -100,7 +100,7 @@ class PurchasePriceVarianceReport implements Report
             ->join('product_variants as pv', 'pv.id', '=', 'l.variant_id')
             ->join('products as p', 'p.id', '=', 'pv.product_id')
             ->leftJoin('users as u', 'u.id', '=', 'r.variance_approved_by')
-            ->where('r.organization_id', $context->organizationId)
+            ->where('r.organization_id', $context->organizationId)->where('r.status', 'posted')
             ->where('r.invoice_date', '>=', $context->from())
             ->where('r.invoice_date', '<', $context->toExclusive())
             ->whereNotNull('l.purchase_order_line_id')
@@ -116,8 +116,8 @@ class PurchasePriceVarianceReport implements Report
 
         $query->selectRaw('CAST(l.id AS TEXT) as id, '.$context->sql->date('r.invoice_date').' as date, r.number as number, r.id as goods_receipt_id, '
             .'su.name as supplier_name, p.name as product_name, pv.name as variant_name, l.ordered_unit_cost as ordered, '
-            ."{$received} as received, l.price_variance_percent as variance_percent, l.quantity as quantity, "
-            ."ROUND(({$received} - l.ordered_unit_cost) * l.quantity, 2) as extra_cost, u.name as approved_by, "
+            ."{$received} as received, l.price_variance_percent as variance_percent, l.accepted_quantity as quantity, "
+            ."ROUND(({$received} - l.ordered_unit_cost) * l.accepted_quantity, 2) as extra_cost, u.name as approved_by, "
             ."r.number || ':' || CAST(l.id AS TEXT) as tiebreak");
 
         return DB::query()->fromSub($query, 'x');

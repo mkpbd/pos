@@ -1,5 +1,5 @@
 import { useWatch, type Control } from 'react-hook-form'
-import type { LinesForm } from '@/components/common/line-values'
+import { withAcceptedQuantity, type LinesForm } from '@/components/common/line-values'
 import { Badge } from '@/components/ui/badge'
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { variantLabel } from '@/features/inventory/api'
@@ -83,7 +83,7 @@ export const EFFECTIVE_COST_LABEL = 'Cost per unit after discount and free goods
  * subtotal = quantity × unit cost less the discount, rounded once; tax on that subtotal (an empty
  * tax % uses the product's rate). Preview only — the server recomputes everything.
  */
-export function LinesTotalsPreview<T extends LinesForm>({ control, currency, effectiveCost, unpricedNote, billDiscount, priceCheck }: {
+export function LinesTotalsPreview<T extends LinesForm>({ control, currency, effectiveCost, unpricedNote, billDiscount, priceCheck, accepted }: {
   control: Control<T>
   currency?: string
   /** Show the cost per unit after discount and free goods (receipts). */
@@ -94,8 +94,11 @@ export function LinesTotalsPreview<T extends LinesForm>({ control, currency, eff
   billDiscount?: BillDiscount
   /** SC4b receipts against an order: PO line id → ordered net unit cost, and the tolerance %. */
   priceCheck?: { ordered: Record<string, string>; tolerance: string }
+  /** SC5 receipts: value the accepted quantity only (delivered − rejected). */
+  accepted?: boolean
 }) {
-  const lines = useWatch({ control: control as unknown as Control<LinesForm>, name: 'lines' }) ?? []
+  const watched = useWatch({ control: control as unknown as Control<LinesForm>, name: 'lines' }) ?? []
+  const lines = accepted ? watched.map(withAcceptedQuantity) : watched
   const nets = lines.map((l) => lineSubtotal(l.quantity ?? '', l.unit_cost ?? '', l.discount_percent ?? ''))
   const bill = previewBillDiscount(billDiscount, nets)
   const checks = priceCheck ? priceChecks(lines.map((l) => ({ ...l, unit_cost: l.unit_cost ?? '' })), priceCheck.ordered) : []

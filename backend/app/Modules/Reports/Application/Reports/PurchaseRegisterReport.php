@@ -97,13 +97,13 @@ class PurchaseRegisterReport implements Report
             ->join('suppliers as su', 'su.id', '=', 'r.supplier_id')
             ->join('product_variants as pv', 'pv.id', '=', 'l.variant_id')
             ->join('products as p', 'p.id', '=', 'pv.product_id')
-            ->where('r.organization_id', $context->organizationId)
+            ->where('r.organization_id', $context->organizationId)->where('r.status', 'posted')
             ->where('r.invoice_date', '>=', $context->from())
             ->where('r.invoice_date', '<', $context->toExclusive());
         $context->scopeBranches($receipts, 'r.branch_id');
         $receipts->selectRaw('CAST(l.id AS TEXT) as id, '.$context->sql->date('r.invoice_date')." as date, 'Purchase' as type, r.number as number, "
             .'su.name as supplier_name, su.tax_number as supplier_bin, r.supplier_invoice_number as supplier_invoice_number, '
-            .'p.name as product_name, pv.name as variant_name, l.quantity as quantity, l.line_subtotal as value, l.tax_rate as vat_rate, '
+            .'p.name as product_name, pv.name as variant_name, l.accepted_quantity as quantity, l.line_subtotal as value, l.tax_rate as vat_rate, '
             ."l.line_tax as vat, l.line_subtotal + l.line_tax as total, r.number || ':' || CAST(l.id AS TEXT) as tiebreak");
 
         $returns = DB::table('purchase_return_lines as rl')

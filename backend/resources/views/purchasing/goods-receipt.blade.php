@@ -59,7 +59,7 @@
                 <td class="right">{{ $i + 1 }}</td>
                 <td>{{ $line['sku'] }}</td>
                 <td>{{ $line['name'] }}</td>
-                <td class="right">{{ $line['quantity'] }} {{ $line['unit'] }}</td>
+                <td class="right">{{ $line['quantity'] }} {{ $line['unit'] }}@if ($line['rejected'])<br><span style="color:#52606d">Rejected {{ $line['rejected'] }} ({{ $line['rejection_reason'] }})</span>@endif</td>
                 <td class="right">{{ $line['bonus'] }}</td>
                 <td class="right">{{ $line['unit_cost'] }}</td>
                 <td class="right">{{ $line['discount'] }}</td>

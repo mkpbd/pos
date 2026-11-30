@@ -140,6 +140,8 @@ export type ApprovalSettings = {
   require_po_approval: boolean
   /** SC4b: how far (%) a received price may be above the order's before it needs approval. */
   price_tolerance_percent?: string
+  /** SC5: receipts wait for a quality check (purchases.inspect) before stock and the bill are posted. */
+  inspection_required?: boolean
   currency?: string
 }
 

@@ -21,6 +21,7 @@ export const PURCHASING_TABS: SectionTab[] = [
   { to: '/purchasing/approvals', label: 'Approvals', permission: ['purchases.approve', 'purchases.approve_high'] },
   { to: '/purchasing/rfqs', label: 'RFQs', permission: 'purchases.view' },
   { to: '/purchasing/reorder', label: 'Reorder', permission: 'purchases.view' },
+  { to: '/purchasing/expected-deliveries', label: 'Expected deliveries', permission: 'purchases.view' },
   { to: '/purchasing/receipts', label: 'Receipts', permission: 'purchases.view' },
   { to: '/purchasing/returns', label: 'Returns', permission: 'purchases.view' },
   { to: '/purchasing/landed-costs', label: 'Landed costs', permission: 'purchases.view' },

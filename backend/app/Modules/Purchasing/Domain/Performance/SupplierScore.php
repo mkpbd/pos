@@ -10,7 +10,8 @@ use App\Modules\Shared\Domain\ValueObjects\Decimal;
  * Components (each 0–100) and weights:
  *   on time          35  = on-time rate
  *   fill             30  = fill rate
- *   returns          15  = 100 − 5 × return rate (20 % returned → 0)
+ *   returns           8  = 100 − 5 × return rate (20 % returned → 0)
+ *   quality           7  = quality rate (accepted ÷ delivered at the quality check; SC5 took it from returns' 15)
  *   price stability  10  = 100 − 5 × price increase % (decreases count as stable; +20 % → 0)
  *   responsiveness   10  = quote response rate
  * A metric without data (null) is left out and the remaining weights are scaled up to 100:
@@ -19,17 +20,18 @@ use App\Modules\Shared\Domain\ValueObjects\Decimal;
  */
 final class SupplierScore
 {
-    public const WEIGHTS = ['on_time' => 35, 'fill' => 30, 'returns' => 15, 'price_stability' => 10, 'responsiveness' => 10];
+    public const WEIGHTS = ['on_time' => 35, 'fill' => 30, 'returns' => 8, 'quality' => 7, 'price_stability' => 10, 'responsiveness' => 10];
 
     /**
      * @return array{score: ?int, components: array<string, ?string>, weights: array<string, int>}
      */
-    public static function compute(?string $onTimeRate, ?string $fillRate, ?string $returnRate, ?string $priceChangePct, ?string $responseRate): array
+    public static function compute(?string $onTimeRate, ?string $fillRate, ?string $returnRate, ?string $priceChangePct, ?string $responseRate, ?string $qualityRate = null): array
     {
         $components = [
             'on_time' => $onTimeRate === null ? null : self::clamp($onTimeRate),
             'fill' => $fillRate === null ? null : self::clamp($fillRate),
             'returns' => $returnRate === null ? null : self::clamp(Decimal::sub('100', Decimal::mul('5', $returnRate, 4), 4)),
+            'quality' => $qualityRate === null ? null : self::clamp($qualityRate),
             'price_stability' => $priceChangePct === null ? null : self::clamp(Decimal::sub('100', Decimal::mul('5', Decimal::max($priceChangePct, '0'), 4), 4)),
             'responsiveness' => $responseRate === null ? null : self::clamp($responseRate),
         ];

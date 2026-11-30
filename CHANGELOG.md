@@ -21,6 +21,37 @@ The online store can wear four looks — *Default* (unchanged), *Vegan Store*, *
 #### Tests
 - Backend 768 (PostgreSQL: 767 pass, 1 opt-in skip); vitest 900; mocked Playwright `storefront-themes.spec.ts` (each preset, desktop + mobile) and the admin preset mock.
 
+### SC5 — Quality check when receiving, late-delivery tracking
+
+Third supply-chain step. No new packages.
+
+#### Added
+- **Quality check** on the receive form: per line, **Rejected** quantity and reason (damaged, expired, short expiry, wrong item, quality, other).
+  - Only accepted goods go into stock and onto the supplier's bill.
+  - The order keeps the rejected quantity open for re-delivery.
+- **Optional inspection step** ("Inspect deliveries before adding stock"):
+  - deliveries wait under **Awaiting inspection** until someone with the new inspect permission checks them (**Accept and post**) or discards them;
+  - **Print rejection note** to send back with the driver.
+- **Supplier quality rate** and a rejections list in supplier performance; the score now weighs returns 8 + quality 7 (was returns 15).
+- **Expected deliveries** (Purchasing):
+  - overdue / today / this week / all open, with days late;
+  - **Change date** with a reason (the original promise is kept and used for the on-time score);
+  - **Add follow-up**, and **E-mail reminder** to the supplier with the order PDF (once a day);
+  - export.
+- PO detail shows the date history and follow-ups.
+- Daily **Overdue purchase orders** alert (and daily summary line).
+
+#### Fixed
+- An RFQ test that depended on two log rows' order.
+
+#### Tests
+- Backend 2271 tests, 2270 passed, 1 skipped (PostgreSQL); Pint clean.
+- vitest 3551 passed, 3 skipped; typecheck, lint, build clean.
+- Browser tests not run (owner's instruction).
+
+#### Upgrade
+- `php artisan migrate`.
+
 ### SC4b — Whole-bill discount, receipt ↔ purchase order price check, debit notes
 
 Second supply-chain step. No new packages.

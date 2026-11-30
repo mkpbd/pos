@@ -73,6 +73,8 @@ export type AlertSettings = {
   /** SC4a: daily "Supplier bills due" alert to people who pay suppliers; bills due within this many days (1–14). */
   supplier_bills_due?: boolean
   supplier_bills_days_ahead?: number
+  /** SC5: daily "Overdue purchase orders" alert (and follow-ups due today) to people who manage purchasing. */
+  purchase_orders_overdue?: boolean
 }
 
 export const alertSettingsKey = ['organization', 'alerts'] as const

@@ -35,6 +35,7 @@ const schema = z.object({
   due_reminder_min: z.string().trim().regex(/^\d{1,10}(\.\d{1,2})?$/, 'An amount, e.g. 100 or 250.50.'),
   supplier_bills_due: z.boolean(),
   supplier_bills_days_ahead: whole(14, 'Whole days, 1–14.').refine((v) => Number(v) >= 1, 'Whole days, 1–14.'),
+  purchase_orders_overdue: z.boolean(),
 })
 type Values = z.infer<typeof schema>
 
@@ -48,11 +49,12 @@ const toValues = (s: AlertSettings | undefined): Values => ({
   due_reminder_min: String(s?.due_reminder_min ?? '100'),
   supplier_bills_due: s?.supplier_bills_due ?? true,
   supplier_bills_days_ahead: String(s?.supplier_bills_days_ahead ?? 3),
+  purchase_orders_overdue: s?.purchase_orders_overdue ?? true,
 })
 
 const FIELDS = [
   'daily_summary', 'daily_summary_hour', 'expiry_alert_days', 'register_open_hours', 'due_reminders', 'due_reminder_weekday', 'due_reminder_min',
-  'supplier_bills_due', 'supplier_bills_days_ahead',
+  'supplier_bills_due', 'supplier_bills_days_ahead', 'purchase_orders_overdue',
 ] as const
 
 function ChoiceField({ label, value, options, onChange, disabled }: { label: string; value: string; options: { value: string; label: string }[]; onChange: (v: string) => void; disabled?: boolean }) {
@@ -80,6 +82,7 @@ export function AlertsCard() {
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: toValues(undefined) })
   const { errors, isDirty } = form.formState
   const billsSwitchId = useId()
+  const overdueSwitchId = useId()
   const [summaryOn, schedule] = useWatch({ control: form.control, name: ['daily_summary', 'due_reminders'] })
 
   useEffect(() => {
@@ -98,6 +101,7 @@ export function AlertsCard() {
         due_reminder_min: v.due_reminder_min,
         supplier_bills_due: v.supplier_bills_due,
         supplier_bills_days_ahead: Number(v.supplier_bills_days_ahead),
+        purchase_orders_overdue: v.purchase_orders_overdue,
       },
       {
         onSuccess: (saved) => {
@@ -170,6 +174,13 @@ export function AlertsCard() {
             <FormField label="Bills due within (days)" error={errors.supplier_bills_days_ahead?.message} hint="1–14 days ahead.">
               <Input inputMode="numeric" {...form.register('supplier_bills_days_ahead')} />
             </FormField>
+            <div className="flex flex-col gap-1.5 sm:col-span-2">
+              <div className="flex items-center gap-2">
+                <Controller control={form.control} name="purchase_orders_overdue" render={({ field }) => <Switch id={overdueSwitchId} checked={field.value} onCheckedChange={field.onChange} />} />
+                <Label htmlFor={overdueSwitchId}>Overdue purchase orders</Label>
+              </div>
+              <p className="text-sm text-muted-foreground">Each morning, purchase orders past their expected delivery date and follow-ups due today — to people who manage purchasing.</p>
+            </div>
           </CardContent>
           <CardFooter className="justify-end pt-4">
             <Button type="submit" disabled={save.isPending || !isDirty}>

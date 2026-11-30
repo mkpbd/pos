@@ -57,7 +57,8 @@ class LandedCostCalculator
             return ['lines' => [], 'levels' => [], 'on_hand_total' => '0.00', 'consumed_total' => '0.00', 'charges_total' => '0.00'];
         }
 
-        $units = fn (GoodsReceiptLine $l) => Decimal::add($l->quantity, $l->bonus_quantity, 3);
+        // SC5: the units stocked — accepted + free.
+        $units = fn (GoodsReceiptLine $l) => Decimal::add($l->accepted_quantity, $l->bonus_quantity, 3);
         $allocated = LandedCostAllocator::allocate($charges, $lines->map(fn (GoodsReceiptLine $l) => [
             'quantity' => $units($l),
             'value' => $l->line_subtotal,

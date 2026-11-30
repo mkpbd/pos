@@ -2,11 +2,12 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ArrowLeftIcon, Loader2Icon, PlusIcon, TagIcon, Undo2Icon } from 'lucide-react'
+import { ArrowLeftIcon, ClipboardCheckIcon, Loader2Icon, PlusIcon, TagIcon, Trash2Icon, Undo2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { FormField } from '@/components/common/form-field'
-import { emptyLine, type LineValue } from '@/components/common/line-values'
+import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { emptyLine, withAcceptedQuantity, type LineValue } from '@/components/common/line-values'
 import { LinesEditor } from '@/components/common/lines-editor'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageHeader } from '@/components/common/page-header'
@@ -15,6 +16,7 @@ import { SerialsDialog } from '@/components/common/serials-dialog'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { StoreSelect } from '@/components/common/store-select'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -22,6 +24,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { useAuth, useCan } from '@/features/auth/use-auth'
 import { SectionTabs } from '@/features/inventory/components/inventory-tabs'
@@ -31,9 +34,13 @@ import { handleLinesError, linesSchema, serialErrors, toApiLine } from '@/featur
 import { DocumentLinesTable, EFFECTIVE_COST_LABEL, LinesTotalsPreview } from '@/features/purchasing/components/document-totals'
 import { SupplierSelect } from '@/features/purchasing/components/supplier-select'
 import { ReceiptPaymentStatus } from '@/features/purchasing/components/receipt-payment-status'
+import { InspectDialog } from '@/features/purchasing/components/inspect-dialog'
+import { hasRejection, REJECTION_REASONS, rejectionErrors, rejectionReasonLabel } from '@/features/purchasing/quality'
 import {
   today,
   receiptPdfPath,
+  rejectionNotePdfPath,
+  useDiscardReceiptMutation,
   usePostDirectReturnMutation,
   usePostReceiptMutation,
   usePostReturnMutation,
@@ -63,7 +70,9 @@ export function ReceiptsPage() {
   const can = useCan()
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
-  const { data, error, isPending, refetch } = useReceiptsQuery({ page, search: search || undefined })
+  // SC5: receipts waiting for the quality check, or all.
+  const [status, setStatus] = useState<'' | 'awaiting_inspection'>('')
+  const { data, error, isPending, refetch } = useReceiptsQuery({ page, search: search || undefined, status: status || undefined })
 
   return (
     <div className="flex flex-col gap-6">
@@ -72,19 +81,27 @@ export function ReceiptsPage() {
         description="Goods received from suppliers (their invoices)."
         actions={
           <>
-            <ExportMenu list="goodsReceipts" query={{ search: search || undefined }} disabled={!data?.items.length} />
+            <ExportMenu list="goodsReceipts" query={{ search: search || undefined, status: status || undefined }} disabled={!data?.items.length} />
             {can('purchases.receive') && <Button asChild><Link to="/purchasing/receipts/new"><PlusIcon data-icon="inline-start" /> Receive goods</Link></Button>}
           </>
         }
       />
       <SectionTabs tabs={PURCHASING_TABS} label="Purchasing sections" />
-      <Input aria-label="Search receipts" placeholder="Receipt or supplier invoice number" className="max-w-sm" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
+      <div className="flex flex-wrap items-center gap-3">
+        <Tabs value={status || 'all'} onValueChange={(v) => { setStatus(v === 'awaiting_inspection' ? v : ''); setPage(1) }}>
+          <TabsList aria-label="Which receipts">
+            <TabsTrigger value="all">All</TabsTrigger>
+            <TabsTrigger value="awaiting_inspection">Awaiting inspection</TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <Input aria-label="Search receipts" placeholder="Receipt or supplier invoice number" className="max-w-sm" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
+      </div>
       {isPending ? (
         <LoadingState rows={5} label="Loading receipts" />
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <EmptyState title="No goods received yet" />
+        <EmptyState title={status ? 'Nothing awaiting inspection' : 'No goods received yet'} />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
@@ -102,7 +119,10 @@ export function ReceiptsPage() {
               <TableBody>
                 {data.items.map((r) => (
                   <TableRow key={r.id}>
-                    <TableCell><Link to={`/purchasing/receipts/${r.id}`} className="font-mono text-sm underline-offset-4 hover:underline">{r.number}</Link></TableCell>
+                    <TableCell>
+                      <Link to={`/purchasing/receipts/${r.id}`} className="font-mono text-sm underline-offset-4 hover:underline">{r.number}</Link>
+                      {r.status === 'awaiting_inspection' && <Badge variant="warning" className="ml-2">Awaiting inspection</Badge>}
+                    </TableCell>
                     <TableCell className="text-sm">{r.supplier?.name}</TableCell>
                     <TableCell className="hidden font-mono text-sm md:table-cell">{r.supplier_invoice_number ?? '—'}</TableCell>
                     <TableCell className="text-sm">{r.invoice_date}</TableCell>
@@ -120,7 +140,7 @@ export function ReceiptsPage() {
   )
 }
 
-const LINE_OPTIONS = { cost: 'required', tax: true, batch: 'in', discount: true, serials: 'in' } as const
+const LINE_OPTIONS = { cost: 'required', tax: true, batch: 'in', discount: true, serials: 'in', quality: true } as const
 const schema = z.object({
   supplier_id: z.string().min(1, 'Choose a supplier.'),
   store_id: z.string().min(1, 'Choose the receiving store.'),
@@ -133,8 +153,14 @@ const schema = z.object({
   // SC4b: whole-bill discount (an amount or a % of the lines' net total).
   bill_discount: z.object({ type: z.enum(['amount', 'percent']), value: z.string().trim().regex(/^(\d{1,15}(\.\d{1,2})?)?$/, 'A number with up to 2 decimals.') }),
 }).superRefine((v, ctx) => {
-  const problem = previewBillDiscount(v.bill_discount, v.lines.map((l) => lineSubtotal(l.quantity, l.unit_cost ?? '', l.discount_percent ?? ''))).problem
+  // SC5: only the accepted quantity (delivered − rejected) is billed.
+  const accepted = v.lines.map(withAcceptedQuantity)
+  const problem = previewBillDiscount(v.bill_discount, accepted.map((l) => lineSubtotal(l.quantity, l.unit_cost ?? '', l.discount_percent ?? ''))).problem
   if (problem) ctx.addIssue({ code: 'custom', path: ['bill_discount', 'value'], message: problem })
+  v.lines.forEach((l, i) => {
+    const found = rejectionErrors({ quantity: l.quantity, rejected: l.rejected_quantity ?? '', reason: l.rejection_reason ?? '', note: l.rejection_note ?? '', allowDecimal: l.variant?.allow_decimal ?? true, unit: l.variant?.unit_code })
+    for (const [field, message] of Object.entries(found)) ctx.addIssue({ code: 'custom', path: ['lines', i, field], message })
+  })
 })
 type Values = z.infer<typeof schema>
 
@@ -207,8 +233,10 @@ export function NewReceiptPage() {
   const orderId = params.get('order') ?? undefined
   const order = usePurchaseOrderQuery(orderId)
   // SC4b: the price tolerance against the order (the server's default while unavailable).
-  const settings = useApprovalSettingsQuery(!!orderId)
+  const settings = useApprovalSettingsQuery()
   const tolerance = settings.data?.price_tolerance_percent ?? DEFAULT_PRICE_TOLERANCE
+  // SC5: with inspection on, the receipt waits for the quality check (rejections are entered there).
+  const inspection = settings.data?.inspection_required === true
   const ordered = useMemo(
     () => Object.fromEntries((order.data?.lines ?? []).flatMap((l) => {
       const net = netUnitCost(l.unit_cost, l.discount_percent)
@@ -247,7 +275,7 @@ export function NewReceiptPage() {
         invoice_date: values.invoice_date,
         due_date: values.due_date || null,
         notes: values.notes.trim() || null,
-        lines: values.lines.map((l) => toApiLine(l, { ...LINE_OPTIONS, sourceField: 'purchase_order_line_id' })),
+        lines: values.lines.map((l) => toApiLine(l, { ...LINE_OPTIONS, quality: !inspection, sourceField: 'purchase_order_line_id' })),
         ...(values.charges.length > 0 ? { charges: values.charges.map(toChargeInput) } : {}),
         ...(values.bill_discount.value.trim() ? { bill_discount: { type: values.bill_discount.type, value: values.bill_discount.value.trim() } } : {}),
         ...(approveVariance ? { approve_variance: true } : {}),
@@ -255,7 +283,7 @@ export function NewReceiptPage() {
       {
         onSuccess: (r) => {
           setVariance(null)
-          toast.success(`${r.number} posted — stock updated.`)
+          toast.success(r.status === 'awaiting_inspection' ? `${r.number} saved — awaiting inspection.` : `${r.number} posted — stock updated.`)
           // Direct-receipt warnings (e.g. above the catalog price) show on the receipt, never block.
           navigate(`/purchasing/receipts/${r.id}`, { replace: true, state: r.warnings?.length ? { warnings: r.warnings.map(warningText) } : undefined })
         },
@@ -307,7 +335,16 @@ export function NewReceiptPage() {
         <CardHeader><CardTitle>Goods received</CardTitle></CardHeader>
         {/* relative: keeps the lines table's absolutely positioned sr-only text inside the card, so phones don't widen the page. */}
         <CardContent className="relative">
-          <LinesEditor control={form.control} register={form.register} setValue={form.setValue} errors={errors} config={{ ...LINE_OPTIONS, fixedProducts: !!orderId, currency: me.organization?.base_currency }} />
+          {inspection && (
+            <p role="note" className="mb-3 rounded-md border border-warning/40 bg-warning/10 p-2 text-sm">Goes to inspection — stock is added after the check.</p>
+          )}
+          <LinesEditor
+            control={form.control}
+            register={form.register}
+            setValue={form.setValue}
+            errors={errors}
+            config={{ ...LINE_OPTIONS, quality: !inspection, rejectionReasons: REJECTION_REASONS, fixedProducts: !!orderId, currency: me.organization?.base_currency }}
+          />
           <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,14rem)_minmax(0,10rem)]">
             <FormField label="Bill discount" error={errors.bill_discount?.value?.message ?? errors.bill_discount?.message} hint="On the whole invoice, spread over the lines before VAT.">
               <Input inputMode="decimal" placeholder="0" {...form.register('bill_discount.value')} />
@@ -335,6 +372,7 @@ export function NewReceiptPage() {
             effectiveCost
             billDiscount={billDiscount}
             priceCheck={orderId ? { ordered, tolerance } : undefined}
+            accepted={!inspection}
           />
         </CardContent>
       </Card>
@@ -345,7 +383,7 @@ export function NewReceiptPage() {
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <ChargesEditor control={form.control} register={form.register} errors={errors} billedBy optional />
-          <ReceiptLandedPreview control={form.control} currency={me.organization?.base_currency} billDiscount={billDiscount} />
+          <ReceiptLandedPreview control={form.control} currency={me.organization?.base_currency} billDiscount={billDiscount} accepted={!inspection} />
         </CardContent>
       </Card>
       {variance && !variance.values && (
@@ -359,7 +397,7 @@ export function NewReceiptPage() {
         <Button type="button" variant="outline" onClick={() => navigate(-1)}>Cancel</Button>
         <Button type="submit" disabled={post.isPending}>
           {post.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-          Post receipt
+          {inspection ? 'Save for inspection' : 'Post receipt'}
         </Button>
       </div>
       <Dialog open={!!variance?.values} onOpenChange={(open) => !open && setVariance(null)}>
@@ -481,7 +519,11 @@ export function ReceiptPage() {
   const can = useCan()
   const me = useAuth()
   const location = useLocation()
+  const navigate = useNavigate()
   const [returning, setReturning] = useState(false)
+  const [inspecting, setInspecting] = useState(false)
+  const [discarding, setDiscarding] = useState(false)
+  const discard = useDiscardReceiptMutation(receiptId ?? '')
   const { data, error, isPending, refetch } = useReceiptQuery(receiptId)
   // SC4b: warnings of the post that brought us here (e.g. above the supplier's catalog price).
   const warnings = (location.state as { warnings?: string[] } | null)?.warnings ?? []
@@ -493,6 +535,9 @@ export function ReceiptPage() {
   const billDiscounted = !isZeroDecimal(data.bill_discount_total)
   const discounted = billDiscounted || (data.lines ?? []).some((l) => !isZeroDecimal(l.discount_percent) || !isZeroDecimal(l.bonus_quantity))
   const priceChecked = (data.lines ?? []).some((l) => l.ordered_unit_cost)
+  // SC5: awaiting = nothing posted yet (no stock, nothing owed); rejected lines get a rejection note.
+  const awaiting = data.status === 'awaiting_inspection'
+  const rejected = !awaiting && (data.lines ?? []).some(hasRejection)
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
@@ -500,13 +545,29 @@ export function ReceiptPage() {
         <div className="flex items-center gap-2">
           <Button asChild variant="ghost" size="icon" aria-label="Back to receipts"><Link to="/purchasing/receipts"><ArrowLeftIcon /></Link></Button>
           <h1 className="font-heading text-2xl font-semibold tracking-tight">{data.number}</h1>
+          {awaiting && <Badge variant="warning">Awaiting inspection</Badge>}
         </div>
         <div className="flex flex-wrap gap-2">
           <PdfButton path={receiptPdfPath(data.id)} filename={`${data.number}.pdf`} />
-          {can('products.view') && <Button asChild variant="outline"><Link to={`/products/labels?goods_receipt_id=${data.id}`}><TagIcon data-icon="inline-start" /> Print labels</Link></Button>}
-          {can('purchases.return') && <Button variant="outline" onClick={() => setReturning(true)}><Undo2Icon data-icon="inline-start" /> Return goods</Button>}
+          {rejected && <PdfButton path={rejectionNotePdfPath(data.id)} filename={`${data.number}-rejection-note.pdf`} label="Print rejection note" />}
+          {awaiting ? (
+            <>
+              {can('purchases.receive') && <Button variant="outline" onClick={() => setDiscarding(true)}><Trash2Icon data-icon="inline-start" /> Discard</Button>}
+              {can('purchases.inspect') && <Button onClick={() => setInspecting(true)}><ClipboardCheckIcon data-icon="inline-start" /> Inspect</Button>}
+            </>
+          ) : (
+            <>
+              {can('products.view') && <Button asChild variant="outline"><Link to={`/products/labels?goods_receipt_id=${data.id}`}><TagIcon data-icon="inline-start" /> Print labels</Link></Button>}
+              {can('purchases.return') && <Button variant="outline" onClick={() => setReturning(true)}><Undo2Icon data-icon="inline-start" /> Return goods</Button>}
+            </>
+          )}
         </div>
       </div>
+      {awaiting && (
+        <p role="note" className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
+          Waiting for the quality check. Nothing is in stock or owed to the supplier until it is inspected and posted.
+        </p>
+      )}
       <Card>
         <CardContent className="grid gap-2 pt-6 text-sm sm:grid-cols-4">
           <div><span className="text-muted-foreground">Supplier</span><div className="font-medium">{data.supplier?.name}</div></div>
@@ -526,7 +587,7 @@ export function ReceiptPage() {
           Price variance approved by <span className="text-foreground">{data.variance_approved_by?.name ?? '—'}</span> on {formatDateTime(data.variance_approved_at, me.organization?.timezone)}
         </p>
       )}
-      <ReceiptPaymentStatus receipt={data} />
+      {!awaiting && <ReceiptPaymentStatus receipt={data} />}
       <DocumentLinesTable
         lines={data.lines ?? []}
         currency={data.currency}
@@ -546,6 +607,12 @@ export function ReceiptPage() {
               ]
             : []),
           ...(billDiscounted ? [{ header: 'Bill discount', cell: (l: PurchaseLine) => formatMoney(l.bill_discount_amount ?? '0') }] : []),
+          ...(rejected
+            ? [{
+                header: 'Rejected',
+                cell: (l: PurchaseLine) => (hasRejection(l) ? `${trimDecimal(l.rejected_quantity ?? '0')} · ${rejectionReasonLabel(l.rejection_reason)}${l.rejection_note ? ` (${l.rejection_note})` : ''}` : '—'),
+              }]
+            : []),
           { header: 'Returned', cell: (l) => trimDecimal(l.returned_quantity ?? '0') },
           ...((data.lines ?? []).some((l) => l.serials?.length) ? [{ header: 'Serials', cell: (l: PurchaseLine) => l.serials?.join(', ') || '—' }] : []),
           ...(discounted
@@ -562,6 +629,25 @@ export function ReceiptPage() {
       />
       <ReceiptCharges receipt={data} />
       <ReturnDialog receipt={data} open={returning} onOpenChange={setReturning} />
+      {awaiting && <InspectDialog key={inspecting ? 'inspect-open' : 'inspect-closed'} receipt={data} open={inspecting} onOpenChange={setInspecting} />}
+      <ConfirmDialog
+        open={discarding}
+        onOpenChange={setDiscarding}
+        title={`Discard ${data.number}?`}
+        description="The delivery is removed without adding stock or a bill. This cannot be undone."
+        confirmLabel="Discard receipt"
+        pending={discard.isPending}
+        onConfirm={() =>
+          discard.mutate(undefined, {
+            onSuccess: () => {
+              toast.success(`${data.number} discarded.`)
+              navigate('/purchasing/receipts', { replace: true })
+            },
+            onError: (e) => toast.error(e.message),
+            onSettled: () => setDiscarding(false),
+          })
+        }
+      />
     </div>
   )
 }

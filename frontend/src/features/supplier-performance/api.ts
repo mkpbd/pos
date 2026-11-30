@@ -15,10 +15,24 @@ export type PerformanceMetrics = {
   fill_rate: string | null
   avg_lead_days: string | null
   return_rate: string | null
+  /** SC5: accepted ÷ delivered at receiving (%). */
+  quality_rate: string | null
   price_change_pct: string | null
   quote_response_rate: string | null
   quotes_won: number
   score: string | null
+}
+
+/** SC5: a receipt line rejected at the quality check. */
+export type Rejection = {
+  id: string
+  goods_receipt: { id: string; number: string } | null
+  date: string | null
+  product: string
+  rejected_quantity: string
+  delivered_quantity: string | null
+  reason: string | null
+  note: string | null
 }
 
 export type SupplierPerformanceRow = PerformanceMetrics & { supplier: SupplierRef }
@@ -52,11 +66,12 @@ export type SupplierPerformance = {
   metrics: PerformanceMetrics
   trend: PerformanceTrendMonth[]
   problem_deliveries: ProblemDelivery[]
+  rejections: Rejection[]
 }
 
 export type PerformanceFilters = { date_from: string; date_to: string; branch_id?: string; supplier_id?: string }
 
-export type PerformanceSort = 'score' | 'orders' | 'spend' | 'on_time_rate' | 'fill_rate' | 'avg_lead_days' | 'return_rate' | 'price_change_pct' | 'quote_response_rate' | 'quotes_won'
+export type PerformanceSort = 'score' | 'orders' | 'spend' | 'on_time_rate' | 'fill_rate' | 'avg_lead_days' | 'return_rate' | 'quality_rate' | 'price_change_pct' | 'quote_response_rate' | 'quotes_won'
 
 /** List query exactly as sent (and as the export repeats it). */
 export function performanceListQuery(filters: PerformanceFilters, sort: { key: PerformanceSort; desc: boolean }) {
@@ -95,6 +110,7 @@ export function normalizePerformance(raw: Record<string, unknown>): SupplierPerf
       fill_rate: metrics.fill_rate ?? null,
       avg_lead_days: metrics.avg_lead_days ?? null,
       return_rate: metrics.return_rate ?? null,
+      quality_rate: metrics.quality_rate ?? null,
       price_change_pct: metrics.price_change_pct ?? null,
       quote_response_rate: metrics.quote_response_rate ?? null,
       quotes_won: metrics.quotes_won ?? 0,
@@ -102,6 +118,26 @@ export function normalizePerformance(raw: Record<string, unknown>): SupplierPerf
     },
     trend: (raw.trend ?? raw.monthly ?? []) as PerformanceTrendMonth[],
     problem_deliveries: (raw.problem_deliveries ?? raw.late_deliveries ?? []) as ProblemDelivery[],
+    rejections: ((raw.rejections ?? []) as Record<string, unknown>[]).map(toRejection),
+  }
+}
+
+const text = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null)
+
+/** A rejection row, tolerant of the receipt / product sent nested or flat. */
+function toRejection(r: Record<string, unknown>, i: number): Rejection {
+  const receipt = (r.goods_receipt ?? r.receipt ?? null) as { id: string; number: string } | null
+  const variant = r.variant as { product_name?: string; variant_name?: string | null } | undefined
+  const product = text(r.product) ?? text(r.product_name) ?? (variant?.product_name ? `${variant.product_name}${variant.variant_name ? ` — ${variant.variant_name}` : ''}` : '—')
+  return {
+    id: String(r.id ?? r.line_id ?? i),
+    goods_receipt: receipt,
+    date: text(r.date) ?? text(r.invoice_date) ?? text(r.received_on),
+    product,
+    rejected_quantity: text(r.rejected_quantity) ?? '0',
+    delivered_quantity: text(r.delivered_quantity) ?? text(r.quantity),
+    reason: text(r.rejection_reason) ?? text(r.reason),
+    note: text(r.rejection_note) ?? text(r.note),
   }
 }
 

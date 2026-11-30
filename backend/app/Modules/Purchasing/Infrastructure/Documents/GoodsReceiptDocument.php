@@ -82,7 +82,10 @@ class GoodsReceiptDocument
                     'sku' => $variant['sku'] ?? '',
                     'name' => $variant === null ? '' : $variant['product_name'].($variant['variant_name'] ? ' — '.$variant['variant_name'] : ''),
                     'unit' => $variant['unit_code'] ?? '',
-                    'quantity' => ExportValues::quantity($line->quantity),
+                    // SC5: the accepted quantity (what was billed); the rejected part beside it.
+                    'quantity' => ExportValues::quantity($line->accepted_quantity),
+                    'rejected' => Decimal::isZero($line->rejected_quantity) ? null : ExportValues::quantity($line->rejected_quantity),
+                    'rejection_reason' => $line->rejection_reason?->label(),
                     'bonus' => ExportValues::quantity($line->bonus_quantity),
                     'unit_cost' => PurchaseOrderDocument::cost($line->unit_cost),
                     'discount' => PurchaseOrderDocument::percent($line->discount_percent),

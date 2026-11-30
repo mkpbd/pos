@@ -55,6 +55,8 @@ enum SystemRole: string
                 // approval limits themselves stay with the Organization Admin.
                 'inventory.*', 'purchases.view', 'purchases.manage', 'purchases.receive', 'purchases.return', 'purchases.pay',
                 'purchases.request', 'purchases.approve', 'purchases.landed_cost', 'pos.*', 'sales.*', 'returns.*',
+                // SC5: inspects deliveries awaiting the quality check.
+                'purchases.inspect',
                 'payments.*', 'cash_registers.*', 'expenses.*', 'loyalty.view', 'reports.*',
                 // Phase 7: reports.* = reports.view + reports.financial.
                 'dashboard.view',
@@ -87,6 +89,8 @@ enum SystemRole: string
                 'purchases.view', 'purchases.manage', 'purchases.receive', 'purchases.return', 'purchases.pay', 'purchases.request',
                 // SC3: books landed cost vouchers (freight / duty bills that arrive later).
                 'purchases.landed_cost',
+                // SC5: inspects deliveries awaiting the quality check.
+                'purchases.inspect',
                 // Phase 8: the AI assistant (its tools follow the role's permissions: no financial reports).
                 'ai.ask',
             ],

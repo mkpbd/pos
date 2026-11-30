@@ -252,7 +252,7 @@ class ReorderSuggestions
         // Chunks split by variant, so each variant's receipts stay in one ordered result.
         WhereInChunks::get(DB::table('goods_receipt_lines as l')
             ->join('goods_receipts as r', 'r.id', '=', 'l.goods_receipt_id')
-            ->where('r.organization_id', $organizationId)
+            ->where('r.organization_id', $organizationId)->where('r.status', 'posted')
             ->orderByDesc('r.invoice_date')->orderByDesc('r.created_at'), 'l.variant_id', $variantIds, ['l.variant_id', 'l.unit_cost'])
             ->each(function ($line) use (&$costs) {
                 $costs[$line->variant_id] ??= Decimal::round(self::plain($line->unit_cost), 4);

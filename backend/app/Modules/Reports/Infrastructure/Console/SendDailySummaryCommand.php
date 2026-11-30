@@ -3,6 +3,7 @@
 namespace App\Modules\Reports\Infrastructure\Console;
 
 use App\Modules\Organizations\Application\Contracts\OrganizationDirectory;
+use App\Modules\Purchasing\Application\Queries\ExpectedDeliveries;
 use App\Modules\Purchasing\Application\Queries\SupplierBillsDue;
 use App\Modules\Reports\Application\Dashboard\Dashboard;
 use App\Modules\Reports\Application\ReportRunner;
@@ -26,7 +27,9 @@ use Throwable;
  * POS sales count, web orders, cash collected and refunds (payment collections report), the
  * top 3 products and the low-stock count (dashboard). SC4a: `supplier_bills` — for recipients with
  * `purchases.pay` while `alerts.supplier_bills_due` is on, the bills overdue / due soon in their
- * branch scope (Purchasing `SupplierBillsDue`); null otherwise.
+ * branch scope (Purchasing `SupplierBillsDue`); null otherwise. SC5: `overdue_purchase_orders` —
+ * for recipients with `purchases.manage` while `alerts.purchase_orders_overdue` is on, the late
+ * orders and follow-ups due in their branch scope (Purchasing `ExpectedDeliveries`); null otherwise.
  */
 class SendDailySummaryCommand extends Command
 {
@@ -43,6 +46,7 @@ class SendDailySummaryCommand extends Command
         PaymentCollectionsReport $collections,
         SupplierBillsDue $billsDue,
         SupplierDirectory $suppliers,
+        ExpectedDeliveries $deliveries,
     ): int {
         $sent = 0;
         foreach ($organizations->activeIds() as $organizationId) {
@@ -61,6 +65,10 @@ class SendDailySummaryCommand extends Command
                 // SC4a: supplier bills overdue / due soon, for recipients who pay suppliers.
                 $bills = $alerts['supplier_bills_due'] ? $billsDue->bills($organizationId, $local->getTimezone()->getName(), $day, $alerts['supplier_bills_days_ahead']) : collect();
                 $names = $bills->isEmpty() ? [] : array_map(fn (array $s) => $s['name'], $suppliers->summaries($organizationId, $bills->pluck('supplier_id')->unique()->values()->all()));
+                // SC5: late purchase orders and follow-ups due, for recipients who manage purchases.
+                [$lateOrders, $followUpsDue] = $alerts['purchase_orders_overdue'] ? $deliveries->forAlert($organizationId, $day) : [collect(), collect()];
+                $orderSuppliers = $lateOrders->merge($followUpsDue)->pluck('supplier_id')->unique()->values()->all();
+                $orderNames = $orderSuppliers === [] ? [] : array_map(fn (array $s) => $s['name'], $suppliers->summaries($organizationId, $orderSuppliers));
 
                 foreach ($users->withPermission($organizationId, 'reports.view') as $user) {
                     if (! $user instanceof TenantUser || ! $user instanceof Authorizable) {
@@ -69,6 +77,7 @@ class SendDailySummaryCommand extends Command
                     try {
                         $payload = $tenant->runAs($organizationId, fn () => $this->figures($dashboard, $runner, $collections, $user, $day) + [
                             'supplier_bills' => $bills->isNotEmpty() && $user->can('purchases.pay') ? $billsDue->digest($bills, $user->accessibleBranchIds(), $day, $names) : null,
+                            'overdue_purchase_orders' => $orderSuppliers !== [] && $user->can('purchases.manage') ? $deliveries->digest($lateOrders, $followUpsDue, $user->accessibleBranchIds(), $day, $orderNames) : null,
                         ]);
                         $user->notify(new DailySummaryNotification($payload));
                         $sent++;

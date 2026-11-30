@@ -66,8 +66,9 @@ class RfqSupplierRemovalTest extends TestCase
         $this->deleteJson(self::BASE."/{$rfq['id']}/suppliers/{$silent->id}")->assertOk()->assertJsonCount(2, 'data.suppliers');
 
         $audit = AuditLog::query()->withoutGlobalScopes()->where('subject_id', $rfq['id'])->where('action', 'rfq.supplier_removed')->orderBy('created_at')->get();
-        $this->assertSame([$third->id, $silent->id], $audit->map(fn (AuditLog $a) => $a->old_values['supplier_id'])->all());
-        $this->assertSame('sent', $audit->last()->context['status']);
+        // Both rows can share a timestamp: compare as a set and pick the sent-RFQ removal by supplier.
+        $this->assertEqualsCanonicalizing([$third->id, $silent->id], $audit->map(fn (AuditLog $a) => $a->old_values['supplier_id'])->all());
+        $this->assertSame('sent', $audit->first(fn (AuditLog $a) => $a->old_values['supplier_id'] === $silent->id)->context['status']);
     }
 
     public function test_the_last_supplier_of_a_sent_rfq_stays_and_finished_rfqs_are_locked(): void

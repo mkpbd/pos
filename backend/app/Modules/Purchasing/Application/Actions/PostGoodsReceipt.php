@@ -14,11 +14,14 @@ use App\Modules\Inventory\Domain\StockReference;
 use App\Modules\Purchasing\Application\Services\ApprovalRules;
 use App\Modules\Purchasing\Application\Services\ProcurementHistory;
 use App\Modules\Purchasing\Application\Services\PurchasingContext;
+use App\Modules\Purchasing\Domain\GoodsReceiptStatus;
 use App\Modules\Purchasing\Domain\LandedCost\LandedCostAllocator;
 use App\Modules\Purchasing\Domain\Procurement\ApprovalPolicy;
 use App\Modules\Purchasing\Domain\PurchaseOrderStatus;
 use App\Modules\Purchasing\Domain\PurchaseTotals;
 use App\Modules\Purchasing\Infrastructure\Models\GoodsReceipt;
+use App\Modules\Purchasing\Infrastructure\Models\GoodsReceiptCharge;
+use App\Modules\Purchasing\Infrastructure\Models\GoodsReceiptLine;
 use App\Modules\Purchasing\Infrastructure\Models\PurchaseOrder;
 use App\Modules\Purchasing\Infrastructure\Models\PurchaseOrderLine;
 use App\Modules\Purchasing\Infrastructure\Models\SupplierProduct;
@@ -31,6 +34,7 @@ use App\Modules\Shared\Domain\ValueObjects\Money;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * Critical workflow #2: purchase and stock receiving.
@@ -61,6 +65,16 @@ use Illuminate\Validation\ValidationException;
  * the order by more than the tolerance (purchase approval settings) needs `purchases.approve`
  * and `approve_variance` (else 422 PRICE_VARIANCE); the approver is stored and audited. Direct
  * receipts above the supplier's catalog price only get `warnings`.
+ *
+ * SC5: quality check. A line's `quantity` is what was delivered; `rejected_quantity` (with a
+ * reason) of it is refused, and only the accepted quantity (quantity − rejected) is billed,
+ * stocked, counted against the order and posted — every "quantity" above means the accepted one.
+ * Free units are always accepted (a rejection counts against the paid units, at most all of
+ * them), so a line's stock is accepted + bonus. Serial-tracked lines name the accepted units'
+ * serials. With the organization's `inspection_required` setting on, a receipt is first stored
+ * `awaiting_inspection` (lines, charges and totals as delivered; nothing posted: no stock,
+ * serials, payable, journal or order quantities) and inspect() later posts it exactly like a
+ * one-step receipt, with the rejections given then.
  */
 class PostGoodsReceipt
 {
@@ -89,9 +103,49 @@ class PostGoodsReceipt
     public array $warnings = [];
 
     /**
-     * @param  array{supplier_id: string, store_id: string, purchase_order_id?: ?string, supplier_invoice_number?: ?string, invoice_date: string, due_date?: ?string, notes?: ?string, lines: list<array{variant_id: string, quantity: string, unit_cost: string, tax_rate?: ?string, discount_percent?: ?string, bonus_quantity?: ?string, purchase_order_line_id?: ?string, batch_number?: ?string, expires_on?: ?string, manufactured_on?: ?string}>, charges?: list<array{type: string, description?: ?string, amount: string, tax_amount?: ?string, allocation: string, charge_supplier_id?: ?string}>, bill_discount?: ?array{type: string, value: string}, approve_variance?: bool}  $data
+     * @param  array{supplier_id: string, store_id: string, purchase_order_id?: ?string, supplier_invoice_number?: ?string, invoice_date: string, due_date?: ?string, notes?: ?string, lines: list<array{variant_id: string, quantity: string, unit_cost: string, tax_rate?: ?string, discount_percent?: ?string, bonus_quantity?: ?string, purchase_order_line_id?: ?string, batch_number?: ?string, expires_on?: ?string, manufactured_on?: ?string, rejected_quantity?: ?string, rejection_reason?: ?string, rejection_note?: ?string}>, charges?: list<array{type: string, description?: ?string, amount: string, tax_amount?: ?string, allocation: string, charge_supplier_id?: ?string}>, bill_discount?: ?array{type: string, value: string}, approve_variance?: bool}  $data
      */
     public function __invoke(TenantUser $actor, array $data): GoodsReceipt
+    {
+        // SC5: two-step receiving stores the receipt for the quality check first.
+        $awaiting = (bool) $this->approvalRules->settings($this->context->organizationId())['inspection_required'];
+        $prepared = $this->prepare($actor, $data, $awaiting);
+
+        return DB::transaction(fn () => $this->write($actor, $prepared, null));
+    }
+
+    /**
+     * SC5: the quality check of a receipt awaiting inspection — the rejected quantity, reason and
+     * note per line (lines left out are accepted in full; serial-tracked lines with a rejection
+     * name the accepted serials, out of those delivered) — then posted like a one-step receipt,
+     * in one transaction. Idempotent: an already posted receipt is returned unchanged.
+     *
+     * @param  list<array{line_id: string, rejected_quantity?: ?string, rejection_reason?: ?string, rejection_note?: ?string, serials?: ?list<string>}>  $inspection
+     */
+    public function inspect(TenantUser $actor, GoodsReceipt $receipt, array $inspection): GoodsReceipt
+    {
+        if (! $actor->canAccessBranch($receipt->branch_id)) {
+            throw new NotFoundHttpException;
+        }
+        if ($receipt->status === GoodsReceiptStatus::Posted) {
+            return $receipt;
+        }
+        $prepared = $this->prepare($actor, $this->inspectionData($receipt, array_values($inspection)), false, $receipt);
+
+        return DB::transaction(function () use ($actor, $receipt, $prepared) {
+            $locked = GoodsReceipt::query()->whereKey($receipt->id)->lockForUpdate()->first() ?? throw new NotFoundHttpException;
+
+            return $locked->status === GoodsReceiptStatus::Posted ? $locked : $this->write($actor, $prepared, $locked);
+        });
+    }
+
+    /**
+     * Validation and every computed value (outside the transaction).
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function prepare(TenantUser $actor, array $data, bool $awaiting, ?GoodsReceipt $existing = null): array
     {
         $organizationId = $this->context->organizationId();
         $supplier = $this->context->requireActiveSupplier($data['supplier_id']);
@@ -100,6 +154,8 @@ class PostGoodsReceipt
         $variants = $this->lineRules->validate($organizationId, $lines, 'in', requireTracked: false, requireSellable: true);
         $orderDefaults = $this->orderLineDefaults($data, $lines);
         $lines = $this->context->discountAndBonus($lines, $variants, $orderDefaults);
+        // SC5: from here on `quantity` is the accepted quantity (the delivered one is kept apart).
+        $lines = $this->rejections($lines, $variants, $awaiting);
         $serials = $this->lineRules->serials(array_map(fn (array $l) => ['variant_id' => $l['variant_id'], 'quantity' => Decimal::add($l['quantity'], $l['bonus_quantity'], 3), 'serials' => $l['serials'] ?? null], $lines), $variants);
 
         foreach ($lines as $i => $line) {
@@ -108,7 +164,7 @@ class PostGoodsReceipt
         $currency = $this->context->currency();
         $tolerance = (string) $this->approvalRules->settings($organizationId)['price_tolerance_percent'];
         $lines = $this->priceVariances($lines, $orderDefaults);
-        $this->warnings = ! filled($data['purchase_order_id'] ?? null) ? $this->catalogWarnings($data['supplier_id'], $lines, $variants, $tolerance) : [];
+        $this->warnings = $existing === null && ! filled($data['purchase_order_id'] ?? null) ? $this->catalogWarnings($data['supplier_id'], $lines, $variants, $tolerance) : [];
         [$lines, $billDiscount] = $this->billDiscount($lines, $data['bill_discount'] ?? null, $currency);
         $totals = PurchaseTotals::calculate($lines, $currency);
         foreach ($lines as $i => $line) {
@@ -116,25 +172,75 @@ class PostGoodsReceipt
             // (cost × (100 − discount) × quantity − 100 × bill discount share) ÷ (100 × (quantity + bonus)):
             // exact until the one rounding at the end, so a line without discounts or bonus keeps exactly its unit cost.
             // (Never below 0: a bill discount of the whole bill may exceed a sub-cent line's exact value.)
-            $lines[$i]['effective_unit_cost'] = Decimal::max('0.0000', Decimal::div(
-                Decimal::sub(
-                    Decimal::mul(Decimal::mul((string) $line['unit_cost'], Decimal::sub('100', $line['discount_percent'], 4), 8), (string) $line['quantity'], 11),
-                    Decimal::mul('100', $line['bill_discount_amount'], 2),
-                    11,
-                ),
-                Decimal::mul('100', $lines[$i]['stock_quantity'], 3),
-                4,
-            ));
+            // SC5: a line rejected in full (nothing stocked) keeps its net unit cost.
+            $lines[$i]['effective_unit_cost'] = Decimal::isZero($lines[$i]['stock_quantity'])
+                ? Decimal::round(ApprovalPolicy::netUnitCost((string) $line['unit_cost'], $line['discount_percent']), 4)
+                : Decimal::max('0.0000', Decimal::div(
+                    Decimal::sub(
+                        Decimal::mul(Decimal::mul((string) $line['unit_cost'], Decimal::sub('100', $line['discount_percent'], 4), 8), (string) $line['quantity'], 11),
+                        Decimal::mul('100', $line['bill_discount_amount'], 2),
+                        11,
+                    ),
+                    Decimal::mul('100', $lines[$i]['stock_quantity'], 3),
+                    4,
+                ));
         }
         $dueDate = $data['due_date'] ?? Carbon::parse($data['invoice_date'])->addDays($supplier['payment_terms_days'])->toDateString();
         $charges = $this->charges(array_values($data['charges'] ?? []));
+        if ($charges !== [] && array_filter($lines, fn (array $l) => ! Decimal::isZero($l['stock_quantity'])) === []) {
+            throw ValidationException::withMessages(['charges' => ['Charges need accepted goods to be spread over; every line is rejected.']]);
+        }
         $landed = $this->landedCosts($charges, $lines, $totals, $currency);
 
-        return DB::transaction(function () use ($actor, $organizationId, $store, $data, $lines, $serials, $totals, $currency, $dueDate, $charges, $landed, $billDiscount, $tolerance) {
-            $order = isset($data['purchase_order_id']) ? $this->lockOrder($data, $store['id'], $lines) : null;
-            $overTolerance = $this->overTolerance($actor, $lines, $tolerance, (bool) ($data['approve_variance'] ?? false));
+        return [
+            'organization_id' => $organizationId,
+            'store' => $store,
+            'data' => $data,
+            'lines' => $lines,
+            'serials' => $serials,
+            'totals' => $totals,
+            'currency' => $currency,
+            'due_date' => $dueDate,
+            'charges' => $charges,
+            'landed' => $landed,
+            'bill_discount' => $billDiscount,
+            'tolerance' => $tolerance,
+            'awaiting' => $awaiting,
+            // SC5: the price check (and its approval) was done when the receipt was stored for inspection.
+            'preapproved' => $existing !== null,
+        ];
+    }
 
-            $receipt = GoodsReceipt::query()->create([
+    /**
+     * Writes the receipt in the caller's transaction: a new one (posted, or awaiting inspection)
+     * or, after the quality check, the receipt that was awaiting it (updated in place).
+     *
+     * @param  array<string, mixed>  $p  from prepare()
+     */
+    private function write(TenantUser $actor, array $p, ?GoodsReceipt $existing): GoodsReceipt
+    {
+        ['data' => $data, 'store' => $store, 'lines' => $lines, 'totals' => $totals, 'landed' => $landed, 'awaiting' => $awaiting, 'organization_id' => $organizationId] = $p;
+        $order = isset($data['purchase_order_id']) ? $this->lockOrder($data, $store['id'], $lines, checkOpen: ! $awaiting) : null;
+        $overTolerance = $this->overTolerance($actor, $lines, $p['tolerance'], (bool) ($data['approve_variance'] ?? false), $p['preapproved']);
+
+        $amounts = [
+            'subtotal' => $totals['subtotal'],
+            'tax_total' => $totals['tax_total'],
+            'total' => $totals['total'],
+            'charges_total' => $landed['charges_total'],
+            'charges_tax_total' => $landed['charges_tax_total'],
+            'landed_total' => $landed['landed_total'],
+            'payable_total' => $landed['payable_total'],
+            'bill_discount_type' => $p['bill_discount']['type'],
+            'bill_discount_value' => $p['bill_discount']['value'],
+            'bill_discount_total' => $p['bill_discount']['total'],
+            'status' => $awaiting ? GoodsReceiptStatus::AwaitingInspection : GoodsReceiptStatus::Posted,
+        ];
+        if ($existing !== null) {
+            $receipt = $existing;
+            $receipt->forceFill($amounts)->save();
+        } else {
+            $receipt = GoodsReceipt::query()->create($amounts + [
                 'organization_id' => $organizationId,
                 'number' => $this->sequences->next($organizationId, 'goods_receipt', 'GRN-'),
                 'supplier_id' => $data['supplier_id'],
@@ -143,26 +249,16 @@ class PostGoodsReceipt
                 'purchase_order_id' => $order?->id,
                 'supplier_invoice_number' => filled($data['supplier_invoice_number'] ?? null) ? trim($data['supplier_invoice_number']) : null,
                 'invoice_date' => $data['invoice_date'],
-                'due_date' => $dueDate,
+                'due_date' => $p['due_date'],
                 'notes' => $data['notes'] ?? null,
-                'currency' => $currency,
-                'subtotal' => $totals['subtotal'],
-                'tax_total' => $totals['tax_total'],
-                'total' => $totals['total'],
-                'charges_total' => $landed['charges_total'],
-                'charges_tax_total' => $landed['charges_tax_total'],
-                'landed_total' => $landed['landed_total'],
-                'payable_total' => $landed['payable_total'],
-                'bill_discount_type' => $billDiscount['type'],
-                'bill_discount_value' => $billDiscount['value'],
-                'bill_discount_total' => $billDiscount['total'],
+                'currency' => $p['currency'],
                 'variance_approved_by' => $overTolerance === [] ? null : $actor->getAuthIdentifier(),
                 'variance_approved_at' => $overTolerance === [] ? null : now(),
                 'created_by' => $actor->getAuthIdentifier(),
             ]);
 
             $now = now();
-            foreach ($charges as $i => $charge) {
+            foreach ($p['charges'] as $i => $charge) {
                 $receipt->charges()->create([
                     'organization_id' => $organizationId,
                     'type' => $charge['type'],
@@ -175,71 +271,227 @@ class PostGoodsReceipt
                     'created_at' => $now,
                 ]);
             }
+        }
 
-            $changes = [];
-            $created = [];
-            foreach ($lines as $i => $line) {
-                $batchId = filled($line['batch_number'] ?? null)
-                    ? ($this->resolveBatch)($line['variant_id'], $line['batch_number'], $line['expires_on'] ?? null, $line['manufactured_on'] ?? null)->id
-                    : null;
+        $existingLines = $existing === null ? collect() : $existing->lines()->get()->keyBy('id');
+        $changes = [];
+        foreach ($lines as $i => $line) {
+            $batchId = $line['batch_id'] ?? (filled($line['batch_number'] ?? null)
+                ? ($this->resolveBatch)($line['variant_id'], $line['batch_number'], $line['expires_on'] ?? null, $line['manufactured_on'] ?? null)->id
+                : null);
 
-                $created[] = $receipt->lines()->create([
-                    'organization_id' => $organizationId,
-                    'purchase_order_line_id' => $line['purchase_order_line_id'] ?? null,
-                    'variant_id' => $line['variant_id'],
-                    'batch_id' => $batchId,
-                    'quantity' => Decimal::round($line['quantity'], 3),
-                    'unit_cost' => Decimal::round($line['unit_cost'], 4),
-                    'tax_rate' => $line['tax_rate'],
-                    'discount_percent' => $line['discount_percent'],
-                    'bonus_quantity' => $line['bonus_quantity'],
-                    'effective_unit_cost' => $line['effective_unit_cost'],
-                    'bill_discount_amount' => $line['bill_discount_amount'],
-                    'ordered_unit_cost' => $line['ordered_unit_cost'],
-                    'price_variance_percent' => $line['price_variance_percent'],
-                    ...$totals['lines'][$i],
-                    'landed_cost' => $landed['lines'][$i]['landed_cost'],
-                    'landed_unit_cost' => $landed['lines'][$i]['landed_unit_cost'],
-                    'serials' => $serials[$i] ?? null,
-                ]);
-                // SC3: stock enters at the landed unit cost, so the weighted average includes the charges.
+            $values = [
+                'purchase_order_line_id' => $line['purchase_order_line_id'] ?? null,
+                'variant_id' => $line['variant_id'],
+                'batch_id' => $batchId,
+                // SC5: the delivered quantity; the rejected part is recorded beside it.
+                'quantity' => $line['delivered_quantity'],
+                'rejected_quantity' => $line['rejected_quantity'],
+                'rejection_reason' => $line['rejection_reason'],
+                'rejection_note' => $line['rejection_note'],
+                'unit_cost' => Decimal::round($line['unit_cost'], 4),
+                'tax_rate' => $line['tax_rate'],
+                'discount_percent' => $line['discount_percent'],
+                'bonus_quantity' => $line['bonus_quantity'],
+                'effective_unit_cost' => $line['effective_unit_cost'],
+                'bill_discount_amount' => $line['bill_discount_amount'],
+                'ordered_unit_cost' => $line['ordered_unit_cost'],
+                'price_variance_percent' => $line['price_variance_percent'],
+                ...$totals['lines'][$i],
+                'landed_cost' => $landed['lines'][$i]['landed_cost'],
+                'landed_unit_cost' => $landed['lines'][$i]['landed_unit_cost'],
+                'serials' => $p['serials'][$i] ?? null,
+            ];
+            if (isset($line['id'])) {
+                /** @var GoodsReceiptLine $model */
+                $model = $existingLines[$line['id']];
+                $model->fill($values)->save();
+            } else {
+                $receipt->lines()->create($values + ['organization_id' => $organizationId]);
+            }
+            // SC3: stock enters at the landed unit cost, so the weighted average includes the charges.
+            if (! Decimal::isZero($line['stock_quantity'])) {
                 $changes[] = new StockChange($store['id'], $line['variant_id'], $batchId, MovementType::PurchaseReceipt, $line['stock_quantity'], $landed['lines'][$i]['landed_unit_cost']);
             }
+        }
 
-            $reference = new StockReference('goods_receipt', $receipt->id, $receipt->number);
-            $this->ledger->post($changes, $reference);
-            foreach ($serials as $i => $given) {
-                $this->serialRegister->receive($store['id'], $lines[$i]['variant_id'], $given, $reference);
-            }
-            $this->recordCatalogCosts($receipt->supplier_id, $lines);
-
-            if ($order !== null) {
-                $this->updateOrder($order, $lines);
-            }
-
-            $this->audit->record('goods_receipt.posted', $receipt, new: [
+        if ($overTolerance !== [] && ! $p['preapproved']) {
+            $this->audit->record('goods_receipt.price_variance_approved', $receipt, new: [
+                'number' => $receipt->number,
+                'purchase_order_id' => $receipt->purchase_order_id,
+                'tolerance_percent' => $p['tolerance'],
+                'lines' => $overTolerance,
+            ]);
+        }
+        if ($awaiting) {
+            $this->audit->record('goods_receipt.awaiting_inspection', $receipt, new: [
                 'number' => $receipt->number,
                 'supplier_id' => $receipt->supplier_id,
                 'purchase_order_id' => $receipt->purchase_order_id,
                 'supplier_invoice_number' => $receipt->supplier_invoice_number,
                 'total' => $receipt->total,
-                'charges_total' => $receipt->charges_total,
-                'payable_total' => $receipt->payable_total,
-                'bill_discount_total' => $receipt->bill_discount_total,
             ]);
-            if ($overTolerance !== []) {
-                $this->audit->record('goods_receipt.price_variance_approved', $receipt, new: [
-                    'number' => $receipt->number,
-                    'purchase_order_id' => $receipt->purchase_order_id,
-                    'tolerance_percent' => $tolerance,
-                    'lines' => $overTolerance,
-                ]);
-            }
-
-            $this->journals->queue('goods_receipt', $receipt->id);
 
             return $receipt;
-        });
+        }
+
+        $reference = new StockReference('goods_receipt', $receipt->id, $receipt->number);
+        if ($changes !== []) {
+            $this->ledger->post($changes, $reference);
+        }
+        foreach ($p['serials'] as $i => $given) {
+            if ($given !== []) {
+                $this->serialRegister->receive($store['id'], $lines[$i]['variant_id'], $given, $reference);
+            }
+        }
+        $this->recordCatalogCosts($receipt->supplier_id, $lines);
+
+        if ($order !== null) {
+            $this->updateOrder($order, $lines);
+        }
+
+        $rejected = array_values(array_filter(array_map(fn (array $l) => Decimal::isZero($l['rejected_quantity']) ? null : [
+            'variant_id' => $l['variant_id'],
+            'delivered' => $l['delivered_quantity'],
+            'rejected' => $l['rejected_quantity'],
+            'reason' => $l['rejection_reason'],
+        ], $lines)));
+        if ($existing !== null) {
+            $this->audit->record('goods_receipt.inspected', $receipt, new: ['number' => $receipt->number, 'rejected_lines' => $rejected]);
+        }
+        $this->audit->record('goods_receipt.posted', $receipt, new: [
+            'number' => $receipt->number,
+            'supplier_id' => $receipt->supplier_id,
+            'purchase_order_id' => $receipt->purchase_order_id,
+            'supplier_invoice_number' => $receipt->supplier_invoice_number,
+            'total' => $receipt->total,
+            'charges_total' => $receipt->charges_total,
+            'payable_total' => $receipt->payable_total,
+            'bill_discount_total' => $receipt->bill_discount_total,
+            'rejected_lines' => count($rejected),
+        ]);
+
+        $this->journals->queue('goods_receipt', $receipt->id);
+
+        return $receipt;
+    }
+
+    /**
+     * SC5: per line, the delivered quantity, the rejected part (at most the delivered quantity, in
+     * whole units for whole-unit products, with a reason) and `quantity` set to the accepted
+     * quantity. While awaiting inspection nothing is rejected yet.
+     *
+     * @param  list<array<string, mixed>>  $lines
+     * @param  array<string, array<string, mixed>>  $variants
+     * @return list<array<string, mixed>>
+     */
+    private function rejections(array $lines, array $variants, bool $awaiting): array
+    {
+        $errors = [];
+        foreach ($lines as $i => $line) {
+            $key = $line['error_key'] ?? "lines.{$i}";
+            $delivered = Decimal::round((string) $line['quantity'], 3);
+            $rejected = $awaiting ? '0.000' : Decimal::round((string) ($line['rejected_quantity'] ?? '0'), 3);
+            $reason = Decimal::isZero($rejected) ? null : ($line['rejection_reason'] ?? null);
+            $variant = $variants[$line['variant_id']] ?? null;
+            if (Decimal::compare($rejected, $delivered) > 0) {
+                $errors["{$key}.rejected_quantity"] = ["At most the delivered quantity ({$delivered}) can be rejected."];
+            } elseif ($variant !== null && ! $variant['allow_decimal'] && ! Decimal::isWhole($rejected)) {
+                $errors["{$key}.rejected_quantity"] = ["{$variant['product_name']} is counted in whole units ({$variant['unit_code']})."];
+            }
+            if (! Decimal::isZero($rejected) && ! filled($reason)) {
+                $errors["{$key}.rejection_reason"] = ['Choose why the goods were rejected.'];
+            }
+            $lines[$i]['delivered_quantity'] = $delivered;
+            $lines[$i]['rejected_quantity'] = $rejected;
+            $lines[$i]['rejection_reason'] = filled($reason) ? (string) $reason : null;
+            $lines[$i]['rejection_note'] = filled($reason) && filled($line['rejection_note'] ?? null) ? trim((string) $line['rejection_note']) : null;
+            $lines[$i]['quantity'] = Decimal::sub($delivered, $rejected, 3);
+        }
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+
+        return $lines;
+    }
+
+    /**
+     * SC5: the posting input of a receipt awaiting inspection, as stored, with the inspection's
+     * rejections (errors keyed by the inspection's line index).
+     *
+     * @param  list<array<string, mixed>>  $inspection
+     * @return array<string, mixed>
+     */
+    private function inspectionData(GoodsReceipt $receipt, array $inspection): array
+    {
+        $lines = $receipt->lines()->orderBy('id')->get()->keyBy('id');
+        $given = [];
+        $errors = [];
+        foreach ($inspection as $i => $row) {
+            $lineId = (string) ($row['line_id'] ?? '');
+            if (! isset($lines[$lineId])) {
+                $errors["lines.{$i}.line_id"] = ['This line is not on the receipt.'];
+            } elseif (isset($given[$lineId])) {
+                $errors["lines.{$i}.line_id"] = ['This line is inspected twice.'];
+            } else {
+                $given[$lineId] = $row + ['index' => $i];
+            }
+        }
+
+        $data = [];
+        foreach ($lines as $id => $line) {
+            /** @var GoodsReceiptLine $line */
+            $row = $given[$id] ?? null;
+            $rejected = (string) ($row['rejected_quantity'] ?? '0');
+            $serials = $line->serials;
+            if ($serials !== null && $row !== null && ! Decimal::isZero($rejected) && Decimal::compare($rejected, $line->quantity) <= 0) {
+                $serials = array_values(array_filter(array_map(fn ($s) => trim((string) $s), (array) ($row['serials'] ?? [])), fn (string $s) => $s !== ''));
+                $delivered = array_map('mb_strtolower', $line->serials);
+                $unknown = array_values(array_filter($serials, fn (string $s) => ! in_array(mb_strtolower($s), $delivered, true)));
+                if ($unknown !== []) {
+                    $errors["lines.{$row['index']}.serials"] = ['Serial '.$unknown[0].' was not delivered on this line.'];
+                }
+            }
+            $data[] = [
+                'id' => $line->id,
+                'error_key' => $row === null ? null : "lines.{$row['index']}",
+                'variant_id' => $line->variant_id,
+                'purchase_order_line_id' => $line->purchase_order_line_id,
+                'batch_id' => $line->batch_id,
+                'quantity' => $line->quantity,
+                'unit_cost' => $line->unit_cost,
+                'tax_rate' => $line->tax_rate,
+                'discount_percent' => $line->discount_percent,
+                'bonus_quantity' => $line->bonus_quantity,
+                'serials' => $serials,
+                'rejected_quantity' => $rejected,
+                'rejection_reason' => $row['rejection_reason'] ?? null,
+                'rejection_note' => $row['rejection_note'] ?? null,
+            ];
+        }
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+
+        return [
+            'supplier_id' => $receipt->supplier_id,
+            'store_id' => $receipt->store_id,
+            'purchase_order_id' => $receipt->purchase_order_id,
+            'supplier_invoice_number' => $receipt->supplier_invoice_number,
+            'invoice_date' => $receipt->invoice_date->toDateString(),
+            'due_date' => $receipt->due_date?->toDateString(),
+            'notes' => $receipt->notes,
+            'lines' => array_map(fn (array $l) => array_filter($l, fn ($v) => $v !== null), $data),
+            'charges' => $receipt->charges()->get()->map(fn (GoodsReceiptCharge $c) => [
+                'type' => $c->type->value,
+                'description' => $c->description,
+                'amount' => $c->amount,
+                'tax_amount' => $c->tax_amount,
+                'allocation' => $c->allocation->value,
+                'charge_supplier_id' => $c->charge_supplier_id,
+            ])->values()->all(),
+            'bill_discount' => $receipt->bill_discount_type === null ? null : ['type' => $receipt->bill_discount_type, 'value' => (string) $receipt->bill_discount_value],
+        ];
     }
 
     /**
@@ -271,8 +523,11 @@ class PostGoodsReceipt
      * @param  list<array<string, mixed>>  $lines
      * @return list<array{line: int, variant_id: string, ordered: string, received: string, variance_percent: string}>
      */
-    private function overTolerance(TenantUser $actor, array $lines, string $tolerance, bool $approve): array
+    private function overTolerance(TenantUser $actor, array $lines, string $tolerance, bool $approve, bool $checked = false): array
     {
+        if ($checked) {
+            return [];
+        }
         $over = [];
         foreach ($lines as $i => $line) {
             if (ApprovalPolicy::overPriceTolerance($line['price_variance_percent'], $tolerance)) {
@@ -420,7 +675,9 @@ class PostGoodsReceipt
         return [
             'lines' => array_map(fn (array $l, int $i) => [
                 'landed_cost' => $allocated['lines'][$i],
-                'landed_unit_cost' => LandedCostAllocator::landedUnitCost($l['effective_unit_cost'], $allocated['lines'][$i], $l['stock_quantity']),
+                // SC5: a line rejected in full gets no charges (nothing to spread them over).
+                'landed_unit_cost' => Decimal::isZero($l['stock_quantity']) ? $l['effective_unit_cost']
+                    : LandedCostAllocator::landedUnitCost($l['effective_unit_cost'], $allocated['lines'][$i], $l['stock_quantity']),
             ], $lines, array_keys($lines)),
             'charges_total' => $chargesTotal->amount(),
             'charges_tax_total' => $chargesTax->amount(),
@@ -484,12 +741,13 @@ class PostGoodsReceipt
     }
 
     /**
-     * Locks the order and checks every line is open on it.
+     * Locks the order and checks every line is open on it (SC5: the accepted quantity; a receipt
+     * stored for inspection is only checked against the order's lines, its quantities when inspected).
      *
      * @param  array<string, mixed>  $data
      * @param  list<array<string, mixed>>  $lines
      */
-    private function lockOrder(array $data, string $storeId, array $lines): PurchaseOrder
+    private function lockOrder(array $data, string $storeId, array $lines, bool $checkOpen = true): PurchaseOrder
     {
         $order = PurchaseOrder::query()->whereKey($data['purchase_order_id'])->lockForUpdate()->first()
             ?? throw ValidationException::withMessages(['purchase_order_id' => ['The selected purchase order does not exist.']]);
@@ -513,8 +771,8 @@ class PostGoodsReceipt
             }
             $receiving[$orderLine->id] = Decimal::add($receiving[$orderLine->id] ?? '0', $line['quantity'], 3);
             $open = Decimal::sub($orderLine->quantity, $orderLine->received_quantity, 3);
-            if (Decimal::compare($receiving[$orderLine->id], $open) > 0) {
-                $errors["lines.{$i}.quantity"] = ["Only {$open} still open on the order."];
+            if ($checkOpen && Decimal::compare($receiving[$orderLine->id], $open) > 0) {
+                $errors[($line['error_key'] ?? "lines.{$i}").'.quantity'] = ["Only {$open} still open on the order."];
             }
         }
         if ($errors !== []) {

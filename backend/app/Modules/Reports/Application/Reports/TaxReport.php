@@ -87,7 +87,7 @@ class TaxReport implements Report
         }
 
         $charges = DB::table('goods_receipt_charges as c')->join('goods_receipts as r', 'r.id', '=', 'c.goods_receipt_id')
-            ->where('c.organization_id', $context->organizationId)
+            ->where('c.organization_id', $context->organizationId)->where('r.status', 'posted')
             ->where('r.invoice_date', '>=', $context->from())->where('r.invoice_date', '<', $context->toExclusive());
         $context->scopeBranches($charges, 'r.branch_id');
         $charges = $charges->selectRaw('SUM(c.amount) as base, SUM(c.tax_amount) as tax, COUNT(*) as n')->first();
@@ -130,7 +130,7 @@ class TaxReport implements Report
     private function receipts(ReportContext $context): Builder
     {
         $query = DB::table('goods_receipt_lines as l')->join('goods_receipts as r', 'r.id', '=', 'l.goods_receipt_id')
-            ->where('r.organization_id', $context->organizationId)
+            ->where('r.organization_id', $context->organizationId)->where('r.status', 'posted')
             ->where('r.invoice_date', '>=', $context->from())->where('r.invoice_date', '<', $context->toExclusive());
 
         return $context->scopeBranches($query, 'r.branch_id');

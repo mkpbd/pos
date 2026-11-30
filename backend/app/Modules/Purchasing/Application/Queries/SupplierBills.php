@@ -40,14 +40,14 @@ class SupplierBills
                     r.id AS receipt_id, r.invoice_date AS date, COALESCE(r.due_date, r.invoice_date + s.payment_terms_days) AS due_date,
                     r.payable_total AS amount, r.created_at AS sort_at
                FROM goods_receipts r JOIN suppliers s ON s.id = r.supplier_id
-              WHERE r.organization_id = ?
+              WHERE r.organization_id = ? AND r.status = 'posted'
              UNION ALL
              SELECT 'receipt_charge', c.id, c.charge_supplier_id, r.branch_id, r.number, c.type, r.id, r.invoice_date,
                     r.invoice_date + s.payment_terms_days, c.amount + c.tax_amount, c.created_at
                FROM goods_receipt_charges c
                JOIN goods_receipts r ON r.id = c.goods_receipt_id
                JOIN suppliers s ON s.id = c.charge_supplier_id
-              WHERE c.organization_id = ? AND c.charge_supplier_id IS NOT NULL
+              WHERE c.organization_id = ? AND c.charge_supplier_id IS NOT NULL AND r.status = 'posted'
              UNION ALL
              SELECT 'landed_cost_voucher', v.id, v.charge_supplier_id, v.branch_id, v.number, v.reference, NULL, v.voucher_date,
                     v.voucher_date + s.payment_terms_days, v.total, v.posted_at

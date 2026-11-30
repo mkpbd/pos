@@ -2,6 +2,7 @@
 
 namespace App\Modules\Purchasing\Infrastructure\Models;
 
+use App\Modules\Purchasing\Domain\GoodsReceiptStatus;
 use App\Modules\Shared\Infrastructure\Persistence\Concerns\BelongsToOrganization;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -35,6 +36,7 @@ use Illuminate\Support\Carbon;
  * @property string $bill_discount_total SC4b: Σ line bill_discount_amount (subtotal is after it)
  * @property ?string $variance_approved_by SC4b: who approved prices above the order tolerance
  * @property ?Carbon $variance_approved_at
+ * @property GoodsReceiptStatus $status SC5: posted, or awaiting the quality check (nothing posted yet)
  * @property ?string $created_by
  * @property Carbon $created_at
  */
@@ -42,7 +44,7 @@ use Illuminate\Support\Carbon;
     'organization_id', 'number', 'supplier_id', 'branch_id', 'store_id', 'purchase_order_id', 'supplier_invoice_number',
     'invoice_date', 'due_date', 'notes', 'currency', 'subtotal', 'tax_total', 'total', 'charges_total', 'charges_tax_total',
     'landed_total', 'payable_total', 'created_by', 'bill_discount_type', 'bill_discount_value', 'bill_discount_total',
-    'variance_approved_by', 'variance_approved_at',
+    'variance_approved_by', 'variance_approved_at', 'status',
 ])]
 class GoodsReceipt extends Model
 {
@@ -63,6 +65,7 @@ class GoodsReceipt extends Model
             'bill_discount_value' => 'decimal:4',
             'bill_discount_total' => 'decimal:2',
             'variance_approved_at' => 'datetime',
+            'status' => GoodsReceiptStatus::class,
         ];
     }
 

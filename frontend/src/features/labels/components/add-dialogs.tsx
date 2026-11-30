@@ -43,7 +43,7 @@ function DocumentList<T extends GoodsReceipt | PurchaseOrder>({
             <div className="font-medium">{doc.number}</div>
             <div className="truncate text-xs text-muted-foreground">
               {doc.supplier?.name ?? '—'} · {'invoice_date' in doc ? doc.invoice_date : doc.order_date}
-              {'status' in doc && ` · ${PO_STATUS[doc.status].label}`}
+              {!('invoice_date' in doc) && ` · ${PO_STATUS[doc.status].label}`}
             </div>
           </div>
           <Button size="sm" variant="outline" disabled={pending} onClick={() => onAdd(doc)} aria-label={`Add labels from ${doc.number}`}>

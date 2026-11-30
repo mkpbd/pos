@@ -60,12 +60,12 @@ class SupplierDuesReport implements Report
         $all = $context->branchIds === null;
 
         $bucket = $aging->bucketSql($context->sql->date('r.invoice_date'));
-        $receipts = DB::table('goods_receipts as r')->where('r.organization_id', $org);
+        $receipts = DB::table('goods_receipts as r')->where('r.organization_id', $org)->where('r.status', 'posted');
         $this->scope($receipts, $context, 'r.branch_id', 'r.supplier_id', $supplier);
         $aging->addDebits($receipts->groupBy('r.supplier_id')->groupByRaw($bucket)->selectRaw("r.supplier_id as party, {$bucket} as bucket, SUM(r.payable_total) as amount"));
 
         $charges = DB::table('goods_receipt_charges as c')->join('goods_receipts as r', 'r.id', '=', 'c.goods_receipt_id')
-            ->where('c.organization_id', $org)->whereNotNull('c.charge_supplier_id');
+            ->where('c.organization_id', $org)->whereNotNull('c.charge_supplier_id')->where('r.status', 'posted');
         $this->scope($charges, $context, 'r.branch_id', 'c.charge_supplier_id', $supplier);
         $aging->addDebits($charges->groupBy('c.charge_supplier_id')->groupByRaw($bucket)->selectRaw("c.charge_supplier_id as party, {$bucket} as bucket, SUM(c.amount + c.tax_amount) as amount"));
 

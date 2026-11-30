@@ -20,7 +20,7 @@ const amount = z.string().trim().regex(MONEY_PATTERN, 'An amount with up to 2 de
 const tolerance = z.string().trim().regex(MONEY_PATTERN, 'A percentage with up to 2 decimals.').refine((v) => !MONEY_PATTERN.test(v) || compareDecimal(v, '100') <= 0, 'From 0 to 100 %.')
 
 const schema = z
-  .object({ auto_approve_limit: amount, manager_limit: amount, require_po_approval: z.boolean(), price_tolerance_percent: tolerance })
+  .object({ auto_approve_limit: amount, manager_limit: amount, require_po_approval: z.boolean(), price_tolerance_percent: tolerance, inspection_required: z.boolean() })
   .refine((v) => !MONEY_PATTERN.test(v.auto_approve_limit) || !MONEY_PATTERN.test(v.manager_limit) || compareDecimal(v.auto_approve_limit, v.manager_limit) <= 0, {
     path: ['manager_limit'],
     message: 'Must be at least the auto-approve limit.',
@@ -32,6 +32,7 @@ const toValues = (s: ApprovalSettings | undefined): Values => ({
   manager_limit: trimDecimal(s?.manager_limit ?? '100000.00'),
   require_po_approval: s?.require_po_approval ?? true,
   price_tolerance_percent: trimDecimal(s?.price_tolerance_percent ?? '2.00'),
+  inspection_required: s?.inspection_required ?? false,
 })
 
 /** Purchasing → Settings: amount tiers that decide who approves requisitions and purchase orders. */
@@ -50,13 +51,19 @@ export function ApprovalSettingsCard() {
 
   const onSubmit = form.handleSubmit((v) =>
     save.mutate(
-      { auto_approve_limit: v.auto_approve_limit.trim(), manager_limit: v.manager_limit.trim(), require_po_approval: v.require_po_approval, price_tolerance_percent: v.price_tolerance_percent.trim() },
+      {
+        auto_approve_limit: v.auto_approve_limit.trim(),
+        manager_limit: v.manager_limit.trim(),
+        require_po_approval: v.require_po_approval,
+        price_tolerance_percent: v.price_tolerance_percent.trim(),
+        inspection_required: v.inspection_required,
+      },
       {
         onSuccess: (saved) => {
           form.reset(toValues(saved))
           toast.success('Approval limits saved.')
         },
-        onError: (e) => handleFormError(e, form.setError, ['auto_approve_limit', 'manager_limit', 'require_po_approval', 'price_tolerance_percent']),
+        onError: (e) => handleFormError(e, form.setError, ['auto_approve_limit', 'manager_limit', 'require_po_approval', 'price_tolerance_percent', 'inspection_required']),
       },
     ),
   )
@@ -95,6 +102,19 @@ export function ApprovalSettingsCard() {
                 <span>Purchase orders need approval</span>
                 <span className="text-xs text-muted-foreground">
                   Orders above {formatMoney(autoLimit || '0', currency)} wait for approval before they are placed, unless they come from an approved requisition within its amount.
+                </span>
+              </Label>
+            </div>
+            <div className="flex items-start gap-3 sm:col-span-2">
+              <Controller
+                control={form.control}
+                name="inspection_required"
+                render={({ field }) => <Switch id="inspection-required" checked={field.value} onCheckedChange={field.onChange} />}
+              />
+              <Label htmlFor="inspection-required" className="flex flex-col items-start gap-0.5 font-normal">
+                <span>Inspect deliveries before adding stock</span>
+                <span className="text-xs text-muted-foreground">
+                  Received goods wait for a quality check; stock and the supplier bill are posted only for what is accepted.
                 </span>
               </Label>
             </div>

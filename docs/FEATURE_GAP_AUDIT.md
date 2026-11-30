@@ -85,7 +85,7 @@ batches, weighted-average cost, transfers, adjustments, CSV/Excel/PDF export of 
 | Serial-number stock register (phones, electronics) | **Done (ST2d)** — web orders do not record serials yet | Serials only captured at sale (deferred by design) |
 | Stock valuation as of a past date (month-end) | **Done (ST2d)** | Only "as of now"; FIFO option P2 |
 | Recipes / BOM / kits & combos | P2 (P1 restaurants) | — |
-| Bin / shelf locations, bulk product edits, near-expiry alerts, write-off approval, wastage & dead-stock reports, supplier invoice allocation & advances | P2 — *supplier bill allocation & advances done (SC4a)*; the rest planned in SC5–SC7 | — |
+| Bin / shelf locations, bulk product edits, near-expiry alerts, write-off approval, wastage & dead-stock reports, supplier invoice allocation & advances | P2 — *supplier bill allocation & advances done (SC4a)*; quality check at receiving and late deliveries done (SC5); the rest planned in SC6–SC7 | — |
 
 ## 5. Online store & orders (Facebook-driven, cash-on-delivery-heavy shops)
 

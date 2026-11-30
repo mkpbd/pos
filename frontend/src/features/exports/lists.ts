@@ -42,6 +42,8 @@ export const EXPORTABLE_LISTS = {
   approvals: { label: 'Waiting for approval', endpoint: '/purchasing/approvals', route: '/purchasing/approvals' },
   reorderSuggestions: { label: 'Reorder suggestions', endpoint: '/purchasing/reorder-suggestions', route: '/purchasing/reorder' },
   supplierCatalog: { label: 'Supplier catalog', endpoint: '/purchasing/supplier-products', route: null, screen: 'Suppliers → supplier page → Catalog tab' },
+  // SC5: open purchase orders by expected date (view / supplier / branch filters carry over).
+  expectedDeliveries: { label: 'Expected deliveries', endpoint: '/purchasing/expected-deliveries', route: '/purchasing/expected-deliveries' },
   goodsReceipts: { label: 'Goods receipts', endpoint: '/purchasing/receipts', route: '/purchasing/receipts' },
   purchaseReturns: { label: 'Purchase returns', endpoint: '/purchasing/returns', route: '/purchasing/returns' },
   landedCostVouchers: { label: 'Landed cost vouchers', endpoint: '/purchasing/landed-cost-vouchers', route: '/purchasing/landed-costs' },

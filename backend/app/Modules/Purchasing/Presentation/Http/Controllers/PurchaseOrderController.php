@@ -5,6 +5,7 @@ namespace App\Modules\Purchasing\Presentation\Http\Controllers;
 use App\Modules\Purchasing\Application\Actions\ChangePurchaseOrderStatus;
 use App\Modules\Purchasing\Application\Actions\EmailPurchaseOrder;
 use App\Modules\Purchasing\Application\Actions\SavePurchaseOrder;
+use App\Modules\Purchasing\Application\Queries\ExpectedDeliveries;
 use App\Modules\Purchasing\Application\Services\ApprovalRules;
 use App\Modules\Purchasing\Domain\PurchaseOrderStatus;
 use App\Modules\Purchasing\Infrastructure\Documents\PurchaseOrderDocument;
@@ -33,6 +34,7 @@ class PurchaseOrderController
         private readonly PurchasingPresenter $presenter,
         private readonly ProcurementPresenter $procurement,
         private readonly ApprovalRules $rules,
+        private readonly ExpectedDeliveries $deliveries,
     ) {}
 
     /**
@@ -185,7 +187,9 @@ class PurchaseOrderController
      */
     private function present(Request $request, PurchaseOrder $order): array
     {
-        return $this->presenter->document($order) + $this->procurement->orderApproval($order, $this->user($request));
+        // SC5: expected date history, follow-ups and reminders.
+        return $this->presenter->document($order) + $this->procurement->orderApproval($order, $this->user($request))
+            + ['delivery_tracking' => $this->deliveries->tracking($order)];
     }
 
     private function user(Request $request): TenantUser

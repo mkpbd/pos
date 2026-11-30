@@ -112,8 +112,10 @@ class SupplierPerformanceTest extends TestCase
         $this->assertSame(1, $first['late_deliveries']);
         $this->assertSame(1, $first['short_deliveries']);
         // 35×50 + 30×80 + 15×6.25 + 10×0 + 10×100 = 5243.75 → 52.
-        $this->assertSame('52', $first['score']);
-        $this->assertSame(['on_time' => 35, 'fill' => 30, 'returns' => 15, 'price_stability' => 10, 'responsiveness' => 10], $first['score_weights']);
+        // SC5: returns weigh 8 and the quality rate (nothing rejected: 100) 7 — 35×50 + 30×80 + 8×6.25 + 7×100 + 10×0 + 10×100 = 5900.
+        $this->assertSame('100.00', $first['quality_rate']);
+        $this->assertSame('59', $first['score']);
+        $this->assertSame(['on_time' => 35, 'fill' => 30, 'returns' => 8, 'quality' => 7, 'price_stability' => 10, 'responsiveness' => 10], $first['score_weights']);
 
         // Freight Co: only the freight it billed and an unanswered invitation; the score re-weights to responsiveness.
         $this->assertSame($freight->id, $second['supplier']['id']);
@@ -156,7 +158,7 @@ class SupplierPerformanceTest extends TestCase
 
         $data = $this->getJson("/api/v1/purchasing/suppliers/{$pran->id}/performance?".self::RANGE)->assertOk()
             ->assertJsonPath('data.supplier.id', $pran->id)
-            ->assertJsonPath('data.metrics.score', '52')
+            ->assertJsonPath('data.metrics.score', '59')
             ->assertJsonPath('data.metrics.fill_rate', '80.00')
             ->json('data');
 

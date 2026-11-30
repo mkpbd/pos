@@ -27,7 +27,8 @@ final class GoodsReceiptRule implements PostingRule
 
     public function build(string $organizationId, string $sourceId): ?JournalDraft
     {
-        $receipt = DB::table('goods_receipts')->where('organization_id', $organizationId)->where('id', $sourceId)
+        // SC5: a receipt awaiting inspection has posted nothing yet.
+        $receipt = DB::table('goods_receipts')->where('organization_id', $organizationId)->where('id', $sourceId)->where('status', 'posted')
             ->first(['id', 'branch_id', 'number', 'supplier_id', 'invoice_date', 'tax_total', 'charges_tax_total', 'landed_total', 'payable_total']);
         if ($receipt === null) {
             return null;
@@ -49,7 +50,7 @@ final class GoodsReceiptRule implements PostingRule
 
     public function candidates(string $organizationId, string $fromDate): Builder
     {
-        return DB::table('goods_receipts')->where('organization_id', $organizationId)
+        return DB::table('goods_receipts')->where('organization_id', $organizationId)->where('status', 'posted')
             ->where('invoice_date', '>=', $fromDate)
             // A receipt of free goods without VAT has nothing to post.
             ->where(fn (Builder $q) => $q->where('landed_total', '<>', 0)->orWhere('tax_total', '<>', 0)->orWhere('charges_tax_total', '<>', 0))

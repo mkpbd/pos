@@ -4,6 +4,7 @@ namespace App\Modules\Purchasing;
 
 use App\Modules\Products\Application\Contracts\LabelSources;
 use App\Modules\Purchasing\Application\Queries\PurchaseLabelSources;
+use App\Modules\Purchasing\Infrastructure\Console\SendOverduePurchaseOrdersCommand;
 use App\Modules\Purchasing\Infrastructure\Console\SendReorderNotificationsCommand;
 use App\Modules\Purchasing\Infrastructure\Console\SendRfqRemindersCommand;
 use App\Modules\Purchasing\Infrastructure\Console\SendSupplierBillsDueCommand;
@@ -49,7 +50,7 @@ class PurchasingServiceProvider extends ModuleServiceProvider
         parent::boot();
 
         if ($this->app->runningInConsole()) {
-            $this->commands([SendReorderNotificationsCommand::class, SendRfqRemindersCommand::class, SendSupplierBillsDueCommand::class]);
+            $this->commands([SendReorderNotificationsCommand::class, SendRfqRemindersCommand::class, SendSupplierBillsDueCommand::class, SendOverduePurchaseOrdersCommand::class]);
         }
     }
 
@@ -68,6 +69,8 @@ class PurchasingServiceProvider extends ModuleServiceProvider
             'purchases.settings' => 'Change purchase approval limits',
             // SC3: landed costs billed after the goods (freight, duty…).
             'purchases.landed_cost' => 'Create, edit, delete and post landed cost vouchers',
+            // SC5: the quality check of deliveries awaiting inspection.
+            'purchases.inspect' => 'Inspect delivered goods: accept or reject them before they are added to stock',
         ];
     }
 }

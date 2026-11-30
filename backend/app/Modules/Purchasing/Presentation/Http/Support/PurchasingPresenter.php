@@ -122,6 +122,12 @@ class PurchasingPresenter
                     'bill_discount_amount' => $l instanceof GoodsReceiptLine ? $l->bill_discount_amount : false,
                     'ordered_unit_cost' => $l instanceof GoodsReceiptLine ? $l->ordered_unit_cost : false,
                     'price_variance_percent' => $l instanceof GoodsReceiptLine ? $l->price_variance_percent : false,
+                    // SC5: the quality check — `quantity` is what was delivered; only the accepted part was billed and stocked.
+                    'rejected_quantity' => $l instanceof GoodsReceiptLine ? $l->rejected_quantity : false,
+                    'accepted_quantity' => $l instanceof GoodsReceiptLine ? $l->accepted_quantity : false,
+                    'rejection_reason' => $l instanceof GoodsReceiptLine ? $l->rejection_reason?->value : false,
+                    'rejection_reason_label' => $l instanceof GoodsReceiptLine ? $l->rejection_reason?->label() : false,
+                    'rejection_note' => $l instanceof GoodsReceiptLine ? $l->rejection_note : false,
                 ], fn ($v) => $v !== false);
             })->values()->all(),
         ];
@@ -216,6 +222,8 @@ class PurchasingPresenter
                 'status' => $doc->status->value,
                 'order_date' => $doc->order_date->toDateString(),
                 'expected_date' => $doc->expected_date?->toDateString(),
+                // SC5: the first promised date, set when the expected date was changed.
+                'original_expected_date' => $doc->original_expected_date?->toDateString(),
                 'ordered_at' => $doc->ordered_at?->toIso8601String(),
                 // SC2: approval.
                 'requisition_id' => $doc->requisition_id,
@@ -244,6 +252,8 @@ class PurchasingPresenter
                 'bill_discount_type' => $doc->bill_discount_type,
                 'bill_discount_value' => $doc->bill_discount_value,
                 'bill_discount_total' => $doc->bill_discount_total,
+                // SC5: posted | awaiting_inspection (nothing posted yet).
+                'status' => $doc->status?->value ?? 'posted',
             ],
             default => $base + [
                 'goods_receipt_id' => $doc->goods_receipt_id,

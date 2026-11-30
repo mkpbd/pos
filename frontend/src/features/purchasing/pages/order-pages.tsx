@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ArrowLeftIcon, BanIcon, CheckIcon, Loader2Icon, MailIcon, PackageCheckIcon, PackageXIcon, PlusIcon, SendIcon, TagIcon, XCircleIcon } from 'lucide-react'
+import { ArrowLeftIcon, BanIcon, BellRingIcon, CalendarClockIcon, CheckIcon, Loader2Icon, MailIcon, MessageSquarePlusIcon, PackageCheckIcon, PackageXIcon, PlusIcon, SendIcon, TagIcon, XCircleIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
@@ -29,6 +29,8 @@ import { PURCHASING_TABS } from '@/features/inventory/sections'
 import { linesSchema, toApiLine } from '@/features/inventory/lines'
 import { DocumentLinesTable, LinesTotalsPreview } from '@/features/purchasing/components/document-totals'
 import { SupplierSelect } from '@/features/purchasing/components/supplier-select'
+import { DeliveryActionDialog, type DeliveryAction } from '@/features/purchasing/components/delivery-actions'
+import { orderTracking } from '@/features/purchasing/deliveries'
 import { PurchaseOrderCatalogHints } from '@/features/supply-chain/components/po-catalog-hints'
 import { PROCUREMENT_PERMISSIONS, usePurchaseOrderApprovalMutation } from '@/features/procurement/api'
 import { mayApprove } from '@/features/procurement/procurement'
@@ -235,6 +237,9 @@ function OrderView({ order }: { order: PurchaseOrder }) {
   const [closing, setClosing] = useState(false)
   const [closeError, setCloseError] = useState<string | null>(null)
   const [emailing, setEmailing] = useState(false)
+  const [tracking, setTracking] = useState<DeliveryAction | null>(null)
+  const { original, changes, followUps } = orderTracking(order)
+  const originally = original && original !== order.expected_date ? original : null
   const receivable = order.status === 'ordered' || order.status === 'partially_received'
   const pending = order.status === 'pending_approval'
   const approver = pending && mayApprove({ approval_level: order.approval_level, owner: order.submitted_by ?? order.created_by, can_approve: order.can_approve }, me, can)
@@ -293,6 +298,13 @@ function OrderView({ order }: { order: PurchaseOrder }) {
           {can('purchases.manage') && receivable && (
             <Button variant="outline" onClick={() => setEmailing(true)}><MailIcon data-icon="inline-start" /> E-mail to supplier</Button>
           )}
+          {can('purchases.manage') && receivable && (
+            <>
+              <Button variant="outline" onClick={() => setTracking('date')}><CalendarClockIcon data-icon="inline-start" /> Change date</Button>
+              <Button variant="outline" onClick={() => setTracking('follow-up')}><MessageSquarePlusIcon data-icon="inline-start" /> Add follow-up</Button>
+              <Button variant="outline" onClick={() => setTracking('remind')}><BellRingIcon data-icon="inline-start" /> E-mail reminder</Button>
+            </>
+          )}
           {can('products.view') && order.status !== 'cancelled' && (
             <Button asChild variant="outline"><Link to={`/products/labels?purchase_order_id=${order.id}`}><TagIcon data-icon="inline-start" /> Print labels</Link></Button>
           )}
@@ -335,7 +347,7 @@ function OrderView({ order }: { order: PurchaseOrder }) {
         <CardContent className="grid gap-2 pt-6 text-sm sm:grid-cols-3">
           <div><span className="text-muted-foreground">Supplier</span><div className="font-medium">{order.supplier?.name}</div></div>
           <div><span className="text-muted-foreground">Deliver to</span><div className="font-medium">{order.store?.name} · {order.store?.branch_name}</div></div>
-          <div><span className="text-muted-foreground">Ordered / expected</span><div className="font-medium">{order.order_date} / {order.expected_date ?? '—'}</div></div>
+          <div><span className="text-muted-foreground">Ordered / expected</span><div className="font-medium">{order.order_date} / {order.expected_date ?? '—'}{originally && <span className="font-normal text-muted-foreground"> (originally {originally})</span>}</div></div>
           {order.notes && <div className="sm:col-span-3"><span className="text-muted-foreground">Notes</span><div>{order.notes}</div></div>}
         </CardContent>
       </Card>
@@ -354,6 +366,44 @@ function OrderView({ order }: { order: PurchaseOrder }) {
           <CardContent><Timeline entries={historyTimeline(order.history ?? [])} timeZone={me.organization?.timezone} label="Order history" /></CardContent>
         </Card>
       )}
+      {(changes.length > 0 || followUps.length > 0) && (
+        <div className="grid gap-6 md:grid-cols-2">
+          {changes.length > 0 && (
+            <Card>
+              <CardHeader><CardTitle>Expected date changes</CardTitle></CardHeader>
+              <CardContent>
+                <ol className="flex flex-col gap-3 text-sm" aria-label="Expected date changes">
+                  {changes.map((c) => (
+                    <li key={c.id}>
+                      <div className="font-medium">{c.from ?? '—'} → {c.to ?? '—'}</div>
+                      <div>{c.reason}</div>
+                      <div className="text-xs text-muted-foreground">{c.at ? formatDateTime(c.at, me.organization?.timezone) : ''}{c.by && ` · ${c.by.name}`}</div>
+                    </li>
+                  ))}
+                </ol>
+              </CardContent>
+            </Card>
+          )}
+          {followUps.length > 0 && (
+            <Card>
+              <CardHeader><CardTitle>Follow-ups</CardTitle></CardHeader>
+              <CardContent>
+                <ol className="flex flex-col gap-3 text-sm" aria-label="Follow-ups">
+                  {followUps.map((f) => (
+                    <li key={f.id}>
+                      <div>{f.note}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {f.at ? formatDateTime(f.at, me.organization?.timezone) : ''}{f.by && ` · ${f.by.name}`}{f.next_follow_up_on && ` · next follow-up ${f.next_follow_up_on}`}
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      )}
+      {tracking && <DeliveryActionDialog key={tracking} order={order} action={tracking} onClose={() => setTracking(null)} />}
       {emailing && <EmailOrderDialog order={order} onClose={() => setEmailing(false)} />}
       <ConfirmDialog
         open={confirm === 'approve'}

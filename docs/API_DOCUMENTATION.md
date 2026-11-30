@@ -2502,6 +2502,33 @@ Admin endpoints are under `/storefront/builder` and tenant-scoped; another organ
 - **`POST /builder/resolve`** also covers `category_card`, `product_spotlight` and `shop_the_look`. A spotlight product with no online listing → `PRODUCT_UNAVAILABLE`.
 - **Templates:** the `requires` value `products` (shop-the-look templates pick products by source).
 
+**Quality check at receiving, late deliveries (SC5).**
+
+**Rejected quantities on receipt lines.** Each receipt line takes `rejected_quantity`, `rejection_reason` (`damaged|expired|short_expiry|wrong_item|quality|other`) and `rejection_note`.
+- The accepted quantity is quantity − rejected, and the bonus stays accepted.
+- Only the accepted part reaches stock, serials, cost, the payable, the journal, Mushak-6.1, SC4a bills and the PO's received quantity, so rejected goods can be delivered again.
+
+**Two-step inspection.** `purchase_approval_settings.inspection_required` turns it on.
+- Posting then creates a receipt with `status: awaiting_inspection`: no stock, payable or journal yet. Receipt lists filter by `status`.
+- `POST /purchasing/receipts/{id}/inspect` `{lines: [...]}` (`purchases.inspect`; idempotent) posts it.
+- `POST /purchasing/receipts/{id}/discard` removes an awaiting receipt.
+
+**Rejection note.** `GET /purchasing/receipts/{id}/rejection-note` returns a PDF.
+
+**Supplier performance.** It adds `quality_rate` and `rejections[]`. The score weights are on-time 35, fill 30, returns 8, quality 7, price stability 10, responsiveness 10. On-time is measured against `original_expected_date`.
+
+**Late deliveries.**
+- `GET /purchasing/expected-deliveries`:
+  - query parameters: `view=overdue|today|this_week|all_open`, `supplier_id`, `branch_id`, `search`; export list `expected-deliveries`;
+  - each row: `days_late`, `open_lines`, `open_quantity`, `open_value`, `last_follow_up`, `next_follow_up_on`, `reminder_count`.
+- `PATCH /purchasing/orders/{id}/expected-date` `{expected_date, reason}`: keeps `original_expected_date` and records history.
+- `POST /purchasing/orders/{id}/follow-ups` `{note, next_follow_up_on?}`.
+- `POST /purchasing/orders/{id}/remind` `{to?, message?}` sends the PO PDF to the supplier.
+  - A second reminder on the same day gets 429 `REMINDER_ALREADY_SENT`.
+  - An order that isn't open gets 422 `PURCHASE_ORDER_NOT_OPEN`.
+- The PO detail returns `delivery_tracking`.
+- Daily alert `purchase_orders_overdue`: setting on by default, 08:00 local time, sent to users with `purchases.manage`; also a line in the daily summary.
+
 **Whole-bill discount, receipt ↔ order price check, debit notes (SC4b).**
 
 **`POST /purchasing/receipts`** takes `bill_discount: {type: amount|percent, value}` and `approve_variance?`.

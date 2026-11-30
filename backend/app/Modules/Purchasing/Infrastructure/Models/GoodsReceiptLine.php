@@ -2,6 +2,7 @@
 
 namespace App\Modules\Purchasing\Infrastructure\Models;
 
+use App\Modules\Purchasing\Domain\RejectionReason;
 use App\Modules\Shared\Infrastructure\Persistence\Concerns\BelongsToOrganization;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -30,9 +31,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $bill_discount_amount SC4b: the line's share of the receipt's bill discount (in line_subtotal and effective_unit_cost)
  * @property ?string $ordered_unit_cost SC4b: the PO line's net unit cost (cost × (100 − discount %) / 100) when received against an order
  * @property ?string $price_variance_percent SC4b: (received net − ordered net) / ordered net × 100, before the bill discount
+ * @property string $rejected_quantity SC5: delivered units rejected at the quality check (`quantity` is what was delivered)
+ * @property string $accepted_quantity SC5: quantity − rejected_quantity (generated): what was billed and, with the bonus, stocked
+ * @property ?RejectionReason $rejection_reason SC5
+ * @property ?string $rejection_note SC5
  */
 #[Table(timestamps: false)]
-#[Fillable(['organization_id', 'goods_receipt_id', 'purchase_order_line_id', 'variant_id', 'batch_id', 'quantity', 'unit_cost', 'tax_rate', 'line_subtotal', 'line_tax', 'line_total', 'landed_cost', 'landed_unit_cost', 'returned_quantity', 'discount_percent', 'bonus_quantity', 'effective_unit_cost', 'serials', 'bill_discount_amount', 'ordered_unit_cost', 'price_variance_percent'])]
+#[Fillable(['organization_id', 'goods_receipt_id', 'purchase_order_line_id', 'variant_id', 'batch_id', 'quantity', 'unit_cost', 'tax_rate', 'line_subtotal', 'line_tax', 'line_total', 'landed_cost', 'landed_unit_cost', 'returned_quantity', 'discount_percent', 'bonus_quantity', 'effective_unit_cost', 'serials', 'bill_discount_amount', 'ordered_unit_cost', 'price_variance_percent', 'rejected_quantity', 'rejection_reason', 'rejection_note'])]
 class GoodsReceiptLine extends Model
 {
     use BelongsToOrganization, HasUuids;
@@ -56,6 +61,9 @@ class GoodsReceiptLine extends Model
             'bill_discount_amount' => 'decimal:2',
             'ordered_unit_cost' => 'decimal:4',
             'price_variance_percent' => 'decimal:2',
+            'rejected_quantity' => 'decimal:3',
+            'accepted_quantity' => 'decimal:3',
+            'rejection_reason' => RejectionReason::class,
         ];
     }
 }

@@ -1,5 +1,5 @@
 import { useWatch, type Control } from 'react-hook-form'
-import type { LineValue } from '@/components/common/line-values'
+import { withAcceptedQuantity, type LineValue } from '@/components/common/line-values'
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { lineSubtotal, previewLandedCosts, sumMoney } from '@/features/landed-cost/allocation'
 import type { ChargeValue } from '@/features/landed-cost/charges'
@@ -16,9 +16,11 @@ const money = (v: string) => (MONEY.test(v.trim()) ? v.trim() : '0')
  * will enter stock at. Computed exactly like the server (largest remainder, 4-dp unit costs).
  * SC4b: by each line's value after its share of the bill discount.
  */
-export function ReceiptLandedPreview<T extends Form>({ control, currency, billDiscount }: { control: Control<T>; currency?: string; billDiscount?: BillDiscount }) {
+export function ReceiptLandedPreview<T extends Form>({ control, currency, billDiscount, accepted }: { control: Control<T>; currency?: string; billDiscount?: BillDiscount; accepted?: boolean }) {
   const c = control as unknown as Control<Form>
-  const lines = useWatch({ control: c, name: 'lines' }) ?? []
+  const watched = useWatch({ control: c, name: 'lines' }) ?? []
+  // SC5: rejected units are not stocked or billed — charges spread over the accepted quantity.
+  const lines = accepted ? watched.map(withAcceptedQuantity) : watched
   const charges = useWatch({ control: c, name: 'charges' }) ?? []
   if (charges.length === 0) return null
 

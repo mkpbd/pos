@@ -9,12 +9,13 @@ class SupplierScoreTest extends TestCase
 {
     public function test_all_metrics_use_the_full_weights(): void
     {
-        $score = SupplierScore::compute('50.00', '80.00', '18.75', '29.69', '100.00');
+        $score = SupplierScore::compute('50.00', '80.00', '18.75', '29.69', '100.00', '90.00');
 
-        // 35×50 + 30×80 + 15×(100 − 5×18.75) + 10×0 (+29.69 % → 0) + 10×100 = 5243.75 / 100.
-        $this->assertSame(52, $score['score']);
-        $this->assertSame(['on_time' => '50.00', 'fill' => '80.00', 'returns' => '6.25', 'price_stability' => '0.00', 'responsiveness' => '100.00'], $score['components']);
-        $this->assertSame(100, array_sum($score['weights']));
+        // SC5: 35×50 + 30×80 + 8×(100 − 5×18.75) + 7×90 + 10×0 (+29.69 % → 0) + 10×100 = 5830 / 100.
+        $this->assertSame(58, $score['score']);
+        $this->assertSame(['on_time' => '50.00', 'fill' => '80.00', 'returns' => '6.25', 'quality' => '90.00', 'price_stability' => '0.00', 'responsiveness' => '100.00'], $score['components']);
+        $this->assertSame(['on_time' => 35, 'fill' => 30, 'returns' => 8, 'quality' => 7, 'price_stability' => 10, 'responsiveness' => 10], $score['weights']);
+        $this->assertSame(100, array_sum(SupplierScore::WEIGHTS));
     }
 
     public function test_missing_metrics_are_left_out_and_the_rest_reweighted(): void
@@ -33,5 +34,8 @@ class SupplierScoreTest extends TestCase
         $this->assertSame('80.00', SupplierScore::compute(null, null, null, '4.00', null)['components']['price_stability']);
         $this->assertSame('90.00', SupplierScore::compute(null, null, '2.00', null, null)['components']['returns']);
         $this->assertSame('0.00', SupplierScore::compute(null, null, '35.00', null, null)['components']['returns']);
+        // SC5: the quality rate is its own component.
+        $this->assertSame('87.50', SupplierScore::compute(null, null, null, null, null, '87.50')['components']['quality']);
+        $this->assertSame(88, SupplierScore::compute(null, null, null, null, null, '87.50')['score']);
     }
 }

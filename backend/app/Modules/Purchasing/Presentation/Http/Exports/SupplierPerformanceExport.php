@@ -32,6 +32,7 @@ class SupplierPerformanceExport extends PurchasingListExport
             ExportColumn::number('fill_rate', 'Fill %'),
             ExportColumn::number('avg_lead_days', 'Lead days'),
             ExportColumn::number('return_rate', 'Returns %'),
+            ExportColumn::number('quality_rate', 'Quality %'),
             ExportColumn::number('price_change_pct', 'Price change %'),
             ExportColumn::number('quote_response_rate', 'Quote response %'),
             ExportColumn::number('quotes_won', 'Quotes won'),

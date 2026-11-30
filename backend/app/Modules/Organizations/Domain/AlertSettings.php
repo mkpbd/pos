@@ -13,7 +13,8 @@ use App\Modules\Shared\Domain\ValueObjects\Decimal;
  * - due_reminders (off | weekly | monthly), due_reminder_min (amount), due_reminder_weekday
  *   (ISO 1 = Monday … 7 = Sunday): scheduled SMS reminders to customers who owe money;
  * - SC4a: supplier_bills_due / supplier_bills_days_ahead (1–14): the daily "Supplier bills due"
- *   alert (bills overdue and due within that many days) to users who pay suppliers.
+ *   alert (bills overdue and due within that many days) to users who pay suppliers;
+ * - SC5: purchase_orders_overdue: the daily "Overdue purchase orders" alert to users who manage purchases.
  */
 final class AlertSettings
 {
@@ -29,12 +30,13 @@ final class AlertSettings
         'due_reminder_weekday' => 6,
         'supplier_bills_due' => true,
         'supplier_bills_days_ahead' => 3,
+        'purchase_orders_overdue' => true,
     ];
 
     /**
      * The saved settings over the defaults, typed (an unknown key is dropped).
      *
-     * @return array{daily_summary: bool, daily_summary_hour: int, expiry_alert_days: int, register_open_hours: int, due_reminders: string, due_reminder_min: string, due_reminder_weekday: int, supplier_bills_due: bool, supplier_bills_days_ahead: int}
+     * @return array{daily_summary: bool, daily_summary_hour: int, expiry_alert_days: int, register_open_hours: int, due_reminders: string, due_reminder_min: string, due_reminder_weekday: int, supplier_bills_due: bool, supplier_bills_days_ahead: int, purchase_orders_overdue: bool}
      */
     public static function effective(mixed $saved): array
     {
@@ -52,6 +54,7 @@ final class AlertSettings
             'due_reminder_weekday' => (int) $values['due_reminder_weekday'],
             'supplier_bills_due' => (bool) $values['supplier_bills_due'],
             'supplier_bills_days_ahead' => max(1, min(14, (int) $values['supplier_bills_days_ahead'])),
+            'purchase_orders_overdue' => (bool) $values['purchase_orders_overdue'],
         ];
     }
 }

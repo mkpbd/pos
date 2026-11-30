@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Purchasing\Presentation\Http\Controllers\ApprovalController;
+use App\Modules\Purchasing\Presentation\Http\Controllers\ExpectedDeliveryController;
 use App\Modules\Purchasing\Presentation\Http\Controllers\GoodsReceiptController;
 use App\Modules\Purchasing\Presentation\Http\Controllers\LandedCostVoucherController;
 use App\Modules\Purchasing\Presentation\Http\Controllers\PurchaseOrderController;
@@ -27,12 +28,21 @@ Route::prefix('purchasing')->middleware(['auth:sanctum', 'tenant'])->group(funct
     // ST2b: the PO as PDF and e-mailed to the supplier; the goods receipt as PDF.
     Route::get('orders/{order}/pdf', [PurchaseOrderController::class, 'pdf'])->middleware('can:purchases.view');
     Route::post('orders/{order}/email', [PurchaseOrderController::class, 'email'])->middleware('can:purchases.manage');
+    // SC5: late deliveries — expected deliveries, changing the expected date, follow-ups, reminders.
+    Route::get('expected-deliveries', [ExpectedDeliveryController::class, 'index'])->middleware('can:purchases.view');
+    Route::patch('orders/{order}/expected-date', [ExpectedDeliveryController::class, 'changeExpectedDate'])->middleware('can:purchases.manage');
+    Route::post('orders/{order}/follow-ups', [ExpectedDeliveryController::class, 'followUp'])->middleware('can:purchases.manage');
+    Route::post('orders/{order}/remind', [ExpectedDeliveryController::class, 'remind'])->middleware('can:purchases.manage');
 
     Route::get('receipts', [GoodsReceiptController::class, 'index'])->middleware('can:purchases.view');
     Route::post('receipts', [GoodsReceiptController::class, 'store'])->middleware('can:purchases.receive');
     Route::get('receipts/{receipt}', [GoodsReceiptController::class, 'show'])->middleware('can:purchases.view');
     Route::get('receipts/{receipt}/pdf', [GoodsReceiptController::class, 'pdf'])->middleware('can:purchases.view');
     Route::post('receipts/{receipt}/returns', [GoodsReceiptController::class, 'storeReturn'])->middleware('can:purchases.return');
+    // SC5: the quality check — inspect / discard a receipt awaiting inspection; the rejection note.
+    Route::post('receipts/{receipt}/inspect', [GoodsReceiptController::class, 'inspect'])->middleware('can:purchases.inspect');
+    Route::post('receipts/{receipt}/discard', [GoodsReceiptController::class, 'discard'])->middleware('can:purchases.receive');
+    Route::get('receipts/{receipt}/rejection-note', [GoodsReceiptController::class, 'rejectionNote'])->middleware('can:purchases.view');
 
     Route::get('returns', [GoodsReceiptController::class, 'returns'])->middleware('can:purchases.view');
     // ST2a: a return without a goods receipt.

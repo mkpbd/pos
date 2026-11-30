@@ -21,6 +21,7 @@ use Illuminate\Support\Carbon;
  * @property PurchaseOrderStatus $status
  * @property Carbon $order_date
  * @property ?Carbon $expected_date
+ * @property ?Carbon $original_expected_date SC5: the first promised date, kept when the expected date is changed
  * @property ?string $notes
  * @property string $currency
  * @property string $subtotal
@@ -60,6 +61,7 @@ class PurchaseOrder extends Model
             'status' => PurchaseOrderStatus::class,
             'order_date' => 'date',
             'expected_date' => 'date',
+            'original_expected_date' => 'date',
             'ordered_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'closed_at' => 'datetime',

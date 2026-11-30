@@ -21,7 +21,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class SupplierPerformanceController
 {
-    public const SORTS = ['score', 'name', 'orders', 'spend', 'on_time_rate', 'fill_rate', 'avg_lead_days', 'return_rate', 'price_change_pct', 'quote_response_rate', 'quotes_won'];
+    public const SORTS = ['score', 'name', 'orders', 'spend', 'on_time_rate', 'fill_rate', 'avg_lead_days', 'return_rate', 'quality_rate', 'price_change_pct', 'quote_response_rate', 'quotes_won'];
 
     public function __construct(
         private readonly SupplierPerformance $performance,
@@ -33,7 +33,7 @@ class SupplierPerformanceController
      *
      * Filters: `date_from`, `date_to` (default: the last 90 days up to today), `branch_id`,
      * `supplier_id`. Sort: `score` (default `-score`), `name`, `orders`, `spend`,
-     * `on_time_rate`, `fill_rate`, `avg_lead_days`, `return_rate`, `price_change_pct`,
+     * `on_time_rate`, `fill_rate`, `avg_lead_days`, `return_rate`, `quality_rate` (SC5), `price_change_pct`,
      * `quote_response_rate`, `quotes_won`; empty metrics sort last.
      */
     public function index(Request $request, ListExporter $exports): Response

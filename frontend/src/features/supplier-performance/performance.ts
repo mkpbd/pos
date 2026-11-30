@@ -74,13 +74,14 @@ export function formatMonth(month: string): string {
 
 /** What each metric means (column tooltips and the KPI cards). */
 export const METRIC_HELP = {
-  score: 'Weighted 0–100: on-time 35, fill 30, returns 15, price stability 10, responsiveness 10. Metrics without data are left out and the rest re-weighted.',
+  score: 'Weighted 0–100: on-time 35, fill 30, returns 8, quality 7, price stability 10, responsiveness 10. Metrics without data are left out and the rest re-weighted.',
   orders: 'Purchase orders placed in the period.',
   spend: 'Posted goods receipts in the period, including landed charges billed by this supplier.',
   on_time_rate: 'Orders fully received on or before the expected date (orders with an expected date and a receipt).',
   fill_rate: 'Quantity received ÷ quantity ordered, over orders that are received, closed or past their expected date.',
   avg_lead_days: 'Average days from order date to first receipt.',
   return_rate: 'Quantity returned to the supplier ÷ quantity received.',
+  quality_rate: 'Quantity accepted at the quality check ÷ quantity delivered.',
   price_change_pct: 'Weighted average unit cost vs the previous period of equal length (per product, weighted by spend).',
   quote_response_rate: 'RFQ quotes received ÷ invitations sent.',
   quotes_won: 'RFQ lines awarded to this supplier.',

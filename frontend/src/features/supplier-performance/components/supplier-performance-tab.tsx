@@ -8,6 +8,7 @@ import { useSupplierPerformanceQuery, type PerformanceMetrics } from '@/features
 import { PerformanceFilters, type FilterValues } from '@/features/supplier-performance/components/performance-filters'
 import { ScoreBadge } from '@/features/supplier-performance/components/score-badge'
 import { defaultPerformanceRange, formatDays, formatMonth, formatPriceChange, formatRate, METRIC_HELP } from '@/features/supplier-performance/performance'
+import { rejectionReasonLabel } from '@/features/purchasing/quality'
 import { formatMoney, trimDecimal } from '@/lib/money'
 
 function Kpi({ label, value, help, testId }: { label: string; value: string; help: string; testId?: string }) {
@@ -30,6 +31,7 @@ function KpiCards({ metrics, currency }: { metrics: PerformanceMetrics; currency
       <Kpi label="Fill rate" value={formatRate(metrics.fill_rate)} help={METRIC_HELP.fill_rate} testId="kpi-fill" />
       <Kpi label="Average lead time" value={formatDays(metrics.avg_lead_days)} help={METRIC_HELP.avg_lead_days} />
       <Kpi label="Return rate" value={formatRate(metrics.return_rate)} help={METRIC_HELP.return_rate} />
+      <Kpi label="Quality (accepted)" value={formatRate(metrics.quality_rate)} help={METRIC_HELP.quality_rate} testId="kpi-quality" />
       <Kpi label="Price change" value={formatPriceChange(metrics.price_change_pct)} help={METRIC_HELP.price_change_pct} />
       <Kpi label="Quote response" value={`${formatRate(metrics.quote_response_rate)}${metrics.quotes_won ? ` · ${metrics.quotes_won} won` : ''}`} help={METRIC_HELP.quote_response_rate} />
       <Kpi label={`Spend · ${metrics.orders} ${metrics.orders === 1 ? 'order' : 'orders'}`} value={formatMoney(metrics.spend, currency)} help={METRIC_HELP.spend} testId="kpi-spend" />
@@ -128,6 +130,42 @@ export function SupplierPerformanceTab({ supplierId }: { supplierId: string }) {
               </CardContent>
             </Card>
           </div>
+          <Card>
+            <CardHeader>
+              <CardTitle>Rejections</CardTitle>
+              <CardDescription>Goods rejected at the quality check in the period, and why.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {data.rejections.length === 0 ? (
+                <EmptyState title="No rejected goods" />
+              ) : (
+                <div className="overflow-x-auto rounded-md border">
+                  <Table aria-label="Rejections">
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Receipt</TableHead>
+                        <TableHead className="hidden sm:table-cell">Date</TableHead>
+                        <TableHead>Product</TableHead>
+                        <TableHead className="text-right">Rejected</TableHead>
+                        <TableHead>Reason</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {data.rejections.map((r) => (
+                        <TableRow key={r.id}>
+                          <TableCell>{r.goods_receipt ? <Link to={`/purchasing/receipts/${r.goods_receipt.id}`} className="font-mono text-sm underline-offset-4 hover:underline">{r.goods_receipt.number}</Link> : '—'}</TableCell>
+                          <TableCell className="hidden text-sm sm:table-cell">{r.date ?? '—'}</TableCell>
+                          <TableCell className="text-sm">{r.product}</TableCell>
+                          <TableCell className="text-right font-mono">{trimDecimal(r.rejected_quantity)}{r.delivered_quantity && <span className="text-xs text-muted-foreground"> of {trimDecimal(r.delivered_quantity)}</span>}</TableCell>
+                          <TableCell className="text-sm">{rejectionReasonLabel(r.reason)}{r.note && <div className="text-xs text-muted-foreground">{r.note}</div>}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </>
       )}
     </div>

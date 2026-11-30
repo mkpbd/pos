@@ -61,6 +61,8 @@ class ExportableListsTest extends TestCase
             'pending approvals' => ['purchasing/approvals', 'purchasing/approvals?kind=requisition', 'Document', 'pending-approvals', 0],
             'landed cost vouchers' => ['purchasing/landed-cost-vouchers', 'purchasing/landed-cost-vouchers?status=posted', 'Voucher', 'landed-cost-vouchers', 0],
             'supplier performance' => ['purchasing/supplier-performance', 'purchasing/supplier-performance?date_from=2026-01-01', 'Supplier', 'supplier-performance', 0],
+            // SC5.
+            'expected deliveries' => ['purchasing/expected-deliveries', 'purchasing/expected-deliveries?view=overdue', 'Order', 'expected-deliveries', 0],
             'stock' => ['inventory/stock', 'inventory/stock?low_stock=0', 'Product', 'stock', 1],
             'batches' => ['inventory/batches', 'inventory/batches', 'Product', 'batches', 1],
             'stock movements' => ['inventory/movements', 'inventory/movements', 'Date', 'stock-movements', 1],

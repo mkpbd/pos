@@ -5,6 +5,7 @@ namespace App\Modules\Purchasing\Presentation\Http\Requests;
 use App\Modules\Organizations\Application\Support\OrganizationDate;
 use App\Modules\Purchasing\Domain\LandedCost\AllocationBasis;
 use App\Modules\Purchasing\Domain\LandedCost\ChargeType;
+use App\Modules\Purchasing\Domain\RejectionReason;
 use App\Modules\Shared\Infrastructure\Validation\TenantUnique;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -42,6 +43,9 @@ class PostGoodsReceiptRequest extends FormRequest
             // ST2d: one serial number per unit (quantity + bonus) of a serial-tracked variant.
             'lines.*.serials' => ['sometimes', 'nullable', 'array', 'max:10000'],
             'lines.*.serials.*' => ['string', 'max:100'],
+            // SC5: the quality check — the part of `quantity` (delivered) refused, why, and a note. Only
+            // the accepted quantity is stocked and billed. Ignored when receipts await inspection.
+            ...self::rejectionRules('lines.*'),
             // SC3: landed cost charges, allocated over the lines.
             ...self::chargeRules('charges'),
             // Who bills the charge; empty = included in the main supplier's invoice.
@@ -52,6 +56,20 @@ class PostGoodsReceiptRequest extends FormRequest
             'bill_discount.value' => ['required_with:bill_discount', 'regex:/^\d{1,15}(\.\d{1,4})?$/',
                 ...($this->input('bill_discount.type') === 'percent' ? ['decimal:0,4', 'max:100'] : ['decimal:0,2'])],
             'approve_variance' => ['sometimes', 'boolean'],
+        ];
+    }
+
+    /**
+     * SC5: shared with the inspection of a receipt.
+     *
+     * @return array<string, mixed>
+     */
+    public static function rejectionRules(string $line): array
+    {
+        return [
+            "{$line}.rejected_quantity" => ['nullable', 'regex:/^\d{1,15}(\.\d{1,3})?$/'],
+            "{$line}.rejection_reason" => ['nullable', Rule::enum(RejectionReason::class)],
+            "{$line}.rejection_note" => ['nullable', 'string', 'max:500'],
         ];
     }
 
@@ -79,6 +97,7 @@ class PostGoodsReceiptRequest extends FormRequest
             'lines.*.quantity.not_regex' => 'Enter a quantity greater than zero.',
             'lines.*.discount_percent.max' => 'The discount must be below 100 %.',
             'lines.*.bonus_quantity.regex' => 'Enter a free quantity of zero or more with up to 3 decimals.',
+            'lines.*.rejected_quantity.regex' => 'Enter a rejected quantity of zero or more with up to 3 decimals.',
             'lines.*.purchase_order_line_id.prohibited' => 'Order lines can only be referenced when receiving against a purchase order.',
             'charges.*.amount.regex' => 'Enter an amount with up to 2 decimals.',
             'charges.*.amount.not_regex' => 'Enter an amount greater than zero.',

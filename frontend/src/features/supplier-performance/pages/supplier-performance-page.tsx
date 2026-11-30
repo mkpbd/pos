@@ -25,6 +25,7 @@ const COLUMNS: Column[] = [
   { key: 'fill_rate', label: 'Fill rate', className: 'hidden sm:table-cell', cell: (r) => formatRate(r.fill_rate) },
   { key: 'avg_lead_days', label: 'Lead time', className: 'hidden lg:table-cell', cell: (r) => formatDays(r.avg_lead_days) },
   { key: 'return_rate', label: 'Returns', className: 'hidden md:table-cell', cell: (r) => formatRate(r.return_rate) },
+  { key: 'quality_rate', label: 'Quality', className: 'hidden md:table-cell', cell: (r) => formatRate(r.quality_rate) },
   { key: 'price_change_pct', label: 'Price change', className: 'hidden lg:table-cell', cell: (r) => formatPriceChange(r.price_change_pct) },
   { key: 'quote_response_rate', label: 'Quote response', className: 'hidden xl:table-cell', cell: (r) => formatRate(r.quote_response_rate) },
   { key: 'quotes_won', label: 'Quotes won', className: 'hidden xl:table-cell', cell: (r) => String(r.quotes_won) },

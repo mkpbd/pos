@@ -21,7 +21,7 @@ class UpdateApprovalSettings
     ) {}
 
     /**
-     * @param  array{auto_approve_limit?: string, manager_limit?: string, require_po_approval?: bool, price_tolerance_percent?: string}  $data
+     * @param  array{auto_approve_limit?: string, manager_limit?: string, require_po_approval?: bool, price_tolerance_percent?: string, inspection_required?: bool}  $data
      */
     public function __invoke(array $data): PurchaseApprovalSettings
     {
@@ -39,8 +39,10 @@ class UpdateApprovalSettings
                     $values[$field] = Decimal::round((string) $values[$field], 2);
                 }
             }
-            if (array_key_exists('require_po_approval', $values)) {
-                $values['require_po_approval'] = filter_var($values['require_po_approval'], FILTER_VALIDATE_BOOLEAN);
+            foreach (['require_po_approval', 'inspection_required'] as $field) {
+                if (array_key_exists($field, $values)) {
+                    $values[$field] = filter_var($values[$field], FILTER_VALIDATE_BOOLEAN);
+                }
             }
             $auto = (string) ($values['auto_approve_limit'] ?? $settings->auto_approve_limit);
             $manager = (string) ($values['manager_limit'] ?? $settings->manager_limit);

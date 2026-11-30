@@ -24,6 +24,10 @@ export type LineValue = {
   pack?: string
   pack_count?: string
   pack_cost?: string
+  /** SC5 receipt lines: units rejected at the quality check (of the delivered quantity), why, and a note. */
+  rejected_quantity?: string
+  rejection_reason?: string
+  rejection_note?: string
 }
 
 export type LinesForm = { lines: LineValue[] }
@@ -49,6 +53,31 @@ export function packQuantity(packs: string, units: string): string | null {
   const a = scaled(packs)
   const b = scaled(units)
   return format(a.n * b.n, a.scale + b.scale)
+}
+
+const QUANTITY = /^\d{1,15}(\.\d{1,3})?$/
+const milli = (value: string): bigint => {
+  const [i = '0', f = ''] = value.split('.')
+  return BigInt((i || '0') + (f + '000').slice(0, 3))
+}
+
+/**
+ * SC5: delivered − rejected, exactly ("10" − "2.5" → "7.5"; an empty rejected = all accepted);
+ * null when either is not a quantity or more is rejected than delivered.
+ */
+export function acceptedQuantity(quantity: string, rejected: string | undefined): string | null {
+  const q = quantity.trim()
+  const r = (rejected ?? '').trim() || '0'
+  if (!QUANTITY.test(q) || !QUANTITY.test(r)) return null
+  const accepted = milli(q) - milli(r)
+  return accepted < 0n ? null : format(accepted, 3)
+}
+
+/** SC5: the line with its accepted quantity in `quantity` (what stock, cost and the bill use); unchanged without a valid rejection. */
+export function withAcceptedQuantity<T extends { quantity: string; rejected_quantity?: string }>(line: T): T {
+  if ((line.rejected_quantity ?? '').trim() === '') return line
+  const accepted = acceptedQuantity(line.quantity ?? '', line.rejected_quantity)
+  return accepted === null ? line : { ...line, quantity: accepted }
 }
 
 /** ST2c: pack cost ÷ units per pack, rounded half up to 4 decimals ("100" ÷ "3" → "33.3333"); null when invalid. */

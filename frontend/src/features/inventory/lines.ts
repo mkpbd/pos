@@ -1,7 +1,7 @@
 import type { FieldValues, Path, UseFormSetError } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
-import type { LineValue } from '@/components/common/line-values'
+import { withAcceptedQuantity, type LineValue } from '@/components/common/line-values'
 import { ApiError } from '@/lib/api/client'
 import { handleFormError } from '@/lib/forms'
 import { compareDecimal, decimalPattern } from '@/lib/money'
@@ -21,6 +21,8 @@ type Options = {
   discount?: boolean
   /** ST2d serial-tracked products: 'in' receives serials, 'out' issues in-stock ones, 'signed' decides by the quantity's sign. */
   serials?: 'in' | 'out' | 'signed'
+  /** SC5 receipts: rejected quantity / reason / note per line; serials are entered for the accepted units. */
+  quality?: boolean
 }
 
 const DISCOUNT = /^\d{1,2}(\.\d{1,4})?$/
@@ -58,6 +60,9 @@ export function linesSchema(options: Options) {
         discount_percent: z.string().optional(),
         bonus_quantity: z.string().optional(),
         serials: z.array(z.string()).optional(),
+        rejected_quantity: z.string().optional(),
+        rejection_reason: z.string().optional(),
+        rejection_note: z.string().optional(),
       }),
     )
     .min(1, 'Add at least one line.')
@@ -99,7 +104,7 @@ export function linesSchema(options: Options) {
           else if (line.variant && !line.variant.allow_decimal && bonus.includes('.') && !/\.0+$/.test(bonus)) issue('bonus_quantity', `Whole ${line.variant.unit_code ?? 'units'} only.`)
         }
 
-        const needed = serialsNeeded(line, options)
+        const needed = serialsNeeded(options.quality ? withAcceptedQuantity(line) : line, options)
         const count = line.serials?.length ?? 0
         if (needed !== null && count !== needed) issue('serials', `Enter ${needed} serial number${needed === 1 ? '' : 's'} (${count} entered).`)
 
@@ -118,6 +123,8 @@ export function toApiLine(line: LineValue, options: Options & { sourceField?: st
   const negative = quantity.startsWith('-')
   const mode = options.batch === 'signed' ? (negative ? 'out' : 'in') : options.batch
   const tracksBatches = !!line.variant?.track_batches
+  const rejected = (line.rejected_quantity ?? '').trim()
+  const rejects = !!options.quality && /^\d{1,15}(\.\d{1,3})?$/.test(rejected) && !/^0+(\.0+)?$/.test(rejected)
 
   return {
     variant_id: line.variant?.id ?? '',
@@ -129,6 +136,7 @@ export function toApiLine(line: LineValue, options: Options & { sourceField?: st
     ...(tracksBatches && mode === 'out' ? { batch_id: line.batch_id } : {}),
     ...(options.serials && line.variant?.track_serials ? { serials: line.serials ?? [] } : {}),
     ...(options.sourceField && line.source_line_id ? { [options.sourceField]: line.source_line_id } : {}),
+    ...(rejects ? { rejected_quantity: rejected, rejection_reason: line.rejection_reason ?? '', rejection_note: line.rejection_note?.trim() || null } : {}),
   }
 }
 

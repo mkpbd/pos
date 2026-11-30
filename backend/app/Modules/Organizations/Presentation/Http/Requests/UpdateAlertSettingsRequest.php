@@ -21,6 +21,8 @@ class UpdateAlertSettingsRequest extends FormRequest
             // SC4a: the daily "Supplier bills due" alert.
             'supplier_bills_due' => ['sometimes', 'boolean'],
             'supplier_bills_days_ahead' => ['sometimes', 'integer', 'between:1,14'],
+            // SC5: the daily "Overdue purchase orders" alert.
+            'purchase_orders_overdue' => ['sometimes', 'boolean'],
         ];
     }
 }

@@ -471,6 +471,20 @@ Unique `ai_insights_scope_unique (organization_id, scope_key, period, period_dat
 
 `json` columns (not `jsonb`): the payloads are written and read whole, never queried. No other module's table changes. The CHECKs and the migration ran with the full suite on PostgreSQL 18 (2026-11-11).
 
+### Receiving quality and delivery tracking SC5 (implemented)
+
+- **`goods_receipts.status`:** `posted` | `awaiting_inspection`; existing rows are `posted`.
+- **`goods_receipt_lines`:**
+  - `rejected_quantity` (default 0) and `accepted_quantity`;
+  - `rejection_reason` CHECK `damaged|expired|short_expiry|wrong_item|quality|other`;
+  - `rejection_note`.
+- **`purchase_approval_settings.inspection_required`** (default false).
+- **`purchase_orders.original_expected_date`.**
+- **Append-only tables:**
+  - `purchase_order_expected_date_changes` (from, to, reason, by, at);
+  - `purchase_order_follow_ups` (kind `note|reminder`, note, next follow-up, by, at).
+- **`alert_runs` kind:** `purchase_orders_overdue`.
+
 ### Bill discount, price variance, debit notes SC4b (implemented)
 
 - **`goods_receipts`:** `bill_discount_type`, `bill_discount_value`, `bill_discount_total`, `variance_approved_by`, `variance_approved_at`.

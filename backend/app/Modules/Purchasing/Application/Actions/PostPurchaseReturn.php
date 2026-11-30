@@ -14,6 +14,7 @@ use App\Modules\Inventory\Domain\StockReference;
 use App\Modules\Products\Application\Contracts\ProductDirectory;
 use App\Modules\Purchasing\Application\Services\PurchasingContext;
 use App\Modules\Purchasing\Application\Services\SupplierAllocator;
+use App\Modules\Purchasing\Domain\GoodsReceiptStatus;
 use App\Modules\Purchasing\Domain\PurchaseTotals;
 use App\Modules\Purchasing\Infrastructure\Models\GoodsReceipt;
 use App\Modules\Purchasing\Infrastructure\Models\GoodsReceiptLine;
@@ -22,6 +23,7 @@ use App\Modules\Purchasing\Infrastructure\Models\PurchaseReturnLine;
 use App\Modules\Shared\Application\Contracts\AuditTrail;
 use App\Modules\Shared\Application\Contracts\SequenceGenerator;
 use App\Modules\Shared\Application\Contracts\TenantUser;
+use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
 use App\Modules\Shared\Domain\ValueObjects\Decimal;
 use App\Modules\Shared\Domain\ValueObjects\Money;
 use Illuminate\Support\Facades\DB;
@@ -68,6 +70,10 @@ class PostPurchaseReturn
         if (! $actor->canAccessBranch($receipt->branch_id)) {
             throw new NotFoundHttpException;
         }
+        // SC5: nothing of a receipt awaiting inspection is in stock yet.
+        if ($receipt->status !== GoodsReceiptStatus::Posted) {
+            throw new BusinessRuleViolation('RECEIPT_AWAITING_INSPECTION', "Goods receipt {$receipt->number} is awaiting inspection.");
+        }
         $organizationId = $this->context->organizationId();
         $requested = array_values($data['lines']);
 
@@ -91,7 +97,8 @@ class PostPurchaseReturn
                     continue;
                 }
                 $returning[$receiptLine->id] = Decimal::add($returning[$receiptLine->id] ?? '0', $line['quantity'], 3);
-                $returnable = Decimal::sub(Decimal::add($receiptLine->quantity, $receiptLine->bonus_quantity, 3), $receiptLine->returned_quantity, 3);
+                // SC5: only accepted (and free) units came into stock.
+                $returnable = Decimal::sub(Decimal::add($receiptLine->accepted_quantity, $receiptLine->bonus_quantity, 3), $receiptLine->returned_quantity, 3);
                 if (Decimal::compare($returning[$receiptLine->id], $returnable) > 0) {
                     $errors["lines.{$i}.quantity"] = ["Only {$returnable} can still be returned."];
                 }
@@ -264,7 +271,7 @@ class PostPurchaseReturn
         foreach ($requested as $i => $line) {
             $receiptLine = $receiptLines[$line['goods_receipt_line_id']];
             $after = Decimal::add($receiptLine->returned_quantity, $line['quantity'], 3);
-            if ($named[$receiptLine->id] === 1 && Decimal::compare($after, Decimal::add($receiptLine->quantity, $receiptLine->bonus_quantity, 3)) === 0) {
+            if ($named[$receiptLine->id] === 1 && Decimal::compare($after, Decimal::add($receiptLine->accepted_quantity, $receiptLine->bonus_quantity, 3)) === 0) {
                 $closing[$i] = $receiptLine;
             }
         }

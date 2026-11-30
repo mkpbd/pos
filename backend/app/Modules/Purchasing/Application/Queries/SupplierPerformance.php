@@ -3,7 +3,9 @@
 namespace App\Modules\Purchasing\Application\Queries;
 
 use App\Modules\Organizations\Application\Support\OrganizationDate;
+use App\Modules\Products\Application\Contracts\ProductDirectory;
 use App\Modules\Purchasing\Domain\Performance\SupplierScore;
+use App\Modules\Purchasing\Domain\RejectionReason;
 use App\Modules\Shared\Application\Contracts\TenantUser;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Shared\Domain\ValueObjects\Decimal;
@@ -25,12 +27,15 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  *   billed (amount + tax, receipt invoice date in range) + Σ posted landed cost vouchers it
  *   billed (voucher date in range);
  * - on_time_rate: of those orders with an expected date and at least one receipt, the % whose
- *   delivery date was on or before the expected date — the completing receipt for a fully
+ *   delivery date was on or before the expected date (SC5: the original expected date when it
+ *   was changed — the supplier's promise) — the completing receipt for a fully
  *   received order, the first receipt otherwise (a receipt's date is its invoice date);
  * - fill_rate: Σ received ÷ Σ ordered (base quantities) over those orders that are received,
  *   still open past their expected date, or cancelled after a partial receipt;
  * - avg_lead_days: mean days from order date to first receipt (orders with a receipt);
- * - return_rate: Σ returned ÷ Σ received quantity on its receipts in range;
+ * - return_rate: Σ returned ÷ Σ received (SC5: accepted) quantity on its receipts in range;
+ * - quality_rate (SC5): Σ accepted ÷ Σ delivered quantity on its receipts in range (the quality
+ *   check at receiving); the detail lists the rejections (`rejections`, latest 50);
  * - price_change_pct: per variant, average unit cost (Σ line subtotal ÷ Σ quantity) of its
  *   receipts in range vs the previous period of the same length, as a % change, weighted by
  *   the variant's spend in range; null without a variant bought in both periods;
@@ -44,6 +49,8 @@ class SupplierPerformance
         private readonly TenantContext $tenant,
         private readonly SupplierDirectory $suppliers,
         private readonly OrganizationDate $dates,
+        // SC5: names of rejected products.
+        private readonly ProductDirectory $products,
     ) {}
 
     /**
@@ -129,6 +136,7 @@ class SupplierPerformance
             ...$period,
             'metrics' => $metrics,
             'trend' => $trend,
+            'rejections' => $this->rejections($organizationId, $items['lines'], $period['date_from'], $period['date_to']),
             'problem_deliveries' => array_map(fn (array $o) => [
                 'purchase_order' => ['id' => $o['id'], 'number' => $o['number']],
                 'status' => $o['status'],
@@ -172,6 +180,7 @@ class SupplierPerformance
 
         $lines = array_filter($items['lines'], fn (array $l) => $in($l['date']));
         $lineQuantity = array_reduce($lines, fn (string $s, array $l) => Decimal::add($s, $l['quantity'], 3), '0.000');
+        $lineDelivered = array_reduce($lines, fn (string $s, array $l) => Decimal::add($s, $l['delivered'], 3), '0.000');
         $lineReturned = array_reduce($lines, fn (string $s, array $l) => Decimal::add($s, $l['returned'], 3), '0.000');
 
         $invitations = array_filter($items['invitations'], fn (array $i) => $in($i['date']));
@@ -181,9 +190,10 @@ class SupplierPerformance
         $onTimeRate = $onTime === [] ? null : self::percent((string) $onTimeHits, (string) count($onTime));
         $fillRate = Decimal::compare($ordered, '0') > 0 ? self::percent($received, $ordered) : null;
         $returnRate = Decimal::compare($lineQuantity, '0') > 0 ? self::percent($lineReturned, $lineQuantity) : null;
+        $qualityRate = Decimal::compare($lineDelivered, '0') > 0 ? self::percent($lineQuantity, $lineDelivered) : null;
         $priceChange = $period === null ? null : $this->priceChange($items['lines'], $from, $to, $period['previous_from'], $period['previous_to']);
         $responseRate = $invitations === [] ? null : self::percent((string) $responses, (string) count($invitations));
-        $score = SupplierScore::compute($onTimeRate, $fillRate, $returnRate, $priceChange, $responseRate);
+        $score = SupplierScore::compute($onTimeRate, $fillRate, $returnRate, $priceChange, $responseRate, $qualityRate);
 
         return [
             'orders' => count($orders),
@@ -195,6 +205,9 @@ class SupplierPerformance
             'received_quantity' => $received,
             'avg_lead_days' => $leads === [] ? null : Decimal::div((string) array_sum($leads), (string) count($leads), 1),
             'return_rate' => $returnRate,
+            'quality_rate' => $qualityRate,
+            'delivered_quantity' => $lineDelivered,
+            'rejected_quantity' => Decimal::sub($lineDelivered, $lineQuantity, 3),
             'price_change_pct' => $priceChange,
             'quote_invitations' => count($invitations),
             'quote_responses' => $responses,
@@ -274,7 +287,7 @@ class SupplierPerformance
             ->where('organization_id', $org)->whereNotNull('ordered_at')
             ->where('order_date', '>=', $start)->where('order_date', '<', $endExclusive)
             ->tap(fn (Builder $q) => $scope($q, 'branch_id'))->tap(fn (Builder $q) => $suppliers($q, 'supplier_id'))
-            ->get(['id', 'number', 'supplier_id', 'status', 'order_date', 'expected_date']);
+            ->get(['id', 'number', 'supplier_id', 'status', 'order_date', 'expected_date', 'original_expected_date']);
         $orderIds = $orders->pluck('id')->all();
         $quantities = $orderIds === [] ? collect() : DB::table('purchase_order_lines')
             ->whereIn('purchase_order_id', $orderIds)
@@ -284,11 +297,11 @@ class SupplierPerformance
         $receipts = $orderIds === [] ? collect() : DB::table('goods_receipts as r')
             ->join('goods_receipt_lines as l', 'l.goods_receipt_id', '=', 'r.id')
             ->where('r.organization_id', $org)
-            ->whereIn('r.purchase_order_id', $orderIds)
+            ->whereIn('r.purchase_order_id', $orderIds)->where('r.status', 'posted')
             ->whereNotNull('l.purchase_order_line_id')
             ->groupBy('r.id', 'r.purchase_order_id', 'r.invoice_date', 'r.created_at')
             ->orderBy('r.invoice_date')->orderBy('r.created_at')
-            ->get(['r.purchase_order_id', 'r.invoice_date', DB::raw('SUM(l.quantity) as quantity')])
+            ->get(['r.purchase_order_id', 'r.invoice_date', DB::raw('SUM(l.accepted_quantity) as quantity')])
             ->groupBy('purchase_order_id');
         foreach ($orders as $order) {
             $add($order->supplier_id, 'orders', $this->order($order, $quantities[$order->id] ?? null, $receipts[$order->id] ?? collect(), $today));
@@ -296,13 +309,13 @@ class SupplierPerformance
 
         // Spend: receipts (payable total), charges billed on receipts, posted vouchers.
         DB::table('goods_receipts')
-            ->where('organization_id', $org)->where('invoice_date', '>=', $start)->where('invoice_date', '<', $endExclusive)
+            ->where('organization_id', $org)->where('status', 'posted')->where('invoice_date', '>=', $start)->where('invoice_date', '<', $endExclusive)
             ->tap(fn (Builder $q) => $scope($q, 'branch_id'))->tap(fn (Builder $q) => $suppliers($q, 'supplier_id'))
             ->get(['supplier_id', 'invoice_date', 'payable_total'])
             ->each(fn ($r) => $add($r->supplier_id, 'spend', ['date' => self::date($r->invoice_date), 'amount' => Decimal::round((string) $r->payable_total, 2)]));
         DB::table('goods_receipt_charges as c')
             ->join('goods_receipts as r', 'r.id', '=', 'c.goods_receipt_id')
-            ->where('c.organization_id', $org)->whereNotNull('c.charge_supplier_id')
+            ->where('c.organization_id', $org)->whereNotNull('c.charge_supplier_id')->where('r.status', 'posted')
             ->where('r.invoice_date', '>=', $start)->where('r.invoice_date', '<', $endExclusive)
             ->tap(fn (Builder $q) => $scope($q, 'r.branch_id'))->tap(fn (Builder $q) => $suppliers($q, 'c.charge_supplier_id'))
             ->get(['c.charge_supplier_id', 'r.invoice_date', 'c.amount', 'c.tax_amount'])
@@ -314,16 +327,25 @@ class SupplierPerformance
             ->get(['charge_supplier_id', 'voucher_date', 'total'])
             ->each(fn ($v) => $add($v->charge_supplier_id, 'spend', ['date' => self::date($v->voucher_date), 'amount' => Decimal::round((string) $v->total, 2)]));
 
-        // Receipt lines: returns and unit prices.
+        // Receipt lines: returns, unit prices and (SC5) the quality check.
         DB::table('goods_receipt_lines as l')
             ->join('goods_receipts as r', 'r.id', '=', 'l.goods_receipt_id')
-            ->where('r.organization_id', $org)->where('r.invoice_date', '>=', $start)->where('r.invoice_date', '<', $endExclusive)
+            ->where('r.organization_id', $org)->where('r.status', 'posted')->where('r.invoice_date', '>=', $start)->where('r.invoice_date', '<', $endExclusive)
             ->tap(fn (Builder $q) => $scope($q, 'r.branch_id'))->tap(fn (Builder $q) => $suppliers($q, 'r.supplier_id'))
-            ->get(['r.supplier_id', 'r.invoice_date', 'l.variant_id', 'l.quantity', 'l.returned_quantity', 'l.line_subtotal'])
+            ->orderByDesc('r.invoice_date')->orderByDesc('r.number')->orderBy('l.id')
+            ->get(['r.supplier_id', 'r.invoice_date', 'r.id as receipt_id', 'r.number', 'l.id', 'l.variant_id', 'l.quantity', 'l.accepted_quantity', 'l.rejected_quantity',
+                'l.rejection_reason', 'l.rejection_note', 'l.returned_quantity', 'l.line_subtotal'])
             ->each(fn ($l) => $add($l->supplier_id, 'lines', [
                 'date' => self::date($l->invoice_date),
                 'variant_id' => $l->variant_id,
-                'quantity' => Decimal::round((string) $l->quantity, 3),
+                // SC5: `quantity` is the accepted quantity (what was billed); `delivered` includes the rejected part.
+                'quantity' => Decimal::round((string) $l->accepted_quantity, 3),
+                'delivered' => Decimal::round((string) $l->quantity, 3),
+                'rejected' => Decimal::round((string) $l->rejected_quantity, 3),
+                'line_id' => $l->id,
+                'receipt' => ['id' => $l->receipt_id, 'number' => $l->number],
+                'reason' => $l->rejection_reason,
+                'note' => $l->rejection_note,
                 'returned' => Decimal::round((string) $l->returned_quantity, 3),
                 'subtotal' => Decimal::round((string) $l->line_subtotal, 2),
             ]));
@@ -362,7 +384,10 @@ class SupplierPerformance
         $ordered = Decimal::round((string) ($quantities->ordered ?? '0'), 3);
         $received = Decimal::round((string) ($quantities->received ?? '0'), 3);
         $orderDate = self::date($order->order_date);
-        $expected = $order->expected_date === null ? null : self::date($order->expected_date);
+        // SC5: on time / late are judged against the promise — the original expected date when the
+        // date was changed; the fill rate waits for the current expected date.
+        $current = $order->expected_date === null ? null : self::date($order->expected_date);
+        $expected = $order->original_expected_date === null ? $current : self::date($order->original_expected_date);
 
         $first = null;
         $completed = null;
@@ -381,7 +406,7 @@ class SupplierPerformance
         $onTime = $expected !== null && $delivered !== null ? $delivered <= $expected : null;
         // ST2a: an order closed short is final, like a received one (its rest is not on order).
         $fillEligible = in_array($order->status, ['received', 'closed'], true)
-            || (in_array($order->status, ['ordered', 'partially_received'], true) && $expected !== null && $expected < $today)
+            || (in_array($order->status, ['ordered', 'partially_received'], true) && $current !== null && $current < $today)
             || ($order->status === 'cancelled' && Decimal::compare($received, '0') > 0);
         $overdueUndelivered = $delivered === null && $expected !== null && $expected < $today && $order->status !== 'cancelled';
         $late = $onTime === false || $overdueUndelivered;
@@ -441,6 +466,35 @@ class SupplierPerformance
     private static function empty(): array
     {
         return ['orders' => [], 'spend' => [], 'lines' => [], 'invitations' => [], 'awards' => []];
+    }
+
+    /**
+     * SC5: the rejected receipt lines in [from, to], latest first (at most 50).
+     *
+     * @param  list<array<string, mixed>>  $lines
+     * @return list<array<string, mixed>>
+     */
+    private function rejections(string $organizationId, array $lines, string $from, string $to): array
+    {
+        $rejected = array_slice(array_values(array_filter($lines, fn (array $l) => $l['date'] >= $from && $l['date'] <= $to && ! Decimal::isZero($l['rejected']))), 0, 50);
+        $variants = $this->products->variants($organizationId, array_values(array_unique(array_column($rejected, 'variant_id'))));
+
+        return array_map(fn (array $l) => [
+            'date' => $l['date'],
+            'goods_receipt' => $l['receipt'],
+            'line_id' => $l['line_id'],
+            'variant' => isset($variants[$l['variant_id']]) ? [
+                'id' => $l['variant_id'],
+                'product_name' => $variants[$l['variant_id']]['product_name'],
+                'variant_name' => $variants[$l['variant_id']]['variant_name'],
+                'sku' => $variants[$l['variant_id']]['sku'],
+            ] : null,
+            'delivered_quantity' => $l['delivered'],
+            'rejected_quantity' => $l['rejected'],
+            'rejection_reason' => $l['reason'],
+            'rejection_reason_label' => $l['reason'] === null ? null : RejectionReason::tryFrom($l['reason'])?->label(),
+            'rejection_note' => $l['note'],
+        ], $rejected);
     }
 
     private static function percent(string $part, string $whole): string
