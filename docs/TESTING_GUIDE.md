@@ -57,6 +57,7 @@ PostgreSQL run of 2026-11-11: 747 tests, 746 pass, 1 skipped (`PDF_E2E` not set)
 | Transaction | Payment failure rolls back sale and stock | Force a failure mid-transaction; assert nothing persisted. |
 | Concurrency | Two checkouts for the last unit | Separate DB connections/processes; exactly one succeeds, stock never negative. |
 | Idempotency | Same `Idempotency-Key` twice | One sale, identical responses; different payload → 409. |
+| Route guards | `RouteGuardsTest` | Every `api/*` route needs staff `auth:sanctum` + `can:` (or `platform`), the shopper guard, or an entry with a reason in its `PUBLIC` / `CONTROLLER_AUTHORIZED` list; stale entries fail too. A new route without guards fails the build. |
 
 ### Critical workflow coverage (tracked)
 

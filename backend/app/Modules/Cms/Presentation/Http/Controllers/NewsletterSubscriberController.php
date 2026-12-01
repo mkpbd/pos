@@ -7,6 +7,7 @@ use App\Modules\Cms\Infrastructure\Models\NewsletterSubscriber;
 use App\Modules\Cms\Presentation\Http\Exports\NewsletterSubscribersExport;
 use App\Modules\Cms\Presentation\Http\Support\CmsPresenter;
 use App\Modules\Shared\Application\Contracts\AuditTrail;
+use App\Modules\Shared\Infrastructure\Export\CsvExportWriter;
 use App\Modules\Shared\Infrastructure\Http\Exports\ListExporter;
 use App\Modules\Shared\Infrastructure\Http\Exports\RowSource;
 use App\Modules\Shared\Infrastructure\Http\Queries\ListQuery;
@@ -61,7 +62,8 @@ class NewsletterSubscriberController
             $out = fopen('php://output', 'wb');
             fputcsv($out, ['email', 'confirmed_at'], escape: '');
             NewsletterSubscriber::query()->where('status', SubscriberStatus::Subscribed)->orderBy('email')
-                ->each(fn (NewsletterSubscriber $s) => fputcsv($out, [$s->email, $s->confirmed_at?->toIso8601String()], escape: ''));
+                // H2a: the shared formula-injection guard (an address may start with = + -).
+                ->each(fn (NewsletterSubscriber $s) => fputcsv($out, [CsvExportWriter::guard($s->email), $s->confirmed_at?->toIso8601String()], escape: ''));
             fclose($out);
         }, 'newsletter-subscribers-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }

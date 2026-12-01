@@ -121,6 +121,25 @@ class PurchaseDocumentsTest extends TestCase
         Notification::assertSentOnDemandTimes(PurchaseOrderMail::class, 3);
     }
 
+    public function test_supplier_emails_are_limited_per_user(): void
+    {
+        // H2a: any address and a free-text message — 10 a minute per user across the supplier e-mails.
+        $this->fakePdfRenderer();
+        Notification::fake();
+        ['admin' => $admin, 'org' => $org, 'store' => $store, 'variant' => $juice] = $this->procurementWorld();
+        $pran = $this->supplier($org, 'Pran', ['email' => 'sales@pran.test']);
+        $this->actingAsUser($admin);
+        $order = $this->order($pran->id, $store, $juice->id);
+        $this->postJson("/api/v1/purchasing/orders/{$order['id']}/place")->assertOk();
+
+        for ($i = 1; $i <= 10; $i++) {
+            $this->postJson("/api/v1/purchasing/orders/{$order['id']}/email", ['to' => "buyer{$i}@elsewhere.test"])->assertOk();
+        }
+        $this->postJson("/api/v1/purchasing/orders/{$order['id']}/email", ['to' => 'one-more@elsewhere.test'])->assertStatus(429);
+        $this->postJson("/api/v1/purchasing/orders/{$order['id']}/remind", ['to' => 'one-more@elsewhere.test'])->assertStatus(429);
+        Notification::assertSentOnDemandTimes(PurchaseOrderMail::class, 10);
+    }
+
     public function test_missing_chrome_stops_the_email(): void
     {
         config(['pdf.chrome_path' => base_path('missing/chrome.exe')]);

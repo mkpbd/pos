@@ -5,6 +5,7 @@ namespace App\Modules\System\Infrastructure\Console;
 use App\Modules\System\Infrastructure\Performance\PerfScenarios;
 use App\Modules\System\Infrastructure\Performance\PlanSummary;
 use App\Modules\Users\Infrastructure\Models\User;
+use Illuminate\Cache\RateLimiter;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Database\Events\QueryExecuted;
@@ -12,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter as RateLimiterFacade;
 use Laravel\Sanctum\Sanctum;
 use Throwable;
 
@@ -52,6 +54,14 @@ class PerfExplainCommand extends Command
 
         // Cache misses every time, no external calls, no rate limits carried between runs.
         config(['cache.default' => 'array', 'cache.limiter' => 'array', 'session.driver' => 'array', 'ai.enabled' => false, 'app.debug' => true]);
+        // The rate limiter was built at boot on the configured store: rebuild it on the array store
+        // (emptied before every run) with the same named limiters, so no limit carries between runs.
+        $limiters = (fn () => $this->limiters)->call($this->laravel->make(RateLimiter::class));
+        $this->laravel->instance(RateLimiter::class, $fresh = new RateLimiter(Cache::store('array')));
+        foreach ($limiters as $name => $callback) {
+            $fresh->for($name, $callback);
+        }
+        RateLimiterFacade::clearResolvedInstance(RateLimiter::class);
 
         try {
             $setup = PerfScenarios::build($this->option('organization') ?: null);
@@ -82,19 +92,29 @@ class PerfExplainCommand extends Command
             $queries = [];
             $last = $runs;
             for ($run = 0; $run <= $last; $run++) {
+                // A scenario's setup / teardown (e.g. a setting it needs) runs outside the measured request.
+                if (isset($scenario['setup'])) {
+                    ($scenario['setup'])();
+                }
                 $captured = $run === $last ? [] : null;
                 memory_reset_peak_usage();
-                [$status, $ms, $error] = $this->dispatch($kernel, $scenario, $users[$scenario['as'] ?? ''] ?? null, $setup['organization_id']);
+                try {
+                    [$status, $ms, $error] = $this->dispatch($kernel, $scenario, $users[$scenario['as'] ?? ''] ?? null, $setup['organization_id']);
+                } finally {
+                    [$recorded, $captured] = [$captured, null];
+                    if (isset($scenario['teardown'])) {
+                        ($scenario['teardown'])();
+                    }
+                }
                 if ($run > 0) {
                     $timings[] = $ms;
                 } elseif ($ms > self::SLOW_MS) {
                     $last = 1; // A request that slow is measured once after the warm-up.
                 }
                 if ($run === $last) {
-                    $queries = $captured;
+                    $queries = $recorded;
                     $peakMb = (int) round(memory_get_peak_usage() / 1048576);
                 }
-                $captured = null;
             }
             sort($timings);
             $median = $timings[intdiv(count($timings), 2)];
@@ -139,7 +159,9 @@ class PerfExplainCommand extends Command
         if ($scenario['host'] !== null) {
             $server['HTTP_HOST'] = $scenario['host'];
         }
-        $request = Request::create($scenario['path'], 'GET', $scenario['query'], [], [], $server);
+        // A read sent as POST (e.g. the web-order pick list) carries its parameters in the body.
+        $method = $scenario['method'] ?? 'GET';
+        $request = Request::create($scenario['path'], $method, $method === 'GET' ? $scenario['query'] : ($scenario['body'] ?? []), [], [], $server);
 
         $started = hrtime(true);
         $response = $kernel->handle($request);
@@ -193,7 +215,7 @@ class PerfExplainCommand extends Command
 
         return [
             'name' => $scenario['name'],
-            'request' => 'GET '.$scenario['path'].($scenario['query'] === [] ? '' : '?'.http_build_query($scenario['query'])),
+            'request' => ($scenario['method'] ?? 'GET').' '.$scenario['path'].($scenario['query'] === [] ? '' : '?'.http_build_query($scenario['query'])),
             'status' => $status,
             'error' => $error,
             'server_ms' => $serverMs,

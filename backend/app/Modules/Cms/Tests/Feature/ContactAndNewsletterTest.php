@@ -84,6 +84,19 @@ class ContactAndNewsletterTest extends TestCase
         $this->postJson('http://berry.test/api/v1/store/contact', ['name' => 'Rina', 'email' => 'rina@example.com', 'message' => 'One message too many'])->assertStatus(429);
     }
 
+    public function test_subscriber_export_does_not_let_a_spreadsheet_run_an_address_as_a_formula(): void
+    {
+        // H2a: a valid address may start with = + - (RFC atext); the CSV guards it like every export.
+        Notification::fake();
+        ['admin' => $admin] = $this->store('Berry Kids', 'berry.test');
+        $this->postJson('http://berry.test/api/v1/store/newsletter', ['email' => '=2+3@evil.test'])->assertStatus(202);
+        $this->postJson('http://berry.test/api/v1/store/newsletter/confirm', ['token' => $this->tokenFor('=2+3@evil.test')])->assertOk();
+
+        $this->actingAsUser($admin);
+        $csv = $this->get('/api/v1/cms/newsletter-subscribers/export')->assertOk()->streamedContent();
+        $this->assertStringContainsString("\n'=2+3@evil.test,", $csv);
+    }
+
     public function test_newsletter_double_opt_in_without_revealing_existing_addresses(): void
     {
         Notification::fake();

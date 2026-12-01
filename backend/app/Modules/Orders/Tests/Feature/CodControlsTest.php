@@ -279,6 +279,10 @@ class CodControlsTest extends TestCase
 
         $this->assertSame(['blocked_phone.added', 'blocked_phone.added', 'blocked_phone.removed'],
             AuditLog::query()->withoutGlobalScopes()->where('action', 'like', 'blocked_phone.%')->orderBy('created_at')->orderBy('id')->pluck('action')->all());
+        // Audit entries keep the number masked, never in full.
+        $audits = AuditLog::query()->withoutGlobalScopes()->where('action', 'like', 'blocked_phone.%')->get();
+        $this->assertStringNotContainsString('01811111111', $audits->toJson());
+        $this->assertStringContainsString('018••••111', $audits->toJson(JSON_UNESCAPED_UNICODE));
     }
 
     public function test_phone_report_counts_outcomes_and_the_success_rate(): void

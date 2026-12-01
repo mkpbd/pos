@@ -46,7 +46,7 @@ class BlockedPhones
                     'created_by' => $actorId,
                     'created_at' => now(),
                 ]);
-                $this->audit->record('blocked_phone.added', $blocked, [], ['phone' => $normalized, 'reason' => $reason]);
+                $this->audit->record('blocked_phone.added', $blocked, [], ['phone' => BangladeshMobile::masked($normalized), 'reason' => $reason]);
 
                 return $blocked;
             });
@@ -59,7 +59,7 @@ class BlockedPhones
     public function remove(BlockedPhone $blocked): void
     {
         DB::transaction(function () use ($blocked) {
-            $this->audit->record('blocked_phone.removed', $blocked, ['phone' => $blocked->phone, 'reason' => $blocked->reason], []);
+            $this->audit->record('blocked_phone.removed', $blocked, ['phone' => BangladeshMobile::masked($blocked->phone), 'reason' => $blocked->reason], []);
             $blocked->delete();
         });
     }

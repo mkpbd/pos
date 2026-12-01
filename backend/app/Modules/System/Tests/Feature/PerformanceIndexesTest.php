@@ -29,6 +29,8 @@ class PerformanceIndexesTest extends TestCase
         'sales_org_sold_at_id_index' => 'ON public.sales USING btree (organization_id, sold_at, id)',
         // BD1b: a mobile number's delivery history.
         'orders_organization_id_contact_phone_index' => 'ON public.orders USING btree (organization_id, contact_phone)',
+        // H2a: the near-expiry worklist's last supplier per batch.
+        'goods_receipt_lines_batch_id_index' => 'ON public.goods_receipt_lines USING btree (batch_id) WHERE (batch_id IS NOT NULL)',
     ];
 
     public function test_performance_indexes_exist_on_postgresql(): void

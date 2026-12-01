@@ -12,7 +12,6 @@ use App\Modules\Reports\Domain\ReportDefinition;
 use App\Modules\Reports\Domain\ReportGroup;
 use App\Modules\Reports\Domain\ReportParam;
 use App\Modules\Shared\Domain\ValueObjects\Decimal;
-use Carbon\CarbonImmutable;
 
 /**
  * ACC1: balance sheet as of a day, from the journals. Statement lines in order:
@@ -54,8 +53,9 @@ class BalanceSheetReport implements Report
         $asOf = (string) ($context->param('as_of') ?? $context->today());
         $fiscalStart = JournalBalances::fiscalYearStart($context->organizationId, $asOf);
         $accounts = JournalBalances::accounts($context, null, $asOf);
-        $earlier = JournalBalances::profit(JournalBalances::accounts($context, null, CarbonImmutable::parse($fiscalStart)->subDay()->toDateString()));
-        $currentYear = Decimal::sub(JournalBalances::profit($accounts), $earlier, 2);
+        // The fiscal year so far (a shorter range than everything before it); earlier years are the rest.
+        $currentYear = JournalBalances::profit(JournalBalances::accounts($context, $fiscalStart, $asOf));
+        $earlier = Decimal::sub(JournalBalances::profit($accounts), $currentYear, 2);
 
         $rows = [];
         $line = fn (string $key, string $label, string $section, string $kind, ?string $amount, int $level = 0, ?string $code = null) => compact('key', 'label', 'section', 'kind', 'amount', 'level', 'code');

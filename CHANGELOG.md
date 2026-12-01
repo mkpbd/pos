@@ -21,6 +21,52 @@ The online store can wear four looks — *Default* (unchanged), *Vegan Store*, *
 #### Tests
 - Backend 768 (PostgreSQL: 767 pass, 1 opt-in skip); vitest 900; mocked Playwright `storefront-themes.spec.ts` (each preset, desktop + mobile) and the admin preset mock.
 
+### H2a — Hardening: security sweep and performance of everything since G1c
+
+Second hardening pass (roadmap phase 9), over the 33 commits since G1c. No new packages.
+
+#### Security
+- **Dependencies:** Laravel 13.39 → 13.42.0 and Symfony 7.4.22 → 7.4.24. Together they fix 13 advisories: trusted-proxy and URL-generation host issues, a path-rule bypass, mailer `require_tls` bypass, and a low-severity Laravel one. `composer audit` is clean.
+  - Symfony 7.4.24 is a week old, under the usual two-week rule, but Composer blocks every older version as insecure.
+  - npm: 0 in production dependencies; 4 moderate in a development tool (shadcn CLI → minimatch), left as they are because the fix is a breaking upgrade.
+- **Route guard test:** `RouteGuardsTest` checks all 779 API routes for sign-in plus a permission check, or an entry on a listed reason. No route was missing one; a new unguarded route now fails the build.
+- **Supplier e-mails rate-limited:** PO e-mail, PO reminder and purchase-return e-mail take any address and, for two of them, free text. They now allow 10 a minute per user, so a staff account can't use the shop's mail to send spam.
+- **Newsletter subscriber CSV:** addresses are now protected against spreadsheet formulas (an address can start with `=`).
+- **Blocked-phone audit entries:** the number is masked (`018••••111`), like every other audit.
+- **Checked and fine:**
+  - other organizations' / branches' data on every new endpoint;
+  - cost and finance fields hidden without permission;
+  - public links and codes (preview links, OTP, newsletter, gift cards, till PIN, order tracking);
+  - uploads and imports;
+  - CSV / Tally / QuickBooks / print escaping;
+  - SQL parameters and mass assignment;
+  - secrets and phone numbers in logs;
+  - limits on SMS and e-mail sending.
+
+#### Performance (production-size data, details in [PERFORMANCE.md §9](docs/PERFORMANCE.md))
+- The performance seed now also fills supplier bills, price history, batches, locations, kits and assemblies, and **0.9 M journals / 4.2 M journal lines**. There are 38 new timed scenarios.
+- **Faster:**
+  - near-expiry 2.4 s → 82 ms (new index);
+  - balance sheet 2.0 s → 0.5 s;
+  - trial balance 0.8 → 0.29 s;
+  - chart of accounts 0.72 → 0.30 s;
+  - Tally export of a week 3.0 → 0.46 s;
+  - dead stock 2.7 → 1.6 s;
+  - reorder suggestions use 5× fewer queries.
+- **Fixed in the tool:** rate limits carried over between timing runs.
+
+#### Known limits
+- Still slow on very large shops (80 000 variants): low stock (20 s), reorder suggestions (4–5 s), dead stock (1.6 s), the cash account ledger (0.5 s). Proposals in PERFORMANCE.md.
+- A busy shop's monthly books export is over the 100 000-row export limit; export a week at a time for now.
+- Public receipt links are stored as they are (40 random characters, 30 views a minute per address), so staff can re-show them.
+
+#### Tests
+- Backend 2340 tests: 2339 passed, 1 skipped (PostgreSQL); Pint clean. No frontend change.
+- Browser tests not run (owner's instruction).
+
+#### Upgrade
+- `composer install`, then `php artisan migrate` (one index, built concurrently).
+
 ### SC9 — Kits: bill of materials, assembling and breaking down
 
 Sixth supply-chain step. No new packages.

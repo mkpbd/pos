@@ -323,6 +323,16 @@ class AccountingBooksTest extends TestCase
         $trial->assertJsonPath('meta.totals.debit', '14500.00')->assertJsonPath('meta.totals.credit', '14500.00')->assertJsonPath('meta.balanced', true);
         $this->assertSame(['1010', '1020', '1040', '1200', '2010', '2100', '3020', '4010', '4020', '5010', '6010'], array_column($trial->json('data'), 'code'));
         $this->getJson('/api/v1/reports/trial_balance?as_of=2026-02-01')->assertJsonPath('meta.totals.debit', '10000.00');
+        // H2a: "as of" = every line minus the later ones; accounts with only later lines are not listed.
+        $this->assertSame(['1040', '3020'], array_column($this->getJson('/api/v1/reports/trial_balance?as_of=2026-02-01')->json('data'), 'code'));
+        $this->getJson('/api/v1/reports/balance_sheet?as_of=2026-05-31')->assertJsonPath('meta.balanced', true)
+            ->assertJsonPath('meta.summary.current_year_profit', '1000.00')->assertJsonPath('meta.summary.total_assets', '11700.00');
+        $flatten = function (array $nodes) use (&$flatten): array {
+            return array_merge([], ...array_map(fn (array $n) => [$n, ...$flatten($n['children'])], $nodes));
+        };
+        $chart = collect($flatten($this->getJson('/api/v1/accounting/accounts?as_of=2026-02-01')->assertOk()->json('data')))->keyBy('code');
+        $this->assertSame('10000.00', $chart['1040']['balance']);
+        $this->assertSame('0.00', $chart['1010']['balance']);
 
         $sheet = $this->getJson('/api/v1/reports/balance_sheet?as_of=2026-08-31')->assertOk();
         $sheet->assertJsonPath('meta.balanced', true)->assertJsonPath('meta.fiscal_year_start', '2026-07-01')

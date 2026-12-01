@@ -17,6 +17,9 @@ use App\Modules\Purchasing\Infrastructure\Models\SupplierAllocation;
 use App\Modules\Purchasing\Infrastructure\Models\SupplierPayment;
 use App\Modules\Purchasing\Infrastructure\Models\SupplierRefund;
 use App\Modules\Shared\Infrastructure\Providers\ModuleServiceProvider;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -48,6 +51,9 @@ class PurchasingServiceProvider extends ModuleServiceProvider
         Route::model('supplierAllocation', SupplierAllocation::class);
 
         parent::boot();
+
+        // H2a: e-mails to suppliers take any address and a free-text message — per user, not just the API limit.
+        RateLimiter::for('supplier-email', fn (Request $request) => Limit::perMinute(10)->by('supplier-email:'.($request->user()?->getAuthIdentifier() ?: $request->ip())));
 
         if ($this->app->runningInConsole()) {
             $this->commands([SendReorderNotificationsCommand::class, SendRfqRemindersCommand::class, SendSupplierBillsDueCommand::class, SendOverduePurchaseOrdersCommand::class]);

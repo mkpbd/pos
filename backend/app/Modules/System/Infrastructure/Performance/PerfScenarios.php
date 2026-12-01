@@ -4,6 +4,7 @@ namespace App\Modules\System\Infrastructure\Performance;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -18,9 +19,13 @@ final class PerfScenarios
     /** Target server time of the dashboard (ms). */
     public const DASHBOARD_TARGET_MS = 1000;
 
+    /** Target server time of a report, statement or export added since G1c (ms). */
+    public const REPORT_TARGET_MS = 1000;
+
     /**
      * @return array{organization_id: string, owner_id: string, manager_id: ?string, host: string,
-     *               scenarios: list<array{name: string, path: string, query: array<string, mixed>, as: ?string, host: ?string, target: int, reset_insights?: bool}>}
+     *               scenarios: list<array{name: string, path: string, query: array<string, mixed>, as: ?string, host: ?string, target: int, reset_insights?: bool,
+     *               method?: string, body?: array<string, mixed>, setup?: callable(): void, teardown?: callable(): void}>}
      */
     public static function build(?string $organizationId = null): array
     {
@@ -117,7 +122,89 @@ final class PerfScenarios
             $api('purchasing.reorder.search', 'purchasing/reorder-suggestions', ['store_id' => $store, 'search' => 'rice']),
         );
 
+        // H2a: the read paths added since G1c (SC4a–SC9, R1, VAT1, ACC1 / ACC2), when the seed has their data.
+        if (DB::table('journals')->where('organization_id', $o)->exists()) {
+            array_push($scenarios, ...self::sinceG1c($o, $store, $today, $d30, $d12m, $api));
+        }
+
         return ['organization_id' => $o, 'owner_id' => $owner, 'manager_id' => $manager, 'host' => $host,
             'scenarios' => array_values(array_filter($scenarios, fn (array $s) => ($s['as'] !== 'manager' || $manager !== null) && ($s['host'] === null || $s['host'] !== '')))];
+    }
+
+    /**
+     * @param  array{date_from: string, date_to: string}  $d30
+     * @param  array{date_from: string, date_to: string}  $d12m
+     * @param  callable(string, string, array<string, mixed>=, ?string=, int=, array<string, mixed>=): array<string, mixed>  $api
+     * @return list<array<string, mixed>>
+     */
+    private static function sinceG1c(string $o, string $store, CarbonImmutable $today, array $d30, array $d12m, callable $api): array
+    {
+        // The supplier with the most receipts, the variant with the most price points, the cash
+        // account, the busiest location of the store, the location stocktake, 100 open web orders.
+        $supplier = DB::table('goods_receipts')->where('organization_id', $o)->groupBy('supplier_id')->orderByRaw('count(*) desc')->value('supplier_id');
+        $variant = DB::table('supplier_price_history')->where('organization_id', $o)->groupBy('variant_id')->orderByRaw('count(*) desc')->value('variant_id');
+        $cash = DB::table('accounts')->where('organization_id', $o)->where('system_key', 'cash')->value('id');
+        $draft = DB::table('bank_reconciliations')->where('organization_id', $o)->where('status', 'draft')->value('id');
+        $location = DB::table('variant_locations')->where('store_id', $store)->groupBy('location_id')->orderByRaw('count(*) desc')->value('location_id');
+        $stocktake = DB::table('stocktakes')->where('organization_id', $o)->where('scope', 'location')->orderByDesc('created_at')->value('id');
+        $orders = DB::table('orders')->where('organization_id', $o)->where('store_id', $store)->whereIn('status', ['confirmed', 'processing'])
+            ->orderByDesc('placed_at')->limit(100)->pluck('id')->all();
+        $phone = (string) DB::table('orders')->where('organization_id', $o)->whereNotNull('customer_id')->orderByDesc('placed_at')->value('contact_phone');
+        $month = $today->subMonthNoOverflow()->startOfMonth();
+        $m1 = ['date_from' => $month->toDateString(), 'date_to' => $month->endOfMonth()->toDateString()];
+        $week = ['date_from' => $month->toDateString(), 'date_to' => $month->addDays(6)->toDateString()];
+        $report = self::REPORT_TARGET_MS;
+        $forecast = fn (string $method) => ['setup' => fn () => self::forecastMethod($o, $method), 'teardown' => fn () => self::forecastMethod($o, 'seasonal')];
+
+        return array_values(array_filter([
+            $api('purchasing.reorder.recent', 'purchasing/reorder-suggestions', ['store_id' => $store], 'owner', self::TARGET_MS, $forecast('recent')),
+            $api('purchasing.reorder.seasonal', 'purchasing/reorder-suggestions', ['store_id' => $store], 'owner', self::TARGET_MS, $forecast('seasonal')),
+            $variant === null ? null : $api('purchasing.price_history', 'purchasing/price-history', ['variant_id' => $variant]),
+            $api('purchasing.supplier_products', 'purchasing/supplier-products'),
+            $supplier === null ? null : $api('purchasing.supplier_products.supplier', 'purchasing/supplier-products', ['supplier_id' => $supplier]),
+            $api('report.payables_aging', 'reports/payables_aging', [], 'owner', $report),
+            $api('report.payables_aging.bills', 'reports/payables_aging', ['show' => 'bills'], 'owner', $report),
+            $api('purchasing.supplier_bills', 'purchasing/supplier-bills'),
+            $api('purchasing.supplier_bills.overdue', 'purchasing/supplier-bills', ['due' => 'overdue']),
+            $supplier === null ? null : $api('purchasing.supplier_statement.12m', "purchasing/suppliers/{$supplier}/statement", ['from' => $d12m['date_from'], 'to' => $d12m['date_to']], 'owner', $report),
+            $supplier === null ? null : $api('purchasing.supplier_allocations', "purchasing/suppliers/{$supplier}/allocations"),
+            $api('report.trial_balance', 'reports/trial_balance', [], 'owner', $report),
+            $api('report.balance_sheet', 'reports/balance_sheet', [], 'owner', $report),
+            $api('report.ledger_pnl.12m', 'reports/ledger_pnl', $d12m, 'owner', $report),
+            $api('accounting.accounts', 'accounting/accounts'),
+            $api('accounting.journals', 'accounting/journals'),
+            $cash === null ? null : $api('accounting.ledger.cash.30d', "accounting/ledger/{$cash}", $d30),
+            $api('accounting.reconciliations', 'accounting/reconciliations'),
+            $draft === null ? null : $api('accounting.reconciliation.draft', "accounting/reconciliations/{$draft}"),
+            $api('accounting.export.tally.1m', 'accounting/export', ['format' => 'tally'] + $m1, 'owner', $report),
+            $api('accounting.export.tally.1w', 'accounting/export', ['format' => 'tally'] + $week, 'owner', $report),
+            $api('accounting.export.quickbooks.1w', 'accounting/export', ['format' => 'quickbooks'] + $week, 'owner', $report),
+            $api('report.mushak_6_1.1m', 'reports/mushak_6_1', $m1, 'owner', $report),
+            $api('report.mushak_6_2.1m', 'reports/mushak_6_2', $m1, 'owner', $report),
+            $api('report.mushak_9_1', 'reports/mushak_9_1', ['month' => $month->format('Y-m')], 'owner', $report),
+            $api('report.purchase_price_variance.12m', 'reports/purchase_price_variance', $d12m, 'owner', $report),
+            $api('inventory.near_expiry', 'inventory/near-expiry'),
+            $api('report.wastage.12m', 'reports/wastage', $d12m, 'owner', $report),
+            $location === null ? null : $api('inventory.stock.location', 'inventory/stock', ['store_id' => $store, 'location_id' => $location]),
+            $api('inventory.stock.unassigned', 'inventory/stock', ['store_id' => $store, 'unassigned' => 1]),
+            $orders === [] ? null : $api('web_orders.pick_list.100', 'orders/pick-list', [], 'owner', $report, ['method' => 'POST', 'body' => ['order_ids' => $orders]]),
+            $phone === '' ? null : $api('web_orders.phone_report', 'web-orders/phone-report', ['phone' => $phone]),
+            $api('inventory.assemblies', 'inventory/assemblies'),
+            $stocktake === null ? null : $api('inventory.stocktake.lines', "inventory/stocktakes/{$stocktake}/lines"),
+            $api('pos.drawer_openings', 'pos/drawer-openings'),
+            $api('report.loss_prevention.30d', 'reports/loss_prevention', $d30, 'owner', $report),
+            $api('report.returns.12m', 'reports/returns', $d12m, 'owner', $report),
+            $api('report.dead_stock', 'reports/dead_stock', [], 'owner', $report),
+        ]));
+    }
+
+    /** SC8: the organization's reorder forecast method (replenishment settings; the default is seasonal). */
+    private static function forecastMethod(string $organizationId, string $method): void
+    {
+        $updated = DB::table('replenishment_settings')->where('organization_id', $organizationId)->update(['forecast_method' => $method]);
+        if ($updated === 0) {
+            DB::table('replenishment_settings')->insert(['id' => (string) Str::uuid7(), 'organization_id' => $organizationId, 'forecast_method' => $method,
+                'created_at' => now(), 'updated_at' => now()]);
+        }
     }
 }

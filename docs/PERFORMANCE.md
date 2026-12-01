@@ -160,3 +160,76 @@ DB_DATABASE=pos_e2e php artisan pos:perf:explain --only=report.sales_daily --pla
 ```
 
 `PerformanceToolsTest` runs both commands at `--scale=0.0005` on `pos_test` (PostgreSQL only).
+
+## 9. Since G1c: the new features at production size (H2a, 2026-12-01)
+
+Repeated on `pos_e2e` after POS1–SC9, VAT1, ACC1–ACC2 and B22.
+
+### Seed
+
+`PerfDataSeeder` also fills the newer tables (bulk SQL). `pos:perf:seed` at `--scale=1` now takes **616 s** (was 439 s), and **10 min 35 s** with `migrate:fresh --seed`. New rows for the large organization:
+- **Purchasing:** 4 354 receipts (43 540 lines), 4 247 supplier payments with 4 227 allocations, 283 540 supplier price-history rows, 5 demand events.
+- **Stock:**
+  - 9 600 batches (4 % of products batch-tracked);
+  - 20 000 adjustments;
+  - 20 000 no-sale drawer openings;
+  - 480 shelf locations and 64 000 home locations in one store;
+  - 200 kits (674 components) and 2 000 assemblies;
+  - a 6 647-line stocktake by location.
+- **Books:** **906 275 journals / 4 192 178 journal lines** and 24 bank reconciliations.
+  - The journals are written in SQL with the lines the posting rules produce: one per sale, sale return, delivered web order, web-order payment, receipt, supplier payment and expense, plus a reversal per cancelled sale.
+  - They are on the real chart of accounts and pass the deferred balance trigger.
+  - The PHP posting pipeline would take hours at this size.
+  - Simplification: there are no COD remittances, so COD payments post to cash.
+
+### Tool changes
+- `PerfScenarios::sinceG1c`: 38 new scenarios.
+- A scenario can have a `method` / `body` (the pick list is a POST), plus `setup` / `teardown` that run outside the timed request (e.g. switching the forecast method).
+- **Fixed:** the explain command built its rate limiters at boot on the database cache, so throttles carried over between runs. Some later scenarios (e.g. the QuickBooks export) got HTTP 429. The claim earlier in this document that no rate limits carried over was wrong until this fix. Limiters now run on the array store.
+  - Query counts before the fix include 6–8 throttle cache queries per request, so before / after counts aren't strictly comparable.
+
+### Results (median of 3, cache miss; API < 300 ms, reports and exports < 1 s)
+
+| Request | Before | After | Target |
+|---|---|---|---|
+| `report.low_stock` | 22.8 s | 20.3 s (1 470 → 227 queries) | over (§5) |
+| `purchasing.reorder` recent / seasonal | 4.4 / 5.2 s | 4.0 / 4.8 s | over (§5) |
+| `report.trial_balance` | 797 ms | 290 ms | met |
+| `report.balance_sheet` | 1 986 ms | 506 ms | met |
+| `report.ledger_pnl.12m` | 574 ms | 565 ms | met |
+| `accounting.accounts` (chart with balances) | 720 ms | 304 ms | borderline |
+| `accounting.ledger.cash.30d` | 533 ms | 514 ms | over |
+| `accounting.reconciliation.draft` | 329 ms | 309 ms | just over |
+| `accounting.reconciliations` | 16 ms (60 queries) | 7 ms (17) | met |
+| `accounting.export.tally.1w` | 2 952 ms | 455 ms | met |
+| `accounting.export.quickbooks.1w` | (429, tool bug) | 430 ms | met |
+| `inventory.near_expiry` | 2 447 ms | 82 ms | met |
+| `report.dead_stock` | 2 668 ms | 1 570 ms | over |
+| `inventory.stock.unassigned` | 221 ms | 125 ms | met |
+| `report.mushak_6_2.1m` | 327 ms | 339 ms | met (report) |
+
+Already under target:
+- price history 5 ms, supplier catalog 135–150 ms;
+- payables aging 20 ms, bills to pay 15–18 ms, supplier statement (12 months) 14 ms;
+- journals list 36 ms;
+- Mushak 6.1 20 ms, Mushak 9.1 62 ms;
+- purchase price variance 20 ms, wastage (12 months) 59 ms;
+- stock by location 14 ms;
+- pick list of 100 orders 40 ms;
+- assemblies 11 ms, stocktake lines 17 ms;
+- loss prevention (30 days) 165 ms, returns (12 months) 23 ms.
+
+### What changed
+- **Index `goods_receipt_lines (batch_id) WHERE batch_id IS NOT NULL`** (built `CONCURRENTLY`). The near-expiry "last supplier" lookup scanned 56.7 M receipt lines.
+- **Books export:** reads one day per query instead of 1 000-line `OFFSET` pages, each of which re-joined and re-sorted the whole range. Same order, bounded memory.
+- **Trial balance and chart balances as of a day:** all lines minus the lines dated after that day — one pass, no join of 900 000 journals.
+- **Balance sheet:** current-year profit from the fiscal-year range; earlier profit = total profit − current year, instead of a second full-history aggregate.
+- **Dead stock:** last sold / last received are looked up only for variants not sold since the cut-off (chunked), not over all 2 M lines and 3 M movements.
+- **N+1 fixes:** preferred suppliers in reorder suggestions (one query, was ~250); accounts and users in the reconciliation list.
+
+### Still over target, with proposals
+- **Low stock (20 s) and reorder (4–5 s):** mostly PHP over ~42 000 variants per store — the §5 proposal (candidates in SQL) stands. The seasonal forecast adds a ~410 ms scan of `stock_movements` per store. An index `(store_id, created_at) INCLUDE (variant_id, type, quantity)` or `random_page_cost = 1.1` would remove it.
+- **Dead stock (1.6 s):** keep a last-sold / last-received date per variant (e.g. in `product_stats`).
+- **Cash ledger (30 days, 514 ms) and reconciliation draft (309 ms):** the cash account has 330 000 lines, and the opening balance sums them all. Proposal: a daily balance per account (or an index `(account_id, journal_id)`). `work_mem = 32MB` brings both to ~360 ms.
+- **Books export of a whole month:** a busy shop writes ~160 000 journal lines a month, more than the 100 000-row export limit (`EXPORT_MAX_ROWS_CSV`), so the export answers 422 `EXPORT_TOO_LARGE`. Export a week at a time, or raise the limit for the books export (decision pending).
+- `goods_receipt_lines (goods_receipt_id)` and `stock_adjustment_lines (stock_adjustment_id)` have no index of their own; not hot at this volume.

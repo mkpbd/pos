@@ -5,6 +5,7 @@ namespace App\Modules\Reports\Application\Support;
 use App\Modules\Reports\Application\ReportContext;
 use App\Modules\Shared\Domain\ValueObjects\Decimal;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -21,14 +22,18 @@ final class JournalBalances
      */
     public static function accounts(ReportContext $context, ?string $from, ?string $to): array
     {
-        $totals = DB::table('journal_lines as l')
-            ->join('journals as j', 'j.id', '=', 'l.journal_id')
-            ->where('l.organization_id', $context->organizationId)
-            ->when($from !== null, fn ($q) => $q->where('j.date', '>=', $from))
-            ->when($to !== null, fn ($q) => $q->where('j.date', '<=', $to))
-            ->groupBy('l.account_id')
-            ->selectRaw('l.account_id, SUM(l.debit) as debit, SUM(l.credit) as credit');
-        $context->scopeBranches($totals, 'l.branch_id');
+        if ($from === null && $to !== null) {
+            $totals = self::upTo($context, $to);
+        } else {
+            $totals = DB::table('journal_lines as l')
+                ->join('journals as j', 'j.id', '=', 'l.journal_id')
+                ->where('l.organization_id', $context->organizationId)
+                ->when($from !== null, fn ($q) => $q->where('j.date', '>=', $from))
+                ->when($to !== null, fn ($q) => $q->where('j.date', '<=', $to))
+                ->groupBy('l.account_id')
+                ->selectRaw('l.account_id, SUM(l.debit) as debit, SUM(l.credit) as credit');
+            $context->scopeBranches($totals, 'l.branch_id');
+        }
 
         return DB::table('accounts as a')
             ->joinSub($totals, 't', 't.account_id', '=', 'a.id')
@@ -41,6 +46,26 @@ final class JournalBalances
 
                 return $a;
             })->all();
+    }
+
+    /**
+     * H2a: totals up to $to as every line of the scope minus the lines dated after $to — one pass
+     * over the lines without joining every journal for its date (usually nothing is dated after
+     * "as of"). An account is listed when it has a line up to $to, as with the join.
+     */
+    private static function upTo(ReportContext $context, string $to): Builder
+    {
+        $all = DB::table('journal_lines as l')->where('l.organization_id', $context->organizationId)
+            ->selectRaw('l.account_id, l.debit, l.credit, 1 AS n');
+        $after = DB::table('journal_lines as l')->join('journals as j', 'j.id', '=', 'l.journal_id')
+            ->where('l.organization_id', $context->organizationId)->where('j.date', '>', $to)
+            ->selectRaw('l.account_id, -l.debit AS debit, -l.credit AS credit, -1 AS n');
+        $context->scopeBranches($all, 'l.branch_id');
+        $context->scopeBranches($after, 'l.branch_id');
+
+        return DB::query()->fromSub($all->unionAll($after), 'x')
+            ->groupBy('x.account_id')->havingRaw('SUM(x.n) > 0')
+            ->selectRaw('x.account_id, SUM(x.debit) as debit, SUM(x.credit) as credit');
     }
 
     /** Balance on the normal side: debit − credit for assets / expenses, else credit − debit. */

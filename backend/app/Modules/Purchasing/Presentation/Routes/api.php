@@ -29,12 +29,12 @@ Route::prefix('purchasing')->middleware(['auth:sanctum', 'tenant'])->group(funct
     Route::post('orders/{order}/close', [PurchaseOrderController::class, 'close'])->middleware('can:purchases.manage');
     // ST2b: the PO as PDF and e-mailed to the supplier; the goods receipt as PDF.
     Route::get('orders/{order}/pdf', [PurchaseOrderController::class, 'pdf'])->middleware('can:purchases.view');
-    Route::post('orders/{order}/email', [PurchaseOrderController::class, 'email'])->middleware('can:purchases.manage');
+    Route::post('orders/{order}/email', [PurchaseOrderController::class, 'email'])->middleware(['can:purchases.manage', 'throttle:supplier-email']);
     // SC5: late deliveries — expected deliveries, changing the expected date, follow-ups, reminders.
     Route::get('expected-deliveries', [ExpectedDeliveryController::class, 'index'])->middleware('can:purchases.view');
     Route::patch('orders/{order}/expected-date', [ExpectedDeliveryController::class, 'changeExpectedDate'])->middleware('can:purchases.manage');
     Route::post('orders/{order}/follow-ups', [ExpectedDeliveryController::class, 'followUp'])->middleware('can:purchases.manage');
-    Route::post('orders/{order}/remind', [ExpectedDeliveryController::class, 'remind'])->middleware('can:purchases.manage');
+    Route::post('orders/{order}/remind', [ExpectedDeliveryController::class, 'remind'])->middleware(['can:purchases.manage', 'throttle:supplier-email']);
 
     Route::get('receipts', [GoodsReceiptController::class, 'index'])->middleware('can:purchases.view');
     Route::post('receipts', [GoodsReceiptController::class, 'store'])->middleware('can:purchases.receive');
@@ -54,7 +54,7 @@ Route::prefix('purchasing')->middleware(['auth:sanctum', 'tenant'])->group(funct
     Route::get('returns/{purchaseReturn}', [GoodsReceiptController::class, 'showReturn'])->middleware('can:purchases.view');
     // SC4b: the return's debit note as PDF, and e-mailed to the supplier.
     Route::get('returns/{purchaseReturn}/document', [PurchaseReturnController::class, 'document'])->middleware('can:purchases.view');
-    Route::post('returns/{purchaseReturn}/email', [PurchaseReturnController::class, 'email'])->middleware('can:purchases.return');
+    Route::post('returns/{purchaseReturn}/email', [PurchaseReturnController::class, 'email'])->middleware(['can:purchases.return', 'throttle:supplier-email']);
 
     Route::get('payments', [SupplierPaymentController::class, 'index'])->middleware('can:purchases.view');
     // ST1: payments go through the payments ledger (cash out of the caller's drawer) and can be voided.

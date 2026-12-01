@@ -16,6 +16,12 @@ use Illuminate\Support\Facades\DB;
  */
 class ReconciliationQueries
 {
+    /** @var array<string, object> */
+    private array $accounts = [];
+
+    /** @var array<string, ?string> */
+    private array $users = [];
+
     /**
      * @return LengthAwarePaginator<int, BankReconciliation>
      */
@@ -32,7 +38,10 @@ class ReconciliationQueries
      */
     public function summary(BankReconciliation $r): array
     {
-        $account = DB::table('accounts')->where('id', $r->account_id)->first(['id', 'code', 'name']);
+        // A list page shows the same account and finisher on most rows: each is read once.
+        $account = $this->accounts[$r->account_id] ??= DB::table('accounts')->where('id', $r->account_id)->first(['id', 'code', 'name']);
+        $finishedBy = $r->finished_by === null ? null
+            : ($this->users[$r->finished_by] ??= DB::table('users')->where('id', $r->finished_by)->value('name'));
 
         return [
             'id' => $r->id,
@@ -41,7 +50,7 @@ class ReconciliationQueries
             'statement_balance' => Decimal::round((string) $r->statement_balance, 2),
             'status' => $r->status,
             'finished_at' => $r->finished_at?->toIso8601String(),
-            'finished_by' => $r->finished_by === null ? null : DB::table('users')->where('id', $r->finished_by)->value('name'),
+            'finished_by' => $finishedBy,
             'created_at' => $r->created_at->toIso8601String(),
         ];
     }
