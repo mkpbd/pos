@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { authKeys } from '@/features/auth/api'
 import type { CurrentUser } from '@/features/auth/types'
 import { api, ApiError, ensureCsrfCookie } from '@/lib/api/client'
+import { errorMessage } from '@/i18n/api-errors'
+import { translate } from '@/i18n/use-i18n'
 
 /** POS1a: the till this device is set up as (the `pos_terminal` cookie), with the cashiers who can sign in on it. */
 export type TillTerminal = {
@@ -100,26 +102,26 @@ export function hasTillPin(me: CurrentUser): boolean {
 export type PinProblem = { message: string; retryAfter: number | null; passwordOnly: boolean }
 
 export function pinProblem(error: unknown): PinProblem {
-  if (!(error instanceof ApiError)) return { message: error instanceof Error ? error.message : 'Something went wrong.', retryAfter: null, passwordOnly: false }
+  if (!(error instanceof ApiError)) return { message: errorMessage(error), retryAfter: null, passwordOnly: false }
   switch (error.code) {
     case 'PIN_INVALID': {
       const left = Number(error.details.attempts_left)
       return {
-        message: Number.isFinite(left) ? `Wrong PIN. ${left} ${left === 1 ? 'attempt' : 'attempts'} left.` : 'Wrong PIN.',
+        message: Number.isFinite(left) ? translate('till.pin.wrongLeft', { count: left }) : translate('till.pin.wrong'),
         retryAfter: null,
         passwordOnly: false,
       }
     }
     case 'PIN_LOCKED': {
       const seconds = Number(error.details.retry_after)
-      return { message: 'Too many wrong PINs.', retryAfter: Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : 900, passwordOnly: false }
+      return { message: translate('till.pin.locked'), retryAfter: Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : 900, passwordOnly: false }
     }
     case 'PIN_NOT_ALLOWED':
-      return { message: 'This account uses two-factor sign-in. Sign in with your password and code.', retryAfter: null, passwordOnly: true }
+      return { message: translate('till.pin.twoFactor'), retryAfter: null, passwordOnly: true }
     case 'PIN_NOT_SET':
-      return { message: 'No till PIN is set for this account. Set one under Profile & security.', retryAfter: null, passwordOnly: false }
+      return { message: translate('till.pin.notSet'), retryAfter: null, passwordOnly: false }
     default:
-      return { message: error.message, retryAfter: null, passwordOnly: false }
+      return { message: errorMessage(error), retryAfter: null, passwordOnly: false }
   }
 }
 

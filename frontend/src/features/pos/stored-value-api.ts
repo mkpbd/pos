@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { posKeys } from '@/features/pos/api'
 import { useInvalidateMoney } from '@/features/payments/api'
 import { api, ApiError } from '@/lib/api/client'
-import { formatMoney } from '@/lib/money'
+import { currentI18n } from '@/i18n/use-i18n'
+import { errorMessage } from '@/i18n/api-errors'
 import type { ReceiptFormat } from '@/features/sales/receipt-formats'
 
 /**
@@ -150,21 +151,19 @@ export const maskedCard = (last4: string | null | undefined): string => `••�
 /** A pre-printed card number: 8–20 letters A–Z / digits (after dropping spaces and dashes). */
 export const CARD_NUMBER_PATTERN = /^[A-Z0-9]{8,20}$/
 
-/** Plain words for why a gift card cannot pay. */
+/** Plain words for why a gift card cannot pay (in the admin's language). */
 export function giftCardReasonText(reason: GiftCardReason | string | null | undefined, balance?: string | null, currency?: string): string {
+  const { t, money } = currentI18n()
   switch (reason) {
     case 'not_found':
-      return 'No gift card or voucher has this code.'
     case 'void':
-      return 'This card has been voided.'
     case 'expired':
-      return 'This card has expired.'
-    case 'insufficient':
-      return balance != null ? `Only ${formatMoney(balance, currency)} is left on this card.` : 'Not enough is left on this card.'
     case 'wrong_currency':
-      return 'This card is in another currency.'
+      return t(`pay.giftCard.reason.${reason}`)
+    case 'insufficient':
+      return balance != null ? t('pay.giftCard.reason.insufficientAmount', { amount: money(balance, currency) }) : t('pay.giftCard.reason.insufficient')
     default:
-      return 'This card cannot be used.'
+      return t('pay.giftCard.reason.other')
   }
 }
 
@@ -177,7 +176,8 @@ export function tenderProblem(error: unknown, currency?: string): TenderProblem 
   if (!(error instanceof ApiError)) return null
   const balance = typeof error.details.balance === 'string' ? error.details.balance : null
   if (error.code === 'INSUFFICIENT_STORE_CREDIT') {
-    return { kind: 'store_credit', balance, message: balance != null ? `Only ${formatMoney(balance, currency)} of store credit is left.` : error.message }
+    const { t, money } = currentI18n()
+    return { kind: 'store_credit', balance, message: balance != null ? t('pay.error.creditLeft', { amount: money(balance, currency) }) : errorMessage(error) }
   }
   if (error.code === 'GIFT_CARD_INVALID') {
     const reason = typeof error.details.reason === 'string' ? error.details.reason : null

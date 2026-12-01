@@ -27,6 +27,8 @@ class UserResource extends JsonResource
             'locked_until' => $this->isLocked() ? $this->locked_until->toIso8601String() : null,
             // POS1a: a till PIN is set.
             'pin_set' => $this->hasPin(),
+            // BN1: the admin language (set by the user in their profile).
+            'locale' => $this->locale,
             'roles' => $this->whenLoaded('roles', fn () => $this->roles->map(fn ($role) => [
                 'id' => $role->id,
                 'name' => $role->name,

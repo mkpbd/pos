@@ -188,7 +188,7 @@ GET /api/v1/sales?status=completed&from=2026-11-01&to=2026-11-05&sort=-sold_at&e
 |------|-------|
 | Formats | `xlsx` (`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`), `pdf` (`application/pdf`), `csv` (`text/csv; charset=UTF-8`, Phase 7). Any other `export` value → 422 `VALIDATION_FAILED` on `export`. |
 | File name | `<stem>-<organization slug>-<YYYYMMDD-HHmm>.<xlsx\|pdf\|csv>`, time in the organization's timezone (stems below). |
-| Row limits | xlsx 50 000, csv 100 000, pdf 2 000 (`EXPORT_MAX_ROWS_XLSX`, `EXPORT_MAX_ROWS_CSV`, `EXPORT_MAX_ROWS_PDF`). Above → 422 `EXPORT_TOO_LARGE`, `details: {limit, rows, format}`; the rows are counted before any is read. |
+| Row limits | xlsx 50 000, csv 100 000, pdf 2 000 (`EXPORT_MAX_ROWS_XLSX`, `EXPORT_MAX_ROWS_CSV`, `EXPORT_MAX_ROWS_PDF`); the accounting books export (Tally / QuickBooks / CSV) streams by day with its own limit, 1 000 000 lines (`EXPORT_MAX_ROWS_BOOKS`, H2b). Above → 422 `EXPORT_TOO_LARGE`, `details: {limit, rows, format}`; the rows are counted before any is read. |
 | Rate limit | 10 exports per minute per user (`EXPORT_RATE_LIMIT`) across all lists → 429 `TOO_MANY_REQUESTS` with `Retry-After`. Counted before the row limit, so a refused export counts too. The JSON list is not affected. |
 | PDF unavailable | 503 `PDF_UNAVAILABLE` when Chrome, Node or `backend/pdf-renderer/node_modules` is missing, or rendering fails or exceeds `PDF_TIMEOUT` (60 s). |
 | Permission | The list's own permission (table below); nothing extra. 403 `FORBIDDEN` without it. Columns *Cost* (products), *Value* (stock) and *Unit cost* (stock movements) are included only with `products.view_cost`; `/inventory/valuation` requires it. |
@@ -2864,6 +2864,17 @@ Sale documents add `exchange: {return_id, return_number, original_sale_id, origi
 *Paying and refunding:* till payments `{method: store_credit, amount}` (needs the sale's customer — `CUSTOMER_REQUIRED`) and `{method: gift_card, amount, reference: <code>}` → `GIFT_CARD_INVALID` (`reason`, `balance`, `code_last4`); neither goes to the payments ledger nor gives change; the payment row keeps `Gift card ••••1234` (`gift_card_last4`). Cancelling the sale gives both back. Return refunds: `store_credit` (sale with a customer, up to the whole refund) and `gift_card` = one new credit note (kind `credit_note`, 12 months) → the completing call returns `credit_note: {code, code_last4, amount, expires_at}` once. Receipts carry `customer_store_credit_balance`. Idempotent replays are now stored encrypted (a replay may carry a code shown once).
 
 **Till PIN, tills, manager approval, prices and promotions at the till (POS1a).**
+
+**Staff language (BN1).**
+- `PATCH /profile/locale` `{locale: en|bn}`:
+  - the signed-in staff user's own language;
+  - answers 200 `{data: {locale}}`;
+  - audited as `user.locale_changed`;
+  - allowed while forced two-factor setup is pending.
+- `GET /auth/me`, sign-in and PIN sign-in carry `locale` (in `user` and at the top level); users carry it read-only.
+- Signed-in staff requests use the stored locale for Laravel's validation messages (`lang/bn`).
+- The public sign-in, two-factor, register and password routes honour an `X-Locale: en|bn` header.
+- Storefront requests, queued jobs and stored data are unaffected; business-rule `error.code`s are unchanged and the SPA maps them to Bangla.
 
 *PIN:* `PUT /profile/pin` `{current_password, pin}` (4–6 digits; all-same digits and straight runs refused) → 204; `DELETE /profile/pin` `{current_password}`; `DELETE /users/{id}/pin` (`users.manage`). `GET /auth/me` and users carry `pin_set`. 5 wrong PINs lock the PIN for 15 minutes (separate from the password lockout).
 

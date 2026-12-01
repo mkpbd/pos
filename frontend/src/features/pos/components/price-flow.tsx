@@ -2,7 +2,7 @@ import type { PosItem } from '@/features/pos/api'
 import { cartOps, type Cart } from '@/features/pos/cart-store'
 import { useManagerApproval } from '@/features/pos/manager-approval-context'
 import { PriceDialog } from '@/features/pos/components/price-dialog'
-import { formatMoney } from '@/lib/money'
+import { useI18n } from '@/i18n/use-i18n'
 
 /** What the price dialog is for: an open-price item being added, or a line whose price changes. */
 export type PriceTarget = { kind: 'add'; item: PosItem } | { kind: 'line'; key: string }
@@ -25,16 +25,17 @@ export function PriceFlow({
   canOverride: boolean
   onClose: () => void
 }) {
+  const { t, money } = useI18n()
   const requestApproval = useManagerApproval()
 
   if (target.kind === 'add') {
     const { item } = target
     return (
       <PriceDialog
-        title="Enter the price"
-        description={<>{item.variant_name ? `${item.product_name} — ${item.variant_name}` : item.product_name} is sold at a price entered at the till.</>}
+        title={t('pos.price.enterTitle')}
+        description={t('pos.price.openDescription', { name: item.variant_name ? `${item.product_name} — ${item.variant_name}` : item.product_name })}
         initial={null}
-        submitLabel="Add to sale"
+        submitLabel={t('pos.price.addToSale')}
         onCancel={onClose}
         onSubmit={(price) => {
           apply((c) => cartOps.addItem(c, item, price))
@@ -60,7 +61,7 @@ export function PriceFlow({
     }
     const approval = await requestApproval({
       action: 'price_override',
-      description: `Sell ${line.label} at ${formatMoney(price)} instead of ${formatMoney(line.price)}.`,
+      description: t('pos.price.overrideRequest', { name: line.label, price: money(price), list: money(line.price) }),
       details: { variant_id: line.variant_id, unit_price: price },
     })
     if (approval) apply((c) => cartOps.setPrice(c, line.key, price, approval.id))
@@ -68,10 +69,10 @@ export function PriceFlow({
 
   return (
     <PriceDialog
-      title={open ? 'Enter the price' : 'Change price'}
-      description={open ? `${line.label} is sold at a price entered at the till.` : `${line.label}: list price ${formatMoney(line.price)}.${canOverride ? '' : ' A manager approves the new price.'}`}
+      title={open ? t('pos.price.enterTitle') : t('pos.price.change')}
+      description={open ? t('pos.price.openDescription', { name: line.label }) : `${t('pos.price.lineDescription', { name: line.label, list: money(line.price) })}${canOverride ? '' : ` ${t('pos.price.managerApproves')}`}`}
       initial={line.unit_price ?? (open ? null : line.price)}
-      submitLabel={open || canOverride || line.price_approval_id ? 'Set price' : 'Continue'}
+      submitLabel={open || canOverride || line.price_approval_id ? t('pos.price.set') : t('common.continue')}
       onCancel={onClose}
       onSubmit={(price) => void submit(price)}
     />

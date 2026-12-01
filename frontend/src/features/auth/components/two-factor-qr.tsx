@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { encodeQr, qrPath, type QrCode } from '@/features/marketing/qr'
+import { useT } from '@/i18n/use-i18n'
 
 /** Level M first; a long organization name or e-mail can still fit at level L (versions 1–10 only). */
 function encode(text: string): QrCode | null {
@@ -18,15 +19,16 @@ function encode(text: string): QrCode | null {
  * Black on white whatever the theme: scanners need the contrast.
  */
 export function TwoFactorQr({ uri, className }: { uri: string; className?: string }) {
+  const t = useT()
   const code = useMemo(() => encode(uri), [uri])
   if (!code) {
-    return <p className="text-sm text-muted-foreground">This code is too long to show as a QR code — enter the key below in your app instead.</p>
+    return <p className="text-sm text-muted-foreground">{t('auth.setup.qrTooLong')}</p>
   }
   const dim = code.size + 8
   return (
     <svg
       role="img"
-      aria-label="QR code to scan with your authenticator app"
+      aria-label={t('auth.setup.qrLabel')}
       viewBox={`0 0 ${dim} ${dim}`}
       shapeRendering="crispEdges"
       className={className}

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { formatCountdown, type PinProblem } from '@/features/pos/till-api'
 import { PIN_MAX, PIN_MIN } from '@/features/pos/till-helpers'
 import { cn } from '@/lib/utils'
+import { useT } from '@/i18n/use-i18n'
 
 /** Typing in a field (or with a modifier) is never taken as PIN digits. */
 function isTypingTarget(target: EventTarget | null): boolean {
@@ -20,7 +21,7 @@ export function PinPad({
   onChange,
   onSubmit,
   submitLabel,
-  label = 'PIN',
+  label: given,
   disabled = false,
   pending = false,
 }: {
@@ -32,6 +33,8 @@ export function PinPad({
   disabled?: boolean
   pending?: boolean
 }) {
+  const t = useT()
+  const label = given ?? t('till.pin.label')
   const locked = disabled || pending
 
   const press = (digit: string) => {
@@ -72,7 +75,7 @@ export function PinPad({
 
   return (
     <div className="flex flex-col items-center gap-4">
-      <div role="status" aria-label={`${label}: ${value.length} ${value.length === 1 ? 'digit' : 'digits'} entered`} className="flex gap-3" data-testid="pin-dots">
+      <div role="status" aria-label={t('till.pin.entered', { label, count: value.length })} className="flex gap-3" data-testid="pin-dots">
         {Array.from({ length: PIN_MAX }, (_, i) => (
           <span
             key={i}
@@ -81,19 +84,19 @@ export function PinPad({
           />
         ))}
       </div>
-      <div className="grid w-full max-w-64 grid-cols-3 gap-2" role="group" aria-label={`${label} pad`}>
+      <div className="grid w-full max-w-64 grid-cols-3 gap-2" role="group" aria-label={t('till.pin.pad', { label })}>
         {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
           <Button key={d} type="button" variant="outline" className="h-14 text-xl font-semibold" disabled={locked} onMouseDown={keep} onClick={() => press(d)}>
             {d}
           </Button>
         ))}
         <Button type="button" variant="ghost" className="h-14" disabled={locked || value === ''} onMouseDown={keep} onClick={() => onChange('')}>
-          Clear
+          {t('till.pin.clear')}
         </Button>
         <Button type="button" variant="outline" className="h-14 text-xl font-semibold" disabled={locked} onMouseDown={keep} onClick={() => press('0')}>
           0
         </Button>
-        <Button type="button" variant="ghost" className="h-14" aria-label="Delete last digit" disabled={locked || value === ''} onMouseDown={keep} onClick={() => onChange(value.slice(0, -1))}>
+        <Button type="button" variant="ghost" className="h-14" aria-label={t('till.pin.delete')} disabled={locked || value === ''} onMouseDown={keep} onClick={() => onChange(value.slice(0, -1))}>
           <DeleteIcon />
         </Button>
       </div>
@@ -106,11 +109,12 @@ export function PinPad({
 }
 
 export function PinProblemMessage({ problem, lockedOut, secondsLeft, children }: { problem: PinProblem | null; lockedOut: boolean; secondsLeft: number; children?: React.ReactNode }) {
+  const t = useT()
   if (!problem) return null
   return (
     <div role="alert" className="w-full rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-center text-sm text-destructive">
       {problem.message}
-      {problem.retryAfter !== null && (lockedOut ? ` Try again in ${formatCountdown(secondsLeft)}.` : ' You can try again now.')}
+      {problem.retryAfter !== null && (lockedOut ? ` ${t('till.pin.tryAgainIn', { time: formatCountdown(secondsLeft) })}` : ` ${t('till.pin.tryNow')}`)}
       {children}
     </div>
   )

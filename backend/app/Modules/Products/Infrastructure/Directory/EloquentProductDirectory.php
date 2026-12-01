@@ -40,7 +40,8 @@ class EloquentProductDirectory implements ProductDirectory
         // Plain rows instead of models: the same rules as describe(), at a fraction of the cost.
         $rows = WhereInChunks::get(DB::table('product_variants as v')->join('products as p', 'p.id', '=', 'v.product_id')
             ->where('v.organization_id', $organizationId), 'v.id', $variantIds,
-            ['v.id', 'v.is_active as variant_active', 'v.deleted_at as variant_deleted_at', 'p.is_active', 'p.deleted_at', 'p.type', 'p.track_stock', 'p.unit_id', 'p.category_id']);
+            ['v.id', 'v.is_active as variant_active', 'v.deleted_at as variant_deleted_at', 'p.is_active', 'p.deleted_at', 'p.type', 'p.track_stock', 'p.unit_id', 'p.category_id',
+                'v.sku', 'v.name as variant_name', 'v.option_values', 'v.purchase_price', 'p.name as product_name']);
         $units = $this->catalog->describe($organizationId, ['units' => $rows->pluck('unit_id')->filter()->unique()->values()->all()])['units'];
 
         $flags = [];
@@ -50,6 +51,12 @@ class EloquentProductDirectory implements ProductDirectory
                 'sellable' => $row->variant_deleted_at === null && $row->deleted_at === null && (bool) $row->variant_active && (bool) $row->is_active,
                 'allow_decimal' => (bool) ($units[$row->unit_id]['allow_decimal'] ?? false),
                 'category_id' => $row->category_id,
+                // H2b: the labels of variants() too, so a screen deciding over many variants needs no second load.
+                'sku' => $row->sku,
+                'product_name' => $row->product_name,
+                'variant_name' => $row->variant_name ?? (($options = json_decode((string) $row->option_values, true)) ? implode(' / ', $options) : null),
+                'unit_code' => $units[$row->unit_id]['code'] ?? null,
+                'purchase_price' => (string) $row->purchase_price,
             ];
         }
 

@@ -39,6 +39,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property ?Carbon $pin_set_at
  * @property int $pin_failed_count
  * @property ?Carbon $pin_locked_until
+ * @property string $locale BN1: admin language, `en` | `bn`
  */
 #[UseFactory(UserFactory::class)]
 #[Fillable(['organization_id', 'name', 'email', 'phone', 'password', 'status'])]
@@ -51,6 +52,7 @@ class User extends Authenticatable implements TenantUser
     protected $attributes = [
         'status' => 'active',
         'is_platform_admin' => false,
+        'locale' => 'en',
     ];
 
     /** @var array<string, true>|null */

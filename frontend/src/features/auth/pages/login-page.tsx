@@ -16,9 +16,12 @@ import { loginSchema, type LoginValues } from '@/features/auth/schemas'
 import { useTillTerminalQuery } from '@/features/pos/till-api'
 import { ApiError } from '@/lib/api/client'
 import { handleFormError } from '@/lib/forms'
+import { errorMessage } from '@/i18n/api-errors'
+import { useT } from '@/i18n/use-i18n'
 
 export function LoginPage() {
   const navigate = useNavigate()
+  const t = useT()
   const [params] = useSearchParams()
   const login = useLoginMutation()
   // G1a: the password was accepted and the account has two-factor sign-in on.
@@ -54,7 +57,7 @@ export function LoginPage() {
       },
       onError: (error) => {
         if (error instanceof ApiError && error.status === 422 && error.code !== 'VALIDATION_FAILED') {
-          form.setError('root', { message: error.message })
+          form.setError('root', { message: errorMessage(error) })
           return
         }
         handleFormError(error, form.setError, ['email', 'password'])
@@ -64,7 +67,7 @@ export function LoginPage() {
 
   if (step === 'two_factor') {
     return (
-      <AuthLayout title="Two-factor sign-in" description="Enter the 6-digit code from your authenticator app.">
+      <AuthLayout title={t('auth.twoFactor.title')} description={t('auth.twoFactor.description')}>
         <TwoFactorChallengeForm onSignedIn={goToApp} onExpired={backToPassword} onBack={() => backToPassword()} />
       </AuthLayout>
     )
@@ -77,12 +80,12 @@ export function LoginPage() {
 
   return (
     <AuthLayout
-      title="Sign in"
-      description="Use your work e-mail and password."
+      title={t('auth.login.title')}
+      description={t('auth.login.description')}
       footer={
         signUpOpen ? (
           <span>
-            New business? <Link to="/register" className="font-medium text-primary underline-offset-4 hover:underline">Create an account</Link>
+            {t('auth.login.newBusiness')} <Link to="/register" className="font-medium text-primary underline-offset-4 hover:underline">{t('auth.login.createAccount')}</Link>
           </span>
         ) : undefined
       }
@@ -93,10 +96,10 @@ export function LoginPage() {
             {errors.root.message}
           </p>
         )}
-        <FormField label="E-mail" error={errors.email?.message}>
+        <FormField label={t('auth.field.email')} error={errors.email?.message}>
           <Input type="email" autoComplete="username" autoFocus {...form.register('email')} />
         </FormField>
-        <FormField label="Password" error={errors.password?.message}>
+        <FormField label={t('auth.field.password')} error={errors.password?.message}>
           <Input type="password" autoComplete="current-password" {...form.register('password')} />
         </FormField>
         <div className="flex items-center justify-between gap-2">
@@ -106,19 +109,19 @@ export function LoginPage() {
               checked={watchedRemember}
               onCheckedChange={(checked) => form.setValue('remember', checked === true)}
             />
-            <Label htmlFor="remember" className="font-normal">Keep me signed in</Label>
+            <Label htmlFor="remember" className="font-normal">{t('auth.login.remember')}</Label>
           </div>
           <Link to="/forgot-password" className="text-sm text-primary underline-offset-4 hover:underline">
-            Forgot password?
+            {t('auth.login.forgot')}
           </Link>
         </div>
         <Button type="submit" disabled={login.isPending}>
           {login.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-          Sign in
+          {t('auth.login.submit')}
         </Button>
         {till && (
           <Button asChild variant="outline">
-            <Link to="/pos/sign-in">Use till PIN</Link>
+            <Link to="/pos/sign-in">{t('auth.login.usePin')}</Link>
           </Button>
         )}
       </form>

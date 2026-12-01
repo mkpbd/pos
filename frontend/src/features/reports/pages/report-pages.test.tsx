@@ -121,7 +121,8 @@ describe('report page', () => {
     await screen.findByRole('table', { name: 'Daily sales' })
     await waitFor(() => expect(router.state.location.search).toMatch(/date_from=\d{4}-\d{2}-01&date_to=\d{4}-\d{2}-\d{2}/))
     expect(router.state.location.search).toContain('channel=all')
-    expect(screen.getByRole('combobox', { name: 'Period' })).toHaveTextContent('This month')
+    // On the 1st, "This month" so far is the same range as "Today", and the first matching preset is shown.
+    expect(screen.getByRole('combobox', { name: 'Period' })).toHaveTextContent(new Date().getDate() === 1 ? 'Today' : 'This month')
   })
 
   it('applies a period preset', async () => {

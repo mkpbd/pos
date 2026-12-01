@@ -5,6 +5,8 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { fetchHeldSale, useDiscardHeldMutation, useHeldSalesQuery, type HeldSale } from '@/features/pos/api'
+import { errorMessage } from '@/i18n/api-errors'
+import { useI18n } from '@/i18n/use-i18n'
 
 /** Carts parked at this store; resuming one replaces the (empty) current cart. */
 export function HeldSalesSheet({
@@ -18,6 +20,7 @@ export function HeldSalesSheet({
   storeId: string | null
   onResume: (held: HeldSale) => Promise<void>
 }) {
+  const { t, time } = useI18n()
   const { data, error, isPending, refetch } = useHeldSalesQuery(storeId, open)
   const discard = useDiscardHeldMutation()
   const [resuming, setResuming] = useState<string | null>(null)
@@ -28,7 +31,7 @@ export function HeldSalesSheet({
       await onResume(await fetchHeldSale(id))
       onOpenChange(false)
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Could not resume the cart.')
+      toast.error(e instanceof Error ? errorMessage(e) : t('pos.held.resumeFailed'))
     } finally {
       setResuming(null)
     }
@@ -38,33 +41,33 @@ export function HeldSalesSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="w-full overflow-y-auto sm:max-w-md">
         <SheetHeader>
-          <SheetTitle>Held sales</SheetTitle>
-          <SheetDescription>Resumed carts are priced again at today's prices.</SheetDescription>
+          <SheetTitle>{t('pos.heldSales')}</SheetTitle>
+          <SheetDescription>{t('pos.held.description')}</SheetDescription>
         </SheetHeader>
         <div className="flex flex-col gap-2 px-4 pb-4">
           {isPending ? (
-            <LoadingState rows={3} label="Loading held sales" />
+            <LoadingState rows={3} label={t('pos.held.loading')} />
           ) : error ? (
             <ErrorState error={error} onRetry={() => refetch()} />
           ) : data.length === 0 ? (
-            <EmptyState title="No held sales" description="Press F8 to park the current cart." />
+            <EmptyState title={t('pos.held.none')} description={t('pos.held.noneHint')} />
           ) : (
             data.map((h) => (
               <div key={h.id} className="flex items-center gap-3 rounded-md border p-3">
                 <div className="min-w-0 flex-1">
-                  <div className="truncate font-medium">{h.label ?? h.customer?.name ?? 'Walk-in customer'}</div>
+                  <div className="truncate font-medium">{h.label ?? h.customer?.name ?? t('pos.customer.walkIn')}</div>
                   <div className="text-xs text-muted-foreground">
-                    {h.lines_count} {h.lines_count === 1 ? 'line' : 'lines'} · {new Date(h.created_at).toLocaleTimeString()}{h.created_by && ` · ${h.created_by}`}
+                    {t('pos.held.lines', { count: h.lines_count })} · {time(h.created_at)}{h.created_by && ` · ${h.created_by}`}
                   </div>
                 </div>
                 <Button size="sm" onClick={() => resume(h.id)} disabled={resuming !== null}>
-                  <PlayIcon data-icon="inline-start" /> Resume
+                  <PlayIcon data-icon="inline-start" /> {t('pos.held.resume')}
                 </Button>
                 <Button
                   size="icon-sm"
                   variant="ghost"
-                  aria-label={`Discard held sale ${h.label ?? h.customer?.name ?? ''}`.trim()}
-                  onClick={() => discard.mutate(h.id, { onSuccess: () => toast.success('Held sale discarded.'), onError: (e) => toast.error(e.message) })}
+                  aria-label={t('pos.held.discard', { name: h.label ?? h.customer?.name ?? '' }).trim()}
+                  onClick={() => discard.mutate(h.id, { onSuccess: () => toast.success(t('pos.held.discarded')), onError: (e) => toast.error(errorMessage(e)) })}
                 >
                   <Trash2Icon />
                 </Button>

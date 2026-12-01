@@ -78,7 +78,8 @@ class RouteGuardsTest extends TestCase
 
     /** Staff routes (`auth:sanctum`) without an authorization middleware. */
     private const CONTROLLER_AUTHORIZED = [
-        "The signed-in user's own account, sessions, tokens, two-factor, PIN and notifications" => [
+        "The signed-in user's own account, sessions, tokens, two-factor, PIN, language and notifications" => [
+            'PATCH api/v1/profile/locale',
             'GET api/v1/auth/me', 'POST api/v1/auth/logout', 'PUT api/v1/auth/password', 'GET api/v1/auth/login-activity',
             'GET api/v1/auth/tokens', 'DELETE api/v1/auth/tokens/{tokenId}', 'GET api/v1/auth/two-factor', 'DELETE api/v1/auth/two-factor',
             'POST api/v1/auth/two-factor/setup', 'POST api/v1/auth/two-factor/confirm', 'POST api/v1/auth/two-factor/recovery-codes',

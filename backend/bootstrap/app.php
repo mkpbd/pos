@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Authentication\Presentation\Http\Middleware\ApplyStaffLocale;
 use App\Modules\Authentication\Presentation\Http\Middleware\EnsureTwoFactorSetup;
 use App\Modules\CustomerAccounts\Presentation\Http\Middleware\EnsureCustomerIsActive;
 use App\Modules\Organizations\Presentation\Http\Middleware\EnsurePlatformAdmin;
@@ -59,6 +60,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // requires two-factor sign-in that the user has not set up; ordered right after authentication.
         $middleware->api(append: [EnsureTwoFactorSetup::class]);
         $middleware->appendToPriorityList(AuthenticatesRequests::class, EnsureTwoFactorSetup::class);
+        // BN1: staff routes speak the signed-in user's language (the sign-in routes: `X-Locale`).
+        $middleware->api(append: [ApplyStaffLocale::class]);
+        $middleware->appendToPriorityList(AuthenticatesRequests::class, ApplyStaffLocale::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

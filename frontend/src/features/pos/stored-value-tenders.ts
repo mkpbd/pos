@@ -1,6 +1,7 @@
 import type { PaymentMethod } from '@/features/pos/api'
 import { giftCardReasonText, maskedCard, normalizeGiftCode, type GiftCardLookup } from '@/features/pos/stored-value-api'
-import { compareDecimal, formatMoney, MONEY_PATTERN, subtractDecimal, sumDecimals } from '@/lib/money'
+import { compareDecimal, MONEY_PATTERN, subtractDecimal, sumDecimals } from '@/lib/money'
+import { currentI18n } from '@/i18n/use-i18n'
 
 /** POS1b: pure helpers of the store credit / gift card tenders in the payment dialog. */
 
@@ -44,30 +45,31 @@ export function storedValueProblem(
   tenders: TenderRow[],
   ctx: { hasCustomer: boolean; creditBalance: string | null; currency: string },
 ): string | null {
+  const { t: tr, money } = currentI18n()
   const credit = tenders.filter((t) => t.method === 'store_credit' && t.amount.trim() !== '')
-  if (credit.length > 1) return 'Use one store credit payment.'
+  if (credit.length > 1) return tr('pay.error.oneCredit')
   const creditRow = credit[0]
   if (creditRow) {
-    if (!ctx.hasCustomer) return 'Choose a customer to pay with store credit.'
+    if (!ctx.hasCustomer) return tr('pay.error.creditCustomer')
     if (ctx.creditBalance !== null && positive(creditRow.amount) && compareDecimal(creditRow.amount.trim(), ctx.creditBalance) > 0) {
-      return `Only ${formatMoney(ctx.creditBalance, ctx.currency)} of store credit is available.`
+      return tr('pay.error.creditOnly', { amount: money(ctx.creditBalance, ctx.currency) })
     }
   }
 
   const cards = tenders.filter((t) => t.method === 'gift_card' && (t.reference.trim() !== '' || t.amount.trim() !== ''))
   const codes = cards.map((t) => normalizeGiftCode(t.reference))
-  if (new Set(codes).size !== codes.length) return 'Each gift card can pay once per sale.'
+  if (new Set(codes).size !== codes.length) return tr('pay.error.cardOnce')
   for (const t of cards) {
     const code = normalizeGiftCode(t.reference)
-    if (code === '') return 'Type or scan the gift card code.'
-    if (t.check?.status === 'checking' && t.check.code === code) return 'Checking the gift card…'
+    if (code === '') return tr('pay.error.cardCode')
+    if (t.check?.status === 'checking' && t.check.code === code) return tr('pay.error.cardChecking')
     const card = checkedCard(t)
-    if (!card) return t.check?.status === 'failed' && t.check.code === code ? t.check.message : 'Check the gift card before taking it.'
+    if (!card) return t.check?.status === 'failed' && t.check.code === code ? t.check.message : tr('pay.error.cardCheckFirst')
     if (!card.usable) return giftCardReasonText(card.reason)
     if (card.currency && card.currency !== ctx.currency) return giftCardReasonText('wrong_currency')
-    if (t.amount.trim() === '') return 'Enter the amount to take from the gift card.'
+    if (t.amount.trim() === '') return tr('pay.error.cardAmount')
     if (card.balance !== null && positive(t.amount) && compareDecimal(t.amount.trim(), card.balance) > 0) {
-      return `Only ${formatMoney(card.balance, ctx.currency)} is left on gift card ${maskedCard(card.code_last4)}.`
+      return tr('pay.error.cardLeft', { amount: money(card.balance, ctx.currency), card: maskedCard(card.code_last4) })
     }
   }
   return null

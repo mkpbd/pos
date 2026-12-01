@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import type { PrintBlock } from '@/lib/escpos/document'
 import { hasDirectPrinter, usePrinterSettings } from '@/features/pos/printing/printer-settings'
 import { claimAutoPrint, kickDrawer, printOnPrinter } from '@/features/pos/printing/till-printer'
+import { useT } from '@/i18n/use-i18n'
 
 /** What to print for one sale / slip. */
 export type TillPrintJob = {
@@ -31,6 +32,7 @@ export function TillPrintButton({
   onBrowserPrint: () => void
   disabled?: boolean
 }) {
+  const t = useT()
   const settings = usePrinterSettings()
   const direct = hasDirectPrinter(settings)
   const [busy, setBusy] = useState(false)
@@ -48,10 +50,10 @@ export function TillPrintButton({
       if (mode === 'auto' && !settings.autoPrint) await kickDrawer(settings)
       else await printOnPrinter(await job.build(), settings, kick)
     } catch (error) {
-      const reason = error instanceof Error ? error.message : 'The printer did not answer.'
-      toast.error(mode === 'auto' && !settings.autoPrint ? `The drawer did not open. ${reason}` : `The receipt was not printed. ${reason}`, {
+      const reason = error instanceof Error ? error.message : t('till.receipt.noAnswer')
+      toast.error(mode === 'auto' && !settings.autoPrint ? t('till.receipt.drawerFailed', { reason }) : t('till.receipt.printFailed', { reason }), {
         id: `print-${job.key}`,
-        action: { label: 'Print in browser', onClick: onBrowserPrint },
+        action: { label: t('till.receipt.printInBrowser'), onClick: onBrowserPrint },
         duration: 15_000,
       })
     } finally {
@@ -73,10 +75,10 @@ export function TillPrintButton({
       type="button"
       variant="outline"
       disabled={disabled || busy || !job}
-      title={direct && settings.device ? `Print on ${settings.device.name}` : 'Print in the browser'}
+      title={direct && settings.device ? t('till.receipt.printOn', { name: settings.device.name }) : t('till.receipt.printBrowser')}
       onClick={() => void run('manual')}
     >
-      {busy ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <PrinterIcon data-icon="inline-start" />} Print
+      {busy ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <PrinterIcon data-icon="inline-start" />} {t('till.receipt.print')}
     </Button>
   )
 }

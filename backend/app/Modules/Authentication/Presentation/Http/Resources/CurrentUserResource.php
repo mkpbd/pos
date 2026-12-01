@@ -39,9 +39,12 @@ class CurrentUserResource extends JsonResource
                 'is_platform_admin' => $this->is_platform_admin,
                 'last_login_at' => $this->last_login_at?->toIso8601String(),
                 'pin_set' => $this->hasPin(),
+                'locale' => $this->locale,
             ],
             // POS1a: a till PIN is set (also in `user.pin_set`).
             'pin_set' => $this->hasPin(),
+            // BN1: the admin language, `en` | `bn` (also in `user.locale`).
+            'locale' => $this->locale,
             'organization' => $organization,
             'roles' => $this->roles()->get(['roles.id', 'roles.name', 'roles.system_key'])->map(fn ($role) => [
                 'id' => $role->id,

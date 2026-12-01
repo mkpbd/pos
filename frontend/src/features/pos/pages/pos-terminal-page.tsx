@@ -39,9 +39,11 @@ import type { Sale } from '@/features/sales/api'
 import { TillMenu } from '@/features/pos/components/till-menu'
 import { TillReceiptDialog } from '@/features/pos/components/till-receipt-dialog'
 import { api, ApiError } from '@/lib/api/client'
-import { compareDecimal, formatMoney, isZeroDecimal, trimDecimal } from '@/lib/money'
+import { compareDecimal, isZeroDecimal, trimDecimal } from '@/lib/money'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { useSessionStore } from '@/stores/session-store'
+import { errorMessage } from '@/i18n/api-errors'
+import { useI18n } from '@/i18n/use-i18n'
 
 /**
  * The POS terminal (critical workflows #3, #4, #8). Keyboard first:
@@ -60,6 +62,7 @@ export function PosTerminalPage() {
 }
 
 function PosTerminal() {
+  const { t, money } = useI18n()
   const branchId = useSessionStore((s) => s.activeBranchId) ?? ''
   const can = useCan()
   const me = useAuth()
@@ -132,7 +135,7 @@ function PosTerminal() {
   /** `quantity`: units added, e.g. a scanned carton's 24 (ST2c). */
   const addItem = (item: PosItem, quantity = '1') => {
     if (!item.sellable) {
-      toast.error(`${item.product_name} is not for sale.`)
+      toast.error(t('pos.notForSale', { name: item.product_name }))
       return
     }
     if (item.open_price) {
@@ -152,13 +155,13 @@ function PosTerminal() {
       // ST2c: a pack barcode (carton, box) adds all its units; the server prices them.
       const units = item.scan_units && compareDecimal(item.scan_units, '1') > 0 ? trimDecimal(item.scan_units) : null
       addItem(item, units ?? '1')
-      if (units && item.sellable && !item.open_price) toast.success(`${item.pack_name ?? 'Pack'} (${units}) · ${itemLabel(item)}`)
+      if (units && item.sellable && !item.open_price) toast.success(`${item.pack_name ?? t('pos.pack')} (${units}) · ${itemLabel(item)}`)
       setSearch('')
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) {
-        toast.error(`No product with barcode or SKU “${code}”. Showing search results instead.`)
+        toast.error(t('pos.scan.notFound', { code }))
       } else {
-        toast.error(error instanceof Error ? error.message : 'Lookup failed.')
+        toast.error(error instanceof Error ? errorMessage(error) : t('pos.scan.failed'))
       }
     } finally {
       setScanning(false)
@@ -167,25 +170,25 @@ function PosTerminal() {
 
   const holdCart = () => {
     if (cart.exchange) {
-      toast.error('An exchange cannot be held; complete or cancel it.')
+      toast.error(t('pos.hold.exchange'))
       return
     }
     if (!cartInput) {
-      toast.error(cart.lines.length === 0 ? 'The cart is empty.' : 'Fix the highlighted quantities first.')
+      toast.error(cart.lines.length === 0 ? t('pos.cart.empty') : t('pos.cart.fixQuantities'))
       return
     }
     hold.mutate({ ...cartInput, label: cart.customer?.name ?? null }, {
       onSuccess: () => {
-        toast.success('Cart held. Resume it from “Held sales”.')
+        toast.success(t('pos.hold.done'))
         apply((c) => cartOps.empty(c.storeId))
       },
-      onError: (e) => toast.error(e.message),
+      onError: (e) => toast.error(errorMessage(e)),
     })
   }
 
   const resume = async (held: HeldSale) => {
-    if (cart.lines.length > 0) throw new Error('Finish or hold the current cart first.')
-    if (cart.exchange) throw new Error('Complete or cancel the exchange first.')
+    if (cart.lines.length > 0) throw new Error(t('pos.resume.finishFirst'))
+    if (cart.exchange) throw new Error(t('pos.resume.exchangeFirst'))
     const storeId = held.store_id
     let info = new Map<string, LineInfo>()
     try {
@@ -203,20 +206,20 @@ function PosTerminal() {
       // The cart is restored anyway; the cart panel shows the pricing problem.
     }
     apply(() => cartOps.fromHeld(held, storeId, info))
-    toast.success('Held sale resumed.')
+    toast.success(t('pos.resume.done'))
   }
 
   const openPayment = () => {
     if (!cartInput) {
-      toast.error(cart.lines.length === 0 ? 'The cart is empty.' : 'Fix the highlighted quantities first.')
+      toast.error(cart.lines.length === 0 ? t('pos.cart.empty') : t('pos.cart.fixQuantities'))
       return
     }
     if (!pricingCurrent || !priced) {
-      toast.error(price.isError ? 'Fix the cart problem shown first.' : 'Still pricing the cart — try again in a moment.')
+      toast.error(price.isError ? t('pos.pay.fixProblem') : t('pos.pay.stillPricing'))
       return
     }
     if (!sessionReady) {
-      toast.error('Open a register session before taking payment.')
+      toast.error(t('pos.pay.openSession'))
       if (canOperate && !session.data) setOpeningRegister(true)
       return
     }
@@ -256,7 +259,7 @@ function PosTerminal() {
           if (cart.customer) void queryClient.invalidateQueries({ queryKey: storeCreditKey(cart.customer.id) })
           return
         }
-        toast.error(retryable ? `${error.message} Press “Complete sale” again to retry safely.` : error.message)
+        toast.error(retryable ? t('pos.pay.retrySafely', { message: errorMessage(error) }) : errorMessage(error))
       },
     })
   }
@@ -279,8 +282,8 @@ function PosTerminal() {
   return (
     <ManagerApprovalProvider storeId={cart.storeId}>
     <div className="flex flex-col gap-3 lg:h-[calc(100svh-var(--topbar-height)-3rem)] lg:flex-row">
-      <h1 className="sr-only">POS terminal</h1>
-      <section className="flex min-h-0 flex-1 flex-col gap-3" aria-label="Products">
+      <h1 className="sr-only">{t('pos.title')}</h1>
+      <section className="flex min-h-0 flex-1 flex-col gap-3" aria-label={t('pos.products')}>
         {canOperate ? (
           <RegisterSessionBar
             session={session.data}
@@ -292,30 +295,30 @@ function PosTerminal() {
           />
         ) : (
           <p role="status" className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm">
-            Selling needs an open register session, and your role cannot open one (cash_registers.operate).
+            {t('pos.noOperate')}
           </p>
         )}
         <div className="flex flex-wrap items-center gap-2">
           <div className="w-48">
-            <StoreSelect value={cart.storeId} onChange={(storeId) => apply((c) => ({ ...c, storeId }))} branchIds={branchId ? [branchId] : null} aria-label="Selling from store" />
+            <StoreSelect value={cart.storeId} onChange={(storeId) => apply((c) => ({ ...c, storeId }))} branchIds={branchId ? [branchId] : null} aria-label={t('pos.sellingFrom')} />
           </div>
           <CustomerPicker value={cart.customer} onChange={(customer) => apply((c) => ({ ...c, customer, invoiceDiscount: undefined }))} open={customerOpen} onOpenChange={setCustomerOpen} />
           <div className="ml-auto flex flex-wrap gap-2">
             <Button type="button" variant="outline" onClick={() => setHeldOpen(true)}>
-              <PauseIcon data-icon="inline-start" /> Held sales
+              <PauseIcon data-icon="inline-start" /> {t('pos.heldSales')}
             </Button>
             <Button type="button" variant="outline" onClick={() => setRecentOpen(true)}>
-              <HistoryIcon data-icon="inline-start" /> Recent
+              <HistoryIcon data-icon="inline-start" /> {t('pos.recent')}
             </Button>
             {can('returns.create') && can('sales.view') && (
               <Button
                 type="button"
                 variant="outline"
                 disabled={!!cart.exchange || !!cart.heldSaleId}
-                title={cart.exchange ? 'An exchange is in progress' : cart.heldSaleId ? 'Finish the resumed held sale first' : 'Take back items of an earlier invoice for new ones'}
+                title={cart.exchange ? t('pos.exchange.inProgress') : cart.heldSaleId ? t('pos.exchange.finishHeld') : t('pos.exchange.hint')}
                 onClick={() => setStartingExchange(true)}
               >
-                <ArrowLeftRightIcon data-icon="inline-start" /> Exchange
+                <ArrowLeftRightIcon data-icon="inline-start" /> {t('pos.exchange')}
               </Button>
             )}
             <StoredValueMenu
@@ -335,10 +338,10 @@ function PosTerminal() {
               type="button"
               variant="outline"
               disabled={checkout.isPending}
-              title={pinSet ? 'Locks by itself after 5 minutes without input' : 'Set a till PIN under Profile & security to unlock without signing out'}
+              title={pinSet ? t('pos.lock.auto') : t('pos.lock.noPin')}
               onClick={() => lockTill(me.user.id)}
             >
-              <LockIcon data-icon="inline-start" /> Lock
+              <LockIcon data-icon="inline-start" /> {t('pos.lock')}
             </Button>
           </div>
         </div>
@@ -347,32 +350,32 @@ function PosTerminal() {
           <Input
             ref={searchRef}
             autoFocus
-            aria-label="Scan barcode or search products"
-            placeholder="Scan barcode, or type name / SKU and press Enter (F2)"
+            aria-label={t('pos.search.label')}
+            placeholder={t('pos.search.placeholder')}
             className="h-11 pl-10 text-base"
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1) }}
             onKeyDown={(e) => { if (e.key === 'Escape') setSearch('') }}
           />
-          {scanning && <Loader2Icon className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin" aria-label="Looking up" />}
+          {scanning && <Loader2Icon className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin" aria-label={t('pos.search.lookingUp')} />}
         </form>
         <CategoryBar value={category} onChange={(id) => { setCategory(id); setPage(1) }} />
         <ProductGrid storeId={cart.storeId} categoryId={category} search={debouncedSearch} page={page} onPageChange={setPage} onPick={addItem} />
       </section>
 
-      <aside className="flex min-h-[28rem] w-full flex-col rounded-lg border bg-card lg:w-[26rem]" aria-label="Current sale">
+      <aside className="flex min-h-[28rem] w-full flex-col rounded-lg border bg-card lg:w-[26rem]" aria-label={t('pos.currentSale')}>
         <div className="flex items-center justify-between border-b px-3 py-2">
           <div className="flex items-center gap-2 font-medium">
-            <ShoppingCartIcon className="size-4" aria-hidden /> Current sale
+            <ShoppingCartIcon className="size-4" aria-hidden /> {t('pos.currentSale')}
             {itemCount > 0 && <Badge variant="secondary">{itemCount}</Badge>}
-            {cart.heldSaleId && <Badge variant="outline">resumed</Badge>}
+            {cart.heldSaleId && <Badge variant="outline">{t('pos.resumed')}</Badge>}
           </div>
           <Button type="button" variant="ghost" size="sm" disabled={itemCount === 0} onClick={() => setClearing(true)}>
-            <Trash2Icon data-icon="inline-start" /> Clear
+            <Trash2Icon data-icon="inline-start" /> {t('pos.clear')}
           </Button>
         </div>
 
-        {cart.exchange && <ExchangeBanner draft={cart.exchange} priced={pricingCurrent ? priced : undefined} onCancel={() => { apply(withoutExchange); toast.success('Exchange cancelled; nothing was returned.') }} />}
+        {cart.exchange && <ExchangeBanner draft={cart.exchange} priced={pricingCurrent ? priced : undefined} onCancel={() => { apply(withoutExchange); toast.success(t('pos.exchange.cancelled')) }} />}
         <CartLines cart={cart} priced={priced} canDiscount={canDiscount} apply={apply} onChangePrice={(key) => setPriceTarget({ kind: 'line', key })} />
 
         <div className="flex flex-col gap-3 border-t p-3">
@@ -387,28 +390,28 @@ function PosTerminal() {
           )}
           {priced?.customer && (
             <p className="text-xs text-muted-foreground">
-              {priced.customer.name}: owes {formatMoney(priced.customer.credit.outstanding, priced.currency)}
-              {!isZeroDecimal(priced.customer.credit.credit_limit) && ` · credit available ${formatMoney(priced.customer.credit.available)}`}
-              {!isZeroDecimal(priced.customer.group_discount_percent) && ` · group −${trimDecimal(priced.customer.group_discount_percent)}%`}
-              {creditBalance !== null && !isZeroDecimal(creditBalance) && <span data-testid="cart-store-credit"> · store credit {formatMoney(creditBalance, priced.currency)}</span>}
+              {t('pos.customer.owes', { name: priced.customer.name, amount: money(priced.customer.credit.outstanding, priced.currency) })}
+              {!isZeroDecimal(priced.customer.credit.credit_limit) && ` · ${t('pos.customer.creditAvailable', { amount: money(priced.customer.credit.available) })}`}
+              {!isZeroDecimal(priced.customer.group_discount_percent) && ` · ${t('pos.customer.group', { percent: trimDecimal(priced.customer.group_discount_percent) })}`}
+              {creditBalance !== null && !isZeroDecimal(creditBalance) && <span data-testid="cart-store-credit"> · {t('pos.customer.storeCredit', { amount: money(creditBalance, priced.currency) })}</span>}
             </p>
           )}
           {!priced?.customer && cart.customer && creditBalance !== null && !isZeroDecimal(creditBalance) && (
-            <p className="text-xs text-muted-foreground" data-testid="cart-store-credit">{cart.customer.name}: store credit {formatMoney(creditBalance)}</p>
+            <p className="text-xs text-muted-foreground" data-testid="cart-store-credit">{t('pos.customer.storeCreditOf', { name: cart.customer.name, amount: money(creditBalance) })}</p>
           )}
           {priced ? (
             <CartTotals priced={priced} cart={cart} canDiscount={canDiscount} apply={apply} />
           ) : (
             <div className="flex items-center justify-between text-lg font-semibold">
-              Total <span className="font-mono">{cartInput && price.isFetching ? <Loader2Icon className="size-4 animate-spin" aria-label="Pricing" /> : '—'}</span>
+              {t('pos.total')} <span className="font-mono">{cartInput && price.isFetching ? <Loader2Icon className="size-4 animate-spin" aria-label={t('pos.pricing')} /> : '—'}</span>
             </div>
           )}
           <div className="grid grid-cols-[auto_1fr] gap-2">
             <Button type="button" variant="outline" size="lg" disabled={itemCount === 0 || hold.isPending || !!cart.exchange} onClick={holdCart}>
-              <PauseIcon data-icon="inline-start" /> Hold <kbd className="ml-1 text-xs opacity-70">F8</kbd>
+              <PauseIcon data-icon="inline-start" /> {t('pos.holdButton')} <kbd className="ml-1 text-xs opacity-70">F8</kbd>
             </Button>
             <Button type="button" size="lg" disabled={itemCount === 0} onClick={openPayment}>
-              {cart.exchange ? <ExchangePayLabel value={cart.exchange.value} priced={priced} /> : <>Pay {priced && formatMoney(priced.total, priced.currency)}</>} <kbd className="ml-1 text-xs opacity-70">F9</kbd>
+              {cart.exchange ? <ExchangePayLabel value={cart.exchange.value} priced={priced} /> : <>{priced ? t('pos.payButton', { amount: money(priced.total, priced.currency) }) : t('pos.payButtonShort')}</>} <kbd className="ml-1 text-xs opacity-70">F9</kbd>
             </Button>
           </div>
         </div>
@@ -435,7 +438,7 @@ function PosTerminal() {
           onStart={(draft) => {
             apply((c) => withExchange(c, draft))
             setStartingExchange(false)
-            toast.success(`Exchange for ${draft.invoice.number} started. Add the new items, then pay.`)
+            toast.success(t('pos.exchange.started', { number: draft.invoice.number }))
             searchRef.current?.focus()
           }}
         />
@@ -458,22 +461,22 @@ function PosTerminal() {
         fresh
         open={completed !== null}
         onOpenChange={(o) => { if (!o) { setCompleted(null); searchRef.current?.focus() } }}
-        title={completed ? `Sale ${completed.number} completed` : 'Sale completed'}
+        title={completed ? t('pos.completed.title', { number: completed.number }) : t('pos.completed.titleShort')}
         description={completed && (
           isZeroDecimal(completed.due_total)
-            ? <span className="text-base">Change due: <b className="font-mono">{formatMoney(completed.change_total, completed.currency)}</b></span>
-            : <span className="text-base">Balance due on account: <b className="font-mono">{formatMoney(completed.due_total, completed.currency)}</b></span>
+            ? <span className="text-base">{t('pos.completed.change')} <b className="font-mono">{money(completed.change_total, completed.currency)}</b></span>
+            : <span className="text-base">{t('pos.completed.due')} <b className="font-mono">{money(completed.due_total, completed.currency)}</b></span>
         )}
-        closeLabel="New sale"
+        closeLabel={t('pos.completed.newSale')}
       />
       <HeldSalesSheet open={heldOpen} onOpenChange={setHeldOpen} storeId={cart.storeId} onResume={resume} />
       <RecentSalesSheet open={recentOpen} onOpenChange={setRecentOpen} />
       <ConfirmDialog
         open={clearing}
         onOpenChange={setClearing}
-        title="Clear the current sale?"
-        description="All items are removed from the cart."
-        confirmLabel="Clear sale"
+        title={t('pos.clear.title')}
+        description={t('pos.clear.description')}
+        confirmLabel={t('pos.clear.confirm')}
         destructive
         onConfirm={() => { apply((c) => (c.exchange ? { ...cartOps.empty(c.storeId), customer: c.customer, exchange: c.exchange } : cartOps.empty(c.storeId))); setClearing(false) }}
       />

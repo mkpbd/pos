@@ -21,6 +21,66 @@ The online store can wear four looks — *Default* (unchanged), *Vegan Store*, *
 #### Tests
 - Backend 768 (PostgreSQL: 767 pass, 1 opt-in skip); vitest 900; mocked Playwright `storefront-themes.spec.ts` (each preset, desktop + mobile) and the admin preset mock.
 
+### BN1 — Back office in Bangla, part 1: language switch, sign-in, profile, the till, registers
+
+First of four phases (BN1–BN4) that put the back office in Bangla, for cashiers and staff who read Bangla. No new packages.
+
+#### Added
+- **Language per user:**
+  - **English / বাংলা** under Profile → Language, or quickly from the user menu;
+  - also on the sign-in page, before signing in.
+  - The screen switches in place: no reload, no lost cart or typed form.
+- **In Bangla now:**
+  - the whole menu and every section tab;
+  - sign-in, two-factor, password reset, sign-up;
+  - Profile (password, PIN, devices, activity, two-factor);
+  - **the whole till:** search, cart, discounts, customer quick add, payment (all methods, split, change), held and recent sales, exchanges and refunds, manager approvals, lock screen, open drawer, printer setup, send receipt, gift cards;
+  - **registers:** open / close, cash in / out, X / Z report, no-sale list;
+  - error messages for 76 business-rule codes;
+  - the server's validation messages for Bangla users.
+- Words follow what shops use (বিক্রি, ফেরত, বাকি, রসিদ, ক্যাশ ড্রয়ার); `src/i18n/GLOSSARY.md` keeps them consistent.
+- Digits stay Latin.
+- A Bengali font (Hind Siliguri) loads only when Bangla is on.
+
+#### Not yet (BN2–BN4)
+- Other back-office pages keep English content inside Bangla menus and tabs until BN2 / BN3.
+- Some server text stays English until BN4:
+  - business-rule messages without a code mapping;
+  - 109 custom validation messages;
+  - notifications, e-mails and printed documents.
+- Printed receipts keep their current language.
+
+#### Upgrade
+- `php artisan migrate` (adds `users.locale`, default English). Nothing changes until a user picks Bangla.
+
+#### Tests
+- Backend full run 2362 tests: 2361 passed, 1 skipped (run with the HR1 work in progress in the tree) (PostgreSQL); Pint clean.
+- vitest 3650 passed, 3 skipped (full run with the HR1 screens in the tree); 12 new BN1 tests; typecheck, lint, build clean.
+- Browser tests not run (owner's instruction).
+
+### H2b — Hardening: the slow paths on very large shops
+
+Third hardening pass (roadmap phase 9). Measured on the production-size test data (80 000 variants, 3 M stock movements, 4.2 M journal lines). No new packages; results are identical, proven by equivalence tests.
+
+#### Faster
+- **Reorder suggestions:** 4–5 s → 0.5–0.8 s per store. Only the products that could need ordering go through the calculator, chosen in SQL by a proven upper bound.
+- **Low-stock report:** 20 s → 2.8 s.
+- **AI insights:** 50 s → 12.6 s, along with the daily reorder alert, since they use the same path.
+- **Dead stock:** 1.6 s → 0.9 s.
+- **Account ledger:** 0.51 s → 0.25 s.
+- **Bank / cash matching draft:** 0.31 s → 0.13 s.
+- The reorder-suggestion and dead-stock changes listed under H2a ship here too: they share files with this work.
+
+#### Changed
+- **Books export** (Tally, QuickBooks, CSV) streams one day at a time and has its own row limit, `EXPORT_MAX_ROWS_BOOKS` (default 1 000 000), so a busy shop's whole month exports: 2 s, 51 MB.
+
+#### Upgrade
+- `php artisan migrate` builds three indexes `CONCURRENTLY`. The `journal_lines` one is the largest: about 100 MB per million journal lines. Allow a few minutes on big databases.
+- Optional server settings in PERFORMANCE.md §10.
+
+#### Tests
+- Backend full run 2362 tests: 2361 passed, 1 skipped (run with the HR1 work in progress in the tree) (PostgreSQL); Pint clean.
+
 ### H2a — Hardening: security sweep and performance of everything since G1c
 
 Second hardening pass (roadmap phase 9), over the 33 commits since G1c. No new packages.

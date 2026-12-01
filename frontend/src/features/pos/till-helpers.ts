@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { PinProblem } from '@/features/pos/till-api'
 import { ApiError } from '@/lib/api/client'
 import { compareDecimal, MONEY_PATTERN } from '@/lib/money'
+import { translate } from '@/i18n/use-i18n'
 
 /** POS1a till PINs are 4–6 digits. */
 export const PIN_MIN = 4
@@ -9,13 +10,13 @@ export const PIN_MAX = 6
 
 export const MAX_UNIT_PRICE = '99999999.99'
 
-/** Why a typed unit price is not acceptable, or null (> 0, ≤ 99,999,999.99, up to 2 decimals). */
+/** Why a typed unit price is not acceptable (in the admin's language), or null (> 0, ≤ 99,999,999.99, up to 2 decimals). */
 export function priceProblem(value: string): string | null {
   const v = value.trim()
-  if (v === '') return 'Enter the price.'
-  if (!MONEY_PATTERN.test(v)) return 'An amount with up to 2 decimals.'
-  if (compareDecimal(v, '0') <= 0) return 'The price must be more than zero.'
-  if (compareDecimal(v, MAX_UNIT_PRICE) > 0) return 'The price is too high.'
+  if (v === '') return translate('pos.price.required')
+  if (!MONEY_PATTERN.test(v)) return translate('pos.price.decimals')
+  if (compareDecimal(v, '0') <= 0) return translate('pos.price.positive')
+  if (compareDecimal(v, MAX_UNIT_PRICE) > 0) return translate('pos.price.tooHigh')
   return null
 }
 

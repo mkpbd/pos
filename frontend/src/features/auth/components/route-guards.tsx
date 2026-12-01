@@ -9,10 +9,13 @@ import { TWO_FACTOR_SETUP_PATH } from '@/features/auth/redirect'
 import { useCan } from '@/features/auth/use-auth'
 import { onApiError } from '@/lib/api/client'
 import { useSessionStore } from '@/stores/session-store'
+import { useT } from '@/i18n/use-i18n'
+import { useUserLocale } from '@/i18n/use-user-locale'
 
 function FullScreenLoader() {
+  const t = useT()
   return (
-    <div role="status" aria-label="Loading session" className="flex min-h-svh items-center justify-center">
+    <div role="status" aria-label={t('shell.session.loading')} className="flex min-h-svh items-center justify-center">
       <Loader2Icon className="size-6 animate-spin text-muted-foreground" aria-hidden />
     </div>
   )
@@ -29,6 +32,9 @@ export function RequireAuth() {
   const { data, isPending, error, refetch } = useCurrentUserQuery()
   const activeBranchId = useSessionStore((s) => s.activeBranchId)
   const setActiveBranch = useSessionStore((s) => s.setActiveBranch)
+  const t = useT()
+  // BN1: the admin speaks the signed-in user's language.
+  useUserLocale(data?.user.locale ?? data?.locale)
 
   // Any API call refused with 403 TWO_FACTOR_SETUP_REQUIRED (policy tightened mid-session) flips the
   // session summary, which redirects below.
@@ -58,7 +64,7 @@ export function RequireAuth() {
   if (error && !data) {
     return (
       <div className="mx-auto max-w-md p-6 pt-24">
-        <ErrorState title="Could not load your session" error={error} onRetry={() => refetch()} />
+        <ErrorState title={t('shell.session.loadFailed')} error={error} onRetry={() => refetch()} />
       </div>
     )
   }
@@ -85,10 +91,11 @@ export function GuestOnly() {
 }
 
 function AccessDenied({ reason }: { reason: string }) {
+  const t = useT()
   return (
     <div className="flex flex-col items-center gap-3 py-16 text-center">
       <ShieldXIcon className="size-8 text-muted-foreground" aria-hidden />
-      <h1 className="font-heading text-xl font-semibold">Access denied</h1>
+      <h1 className="font-heading text-xl font-semibold">{t('shell.denied.title')}</h1>
       <p className="text-sm text-muted-foreground">{reason}</p>
     </div>
   )
@@ -97,17 +104,19 @@ function AccessDenied({ reason }: { reason: string }) {
 /** Route-level permission gate (any of several when given a list). The API enforces the same permission. */
 export function RequirePermission({ permission }: { permission: string | string[] }) {
   const can = useCan()
+  const t = useT()
   const permissions = Array.isArray(permission) ? permission : [permission]
 
   return permissions.some(can) ? (
     <Outlet />
   ) : (
-    <AccessDenied reason={`Your role does not include the “${permissions.join('” or “')}” permission.`} />
+    <AccessDenied reason={t('shell.denied.permission', { permissions: permissions.join(t('shell.denied.or')) })} />
   )
 }
 
 export function RequirePlatformAdmin() {
   const { data } = useCurrentUserQuery()
+  const t = useT()
 
-  return data?.user.is_platform_admin ? <Outlet /> : <AccessDenied reason="Only platform administrators can open this page." />
+  return data?.user.is_platform_admin ? <Outlet /> : <AccessDenied reason={t('shell.denied.platform')} />
 }

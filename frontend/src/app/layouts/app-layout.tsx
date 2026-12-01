@@ -11,15 +11,17 @@ import { visibleNavItems } from '@/app/navigation'
 import { useTillLockStore } from '@/features/pos/till-lock'
 import { useAuth } from '@/features/auth/use-auth'
 import { cn } from '@/lib/utils'
+import { useT } from '@/i18n/use-i18n'
 
 function Brand({ subtitle, className }: { subtitle?: string; className?: string }) {
+  const t = useT()
   return (
     <div className={cn('flex min-w-0 items-center gap-2.5', className)}>
       <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15">
         <StoreIcon className="size-5" aria-hidden />
       </span>
       <div className="flex min-w-0 flex-col leading-tight">
-        <span className="font-heading text-base font-bold tracking-wide">Enterprise POS</span>
+        <span className="font-heading text-base font-bold tracking-wide">{t('shell.brand')}</span>
         {subtitle && <span className="truncate text-xs opacity-80">{subtitle}</span>}
       </div>
     </div>
@@ -28,6 +30,7 @@ function Brand({ subtitle, className }: { subtitle?: string; className?: string 
 
 function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const me = useAuth()
+  const t = useT()
   const { pathname } = useLocation()
   const items = visibleNavItems(me)
   const within = (to: string) => pathname === to || pathname.startsWith(`${to}/`)
@@ -35,7 +38,7 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const activeTo = items.filter((item) => within(item.to)).sort((a, b) => b.to.length - a.to.length)[0]?.to
 
   return (
-    <nav aria-label="Main" className="flex flex-col gap-0.5 py-3 pr-3">
+    <nav aria-label={t('shell.mainNav')} className="flex flex-col gap-0.5 py-3 pr-3">
       {items.map(({ to, label, icon: Icon }) => (
         <Link
           key={to}
@@ -55,7 +58,7 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
           >
             <Icon className="size-5" aria-hidden />
           </span>
-          <span className="truncate">{label}</span>
+          <span className="truncate">{t(label)}</span>
         </Link>
       ))}
     </nav>
@@ -64,6 +67,7 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
 
 export function AppLayout() {
   const me = useAuth()
+  const t = useT()
   const [mobileOpen, setMobileOpen] = useState(false)
   const { pathname } = useLocation()
   // POS1a: while this cashier's till is locked, every other page leads back to the lock screen on the POS.
@@ -80,7 +84,7 @@ export function AppLayout() {
         <div className="flex min-w-0 flex-1 items-center gap-2 px-3 md:px-6 [&_[data-slot=button]:hover]:bg-topbar-accent [&_[data-slot=button]:hover]:text-white [&_[data-slot=button][aria-expanded=true]]:bg-topbar-accent [&_[data-slot=button][aria-expanded=true]]:text-white">
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="md:hidden" aria-label="Open navigation">
+              <Button variant="ghost" size="icon" className="md:hidden" aria-label={t('shell.openNav')}>
                 <MenuIcon />
               </Button>
             </SheetTrigger>

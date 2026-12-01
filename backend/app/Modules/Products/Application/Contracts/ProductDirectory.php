@@ -29,9 +29,10 @@ interface ProductDirectory
      * G1c: only the stock flags of {@see self::variants()} (same values), without loading the
      * full descriptions — for screens that first decide over every variant of a store which
      * few to show (reorder suggestions). SC8: with the product's category (demand events).
+     * H2b: with the labels of variants() (same values) — SKU, names, unit code, purchase price.
      *
      * @param  list<string>  $variantIds
-     * @return array<string, array{track_stock: bool, sellable: bool, allow_decimal: bool, category_id: ?string}>
+     * @return array<string, array{track_stock: bool, sellable: bool, allow_decimal: bool, category_id: ?string, sku: string, product_name: string, variant_name: ?string, unit_code: ?string, purchase_price: string}>
      */
     public function stockFlags(string $organizationId, array $variantIds): array;
 

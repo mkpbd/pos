@@ -10,6 +10,7 @@ import { usePinProblem } from '@/features/pos/till-helpers'
 import { useTillLockStore } from '@/features/pos/till-lock'
 import { pinProblem, usePinSignInMutation, useTillTerminalQuery } from '@/features/pos/till-api'
 import { useSessionStore } from '@/stores/session-store'
+import { useT } from '@/i18n/use-i18n'
 
 /** Where the password sign-in sends the cashier back to (the till). */
 export const PASSWORD_SIGN_IN_PATH = '/login?method=password&redirect=%2Fpos'
@@ -20,6 +21,7 @@ export const PASSWORD_SIGN_IN_PATH = '/login?method=password&redirect=%2Fpos'
  */
 export function TillSignInPage() {
   const navigate = useNavigate()
+  const t = useT()
   const terminal = useTillTerminalQuery()
   const signIn = usePinSignInMutation()
   const setActiveBranch = useSessionStore((s) => s.setActiveBranch)
@@ -30,15 +32,15 @@ export function TillSignInPage() {
 
   if (terminal.isPending) {
     return (
-      <AuthLayout title="Till sign-in">
-        <div role="status" aria-label="Loading till" className="flex justify-center py-6"><Loader2Icon className="size-6 animate-spin text-muted-foreground" aria-hidden /></div>
+      <AuthLayout title={t('till.signIn.title')}>
+        <div role="status" aria-label={t('till.signIn.loading')} className="flex justify-center py-6"><Loader2Icon className="size-6 animate-spin text-muted-foreground" aria-hidden /></div>
       </AuthLayout>
     )
   }
   if (terminal.error) {
     return (
-      <AuthLayout title="Till sign-in">
-        <ErrorState title="Could not load this till" error={terminal.error} onRetry={() => terminal.refetch()} />
+      <AuthLayout title={t('till.signIn.title')}>
+        <ErrorState title={t('till.signIn.loadFailed')} error={terminal.error} onRetry={() => terminal.refetch()} />
       </AuthLayout>
     )
   }
@@ -76,21 +78,21 @@ export function TillSignInPage() {
 
   return (
     <AuthLayout
-      title={user ? `Hello, ${user.name}` : 'Who is selling?'}
+      title={user ? t('till.signIn.hello', { name: user.name }) : t('till.signIn.who')}
       description={<>{till.name} · {till.store.name}</>}
       footer={
         <Link to={PASSWORD_SIGN_IN_PATH} className="font-medium text-primary underline-offset-4 hover:underline">
-          Sign in with e-mail and password
+          {t('till.signIn.withPassword')}
         </Link>
       }
     >
       {!user ? (
         till.users.length === 0 ? (
           <p role="alert" className="text-sm text-muted-foreground">
-            Nobody can sign in on this till with a PIN yet. Cashiers set their till PIN under Profile & security.
+            {t('till.signIn.nobody')}
           </p>
         ) : (
-          <div role="group" aria-label="Cashiers" className="grid grid-cols-2 gap-2">
+          <div role="group" aria-label={t('till.signIn.cashiers')} className="grid grid-cols-2 gap-2">
             {till.users.map((u) => (
               <Button key={u.id} type="button" variant="outline" className="h-16 flex-col gap-1" onClick={() => choose(u.id)}>
                 <UserRoundIcon aria-hidden />
@@ -101,17 +103,17 @@ export function TillSignInPage() {
         )
       ) : (
         <div className="flex flex-col items-center gap-4">
-          <p className="text-sm text-muted-foreground">Enter your till PIN.</p>
-          <PinPad value={pin} onChange={setPin} onSubmit={submit} submitLabel="Sign in" pending={signIn.isPending} disabled={problem.lockedOut} />
+          <p className="text-sm text-muted-foreground">{t('till.signIn.enterPin')}</p>
+          <PinPad value={pin} onChange={setPin} onSubmit={submit} submitLabel={t('till.lock.signIn')} pending={signIn.isPending} disabled={problem.lockedOut} />
           <PinProblemMessage problem={problem.problem} lockedOut={problem.lockedOut} secondsLeft={problem.secondsLeft}>
             {problem.problem?.passwordOnly && (
               <div className="mt-1">
-                <Link to={PASSWORD_SIGN_IN_PATH} className="font-medium underline underline-offset-4">Sign in with password and code</Link>
+                <Link to={PASSWORD_SIGN_IN_PATH} className="font-medium underline underline-offset-4">{t('till.signIn.passwordAndCode')}</Link>
               </div>
             )}
           </PinProblemMessage>
           <Button type="button" variant="ghost" onClick={() => choose(null)} disabled={signIn.isPending}>
-            <ArrowLeftIcon data-icon="inline-start" /> Someone else
+            <ArrowLeftIcon data-icon="inline-start" /> {t('till.signIn.someoneElse')}
           </Button>
         </div>
       )}

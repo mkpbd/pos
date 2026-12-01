@@ -7,6 +7,7 @@ import { useAuth } from '@/features/auth/use-auth'
 import { formatGiftCode } from '@/features/gift-cards/api'
 import { copyText } from '@/features/marketing/clipboard'
 import { formatMoney } from '@/lib/money'
+import { useI18n } from '@/i18n/use-i18n'
 
 /** What was just issued; `code` is the full code, which the server never returns again. */
 export type IssuedCode = {
@@ -65,6 +66,7 @@ function SlipPrinter({ onDone, ...props }: Parameters<typeof Slip>[0] & { onDone
  */
 export function GiftCodeDialog({ issued, title, onDone }: { issued: IssuedCode | null; title: string; onDone: () => void }) {
   const me = useAuth()
+  const { t, money } = useI18n()
   const [printing, setPrinting] = useState(false)
   const donePrinting = useCallback(() => setPrinting(false), [])
   const timeZone = me.organization?.timezone
@@ -76,29 +78,29 @@ export function GiftCodeDialog({ issued, title, onDone }: { issued: IssuedCode |
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
-            {issued && <>{issued.kindLabel} worth <span className="font-mono">{formatMoney(issued.amount, issued.currency)}</span>{issued.customerName && ` for ${issued.customerName}`}.</>}
+            {issued && <>{t('common.giftCode.worth', { kind: issued.kindLabel, amount: money(issued.amount, issued.currency) })}{issued.customerName && ` ${t('common.giftCode.for', { name: issued.customerName })}`}.</>}
           </DialogDescription>
         </DialogHeader>
         {issued && (
           <div className="flex flex-col gap-3">
             <div role="note" className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm">
-              <p className="font-medium">Copy or print the code now — it won’t be shown again.</p>
-              <p className="text-muted-foreground">Anyone holding the code can spend it. Only the last 4 characters are kept on file.</p>
+              <p className="font-medium">{t('common.giftCode.copyNow')}</p>
+              <p className="text-muted-foreground">{t('common.giftCode.anyone')}</p>
             </div>
-            <output aria-label="Code" className="block rounded-md border bg-muted/40 px-3 py-3 text-center font-mono text-lg font-semibold tracking-wider break-all sm:text-xl" data-testid="gift-code">
+            <output aria-label={t('common.giftCode.code')} className="block rounded-md border bg-muted/40 px-3 py-3 text-center font-mono text-lg font-semibold tracking-wider break-all sm:text-xl" data-testid="gift-code">
               {code}
             </output>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-              {issued.number && <><dt className="text-muted-foreground">Number</dt><dd className="font-mono">{issued.number}</dd></>}
-              <dt className="text-muted-foreground">Valid until</dt>
-              <dd>{issued.expiresAt ? day(issued.expiresAt, timeZone) : 'Does not expire'}</dd>
+              {issued.number && <><dt className="text-muted-foreground">{t('common.giftCode.number')}</dt><dd className="font-mono">{issued.number}</dd></>}
+              <dt className="text-muted-foreground">{t('common.giftCode.validUntil')}</dt>
+              <dd>{issued.expiresAt ? day(issued.expiresAt, timeZone) : t('common.giftCode.noExpiry')}</dd>
             </dl>
           </div>
         )}
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={() => void copyText(code, 'Code copied.')}><CopyIcon data-icon="inline-start" /> Copy code</Button>
-          <Button variant="outline" disabled={printing} onClick={() => setPrinting(true)}><PrinterIcon data-icon="inline-start" /> Print</Button>
-          <Button onClick={onDone}>Done</Button>
+          <Button variant="outline" onClick={() => void copyText(code, t('common.giftCode.copied'))}><CopyIcon data-icon="inline-start" /> {t('common.giftCode.copy')}</Button>
+          <Button variant="outline" disabled={printing} onClick={() => setPrinting(true)}><PrinterIcon data-icon="inline-start" /> {t('common.giftCode.print')}</Button>
+          <Button onClick={onDone}>{t('common.done')}</Button>
         </DialogFooter>
         {issued && printing && <SlipPrinter issued={issued} organizationName={me.organization?.name} timeZone={timeZone} onDone={donePrinting} />}
       </DialogContent>

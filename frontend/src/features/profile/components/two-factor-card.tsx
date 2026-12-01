@@ -18,6 +18,8 @@ import {
   useTwoFactorStatusQuery,
 } from '@/features/auth/two-factor-api'
 import { ApiError } from '@/lib/api/client'
+import { errorMessage } from '@/i18n/api-errors'
+import { useI18n } from '@/i18n/use-i18n'
 
 type Open = 'setup' | 'codes' | 'disable' | null
 
@@ -36,20 +38,21 @@ function FormAlert({ message }: { message?: string }) {
 }
 
 function SetupDialog({ onClose }: { onClose: () => void }) {
+  const { t } = useI18n()
   const refresh = useRefreshTwoFactor()
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className={DIALOG_CLASS} showCloseButton={false} {...STICKY}>
         <DialogHeader>
-          <DialogTitle>Set up two-factor sign-in</DialogTitle>
-          <DialogDescription>You’ll need your phone with an authenticator app.</DialogDescription>
+          <DialogTitle>{t('profile.twoFactor.setupTitle')}</DialogTitle>
+          <DialogDescription>{t('profile.twoFactor.setupText')}</DialogDescription>
         </DialogHeader>
         <TwoFactorSetupFlow
-          doneLabel="Done"
+          doneLabel={t('common.done')}
           onCancel={onClose}
           onDone={() => {
             refresh()
-            toast.success('Two-factor sign-in is on.')
+            toast.success(t('profile.twoFactor.turnedOn'))
             onClose()
           }}
         />
@@ -59,6 +62,7 @@ function SetupDialog({ onClose }: { onClose: () => void }) {
 }
 
 function NewCodesDialog({ onClose }: { onClose: () => void }) {
+  const { t } = useI18n()
   const regenerate = useRegenerateRecoveryCodesMutation()
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string>()
@@ -69,7 +73,7 @@ function NewCodesDialog({ onClose }: { onClose: () => void }) {
     event.preventDefault()
     setFormError(undefined)
     if (!password) {
-      setError('Enter your password.')
+      setError(t('auth.twoFactor.enterPassword'))
       return
     }
     setError(undefined)
@@ -89,23 +93,23 @@ function NewCodesDialog({ onClose }: { onClose: () => void }) {
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className={DIALOG_CLASS} showCloseButton={codes === null} {...(codes ? STICKY : {})}>
         <DialogHeader>
-          <DialogTitle>New recovery codes</DialogTitle>
-          <DialogDescription>{codes ? 'Your old recovery codes no longer work.' : 'Your current recovery codes stop working as soon as new ones are made.'}</DialogDescription>
+          <DialogTitle>{t('profile.twoFactor.newCodes')}</DialogTitle>
+          <DialogDescription>{codes ? t('profile.twoFactor.codesOld') : t('profile.twoFactor.codesWarning')}</DialogDescription>
         </DialogHeader>
         {codes ? (
-          <RecoveryCodesPanel codes={codes} doneLabel="Done" onDone={onClose} />
+          <RecoveryCodesPanel codes={codes} doneLabel={t('common.done')} onDone={onClose} />
         ) : (
           <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
             <FormAlert message={formError} />
-            <FormField label="Password" error={error}>
+            <FormField label={t('auth.field.password')} error={error}>
               <Input type="password" autoComplete="current-password" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} />
             </FormField>
             <div className="flex flex-wrap gap-2">
               <Button type="submit" disabled={regenerate.isPending}>
                 {regenerate.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-                Make new codes
+                {t('profile.twoFactor.makeCodes')}
               </Button>
-              <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+              <Button type="button" variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
             </div>
           </form>
         )}
@@ -115,6 +119,7 @@ function NewCodesDialog({ onClose }: { onClose: () => void }) {
 }
 
 function DisableDialog({ onClose }: { onClose: () => void }) {
+  const { t } = useI18n()
   const disable = useDisableTwoFactorMutation()
   const [password, setPassword] = useState('')
   const [code, setCode] = useState('')
@@ -122,20 +127,20 @@ function DisableDialog({ onClose }: { onClose: () => void }) {
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault()
-    const next = { password: password ? undefined : 'Enter your password.', code: code.trim() ? undefined : 'Enter a code from your app or a recovery code.' }
+    const next = { password: password ? undefined : t('auth.twoFactor.enterPassword'), code: code.trim() ? undefined : t('profile.twoFactor.enterCode') }
     setErrors(next)
     if (next.password || next.code) return
     disable.mutate(
       { password, code: code.trim().toLowerCase() },
       {
         onSuccess: () => {
-          toast.success('Two-factor sign-in is off.')
+          toast.success(t('profile.twoFactor.turnedOff'))
           onClose()
         },
         onError: (e) => {
-          if (e instanceof ApiError && e.code === 'INVALID_PASSWORD') setErrors({ password: e.message })
-          else if (e instanceof ApiError && e.code === 'INVALID_TWO_FACTOR_CODE') setErrors({ code: e.message })
-          else if (e instanceof ApiError && e.code === 'VALIDATION_FAILED') setErrors({ password: e.fieldErrors.password?.[0], code: e.fieldErrors.code?.[0], form: e.fieldErrors.password || e.fieldErrors.code ? undefined : e.message })
+          if (e instanceof ApiError && e.code === 'INVALID_PASSWORD') setErrors({ password: errorMessage(e) })
+          else if (e instanceof ApiError && e.code === 'INVALID_TWO_FACTOR_CODE') setErrors({ code: errorMessage(e) })
+          else if (e instanceof ApiError && e.code === 'VALIDATION_FAILED') setErrors({ password: e.fieldErrors.password?.[0], code: e.fieldErrors.code?.[0], form: e.fieldErrors.password || e.fieldErrors.code ? undefined : errorMessage(e) })
           else setErrors({ form: serverMessage(e) })
         },
       },
@@ -146,23 +151,23 @@ function DisableDialog({ onClose }: { onClose: () => void }) {
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className={DIALOG_CLASS}>
         <DialogHeader>
-          <DialogTitle>Turn off two-factor sign-in?</DialogTitle>
-          <DialogDescription>Signing in will only need your password. Your recovery codes stop working.</DialogDescription>
+          <DialogTitle>{t('profile.twoFactor.offTitle')}</DialogTitle>
+          <DialogDescription>{t('profile.twoFactor.offText')}</DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
           <FormAlert message={errors.form} />
-          <FormField label="Password" error={errors.password}>
+          <FormField label={t('auth.field.password')} error={errors.password}>
             <Input type="password" autoComplete="current-password" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} />
           </FormField>
-          <FormField label="Authentication or recovery code" error={errors.code} hint="The 6-digit code from your app, or one of your recovery codes.">
+          <FormField label={t('profile.twoFactor.codeLabel')} error={errors.code} hint={t('profile.twoFactor.codeHint')}>
             <Input autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} className="font-mono" value={code} onChange={(e) => setCode(e.target.value)} />
           </FormField>
           <div className="flex flex-wrap gap-2">
             <Button type="submit" variant="destructive" disabled={disable.isPending}>
               {disable.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-              Turn off
+              {t('profile.twoFactor.turnOff')}
             </Button>
-            <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
           </div>
         </form>
       </DialogContent>
@@ -172,6 +177,7 @@ function DisableDialog({ onClose }: { onClose: () => void }) {
 
 /** Profile → "Two-factor sign-in" (G1a): status, set up, new recovery codes, turn off. */
 export function TwoFactorCard() {
+  const { t, date } = useI18n()
   const { data, error, isPending, refetch } = useTwoFactorStatusQuery()
   const [open, setOpen] = useState<Open>(null)
   const close = () => setOpen(null)
@@ -180,14 +186,14 @@ export function TwoFactorCard() {
     <Card>
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2">
-          Two-factor sign-in
-          {data && (data.enabled ? <Badge variant="success">On</Badge> : <Badge variant="outline">Off</Badge>)}
+          {t('profile.twoFactor.title')}
+          {data && (data.enabled ? <Badge variant="success">{t('profile.twoFactor.on')}</Badge> : <Badge variant="outline">{t('profile.twoFactor.off')}</Badge>)}
         </CardTitle>
-        <CardDescription>A 6-digit code from an authenticator app on your phone, asked for after your password.</CardDescription>
+        <CardDescription>{t('profile.twoFactor.description')}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {isPending ? (
-          <LoadingState rows={2} label="Loading two-factor status" />
+          <LoadingState rows={2} label={t('profile.twoFactor.loading')} />
         ) : error ? (
           <ErrorState error={error} onRetry={() => refetch()} />
         ) : data.enabled ? (
@@ -195,23 +201,23 @@ export function TwoFactorCard() {
             <div className="flex flex-col gap-1 text-sm">
               <p className="flex items-center gap-2">
                 <ShieldCheckIcon className="size-4 shrink-0 text-success" aria-hidden />
-                {data.confirmed_at ? `On since ${new Date(data.confirmed_at).toLocaleDateString()}.` : 'On.'}
+                {data.confirmed_at ? t('profile.twoFactor.onSince', { date: date(data.confirmed_at) }) : t('profile.twoFactor.onShort')}
               </p>
               {data.recovery_codes_left !== null && (
                 <p className={data.recovery_codes_left <= 3 ? 'text-warning-soft-foreground' : 'text-muted-foreground'}>
-                  {data.recovery_codes_left === 1 ? '1 recovery code left.' : `${data.recovery_codes_left} recovery codes left.`}
-                  {data.recovery_codes_left <= 3 && ' Make new ones soon.'}
+                  {t('profile.twoFactor.codesLeft', { count: data.recovery_codes_left })}
+                  {data.recovery_codes_left <= 3 && ` ${t('profile.twoFactor.makeSoon')}`}
                 </p>
               )}
-              {data.required && <p className="text-muted-foreground">Your organization requires two-factor sign-in, so it can’t be turned off.</p>}
+              {data.required && <p className="text-muted-foreground">{t('profile.twoFactor.requiredNote')}</p>}
             </div>
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" onClick={() => setOpen('codes')}>
-                <KeyRoundIcon data-icon="inline-start" /> New recovery codes
+                <KeyRoundIcon data-icon="inline-start" /> {t('profile.twoFactor.newCodes')}
               </Button>
               {!data.required && (
                 <Button variant="outline" onClick={() => setOpen('disable')}>
-                  <ShieldOffIcon data-icon="inline-start" /> Turn off
+                  <ShieldOffIcon data-icon="inline-start" /> {t('profile.twoFactor.turnOff')}
                 </Button>
               )}
             </div>
@@ -219,12 +225,10 @@ export function TwoFactorCard() {
         ) : (
           <>
             <p className="text-sm text-muted-foreground">
-              {data.required
-                ? 'Your organization requires two-factor sign-in for your account.'
-                : 'Protects your account even if someone learns your password.'}
+              {data.required ? t('profile.twoFactor.requiredOff') : t('profile.twoFactor.protects')}
             </p>
             <Button className="self-start" onClick={() => setOpen('setup')}>
-              <ShieldCheckIcon data-icon="inline-start" /> Set up
+              <ShieldCheckIcon data-icon="inline-start" /> {t('profile.twoFactor.setUp')}
             </Button>
           </>
         )}

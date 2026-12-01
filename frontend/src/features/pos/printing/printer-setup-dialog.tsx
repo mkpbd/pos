@@ -14,8 +14,10 @@ import { testDocument } from '@/features/pos/printing/receipt-document'
 import { BAUD_RATES, loadPrinterSettings, savePrinterSettings, type PrinterSettings } from '@/features/pos/printing/printer-settings'
 import { printOnPrinter } from '@/features/pos/printing/till-printer'
 import { cn } from '@/lib/utils'
+import { useT } from '@/i18n/use-i18n'
+import type { AdminMessageKey } from '@/i18n/types'
 
-const CONNECTIONS: Record<PrinterConnection, string> = { browser: 'Browser print', usb: 'USB printer', serial: 'Serial / COM printer' }
+const CONNECTIONS: Record<PrinterConnection, AdminMessageKey> = { browser: 'till.printer.browser', usb: 'till.printer.usb', serial: 'till.printer.serial' }
 const PAPERS: { value: PaperWidth; label: string }[] = [
   { value: 32, label: '58 mm (32)' },
   { value: 42, label: '80 mm (42)' },
@@ -77,6 +79,7 @@ export function PrinterSetupDialog({ open, onOpenChange, shop }: { open: boolean
 }
 
 function PrinterSetupForm({ shop, onClose }: { shop: string | null; onClose: () => void }) {
+  const t = useT()
   const [form, setForm] = useState<PrinterSettings>(loadPrinterSettings)
   const [choosing, setChoosing] = useState(false)
   const [testing, setTesting] = useState(false)
@@ -91,7 +94,7 @@ function PrinterSetupForm({ shop, onClose }: { shop: string | null; onClose: () 
       const device = form.connection === 'usb' ? await requestUsbPrinter() : await requestSerialPrinter()
       set({ device })
     } catch (error) {
-      if (!cancelled(error)) toast.error(error instanceof Error ? error.message : 'The printer could not be chosen.')
+      if (!cancelled(error)) toast.error(error instanceof Error ? error.message : t('till.printer.chooseFailed'))
     } finally {
       setChoosing(false)
     }
@@ -103,16 +106,16 @@ function PrinterSetupForm({ shop, onClose }: { shop: string | null; onClose: () 
     set({ device: null })
     // The browser's permission is gone now, so the saved setting goes too.
     savePrinterSettings({ ...loadPrinterSettings(), device: null })
-    toast.success('Printer forgotten.')
+    toast.success(t('till.printer.forgotten'))
   }
 
   const testPrint = async () => {
     setTesting(true)
     try {
       await printOnPrinter(testDocument(form, shop), form, form.openDrawer)
-      toast.success(form.openDrawer ? 'Test page sent; the drawer should open.' : 'Test page sent.')
+      toast.success(form.openDrawer ? t('till.printer.testSentDrawer') : t('till.printer.testSent'))
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'The test page was not printed.')
+      toast.error(error instanceof Error ? error.message : t('till.printer.testFailed'))
     } finally {
       setTesting(false)
     }
@@ -120,30 +123,30 @@ function PrinterSetupForm({ shop, onClose }: { shop: string | null; onClose: () 
 
   const save = () => {
     savePrinterSettings(form)
-    toast.success('Receipt printer saved for this device.')
+    toast.success(t('till.printer.saved'))
     onClose()
   }
 
   return (
     <>
       <DialogHeader>
-        <DialogTitle className="flex items-center gap-2"><PrinterIcon className="size-5" aria-hidden /> Receipt printer</DialogTitle>
-        <DialogDescription>Saved on this device only. A USB or serial printer prints receipts without the print dialog and opens the cash drawer wired to it.</DialogDescription>
+        <DialogTitle className="flex items-center gap-2"><PrinterIcon className="size-5" aria-hidden /> {t('till.printer.title')}</DialogTitle>
+        <DialogDescription>{t('till.printer.description')}</DialogDescription>
       </DialogHeader>
       <div className="flex flex-col gap-4">
         <Choice<PrinterConnection>
-          label="Connection"
+          label={t('till.printer.connection')}
           value={form.connection}
           onChange={(connection) => set({ connection, device: form.device?.kind === connection ? form.device : null })}
           options={[
-            { value: 'browser', label: CONNECTIONS.browser },
-            ...(support.usb ? [{ value: 'usb' as const, label: CONNECTIONS.usb }] : []),
-            ...(support.serial ? [{ value: 'serial' as const, label: CONNECTIONS.serial }] : []),
+            { value: 'browser', label: t(CONNECTIONS.browser) },
+            ...(support.usb ? [{ value: 'usb' as const, label: t(CONNECTIONS.usb) }] : []),
+            ...(support.serial ? [{ value: 'serial' as const, label: t(CONNECTIONS.serial) }] : []),
           ]}
         />
         {!support.usb && !support.serial && (
           <p className="rounded-md border p-3 text-sm text-muted-foreground" data-testid="printer-no-direct">
-            This browser cannot talk to a receipt printer directly (that needs Chrome or Edge, on https). Receipts print through the browser’s print dialog: choose the receipt printer there.
+            {t('till.printer.noDirect')}
           </p>
         )}
 
@@ -151,24 +154,24 @@ function PrinterSetupForm({ shop, onClose }: { shop: string | null; onClose: () 
           <div className="flex flex-col gap-2 rounded-md border p-3">
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <UsbIcon className="size-4 text-muted-foreground" aria-hidden />
-              <span data-testid="printer-device">{form.device ? form.device.name : 'No printer chosen yet'}</span>
+              <span data-testid="printer-device">{form.device ? form.device.name : t('till.printer.noneChosen')}</span>
               <div className="ml-auto flex gap-2">
                 <Button type="button" size="sm" variant="outline" disabled={choosing} onClick={() => void choose()}>
                   {choosing && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-                  {form.device ? 'Change printer' : 'Choose printer'}
+                  {form.device ? t('till.printer.change') : t('till.printer.choose')}
                 </Button>
                 {form.device && (
                   <Button type="button" size="sm" variant="ghost" onClick={() => void forget()}>
-                    <UnplugIcon data-icon="inline-start" /> Forget printer
+                    <UnplugIcon data-icon="inline-start" /> {t('till.printer.forget')}
                   </Button>
                 )}
               </div>
             </div>
             {form.connection === 'serial' && (
               <div className="flex items-center gap-2">
-                <Label asChild><span className="text-sm">Baud rate</span></Label>
+                <Label asChild><span className="text-sm">{t('till.printer.baud')}</span></Label>
                 <Select value={String(form.baudRate)} onValueChange={(v) => set({ baudRate: Number(v) })}>
-                  <SelectTrigger className="w-32" aria-label="Baud rate"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="w-32" aria-label={t('till.printer.baud')}><SelectValue /></SelectTrigger>
                   <SelectContent>{BAUD_RATES.map((b) => <SelectItem key={b} value={String(b)}>{b}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
@@ -177,42 +180,42 @@ function PrinterSetupForm({ shop, onClose }: { shop: string | null; onClose: () 
         )}
 
         <div className={cn('flex flex-col gap-4', !direct && 'opacity-60')} aria-disabled={!direct}>
-          <Choice<PaperWidth> label="Paper" value={form.paper} options={PAPERS} onChange={(paper) => set({ paper })} />
+          <Choice<PaperWidth> label={t('till.printer.paper')} value={form.paper} options={PAPERS} onChange={(paper) => set({ paper })} />
           <Choice<CodePage>
-            label="Characters"
+            label={t('till.printer.characters')}
             value={form.codePage}
             options={(Object.keys(CODE_PAGE_LABELS) as CodePage[]).map((c) => ({ value: c, label: CODE_PAGE_LABELS[c] }))}
             onChange={(codePage) => set({ codePage })}
           />
           <Choice<RasterMode>
-            label="Print as a picture"
+            label={t('till.printer.picture')}
             value={form.raster}
-            options={[{ value: 'auto', label: 'When needed (Bangla, other scripts)' }, { value: 'always', label: 'Always' }]}
+            options={[{ value: 'auto', label: t('till.printer.pictureAuto') }, { value: 'always', label: t('till.printer.pictureAlways') }]}
             onChange={(raster) => set({ raster })}
           />
-          <Toggle id="printer-cut" label="Cut the paper after printing" checked={form.cut} onChange={(cut) => set({ cut })} />
-          <Toggle id="printer-auto" label="Print the receipt by itself after each sale" checked={form.autoPrint} onChange={(autoPrint) => set({ autoPrint })} />
+          <Toggle id="printer-cut" label={t('till.printer.cut')} checked={form.cut} onChange={(cut) => set({ cut })} />
+          <Toggle id="printer-auto" label={t('till.printer.autoPrint')} checked={form.autoPrint} onChange={(autoPrint) => set({ autoPrint })} />
           <Toggle
             id="printer-drawer"
-            label="Open the cash drawer after a cash sale"
-            hint="The drawer must be plugged into the printer."
+            label={t('till.printer.openDrawer')}
+            hint={t('till.printer.drawerHint')}
             checked={form.openDrawer}
             onChange={(openDrawer) => set({ openDrawer })}
           />
           <div className="flex flex-wrap gap-4">
-            <Choice<DrawerPin> label="Drawer pin" value={form.drawerPin} options={[{ value: 2, label: 'Pin 2' }, { value: 5, label: 'Pin 5' }]} onChange={(drawerPin) => set({ drawerPin })} />
-            <Choice<1 | 2> label="Copies" value={form.copies} options={[{ value: 1, label: '1' }, { value: 2, label: '2' }]} onChange={(copies) => set({ copies })} />
+            <Choice<DrawerPin> label={t('till.printer.drawerPin')} value={form.drawerPin} options={[{ value: 2, label: t('till.printer.pin', { n: '2' }) }, { value: 5, label: t('till.printer.pin', { n: '5' }) }]} onChange={(drawerPin) => set({ drawerPin })} />
+            <Choice<1 | 2> label={t('till.printer.copies')} value={form.copies} options={[{ value: 1, label: '1' }, { value: 2, label: '2' }]} onChange={(copies) => set({ copies })} />
           </div>
-          {!direct && <p className="text-xs text-muted-foreground">These apply to a USB or serial printer. With browser print, the paper size is the receipt format chosen on the receipt.</p>}
+          {!direct && <p className="text-xs text-muted-foreground">{t('till.printer.browserNote')}</p>}
         </div>
       </div>
       <DialogFooter className="gap-2 sm:justify-between">
         <Button type="button" variant="outline" disabled={!direct || !form.device || testing} onClick={() => void testPrint()}>
-          {testing ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <PrinterIcon data-icon="inline-start" />} Test print
+          {testing ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <PrinterIcon data-icon="inline-start" />} {t('till.printer.test')}
         </Button>
         <div className="flex gap-2">
-          <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-          <Button type="button" onClick={save}>Save</Button>
+          <Button type="button" variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
+          <Button type="button" onClick={save}>{t('common.save')}</Button>
         </div>
       </DialogFooter>
     </>

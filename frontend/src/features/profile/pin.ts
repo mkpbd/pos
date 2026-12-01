@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { authKeys } from '@/features/auth/api'
 import type { CurrentUser } from '@/features/auth/types'
 import { api } from '@/lib/api/client'
+import { translate } from '@/i18n/use-i18n'
 
 /**
  * POS1a: the signed-in user's till PIN (PUT / DELETE /profile/pin, current password required).
@@ -11,15 +12,15 @@ import { api } from '@/lib/api/client'
 export const PIN_MIN = 4
 export const PIN_MAX = 6
 
-/** Same rules as the server: 4–6 digits, not one repeated digit, not a straight run (1234, 4321, 012345). */
+/** Same rules as the server: 4–6 digits, not one repeated digit, not a straight run (1234, 4321, 012345). In the current language. */
 export function pinError(pin: string): string | null {
-  if (!pin) return 'Enter a PIN.'
-  if (!/^\d+$/.test(pin)) return 'Digits only.'
-  if (pin.length < PIN_MIN || pin.length > PIN_MAX) return `${PIN_MIN} to ${PIN_MAX} digits.`
+  if (!pin) return translate('profile.pin.error.empty')
+  if (!/^\d+$/.test(pin)) return translate('profile.pin.error.digits')
+  if (pin.length < PIN_MIN || pin.length > PIN_MAX) return translate('profile.pin.error.length', { min: String(PIN_MIN), max: String(PIN_MAX) })
   const digits = [...pin].map(Number)
-  if (digits.every((d) => d === digits[0])) return 'Too easy to guess: not the same digit repeated.'
+  if (digits.every((d) => d === digits[0])) return translate('profile.pin.error.same')
   const steps = digits.slice(1).map((d, i) => d - (digits[i] as number))
-  if (steps.every((s) => s === 1) || steps.every((s) => s === -1)) return 'Too easy to guess: not a run like 1234 or 4321.'
+  if (steps.every((s) => s === 1) || steps.every((s) => s === -1)) return translate('profile.pin.error.run')
   return null
 }
 

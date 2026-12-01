@@ -132,4 +132,13 @@ return [
         'stored_errors' => 1000,
     ],
 
+    /*
+    | H2b: the books export (Tally / QuickBooks / CSV) streams one day at a time, so it has its own
+    | journal-line limit (a busy shop writes ~160 000 lines a month); other list exports keep
+    | exports.max_rows.
+    */
+    'exports' => [
+        'max_books_rows' => (int) env('EXPORT_MAX_ROWS_BOOKS', 1000000),
+    ],
+
 ];

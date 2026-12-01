@@ -224,7 +224,7 @@ export const routes: RouteObject[] = [
     errorElement: <RouteError />,
     hydrateFallbackElement: (
       <div className="p-6">
-        <LoadingState rows={3} label="Loading" />
+        <LoadingState rows={3} />
       </div>
     ),
     children: [

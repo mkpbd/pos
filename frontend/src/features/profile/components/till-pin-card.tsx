@@ -10,6 +10,8 @@ import { Input } from '@/components/ui/input'
 import { useCurrentUserQuery } from '@/features/auth/api'
 import { hasPin, PIN_MAX, pinError, useRemovePinMutation, useSetPinMutation } from '@/features/profile/pin'
 import { ApiError } from '@/lib/api/client'
+import { errorMessage } from '@/i18n/api-errors'
+import { useT } from '@/i18n/use-i18n'
 
 type Errors = { current_password?: string; pin?: string; pin_confirmation?: string; form?: string }
 
@@ -25,13 +27,13 @@ const PIN_INPUT_PROPS = {
 
 /** Wrong password, PIN rules or anything else, onto the dialog's fields. */
 function toErrors(error: unknown): Errors {
-  if (error instanceof ApiError && error.code === 'INVALID_PASSWORD') return { current_password: error.message }
+  if (error instanceof ApiError && error.code === 'INVALID_PASSWORD') return { current_password: errorMessage(error) }
   if (error instanceof ApiError && error.code === 'VALIDATION_FAILED') {
     const fields = error.fieldErrors
     const mapped = { current_password: fields.current_password?.[0], pin: fields.pin?.[0] }
-    return mapped.current_password || mapped.pin ? mapped : { form: error.message }
+    return mapped.current_password || mapped.pin ? mapped : { form: errorMessage(error) }
   }
-  return { form: error instanceof Error ? error.message : 'Something went wrong.' }
+  return { form: errorMessage(error) }
 }
 
 function FormAlert({ message }: { message?: string }) {
@@ -41,6 +43,7 @@ function FormAlert({ message }: { message?: string }) {
 }
 
 function SetPinDialog({ change, onClose }: { change: boolean; onClose: () => void }) {
+  const t = useT()
   const save = useSetPinMutation()
   const [password, setPassword] = useState('')
   const [pin, setPin] = useState('')
@@ -51,9 +54,9 @@ function SetPinDialog({ change, onClose }: { change: boolean; onClose: () => voi
   const onSubmit = (event: FormEvent) => {
     event.preventDefault()
     const next: Errors = {
-      current_password: password ? undefined : 'Enter your password.',
+      current_password: password ? undefined : t('auth.twoFactor.enterPassword'),
       pin: pinError(pin) ?? undefined,
-      pin_confirmation: !pinError(pin) && confirm !== pin ? 'The PINs do not match.' : undefined,
+      pin_confirmation: !pinError(pin) && confirm !== pin ? t('profile.pin.mismatch') : undefined,
     }
     setErrors(next)
     if (next.current_password || next.pin || next.pin_confirmation) return
@@ -61,7 +64,7 @@ function SetPinDialog({ change, onClose }: { change: boolean; onClose: () => voi
       { current_password: password, pin },
       {
         onSuccess: () => {
-          toast.success(change ? 'Till PIN changed.' : 'Till PIN set.')
+          toast.success(change ? t('profile.pin.changed') : t('profile.pin.saved'))
           onClose()
         },
         onError: (e) => setErrors(toErrors(e)),
@@ -73,26 +76,26 @@ function SetPinDialog({ change, onClose }: { change: boolean; onClose: () => voi
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className={DIALOG_CLASS}>
         <DialogHeader>
-          <DialogTitle>{change ? 'Change till PIN' : 'Set a till PIN'}</DialogTitle>
-          <DialogDescription>4 to 6 digits. Avoid easy ones like 1111 or 1234, and don’t share it.</DialogDescription>
+          <DialogTitle>{change ? t('profile.pin.changeTitle') : t('profile.pin.setTitle')}</DialogTitle>
+          <DialogDescription>{t('profile.pin.rules')}</DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
           <FormAlert message={errors.form} />
-          <FormField label="Current password" error={errors.current_password}>
+          <FormField label={t('profile.password.current')} error={errors.current_password}>
             <Input type="password" autoComplete="current-password" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} />
           </FormField>
-          <FormField label="New PIN" error={errors.pin}>
+          <FormField label={t('profile.pin.new')} error={errors.pin}>
             <Input {...PIN_INPUT_PROPS} value={pin} onChange={(e) => setPin(digitsOnly(e.target.value))} />
           </FormField>
-          <FormField label="Confirm new PIN" error={errors.pin_confirmation}>
+          <FormField label={t('profile.pin.confirm')} error={errors.pin_confirmation}>
             <Input {...PIN_INPUT_PROPS} value={confirm} onChange={(e) => setConfirm(digitsOnly(e.target.value))} />
           </FormField>
           <div className="flex flex-wrap gap-2">
             <Button type="submit" disabled={save.isPending}>
               {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-              {change ? 'Change PIN' : 'Set PIN'}
+              {change ? t('profile.pin.change') : t('profile.pin.setPin')}
             </Button>
-            <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
           </div>
         </form>
       </DialogContent>
@@ -101,6 +104,7 @@ function SetPinDialog({ change, onClose }: { change: boolean; onClose: () => voi
 }
 
 function RemovePinDialog({ onClose }: { onClose: () => void }) {
+  const t = useT()
   const remove = useRemovePinMutation()
   const [password, setPassword] = useState('')
   const [errors, setErrors] = useState<Errors>({})
@@ -108,7 +112,7 @@ function RemovePinDialog({ onClose }: { onClose: () => void }) {
   const onSubmit = (event: FormEvent) => {
     event.preventDefault()
     if (!password) {
-      setErrors({ current_password: 'Enter your password.' })
+      setErrors({ current_password: t('auth.twoFactor.enterPassword') })
       return
     }
     setErrors({})
@@ -116,7 +120,7 @@ function RemovePinDialog({ onClose }: { onClose: () => void }) {
       { current_password: password },
       {
         onSuccess: () => {
-          toast.success('Till PIN removed.')
+          toast.success(t('profile.pin.removed'))
           onClose()
         },
         onError: (e) => setErrors(toErrors(e)),
@@ -128,20 +132,20 @@ function RemovePinDialog({ onClose }: { onClose: () => void }) {
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className={DIALOG_CLASS}>
         <DialogHeader>
-          <DialogTitle>Remove your till PIN?</DialogTitle>
-          <DialogDescription>You won’t be listed on the till sign-in screen and can’t approve price changes or discounts with a PIN.</DialogDescription>
+          <DialogTitle>{t('profile.pin.removeTitle')}</DialogTitle>
+          <DialogDescription>{t('profile.pin.removeText')}</DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
           <FormAlert message={errors.form} />
-          <FormField label="Current password" error={errors.current_password}>
+          <FormField label={t('profile.password.current')} error={errors.current_password}>
             <Input type="password" autoComplete="current-password" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} />
           </FormField>
           <div className="flex flex-wrap gap-2">
             <Button type="submit" variant="destructive" disabled={remove.isPending}>
               {remove.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-              Remove PIN
+              {t('profile.pin.remove')}
             </Button>
-            <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
           </div>
         </form>
       </DialogContent>
@@ -151,6 +155,7 @@ function RemovePinDialog({ onClose }: { onClose: () => void }) {
 
 /** Profile → "Till PIN" (POS1a): set, change or remove the PIN used at till devices. */
 export function TillPinCard() {
+  const t = useT()
   const { data: me } = useCurrentUserQuery()
   const [open, setOpen] = useState<'set' | 'remove' | null>(null)
   const pinSet = hasPin(me)
@@ -161,22 +166,22 @@ export function TillPinCard() {
     <Card>
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2">
-          Till PIN
-          {pinSet ? <Badge variant="success">Set</Badge> : <Badge variant="outline">Not set</Badge>}
+          {t('profile.pin.title')}
+          {pinSet ? <Badge variant="success">{t('profile.pin.set')}</Badge> : <Badge variant="outline">{t('profile.pin.notSet')}</Badge>}
         </CardTitle>
-        <CardDescription>A short number to sign in on a till device, unlock the till screen and approve price changes or discounts.</CardDescription>
+        <CardDescription>{t('profile.pin.description')}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {twoFactor && (
-          <p className="text-sm text-muted-foreground">Two-factor sign-in is on for your account, so the till asks for your password and code to sign in.</p>
+          <p className="text-sm text-muted-foreground">{t('profile.pin.twoFactorNote')}</p>
         )}
         <div className="flex flex-wrap gap-2">
           <Button variant={pinSet ? 'outline' : 'default'} onClick={() => setOpen('set')}>
-            <KeyRoundIcon data-icon="inline-start" /> {pinSet ? 'Change PIN' : 'Set PIN'}
+            <KeyRoundIcon data-icon="inline-start" /> {pinSet ? t('profile.pin.change') : t('profile.pin.setPin')}
           </Button>
           {pinSet && (
             <Button variant="outline" onClick={() => setOpen('remove')}>
-              <Trash2Icon data-icon="inline-start" /> Remove PIN
+              <Trash2Icon data-icon="inline-start" /> {t('profile.pin.remove')}
             </Button>
           )}
         </div>

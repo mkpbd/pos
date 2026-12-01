@@ -8,6 +8,8 @@ import { copyText } from '@/features/marketing/clipboard'
 import type { ReceiptChannel } from '@/features/sales/api'
 import { sendReceiptError, useReceiptLinkQuery, useSendReceiptMutation, type SendReceiptResult } from '@/features/sales/receipt-send-api'
 import { cn } from '@/lib/utils'
+import { useT } from '@/i18n/use-i18n'
+import type { AdminMessageKey } from '@/i18n/types'
 
 export type SendReceiptCustomer = { phone: string | null; email: string | null }
 
@@ -19,11 +21,11 @@ type Props = {
   onOpenChange: (open: boolean) => void
 }
 
-type ChannelInfo = { value: ReceiptChannel; label: string; icon: typeof MailIcon; field: string; type: string; inputMode: 'tel' | 'email'; placeholder: string }
+type ChannelInfo = { value: ReceiptChannel; label: AdminMessageKey; icon: typeof MailIcon; field: AdminMessageKey; type: string; inputMode: 'tel' | 'email'; placeholder: string }
 
 const CHANNEL: Record<ReceiptChannel, ChannelInfo> = {
-  sms: { value: 'sms', label: 'SMS', icon: MessageSquareIcon, field: 'Mobile number', type: 'tel', inputMode: 'tel', placeholder: '01XXXXXXXXX' },
-  email: { value: 'email', label: 'E-mail', icon: MailIcon, field: 'E-mail address', type: 'email', inputMode: 'email', placeholder: 'name@example.com' },
+  sms: { value: 'sms', label: 'till.send.sms', icon: MessageSquareIcon, field: 'till.send.mobile', type: 'tel', inputMode: 'tel', placeholder: '01XXXXXXXXX' },
+  email: { value: 'email', label: 'till.send.email', icon: MailIcon, field: 'till.send.address', type: 'email', inputMode: 'email', placeholder: 'name@example.com' },
 }
 const CHANNELS = [CHANNEL.sms, CHANNEL.email]
 
@@ -45,6 +47,7 @@ export function SendReceiptDialog({ open, onOpenChange, ...props }: Props) {
 
 function SendReceiptForm({ saleId, customer, onClose }: Omit<Props, 'open' | 'onOpenChange'> & { onClose: () => void }) {
   const id = useId()
+  const t = useT()
   const defaults: Record<ReceiptChannel, string> = { sms: customer?.phone?.trim() ?? '', email: customer?.email?.trim() ?? '' }
   const [channel, setChannel] = useState<ReceiptChannel>(() => (!defaults.sms && defaults.email ? 'email' : 'sms'))
   const [to, setTo] = useState(defaults)
@@ -66,7 +69,7 @@ function SendReceiptForm({ saleId, customer, onClose }: Omit<Props, 'open' | 'on
     event.preventDefault()
     const recipient = to[channel].trim()
     if (recipient === '') {
-      setFieldError(channel === 'sms' ? 'Enter the mobile number to send the receipt to.' : 'Enter the e-mail address to send the receipt to.')
+      setFieldError(channel === 'sms' ? t('till.send.mobileRequired') : t('till.send.emailRequired'))
       return
     }
     reset()
@@ -86,13 +89,13 @@ function SendReceiptForm({ saleId, customer, onClose }: Omit<Props, 'open' | 'on
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Send receipt</DialogTitle>
-        <DialogDescription>By SMS with a link to the receipt, or by e-mail.</DialogDescription>
+        <DialogTitle>{t('till.send.title')}</DialogTitle>
+        <DialogDescription>{t('till.send.description')}</DialogDescription>
       </DialogHeader>
       <form id={`${id}-form`} noValidate onSubmit={submit} className="flex flex-col gap-4">
         <fieldset className="flex flex-col gap-1.5">
-          <legend className="mb-1.5 text-sm font-medium">Send by</legend>
-          <div role="radiogroup" aria-label="Send by" className="grid grid-cols-2 gap-2">
+          <legend className="mb-1.5 text-sm font-medium">{t('till.send.by')}</legend>
+          <div role="radiogroup" aria-label={t('till.send.by')} className="grid grid-cols-2 gap-2">
             {CHANNELS.map((c) => (
               <label
                 key={c.value}
@@ -110,14 +113,14 @@ function SendReceiptForm({ saleId, customer, onClose }: Omit<Props, 'open' | 'on
                   className="sr-only"
                 />
                 <c.icon className="size-4" aria-hidden />
-                {c.label}
+                {t(c.label)}
               </label>
             ))}
           </div>
         </fieldset>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${id}-to`}>{current.field}</Label>
+          <Label htmlFor={`${id}-to`}>{t(current.field)}</Label>
           <Input
             id={`${id}-to`}
             type={current.type}
@@ -140,23 +143,23 @@ function SendReceiptForm({ saleId, customer, onClose }: Omit<Props, 'open' | 'on
         {formError && <p role="alert" className="text-sm text-destructive">{formError}</p>}
         {sent && (
           <p role="status" className={cn('text-sm', sent.status === 'queued' ? 'text-success' : 'text-destructive')} data-testid="receipt-sent">
-            {sent.status === 'queued' ? `Sent to ${sent.recipient_masked}` : sent.status === 'skipped' ? `Not sent to ${sent.recipient_masked}: the message was skipped.` : `Sending to ${sent.recipient_masked} failed.`}
+            {sent.status === 'queued' ? t('till.send.sent', { to: sent.recipient_masked }) : sent.status === 'skipped' ? t('till.send.skipped', { to: sent.recipient_masked }) : t('till.send.failed', { to: sent.recipient_masked })}
           </p>
         )}
       </form>
       <DialogFooter className="gap-2 sm:justify-between">
         {url ? (
-          <Button type="button" variant="outline" onClick={() => void copyText(url, 'Receipt link copied.')}>
-            <CopyIcon data-icon="inline-start" /> Copy link
+          <Button type="button" variant="outline" onClick={() => void copyText(url, t('till.send.linkCopied'))}>
+            <CopyIcon data-icon="inline-start" /> {t('till.send.copyLink')}
           </Button>
         ) : (
           <span className="hidden sm:block" />
         )}
         <div className="flex flex-wrap justify-end gap-2">
-          <Button type="button" variant="outline" onClick={onClose}>{sent ? 'Done' : 'Cancel'}</Button>
+          <Button type="button" variant="outline" onClick={onClose}>{sent ? t('common.done') : t('common.cancel')}</Button>
           <Button type="submit" form={`${id}-form`} disabled={send.isPending}>
             {send.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <SendIcon data-icon="inline-start" />}
-            Send
+            {t('till.send.send')}
           </Button>
         </div>
       </DialogFooter>

@@ -4,6 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useAuth } from '@/features/auth/use-auth'
 import { authKeys } from '@/features/auth/api'
 import { useSessionStore } from '@/stores/session-store'
+import { useT } from '@/i18n/use-i18n'
 
 /**
  * Active branch for branch-scoped work. Changing it refetches everything except the session,
@@ -11,6 +12,7 @@ import { useSessionStore } from '@/stores/session-store'
  */
 export function BranchSwitcher() {
   const me = useAuth()
+  const t = useT()
   const queryClient = useQueryClient()
   const activeBranchId = useSessionStore((s) => s.activeBranchId)
   const setActiveBranch = useSessionStore((s) => s.setActiveBranch)
@@ -28,11 +30,11 @@ export function BranchSwitcher() {
     >
       <SelectTrigger
         size="sm"
-        aria-label="Active branch"
+        aria-label={t('shell.branch.label')}
         className="max-w-40 min-w-0 border-white/25 bg-topbar-accent text-white hover:bg-white/20 sm:max-w-48 dark:border-input dark:text-topbar-foreground [&_svg]:text-current! [&_svg]:opacity-80 [&_.text-muted-foreground]:text-current [&_.text-muted-foreground]:opacity-75"
       >
         <StoreIcon className="size-4" aria-hidden />
-        <SelectValue placeholder="Select branch" />
+        <SelectValue placeholder={t('shell.branch.placeholder')} />
       </SelectTrigger>
       <SelectContent align="end">
         {branches.map((b) => (

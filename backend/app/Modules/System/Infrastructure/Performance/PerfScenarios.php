@@ -179,6 +179,7 @@ final class PerfScenarios
             $api('accounting.export.tally.1m', 'accounting/export', ['format' => 'tally'] + $m1, 'owner', $report),
             $api('accounting.export.tally.1w', 'accounting/export', ['format' => 'tally'] + $week, 'owner', $report),
             $api('accounting.export.quickbooks.1w', 'accounting/export', ['format' => 'quickbooks'] + $week, 'owner', $report),
+            $api('accounting.export.quickbooks.1m', 'accounting/export', ['format' => 'quickbooks'] + $m1, 'owner', $report),
             $api('report.mushak_6_1.1m', 'reports/mushak_6_1', $m1, 'owner', $report),
             $api('report.mushak_6_2.1m', 'reports/mushak_6_2', $m1, 'owner', $report),
             $api('report.mushak_9_1', 'reports/mushak_9_1', ['month' => $month->format('Y-m')], 'owner', $report),

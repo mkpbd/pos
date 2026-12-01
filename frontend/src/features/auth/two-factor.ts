@@ -1,4 +1,5 @@
 import { ApiError } from '@/lib/api/client'
+import { errorMessage } from '@/i18n/api-errors'
 
 /** Digits only, at most 6 — authenticator apps often show "123 456". */
 export function sanitizeCode(value: string): string {
@@ -17,10 +18,9 @@ export function groupKey(secret: string): string {
 /** The first server field error for `field` (VALIDATION_FAILED), else the error's own message. */
 export function serverMessage(error: unknown, field?: string): string {
   if (error instanceof ApiError) {
-    if (field && error.code === 'VALIDATION_FAILED') return error.fieldErrors[field]?.[0] ?? error.message
-    return error.message
+    if (field && error.code === 'VALIDATION_FAILED') return error.fieldErrors[field]?.[0] ?? errorMessage(error)
   }
-  return error instanceof Error ? error.message : 'Something went wrong.'
+  return errorMessage(error)
 }
 
 /** Props of every 6-digit code input: numeric keypad on phones, one-time-code autofill. */

@@ -12,7 +12,9 @@ import { usePreviewReturnMutation, useReturnReasonsQuery, type ReturnLineInput, 
 import { returnableQuantity } from '@/features/returns/status'
 import { lineLabel, type Sale, type SaleHeader, type SaleLine } from '@/features/sales/api'
 import { fieldErrorMap } from '@/lib/forms'
-import { addDecimal, compareDecimal, decimalPattern, formatMoney, isZeroDecimal, subtractDecimal, trimDecimal } from '@/lib/money'
+import { addDecimal, compareDecimal, decimalPattern, isZeroDecimal, subtractDecimal, trimDecimal } from '@/lib/money'
+import { errorMessage } from '@/i18n/api-errors'
+import { useI18n } from '@/i18n/use-i18n'
 
 const QTY_PATTERN = decimalPattern(3)
 
@@ -25,6 +27,7 @@ type LineDraft = { quantity: string; restock?: boolean; serials: string[] }
  * continue: the till goes into exchange mode and the cashier rings up the new items.
  */
 export function ExchangeDialog({ branchId, onClose, onStart }: { branchId: string; onClose: () => void; onStart: (draft: ExchangeDraft) => void }) {
+  const { t, money, dateTime } = useI18n()
   const [term, setTerm] = useState('')
   const [searching, setSearching] = useState(false)
   const [searchError, setSearchError] = useState<string | null>(null)
@@ -38,9 +41,9 @@ export function ExchangeDialog({ branchId, onClose, onStart }: { branchId: strin
       const result = await load()
       setSale(result.exact)
       setMatches(result.exact ? [] : result.matches)
-      if (!result.exact && result.matches.length === 0) setSearchError(`No invoice matches “${term.trim()}”.`)
+      if (!result.exact && result.matches.length === 0) setSearchError(t('exchange.dialog.noMatch', { term: term.trim() }))
     } catch (error) {
-      setSearchError(error instanceof Error ? error.message : 'The invoice could not be loaded.')
+      setSearchError(error instanceof Error ? errorMessage(error) : t('exchange.dialog.loadFailed'))
     } finally {
       setSearching(false)
     }
@@ -50,8 +53,8 @@ export function ExchangeDialog({ branchId, onClose, onStart }: { branchId: strin
     <Dialog open onOpenChange={(o) => { if (!o) onClose() }}>
       <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><ArrowLeftRightIcon className="size-5" aria-hidden /> Exchange items</DialogTitle>
-          <DialogDescription>Find the invoice, choose what the customer brings back, then ring up what they take instead.</DialogDescription>
+          <DialogTitle className="flex items-center gap-2"><ArrowLeftRightIcon className="size-5" aria-hidden /> {t('exchange.dialog.title')}</DialogTitle>
+          <DialogDescription>{t('exchange.dialog.description')}</DialogDescription>
         </DialogHeader>
         <form
           className="flex gap-2"
@@ -62,20 +65,20 @@ export function ExchangeDialog({ branchId, onClose, onStart }: { branchId: strin
         >
           <Input
             autoFocus
-            aria-label="Invoice number"
-            placeholder="Scan or type the invoice number"
+            aria-label={t('exchange.dialog.invoiceNumber')}
+            placeholder={t('exchange.dialog.invoicePlaceholder')}
             className="font-mono"
             value={term}
             onChange={(e) => setTerm(e.target.value)}
           />
           <Button type="submit" variant="outline" disabled={searching || !term.trim()}>
-            {searching ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <SearchIcon data-icon="inline-start" />} Find
+            {searching ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <SearchIcon data-icon="inline-start" />} {t('exchange.dialog.find')}
           </Button>
         </form>
         {searchError && <p role="alert" className="text-sm text-destructive">{searchError}</p>}
         {matches.length > 0 && (
-          <div className="flex flex-col gap-1" role="group" aria-label="Matching invoices">
-            <p className="text-sm text-muted-foreground">Choose the invoice:</p>
+          <div className="flex flex-col gap-1" role="group" aria-label={t('exchange.dialog.matches')}>
+            <p className="text-sm text-muted-foreground">{t('exchange.dialog.choose')}</p>
             {matches.map((m) => (
               <button
                 key={m.id}
@@ -84,8 +87,8 @@ export function ExchangeDialog({ branchId, onClose, onStart }: { branchId: strin
                 onClick={() => void find(async () => ({ exact: await fetchInvoice(m.id), matches: [] }))}
               >
                 <span className="font-mono">{m.number}</span>
-                <span className="text-xs text-muted-foreground">{new Date(m.sold_at).toLocaleString()} · {m.customer?.name ?? 'Walk-in'}</span>
-                <span className="font-mono">{formatMoney(m.total, m.currency)}</span>
+                <span className="text-xs text-muted-foreground">{dateTime(m.sold_at)} · {m.customer?.name ?? t('exchange.dialog.walkIn')}</span>
+                <span className="font-mono">{money(m.total, m.currency)}</span>
               </button>
             ))}
           </div>
@@ -93,7 +96,7 @@ export function ExchangeDialog({ branchId, onClose, onStart }: { branchId: strin
         {sale && <ReturnPicker key={sale.id} sale={sale} branchId={branchId} onStart={onStart} onClose={onClose} />}
         {!sale && (
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
           </DialogFooter>
         )}
       </DialogContent>
@@ -102,6 +105,7 @@ export function ExchangeDialog({ branchId, onClose, onStart }: { branchId: strin
 }
 
 function ReturnPicker({ sale, branchId, onStart, onClose }: { sale: Sale; branchId: string; onStart: (draft: ExchangeDraft) => void; onClose: () => void }) {
+  const { t, money, dateTime } = useI18n()
   const reasons = useReturnReasonsQuery()
   const preview = usePreviewReturnMutation()
   const [drafts, setDrafts] = useState<Record<string, LineDraft>>({})
@@ -175,25 +179,25 @@ function ReturnPicker({ sale, branchId, onStart, onClose }: { sale: Sale; branch
     <div className="flex flex-col gap-4" data-testid="exchange-invoice">
       <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
         <span className="font-mono text-base font-semibold">{sale.number}</span>
-        <span className="text-muted-foreground">{new Date(sale.sold_at).toLocaleString()} · {sale.customer?.name ?? 'Walk-in'} · {formatMoney(sale.total, c)}</span>
+        <span className="text-muted-foreground">{dateTime(sale.sold_at)} · {sale.customer?.name ?? t('exchange.dialog.walkIn')} · {money(sale.total, c)}</span>
       </div>
       {refusal ? (
         <>
           <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{refusal}</p>
-          <DialogFooter><Button type="button" variant="outline" onClick={onClose}>Cancel</Button></DialogFooter>
+          <DialogFooter><Button type="button" variant="outline" onClick={onClose}>{t('common.cancel')}</Button></DialogFooter>
         </>
       ) : (
         <>
           <Select value={reasonId} onValueChange={chooseReason}>
-            <SelectTrigger className="w-full sm:w-72" aria-label="Return reason"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="w-full sm:w-72" aria-label={t('exchange.dialog.reason')}><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="none">No reason given</SelectItem>
+              <SelectItem value="none">{t('exchange.dialog.noReason')}</SelectItem>
               {activeReasons.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
             </SelectContent>
           </Select>
           {errors.return_reason_id && <p className="text-sm text-destructive">{errors.return_reason_id}</p>}
 
-          <ul className="flex flex-col divide-y rounded-md border" aria-label="Invoice lines">
+          <ul className="flex flex-col divide-y rounded-md border" aria-label={t('exchange.dialog.lines')}>
             {sale.lines.map((l) => {
               const label = lineLabel(l)
               const returnable = returnableQuantity(l)
@@ -207,20 +211,20 @@ function ReturnPicker({ sale, branchId, onStart, onClose }: { sale: Sale; branch
                     <div className="min-w-0">
                       <div className="font-medium">{label}</div>
                       <div className="text-xs text-muted-foreground">
-                        Sold {trimDecimal(l.quantity)} {l.unit_code} · {formatMoney(l.line_total, c)} · can return <span data-testid="returnable">{trimDecimal(returnable)}</span>
+                        {t('exchange.dialog.sold', { quantity: trimDecimal(l.quantity), unit: l.unit_code ?? '', amount: money(l.line_total, c) })} <span data-testid="returnable">{trimDecimal(returnable)}</span>
                       </div>
                     </div>
                     {hasLeft(l) && (
                       <label className="flex items-center gap-2 text-xs">
-                        <Switch aria-label={`Back to stock: ${label}`} checked={d.restock ?? restockDefault} onCheckedChange={(v) => update(l, { restock: v })} />
-                        Back to stock
+                        <Switch aria-label={t('exchange.dialog.backToStock', { name: label })} checked={d.restock ?? restockDefault} onCheckedChange={(v) => update(l, { restock: v })} />
+                        {t('exchange.dialog.backToStockShort')}
                       </label>
                     )}
                   </div>
                   {!hasLeft(l) ? (
-                    <span className="text-sm text-muted-foreground">Nothing left to return</span>
+                    <span className="text-sm text-muted-foreground">{t('exchange.dialog.nothingLeft')}</span>
                   ) : l.serials.length > 0 ? (
-                    <div className="flex flex-wrap gap-3" role="group" aria-label={`Serials of ${label}`}>
+                    <div className="flex flex-wrap gap-3" role="group" aria-label={t('exchange.dialog.serials', { name: label })}>
                       {free.map((s) => (
                         <label key={s} className="flex items-center gap-2 font-mono text-xs">
                           <Checkbox checked={d.serials.includes(s)} onCheckedChange={(v) => update(l, { serials: v ? [...d.serials, s] : d.serials.filter((x) => x !== s) })} />
@@ -230,9 +234,9 @@ function ReturnPicker({ sale, branchId, onStart, onClose }: { sale: Sale; branch
                     </div>
                   ) : (
                     <div className="flex items-center gap-1">
-                      <Button type="button" variant="outline" size="icon-sm" aria-label={`Fewer ${label}`} onClick={() => step(l, -1)}><MinusIcon /></Button>
+                      <Button type="button" variant="outline" size="icon-sm" aria-label={t('exchange.dialog.fewer', { name: label })} onClick={() => step(l, -1)}><MinusIcon /></Button>
                       <Input
-                        aria-label={`Return quantity of ${label}`}
+                        aria-label={t('exchange.dialog.quantity', { name: label })}
                         aria-invalid={over(l) || serverError ? true : undefined}
                         inputMode="decimal"
                         className="h-8 w-20 text-center font-mono"
@@ -240,10 +244,10 @@ function ReturnPicker({ sale, branchId, onStart, onClose }: { sale: Sale; branch
                         value={d.quantity}
                         onChange={(e) => update(l, { quantity: e.target.value })}
                       />
-                      <Button type="button" variant="outline" size="icon-sm" aria-label={`More ${label}`} onClick={() => step(l, 1)}><PlusIcon /></Button>
+                      <Button type="button" variant="outline" size="icon-sm" aria-label={t('exchange.dialog.more', { name: label })} onClick={() => step(l, 1)}><PlusIcon /></Button>
                     </div>
                   )}
-                  {over(l) && <p className="text-xs text-destructive">At most {trimDecimal(returnable)}.</p>}
+                  {over(l) && <p className="text-xs text-destructive">{t('exchange.dialog.atMost', { quantity: trimDecimal(returnable) })}</p>}
                   {serverError && <p className="text-xs text-destructive">{serverError}</p>}
                 </li>
               )
@@ -252,32 +256,32 @@ function ReturnPicker({ sale, branchId, onStart, onClose }: { sale: Sale; branch
           {(errors.form || errors.lines) && <p role="alert" className="text-sm text-destructive">{errors.form ?? errors.lines}</p>}
 
           {current && (
-            <dl className="grid grid-cols-[1fr_auto] gap-y-1 rounded-md border p-3 text-sm" aria-label="Exchange value">
+            <dl className="grid grid-cols-[1fr_auto] gap-y-1 rounded-md border p-3 text-sm" aria-label={t('exchange.dialog.value')}>
               {current.lines.map((l) => (
                 <div key={l.sale_line_id} className="contents">
                   <dt className="text-muted-foreground">{l.product_name} × {trimDecimal(l.quantity)}</dt>
-                  <dd className="text-right font-mono">{formatMoney(l.line_total, c)}</dd>
+                  <dd className="text-right font-mono">{money(l.line_total, c)}</dd>
                 </div>
               ))}
               {!isZeroDecimal(current.settlement.credit) && (
                 <>
-                  <dt className="text-muted-foreground" data-testid="exchange-credit-note">{formatMoney(current.settlement.credit, c)} goes against what the customer still owes on {sale.number}</dt>
-                  <dd className="text-right font-mono">−{formatMoney(current.settlement.credit, c)}</dd>
+                  <dt className="text-muted-foreground" data-testid="exchange-credit-note">{t('exchange.dialog.creditNote', { amount: money(current.settlement.credit, c), number: sale.number })}</dt>
+                  <dd className="text-right font-mono">−{money(current.settlement.credit, c)}</dd>
                 </>
               )}
-              <dt className="font-semibold">Exchange value</dt>
-              <dd className="text-right font-mono font-semibold" data-testid="exchange-value">{formatMoney(current.settlement.refund_due, c)}</dd>
+              <dt className="font-semibold">{t('exchange.dialog.value')}</dt>
+              <dd className="text-right font-mono font-semibold" data-testid="exchange-value">{money(current.settlement.refund_due, c)}</dd>
             </dl>
           )}
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
             {current ? (
-              <Button type="button" onClick={start}>Continue</Button>
+              <Button type="button" onClick={start}>{t('common.continue')}</Button>
             ) : (
               <Button type="button" disabled={lines.length === 0 || lineProblem || preview.isPending} onClick={check}>
                 {preview.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-                Check value
+                {t('exchange.dialog.check')}
               </Button>
             )}
           </DialogFooter>

@@ -24,7 +24,10 @@ import { CreditNoteDialog } from '@/features/returns/components/credit-note-dial
 import { TillReceiptDialog } from '@/features/pos/components/till-receipt-dialog'
 import { tookCash } from '@/features/pos/printing/receipt-document'
 import { ApiError } from '@/lib/api/client'
-import { formatMoney, isZeroDecimal, sumDecimals, trimDecimal } from '@/lib/money'
+import { isZeroDecimal, sumDecimals, trimDecimal } from '@/lib/money'
+import { errorMessage } from '@/i18n/api-errors'
+import { useI18n } from '@/i18n/use-i18n'
+import { methodLabel } from '@/i18n/labels'
 
 type Props = {
   open: boolean
@@ -52,6 +55,7 @@ type Props = {
  */
 export function ExchangeCheckout({ open, onOpenChange, cart, apply, cartInput, priced, canCredit, loyalty, storeCredit, onTillProblem, onSessionLost, onFinished }: Props) {
   const can = useCan()
+  const { t, money, locale } = useI18n()
   const queryClient = useQueryClient()
   const requestApproval = useManagerApproval()
   const exchange = useExchangeMutation()
@@ -72,7 +76,7 @@ export function ExchangeCheckout({ open, onOpenChange, cart, apply, cartInput, p
       setAsking(true)
       const approval = await requestApproval({
         action: 'return',
-        description: `${forceApproval ? 'The earlier approval expired or was already used. ' : ''}Take back ${draft.lines.map((l) => `${l.product_name} × ${trimDecimal(l.quantity)}`).join(', ')} from ${draft.invoice.number} (${formatMoney(draft.value, draft.invoice.currency)}) in an exchange.`,
+        description: `${forceApproval ? `${t('exchange.approval.expired')} ` : ''}${t('exchange.approval.request', { items: draft.lines.map((l) => `${l.product_name} × ${trimDecimal(l.quantity)}`).join(', '), number: draft.invoice.number, amount: money(draft.value, draft.invoice.currency) })}`,
         details: { sale_id: draft.invoice.id },
       }).finally(() => setAsking(false))
       if (!approval) return
@@ -130,7 +134,7 @@ export function ExchangeCheckout({ open, onOpenChange, cart, apply, cartInput, p
           return
         }
         if (error instanceof ApiError && (error.code === 'INSUFFICIENT_CASH' || (error.code === 'VALIDATION_FAILED' && Object.keys(error.fieldErrors).some((k) => k.startsWith('refunds'))))) return
-        toast.error(retryable ? `${error.message} Press “Complete exchange” again to retry safely.` : error.message)
+        toast.error(retryable ? t('exchange.retrySafely', { message: errorMessage(error) }) : errorMessage(error))
       },
     })
   }
@@ -182,23 +186,23 @@ export function ExchangeCheckout({ open, onOpenChange, cart, apply, cartInput, p
         cash={!!result && (tookCash(result.sale) || refunded.some((r) => r.method === 'cash'))}
         open={!!completed && !completed.noteOpen}
         onOpenChange={(o) => { if (!o) { setCompleted(null); onFinished() } }}
-        title={result ? `Exchange ${result.sale.number} completed` : 'Exchange completed'}
+        title={result ? t('exchange.done.title', { number: result.sale.number }) : t('exchange.done.titleShort')}
         description={result && (
           <span className="flex flex-col gap-0.5 text-base">
-            <span className="text-sm text-muted-foreground">Returned {result.return.number} from {result.return.sale.number ?? 'the invoice'}</span>
+            <span className="text-sm text-muted-foreground">{t('exchange.done.returned', { return: result.return.number, invoice: result.return.sale.number ?? t('exchange.done.theInvoice') })}</span>
             {refunded.length > 0 ? (
               <span data-testid="exchange-refunded">
-                Refunded to customer: <b className="font-mono">{formatMoney(sumDecimals(refunded.map((r) => r.amount)), result.return.currency)}</b>
-                <span className="text-sm text-muted-foreground"> ({refunded.map((r) => `${r.method_label} ${formatMoney(r.amount)}`).join(', ')})</span>
+                {t('exchange.done.refunded')} <b className="font-mono">{money(sumDecimals(refunded.map((r) => r.amount)), result.return.currency)}</b>
+                <span className="text-sm text-muted-foreground"> ({refunded.map((r) => `${locale === 'en' ? r.method_label : methodLabel(t, r.method)} ${money(r.amount)}`).join(', ')})</span>
               </span>
             ) : isZeroDecimal(result.sale.due_total) ? (
-              <span>Change due: <b className="font-mono">{formatMoney(result.sale.change_total, result.sale.currency)}</b></span>
+              <span>{t('pos.completed.change')} <b className="font-mono">{money(result.sale.change_total, result.sale.currency)}</b></span>
             ) : (
-              <span>Balance due on account: <b className="font-mono">{formatMoney(result.sale.due_total, result.sale.currency)}</b></span>
+              <span>{t('pos.completed.due')} <b className="font-mono">{money(result.sale.due_total, result.sale.currency)}</b></span>
             )}
           </span>
         )}
-        closeLabel="New sale"
+        closeLabel={t('pos.completed.newSale')}
       />
     </>
   )

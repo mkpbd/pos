@@ -6,6 +6,8 @@ import { Input } from '@/components/ui/input'
 import { useTwoFactorChallengeMutation, type TwoFactorChallengeInput } from '@/features/auth/api'
 import { CODE_INPUT_PROPS, isSixDigitCode, sanitizeCode, serverMessage } from '@/features/auth/two-factor'
 import { ApiError } from '@/lib/api/client'
+import { errorMessage } from '@/i18n/api-errors'
+import { useT } from '@/i18n/use-i18n'
 
 type Mode = 'totp' | 'recovery'
 
@@ -14,6 +16,7 @@ type Mode = 'totp' | 'recovery'
  * typed — or a recovery code. An expired challenge goes back to the password step.
  */
 export function TwoFactorChallengeForm({ onSignedIn, onExpired, onBack }: { onSignedIn: () => void; onExpired: (message: string) => void; onBack: () => void }) {
+  const t = useT()
   const [mode, setMode] = useState<Mode>('totp')
   const [code, setCode] = useState('')
   const [recoveryCode, setRecoveryCode] = useState('')
@@ -28,7 +31,7 @@ export function TwoFactorChallengeForm({ onSignedIn, onExpired, onBack }: { onSi
       onSuccess: onSignedIn,
       onError: (error) => {
         if (error instanceof ApiError && error.code === 'TWO_FACTOR_CHALLENGE_EXPIRED') {
-          onExpired(error.message)
+          onExpired(errorMessage(error))
           return
         }
         if (error instanceof ApiError && (error.code === 'INVALID_TWO_FACTOR_CODE' || error.code === 'VALIDATION_FAILED')) {
@@ -46,12 +49,12 @@ export function TwoFactorChallengeForm({ onSignedIn, onExpired, onBack }: { onSi
     event.preventDefault()
     if (challenge.isPending) return
     if (mode === 'totp') {
-      if (!isSixDigitCode(code)) setFieldError('Enter the 6-digit code from your app.')
+      if (!isSixDigitCode(code)) setFieldError(t('auth.twoFactor.enterCode'))
       else send({ code })
       return
     }
     const value = recoveryCode.trim().toLowerCase()
-    if (!value) setFieldError('Enter one of your recovery codes.')
+    if (!value) setFieldError(t('auth.twoFactor.enterRecovery'))
     else send({ recovery_code: value })
   }
 
@@ -74,24 +77,24 @@ export function TwoFactorChallengeForm({ onSignedIn, onExpired, onBack }: { onSi
         <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{formError}</p>
       )}
       {mode === 'totp' ? (
-        <FormField label="Authentication code" error={fieldError} hint="Open your authenticator app and enter the 6-digit code it shows.">
+        <FormField label={t('auth.twoFactor.codeLabel')} error={fieldError} hint={t('auth.twoFactor.codeHint')}>
           <Input key="totp" {...CODE_INPUT_PROPS} autoFocus value={code} onChange={(e) => onCodeChange(e.target.value)} />
         </FormField>
       ) : (
-        <FormField label="Recovery code" error={fieldError} hint="One of the codes you saved when you turned two-factor on. Each works once.">
+        <FormField label={t('auth.twoFactor.recoveryLabel')} error={fieldError} hint={t('auth.twoFactor.recoveryHint')}>
           <Input key="recovery" autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="xxxxx-xxxxx" className="font-mono" autoFocus value={recoveryCode} onChange={(e) => setRecoveryCode(e.target.value)} />
         </FormField>
       )}
       <Button type="submit" disabled={challenge.isPending}>
         {challenge.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-        Verify
+        {t('auth.twoFactor.verify')}
       </Button>
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <Button type="button" variant="link" className="h-auto p-0" onClick={switchMode}>
-          {mode === 'totp' ? 'Use a recovery code instead' : 'Use your authenticator app instead'}
+          {mode === 'totp' ? t('auth.twoFactor.useRecovery') : t('auth.twoFactor.useApp')}
         </Button>
         <Button type="button" variant="link" className="h-auto p-0" onClick={onBack}>
-          Back to sign in
+          {t('auth.twoFactor.backToSignIn')}
         </Button>
       </div>
     </form>

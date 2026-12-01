@@ -15,13 +15,14 @@ import { normalizePhone, prefillFromSearch } from '@/features/pos/customer-phone
 import { api, ApiError } from '@/lib/api/client'
 import { handleFormError } from '@/lib/forms'
 import { MONEY_PATTERN } from '@/lib/money'
+import { useT } from '@/i18n/use-i18n'
 
 const schema = z.object({
-  name: z.string().trim().min(1, 'Enter the customer’s name.').max(255),
-  phone: z.union([z.string().trim().regex(/^\+?[0-9 ()-]{5,32}$/, 'Digits, spaces, + ( ) - only.'), z.literal('')]),
-  email: z.union([z.email('Enter a valid e-mail address.'), z.literal('')]),
+  name: z.string().trim().min(1, 'pos.newCustomer.nameRequired').max(255),
+  phone: z.union([z.string().trim().regex(/^\+?[0-9 ()-]{5,32}$/, 'pos.newCustomer.phoneInvalid'), z.literal('')]),
+  email: z.union([z.email('auth.validation.email'), z.literal('')]),
   address: z.string().trim().max(1000),
-  credit_limit: z.string().trim().regex(MONEY_PATTERN, 'Amount with up to 2 decimals.'),
+  credit_limit: z.string().trim().regex(MONEY_PATTERN, 'pos.newCustomer.amountInvalid'),
 })
 type Values = z.infer<typeof schema>
 const FIELDS = ['name', 'phone', 'email', 'address', 'credit_limit'] as const
@@ -49,6 +50,7 @@ type Props = {
  * in the cart. A phone that already belongs to a customer offers that customer instead.
  */
 export function NewCustomerDialog({ search, canSetTerms, currency, onSelect, onClose }: Props) {
+  const t = useT()
   const save = useSaveCustomerMutation()
   const [existing, setExisting] = useState<Customer | null>(null)
   const [lookingUp, setLookingUp] = useState(false)
@@ -74,7 +76,7 @@ export function NewCustomerDialog({ search, canSetTerms, currency, onSelect, onC
       { input },
       {
         onSuccess: (created) => {
-          toast.success(`${created.name} (${created.code}) added and selected.`)
+          toast.success(t('pos.newCustomer.added', { name: created.name, code: created.code }))
           onSelect(toRef(created))
         },
         onError: (error) => {
@@ -95,18 +97,18 @@ export function NewCustomerDialog({ search, canSetTerms, currency, onSelect, onC
     <Dialog open onOpenChange={(open) => !open && !save.isPending && onClose()}>
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>New customer</DialogTitle>
-          <DialogDescription>Saved to your customer list and selected for this sale.</DialogDescription>
+          <DialogTitle>{t('pos.customer.new')}</DialogTitle>
+          <DialogDescription>{t('pos.newCustomer.description')}</DialogDescription>
         </DialogHeader>
         <form id="pos-new-customer" onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
-          <FormField label="Name" error={errors.name?.message} className="sm:col-span-2"><Input autoFocus autoComplete="off" {...form.register('name')} /></FormField>
-          <FormField label="Phone" error={errors.phone?.message} hint="Used to find the customer next time.">
+          <FormField label={t('pos.newCustomer.name')} error={errors.name?.message} className="sm:col-span-2"><Input autoFocus autoComplete="off" {...form.register('name')} /></FormField>
+          <FormField label={t('pos.newCustomer.phone')} error={errors.phone?.message} hint={t('pos.newCustomer.phoneHint')}>
             <Input type="tel" inputMode="tel" autoComplete="off" {...form.register('phone')} />
           </FormField>
-          <FormField label="E-mail (optional)" error={errors.email?.message}><Input type="email" autoComplete="off" {...form.register('email')} /></FormField>
-          <FormField label="Address (optional)" error={errors.address?.message} className="sm:col-span-2"><Textarea rows={2} {...form.register('address')} /></FormField>
+          <FormField label={t('pos.newCustomer.email')} error={errors.email?.message}><Input type="email" autoComplete="off" {...form.register('email')} /></FormField>
+          <FormField label={t('pos.newCustomer.address')} error={errors.address?.message} className="sm:col-span-2"><Textarea rows={2} {...form.register('address')} /></FormField>
           {canSetTerms && (
-            <FormField label={`Credit limit${currency ? ` (${currency})` : ''}`} error={errors.credit_limit?.message} hint="0 = no credit (due) sales.">
+            <FormField label={currency ? t('pos.newCustomer.creditLimitIn', { currency }) : t('pos.newCustomer.creditLimit')} error={errors.credit_limit?.message} hint={t('pos.newCustomer.creditHint')}>
               <Input inputMode="decimal" {...form.register('credit_limit')} />
             </FormField>
           )}
@@ -114,16 +116,16 @@ export function NewCustomerDialog({ search, canSetTerms, currency, onSelect, onC
         {(lookingUp || existing) && (
           <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm">
             {lookingUp ? (
-              <span>Looking for the customer with this phone…</span>
+              <span>{t('pos.newCustomer.lookingUp')}</span>
             ) : existing ? (
               <>
                 <span className="min-w-0">
-                  This phone belongs to <b>{existing.name}</b> ({existing.code}{existing.phone ? ` · ${existing.phone}` : ''}).
-                  {!existing.is_active && ' This customer is inactive — ask a manager to reactivate them.'}
+                  {t('pos.newCustomer.phoneBelongs')} <b>{existing.name}</b> ({existing.code}{existing.phone ? ` · ${existing.phone}` : ''}).
+                  {!existing.is_active && ` ${t('pos.newCustomer.inactive')}`}
                 </span>
                 {existing.is_active && (
                   <Button type="button" size="sm" onClick={() => onSelect(toRef(existing))}>
-                    <UserCheckIcon data-icon="inline-start" /> Use this customer
+                    <UserCheckIcon data-icon="inline-start" /> {t('pos.newCustomer.use')}
                   </Button>
                 )}
               </>
@@ -131,10 +133,10 @@ export function NewCustomerDialog({ search, canSetTerms, currency, onSelect, onC
           </div>
         )}
         <DialogFooter>
-          <Button type="button" variant="outline" disabled={save.isPending} onClick={onClose}>Cancel</Button>
+          <Button type="button" variant="outline" disabled={save.isPending} onClick={onClose}>{t('common.cancel')}</Button>
           <Button type="submit" form="pos-new-customer" disabled={save.isPending}>
             {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            Add customer
+            {t('pos.newCustomer.submit')}
           </Button>
         </DialogFooter>
       </DialogContent>

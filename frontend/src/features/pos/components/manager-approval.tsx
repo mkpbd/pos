@@ -6,16 +6,12 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { PinPad, PinProblemMessage } from '@/features/pos/components/pin-pad'
 import { ApprovalContext, type ApprovalRequest, type RequestApproval } from '@/features/pos/manager-approval-context'
 import { usePinProblem } from '@/features/pos/till-helpers'
-import { pinProblem, useApproversQuery, useCreateApprovalMutation, type Approval, type ApprovalAction } from '@/features/pos/till-api'
+import { pinProblem, useApproversQuery, useCreateApprovalMutation, type Approval } from '@/features/pos/till-api'
 import { ApiError } from '@/lib/api/client'
 import { cn } from '@/lib/utils'
+import { errorMessage } from '@/i18n/api-errors'
+import { useT } from '@/i18n/use-i18n'
 
-const ACTION_TITLE: Record<ApprovalAction, string> = {
-  price_override: 'Approve a price change',
-  discount: 'Approve a discount',
-  return: 'Approve a return',
-  no_sale: 'Approve opening the drawer',
-}
 
 /** Provides `useManagerApproval()` for the till's store: one approval dialog at a time. */
 export function ManagerApprovalProvider({ storeId, children }: { storeId: string | null; children: React.ReactNode }) {
@@ -49,6 +45,7 @@ export function ManagerApprovalProvider({ storeId, children }: { storeId: string
  * A refused PIN (wrong, locked, not allowed) is shown and the PIN cleared.
  */
 export function ManagerApprovalDialog({ request, storeId, onDone }: { request: ApprovalRequest; storeId: string | null; onDone: (approval: Approval | null) => void }) {
+  const t = useT()
   const approvers = useApproversQuery(request.action, storeId, true)
   const approve = useCreateApprovalMutation()
   const [chosen, setChosen] = useState<string | null>(null)
@@ -68,7 +65,7 @@ export function ManagerApprovalDialog({ request, storeId, onDone }: { request: A
           setPin('')
           problem.show(
             error instanceof ApiError && error.code === 'APPROVER_NOT_ALLOWED'
-              ? { message: error.message || 'This person cannot approve this here.', retryAfter: null, passwordOnly: false }
+              ? { message: errorMessage(error) || t('till.approval.notAllowed'), retryAfter: null, passwordOnly: false }
               : pinProblem(error),
           )
         },
@@ -80,20 +77,20 @@ export function ManagerApprovalDialog({ request, storeId, onDone }: { request: A
     <Dialog open onOpenChange={(open) => { if (!open && !approve.isPending) onDone(null) }}>
       <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><ShieldCheckIcon className="size-5" aria-hidden /> {ACTION_TITLE[request.action]}</DialogTitle>
-          <DialogDescription>{request.description} A manager approves with their till PIN.</DialogDescription>
+          <DialogTitle className="flex items-center gap-2"><ShieldCheckIcon className="size-5" aria-hidden /> {t(`till.approval.title.${request.action}`)}</DialogTitle>
+          <DialogDescription>{request.description} {t('till.approval.withPin')}</DialogDescription>
         </DialogHeader>
         {approvers.isPending ? (
-          <LoadingState rows={2} label="Loading approvers" />
+          <LoadingState rows={2} label={t('till.approval.loading')} />
         ) : approvers.error ? (
           <ErrorState error={approvers.error} onRetry={() => approvers.refetch()} />
         ) : list.length === 0 ? (
           <p role="alert" className="rounded-md border p-3 text-sm text-muted-foreground">
-            Nobody who can approve this has a till PIN for this store. A manager can set one under Profile & security.
+            {t('till.approval.nobody')}
           </p>
         ) : (
           <div className="flex flex-col gap-4">
-            <div role="radiogroup" aria-label="Approved by" className="flex flex-wrap gap-2">
+            <div role="radiogroup" aria-label={t('till.approval.approvedBy')} className="flex flex-wrap gap-2">
               {list.map((a) => (
                 <Button
                   key={a.id}
@@ -110,22 +107,22 @@ export function ManagerApprovalDialog({ request, storeId, onDone }: { request: A
             </div>
             {approverId ? (
               <PinPad
-                label="Manager PIN"
+                label={t('till.approval.managerPin')}
                 value={pin}
                 onChange={setPin}
                 onSubmit={submit}
-                submitLabel="Approve"
+                submitLabel={t('till.approval.approve')}
                 pending={approve.isPending}
                 disabled={problem.lockedOut}
               />
             ) : (
-              <p className="text-sm text-muted-foreground">Choose who approves.</p>
+              <p className="text-sm text-muted-foreground">{t('till.approval.choose')}</p>
             )}
             <PinProblemMessage problem={problem.problem} lockedOut={problem.lockedOut} secondsLeft={problem.secondsLeft} />
           </div>
         )}
         <DialogFooter>
-          <Button type="button" variant="outline" disabled={approve.isPending} onClick={() => onDone(null)}>Cancel</Button>
+          <Button type="button" variant="outline" disabled={approve.isPending} onClick={() => onDone(null)}>{t('common.cancel')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

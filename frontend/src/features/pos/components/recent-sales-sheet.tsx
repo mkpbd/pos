@@ -5,10 +5,11 @@ import { Badge } from '@/components/ui/badge'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { useSaleQuery, useSalesQuery } from '@/features/sales/api'
 import { TillReceiptDialog } from '@/features/pos/components/till-receipt-dialog'
-import { formatMoney } from '@/lib/money'
+import { useI18n } from '@/i18n/use-i18n'
 
 /** Last sales at the till, for reprinting a receipt. */
 export function RecentSalesSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const { t, money, time } = useI18n()
   const { data, error, isPending, refetch } = useSalesQuery({ page: 1, per_page: 15 }, open)
   const [selected, setSelected] = useState<string | null>(null)
   const sale = useSaleQuery(selected ?? undefined)
@@ -18,16 +19,16 @@ export function RecentSalesSheet({ open, onOpenChange }: { open: boolean; onOpen
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent className="w-full overflow-y-auto sm:max-w-md">
           <SheetHeader>
-            <SheetTitle>Recent sales</SheetTitle>
-            <SheetDescription>Open a sale to reprint its receipt.</SheetDescription>
+            <SheetTitle>{t('pos.recentSales.title')}</SheetTitle>
+            <SheetDescription>{t('pos.recentSales.description')}</SheetDescription>
           </SheetHeader>
           <div className="flex flex-col gap-2 px-4 pb-4">
             {isPending ? (
-              <LoadingState rows={4} label="Loading sales" />
+              <LoadingState rows={4} label={t('pos.recentSales.loading')} />
             ) : error ? (
               <ErrorState error={error} onRetry={() => refetch()} />
             ) : data.items.length === 0 ? (
-              <EmptyState title="No sales yet" />
+              <EmptyState title={t('pos.recentSales.none')} />
             ) : (
               data.items.map((s) => (
                 <button
@@ -39,10 +40,10 @@ export function RecentSalesSheet({ open, onOpenChange }: { open: boolean; onOpen
                   <ReceiptIcon className="size-4 text-muted-foreground" aria-hidden />
                   <div className="min-w-0 flex-1">
                     <div className="font-mono">{s.number}</div>
-                    <div className="text-xs text-muted-foreground">{new Date(s.sold_at).toLocaleTimeString()} · {s.customer?.name ?? 'Walk-in'}</div>
+                    <div className="text-xs text-muted-foreground">{time(s.sold_at)} · {s.customer?.name ?? t('pos.recentSales.walkIn')}</div>
                   </div>
-                  {s.status === 'cancelled' && <Badge variant="destructive">Cancelled</Badge>}
-                  <span className="font-mono">{formatMoney(s.total, s.currency)}</span>
+                  {s.status === 'cancelled' && <Badge variant="destructive">{t('pos.recentSales.cancelled')}</Badge>}
+                  <span className="font-mono">{money(s.total, s.currency)}</span>
                 </button>
               ))
             )}
@@ -53,7 +54,7 @@ export function RecentSalesSheet({ open, onOpenChange }: { open: boolean; onOpen
         sale={sale.data ?? null}
         open={selected !== null}
         onOpenChange={(o) => { if (!o) setSelected(null) }}
-        title={sale.data ? `Receipt ${sale.data.number}` : sale.isError ? 'Could not load the sale' : 'Loading receipt…'}
+        title={sale.data ? t('pos.recentSales.receipt', { number: sale.data.number }) : sale.isError ? t('pos.recentSales.loadFailed') : t('pos.recentSales.loadingReceipt')}
       />
     </>
   )

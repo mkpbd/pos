@@ -10,7 +10,10 @@ import { GiftCardCodeField, StoreCreditNote } from '@/features/pos/components/st
 import { allocate, checkedCard, storedValueProblem, type TenderRow } from '@/features/pos/stored-value-tenders'
 import { lookupGiftCard, normalizeGiftCode, tenderProblem } from '@/features/pos/stored-value-api'
 import { ApiError } from '@/lib/api/client'
-import { compareDecimal, formatMoney, MONEY_PATTERN, subtractDecimal, sumDecimals } from '@/lib/money'
+import { compareDecimal, MONEY_PATTERN, subtractDecimal, sumDecimals } from '@/lib/money'
+import { errorMessage } from '@/i18n/api-errors'
+import { currentI18n, useI18n } from '@/i18n/use-i18n'
+import { methodLabel } from '@/i18n/labels'
 
 type Tender = TenderRow
 
@@ -37,11 +40,12 @@ function maxWholePoints(amount: string, pointValue: string): number {
 
 /** Why a loyalty tender is not acceptable, or null. */
 function loyaltyProblem(amount: string, loyalty: LoyaltyTender | null | undefined, currency: string): string | null {
-  if (!loyalty) return 'This customer cannot pay with points.'
+  const { t, money } = currentI18n()
+  if (!loyalty) return t('pay.error.noPoints')
   const points = pointsFor(amount, loyalty.pointValue)
-  if (points === null) return `Points pay in steps of ${formatMoney(loyalty.pointValue, currency)} (one point).`
-  if (points < loyalty.minRedeemPoints) return `Redeem at least ${loyalty.minRedeemPoints} points.`
-  if (points > loyalty.points) return `${loyalty.points} points available (${formatMoney(pointsValue(loyalty.points, loyalty.pointValue), currency)}).`
+  if (points === null) return t('pay.error.pointSteps', { value: money(loyalty.pointValue, currency) })
+  if (points < loyalty.minRedeemPoints) return t('pay.error.minPoints', { points: String(loyalty.minRedeemPoints) })
+  if (points > loyalty.points) return t('pay.error.pointsAvailable', { points: String(loyalty.points), value: money(pointsValue(loyalty.points, loyalty.pointValue), currency) })
   return null
 }
 
@@ -86,6 +90,7 @@ export function PaymentDialog({
   /** POS1c: an exchange — the returned items pay `applied` of the total; the tenders settle the rest. */
   exchange?: { applied: string; number: string } | null
 }) {
+  const { t: tr, money } = useI18n()
   const total = exchange ? subtractDecimal(priced.total, exchange.applied, 2) : priced.total
   const [tenders, setTenders] = useState<Tender[]>(() => [tender('cash', total)])
   const [touched, setTouched] = useState(false)
@@ -110,16 +115,16 @@ export function PaymentDialog({
   const pointsTender = valid.find((t) => t.method === 'loyalty_points')
 
   const tenderError =
-    tenders.some((t) => t.amount.trim() !== '' && !positive(t.amount)) ? 'Enter amounts greater than zero with up to 2 decimals.'
-    : tenders.filter((t) => t.method === 'loyalty_points').length > 1 ? 'Use one loyalty points payment.'
+    tenders.some((t) => t.amount.trim() !== '' && !positive(t.amount)) ? tr('pay.error.amounts')
+    : tenders.filter((t) => t.method === 'loyalty_points').length > 1 ? tr('pay.error.onePoints')
     : pointsTender ? loyaltyProblem(pointsTender.amount.trim(), loyalty, priced.currency)
     : storedValueProblem(tenders, { hasCustomer: !!priced.customer, creditBalance, currency: priced.currency })
   const error =
     tenderError ? tenderError
-    : compareDecimal(nonCash, total) > 0 ? 'Card, mobile, points, store credit and gift card payments cannot exceed the total; only cash gives change.'
-    : hasDue && !priced.customer ? 'Collect the full amount, or choose a customer to leave the rest due.'
-    : hasDue && !canCredit ? 'You are not allowed to sell on credit; collect the full amount.'
-    : hasDue && compareDecimal(due, priced.customer?.credit.available ?? '0') > 0 ? `Only ${formatMoney(priced.customer?.credit.available ?? '0', priced.currency)} of credit is available for ${priced.customer?.name}.`
+    : compareDecimal(nonCash, total) > 0 ? tr('pay.error.nonCash')
+    : hasDue && !priced.customer ? tr('pay.error.fullAmount')
+    : hasDue && !canCredit ? tr('pay.error.noCredit')
+    : hasDue && compareDecimal(due, priced.customer?.credit.available ?? '0') > 0 ? tr('pay.error.creditLimit', { amount: money(priced.customer?.credit.available ?? '0', priced.currency), name: priced.customer?.name ?? '' })
     : null
 
   const set = (i: number, patch: Partial<Tender>) => setTenders((ts) => ts.map((t, j) => (j === i ? { ...t, ...patch } : t)))
@@ -178,7 +183,7 @@ export function PaymentDialog({
         check: {
           status: 'failed',
           code,
-          message: failure instanceof ApiError && failure.status === 429 ? 'Too many gift card checks; wait a minute and try again.' : failure instanceof Error ? failure.message : 'The gift card could not be checked.',
+          message: failure instanceof ApiError && failure.status === 429 ? tr('pay.error.tooManyChecks') : failure instanceof Error ? errorMessage(failure) : tr('pay.error.checkFailed'),
         },
       })),
     )
@@ -201,13 +206,13 @@ export function PaymentDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Payment</DialogTitle>
+          <DialogTitle>{tr('pay.title')}</DialogTitle>
           <DialogDescription>
-            Total to pay <span className="font-mono font-semibold text-foreground">{formatMoney(total, priced.currency)}</span>
+            {tr('pay.totalToPay')} <span className="font-mono font-semibold text-foreground">{money(total, priced.currency)}</span>
             {priced.customer && ` · ${priced.customer.name}`}
             {exchange && (
               <span className="block" data-testid="exchange-credit">
-                New items {formatMoney(priced.total, priced.currency)} · Exchange credit ({exchange.number}) −{formatMoney(exchange.applied, priced.currency)}
+                {tr('pay.exchangeCredit', { items: money(priced.total, priced.currency), number: exchange.number, credit: money(exchange.applied, priced.currency) })}
               </span>
             )}
           </DialogDescription>
@@ -216,8 +221,8 @@ export function PaymentDialog({
           {tenders.map((t, i) => (
             <div key={t.id} className="grid grid-cols-[9rem_1fr_auto] items-start gap-2">
               <Select value={t.method} onValueChange={(v) => changeMethod(i, v as PaymentMethod)}>
-                <SelectTrigger className="w-full" aria-label={`Method of payment ${i + 1}`}><SelectValue /></SelectTrigger>
-                <SelectContent>{methods.map((m) => <SelectItem key={m} value={m}>{PAYMENT_METHODS[m]}</SelectItem>)}</SelectContent>
+                <SelectTrigger className="w-full" aria-label={tr('pay.method', { n: String(i + 1) })}><SelectValue /></SelectTrigger>
+                <SelectContent>{methods.map((m) => <SelectItem key={m} value={m}>{methodLabel(tr, m)}</SelectItem>)}</SelectContent>
               </Select>
               <div className="flex flex-col gap-1">
                 {t.method === 'gift_card' && (
@@ -232,7 +237,7 @@ export function PaymentDialog({
                   />
                 )}
                 <Input
-                  aria-label={`Amount of payment ${i + 1}`}
+                  aria-label={tr('pay.amount', { n: String(i + 1) })}
                   inputMode="decimal"
                   autoFocus={i === 0 && focusId === null}
                   className="font-mono"
@@ -246,15 +251,15 @@ export function PaymentDialog({
                 />
                 {t.method === 'store_credit' && <StoreCreditNote balance={creditBalance} currency={priced.currency} problem={problem} />}
                 {(t.method === 'card' || t.method === 'mobile_banking') && (
-                  <Input aria-label={`Reference of payment ${i + 1}`} placeholder="Card / transaction reference" value={t.reference} onChange={(e) => set(i, { reference: e.target.value })} />
+                  <Input aria-label={tr('pay.reference', { n: String(i + 1) })} placeholder={tr('pay.referencePlaceholder')} value={t.reference} onChange={(e) => set(i, { reference: e.target.value })} />
                 )}
                 {t.method === 'loyalty_points' && loyalty && (
                   <p className="text-xs text-muted-foreground">
-                    {pointsFor(t.amount.trim(), loyalty.pointValue) ?? '?'} of {loyalty.points} points · 1 point = {formatMoney(loyalty.pointValue, priced.currency)}
+                    {tr('pay.pointsLine', { points: String(pointsFor(t.amount.trim(), loyalty.pointValue) ?? '?'), available: String(loyalty.points), value: money(loyalty.pointValue, priced.currency) })}
                   </p>
                 )}
               </div>
-              <Button type="button" variant="ghost" size="icon" aria-label={`Remove payment ${i + 1}`} disabled={tenders.length === 1} onClick={() => {
+              <Button type="button" variant="ghost" size="icon" aria-label={tr('pay.remove', { n: String(i + 1) })} disabled={tenders.length === 1} onClick={() => {
                 if (t.method === 'store_credit' || t.method === 'gift_card') touchStoredValue()
                 setTenders((ts) => ts.filter((_, j) => j !== i))
               }}>
@@ -264,15 +269,15 @@ export function PaymentDialog({
           ))}
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="outline" size="sm" onClick={() => setTenders((ts) => [...ts, tender('card', hasDue ? due : '')])}>
-              <PlusIcon data-icon="inline-start" /> Split payment
+              <PlusIcon data-icon="inline-start" /> {tr('pay.split')}
             </Button>
             {canUseCredit && !tenders.some((t) => t.method === 'store_credit') && (
               <Button type="button" variant="outline" size="sm" onClick={addStoreCredit}>
-                Store credit{creditBalance !== null && ` (${formatMoney(creditBalance)})`}
+                {tr('pay.storeCredit')}{creditBalance !== null && ` (${money(creditBalance)})`}
               </Button>
             )}
             <Button type="button" variant="outline" size="sm" onClick={addGiftCard}>
-              Gift card
+              {tr('pay.giftCard')}
             </Button>
             {canUsePoints && loyalty && !tenders.some((t) => t.method === 'loyalty_points') && (
               <Button
@@ -288,31 +293,31 @@ export function PaymentDialog({
                   setTenders((ts) => [pointsRow, ...ts.map((t, j) => (j === 0 ? { ...t, amount: subtractDecimal(total, amount, 2) } : t))].filter((t) => t === pointsRow || !/^0+(\.0+)?$/.test(t.amount)))
                 }}
               >
-                Use points ({loyalty.points})
+                {tr('pay.usePoints', { points: String(loyalty.points) })}
               </Button>
             )}
             {tenders.length === 1 && tenders[0]?.method === 'cash' && [100, 500, 1000].map((step) => {
               const amount = roundUp(total, step)
               return (
                 <Button key={step} type="button" variant="secondary" size="sm" className="font-mono" onClick={() => set(0, { amount })}>
-                  {formatMoney(amount)}
+                  {money(amount)}
                 </Button>
               )
             })}
           </div>
 
           <dl className="grid grid-cols-2 gap-1 rounded-md border p-3 text-sm">
-            <dt className="text-muted-foreground">Tendered</dt>
-            <dd className="text-right font-mono">{formatMoney(tendered, priced.currency)}</dd>
+            <dt className="text-muted-foreground">{tr('pay.tendered')}</dt>
+            <dd className="text-right font-mono">{money(tendered, priced.currency)}</dd>
             {hasDue ? (
               <>
-                <dt className="font-medium text-amber-600 dark:text-amber-400">Balance due</dt>
-                <dd className="text-right font-mono font-semibold text-amber-600 dark:text-amber-400">{formatMoney(due, priced.currency)}</dd>
+                <dt className="font-medium text-amber-600 dark:text-amber-400">{tr('pay.balanceDue')}</dt>
+                <dd className="text-right font-mono font-semibold text-amber-600 dark:text-amber-400">{money(due, priced.currency)}</dd>
               </>
             ) : (
               <>
-                <dt className="font-medium">Change</dt>
-                <dd className="text-right font-mono text-lg font-semibold" data-testid="change-due">{formatMoney(change, priced.currency)}</dd>
+                <dt className="font-medium">{tr('pay.change')}</dt>
+                <dd className="text-right font-mono text-lg font-semibold" data-testid="change-due">{money(change, priced.currency)}</dd>
               </>
             )}
           </dl>
@@ -320,10 +325,10 @@ export function PaymentDialog({
           {!touched && error && hasDue && <p className="text-sm text-muted-foreground">{error}</p>}
         </form>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Back to cart</Button>
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>{tr('pay.backToCart')}</Button>
           <Button type="submit" form="payment-form" disabled={pending}>
             {pending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            {exchange ? 'Complete exchange' : 'Complete sale'}
+            {exchange ? tr('pay.completeExchange') : tr('pay.completeSale')}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -5,6 +5,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { useCan } from '@/features/auth/use-auth'
 import { OpenDrawerDialog } from '@/features/pos/components/open-drawer-dialog'
 import { PrinterSetupDialog } from '@/features/pos/printing/printer-setup-dialog'
+import { useT } from '@/i18n/use-i18n'
 
 /**
  * POS1d: the till menu — this device's receipt printer, and opening the cash drawer without a sale
@@ -12,6 +13,7 @@ import { PrinterSetupDialog } from '@/features/pos/printing/printer-setup-dialog
  */
 export function TillMenu({ storeId, sessionReady, shop }: { storeId: string | null; sessionReady: boolean; shop: string | null }) {
   const can = useCan()
+  const t = useT()
   const [action, setAction] = useState<'printer' | 'drawer' | null>(null)
   const canOpenDrawer = can('pos.sell') && can('cash_registers.operate')
 
@@ -20,19 +22,19 @@ export function TillMenu({ storeId, sessionReady, shop }: { storeId: string | nu
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button type="button" variant="outline">
-            <MonitorCogIcon data-icon="inline-start" /> Till
+            <MonitorCogIcon data-icon="inline-start" /> {t('till.menu.till')}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={() => setAction('printer')}>
-            <PrinterIcon /> Receipt printer
+            <PrinterIcon /> {t('till.menu.printer')}
           </DropdownMenuItem>
           {canOpenDrawer && (
             <DropdownMenuItem disabled={!sessionReady} onSelect={() => setAction('drawer')}>
               <VaultIcon />
               <span className="flex flex-col">
-                Open drawer
-                {!sessionReady && <span className="text-xs text-muted-foreground">Open a register session first</span>}
+                {t('till.drawer.title')}
+                {!sessionReady && <span className="text-xs text-muted-foreground">{t('till.menu.openSessionFirst')}</span>}
               </span>
             </DropdownMenuItem>
           )}

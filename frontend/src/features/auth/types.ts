@@ -34,6 +34,8 @@ export type CurrentUser = {
     last_login_at: string | null
     /** POS1a: a till PIN is set (some servers send it here rather than at the top level). */
     pin_set?: boolean
+    /** BN1: the admin language of this user (absent before BN1: English). */
+    locale?: string
   }
   organization: OrganizationSummary | null
   roles: { id: string; name: string; system_key: string | null }[]
@@ -45,4 +47,6 @@ export type CurrentUser = {
   two_factor?: CurrentUserTwoFactor
   /** POS1a: the signed-in user has a till PIN (absent before POS1a). */
   pin_set?: boolean
+  /** BN1: the admin language, when a server sends it at the top level rather than in `user`. */
+  locale?: string
 }

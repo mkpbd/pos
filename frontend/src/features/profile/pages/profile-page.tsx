@@ -19,8 +19,13 @@ import { TillPinCard } from '@/features/profile/components/till-pin-card'
 import { TwoFactorCard } from '@/features/profile/components/two-factor-card'
 import { useChangePasswordMutation, useDeviceTokensQuery, useMyLoginActivityQuery, useRevokeTokenMutation } from '@/features/profile/api'
 import { handleFormError } from '@/lib/forms'
+import { errorMessage } from '@/i18n/api-errors'
+import { useI18n } from '@/i18n/use-i18n'
+import { useLocaleMutation } from '@/features/profile/api'
+import { LOCALES, type Locale } from '@/lib/i18n/locales'
 
 function ChangePasswordCard() {
+  const { t } = useI18n()
   const change = useChangePasswordMutation()
   const form = useForm<ChangePasswordValues>({
     resolver: zodResolver(changePasswordSchema),
@@ -31,7 +36,7 @@ function ChangePasswordCard() {
   const onSubmit = form.handleSubmit((values) =>
     change.mutate(values, {
       onSuccess: () => {
-        toast.success('Password changed. Other sessions and devices were signed out.')
+        toast.success(t('profile.password.changed'))
         form.reset()
       },
       onError: (error) => handleFormError(error, form.setError, ['current_password', 'password', 'password_confirmation']),
@@ -41,23 +46,23 @@ function ChangePasswordCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Change password</CardTitle>
-        <CardDescription>Signs you out everywhere except this browser.</CardDescription>
+        <CardTitle>{t('profile.password.title')}</CardTitle>
+        <CardDescription>{t('profile.password.description')}</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-          <FormField label="Current password" error={errors.current_password?.message}>
+          <FormField label={t('profile.password.current')} error={errors.current_password?.message}>
             <Input type="password" autoComplete="current-password" {...form.register('current_password')} />
           </FormField>
-          <FormField label="New password" error={errors.password?.message}>
+          <FormField label={t('auth.field.newPassword')} error={errors.password?.message}>
             <Input type="password" autoComplete="new-password" {...form.register('password')} />
           </FormField>
-          <FormField label="Confirm new password" error={errors.password_confirmation?.message}>
+          <FormField label={t('auth.field.confirmNewPassword')} error={errors.password_confirmation?.message}>
             <Input type="password" autoComplete="new-password" {...form.register('password_confirmation')} />
           </FormField>
           <Button type="submit" className="self-start" disabled={change.isPending}>
             {change.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            Change password
+            {t('profile.password.submit')}
           </Button>
         </form>
       </CardContent>
@@ -66,22 +71,23 @@ function ChangePasswordCard() {
 }
 
 function DevicesCard() {
+  const { t, dateTime, date } = useI18n()
   const { data, error, isPending, refetch } = useDeviceTokensQuery()
   const revoke = useRevokeTokenMutation()
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Devices</CardTitle>
-        <CardDescription>Terminals and integrations signed in with an access token.</CardDescription>
+        <CardTitle>{t('profile.devices.title')}</CardTitle>
+        <CardDescription>{t('profile.devices.description')}</CardDescription>
       </CardHeader>
       <CardContent>
         {isPending ? (
-          <LoadingState rows={2} label="Loading devices" />
+          <LoadingState rows={2} label={t('profile.devices.loading')} />
         ) : error ? (
           <ErrorState error={error} onRetry={() => refetch()} />
         ) : data.length === 0 ? (
-          <EmptyState title="No devices" description="Only the web app is signed in." />
+          <EmptyState title={t('profile.devices.empty')} description={t('profile.devices.emptyHint')} />
         ) : (
           <ul className="flex flex-col divide-y">
             {data.map((token) => (
@@ -89,10 +95,10 @@ function DevicesCard() {
                 <div className="flex min-w-0 items-center gap-2">
                   <MonitorSmartphoneIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{token.name} {token.is_current && <Badge variant="secondary">This device</Badge>}</p>
+                    <p className="truncate text-sm font-medium">{token.name} {token.is_current && <Badge variant="secondary">{t('profile.devices.thisDevice')}</Badge>}</p>
                     <p className="text-xs text-muted-foreground">
-                      Last used {token.last_used_at ? new Date(token.last_used_at).toLocaleString() : 'never'}
-                      {token.expires_at && ` · expires ${new Date(token.expires_at).toLocaleDateString()}`}
+                      {t('profile.devices.lastUsed', { when: token.last_used_at ? dateTime(token.last_used_at) : t('profile.devices.never') })}
+                      {token.expires_at && ` · ${t('profile.devices.expires', { date: date(token.expires_at) })}`}
                     </p>
                   </div>
                 </div>
@@ -100,9 +106,9 @@ function DevicesCard() {
                   variant="outline"
                   size="sm"
                   disabled={revoke.isPending}
-                  onClick={() => revoke.mutate(token.id, { onSuccess: () => toast.success(`${token.name} signed out.`), onError: (e) => toast.error(e.message) })}
+                  onClick={() => revoke.mutate(token.id, { onSuccess: () => toast.success(t('profile.devices.revoked', { name: token.name })), onError: (e) => toast.error(errorMessage(e)) })}
                 >
-                  Revoke
+                  {t('profile.devices.revoke')}
                 </Button>
               </li>
             ))}
@@ -114,42 +120,43 @@ function DevicesCard() {
 }
 
 function LoginActivityCard() {
+  const { t, dateTime } = useI18n()
   const [page, setPage] = useState(1)
   const { data, error, isPending, refetch } = useMyLoginActivityQuery(page)
 
   return (
     <Card className="lg:col-span-2">
       <CardHeader>
-        <CardTitle>Recent sign-in activity</CardTitle>
-        <CardDescription>Report anything you don’t recognise to your administrator.</CardDescription>
+        <CardTitle>{t('profile.activity.title')}</CardTitle>
+        <CardDescription>{t('profile.activity.description')}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         {isPending ? (
-          <LoadingState rows={3} label="Loading sign-in activity" />
+          <LoadingState rows={3} label={t('profile.activity.loading')} />
         ) : error ? (
           <ErrorState error={error} onRetry={() => refetch()} />
         ) : data.items.length === 0 ? (
-          <EmptyState title="No sign-ins recorded" />
+          <EmptyState title={t('profile.activity.empty')} />
         ) : (
           <>
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>When</TableHead>
-                    <TableHead>Result</TableHead>
-                    <TableHead>Via</TableHead>
-                    <TableHead className="hidden md:table-cell">IP address</TableHead>
+                    <TableHead>{t('profile.activity.when')}</TableHead>
+                    <TableHead>{t('profile.activity.result')}</TableHead>
+                    <TableHead>{t('profile.activity.via')}</TableHead>
+                    <TableHead className="hidden md:table-cell">{t('profile.activity.ip')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {data.items.map((a) => (
                     <TableRow key={a.id}>
-                      <TableCell className="whitespace-nowrap text-sm">{new Date(a.created_at).toLocaleString()}</TableCell>
+                      <TableCell className="whitespace-nowrap text-sm">{dateTime(a.created_at)}</TableCell>
                       <TableCell>
-                        {a.succeeded ? <Badge variant="success">Success</Badge> : <Badge variant="destructive">{failureReasonLabel(a.failure_reason)}</Badge>}
+                        {a.succeeded ? <Badge variant="success">{t('profile.activity.success')}</Badge> : <Badge variant="destructive">{failureReasonLabel(a.failure_reason)}</Badge>}
                       </TableCell>
-                      <TableCell className="text-sm">{a.channel === 'session' ? 'Web' : 'Device'}</TableCell>
+                      <TableCell className="text-sm">{a.channel === 'session' ? t('profile.activity.web') : t('profile.activity.device')}</TableCell>
                       <TableCell className="hidden font-mono text-xs md:table-cell">{a.ip_address ?? '—'}</TableCell>
                     </TableRow>
                   ))}
@@ -164,13 +171,50 @@ function LoginActivityCard() {
   )
 }
 
+/** BN1: Profile → Language, saved on the user (PATCH /profile/locale); the screen switches in place. */
+function LanguageCard() {
+  const { t, locale } = useI18n()
+  const save = useLocaleMutation()
+
+  const choose = (value: string) => {
+    const next = value as Locale
+    if (next === locale) return
+    save.mutate(next, {
+      onSuccess: () => toast.success(t('profile.language.saved')),
+      onError: (error) => toast.error(`${t('shell.language.saveFailed')} ${errorMessage(error)}`),
+    })
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t('profile.language.title')}</CardTitle>
+        <CardDescription>{t('profile.language.description')}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <fieldset className="flex flex-wrap gap-6" disabled={save.isPending}>
+          <legend className="sr-only">{t('profile.language.title')}</legend>
+          {LOCALES.map((option) => (
+            <label key={option} className="flex items-center gap-2 text-sm">
+              <input type="radio" name="profile-locale" value={option} checked={locale === option} onChange={(e) => choose(e.target.value)} className="size-4 accent-primary" />
+              {t(`shell.language.${option}`)}
+            </label>
+          ))}
+        </fieldset>
+      </CardContent>
+    </Card>
+  )
+}
+
 export function ProfilePage() {
   const me = useAuth()
+  const { t } = useI18n()
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Profile & security" description={`${me.user.name} · ${me.user.email}`} />
+      <PageHeader title={t('profile.title')} description={`${me.user.name} · ${me.user.email}`} />
       <div className="grid gap-6 lg:grid-cols-2">
+        <LanguageCard />
         <ChangePasswordCard />
         <TwoFactorCard />
         <TillPinCard />

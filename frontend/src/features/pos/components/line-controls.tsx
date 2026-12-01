@@ -6,6 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import type { DiscountInput } from '@/features/pos/api'
 import { compareDecimal, MONEY_PATTERN, trimDecimal } from '@/lib/money'
 import { cn } from '@/lib/utils'
+import { useT } from '@/i18n/use-i18n'
 
 /**
  * Percent or fixed-amount discount editor, used for a line and for the whole invoice.
@@ -27,6 +28,7 @@ export function DiscountPopover({
   defaultOpen?: boolean
   children: React.ReactNode
 }) {
+  const t = useT()
   const [open, setOpen] = useState(defaultOpen)
   const [type, setType] = useState<DiscountInput['type']>(value?.type ?? 'percent')
   const [amount, setAmount] = useState(value ? trimDecimal(value.value) : '')
@@ -55,21 +57,21 @@ export function DiscountPopover({
           }}
         >
           <div className="text-sm font-medium">{label}</div>
-          <div className="grid grid-cols-2 gap-1" role="radiogroup" aria-label="Discount type">
-            {(['percent', 'amount'] as const).map((t) => (
-              <Button key={t} type="button" role="radio" aria-checked={type === t} size="sm" variant={type === t ? 'default' : 'outline'} onClick={() => setType(t)}>
-                {t === 'percent' ? 'Percent %' : 'Amount'}
+          <div className="grid grid-cols-2 gap-1" role="radiogroup" aria-label={t('pos.discount.type')}>
+            {(['percent', 'amount'] as const).map((option) => (
+              <Button key={option} type="button" role="radio" aria-checked={type === option} size="sm" variant={type === option ? 'default' : 'outline'} onClick={() => setType(option)}>
+                {option === 'percent' ? t('pos.discount.percent') : t('pos.discount.amount')}
               </Button>
             ))}
           </div>
-          <Input aria-label="Discount value" inputMode="decimal" autoFocus value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={type === 'percent' ? 'e.g. 10' : 'e.g. 50.00'} />
+          <Input aria-label={t('pos.discount.value')} inputMode="decimal" autoFocus value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={type === 'percent' ? t('pos.discount.percentPlaceholder') : t('pos.discount.amountPlaceholder')} />
           {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-          {!valid && amount.trim() !== '' && <p className="text-xs text-destructive">{type === 'percent' ? 'A percentage from 0 to 100.' : 'An amount with up to 2 decimals.'}</p>}
+          {!valid && amount.trim() !== '' && <p className="text-xs text-destructive">{type === 'percent' ? t('pos.discount.percentInvalid') : t('pos.discount.amountInvalid')}</p>}
           <div className="flex justify-between gap-2">
             <Button type="button" variant="ghost" size="sm" disabled={!value} onClick={() => { onChange(null); setOpen(false) }}>
-              <XIcon data-icon="inline-start" /> Remove
+              <XIcon data-icon="inline-start" /> {t('common.remove')}
             </Button>
-            <Button type="submit" size="sm" disabled={!valid}>Apply</Button>
+            <Button type="submit" size="sm" disabled={!valid}>{t('common.apply')}</Button>
           </div>
         </form>
       </PopoverContent>

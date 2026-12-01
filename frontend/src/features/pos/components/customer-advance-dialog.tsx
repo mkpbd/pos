@@ -13,16 +13,20 @@ import { slipDocument } from '@/features/pos/printing/receipt-document'
 import { TillPrintButton } from '@/features/pos/printing/till-print-button'
 import { TILL_MONEY_METHODS, tillReceiptFormat, useTopUpMutation, type TillMoneyMethod, type TopUpInput, type TopUpResult } from '@/features/pos/stored-value-api'
 import { compareDecimal, formatMoney, MONEY_PATTERN } from '@/lib/money'
+import { errorMessage } from '@/i18n/api-errors'
+import { currentI18n, useI18n } from '@/i18n/use-i18n'
+import { methodLabel } from '@/i18n/labels'
 
 const MAX_ADVANCE = '10000000'
 const METHODS = Object.keys(TILL_MONEY_METHODS) as TillMoneyMethod[]
 
 function amountProblem(value: string): string | null {
+  const { t, money } = currentI18n()
   const v = value.trim()
-  if (v === '') return 'Enter the amount.'
-  if (!MONEY_PATTERN.test(v)) return 'An amount with up to 2 decimals.'
-  if (compareDecimal(v, '0') <= 0) return 'The amount must be more than zero.'
-  if (compareDecimal(v, MAX_ADVANCE) > 0) return `At most ${formatMoney(MAX_ADVANCE)}.`
+  if (v === '') return t('till.advance.amountRequired')
+  if (!MONEY_PATTERN.test(v)) return t('till.sell.decimals')
+  if (compareDecimal(v, '0') <= 0) return t('till.advance.positive')
+  if (compareDecimal(v, MAX_ADVANCE) > 0) return t('till.advance.atMost', { amount: money(MAX_ADVANCE) })
   return null
 }
 
@@ -42,6 +46,7 @@ export function CustomerAdvanceDialog({
   balance: string | null
   onClose: () => void
 }) {
+  const { t, money } = useI18n()
   const topUp = useTopUpMutation(customer.id)
   const [amount, setAmount] = useState('')
   const [method, setMethod] = useState<TillMoneyMethod>('cash')
@@ -56,9 +61,9 @@ export function CustomerAdvanceDialog({
   const amountError = amountProblem(amount)
   const error =
     amountError
-    ?? (note.trim().length > 200 ? 'The note can be at most 200 characters.' : null)
-    ?? (method === 'cash' && !till.cashReady ? 'Cash needs an open register session; open one first or take card / mobile.' : null)
-    ?? (till.storeId ? null : 'Choose the store you sell from first.')
+    ?? (note.trim().length > 200 ? t('till.advance.noteTooLong') : null)
+    ?? (method === 'cash' && !till.cashReady ? t('till.sell.cashNeedsSession') : null)
+    ?? (till.storeId ? null : t('till.sell.chooseStore'))
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -102,9 +107,9 @@ export function CustomerAdvanceDialog({
       <Dialog open onOpenChange={(o) => { if (!o) onClose() }}>
         <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Advance received</DialogTitle>
+            <DialogTitle>{t('till.advance.receivedTitle')}</DialogTitle>
             <DialogDescription>
-              {done.result.receipt_number} · {customer.name} now has <b className="font-mono">{formatMoney(done.result.balance, till.currency)}</b> of store credit.
+              {t('till.advance.received', { number: done.result.receipt_number, name: customer.name, amount: money(done.result.balance, till.currency) })}
             </DialogDescription>
           </DialogHeader>
           <div className="flex justify-center overflow-x-auto rounded-md border bg-muted/40 p-3">
@@ -117,7 +122,7 @@ export function CustomerAdvanceDialog({
               onBrowserPrint={() => setPrinting(true)}
               disabled={printing}
             />
-            <Button autoFocus onClick={onClose}>Done</Button>
+            <Button autoFocus onClick={onClose}>{t('common.done')}</Button>
           </DialogFooter>
           {printing && <SlipPrinter slip={slip} format={format} onDone={donePrinting} />}
         </DialogContent>
@@ -129,41 +134,41 @@ export function CustomerAdvanceDialog({
     <Dialog open onOpenChange={(o) => { if (!o) close() }}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Customer advance</DialogTitle>
+          <DialogTitle>{t('till.cards.advance')}</DialogTitle>
           <DialogDescription>
-            {customer.name} pays now and spends it later as store credit.
-            {balance !== null && <> Current store credit: <span className="font-mono">{formatMoney(balance, till.currency)}</span>.</>}
+            {t('till.advance.description', { name: customer.name })}
+            {balance !== null && <> {t('till.advance.current', { amount: money(balance, till.currency) })}</>}
           </DialogDescription>
         </DialogHeader>
         <form id="customer-advance-form" onSubmit={submit} noValidate className="flex flex-col gap-3">
           <div className="grid gap-3 sm:grid-cols-2">
-            <FormField label="Amount" error={touched ? amountError ?? undefined : undefined}>
+            <FormField label={t('till.advance.amount')} error={touched ? amountError ?? undefined : undefined}>
               <Input inputMode="decimal" autoFocus className="font-mono" value={amount} onChange={(e) => setAmount(e.target.value)} />
             </FormField>
             <div className="flex flex-col gap-1.5">
-              <Label asChild><span>Paid with</span></Label>
+              <Label asChild><span>{t('till.sell.paidWith')}</span></Label>
               <Select value={method} onValueChange={(v) => setMethod(v as TillMoneyMethod)}>
-                <SelectTrigger className="w-full" aria-label="Paid with"><SelectValue /></SelectTrigger>
-                <SelectContent>{METHODS.map((m) => <SelectItem key={m} value={m}>{TILL_MONEY_METHODS[m]}</SelectItem>)}</SelectContent>
+                <SelectTrigger className="w-full" aria-label={t('till.sell.paidWith')}><SelectValue /></SelectTrigger>
+                <SelectContent>{METHODS.map((m) => <SelectItem key={m} value={m}>{methodLabel(t, m)}</SelectItem>)}</SelectContent>
               </Select>
             </div>
           </div>
           {method !== 'cash' && (
-            <FormField label="Reference (optional)">
-              <Input placeholder="Card / transaction reference" value={reference} onChange={(e) => setReference(e.target.value)} />
+            <FormField label={t('till.advance.reference')}>
+              <Input placeholder={t('pay.referencePlaceholder')} value={reference} onChange={(e) => setReference(e.target.value)} />
             </FormField>
           )}
-          <FormField label="Note (optional)">
+          <FormField label={t('till.advance.note')}>
             <Input maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />
           </FormField>
           {touched && error && error !== amountError && <p role="alert" className="text-sm text-destructive">{error}</p>}
-          {topUp.error && <p role="alert" className="text-sm text-destructive">{topUp.error.message}</p>}
+          {topUp.error && <p role="alert" className="text-sm text-destructive">{errorMessage(topUp.error)}</p>}
         </form>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={close}>Cancel</Button>
+          <Button type="button" variant="outline" onClick={close}>{t('common.cancel')}</Button>
           <Button type="submit" form="customer-advance-form" disabled={topUp.isPending}>
             {topUp.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            Take advance
+            {t('till.advance.take')}
           </Button>
         </DialogFooter>
       </DialogContent>

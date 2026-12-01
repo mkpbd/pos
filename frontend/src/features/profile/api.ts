@@ -1,6 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, toPaginated } from '@/lib/api/client'
 import { authKeys } from '@/features/auth/api'
+import type { CurrentUser } from '@/features/auth/types'
+import { requestedLocale, setAdminLocale } from '@/i18n/runtime'
+import type { Locale } from '@/lib/i18n/locales'
 
 export type DeviceToken = {
   id: number
@@ -53,5 +56,28 @@ export function useChangePasswordMutation() {
   return useMutation({
     mutationFn: (input: ChangePasswordInput) => api.put<void>('/auth/password', input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: authKeys.tokens }),
+  })
+}
+
+/**
+ * BN1: PATCH /profile/locale — the signed-in user's admin language. The screen switches at once
+ * (in place, nothing reloads); a refused save switches back.
+ */
+export function useLocaleMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (locale: Locale) => api.patch<unknown>('/profile/locale', { locale }),
+    onMutate: (locale) => {
+      const previous = requestedLocale()
+      void setAdminLocale(locale).catch(() => undefined)
+      return { previous }
+    },
+    onError: (_error, _locale, context) => {
+      if (context) void setAdminLocale(context.previous).catch(() => undefined)
+    },
+    onSuccess: (_data, locale) => {
+      queryClient.setQueryData<CurrentUser | null>(authKeys.me, (me) => (me ? { ...me, locale, user: { ...me.user, locale } } : me))
+    },
   })
 }

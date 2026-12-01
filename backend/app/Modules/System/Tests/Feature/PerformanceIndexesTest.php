@@ -31,6 +31,11 @@ class PerformanceIndexesTest extends TestCase
         'orders_organization_id_contact_phone_index' => 'ON public.orders USING btree (organization_id, contact_phone)',
         // H2a: the near-expiry worklist's last supplier per batch.
         'goods_receipt_lines_batch_id_index' => 'ON public.goods_receipt_lines USING btree (batch_id) WHERE (batch_id IS NOT NULL)',
+        // H2b: a store's sales movements of a time range (reorder suggestions), the last receipt
+        // per variant (dead stock), an account's balance index-only (ledger, bank reconciliation).
+        'stock_movements_store_id_created_at_index' => 'ON public.stock_movements USING btree (store_id, created_at)',
+        'stock_movements_receipts_index' => "ON public.stock_movements USING btree (organization_id, variant_id, created_at) INCLUDE (branch_id, store_id) WHERE ((quantity > (0)::numeric) AND ((type)::text = ANY ((ARRAY['opening'::character varying, 'purchase_receipt'::character varying, 'transfer_in'::character varying, 'adjustment_in'::character varying, 'assembly_in'::character varying])::text[])))",
+        'journal_lines_account_balance_index' => 'ON public.journal_lines USING btree (account_id, id) INCLUDE (organization_id, branch_id, debit, credit)',
     ];
 
     public function test_performance_indexes_exist_on_postgresql(): void

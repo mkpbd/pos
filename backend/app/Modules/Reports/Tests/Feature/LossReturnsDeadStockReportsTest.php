@@ -214,6 +214,9 @@ class LossReturnsDeadStockReportsTest extends TestCase
         // Cancelled web orders are not sales.
         $this->webOrder($this->org, $this->store, [['variant' => $tea, 'quantity' => '1', 'unit_price' => '15', 'unit_cost' => '5']],
             ['status' => 'cancelled', 'placed_at' => $this->dhaka('2026-11-25 12:00')]);
+        // Nor are cancelled till sales (H2b: the recent sales are an anti-join in SQL).
+        $lampSale = $this->checkout($this->cart($this->store, [[$lamp, '1']], [['cash', '500']]))->assertCreated()->json('data.id');
+        $this->postJson("/api/v1/sales/{$lampSale}/cancel", ['reason' => 'Rung up by mistake'])->assertOk();
         // Oil sold at CTG keeps CTG's oil alive, not the main branch's.
         $this->actingAsUser($ctgManager);
         $this->travelTo($this->dhaka('2026-11-28 12:00'));

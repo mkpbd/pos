@@ -4,6 +4,7 @@ use App\Modules\Authentication\Presentation\Http\Controllers\AuthOptionsControll
 use App\Modules\Authentication\Presentation\Http\Controllers\LoginActivityController;
 use App\Modules\Authentication\Presentation\Http\Controllers\PasswordController;
 use App\Modules\Authentication\Presentation\Http\Controllers\PinController;
+use App\Modules\Authentication\Presentation\Http\Controllers\ProfileLocaleController;
 use App\Modules\Authentication\Presentation\Http\Controllers\RegistrationController;
 use App\Modules\Authentication\Presentation\Http\Controllers\SessionController;
 use App\Modules\Authentication\Presentation\Http\Controllers\TokenController;
@@ -54,6 +55,11 @@ Route::middleware(['auth:sanctum', 'tenant:optional', 'throttle:auth'])->prefix(
     Route::put('pin', [PinController::class, 'update'])->name('profile.pin.update');
     Route::delete('pin', [PinController::class, 'destroy'])->name('profile.pin.destroy');
 });
+
+// BN1: own admin language.
+Route::middleware(['auth:sanctum', 'tenant:optional'])
+    ->patch('profile/locale', ProfileLocaleController::class)
+    ->name('profile.locale.update');
 
 Route::middleware(['auth:sanctum', 'tenant', 'can:audit.view'])
     ->get('login-activities', [LoginActivityController::class, 'index'])

@@ -7,6 +7,7 @@ import { TillPrintButton, type TillPrintJob } from '@/features/pos/printing/till
 import type { Sale } from '@/features/sales/api'
 import { ReceiptDialog } from '@/features/sales/components/receipt-dialog'
 import { SendReceiptDialog } from '@/features/sales/components/send-receipt-dialog'
+import { useT } from '@/i18n/use-i18n'
 
 /**
  * POS1d: the receipt at the till — the receipt dialog with the till's printer (silent printing and
@@ -30,6 +31,7 @@ export function TillReceiptDialog({
   closeLabel?: string
 }) {
   const can = useCan()
+  const t = useT()
   const [sending, setSending] = useState(false)
   const canSend = can('sales.view') && can('pos.sell')
   const tookCashHere = sale ? (cash ?? tookCash(sale)) : false
@@ -51,7 +53,7 @@ export function TillReceiptDialog({
       actions={sale && canSend && sale.status !== 'cancelled' && (
         <>
           <Button type="button" variant="outline" onClick={() => setSending(true)}>
-            <SendIcon data-icon="inline-start" /> Send receipt
+            <SendIcon data-icon="inline-start" /> {t('till.receipt.send')}
           </Button>
           <SendReceiptDialog
             saleId={sale.id}

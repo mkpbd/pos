@@ -7,6 +7,7 @@ import type { CustomerRef } from '@/features/pos/cart-store'
 import { CustomerAdvanceDialog } from '@/features/pos/components/customer-advance-dialog'
 import { GiftCardBalanceDialog } from '@/features/pos/components/gift-card-balance-dialog'
 import { SellGiftCardDialog, type TillContext } from '@/features/pos/components/sell-gift-card-dialog'
+import { useT } from '@/i18n/use-i18n'
 
 type Action = 'sell' | 'advance' | 'balance'
 
@@ -16,6 +17,7 @@ type Action = 'sell' | 'advance' | 'balance'
  */
 export function StoredValueMenu({ till, customer, creditBalance }: { till: TillContext; customer: CustomerRef | null; creditBalance: string | null }) {
   const can = useCan()
+  const t = useT()
   const [action, setAction] = useState<Action | null>(null)
   const canSell = can('pos.sell') && can('payments.collect')
   const canAdvance = can('payments.collect')
@@ -27,27 +29,27 @@ export function StoredValueMenu({ till, customer, creditBalance }: { till: TillC
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button type="button" variant="outline">
-            <WalletCardsIcon data-icon="inline-start" /> Cards &amp; credit
+            <WalletCardsIcon data-icon="inline-start" /> {t('till.cards.menu')}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           {canSell && (
             <DropdownMenuItem onSelect={() => setAction('sell')}>
-              <GiftIcon /> Sell gift card
+              <GiftIcon /> {t('till.cards.sell')}
             </DropdownMenuItem>
           )}
           {canAdvance && (
             <DropdownMenuItem disabled={!customer} onSelect={() => setAction('advance')}>
               <HandCoinsIcon />
               <span className="flex flex-col">
-                Customer advance
-                {!customer && <span className="text-xs text-muted-foreground">Choose a customer first</span>}
+                {t('till.cards.advance')}
+                {!customer && <span className="text-xs text-muted-foreground">{t('till.cards.chooseCustomer')}</span>}
               </span>
             </DropdownMenuItem>
           )}
           {canCheck && (
             <DropdownMenuItem onSelect={() => setAction('balance')}>
-              <SearchIcon /> Gift card balance
+              <SearchIcon /> {t('till.cards.balance')}
             </DropdownMenuItem>
           )}
         </DropdownMenuContent>

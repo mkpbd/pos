@@ -5,6 +5,8 @@ import type { RefundableMethod, RefundInput, ReturnLineInput, Settlement } from 
 import { returnableQuantity } from '@/features/returns/status'
 import type { Sale, SaleLine } from '@/features/sales/api'
 import { ApiError } from '@/lib/api/client'
+import { errorMessage } from '@/i18n/api-errors'
+import { translate } from '@/i18n/use-i18n'
 import { compareDecimal, isZeroDecimal, subtractDecimal } from '@/lib/money'
 
 /**
@@ -103,15 +105,15 @@ export function isInvoiceProblem(error: unknown): error is ApiError {
   return error.code === 'VALIDATION_FAILED' && Object.keys(error.fieldErrors).some((k) => k.startsWith('return.') || k === 'return')
 }
 
-/** Words for an invoice refusal (validation errors of the returned lines included). */
+/** Words for an invoice refusal (validation errors of the returned lines included), in the admin's language. */
 export function invoiceProblemText(error: ApiError, number: string): string {
-  if (error.code === 'EXCHANGE_OTHER_BRANCH') return `${number} was sold in another branch. Only invoices of this branch can be exchanged here.`
-  if (error.code === 'SALE_CANCELLED') return `${number} is cancelled; nothing can be returned.`
+  if (error.code === 'EXCHANGE_OTHER_BRANCH') return translate('exchange.problem.otherBranch', { number })
+  if (error.code === 'SALE_CANCELLED') return translate('exchange.refusal.cancelled', { number })
   if (error.code === 'VALIDATION_FAILED') {
     const first = Object.entries(error.fieldErrors).find(([k]) => k.startsWith('return'))
-    return `The returned items changed: ${first?.[1][0] ?? error.message} Cancel the exchange and start it again.`
+    return translate('exchange.problem.changed', { detail: first?.[1][0] ?? errorMessage(error) })
   }
-  return error.message
+  return errorMessage(error)
 }
 
 /**
@@ -131,12 +133,12 @@ export function refundProblemText(error: unknown, currency?: string, format: (v:
   if (!(error instanceof ApiError)) return null
   if (error.code === 'REFUND_MISMATCH') {
     const due = typeof error.details.refund_due === 'string' ? error.details.refund_due : null
-    return due !== null ? `The refund due is now ${format(due, currency)}; the refunds were adjusted — check them and complete again.` : error.message
+    return due !== null ? translate('exchange.problem.refundDue', { amount: format(due, currency) }) : errorMessage(error)
   }
-  if (error.code === 'INSUFFICIENT_CASH') return error.message || 'There is not enough cash in the drawer for this refund.'
+  if (error.code === 'INSUFFICIENT_CASH') return errorMessage(error) || translate('exchange.problem.noCash')
   if (error.code === 'VALIDATION_FAILED') {
     const first = Object.entries(error.fieldErrors).find(([k]) => k.startsWith('refunds'))
-    return first ? first[1][0] ?? error.message : null
+    return first ? first[1][0] ?? errorMessage(error) : null
   }
   return null
 }
@@ -146,8 +148,8 @@ export const saleLineHasLeft = (line: SaleLine): boolean => compareDecimal(retur
 
 /** Why this invoice cannot be exchanged at this till (another branch, cancelled, all returned), or null. */
 export function invoiceRefusal(sale: Sale, branchId: string): string | null {
-  if (sale.status === 'cancelled') return `${sale.number} is cancelled; nothing can be returned.`
-  if (sale.branch?.id !== branchId) return `${sale.number} was sold${sale.branch ? ` at ${sale.branch.name}` : ' elsewhere'}. Only invoices of this branch can be exchanged here.`
-  if (!sale.lines.some(saleLineHasLeft)) return `Everything on ${sale.number} has already been returned.`
+  if (sale.status === 'cancelled') return translate('exchange.refusal.cancelled', { number: sale.number })
+  if (sale.branch?.id !== branchId) return sale.branch ? translate('exchange.refusal.otherBranch', { number: sale.number, branch: sale.branch.name }) : translate('exchange.refusal.elsewhere', { number: sale.number })
+  if (!sale.lines.some(saleLineHasLeft)) return translate('exchange.refusal.allReturned', { number: sale.number })
   return null
 }

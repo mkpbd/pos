@@ -206,6 +206,32 @@ class PeriodLockAndExportTest extends TestCase
         $this->assertCount(1, $this->csvRows($this->export("format=csv&{$range}")->assertOk()));
     }
 
+    public function test_the_books_export_has_its_own_row_limit(): void
+    {
+        ['admin' => $admin] = $this->provisionTenant();
+        $this->actingAsUser($admin);
+        $ids = $this->accountIds();
+        $day = CarbonImmutable::now('Asia/Dhaka')->subDays(2)->toDateString();
+        foreach (['10', '20'] as $amount) {
+            $this->manual(['date' => $day, 'memo' => 'Sale', 'lines' => [['account_id' => $ids['1010'], 'debit' => $amount], ['account_id' => $ids['4010'], 'credit' => $amount]]])->assertCreated();
+        }
+        $range = "date_from={$day}&date_to={$day}";
+
+        // H2b: the books stream a day at a time, so a month of a busy shop (~160 000 lines) fits.
+        $this->assertSame(1000000, config('pos.exports.max_books_rows'));
+        config(['exports.max_rows.csv' => 3, 'exports.max_rows.xlsx' => 3]);
+        foreach (['tally', 'quickbooks', 'csv'] as $format) {
+            $this->export("format={$format}&{$range}")->assertOk()->assertHeader('X-Export-Rows', '4');
+        }
+        // Other exports keep the general limit: the ledger has 2 lines + opening and closing rows.
+        $this->get("/api/v1/accounting/ledger/{$ids['1010']}?{$range}&export=csv", ['Accept' => 'application/json'])->assertStatus(422)
+            ->assertJsonPath('error.code', 'EXPORT_TOO_LARGE')->assertJsonPath('error.details.limit', 3);
+
+        config(['pos.exports.max_books_rows' => 3]);
+        $this->export("format=tally&{$range}")->assertStatus(422)->assertJsonPath('error.code', 'EXPORT_TOO_LARGE')
+            ->assertJsonPath('error.details', ['limit' => 3, 'rows' => 4, 'format' => 'tally']);
+    }
+
     /**
      * @return array<string, string> code => account id
      */

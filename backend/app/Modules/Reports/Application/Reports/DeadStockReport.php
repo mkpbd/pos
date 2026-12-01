@@ -11,6 +11,7 @@ use App\Modules\Reports\Domain\ReportDefinition;
 use App\Modules\Reports\Domain\ReportGroup;
 use App\Modules\Reports\Domain\ReportParam;
 use App\Modules\Shared\Domain\ValueObjects\Decimal;
+use App\Modules\Shared\Infrastructure\Persistence\WhereInChunks;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -64,17 +65,6 @@ class DeadStockReport implements Report
         $today = CarbonImmutable::parse($context->today());
         $cutoff = $context->fromInstant($today->subDays((int) $context->param('days', 90) - 1)->toDateString());
 
-        $stock = DB::table('stock_levels as sl')
-            ->join('product_variants as pv', 'pv.id', '=', 'sl.variant_id')
-            ->join('products as p', 'p.id', '=', 'pv.product_id')
-            ->where('sl.organization_id', $context->organizationId)
-            ->where('sl.quantity', '>', 0);
-        $this->scope($stock, $context, 'sl');
-        $stock = $stock->when($context->categoryIds, fn (Builder $q, array $ids) => $q->whereIn('p.category_id', $ids))
-            ->groupBy('sl.variant_id', 'pv.product_id', 'p.name', 'pv.name', 'pv.sku')
-            ->selectRaw('sl.variant_id, pv.product_id, p.name as product_name, pv.name as variant_name, pv.sku, SUM(sl.quantity) as on_hand, SUM(sl.quantity * sl.average_cost) as value')
-            ->get();
-
         $tillSales = DB::table('sale_lines as l')->join('sales as s', 's.id', '=', 'l.sale_id')
             ->where('s.organization_id', $context->organizationId)->where('s.status', 'completed');
         $this->scope($tillSales, $context, 's');
@@ -85,14 +75,35 @@ class DeadStockReport implements Report
             ->where('m.organization_id', $context->organizationId)->whereIn('m.type', self::RECEIVED)->where('m.quantity', '>', 0);
         $this->scope($received, $context, 'm');
 
-        $lastSold = $this->latest($tillSales->groupBy('l.variant_id')->selectRaw('l.variant_id, MAX(s.sold_at) as at'));
-        foreach ($this->latest($webSales->groupBy('l.variant_id')->selectRaw('l.variant_id, MAX(o.placed_at) as at')) as $variant => $at) {
+        // H2b: the rows in one statement — the stock levels of the variants not sold since the
+        // cutoff (anti-joins with the sales since then, before the sums), summed per variant
+        // without names in the grouping, then their names; the last sale and receipt only of
+        // those (H2a).
+        $levels = DB::table('stock_levels as sl')->where('sl.organization_id', $context->organizationId)->where('sl.quantity', '>', 0)
+            ->whereNotExists(fn (Builder $q) => $q->fromSub((clone $tillSales)->where('s.sold_at', '>=', $cutoff)->select('l.variant_id'), 'rs')->whereColumn('rs.variant_id', 'sl.variant_id'))
+            ->whereNotExists(fn (Builder $q) => $q->fromSub((clone $webSales)->where('o.placed_at', '>=', $cutoff)->select('l.variant_id'), 'rw')->whereColumn('rw.variant_id', 'sl.variant_id'));
+        $this->scope($levels, $context, 'sl');
+        $levels->groupBy('sl.variant_id')->selectRaw('sl.variant_id, SUM(sl.quantity) as on_hand, SUM(sl.quantity * sl.average_cost) as value');
+        $stock = DB::query()->fromSub($levels, 'st')
+            ->join('product_variants as pv', 'pv.id', '=', 'st.variant_id')
+            ->join('products as p', 'p.id', '=', 'pv.product_id')
+            ->when($context->categoryIds, fn (Builder $q, array $ids) => $q->whereIn('p.category_id', $ids))
+            ->orderBy('st.variant_id')
+            ->get(['st.variant_id', 'pv.product_id', 'p.name as product_name', 'pv.name as variant_name', 'pv.sku', 'st.on_hand', 'st.value']);
+
+        $candidates = $stock->pluck('variant_id')->all();
+        $lastSold = $this->latest($tillSales->groupBy('l.variant_id')->selectRaw('l.variant_id, MAX(s.sold_at) as at'), 'l.variant_id', $candidates);
+        foreach ($this->latest($webSales->groupBy('l.variant_id')->selectRaw('l.variant_id, MAX(o.placed_at) as at'), 'l.variant_id', $candidates) as $variant => $at) {
             $lastSold[$variant] = max($lastSold[$variant] ?? '', $at);
         }
-        $lastReceived = $this->latest($received->groupBy('m.variant_id')->selectRaw('m.variant_id, MAX(m.created_at) as at'));
+        $lastReceived = $this->latest($received->groupBy('m.variant_id')->selectRaw('m.variant_id, MAX(m.created_at) as at'), 'm.variant_id', $candidates);
 
         $local = fn (?string $at) => $at === null ? null : CarbonImmutable::parse($at)->setTimezone($context->timezone)->toDateString();
-        $daysSince = fn (?string $day) => $day === null ? null : (int) CarbonImmutable::parse($day)->diffInDays($today);
+        // H2b: once per distinct day (a Carbon day difference costs ~20 µs; thousands of rows share few days).
+        $days = [];
+        $daysSince = function (?string $day) use (&$days, $today): ?int {
+            return $day === null ? null : ($days[$day] ??= (int) CarbonImmutable::parse($day)->diffInDays($today));
+        };
         $cutoffAt = CarbonImmutable::parse($cutoff)->utc()->toIso8601String();
 
         $rows = [];
@@ -144,13 +155,15 @@ class DeadStockReport implements Report
     }
 
     /**
-     * variant id => latest instant (UTC ISO 8601), from a query selecting `variant_id` and `at`.
+     * variant id => latest instant (UTC ISO 8601) of the given variants, from a query selecting
+     * `variant_id` and `at` ($column: the variant id column to filter on).
      *
+     * @param  list<string>  $variantIds
      * @return array<string, string>
      */
-    private function latest(Builder $query): array
+    private function latest(Builder $query, string $column, array $variantIds): array
     {
-        return $query->get()->mapWithKeys(fn ($r) => [(string) $r->variant_id => CarbonImmutable::parse((string) $r->at)->utc()->toIso8601String()])->all();
+        return WhereInChunks::get($query, $column, $variantIds)->mapWithKeys(fn ($r) => [(string) $r->variant_id => CarbonImmutable::parse((string) $r->at)->utc()->toIso8601String()])->all();
     }
 
     private function scope(Builder $query, ReportContext $context, string $alias): void

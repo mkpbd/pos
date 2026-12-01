@@ -6,6 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { api } from '@/lib/api/client'
 import { cn } from '@/lib/utils'
 import { notificationLines, notificationTarget } from '@/features/notifications/target'
+import { useI18n } from '@/i18n/use-i18n'
 
 type AppNotification = {
   id: string
@@ -21,6 +22,7 @@ const keys = { count: ['notifications', 'count'] as const, list: ['notifications
 /** In-app inbox: polls the unread count every minute; opens the latest ten. */
 export function NotificationBell() {
   const navigate = useNavigate()
+  const { t, dateTime } = useI18n()
   const queryClient = useQueryClient()
   const count = useQuery({
     queryKey: keys.count,
@@ -42,7 +44,7 @@ export function NotificationBell() {
   return (
     <Popover onOpenChange={(open) => open && void list.refetch()}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={unread ? `Notifications (${unread} unread)` : 'Notifications'} className="relative">
+        <Button variant="ghost" size="icon" aria-label={unread ? t('shell.notifications.unread', { count: String(unread) }) : t('shell.notifications.title')} className="relative">
           <BellIcon />
           {unread > 0 && (
             <span className="absolute -top-0.5 -right-0.5 flex min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-white">
@@ -53,16 +55,16 @@ export function NotificationBell() {
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 p-0">
         <div className="flex items-center justify-between border-b px-3 py-2">
-          <span className="text-sm font-medium">Notifications</span>
+          <span className="text-sm font-medium">{t('shell.notifications.title')}</span>
           <Button variant="ghost" size="xs" disabled={unread === 0 || markAll.isPending} onClick={() => markAll.mutate()}>
-            <CheckCheckIcon data-icon="inline-start" /> Mark all read
+            <CheckCheckIcon data-icon="inline-start" /> {t('shell.notifications.markAll')}
           </Button>
         </div>
         <ul className="max-h-96 overflow-y-auto">
           {list.isFetching && !list.data ? (
-            <li className="p-4 text-sm text-muted-foreground">Loading…</li>
+            <li className="p-4 text-sm text-muted-foreground">{t('shell.notifications.loading')}</li>
           ) : (list.data ?? []).length === 0 ? (
-            <li className="p-4 text-sm text-muted-foreground">You're all caught up.</li>
+            <li className="p-4 text-sm text-muted-foreground">{t('shell.notifications.empty')}</li>
           ) : (
             list.data?.map((n) => (
               <li key={n.id}>
@@ -75,10 +77,10 @@ export function NotificationBell() {
                     if (target) navigate(target)
                   }}
                 >
-                  <span className={cn(!n.read_at && 'font-medium')}>{n.data.title ?? 'Notification'}</span>
+                  <span className={cn(!n.read_at && 'font-medium')}>{n.data.title ?? t('shell.notifications.untitled')}</span>
                   {n.data.message && <span className="text-xs text-muted-foreground">{n.data.message}</span>}
                   {notificationLines(n.data).map((line, i) => <span key={i} className="text-xs text-muted-foreground">{line}</span>)}
-                  <span className="text-xs text-muted-foreground">{new Date(n.created_at).toLocaleString()}</span>
+                  <span className="text-xs text-muted-foreground">{dateTime(n.created_at)}</span>
                 </button>
               </li>
             ))

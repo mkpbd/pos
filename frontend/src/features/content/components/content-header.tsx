@@ -5,12 +5,12 @@ import type { SectionTab } from '@/features/inventory/sections'
 
 /** Every tab names its permission: form submissions (B8b) are open to `forms.view` without `cms.manage`. */
 const CONTENT_TABS: SectionTab[] = [
-  { to: '/content/pages', label: 'Pages', permission: 'cms.manage' },
-  { to: '/content/blog', label: 'Blog', permission: 'cms.manage' },
-  { to: '/content/faq', label: 'FAQ', permission: 'cms.manage' },
-  { to: '/content/messages', label: 'Messages', permission: 'cms.manage' },
-  { to: '/content/forms', label: 'Form submissions', permission: 'forms.view' },
-  { to: '/content/newsletter', label: 'Newsletter', permission: 'cms.manage' },
+  { to: '/content/pages', label: 'nav.tab.content.pages', permission: 'cms.manage' },
+  { to: '/content/blog', label: 'nav.tab.content.blog', permission: 'cms.manage' },
+  { to: '/content/faq', label: 'nav.tab.content.faq', permission: 'cms.manage' },
+  { to: '/content/messages', label: 'nav.tab.content.messages', permission: 'cms.manage' },
+  { to: '/content/forms', label: 'nav.tab.content.forms', permission: 'forms.view' },
+  { to: '/content/newsletter', label: 'nav.tab.newsletter', permission: 'cms.manage' },
 ]
 
 export function ContentHeader({ actions }: { actions?: ReactNode }) {

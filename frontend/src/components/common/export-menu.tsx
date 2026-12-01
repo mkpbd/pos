@@ -6,6 +6,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { exportErrorMessage } from '@/features/exports/errors'
 import { DEFAULT_EXPORT_FORMATS, EXPORTABLE_LISTS, exportEndpoint, fallbackExportFilename, type ExportFormat, type ExportListKey } from '@/features/exports/lists'
 import { downloadFile, type DownloadQuery } from '@/lib/api/download'
+import { useT } from '@/i18n/use-i18n'
 
 /** Paging belongs to the screen; an export always covers every matching row. */
 const PAGING_KEYS = new Set(['page', 'per_page'])
@@ -34,6 +35,7 @@ export type ExportMenuProps = {
 
 /** "Export" button with Excel / CSV / PDF downloads of the list as currently filtered. */
 export function ExportMenu({ list, query, pathParams, disabled = false, size = 'default', formats = DEFAULT_EXPORT_FORMATS, title }: ExportMenuProps) {
+  const t = useT()
   const [busy, setBusy] = useState<ExportFormat | null>(null)
   const controller = useRef<AbortController | null>(null)
   const label = title ?? EXPORTABLE_LISTS[list].label
@@ -52,7 +54,7 @@ export function ExportMenu({ list, query, pathParams, disabled = false, size = '
 
     try {
       const file = await downloadFile(exportEndpoint(list, pathParams), { query: params, signal: abort.signal, fallbackFilename: fallbackExportFilename(list, format, title) })
-      toast.success(`Downloaded ${file.filename}`)
+      toast.success(t('common.export.downloaded', { file: file.filename }))
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return
       toast.error(exportErrorMessage(error, format))
@@ -67,13 +69,13 @@ export function ExportMenu({ list, query, pathParams, disabled = false, size = '
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size={size} data-export-list={list} disabled={disabled || busy !== null} aria-busy={busy !== null} title={disabled && busy === null ? 'Nothing to export' : undefined}>
+        <Button variant="outline" size={size} data-export-list={list} disabled={disabled || busy !== null} aria-busy={busy !== null} title={disabled && busy === null ? t('common.export.nothing') : undefined}>
           {busy ? <Loader2Icon data-icon="inline-start" className="animate-spin" aria-hidden /> : <DownloadIcon data-icon="inline-start" aria-hidden />}
-          {busy ? 'Exporting…' : 'Export'}
+          {busy ? t('common.export.exporting') : t('common.export.export')}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-auto min-w-44">
-        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{label} — all matching rows</DropdownMenuLabel>
+        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{t('common.export.allRows', { label })}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {formats.map((format) => {
           const { label: name, icon: Icon } = FORMAT_ITEMS[format]

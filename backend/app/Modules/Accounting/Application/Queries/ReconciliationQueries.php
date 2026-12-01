@@ -119,13 +119,23 @@ class ReconciliationQueries
     public function openingBalance(BankReconciliation $r): string
     {
         $own = $r->status === BankReconciliation::FINISHED;
-        $row = DB::table('bank_reconciliation_lines as rl')
-            ->join('bank_reconciliations as r', 'r.id', '=', 'rl.bank_reconciliation_id')
-            ->join('journal_lines as l', 'l.id', '=', 'rl.journal_line_id')
-            ->when($own, fn (Builder $q) => $q->where('r.id', $r->id))
-            ->when(! $own, fn (Builder $q) => $q->where('r.organization_id', $r->organization_id)
-                ->where('r.account_id', $r->account_id)->where('r.status', BankReconciliation::FINISHED))
-            ->selectRaw('COALESCE(SUM(l.debit), 0) as debit, COALESCE(SUM(l.credit), 0) as credit')->first();
+        $row = $own
+            ? DB::table('bank_reconciliation_lines as rl')
+                ->join('bank_reconciliations as r', 'r.id', '=', 'rl.bank_reconciliation_id')
+                ->join('journal_lines as l', 'l.id', '=', 'rl.journal_line_id')
+                ->where('r.id', $r->id)
+                ->selectRaw('COALESCE(SUM(l.debit), 0) as debit, COALESCE(SUM(l.credit), 0) as credit')->first()
+            // H2b: the account's lines (index-only) that a finished reconciliation of the account
+            // holds — the same lines as through the reconciliation lines (a tick only takes lines
+            // of the reconciliation's account, each line at most once), without fetching every
+            // reconciled line from the heap (~190 ms for 23 000 lines).
+            : DB::table('journal_lines as l')
+                ->where('l.organization_id', $r->organization_id)->where('l.account_id', $r->account_id)
+                ->whereExists(fn (Builder $q) => $q->from('bank_reconciliation_lines as rl')
+                    ->join('bank_reconciliations as r', 'r.id', '=', 'rl.bank_reconciliation_id')
+                    ->whereColumn('rl.journal_line_id', 'l.id')
+                    ->where('r.organization_id', $r->organization_id)->where('r.account_id', $r->account_id)->where('r.status', BankReconciliation::FINISHED))
+                ->selectRaw('COALESCE(SUM(l.debit), 0) as debit, COALESCE(SUM(l.credit), 0) as credit')->first();
         $sum = Decimal::sub((string) $row->debit, (string) $row->credit, 2);
 
         return $own ? Decimal::sub(Decimal::round((string) $r->statement_balance, 2), $sum, 2) : $sum;

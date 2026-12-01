@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, toPaginated, type Paginated } from '@/lib/api/client'
 import { paymentsKeys, type PaymentDirection, type PaymentEntry } from '@/features/payments/api'
 import type { MoneyMethod } from '@/lib/payment-methods'
+import { translate } from '@/i18n/use-i18n'
 
 export type UserRef = { id: string; name: string | null }
 export type BranchRef = { id: string; code: string; name: string }
@@ -154,6 +155,6 @@ export function useCloseSessionMutation() {
 /** Badge variant and wording for a cash variance (counted − expected). */
 export function varianceTone(variance: string | null): { variant: 'success' | 'warning' | 'destructive'; label: string } | null {
   if (variance === null) return null
-  if (/^-?0*(\.0*)?$/.test(variance.trim())) return { variant: 'success', label: 'Balanced' }
-  return variance.trim().startsWith('-') ? { variant: 'destructive', label: 'Short' } : { variant: 'warning', label: 'Over' }
+  if (/^-?0*(\.0*)?$/.test(variance.trim())) return { variant: 'success', label: translate('registers.variance.balanced') }
+  return variance.trim().startsWith('-') ? { variant: 'destructive', label: translate('registers.variance.short') } : { variant: 'warning', label: translate('registers.variance.over') }
 }

@@ -65,9 +65,14 @@ class LowStockReport implements Report
             ['pv.id', 'pv.sku', 'pv.name as variant_name', 'p.id as product_id', 'p.name as product_name'])->keyBy('id');
         $stores = Names::of('store', $context->organizationId, array_column($low, 'store_id'));
 
+        // H2b: only the suggestions of the low variants of each store (a row depends on its variant only).
+        $lowByStore = [];
+        foreach ($low as $row) {
+            $lowByStore[$row['store_id']][] = $row['variant_id'];
+        }
         $suggestions = [];
-        foreach (array_unique(array_column($low, 'store_id')) as $storeId) {
-            foreach ($this->suggestions->forStore($context->organizationId, $storeId)['rows'] as $s) {
+        foreach ($lowByStore as $storeId => $variantIds) {
+            foreach ($this->suggestions->forStore($context->organizationId, $storeId, ['variant_ids' => $variantIds])['rows'] as $s) {
                 $suggestions[$storeId][$s['variant']['id']] = $s;
             }
         }

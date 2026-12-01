@@ -5,8 +5,8 @@ import type { SectionTab } from '@/features/inventory/sections'
 
 /** Product reviews and shoppers' questions (P1b) share the Reviews entry; both need reviews.view. */
 const REVIEWS_TABS: SectionTab[] = [
-  { to: '/reviews', label: 'Reviews', permission: 'reviews.view' },
-  { to: '/reviews/questions', label: 'Questions', permission: 'reviews.view' },
+  { to: '/reviews', label: 'nav.tab.reviews.reviews', permission: 'reviews.view' },
+  { to: '/reviews/questions', label: 'nav.tab.reviews.questions', permission: 'reviews.view' },
 ]
 
 export function ReviewsHeader({ title, description, actions }: { title: string; description: string; actions?: ReactNode }) {

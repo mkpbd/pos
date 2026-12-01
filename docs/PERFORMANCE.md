@@ -231,5 +231,63 @@ Already under target:
 - **Low stock (20 s) and reorder (4–5 s):** mostly PHP over ~42 000 variants per store — the §5 proposal (candidates in SQL) stands. The seasonal forecast adds a ~410 ms scan of `stock_movements` per store. An index `(store_id, created_at) INCLUDE (variant_id, type, quantity)` or `random_page_cost = 1.1` would remove it.
 - **Dead stock (1.6 s):** keep a last-sold / last-received date per variant (e.g. in `product_stats`).
 - **Cash ledger (30 days, 514 ms) and reconciliation draft (309 ms):** the cash account has 330 000 lines, and the opening balance sums them all. Proposal: a daily balance per account (or an index `(account_id, journal_id)`). `work_mem = 32MB` brings both to ~360 ms.
-- **Books export of a whole month:** a busy shop writes ~160 000 journal lines a month, more than the 100 000-row export limit (`EXPORT_MAX_ROWS_CSV`), so the export answers 422 `EXPORT_TOO_LARGE`. Export a week at a time, or raise the limit for the books export (decision pending).
+- **Books export of a whole month:** a busy shop writes ~160 000 journal lines a month, more than the 100 000-row export limit (`EXPORT_MAX_ROWS_CSV`), so the export answers 422 `EXPORT_TOO_LARGE`. Fixed in H2b: the books export streams by day and has its own limit (§10).
 - `goods_receipt_lines (goods_receipt_id)` and `stock_adjustment_lines (stock_adjustment_id)` have no index of their own; not hot at this volume.
+
+## 10. The slow paths on very large shops (H2b, 2026-12-01)
+
+Same data as §9. Median of 3, cache miss, each path measured on its own (a long full explain run is 10–30 % slower).
+
+| Request | Before | After | Target |
+|---|---|---|---|
+| `purchasing.reorder` recent / seasonal (one store) | 4.0 / 4.8 s | 0.53–0.57 / 0.75–0.78 s | met (< 1 s) |
+| `purchasing.reorder` default / with search | 5.0 / 2.1 s | 0.74 / 0.34 s | met / borderline |
+| `report.low_stock` | 20.3 s | 2.7–2.8 s | met (< 3 s) |
+| `ai.insights.daily` | 50 s | 12.6 s | over |
+| `report.dead_stock` | 1.57 s | 0.86–0.91 s | met |
+| `accounting.ledger.cash.30d` | 514 ms | 241–263 ms | met |
+| `accounting.reconciliation.draft` | 309 ms | 131 ms | met |
+| `accounting.export.tally.1m` / `quickbooks.1m` | 422 (too large) | 2.0–2.3 s, 51 MB peak | works; over 1 s |
+
+There were no regressions elsewhere: trial balance 290 ms, balance sheet 488 ms, ledger P&L 582 ms, chart of accounts 285 ms, loss prevention 174 ms.
+
+### What changed
+
+**Reorder suggestions** (also behind low stock, the daily reorder alert and AI shortage risk)
+- One SQL statement computes the inputs (on hand, in transit, sold, min / max rule). It keeps only variants whose on hand + in transit is at or below an **upper bound** of their reorder point: about 7 000 of 42 000 per store.
+- The calculator and the forecast still produce every number.
+- The bound is max(min, (sold × (longest lead time + safety) / velocity days + last year's units sold out × max(1, trend_max)) × event factor) + 2. The proof that it is never below the real reorder point is in `ReorderSuggestions::candidates()`.
+- An equivalence test runs a varied fixture through both paths (both forecast methods, filters, sources). On the performance data, all 10 stores × both methods gave identical results.
+- Low stock asks only for its own low variants.
+
+**Dead stock**
+- One query drops recently sold variants before summing stock.
+- A partial index answers "last received" index-only.
+- On the performance data, 7 parameter sets gave identical rows, totals and aging.
+
+**Account ledger opening balance**
+- The ledger sums whichever side of the books is smaller: all lines before the start, or all of the account's lines (index-only) minus the listed ones and the ones after the end.
+- A draft reconciliation's opening comes from lines already ticked in finished reconciliations.
+- Exact decimals; 48 of 48 comparisons identical.
+
+**Books export**
+- Streams one day at a time for Tally, QuickBooks and CSV.
+- It has its own row limit, `EXPORT_MAX_ROWS_BOOKS` (default 1 000 000); other exports keep theirs.
+
+**New indexes** (built `CONCURRENTLY`; sizes at 3 M movements / 4.2 M journal lines):
+- `stock_movements (store_id, created_at)`, 57 MB.
+- `stock_movements (organization_id, variant_id, created_at) INCLUDE (branch_id, store_id) WHERE quantity > 0 AND type IN (opening, purchase_receipt, transfer_in, adjustment_in, assembly_in)`, 55 MB.
+- `journal_lines (account_id, id) INCLUDE (organization_id, branch_id, debit, credit)`, 425 MB; read index-only.
+
+### Still over target
+- **AI insights** (12.6–14.6 s): the five warehouses each produce about 20 000 genuine reorder rows.
+- **A month's books export** (2 s, bounded memory).
+- **The G1c 12-month reports and the dashboard** (§5).
+
+### Recommended server settings (not applied by the app)
+- `shared_buffers` 25 % of RAM;
+- `work_mem` 32 MB;
+- `random_page_cost` 1.1 on SSD;
+- autovacuum on, since the covering indexes need the visibility map.
+
+Foreign keys without their own index on tables over 1 M rows (none on a hot path): `journal_lines.branch_id`, `stock_movements.branch_id` / `created_by`, `sale_lines.price_approved_by`.

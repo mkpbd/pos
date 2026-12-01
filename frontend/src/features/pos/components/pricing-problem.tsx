@@ -4,7 +4,8 @@ import { Button } from '@/components/ui/button'
 import { cartOps, type Cart } from '@/features/pos/cart-store'
 import { useManagerApproval } from '@/features/pos/manager-approval-context'
 import { ApiError } from '@/lib/api/client'
-import { formatMoney } from '@/lib/money'
+import { errorMessage } from '@/i18n/api-errors'
+import { useI18n } from '@/i18n/use-i18n'
 
 function lineIndex(error: ApiError): number | null {
   const line = Number(error.details.line)
@@ -26,6 +27,7 @@ export function PricingProblem({
   apply: (change: (cart: Cart) => Cart) => void
   onEnterPrice: (key: string) => void
 }) {
+  const { t, money } = useI18n()
   const requestApproval = useManagerApproval()
   const [asking, setAsking] = useState(false)
   const api = error instanceof ApiError ? error : null
@@ -39,12 +41,12 @@ export function PricingProblem({
       if (api.details.action === 'price_override' && line?.unit_price) {
         const approval = await requestApproval({
           action: 'price_override',
-          description: `Sell ${line.label} at ${formatMoney(line.unit_price)} instead of ${formatMoney(line.price)}.`,
+          description: t('pos.price.overrideRequest', { name: line.label, price: money(line.unit_price), list: money(line.price) }),
           details: { variant_id: line.variant_id, unit_price: line.unit_price },
         })
         if (approval) apply((c) => cartOps.setPrice(c, line.key, line.unit_price ?? null, approval.id))
       } else {
-        const approval = await requestApproval({ action: 'discount', description: 'Give the discounts on this sale.', details: { scope: index !== null ? 'line' : 'invoice' } })
+        const approval = await requestApproval({ action: 'discount', description: t('pos.problem.discountsRequest'), details: { scope: index !== null ? 'line' : 'invoice' } })
         if (approval) apply((c) => ({ ...c, discountApprovalId: approval.id }))
       }
     } finally {
@@ -53,35 +55,35 @@ export function PricingProblem({
   }
 
   let action: React.ReactNode = null
-  let message = error.message
+  let message = errorMessage(error)
   if (api?.code === 'APPROVAL_REQUIRED') {
     const price = api.details.action === 'price_override'
     message = price
-      ? `${line ? `${line.label}: the` : 'The'} changed price needs a manager's approval.`
-      : 'The discount needs a manager’s approval.'
+      ? line ? t('pos.problem.priceApprovalLine', { name: line.label }) : t('pos.problem.priceApproval')
+      : t('pos.problem.discountApproval')
     action = (
       <Button type="button" size="sm" variant="outline" disabled={asking} onClick={() => void ask()}>
-        <ShieldCheckIcon data-icon="inline-start" /> Ask a manager
+        <ShieldCheckIcon data-icon="inline-start" /> {t('pos.problem.askManager')}
       </Button>
     )
   } else if (api?.code === 'APPROVAL_INVALID') {
-    message = 'The manager’s approval has expired or was already used. Ask again.'
+    message = t('pos.problem.approvalExpired')
     action = (
       <Button type="button" size="sm" variant="outline" onClick={() => apply(cartOps.clearApprovals)}>
-        <ShieldCheckIcon data-icon="inline-start" /> Ask again
+        <ShieldCheckIcon data-icon="inline-start" /> {t('pos.problem.askAgain')}
       </Button>
     )
   } else if (api?.code === 'PRICE_REQUIRED' && line) {
-    message = `Enter the price of ${line.label}.`
+    message = t('pos.problem.enterPriceOf', { name: line.label })
     action = (
       <Button type="button" size="sm" variant="outline" onClick={() => onEnterPrice(line.key)}>
-        <TagIcon data-icon="inline-start" /> Enter price
+        <TagIcon data-icon="inline-start" /> {t('pos.price.enter')}
       </Button>
     )
   } else if (api?.code === 'COUPON_INVALID') {
     action = (
       <Button type="button" size="sm" variant="outline" onClick={() => apply((c) => ({ ...c, couponCode: null }))}>
-        <XIcon data-icon="inline-start" /> Remove coupon
+        <XIcon data-icon="inline-start" /> {t('pos.problem.removeCoupon')}
       </Button>
     )
   }

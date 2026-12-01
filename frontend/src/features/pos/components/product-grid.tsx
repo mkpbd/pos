@@ -4,18 +4,20 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-
 import { Button } from '@/components/ui/button'
 import { useCatalogList } from '@/features/catalog/api'
 import { itemLabel, usePosCatalogQuery, type PosItem } from '@/features/pos/api'
-import { formatMoney, isZeroDecimal, trimDecimal } from '@/lib/money'
+import { isZeroDecimal, trimDecimal } from '@/lib/money'
+import { useI18n } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 
 /** Top-level categories as quick filters; a category includes its sub-categories. */
 export function CategoryBar({ value, onChange }: { value: string | null; onChange: (id: string | null) => void }) {
+  const { t } = useI18n()
   const categories = useCatalogList('categories')
   const top = (categories.data ?? []).filter((c) => c.parent_id === null && c.is_active)
   if (top.length === 0) return null
 
   return (
-    <div className="flex gap-1 overflow-x-auto pb-1" role="toolbar" aria-label="Categories">
-      {[{ id: null, name: 'All' }, ...top].map((c) => (
+    <div className="flex gap-1 overflow-x-auto pb-1" role="toolbar" aria-label={t('pos.grid.categories')}>
+      {[{ id: null, name: t('pos.grid.all') }, ...top].map((c) => (
         <Button key={c.id ?? 'all'} type="button" size="sm" variant={value === c.id ? 'default' : 'outline'} aria-pressed={value === c.id} onClick={() => onChange(c.id)}>
           {c.name}
         </Button>
@@ -45,16 +47,17 @@ export function ProductGrid({
   onPageChange: (page: number) => void
   onPick: (item: PosItem) => void
 }) {
+  const { t, money } = useI18n()
   const { data, error, isPending, refetch } = usePosCatalogQuery({ store_id: storeId, category_id: categoryId ?? undefined, search: search || undefined, page })
 
-  if (!storeId) return <EmptyState title="Choose a store" description="Select the store you are selling from." />
-  if (isPending) return <LoadingState rows={6} label="Loading products" />
+  if (!storeId) return <EmptyState title={t('pos.grid.chooseStore')} description={t('pos.grid.chooseStoreHint')} />
+  if (isPending) return <LoadingState rows={6} label={t('pos.grid.loading')} />
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />
-  if (data.items.length === 0) return <EmptyState title="No products found" description={search ? `Nothing matches “${search}”.` : undefined} />
+  if (data.items.length === 0) return <EmptyState title={t('pos.grid.none')} description={search ? t('pos.grid.noMatch', { search }) : undefined} />
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
-      <div className="grid min-h-0 grid-cols-2 content-start gap-2 overflow-y-auto sm:grid-cols-3 xl:grid-cols-4" aria-label="Products">
+      <div className="grid min-h-0 grid-cols-2 content-start gap-2 overflow-y-auto sm:grid-cols-3 xl:grid-cols-4" aria-label={t('pos.products')}>
         {data.items.map((item) => {
           const stock = stockLabel(item)
           return (
@@ -70,7 +73,7 @@ export function ProductGrid({
               </div>
               <span className="line-clamp-2 font-medium leading-tight">{itemLabel(item)}</span>
               <span className="flex items-center justify-between gap-1">
-                <span className="font-mono font-semibold">{formatMoney(item.price)}</span>
+                <span className="font-mono font-semibold">{money(item.price)}</span>
                 {stock && <span className={cn('text-xs', stock.low ? 'text-destructive' : 'text-muted-foreground')}>{stock.text}</span>}
               </span>
             </button>

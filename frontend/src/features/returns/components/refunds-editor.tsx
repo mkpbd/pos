@@ -4,15 +4,16 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { Settlement } from '@/features/returns/api'
 import { newRefundKey, refundOptionLabel, refundsRemaining, takesReference, type RefundRow } from '@/features/returns/refunds'
-import { compareDecimal, formatMoney, isZeroDecimal } from '@/lib/money'
+import { compareDecimal, isZeroDecimal } from '@/lib/money'
 import type { RefundMethod } from '@/lib/payment-methods'
 import { cn } from '@/lib/utils'
+import { useI18n } from '@/i18n/use-i18n'
 
-/** What happens to refunds that take no reference. */
-const REFUND_HINTS: Partial<Record<RefundMethod, string>> = {
-  cash: 'Paid out of your open register session.',
-  store_credit: 'Added to the customer’s store credit.',
-  gift_card: 'Issues a new credit note code, shown once.',
+/** What happens to refunds that take no reference (dictionary keys). */
+const REFUND_HINTS: Partial<Record<RefundMethod, 'common.refunds.hint.cash' | 'common.refunds.hint.store_credit' | 'common.refunds.hint.gift_card'>> = {
+  cash: 'common.refunds.hint.cash',
+  store_credit: 'common.refunds.hint.store_credit',
+  gift_card: 'common.refunds.hint.gift_card',
 }
 
 type Props = {
@@ -27,6 +28,7 @@ type Props = {
 
 /** Split the refund due over the methods the invoice allows; must add up exactly. */
 export function RefundsEditor({ settlement, currency, rows, onChange, errors = {}, disabled }: Props) {
+  const { t, money } = useI18n()
   const used = new Set(rows.map((r) => r.method))
   const unused = settlement.refundable.filter((o) => !used.has(o.method))
   const remaining = refundsRemaining(rows, settlement.refund_due)
@@ -34,7 +36,7 @@ export function RefundsEditor({ settlement, currency, rows, onChange, errors = {
   const update = (key: string, patch: Partial<RefundRow>) => onChange(rows.map((r) => (r.key === key ? { ...r, ...patch } : r)))
 
   return (
-    <div className="flex flex-col gap-3" role="group" aria-label="Refunds">
+    <div className="flex flex-col gap-3" role="group" aria-label={t('common.refunds.label')}>
       {rows.map((row, i) => {
         const option = settlement.refundable.find((o) => o.method === row.method)
         const choices = settlement.refundable.filter((o) => o.method === row.method || !used.has(o.method))
@@ -45,13 +47,13 @@ export function RefundsEditor({ settlement, currency, rows, onChange, errors = {
           <div key={row.key} className="flex flex-col gap-1">
             <div className="grid grid-cols-[minmax(0,1fr)_7rem_auto] items-start gap-2 sm:grid-cols-[10rem_8rem_minmax(0,1fr)_auto]">
               <Select value={row.method} onValueChange={(v) => update(row.key, { method: v as RefundMethod })} disabled={disabled}>
-                <SelectTrigger className="w-full" aria-label={`Refund method ${i + 1}`} aria-invalid={methodError ? true : undefined}><SelectValue /></SelectTrigger>
+                <SelectTrigger className="w-full" aria-label={t('common.refunds.method', { n: String(i + 1) })} aria-invalid={methodError ? true : undefined}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {choices.map((o) => <SelectItem key={o.method} value={o.method}>{refundOptionLabel(o)}</SelectItem>)}
                 </SelectContent>
               </Select>
               <Input
-                aria-label={`Refund amount ${i + 1}`}
+                aria-label={t('common.refunds.amount', { n: String(i + 1) })}
                 aria-invalid={amountError ? true : undefined}
                 inputMode="decimal"
                 className="text-right font-mono"
@@ -60,12 +62,12 @@ export function RefundsEditor({ settlement, currency, rows, onChange, errors = {
                 onChange={(e) => update(row.key, { amount: e.target.value })}
               />
               {!takesReference(row.method) ? (
-                <span className="col-span-3 row-start-2 text-xs text-muted-foreground sm:col-span-1 sm:row-start-auto sm:self-center">{REFUND_HINTS[row.method] ?? ''}</span>
+                <span className="col-span-3 row-start-2 text-xs text-muted-foreground sm:col-span-1 sm:row-start-auto sm:self-center">{REFUND_HINTS[row.method] ? t(REFUND_HINTS[row.method]!) : ''}</span>
               ) : (
                 <Input
-                  aria-label={`Refund reference ${i + 1}`}
+                  aria-label={t('common.refunds.reference', { n: String(i + 1) })}
                   aria-invalid={referenceError ? true : undefined}
-                  placeholder="Reference (optional)"
+                  placeholder={t('common.refunds.referencePlaceholder')}
                   className="col-span-3 row-start-2 sm:col-span-1 sm:row-start-auto"
                   maxLength={100}
                   value={row.reference}
@@ -77,7 +79,7 @@ export function RefundsEditor({ settlement, currency, rows, onChange, errors = {
                 type="button"
                 variant="ghost"
                 size="icon"
-                aria-label={`Remove refund ${i + 1}`}
+                aria-label={t('common.refunds.remove', { n: String(i + 1) })}
                 className="col-start-3 row-start-1 sm:col-start-auto"
                 disabled={disabled}
                 onClick={() => onChange(rows.filter((r) => r.key !== row.key))}
@@ -85,7 +87,7 @@ export function RefundsEditor({ settlement, currency, rows, onChange, errors = {
                 <Trash2Icon />
               </Button>
             </div>
-            {option?.max != null && <p className="text-xs text-muted-foreground">Up to {formatMoney(option.max, currency)} (paid this way on the invoice).</p>}
+            {option?.max != null && <p className="text-xs text-muted-foreground">{t('common.refunds.upTo', { amount: money(option.max, currency) })}</p>}
             {(amountError || methodError || referenceError) && <p className="text-sm text-destructive">{amountError ?? methodError ?? referenceError}</p>}
           </div>
         )
@@ -102,10 +104,10 @@ export function RefundsEditor({ settlement, currency, rows, onChange, errors = {
             onChange([...rows, { key: newRefundKey(), method: next.method, amount: compareDecimal(remaining, '0') > 0 && !remaining.startsWith('-') ? remaining : '', reference: '' }])
           }}
         >
-          <PlusIcon data-icon="inline-start" /> Add refund method
+          <PlusIcon data-icon="inline-start" /> {t('common.refunds.add')}
         </Button>
         <p role="status" className={cn('text-sm', balanced ? 'text-muted-foreground' : 'font-medium text-destructive')}>
-          Refund due {formatMoney(settlement.refund_due, currency)} · {balanced ? 'fully allocated' : remaining.startsWith('-') ? `over by ${formatMoney(remaining.slice(1))}` : `${formatMoney(remaining)} left to allocate`}
+          {t('common.refunds.due', { amount: money(settlement.refund_due, currency) })} · {balanced ? t('common.refunds.allocated') : remaining.startsWith('-') ? t('common.refunds.over', { amount: money(remaining.slice(1)) }) : t('common.refunds.left', { amount: money(remaining) })}
         </p>
       </div>
     </div>

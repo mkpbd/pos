@@ -11,6 +11,8 @@ import { useManagerApproval } from '@/features/pos/manager-approval-context'
 import { hasDirectPrinter, loadPrinterSettings } from '@/features/pos/printing/printer-settings'
 import { kickDrawer } from '@/features/pos/printing/till-printer'
 import { ApiError } from '@/lib/api/client'
+import { errorMessage } from '@/i18n/api-errors'
+import { useT } from '@/i18n/use-i18n'
 
 /**
  * POS1d: "Open drawer" without a sale. The cashier gives a reason; without `pos.no_sale` a manager
@@ -19,6 +21,7 @@ import { ApiError } from '@/lib/api/client'
  */
 export function OpenDrawerDialog({ storeId, onClose }: { storeId: string | null; onClose: () => void }) {
   const can = useCan()
+  const t = useT()
   const requestApproval = useManagerApproval()
   const open = useOpenDrawerMutation()
   const [reason, setReason] = useState('')
@@ -29,21 +32,21 @@ export function OpenDrawerDialog({ storeId, onClose }: { storeId: string | null;
   const pending = useRef<{ fingerprint: string; key: string } | null>(null)
 
   const trimmed = reason.trim()
-  const reasonError = trimmed === '' ? 'Say why the drawer is opened.' : trimmed.length > DRAWER_REASON_MAX ? `At most ${DRAWER_REASON_MAX} characters.` : null
+  const reasonError = trimmed === '' ? t('till.drawer.reasonRequired') : trimmed.length > DRAWER_REASON_MAX ? t('till.drawer.reasonTooLong', { max: String(DRAWER_REASON_MAX) }) : null
   const busy = asking || open.isPending
 
   const afterRecorded = async () => {
     onClose()
     const settings = loadPrinterSettings()
     if (!hasDirectPrinter(settings)) {
-      toast.success('Drawer opening recorded — open it by hand.')
+      toast.success(t('till.drawer.recordedByHand'))
       return
     }
     try {
       await kickDrawer(settings)
-      toast.success('Drawer opened.')
+      toast.success(t('till.drawer.opened'))
     } catch (error) {
-      toast.error(`Drawer opening recorded, but the printer did not open it — open it by hand. ${error instanceof Error ? error.message : ''}`.trim())
+      toast.error(`${t('till.drawer.printerFailed')} ${error instanceof Error ? error.message : ''}`.trim())
     }
   }
 
@@ -55,7 +58,7 @@ export function OpenDrawerDialog({ storeId, onClose }: { storeId: string | null;
       setAsking(true)
       const approval = await requestApproval({
         action: 'no_sale',
-        description: `${forceApproval ? 'A manager’s approval is needed. ' : ''}Open the cash drawer without a sale: “${trimmed}”.`,
+        description: `${forceApproval ? `${t('till.drawer.approvalNeeded')} ` : ''}${t('till.drawer.approvalRequest', { reason: trimmed })}`,
       }).finally(() => setAsking(false))
       if (!approval) return
       approvalId = approval.id
@@ -77,7 +80,7 @@ export function OpenDrawerDialog({ storeId, onClose }: { storeId: string | null;
           void submit(true)
           return
         }
-        setProblem(error instanceof ApiError && error.code === 'CASH_SESSION_REQUIRED' ? 'Open a register session in this branch first.' : error.message)
+        setProblem(error instanceof ApiError && error.code === 'CASH_SESSION_REQUIRED' ? t('till.drawer.openSessionFirst') : errorMessage(error))
       },
     })
   }
@@ -86,23 +89,23 @@ export function OpenDrawerDialog({ storeId, onClose }: { storeId: string | null;
     <Dialog open onOpenChange={(o) => { if (!o && !busy) onClose() }}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Open drawer</DialogTitle>
+          <DialogTitle>{t('till.drawer.title')}</DialogTitle>
           <DialogDescription>
-            No money moves. The opening is recorded on your register session with the reason{can('pos.no_sale') ? '' : ', after a manager approves with their PIN'}.
+            {can('pos.no_sale') ? t('till.drawer.description') : t('till.drawer.descriptionApproval')}
           </DialogDescription>
         </DialogHeader>
         <form id="open-drawer-form" noValidate onSubmit={(e) => { e.preventDefault(); setTouched(true); void submit() }}>
-          <FormField label="Reason" error={touched ? reasonError ?? undefined : undefined}>
-            <Input autoFocus maxLength={DRAWER_REASON_MAX} placeholder="e.g. Change for the next customer" value={reason} onChange={(e) => setReason(e.target.value)} />
+          <FormField label={t('till.drawer.reason')} error={touched ? reasonError ?? undefined : undefined}>
+            <Input autoFocus maxLength={DRAWER_REASON_MAX} placeholder={t('till.drawer.reasonPlaceholder')} value={reason} onChange={(e) => setReason(e.target.value)} />
           </FormField>
-          {!storeId && <p role="alert" className="mt-2 text-sm text-destructive">Choose the store you sell from first.</p>}
+          {!storeId && <p role="alert" className="mt-2 text-sm text-destructive">{t('till.drawer.chooseStore')}</p>}
           {problem && <p role="alert" className="mt-2 text-sm text-destructive">{problem}</p>}
         </form>
         <DialogFooter>
-          <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
+          <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{t('common.cancel')}</Button>
           <Button type="submit" form="open-drawer-form" disabled={busy || !storeId}>
             {busy && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            Open drawer
+            {t('till.drawer.title')}
           </Button>
         </DialogFooter>
       </DialogContent>

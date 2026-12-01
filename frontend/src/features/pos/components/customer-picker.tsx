@@ -7,8 +7,9 @@ import { useAuth, useCan } from '@/features/auth/use-auth'
 import { useCustomersQuery } from '@/features/customers/api'
 import type { CustomerRef } from '@/features/pos/cart-store'
 import { NewCustomerDialog } from '@/features/pos/components/new-customer-dialog'
-import { formatMoney, isZeroDecimal } from '@/lib/money'
+import { isZeroDecimal } from '@/lib/money'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
+import { useI18n } from '@/i18n/use-i18n'
 
 /** POS1b: search rows carry the customer's store credit (`store_credit_balance`); null when none. */
 function storeCreditOf(customer: object): string | null {
@@ -20,6 +21,7 @@ type Props = { value: CustomerRef | null; onChange: (customer: CustomerRef | nul
 
 /** Walk-in by default; search active customers by name, phone or code (F4), or add a new one (customers.create). */
 export const CustomerPicker = forwardRef<HTMLButtonElement, Props>(function CustomerPicker({ value, onChange, open, onOpenChange }, ref) {
+  const { t, money } = useI18n()
   const [search, setSearch] = useState('')
   const term = useDebouncedValue(search, 250)
   const customers = useCustomersQuery({ page: 1, search: term || undefined })
@@ -32,21 +34,21 @@ export const CustomerPicker = forwardRef<HTMLButtonElement, Props>(function Cust
     <>
       <Popover open={open} onOpenChange={onOpenChange}>
         <PopoverTrigger asChild>
-          <Button ref={ref} type="button" variant="outline" className="min-w-0 justify-start" aria-label="Customer">
+          <Button ref={ref} type="button" variant="outline" className="min-w-0 justify-start" aria-label={t('pos.customer.label')}>
             <UserIcon data-icon="inline-start" />
-            <span className="truncate">{value ? value.name : 'Walk-in customer'}</span>
+            <span className="truncate">{value ? value.name : t('pos.customer.walkIn')}</span>
             <kbd className="ml-auto hidden text-xs text-muted-foreground sm:inline">F4</kbd>
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-80 p-0" align="start">
           <Command shouldFilter={false}>
-            <CommandInput placeholder="Name, phone or code" value={search} onValueChange={setSearch} />
+            <CommandInput placeholder={t('pos.customer.searchPlaceholder')} value={search} onValueChange={setSearch} />
             <CommandList>
-              <CommandEmpty>{customers.isFetching ? 'Searching…' : 'No customers found.'}</CommandEmpty>
+              <CommandEmpty>{customers.isFetching ? t('pos.customer.searching') : t('pos.customer.none')}</CommandEmpty>
               <CommandGroup>
                 {value && (
                   <CommandItem value="__walk_in" onSelect={() => { onChange(null); onOpenChange(false) }}>
-                    <UserXIcon /> Walk-in customer
+                    <UserXIcon /> {t('pos.customer.walkIn')}
                   </CommandItem>
                 )}
                 {active.map((c) => (
@@ -62,7 +64,7 @@ export const CustomerPicker = forwardRef<HTMLButtonElement, Props>(function Cust
                     <div className="flex min-w-0 flex-col">
                       <span className="truncate">{c.name}</span>
                       <span className="text-xs text-muted-foreground">{[c.code, c.phone, c.group && `${c.group.name} −${c.group.discount_percent}%`].filter(Boolean).join(' · ')}</span>
-                      {storeCreditOf(c) && <span className="text-xs text-emerald-700 dark:text-emerald-400">Store credit {formatMoney(storeCreditOf(c))}</span>}
+                      {storeCreditOf(c) && <span className="text-xs text-emerald-700 dark:text-emerald-400">{t('pos.customer.storeCreditRow', { amount: money(storeCreditOf(c)) })}</span>}
                     </div>
                   </CommandItem>
                 ))}
@@ -80,7 +82,7 @@ export const CustomerPicker = forwardRef<HTMLButtonElement, Props>(function Cust
                   onOpenChange(false)
                 }}
               >
-                <UserPlusIcon data-icon="inline-start" /> New customer
+                <UserPlusIcon data-icon="inline-start" /> {t('pos.customer.new')}
               </Button>
             </div>
           )}

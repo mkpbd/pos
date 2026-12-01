@@ -82,12 +82,6 @@ class ChartQueries
      */
     public function ledger(Account $account, ?array $branchIds, string $from, string $to): array
     {
-        $opening = DB::query()->fromSub(
-            $this->balances->lines($account->organization_id, $branchIds, null, null)->where('l.account_id', $account->id)->where('j.date', '<', $from)
-                ->selectRaw('COALESCE(SUM(l.debit), 0) as debit, COALESCE(SUM(l.credit), 0) as credit'), 'o')->first();
-        $balance = AccountBalances::balance($account->type, (string) $opening->debit, (string) $opening->credit);
-        $openingBalance = Decimal::round($balance, 2);
-
         $rows = $this->balances->lines($account->organization_id, $branchIds, $from, $to)->where('l.account_id', $account->id)
             ->orderBy('j.date')->orderBy('j.number')->orderBy('l.position')
             ->get(['j.id as journal_id', 'j.number', 'j.date', 'j.memo', 'j.kind', 'j.source_type', 'j.source_id', 'j.source_number',
@@ -95,6 +89,31 @@ class ChartQueries
                 // ACC2: on a finished bank reconciliation.
                 DB::raw("EXISTS (SELECT 1 FROM bank_reconciliation_lines rl JOIN bank_reconciliations br ON br.id = rl.bank_reconciliation_id
                     WHERE rl.journal_line_id = l.id AND br.status = 'finished') AS reconciled")]);
+
+        // H2b: the lines before $from, summed from the smaller side of the books (by the days of
+        // journals before $from and after $to): directly, or as all the account's lines (one
+        // index-only sum) − the listed lines − the lines after $to. The direct sum over every
+        // earlier line took ~330 ms for a busy cash account and a recent range. Exact decimals,
+        // so the same opening balance either way.
+        $sum = 'COALESCE(SUM(l.debit), 0) as debit, COALESCE(SUM(l.credit), 0) as credit';
+        $lines = fn () => $this->balances->lines($account->organization_id, $branchIds, null, null)->where('l.account_id', $account->id);
+        $span = DB::table('journals')->where('organization_id', $account->organization_id)->selectRaw('MIN(date) as first, MAX(date) as last')->first();
+        if ($span->first === null || strtotime($from) - strtotime((string) $span->first) <= strtotime((string) $span->last) - strtotime($to)) {
+            $before = DB::query()->fromSub($lines()->where('j.date', '<', $from)->selectRaw($sum), 'b')->first();
+            [$debit, $credit] = [(string) $before->debit, (string) $before->credit];
+        } else {
+            $all = DB::table('journal_lines as l')->where('l.organization_id', $account->organization_id)->where('l.account_id', $account->id)
+                ->when($branchIds !== null, fn ($q) => $q->whereIn('l.branch_id', $branchIds))->selectRaw($sum)->first();
+            $after = DB::query()->fromSub($lines()->where('j.date', '>', $to)->selectRaw($sum), 'a')->first();
+            $debit = Decimal::sub((string) $all->debit, (string) $after->debit, 2);
+            $credit = Decimal::sub((string) $all->credit, (string) $after->credit, 2);
+            foreach ($rows as $r) {
+                $debit = Decimal::sub($debit, (string) $r->debit, 2);
+                $credit = Decimal::sub($credit, (string) $r->credit, 2);
+            }
+        }
+        $balance = AccountBalances::balance($account->type, $debit, $credit);
+        $openingBalance = Decimal::round($balance, 2);
 
         $debitNormal = AccountType::isDebitNormal($account->type);
         $totalDebit = $totalCredit = '0.00';

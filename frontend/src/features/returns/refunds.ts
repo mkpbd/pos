@@ -1,5 +1,7 @@
 import type { RefundableMethod, RefundInput, Settlement } from '@/features/returns/api'
-import { compareDecimal, formatMoney, isZeroDecimal, MONEY_PATTERN, subtractDecimal, sumDecimals } from '@/lib/money'
+import { compareDecimal, isZeroDecimal, MONEY_PATTERN, subtractDecimal, sumDecimals } from '@/lib/money'
+import { methodLabel } from '@/i18n/labels'
+import { currentI18n, translate } from '@/i18n/use-i18n'
 import { REFUND_METHODS, type RefundMethod } from '@/lib/payment-methods'
 
 export type RefundRow = { key: string; method: RefundMethod; amount: string; reference: string }
@@ -9,8 +11,12 @@ const NO_REFERENCE: RefundMethod[] = ['cash', 'store_credit', 'gift_card']
 
 export const takesReference = (method: RefundMethod) => !NO_REFERENCE.includes(method)
 
-/** The server's label, except a gift card refund, which is a new credit note (POS1b). */
-export const refundOptionLabel = (option: RefundableMethod) => (option.method === 'gift_card' ? REFUND_METHODS.gift_card : option.label)
+/** The server's label, except a gift card refund, which is a new credit note (POS1b). BN1: in Bangla, the dictionary's word for the method. */
+export function refundOptionLabel(option: RefundableMethod): string {
+  const { locale, t } = currentI18n()
+  if (option.method === 'gift_card') return locale === 'en' ? REFUND_METHODS.gift_card : t('common.method.refund.gift_card')
+  return locale === 'en' ? option.label : methodLabel(t, option.method)
+}
 
 export const newRefundKey = () => crypto.randomUUID()
 
@@ -41,16 +47,16 @@ export function refundsRemaining(rows: RefundRow[], refundDue: string): string {
 export function refundsProblem(rows: RefundRow[], settlement: Settlement, currency?: string): string | null {
   for (const row of rows) {
     const amount = row.amount.trim()
-    if (!MONEY_PATTERN.test(amount) || isZeroDecimal(amount)) return 'Enter an amount (up to 2 decimals) for every refund.'
+    if (!MONEY_PATTERN.test(amount) || isZeroDecimal(amount)) return translate('common.refunds.error.amount')
     const option = settlement.refundable.find((o) => o.method === row.method)
-    if (!option) return 'Choose a refund method the invoice allows.'
-    if (option.max !== null && compareDecimal(amount, option.max) > 0) return `${refundOptionLabel(option)} refunds are limited to ${formatMoney(option.max, currency)}.`
+    if (!option) return translate('common.refunds.error.method')
+    if (option.max !== null && compareDecimal(amount, option.max) > 0) return translate('common.refunds.error.limit', { method: refundOptionLabel(option), amount: currentI18n().money(option.max, currency) })
   }
   const remaining = refundsRemaining(rows, settlement.refund_due)
   if (isZeroDecimal(remaining)) return null
   return remaining.startsWith('-')
-    ? `The refunds exceed the amount due by ${formatMoney(remaining.slice(1), currency)}.`
-    : `Allocate ${formatMoney(remaining, currency)} more.`
+    ? translate('common.refunds.error.exceed', { amount: currentI18n().money(remaining.slice(1), currency) })
+    : translate('common.refunds.error.allocate', { amount: currentI18n().money(remaining, currency) })
 }
 
 export function toRefundInput(rows: RefundRow[]): RefundInput[] {

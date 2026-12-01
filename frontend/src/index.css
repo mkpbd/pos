@@ -2,6 +2,11 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/plus-jakarta-sans";
+/* BN1: Bangla admin text. Only the Bengali subset (unicode-range), fetched only when Bengali text is on screen in Bangla. */
+@import "@fontsource/hind-siliguri/bengali-400.css";
+@import "@fontsource/hind-siliguri/bengali-500.css";
+@import "@fontsource/hind-siliguri/bengali-600.css";
+@import "@fontsource/hind-siliguri/bengali-700.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -184,6 +189,14 @@
     @apply font-sans;
     }
 }
+/*
+ * BN1: the admin in Bangla (`<html lang="bn">`). Latin letters and digits keep the admin font; Bengali
+ * letters (not in it) are set in Hind Siliguri. Unlayered, so it wins over the font utilities.
+ */
+html:lang(bn), html:lang(bn) :is(.font-sans, .font-heading) {
+  font-family: 'Plus Jakarta Sans Variable', 'Hind Siliguri', sans-serif;
+}
+
 /* Receipt printing: only the receipt portal is printed; page size is set per receipt format. */
 .print-root {
   display: none;

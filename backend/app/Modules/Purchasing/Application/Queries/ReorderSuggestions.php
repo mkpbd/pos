@@ -36,7 +36,9 @@ class ReorderSuggestions
     ) {}
 
     /**
-     * @param  array{supplier_id?: ?string, search?: ?string, only?: ?string}  $filters
+     * `variant_ids` (H2b): only the rows of these variants (each row depends on its variant only).
+     *
+     * @param  array{supplier_id?: ?string, search?: ?string, only?: ?string, variant_ids?: ?list<string>}  $filters
      * @return array{settings: array{source_store_id: ?string, coverage_days: int, velocity_days: int, safety_days: int}, source_store: ?array<string, mixed>, rows: list<array<string, mixed>>}
      */
     public function forStore(string $organizationId, string $storeId, array $filters = []): array
@@ -44,11 +46,14 @@ class ReorderSuggestions
         $settings = $this->replenishment->settings($organizationId);
         $now = CarbonImmutable::now();
         $since = $now->subDays($settings['velocity_days']);
-        $inputs = $this->replenishment->storeInputs($organizationId, $storeId, $since);
+        $inputs = $this->candidates($organizationId, $storeId, $now, $since, $settings, $filters['variant_ids'] ?? null)
+            ?? $this->replenishment->storeInputs($organizationId, $storeId, $since);
+        if (isset($filters['variant_ids'])) {
+            $inputs = array_intersect_key($inputs, array_flip($filters['variant_ids']));
+        }
 
-        // G1c: the decision over every variant of the store needs only the stock flags; the full
-        // descriptions are loaded for the variants that get a row (EXPLAIN on production-sized
-        // data: describing ~40 000 variants as models took seconds).
+        // G1c: the decision over every variant of the store needs only the stock flags (plain
+        // rows; H2b: with the labels the rows show), not the full descriptions as models.
         $flags = array_filter(
             $this->products->stockFlags($organizationId, array_keys($inputs)),
             fn (array $v) => $v['track_stock'] && $v['sellable'],
@@ -115,11 +120,10 @@ class ReorderSuggestions
 
         $lastCosts = $this->lastPurchaseCosts($organizationId, array_values(array_diff(array_keys($results), array_keys($preferred))));
         $supplierNames = $this->suppliers->summaries($organizationId, array_values(array_unique(array_column($preferred, 'supplier_id'))));
-        $variants = $this->products->variants($organizationId, array_keys($results));
 
         $rows = [];
         foreach ($results as $variantId => $r) {
-            $v = $variants[$variantId];
+            $v = $flags[$variantId]; // H2b: the stock flags carry the labels (plain rows, not models)
             $catalog = $preferred[$variantId] ?? null;
             $supplier = $catalog === null ? null : ($supplierNames[$catalog['supplier_id']] ?? null);
             $rows[] = [
@@ -161,10 +165,56 @@ class ReorderSuggestions
         $rows = array_values(array_filter($rows, fn (array $row) => ($supplierId === null || ($row['supplier']['id'] ?? null) === $supplierId)
             && ($only !== 'purchase' || Decimal::compare($row['suggested_purchase'], '0') > 0)
             && ($only !== 'transfer' || Decimal::compare($row['suggested_transfer'], '0') > 0)));
-        usort($rows, fn (array $a, array $b) => [mb_strtolower($a['variant']['product_name']), mb_strtolower((string) $a['variant']['variant_name']), $a['variant']['sku']]
-            <=> [mb_strtolower($b['variant']['product_name']), mb_strtolower((string) $b['variant']['variant_name']), $b['variant']['sku']]);
+        // H2b: the sort keys are built once per row, not twice per comparison (same order: stable sort, same keys).
+        $keys = array_map(fn (array $row) => [mb_strtolower($row['variant']['product_name']), mb_strtolower((string) $row['variant']['variant_name']), $row['variant']['sku']], $rows);
+        uksort($keys, fn (int $a, int $b) => $keys[$a] <=> $keys[$b]);
+        $rows = array_map(fn (int $i) => $rows[$i], array_keys($keys));
 
         return ['settings' => $settings, 'source_store' => $source, 'rows' => $rows];
+    }
+
+    /**
+     * H2b: the inputs of the variants that can need a reorder at all, from one SQL statement, so
+     * the forecast and the calculator run only for them (PHP over every variant of a large store
+     * took seconds).
+     * A row needs `available ≤ reorder_point` ({@see ReorderCalculator}; the source-store pass
+     * only revisits those), and with L the variant's lead time (≤ L_max, the largest lead time of
+     * the organization's preferred catalog rows, at least the default), S safety, C coverage,
+     * D = L + S + C, V velocity days:
+     *   reorder_point = max(min_qty, ceil(rate × (L + S))), rate = sold / V (SC1) or the forecast
+     *   forecast      = base × uplift factor, factor ≤ F = max(1, 1 + largest uplift of the events
+     *                   not yet over / 100); `recent`: factor 1
+     *   base          ≤ max(recent, (recent + seasonal) / 2) ≤ recent + seasonal
+     *   seasonal      = window_D / D × trend, window_D ≤ units sold out in [year ago, year ago +
+     *                   L_max + S + C) (returns only lower a net), trend ≤ max(1, trend_max)
+     * so rate × (L + S) ≤ (sold × (L_max + S) / V + out × trend) × F, as L + S ≤ D; ceil adds < 1,
+     * the margin of 2 covers it and the 3-decimal rounding; on order (≥ 0) is left out, which only
+     * lowers `available`. Every variant that can get a row is a candidate; the calculator still
+     * decides every number. Null = the inputs of every variant (the full path). `$variantIds`:
+     * only those variants are looked at.
+     *
+     * @param  array{velocity_days: int, safety_days: int, coverage_days: int, forecast_method: string, trend_max: string}  $settings
+     * @param  list<string>|null  $variantIds
+     * @return array<string, array{on_hand: string, in_transit: string, sold: string, min_qty: string, max_qty: ?string, has_rule: bool}>|null
+     */
+    protected function candidates(string $organizationId, string $storeId, CarbonImmutable $now, CarbonImmutable $since, array $settings, ?array $variantIds = null): ?array
+    {
+        $lead = max(SupplierProduct::DEFAULT_LEAD_TIME_DAYS, (int) SupplierProduct::query()->withoutGlobalScope('organization')
+            ->where('organization_id', $organizationId)->where('is_preferred', true)->where('is_active', true)->max('lead_time_days'));
+        $factor = '1';
+        $lastYear = null;
+        if ($settings['forecast_method'] === 'seasonal') {
+            $uplift = DemandEvent::query()->withoutGlobalScope('organization')->where('organization_id', $organizationId)
+                ->where('ends_on', '>=', $now->startOfDay()->toDateString())->max('uplift_percent');
+            $factor = Decimal::max('1', Decimal::add('1', Decimal::div((string) ($uplift ?? '0'), '100', 9), 9));
+            $yearAgo = $now->subDays(364);
+            $lastYear = ['from' => $yearAgo, 'to' => $yearAgo->addDays($lead + $settings['safety_days'] + $settings['coverage_days']),
+                'trend' => Decimal::max('1', $settings['trend_max'])];
+        }
+
+        return $this->replenishment->reorderCandidates($organizationId, $storeId, $since, [
+            'cover_days' => $lead + $settings['safety_days'], 'velocity_days' => $settings['velocity_days'], 'factor' => $factor, 'last_year' => $lastYear,
+        ], $variantIds);
     }
 
     /**
@@ -187,7 +237,7 @@ class ReorderSuggestions
             $days[$variantId] = ($preferred[$variantId]['lead_time_days'] ?? SupplierProduct::DEFAULT_LEAD_TIME_DAYS) + $settings['safety_days'] + $settings['coverage_days'];
         }
         $lastYear = $seasonal && $days !== []
-            ? $this->replenishment->lastYearSales($organizationId, $storeId, $now, $settings['velocity_days'], array_values(array_unique($days)))
+            ? $this->replenishment->lastYearSales($organizationId, $storeId, $now, $settings['velocity_days'], array_values(array_unique($days)), $ids)
             : [];
 
         $today = $now->startOfDay();
@@ -253,24 +303,26 @@ class ReorderSuggestions
         if ($variantIds === []) {
             return [];
         }
-        $rows = WhereInChunks::get(SupplierProduct::query()->withoutGlobalScope('organization')
+        // H2b: plain rows (the columns have the scales of the model casts), not models.
+        $rows = WhereInChunks::get(DB::table('supplier_products')
             ->where('organization_id', $organizationId)
             ->where('is_preferred', true)
-            ->where('is_active', true), 'variant_id', $variantIds);
+            ->where('is_active', true), 'variant_id', $variantIds, ['variant_id', 'supplier_id', 'unit_cost', 'pack_size', 'min_order_qty', 'lead_time_days']);
 
         $usable = [];
-        $suppliers = [];
+        // One query for the suppliers of all rows (H2a: was one per supplier).
+        $suppliers = $this->suppliers->contacts($organizationId, $rows->pluck('supplier_id')->all());
         foreach ($rows as $row) {
-            $supplier = $suppliers[$row->supplier_id] ??= $this->suppliers->find($row->supplier_id, $organizationId);
+            $supplier = $suppliers[$row->supplier_id] ?? null;
             if ($supplier === null || $supplier['archived'] || ! $supplier['is_active']) {
                 continue;
             }
             $usable[$row->variant_id] = [
                 'supplier_id' => $row->supplier_id,
-                'unit_cost' => $row->unit_cost,
-                'pack_size' => $row->pack_size,
-                'min_order_qty' => $row->min_order_qty,
-                'lead_time_days' => $row->lead_time_days,
+                'unit_cost' => (string) $row->unit_cost,
+                'pack_size' => (string) $row->pack_size,
+                'min_order_qty' => $row->min_order_qty === null ? null : (string) $row->min_order_qty,
+                'lead_time_days' => (int) $row->lead_time_days,
             ];
         }
 

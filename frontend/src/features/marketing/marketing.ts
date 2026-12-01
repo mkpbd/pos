@@ -5,14 +5,14 @@ import { shortAxisLabel } from '@/features/reports/format'
 
 /** P2a campaigns and short links (marketing.*), P2b social posts and product feeds (social.*). */
 export const MARKETING_TABS: SectionTab[] = [
-  { to: '/marketing/campaigns', label: 'Campaigns', permission: 'marketing.view' },
-  { to: '/marketing/short-links', label: 'Short links', permission: 'marketing.view' },
-  { to: '/marketing/social', label: 'Social posts', permission: 'social.view' },
-  { to: '/marketing/feeds', label: 'Product feeds', permission: 'social.view' },
+  { to: '/marketing/campaigns', label: 'nav.tab.marketing.campaigns', permission: 'marketing.view' },
+  { to: '/marketing/short-links', label: 'nav.tab.marketing.shortLinks', permission: 'marketing.view' },
+  { to: '/marketing/social', label: 'nav.tab.marketing.social', permission: 'social.view' },
+  { to: '/marketing/feeds', label: 'nav.tab.marketing.feeds', permission: 'social.view' },
   // BD1c: Meta / GA4 / TikTok pixels, the Conversions API and pasted tracking code.
-  { to: '/marketing/tracking', label: 'Tracking & pixels', permission: 'marketing.view' },
+  { to: '/marketing/tracking', label: 'nav.tab.marketing.tracking', permission: 'marketing.view' },
   // BD2b: newsletter e-mails to the confirmed subscribers (Content → Newsletter).
-  { to: '/marketing/newsletter', label: 'Newsletter', permission: 'cms.manage' },
+  { to: '/marketing/newsletter', label: 'nav.tab.newsletter', permission: 'cms.manage' },
 ]
 
 export const CAMPAIGN_STATUS: Record<CampaignStatus, { label: string; variant: 'success' | 'outline' }> = {

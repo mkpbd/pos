@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { priceProblem } from '@/features/pos/till-helpers'
 import { trimDecimal } from '@/lib/money'
+import { useT } from '@/i18n/use-i18n'
 
 /**
  * Asks for a unit price: an open-price item being added (required), or a new price for a cart
@@ -25,6 +26,7 @@ export function PriceDialog({
   onSubmit: (price: string) => void
   onCancel: () => void
 }) {
+  const t = useT()
   const [value, setValue] = useState(initial ? trimDecimal(initial) : '')
   const [touched, setTouched] = useState(false)
   const problem = priceProblem(value)
@@ -46,7 +48,7 @@ export function PriceDialog({
             if (!problem) onSubmit(value.trim())
           }}
         >
-          <Label htmlFor="pos-unit-price">Unit price</Label>
+          <Label htmlFor="pos-unit-price">{t('pos.price.unit')}</Label>
           <Input
             id="pos-unit-price"
             inputMode="decimal"
@@ -60,7 +62,7 @@ export function PriceDialog({
           {touched && problem && <p role="alert" className="text-sm text-destructive">{problem}</p>}
         </form>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
+          <Button type="button" variant="outline" onClick={onCancel}>{t('common.cancel')}</Button>
           <Button type="submit" form="price-form">{submitLabel}</Button>
         </DialogFooter>
       </DialogContent>

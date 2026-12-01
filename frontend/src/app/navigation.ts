@@ -1,10 +1,12 @@
 import type { LucideIcon } from 'lucide-react'
 import { ActivityIcon, SparklesIcon, ChartColumnIcon, LayoutDashboardIcon, BadgePercentIcon, MegaphoneIcon, MessageSquareTextIcon, MonitorSmartphoneIcon, BanknoteIcon, BoxesIcon, BuildingIcon, Building2Icon, ClipboardListIcon, ContactIcon, FileTextIcon, GiftIcon, GlobeIcon, HandCoinsIcon, ImagesIcon, LandmarkIcon, PackageIcon, PackageXIcon, PhoneOffIcon, ReceiptIcon, ReceiptTextIcon, ScanBarcodeIcon, ScrollTextIcon, ShieldCheckIcon, ShoppingBagIcon, ShoppingCartIcon, StarIcon, StoreIcon, TagsIcon, TicketIcon, TruckIcon, Undo2Icon, UsersIcon, WalletIcon } from 'lucide-react'
 import type { CurrentUser } from '@/features/auth/types'
+import type { AdminMessageKey } from '@/i18n/types'
 
 export type NavItem = {
   to: string
-  label: string
+  /** Dictionary key of the entry's name (BN1). */
+  label: AdminMessageKey
   icon: LucideIcon
   /** Permission required to see the entry, or any of a list (mirrors the route guard and the API). */
   permission?: string | string[]
@@ -19,52 +21,52 @@ export type NavItem = {
  * working API endpoints — no placeholder links.
  */
 export const NAV_ITEMS: NavItem[] = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboardIcon, permission: 'dashboard.view' },
-  { to: '/pos', label: 'POS Terminal', icon: ScanBarcodeIcon, permission: 'pos.sell' },
-  { to: '/sales', label: 'Sales', icon: ReceiptTextIcon, permission: 'sales.view' },
-  { to: '/web-orders', label: 'Web orders', icon: ShoppingBagIcon, permission: 'web_orders.view' },
-  { to: '/web-returns', label: 'Web returns', icon: PackageXIcon, permission: 'web_orders.view' },
+  { to: '/dashboard', label: 'nav.dashboard', icon: LayoutDashboardIcon, permission: 'dashboard.view' },
+  { to: '/pos', label: 'nav.pos', icon: ScanBarcodeIcon, permission: 'pos.sell' },
+  { to: '/sales', label: 'nav.sales', icon: ReceiptTextIcon, permission: 'sales.view' },
+  { to: '/web-orders', label: 'nav.webOrders', icon: ShoppingBagIcon, permission: 'web_orders.view' },
+  { to: '/web-returns', label: 'nav.webReturns', icon: PackageXIcon, permission: 'web_orders.view' },
   // BD1b: numbers that may not order with cash on delivery.
-  { to: '/web-orders/blocked-numbers', label: 'Blocked numbers', icon: PhoneOffIcon, permission: 'web_orders.view' },
-  { to: '/cod-remittances', label: 'COD remittances', icon: BanknoteIcon, permission: 'web_orders.remit' },
-  { to: '/promotions', label: 'Promotions', icon: BadgePercentIcon, permission: 'promotions.view' },
+  { to: '/web-orders/blocked-numbers', label: 'nav.blockedNumbers', icon: PhoneOffIcon, permission: 'web_orders.view' },
+  { to: '/cod-remittances', label: 'nav.codRemittances', icon: BanknoteIcon, permission: 'web_orders.remit' },
+  { to: '/promotions', label: 'nav.promotions', icon: BadgePercentIcon, permission: 'promotions.view' },
   // P2a campaigns / short links (marketing.view), P2b social posts / product feeds (social.view).
-  { to: '/marketing', label: 'Marketing', icon: MegaphoneIcon, permission: ['marketing.view', 'social.view'] },
-  { to: '/reviews', label: 'Reviews', icon: StarIcon, permission: 'reviews.view' },
-  { to: '/returns', label: 'Returns', icon: Undo2Icon, permission: 'returns.view' },
-  { to: '/cash-registers', label: 'Cash registers', icon: WalletIcon, permission: ['cash_registers.view', 'cash_registers.operate', 'cash_registers.manage'] },
-  { to: '/payments', label: 'Payments', icon: HandCoinsIcon, permission: 'payments.view' },
-  { to: '/expenses', label: 'Expenses', icon: ReceiptIcon, permission: 'expenses.view' },
+  { to: '/marketing', label: 'nav.marketing', icon: MegaphoneIcon, permission: ['marketing.view', 'social.view'] },
+  { to: '/reviews', label: 'nav.reviews', icon: StarIcon, permission: 'reviews.view' },
+  { to: '/returns', label: 'nav.returns', icon: Undo2Icon, permission: 'returns.view' },
+  { to: '/cash-registers', label: 'nav.cashRegisters', icon: WalletIcon, permission: ['cash_registers.view', 'cash_registers.operate', 'cash_registers.manage'] },
+  { to: '/payments', label: 'nav.payments', icon: HandCoinsIcon, permission: 'payments.view' },
+  { to: '/expenses', label: 'nav.expenses', icon: ReceiptIcon, permission: 'expenses.view' },
   // ACC1: chart of accounts, journals, ledger, opening balances and posting settings.
-  { to: '/accounting', label: 'Accounting', icon: LandmarkIcon, permission: 'accounting.view' },
-  { to: '/reports', label: 'Reports', icon: ChartColumnIcon, permission: ['reports.view', 'reports.financial', 'accounting.view'] },
+  { to: '/accounting', label: 'nav.accounting', icon: LandmarkIcon, permission: 'accounting.view' },
+  { to: '/reports', label: 'nav.reports', icon: ChartColumnIcon, permission: ['reports.view', 'reports.financial', 'accounting.view'] },
   // Shown with the permission even when AI is off: the insight facts are deterministic (Phase 8).
-  { to: '/ai', label: 'AI Insights', icon: SparklesIcon, permission: ['ai.insights', 'ai.ask'] },
-  { to: '/products', label: 'Products', icon: PackageIcon, permission: 'products.view' },
-  { to: '/catalog', label: 'Catalog', icon: TagsIcon, permission: 'products.view' },
-  { to: '/inventory', label: 'Inventory', icon: BoxesIcon, permission: 'inventory.view' },
-  { to: '/purchasing/orders', label: 'Purchasing', icon: ShoppingCartIcon, permission: 'purchases.view' },
+  { to: '/ai', label: 'nav.ai', icon: SparklesIcon, permission: ['ai.insights', 'ai.ask'] },
+  { to: '/products', label: 'nav.products', icon: PackageIcon, permission: 'products.view' },
+  { to: '/catalog', label: 'nav.catalog', icon: TagsIcon, permission: 'products.view' },
+  { to: '/inventory', label: 'nav.inventory', icon: BoxesIcon, permission: 'inventory.view' },
+  { to: '/purchasing/orders', label: 'nav.purchasing', icon: ShoppingCartIcon, permission: 'purchases.view' },
   // Requesters and approvers without purchases.view (SC2); others reach requisitions from Purchasing.
-  { to: '/purchasing/requisitions', label: 'Requisitions', icon: ClipboardListIcon, permission: ['purchases.request', 'purchases.approve', 'purchases.approve_high'], unless: ['purchases.view'] },
-  { to: '/customers', label: 'Customers', icon: ContactIcon, permission: 'customers.view' },
-  { to: '/suppliers', label: 'Suppliers', icon: TruckIcon, permission: 'suppliers.view' },
-  { to: '/loyalty', label: 'Loyalty', icon: GiftIcon, permission: ['loyalty.view', 'loyalty.manage'] },
+  { to: '/purchasing/requisitions', label: 'nav.requisitions', icon: ClipboardListIcon, permission: ['purchases.request', 'purchases.approve', 'purchases.approve_high'], unless: ['purchases.view'] },
+  { to: '/customers', label: 'nav.customers', icon: ContactIcon, permission: 'customers.view' },
+  { to: '/suppliers', label: 'nav.suppliers', icon: TruckIcon, permission: 'suppliers.view' },
+  { to: '/loyalty', label: 'nav.loyalty', icon: GiftIcon, permission: ['loyalty.view', 'loyalty.manage'] },
   // POS1b: gift cards sold at the till, vouchers and credit notes.
-  { to: '/gift-cards', label: 'Gift cards', icon: TicketIcon, permission: 'gift_cards.view' },
-  { to: '/storefront', label: 'Online store', icon: GlobeIcon, permission: 'storefront.view' },
-  { to: '/content', label: 'Content', icon: FileTextIcon, permission: ['cms.manage', 'forms.view'] },
-  { to: '/media', label: 'Media library', icon: ImagesIcon, permission: 'media.manage' },
-  { to: '/branches', label: 'Branches', icon: StoreIcon, permission: 'branches.view' },
-  { to: '/users', label: 'Users', icon: UsersIcon, permission: 'users.view' },
-  { to: '/roles', label: 'Roles & permissions', icon: ShieldCheckIcon, permission: 'roles.view' },
-  { to: '/organization', label: 'Organization', icon: BuildingIcon, permission: ['organization.view', 'ai.manage'] },
+  { to: '/gift-cards', label: 'nav.giftCards', icon: TicketIcon, permission: 'gift_cards.view' },
+  { to: '/storefront', label: 'nav.storefront', icon: GlobeIcon, permission: 'storefront.view' },
+  { to: '/content', label: 'nav.content', icon: FileTextIcon, permission: ['cms.manage', 'forms.view'] },
+  { to: '/media', label: 'nav.media', icon: ImagesIcon, permission: 'media.manage' },
+  { to: '/branches', label: 'nav.branches', icon: StoreIcon, permission: 'branches.view' },
+  { to: '/users', label: 'nav.users', icon: UsersIcon, permission: 'users.view' },
+  { to: '/roles', label: 'nav.roles', icon: ShieldCheckIcon, permission: 'roles.view' },
+  { to: '/organization', label: 'nav.organization', icon: BuildingIcon, permission: ['organization.view', 'ai.manage'] },
   // BD1a: SMS gateway, order message templates and the message log.
-  { to: '/settings/sms', label: 'SMS', icon: MessageSquareTextIcon, permission: 'sms.view' },
+  { to: '/settings/sms', label: 'nav.sms', icon: MessageSquareTextIcon, permission: 'sms.view' },
   // POS1a: till devices for PIN sign-in.
-  { to: '/settings/tills', label: 'Tills', icon: MonitorSmartphoneIcon, permission: 'pos.terminals.manage' },
-  { to: '/audit-log', label: 'Audit log', icon: ScrollTextIcon, permission: 'audit.view' },
-  { to: '/platform/organizations', label: 'All organizations', icon: Building2Icon, platform: true },
-  { to: '/system-status', label: 'System status', icon: ActivityIcon },
+  { to: '/settings/tills', label: 'nav.tills', icon: MonitorSmartphoneIcon, permission: 'pos.terminals.manage' },
+  { to: '/audit-log', label: 'nav.auditLog', icon: ScrollTextIcon, permission: 'audit.view' },
+  { to: '/platform/organizations', label: 'nav.platformOrganizations', icon: Building2Icon, platform: true },
+  { to: '/system-status', label: 'nav.systemStatus', icon: ActivityIcon },
 ]
 
 export function visibleNavItems(me: CurrentUser): NavItem[] {

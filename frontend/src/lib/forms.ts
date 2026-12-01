@@ -1,6 +1,8 @@
 import type { FieldValues, Path, UseFormSetError } from 'react-hook-form'
 import { toast } from 'sonner'
 import { ApiError } from '@/lib/api/client'
+import { errorMessage } from '@/i18n/api-errors'
+import { translate } from '@/i18n/use-i18n'
 
 type Options = {
   /**
@@ -31,12 +33,12 @@ export function handleFormError<T extends FieldValues>(
       }
     }
     if (mapped) {
-      if (options.nested) toast.error('Please correct the highlighted fields.')
+      if (options.nested) toast.error(translate('common.form.fixFields'))
       return error.message
     }
   }
 
-  const message = error instanceof Error ? error.message : 'Something went wrong.'
+  const message = errorMessage(error)
   toast.error(message)
   return message
 }
@@ -50,5 +52,5 @@ export function fieldErrorMap(error: unknown): Record<string, string> {
     const entries = Object.entries(error.fieldErrors).map(([key, messages]) => [key, messages[0] ?? error.message] as const)
     if (entries.length > 0) return Object.fromEntries(entries)
   }
-  return { form: error instanceof Error ? error.message : 'Something went wrong.' }
+  return { form: errorMessage(error) }
 }

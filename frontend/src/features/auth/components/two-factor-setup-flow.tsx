@@ -9,6 +9,8 @@ import { CODE_INPUT_PROPS, groupKey, isSixDigitCode, sanitizeCode, serverMessage
 import { useConfirmTwoFactorMutation, useStartTwoFactorSetupMutation } from '@/features/auth/two-factor-api'
 import { copyText } from '@/features/marketing/clipboard'
 import { ApiError } from '@/lib/api/client'
+import { errorMessage } from '@/i18n/api-errors'
+import { useT } from '@/i18n/use-i18n'
 
 type Stage = { name: 'password' } | { name: 'scan'; secret: string; uri: string } | { name: 'codes'; codes: string[] }
 
@@ -17,6 +19,7 @@ type Stage = { name: 'password' } | { name: 'scan'; secret: string; uri: string 
  * recovery codes, shown once. Used on the profile page and on the setup-required screen.
  */
 export function TwoFactorSetupFlow({ onCancel, onDone, doneLabel }: { onCancel?: () => void; onDone: () => void; doneLabel: string }) {
+  const t = useT()
   const [stage, setStage] = useState<Stage>({ name: 'password' })
   const [password, setPassword] = useState('')
   const [code, setCode] = useState('')
@@ -30,7 +33,7 @@ export function TwoFactorSetupFlow({ onCancel, onDone, doneLabel }: { onCancel?:
     event.preventDefault()
     setFormError(undefined)
     if (!password) {
-      setPasswordError('Enter your password.')
+      setPasswordError(t('auth.twoFactor.enterPassword'))
       return
     }
     setPasswordError(undefined)
@@ -53,7 +56,7 @@ export function TwoFactorSetupFlow({ onCancel, onDone, doneLabel }: { onCancel?:
   const submitCode = (event: FormEvent) => {
     event.preventDefault()
     if (!isSixDigitCode(code)) {
-      setCodeError('Enter the 6-digit code from your app.')
+      setCodeError(t('auth.twoFactor.enterCode'))
       return
     }
     setCodeError(undefined)
@@ -65,7 +68,7 @@ export function TwoFactorSetupFlow({ onCancel, onDone, doneLabel }: { onCancel?:
           if (error instanceof ApiError && error.code === 'TWO_FACTOR_NOT_STARTED') {
             // The unconfirmed key is gone (e.g. replaced from another tab): start again.
             setStage({ name: 'password' })
-            setFormError(error.message)
+            setFormError(errorMessage(error))
             return
           }
           setCode('')
@@ -81,28 +84,28 @@ export function TwoFactorSetupFlow({ onCancel, onDone, doneLabel }: { onCancel?:
     return (
       <form onSubmit={submitCode} noValidate className="flex flex-col gap-4">
         <p className="text-sm">
-          <span className="font-medium">1. Scan this QR code</span> with an authenticator app such as Google Authenticator, Microsoft Authenticator or 1Password.
+          <span className="font-medium">{t('auth.setup.scanStep')}</span> {t('auth.setup.scanApps')}
         </p>
         <TwoFactorQr uri={stage.uri} className="mx-auto w-full max-w-52 rounded-md border" />
         <div className="flex flex-col gap-1.5 rounded-md border bg-muted/40 p-3">
-          <p className="text-sm font-medium" id="two-factor-key-label">Can’t scan? Enter this key</p>
+          <p className="text-sm font-medium" id="two-factor-key-label">{t('auth.setup.cantScan')}</p>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <code aria-labelledby="two-factor-key-label" className="font-mono text-sm break-all">{groupKey(stage.secret)}</code>
-            <Button type="button" variant="outline" size="sm" onClick={() => void copyText(stage.secret, 'Key copied.')}>
-              <CopyIcon data-icon="inline-start" /> Copy key
+            <Button type="button" variant="outline" size="sm" onClick={() => void copyText(stage.secret, t('auth.setup.keyCopied'))}>
+              <CopyIcon data-icon="inline-start" /> {t('auth.setup.copyKey')}
             </Button>
           </div>
-          <p className="text-xs text-muted-foreground">Choose “time-based” if your app asks.</p>
+          <p className="text-xs text-muted-foreground">{t('auth.setup.timeBased')}</p>
         </div>
-        <FormField label="2. Enter the 6-digit code from the app" error={codeError}>
+        <FormField label={t('auth.setup.codeStep')} error={codeError}>
           <Input {...CODE_INPUT_PROPS} autoFocus value={code} onChange={(e) => setCode(sanitizeCode(e.target.value))} />
         </FormField>
         <div className="flex flex-wrap gap-2">
           <Button type="submit" disabled={confirm.isPending}>
             {confirm.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            Turn on two-factor
+            {t('auth.setup.turnOn')}
           </Button>
-          {onCancel && <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>}
+          {onCancel && <Button type="button" variant="outline" onClick={onCancel}>{t('common.cancel')}</Button>}
         </div>
       </form>
     )
@@ -114,17 +117,17 @@ export function TwoFactorSetupFlow({ onCancel, onDone, doneLabel }: { onCancel?:
         <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{formError}</p>
       )}
       <p className="text-sm text-muted-foreground">
-        After your password, signing in will also ask for a 6-digit code from an authenticator app on your phone. Confirm your password to start.
+        {t('auth.setup.passwordIntro')}
       </p>
-      <FormField label="Password" error={passwordError}>
+      <FormField label={t('auth.field.password')} error={passwordError}>
         <Input type="password" autoComplete="current-password" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} />
       </FormField>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={start.isPending}>
           {start.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-          Continue
+          {t('common.continue')}
         </Button>
-        {onCancel && <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>}
+        {onCancel && <Button type="button" variant="outline" onClick={onCancel}>{t('common.cancel')}</Button>}
       </div>
     </form>
   )

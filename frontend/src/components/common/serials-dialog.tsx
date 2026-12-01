@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { useStoreSerialsQuery } from '@/features/inventory/api'
+import { useT } from '@/i18n/use-i18n'
 
 type Props = {
   /** What the serials belong to (product name), shown in the dialog. */
@@ -29,6 +30,7 @@ const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
  * serial is still allowed — the server checks every serial.
  */
 export function SerialsDialog({ label, quantity, serials, onChange, buttonLabel, available, pickFrom }: Props) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const [list, setList] = useState<string[]>(serials)
   const [entry, setEntry] = useState('')
@@ -55,7 +57,7 @@ export function SerialsDialog({ label, quantity, serials, onChange, buttonLabel,
         variant="ghost"
         size="sm"
         className="h-7 px-2"
-        aria-label={buttonLabel ?? `Serial numbers of ${label}`}
+        aria-label={buttonLabel ?? t('common.serials.of', { name: label })}
         onClick={() => { setList(serials); setOpen(true) }}
       >
         <ScanBarcodeIcon />
@@ -64,28 +66,28 @@ export function SerialsDialog({ label, quantity, serials, onChange, buttonLabel,
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Serial numbers</DialogTitle>
-            <DialogDescription>{label}: scan one serial number per unit ({needed ?? 'whole units only'}).</DialogDescription>
+            <DialogTitle>{t('common.serials.title')}</DialogTitle>
+            <DialogDescription>{t('common.serials.description', { name: label, count: needed === null ? t('common.serials.wholeUnits') : String(needed) })}</DialogDescription>
           </DialogHeader>
           <form onSubmit={add} className="flex gap-2">
-            <Input aria-label="Serial number" autoFocus value={entry} onChange={(e) => setEntry(e.target.value)} placeholder="Scan or type, then Enter" />
-            <Button type="submit" variant="outline">Add</Button>
+            <Input aria-label={t('common.serials.label')} autoFocus value={entry} onChange={(e) => setEntry(e.target.value)} placeholder={t('common.serials.placeholder')} />
+            <Button type="submit" variant="outline">{t('common.add')}</Button>
           </form>
           <ul className="flex max-h-60 flex-col gap-1 overflow-y-auto">
             {list.map((s) => (
               <li key={s} className="flex items-center justify-between rounded border px-2 py-1 font-mono text-sm">
                 {s}
-                <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove serial ${s}`} onClick={() => setList((l) => l.filter((x) => x !== s))}><XIcon /></Button>
+                <Button type="button" variant="ghost" size="icon-sm" aria-label={t('common.serials.remove', { serial: s })} onClick={() => setList((l) => l.filter((x) => x !== s))}><XIcon /></Button>
               </li>
             ))}
           </ul>
           {choices && (
             <div className="flex flex-col gap-1">
               <p className="text-xs text-muted-foreground">
-                {available ? 'Pick from this document' : 'Pick from stock at this store'}
-                {pickFrom && !available && stock.isPending ? ' …' : choices.length === 0 ? ': none listed' : ''}
+                {available ? t('common.serials.fromDocument') : t('common.serials.fromStock')}
+                {pickFrom && !available && stock.isPending ? ' …' : choices.length === 0 ? t('common.serials.noneListed') : ''}
               </p>
-              <div role="group" aria-label="Serials to pick" className="flex max-h-40 flex-wrap gap-1 overflow-y-auto">
+              <div role="group" aria-label={t('common.serials.toPick')} className="flex max-h-40 flex-wrap gap-1 overflow-y-auto">
                 {choices.map((s) => {
                   const picked = list.some((x) => same(x, s))
                   return (
@@ -95,10 +97,10 @@ export function SerialsDialog({ label, quantity, serials, onChange, buttonLabel,
               </div>
             </div>
           )}
-          <p className="text-sm" aria-live="polite">{list.length} of {needed ?? '?'} entered</p>
+          <p className="text-sm" aria-live="polite">{t('common.serials.entered', { count: String(list.length), needed: needed === null ? '?' : String(needed) })}</p>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button type="button" onClick={() => { onChange(list); setOpen(false) }}>Save {list.length} serial{list.length === 1 ? '' : 's'}</Button>
+            <Button type="button" variant="outline" onClick={() => setOpen(false)}>{t('common.cancel')}</Button>
+            <Button type="button" onClick={() => { onChange(list); setOpen(false) }}>{t('common.serials.save', { count: list.length })}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

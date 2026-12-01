@@ -19,7 +19,7 @@ use Symfony\Component\HttpFoundation\Response;
 class EnsureTwoFactorSetup
 {
     /** Route names a user who must set up two-factor sign-in can still reach. */
-    private const ALLOWED_ROUTES = ['auth.me', 'auth.logout', 'auth.options', 'auth.password.change'];
+    private const ALLOWED_ROUTES = ['auth.me', 'auth.logout', 'auth.options', 'auth.password.change', 'profile.locale.update'];
 
     private const ALLOWED_PREFIX = 'auth.two-factor.';
 

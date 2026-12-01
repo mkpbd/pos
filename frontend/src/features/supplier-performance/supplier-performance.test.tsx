@@ -105,7 +105,7 @@ describe('SupplierPerformancePage', () => {
 
     const from = screen.getByLabelText('From')
     await user.clear(from)
-    await user.type(from, '2026-12-01')
+    await user.type(from, '2099-12-31')
     expect(await screen.findByRole('alert')).toHaveTextContent('The start date must be on or before the end date.')
 
     await user.click(screen.getByRole('button', { name: 'Export' }))

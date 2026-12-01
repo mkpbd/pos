@@ -36,7 +36,7 @@ class AccountingExportController
      * `format=tally|quickbooks|csv`, `date_from`, `date_to` (default: this month), `branch_id`
      * → a file download of the journals in the range by date and number: Tally import XML,
      * QuickBooks Online journal CSV or a generic CSV. Throttled like list exports
-     * (exports.rate_limit), at most exports.max_rows.csv journal lines (422 EXPORT_TOO_LARGE),
+     * (exports.rate_limit), at most pos.exports.max_books_rows journal lines (422 EXPORT_TOO_LARGE),
      * audited (`export.created`).
      */
     public function __invoke(Request $request, BooksExport $books, AuditTrail $audit): BinaryFileResponse
@@ -57,7 +57,8 @@ class AccountingExportController
         $to = $data['date_to'] ?? $today->toDateString();
 
         $this->exports->throttle($request);
-        $limit = (int) config('exports.max_rows.csv');
+        // H2b: the books stream one day at a time (bounded memory), so their own, higher limit.
+        $limit = (int) config('pos.exports.max_books_rows');
         $total = $books->count($org, $branches, $from, $to);
         if ($total > $limit) {
             throw new BusinessRuleViolation('EXPORT_TOO_LARGE', sprintf('The range has %s journal lines; exports are limited to %s. Narrow the dates and try again.', number_format($total), number_format($limit)), ['limit' => $limit, 'rows' => $total, 'format' => $data['format']]);

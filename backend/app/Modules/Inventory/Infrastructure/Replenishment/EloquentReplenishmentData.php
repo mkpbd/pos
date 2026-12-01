@@ -90,24 +90,98 @@ class EloquentReplenishmentData implements ReplenishmentData
                 continue; // not a variant of this organization
             }
             $rule = $rules->get($variantId);
-            $net = Decimal::negate(self::q($sold->get($variantId)), 3);
-            $inputs[$variantId] = [
-                'on_hand' => self::q($onHand->get($variantId)),
-                'in_transit' => self::q($inTransit->get($variantId)),
-                'sold' => Decimal::isNegative($net) ? '0.000' : $net,
-                'min_qty' => self::q($rule !== null ? $rule->min_qty : $reorderLevels->get($variantId)),
-                'max_qty' => $rule !== null && $rule->max_qty !== null ? self::q($rule->max_qty) : null,
-                'has_rule' => $rule !== null,
-            ];
+            $inputs[$variantId] = self::input($onHand->get($variantId), $inTransit->get($variantId), $sold->get($variantId),
+                $rule !== null, $rule?->min_qty, $rule?->max_qty, $reorderLevels->get($variantId));
         }
 
         return $inputs;
     }
 
-    public function lastYearSales(string $organizationId, string $storeId, CarbonImmutable $now, int $velocityDays, array $windowDays): array
+    public function reorderCandidates(string $organizationId, string $storeId, CarbonImmutable $since, array $bound, ?array $variantIds = null): array
+    {
+        if ($variantIds === []) {
+            return [];
+        }
+        // Given variants: one array parameter (a uuid[] literal of ids read from the database).
+        $only = $variantIds === null ? '' : ' AND variant_id = ANY(?::uuid[])';
+        $ids = $variantIds === null ? [] : ['{'.implode(',', $variantIds).'}'];
+        $types = array_map(fn (MovementType $t) => $t->value, self::SALES_TYPES);
+        $in = implode(', ', array_fill(0, count($types), '?'));
+        $lastYear = $bound['last_year'];
+        $lastYearCte = $lastYear === null ? '' : ", ly AS (
+                SELECT variant_id, -SUM(quantity) AS q FROM stock_movements
+                WHERE organization_id = ? AND store_id = ? AND type IN ({$in}) AND quantity < 0 AND created_at >= ? AND created_at < ?{$only}
+                GROUP BY variant_id)";
+
+        // The aggregates of storeInputs() in one statement: its selection without ids (a reorder
+        // level, a rule, sales or negative stock), then the bound.
+        $rows = DB::select("
+            WITH sold AS (
+                SELECT variant_id, SUM(quantity) AS q FROM stock_movements
+                WHERE organization_id = ? AND store_id = ? AND type IN ({$in}) AND created_at >= ?{$only}
+                GROUP BY variant_id
+            ), on_hand AS (
+                SELECT variant_id, SUM(quantity) AS q FROM stock_levels WHERE organization_id = ? AND store_id = ?{$only} GROUP BY variant_id
+            ), in_transit AS (
+                SELECT l.variant_id, SUM(l.quantity) AS q FROM stock_transfer_lines l JOIN stock_transfers t ON t.id = l.stock_transfer_id
+                WHERE t.organization_id = ? AND t.to_store_id = ? AND t.status = ? GROUP BY l.variant_id
+            ), rules AS (
+                SELECT variant_id, min_qty, max_qty FROM stock_reorder_rules WHERE organization_id = ? AND store_id = ? AND is_active{$only}
+            ){$lastYearCte}
+            SELECT v.id, v.reorder_level, h.q AS on_hand, t.q AS in_transit, s.q AS sold, r.variant_id IS NOT NULL AS has_rule, r.min_qty, r.max_qty
+            FROM product_variants v
+            LEFT JOIN rules r ON r.variant_id = v.id
+            LEFT JOIN sold s ON s.variant_id = v.id
+            LEFT JOIN on_hand h ON h.variant_id = v.id
+            LEFT JOIN in_transit t ON t.variant_id = v.id
+            ".($lastYear === null ? '' : 'LEFT JOIN ly ON ly.variant_id = v.id').'
+            WHERE v.organization_id = ?'.($variantIds === null ? '' : ' AND v.id = ANY(?::uuid[])').'
+              AND (v.reorder_level > 0 OR r.variant_id IS NOT NULL OR s.variant_id IS NOT NULL OR h.q < 0)
+              AND COALESCE(h.q, 0) + COALESCE(t.q, 0) <= GREATEST(COALESCE(r.min_qty, v.reorder_level, 0),
+                  (GREATEST(-COALESCE(s.q, 0), 0) * ?::numeric / ?::numeric + '.($lastYear === null ? '0' : 'COALESCE(ly.q, 0) * ?::numeric').') * ?::numeric) + 2',
+            [
+                $organizationId, $storeId, ...$types, $since, ...$ids,
+                $organizationId, $storeId, ...$ids,
+                $organizationId, $storeId, TransferStatus::InTransit->value,
+                $organizationId, $storeId, ...$ids,
+                ...($lastYear === null ? [] : [$organizationId, $storeId, ...$types, $lastYear['from'], $lastYear['to'], ...$ids]),
+                $organizationId, ...$ids,
+                (string) $bound['cover_days'], (string) $bound['velocity_days'],
+                ...($lastYear === null ? [] : [$lastYear['trend']]),
+                $bound['factor'],
+            ]);
+
+        $inputs = [];
+        foreach ($rows as $row) {
+            $inputs[(string) $row->id] = self::input($row->on_hand, $row->in_transit, $row->sold, (bool) $row->has_rule, $row->min_qty, $row->max_qty, $row->reorder_level);
+        }
+
+        return $inputs;
+    }
+
+    /**
+     * One variant's inputs from the raw sums (null = no rows) and its rule or reorder level.
+     *
+     * @return array{on_hand: string, in_transit: string, sold: string, min_qty: string, max_qty: ?string, has_rule: bool}
+     */
+    private static function input(mixed $onHand, mixed $inTransit, mixed $sold, bool $hasRule, mixed $minQty, mixed $maxQty, mixed $reorderLevel): array
+    {
+        $net = Decimal::negate(self::q($sold), 3);
+
+        return [
+            'on_hand' => self::q($onHand),
+            'in_transit' => self::q($inTransit),
+            'sold' => Decimal::isNegative($net) ? '0.000' : $net,
+            'min_qty' => self::q($hasRule ? $minQty : $reorderLevel),
+            'max_qty' => $hasRule && $maxQty !== null ? self::q($maxQty) : null,
+            'has_rule' => $hasRule,
+        ];
+    }
+
+    public function lastYearSales(string $organizationId, string $storeId, CarbonImmutable $now, int $velocityDays, array $windowDays, ?array $variantIds = null): array
     {
         $windowDays = array_values(array_unique(array_filter($windowDays, fn (int $d) => $d > 0)));
-        if ($windowDays === []) {
+        if ($windowDays === [] || $variantIds === []) {
             return [];
         }
         $yearAgo = $now->subDays(364);
@@ -129,15 +203,16 @@ class EloquentReplenishmentData implements ReplenishmentData
         array_push($bindings, $storeId, ...$types);
         $bindings[] = $historyCutoff;
 
-        $rows = DB::table('stock_movements as m')
+        $query = DB::table('stock_movements as m')
             ->selectRaw(implode(', ', $columns), $bindings)
             ->where('m.organization_id', $organizationId)
             ->where('m.store_id', $storeId)
             ->whereIn('m.type', $types)
             ->where('m.created_at', '>=', $baseStart)
             ->where('m.created_at', '<', $yearAgo->addDays(max($windowDays)))
-            ->groupBy('m.variant_id')
-            ->get();
+            ->groupBy('m.variant_id');
+        // H2b: only the given variants (the history probe runs once per group).
+        $rows = $variantIds === null ? $query->get() : WhereInChunks::get($query, 'm.variant_id', $variantIds);
 
         $net = function (mixed $sum): string {
             $value = Decimal::negate(self::q($sum), 3);

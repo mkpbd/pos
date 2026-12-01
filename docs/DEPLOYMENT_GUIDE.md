@@ -54,6 +54,10 @@ Serving the SPA and API from the **same origin** is required for Sanctum cookie 
 
 **Deployment and performance (G1c):** templates in [`deploy/`](../deploy/README.md) (see *Deployment files* above) and CI in `.github/workflows/ci.yml`. `php artisan migrate --force` builds 12 new indexes **concurrently** (the migrations run outside a transaction — do not wrap `migrate` in one): about a minute per 20–50 M sale lines on a busy server and ~190 MB of disk per 2 M sale lines; a build that fails leaves an INVALID index that the next `migrate` drops and rebuilds. PostgreSQL settings for this workload are in [PERFORMANCE.md](PERFORMANCE.md) §7 (`shared_buffers` ≈ 25 % of RAM, `random_page_cost` 1.1 on SSD, `work_mem` 16–32 MB, autovacuum on). `config/database.php` no longer ships a default database password — set `DB_PASSWORD` in `.env`.
 
+**Back office in Bangla (BN1):** `php artisan migrate` (adds `users.locale`, default `en`). Nothing else to configure.
+
+**Hardening H2b:** `php artisan migrate` builds three indexes `CONCURRENTLY` (two on `stock_movements`, one covering index on `journal_lines`, ~100 MB per million journal lines). Optional `EXPORT_MAX_ROWS_BOOKS` (default 1000000) for the books export. Recommended PostgreSQL settings: PERFORMANCE.md §10.
+
 **Hardening H2a:** `composer install` picks up the patched Laravel 13.42.0 and Symfony 7.4.24 from `composer.lock` (security advisories). `php artisan migrate` builds one index `CONCURRENTLY` (`goods_receipt_lines (batch_id)`; outside a transaction, seconds). Supplier e-mails (PO e-mail and reminder, purchase return e-mail) are limited to 10 a minute per user.
 
 **Kits and assemblies (SC9):** `php artisan migrate` (`product_components`, `stock_assemblies`, `stock_assembly_lines`), then `php artisan pos:permissions:sync` so existing organizations get `inventory.assemble` (built-in Inventory Manager role included). Nothing changes until a product is given kit components.

@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { Sale } from '@/features/sales/api'
 import { Receipt, ReceiptPrinter } from '@/features/sales/components/receipt'
 import { RECEIPT_FORMATS, type ReceiptFormat } from '@/features/sales/receipt-formats'
+import { useT } from '@/i18n/use-i18n'
 
 const FORMAT_KEY = 'pos-receipt-format'
 
@@ -21,7 +22,7 @@ export function ReceiptDialog({
   onOpenChange,
   title,
   description,
-  closeLabel = 'Close',
+  closeLabel,
   printAction,
   actions,
 }: {
@@ -36,6 +37,7 @@ export function ReceiptDialog({
   /** POS1d: more buttons before Print (e.g. "Send receipt"). */
   actions?: React.ReactNode
 }) {
+  const t = useT()
   const [format, setFormat] = useState<ReceiptFormat>(savedFormat)
   const [printing, setPrinting] = useState(false)
   const donePrinting = useCallback(() => setPrinting(false), [])
@@ -62,19 +64,19 @@ export function ReceiptDialog({
               try { localStorage.setItem(FORMAT_KEY, v) } catch { /* storage unavailable */ }
             }}
           >
-            <SelectTrigger className="w-44" aria-label="Receipt format"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="w-44" aria-label={t('till.receipt.format')}><SelectValue /></SelectTrigger>
             <SelectContent>
-              {(Object.keys(RECEIPT_FORMATS) as ReceiptFormat[]).map((f) => <SelectItem key={f} value={f}>{RECEIPT_FORMATS[f]}</SelectItem>)}
+              {(Object.keys(RECEIPT_FORMATS) as ReceiptFormat[]).map((f) => <SelectItem key={f} value={f}>{t(`common.receiptFormat.${f}`)}</SelectItem>)}
             </SelectContent>
           </Select>
           <div className="flex flex-wrap gap-2">
             {actions}
             {printAction ? printAction({ print: () => { if (sale) setPrinting(true) }, printing }) : (
               <Button variant="outline" disabled={!sale || printing} onClick={() => setPrinting(true)}>
-                <PrinterIcon data-icon="inline-start" /> Print
+                <PrinterIcon data-icon="inline-start" /> {t('till.receipt.print')}
               </Button>
             )}
-            <Button autoFocus onClick={() => onOpenChange(false)}>{closeLabel}</Button>
+            <Button autoFocus onClick={() => onOpenChange(false)}>{closeLabel ?? t('common.close')}</Button>
           </div>
         </DialogFooter>
         {sale && printing && <ReceiptPrinter sale={sale} format={format} onDone={donePrinting} />}
