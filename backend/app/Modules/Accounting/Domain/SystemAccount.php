@@ -64,6 +64,17 @@ final class SystemAccount
 
     public const CASH_OVER_SHORT = 'cash_over_short';
 
+    // HR2 payroll.
+    public const EMPLOYEE_ADVANCES = 'employee_advances';
+
+    public const SALARIES_PAYABLE = 'salaries_payable';
+
+    public const TDS_PAYABLE = 'tds_payable';
+
+    public const PF_PAYABLE = 'pf_payable';
+
+    public const SALARIES = 'salaries';
+
     /** Prefix of the per-category expense accounts (children of 6010): "expense_category:<uuid>". */
     public const EXPENSE_CATEGORY_PREFIX = 'expense_category:';
 
@@ -82,12 +93,16 @@ final class SystemAccount
         '1110' => ['Courier receivables (COD)', AccountType::ASSET, self::COURIER_RECEIVABLES],
         '1200' => ['Inventory', AccountType::ASSET, self::INVENTORY],
         '1300' => ['VAT input', AccountType::ASSET, self::VAT_INPUT],
+        '1400' => ['Employee advances and loans', AccountType::ASSET, self::EMPLOYEE_ADVANCES],
         '1900' => ['Suspense', AccountType::ASSET, self::SUSPENSE],
         '1910' => ['Exchange clearing', AccountType::ASSET, self::EXCHANGE_CLEARING],
         '2010' => ['Trade payables (suppliers)', AccountType::LIABILITY, self::PAYABLES],
         '2100' => ['VAT payable (output)', AccountType::LIABILITY, self::VAT_OUTPUT],
         '2200' => ['Customer store credit', AccountType::LIABILITY, self::STORE_CREDIT],
         '2210' => ['Gift cards & vouchers outstanding', AccountType::LIABILITY, self::GIFT_CARDS],
+        '2400' => ['Salaries payable', AccountType::LIABILITY, self::SALARIES_PAYABLE],
+        '2410' => ['Tax deducted at source', AccountType::LIABILITY, self::TDS_PAYABLE],
+        '2420' => ['Provident fund', AccountType::LIABILITY, self::PF_PAYABLE],
         '3010' => ["Owner's capital", AccountType::EQUITY, self::CAPITAL],
         '3020' => ['Opening balance equity', AccountType::EQUITY, self::OPENING_EQUITY],
         '3100' => ['Retained earnings', AccountType::EQUITY, self::RETAINED_EARNINGS],
@@ -100,6 +115,7 @@ final class SystemAccount
         '6010' => ['Operating expenses', AccountType::EXPENSE, self::EXPENSES],
         '6020' => ['Courier & delivery charges', AccountType::EXPENSE, self::COURIER_CHARGES],
         '6030' => ['Promotional vouchers', AccountType::EXPENSE, self::PROMOTIONAL_VOUCHERS],
+        '6050' => ['Salaries and wages', AccountType::EXPENSE, self::SALARIES],
         '6090' => ['Cash over / short', AccountType::EXPENSE, self::CASH_OVER_SHORT],
     ];
 

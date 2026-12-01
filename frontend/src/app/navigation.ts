@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { ActivityIcon, SparklesIcon, ChartColumnIcon, LayoutDashboardIcon, BadgePercentIcon, MegaphoneIcon, MessageSquareTextIcon, MonitorSmartphoneIcon, BanknoteIcon, BoxesIcon, BuildingIcon, Building2Icon, ClipboardListIcon, ContactIcon, FileTextIcon, GiftIcon, GlobeIcon, HandCoinsIcon, ImagesIcon, LandmarkIcon, PackageIcon, PackageXIcon, PhoneOffIcon, ReceiptIcon, ReceiptTextIcon, ScanBarcodeIcon, ScrollTextIcon, ShieldCheckIcon, ShoppingBagIcon, ShoppingCartIcon, StarIcon, StoreIcon, TagsIcon, TicketIcon, TruckIcon, Undo2Icon, UsersIcon, WalletIcon } from 'lucide-react'
+import { ActivityIcon, SparklesIcon, ChartColumnIcon, LayoutDashboardIcon, BadgePercentIcon, MegaphoneIcon, MessageSquareTextIcon, MonitorSmartphoneIcon, BanknoteIcon, BoxesIcon, BuildingIcon, Building2Icon, ClipboardListIcon, ContactIcon, ContactRoundIcon, FileTextIcon, GiftIcon, GlobeIcon, HandCoinsIcon, ImagesIcon, LandmarkIcon, PackageIcon, PackageXIcon, PhoneOffIcon, ReceiptIcon, ReceiptTextIcon, ScanBarcodeIcon, ScrollTextIcon, ShieldCheckIcon, ShoppingBagIcon, ShoppingCartIcon, StarIcon, StoreIcon, TagsIcon, TicketIcon, TruckIcon, Undo2Icon, UsersIcon, WalletIcon } from 'lucide-react'
 import type { CurrentUser } from '@/features/auth/types'
 import type { AdminMessageKey } from '@/i18n/types'
 
@@ -37,6 +37,8 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/cash-registers', label: 'nav.cashRegisters', icon: WalletIcon, permission: ['cash_registers.view', 'cash_registers.operate', 'cash_registers.manage'] },
   { to: '/payments', label: 'nav.payments', icon: HandCoinsIcon, permission: 'payments.view' },
   { to: '/expenses', label: 'nav.expenses', icon: ReceiptIcon, permission: 'expenses.view' },
+  // HR1: employees, attendance, leave, holidays, HR settings (tabs inside follow each permission).
+  { to: '/hr', label: 'nav.hr', icon: ContactRoundIcon, permission: ['hr.view', 'hr.manage', 'attendance.view', 'leave.request', 'leave.approve', 'payroll.view'] },
   // ACC1: chart of accounts, journals, ledger, opening balances and posting settings.
   { to: '/accounting', label: 'nav.accounting', icon: LandmarkIcon, permission: 'accounting.view' },
   { to: '/reports', label: 'nav.reports', icon: ChartColumnIcon, permission: ['reports.view', 'reports.financial', 'accounting.view'] },

@@ -69,3 +69,35 @@ short button labels, and English loanwords where shops use them.
 | Accounting / ledger | হিসাব / খতিয়ান | |
 | Expenses | খরচ | |
 | Report | রিপোর্ট | |
+| Employee / staff | কর্মী | HR1 |
+| Attendance | হাজিরা | "হাজিরা দিন" for clock in |
+| Leave | ছুটি | on leave: ছুটিতে |
+| Leave request | ছুটির আবেদন | |
+| Approval / approve | অনুমোদন / অনুমোদন দিন | reject: নামঞ্জুর |
+| Weekly off | সাপ্তাহিক ছুটি | |
+| Public holiday | সরকারি ছুটি | the Holidays page |
+| Late | দেরি | |
+| Half day | অর্ধদিবস | |
+| Overtime | ওভারটাইম | loanword |
+| Department | বিভাগ | |
+| Designation | পদবি | |
+| Joining (date) | যোগদান (যোগদানের তারিখ) | |
+| Salary / payroll | বেতন | HR2; payroll run: বেতন রান |
+| Basic (salary) | মূল বেতন | |
+| House rent | বাড়িভাড়া | |
+| Medical allowance | চিকিৎসা ভাতা | |
+| Conveyance | যাতায়াত ভাতা | |
+| Gross salary | মোট বেতন | gross earned in a run: মোট প্রাপ্য |
+| Deduction | কর্তন | |
+| Salary advance | অগ্রিম | "বেতন অগ্রিম" when the kind is shown |
+| Loan | ঋণ | |
+| Installment | কিস্তি | monthly installment: মাসিক কিস্তি |
+| Tax deducted at source (TDS) | উৎসে কর কর্তন | short: উৎসে কর |
+| Provident fund (PF) | ভবিষ্য তহবিল | |
+| Festival bonus | উৎসব ভাতা / বোনাস | screens say "উৎসব বোনাস" |
+| Net pay | নিট বেতন | |
+| Salary sheet | বেতন শিট | |
+| Payslip | পে-স্লিপ | |
+| Payment / paid (salary) | পরিশোধ / পরিশোধিত | "পরিশোধ করুন" for Pay |
+| Bank / bKash advice | ব্যাংক / বিকাশ অ্যাডভাইস | the CSV for the bank or bKash portal |
+| Draft | খসড়া | |

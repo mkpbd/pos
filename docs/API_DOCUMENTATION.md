@@ -2502,6 +2502,120 @@ Admin endpoints are under `/storefront/builder` and tenant-scoped; another organ
 - **`POST /builder/resolve`** also covers `category_card`, `product_spotlight` and `shop_the_look`. A spotlight product with no online listing → `PRODUCT_UNAVAILABLE`.
 - **Templates:** the `requires` value `products` (shop-the-look templates pick products by source).
 
+**HR: staff, attendance, leave (HR1).** Prefix `/hr`.
+
+**Permissions:** `hr.view`, `hr.manage`, `attendance.view`, `attendance.manage`, `leave.request`, `leave.approve`, plus `payroll.view` / `payroll.manage`, declared for HR2.
+
+**Settings**
+- `GET|PUT /hr/settings`: weekly off days, `work_starts_at`, work hours, late grace, half-day threshold, earned leave per N days.
+- `PUT /hr/settings/branches/{branch}` `{weekly_off_days|null}`.
+
+**Departments and designations**
+- `GET|POST /hr/{departments|designations}`, `PUT|DELETE .../{id}`.
+- Delete gives 422 `IN_USE` while employees use the entry.
+
+**Employees**
+- `GET /hr/employees`:
+  - branch-scoped; filters branch / department / designation / status / search;
+  - `?export=xlsx|pdf|csv`;
+  - NID and bank account shown as `••••6789`, wallet as `018••••678`.
+- `GET /hr/employees/{id}`: full numbers only with `hr.manage`.
+- `POST`, `PATCH` (`hr.manage`).
+- `POST /hr/employees/{id}/leave-company` `{left_on, status: resigned|terminated, reason}`.
+- `GET /hr/employees/{id}/leave-balances?year=`: per type entitled, carried forward, taken, pending, remaining.
+
+**Holidays**
+- `GET /hr/holidays?year&branch_id`.
+- `POST`, `POST /hr/holidays/bulk` (≤ 100; existing dates skipped).
+- `PUT` (rename), `DELETE`.
+
+**Leave types**
+- `GET /hr/leave-types`; `POST`, `PUT`, `DELETE` (`hr.manage`).
+- Seeded on first use: Casual 10, Sick 14, Earned (1 day per N days worked, carry forward 60), Maternity 112, Unpaid.
+
+**Leave requests**
+- `GET /hr/leave-requests`: own requests, or the accessible branches' with `leave.approve` / `hr.view`.
+- `POST /hr/leave-requests` `{employee_id?, leave_type_id, starts_on, ends_on, half_day?, reason?}`. The day count skips weekly offs and holidays. Errors (422):
+  - `LEAVE_OVERLAP`;
+  - `LEAVE_BALANCE_EXCEEDED` (`details.balance`, `requested`);
+  - `NO_WORKING_DAYS`;
+  - `NOT_LINKED_EMPLOYEE`.
+- `POST .../{id}/approve|reject` (`leave.approve`): approving writes leave days on the attendance sheet, except days already clocked.
+- `POST .../{id}/cancel`.
+- Requests and decisions notify the approvers / the employee.
+
+**Attendance**
+- `GET /hr/attendance?branch_id&date`: every active employee with the day's status or its default (weekly off, holiday, approved leave), clock times, suggested and approved overtime.
+- `PUT /hr/attendance` `{branch_id, date, rows[]}` (`attendance.manage`):
+  - no future dates;
+  - `leave` only comes from requests;
+  - each changed row is audited.
+- `POST /hr/attendance/clock` `{action: in|out, pin?, employee_id?}`:
+  - you clock yourself; a colleague needs `attendance.manage` plus their till PIN (PIN lockout applies);
+  - `late` after the start time plus grace; `half_day` under the threshold.
+  - Errors: 409 `ALREADY_CLOCKED_IN` / `ALREADY_CLOCKED_OUT`, `NOT_CLOCKED_IN`.
+- `GET /hr/me`: the signed-in user's linked employee and today's clock row.
+- `GET /hr/attendance/summary?branch_id&month=YYYY-MM`: per employee present, late, half day, absent, paid / unpaid leave, holidays, weekly off, unmarked, worked and approved overtime hours.
+  - This is also `AttendanceSummary::forMonth()`, which payroll will read.
+
+**Reports**
+- `GET /hr/reports/attendance-sheet?branch_id&month`: an employees × days grid of status letters.
+- `GET /hr/reports/leave-register?year&branch_id`.
+
+**Payroll (HR2).** Prefix `/hr`.
+
+**Permissions**
+- `payroll.view`: salaries, runs, payslips.
+- `payroll.manage`: structures, prepare and edit runs, payroll settings.
+- `payroll.approve`: approve, which posts to the books.
+- `payroll.pay`: payments and advice files.
+- Giving or cancelling an advance needs `payroll.manage` + `payroll.pay`.
+- The built-in Accountant has `payroll.view` and `payroll.pay`; Branch Manager has no payroll permission.
+
+**Settings** (`GET|PUT /hr/settings`, payroll keys need `payroll.view` to read and `payroll.manage` to change)
+- **Deductions:** `absence_basis` `gross|basic`, `half_day_counts`, `late_days_per_absence`, `unmarked_as` `present|absent`.
+- **Overtime and provident fund:** `overtime_multiplier`, `overtime_hours_basis`, `pf_employee_percent`, `pf_employer_percent`.
+- **Rounding and bonus:** `round_net_to` `1|0.01`, `festival_bonus_percent`, `festival_bonus_min_service_months`, `festival_bonus_prorate`.
+- **Approval:** `payroll_second_approver` (when true, the preparer cannot approve: 422 `SELF_APPROVAL`).
+
+**Salary structures**
+- `GET /hr/employees/{employee}/salary` returns `{current, history, locked_through}`.
+- `POST /hr/employees/{employee}/salary` `{effective_from, basic, house_rent?, medical?, conveyance?, other_allowance?, tds_monthly?, pf_enabled?, notes?}`. 422 `PAYROLL_LOCKED_MONTH` on or before the last approved salary month.
+- Employee rows carry `gross_salary` with `payroll.view`.
+
+**Runs**
+- `GET /hr/payroll-runs`.
+- `POST /hr/payroll-runs` `{branch_id, kind: salary|bonus, period, festival_name?, bonus_percent?}`:
+  - `meta.skipped` lists employees without a salary or not eligible;
+  - 422 `PAYROLL_RUN_EXISTS` / `PAYROLL_NO_EMPLOYEES`.
+- `GET /hr/payroll-runs/{run}`: totals, totals by method, lines with the unpaid-days breakdown and warnings (`unmarked_days`, `advance_capped`, `net_capped`).
+- `PATCH .../lines/{line}` `{additions, other_deductions, tds, advance_recovery, notes}` (draft; `null` restores the automatic figure).
+- `POST .../recalculate`.
+- `POST .../approve`: 422 `PAYROLL_NOT_DRAFT`, `SELF_APPROVAL`, `ADVANCE_CHANGED`.
+- `POST .../cancel`: an approved run is reversed in the books; 422 `PAYROLL_PAID` once paid.
+
+**Payment and documents**
+- `POST .../pay` `{paid_on, all?, method?, reference?, lines?[{line_id, amount?, method?}]}` (`Idempotency-Key` required):
+  - 422 `PAYROLL_NOT_APPROVED`, `ALREADY_PAID`, `PAYMENT_EXCEEDS_NET`;
+  - each line is row-locked.
+- `GET .../advice?method=bank|mobile&format=csv` (`payroll.pay`): full account / wallet numbers, the amount still owed; audited without the numbers.
+- `GET .../salary-sheet?format=pdf|csv`; `GET .../lines/{line}/payslip` (PDF).
+
+**Advances**
+- `GET|POST /hr/advances` `{employee_id, kind: advance|loan, amount, given_on, method, installment_amount, start_period, reason?}` (`Idempotency-Key`).
+- `GET /hr/advances/{id}` (recoveries per run).
+- `POST .../cancel` (only before any recovery).
+- Salary runs recover the due installments, never pushing net pay below zero.
+
+**Self-service:** `GET /hr/me/payslips`, `GET /hr/me/payslips/{line}` (own approved lines only).
+
+**Books:**
+- `payroll_run`: Dr salaries / Cr salaries payable, tax deducted at source payable, provident fund payable, employee advances.
+- `payroll_payment`: Dr salaries payable / Cr the method's money account.
+- `employee_advance`: Dr employee advances / Cr money.
+- Cancellations reverse these.
+- New system accounts: 1400 employee advances, 2400 salaries payable, 2410 TDS payable, 2420 PF payable, 6050 salaries and wages.
+
 **Kits: bill of materials, assembling and breaking down (SC9).**
 
 **Bill of materials** (one level, no kit inside a kit)

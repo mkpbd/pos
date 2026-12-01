@@ -1,0 +1,215 @@
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router'
+import { PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
+import { toast } from 'sonner'
+import { ExportMenu } from '@/components/common/export-menu'
+import { PaginationBar } from '@/components/common/pagination-bar'
+import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { useCan } from '@/features/auth/use-auth'
+import { EmployeeFormDialog } from '@/features/hr/components/employee-form'
+import { BranchSelect, HrPage } from '@/features/hr/components/hr-shell'
+import { STATUS_VARIANT } from '@/features/hr/helpers'
+import { useMoney } from '@/features/hr/payroll-helpers'
+import {
+  EMPLOYEE_STATUSES,
+  employeesListQuery,
+  useDeleteOrgUnitMutation,
+  useEmployeesQuery,
+  useOrgUnitsQuery,
+  useSaveOrgUnitMutation,
+  type EmployeeStatus,
+  type OrgUnit,
+  type OrgUnitKind,
+} from '@/features/hr/api'
+import { errorMessage } from '@/i18n/api-errors'
+import { fieldErrorMap } from '@/lib/forms'
+import { useDebouncedValue } from '@/lib/use-debounced-value'
+import { useI18n, useT } from '@/i18n/use-i18n'
+
+const ALL = '__all'
+
+
+/** Departments or designations: add, rename, delete (unused only). */
+function UnitsDialog({ kind, onClose }: { kind: OrgUnitKind | null; onClose: () => void }) {
+  const t = useT()
+  const units = useOrgUnitsQuery(kind ?? 'departments', kind !== null)
+  const save = useSaveOrgUnitMutation(kind ?? 'departments')
+  const remove = useDeleteOrgUnitMutation(kind ?? 'departments')
+  const [editing, setEditing] = useState<OrgUnit | null>(null)
+  const [name, setName] = useState('')
+  const [error, setError] = useState<string | undefined>()
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!name.trim()) return
+    save.mutate({ id: editing?.id, name: name.trim() }, {
+      onSuccess: (unit) => { toast.success(t('hr.units.saved', { name: unit.name })); setName(''); setEditing(null); setError(undefined) },
+      onError: (err) => setError(Object.values(fieldErrorMap(err))[0]),
+    })
+  }
+
+  return (
+    <Dialog open={kind !== null} onOpenChange={(o) => { if (!o) { setEditing(null); setName(''); setError(undefined); onClose() } }}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{kind && t(`hr.units.${kind}`)}</DialogTitle>
+          <DialogDescription>{t('hr.units.description')}</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={submit} className="flex gap-2">
+          <Input aria-label={editing ? t('hr.units.renameTo', { name: editing.name }) : t('hr.units.newName')} maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
+          <Button type="submit" disabled={!name.trim() || save.isPending}>{editing ? t('common.save') : t('common.add')}</Button>
+          {editing && <Button type="button" variant="outline" onClick={() => { setEditing(null); setName('') }}>{t('common.cancel')}</Button>}
+        </form>
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {units.isPending ? (
+          <LoadingState rows={2} />
+        ) : (units.data ?? []).length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t('hr.units.empty')}</p>
+        ) : (
+          <ul className="divide-y rounded-md border text-sm">
+            {units.data?.map((u) => (
+              <li key={u.id} className="flex items-center gap-2 px-3 py-1.5">
+                <span className="flex-1">{u.name}</span>
+                <span className="text-xs text-muted-foreground">{t('hr.units.employees', { count: u.employees ?? 0 })}</span>
+                <Button variant="ghost" size="icon-sm" aria-label={t('hr.units.rename', { name: u.name })} onClick={() => { setEditing(u); setName(u.name) }}><PencilIcon /></Button>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={t('hr.units.delete', { name: u.name })}
+                  disabled={remove.isPending}
+                  onClick={() => remove.mutate(u.id, { onSuccess: () => toast.success(t('hr.units.deleted', { name: u.name })), onError: (err) => toast.error(errorMessage(err)) })}
+                >
+                  <Trash2Icon />
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <DialogFooter><Button variant="outline" onClick={onClose}>{t('common.close')}</Button></DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+export function EmployeesPage() {
+  const t = useT()
+  const { date } = useI18n()
+  const can = useCan()
+  const navigate = useNavigate()
+  const canManage = can('hr.manage')
+  const showSalary = can('payroll.view')
+  const money = useMoney()
+  const [page, setPage] = useState(1)
+  const [branchId, setBranchId] = useState('')
+  const [departmentId, setDepartmentId] = useState(ALL)
+  const [designationId, setDesignationId] = useState(ALL)
+  const [status, setStatus] = useState<EmployeeStatus | typeof ALL>('active')
+  const [search, setSearch] = useState('')
+  const [creating, setCreating] = useState(false)
+  const [units, setUnits] = useState<OrgUnitKind | null>(null)
+  const term = useDebouncedValue(search.trim())
+  const departments = useOrgUnitsQuery('departments')
+  const designations = useOrgUnitsQuery('designations')
+  const filters = {
+    branch_id: branchId || undefined,
+    department_id: departmentId === ALL ? undefined : departmentId,
+    designation_id: designationId === ALL ? undefined : designationId,
+    status: status === ALL ? undefined : status,
+    search: term || undefined,
+  }
+  const { data, error, isPending, refetch } = useEmployeesQuery({ page, ...filters })
+  const reset = <T,>(setter: (v: T) => void) => (v: T) => { setter(v); setPage(1) }
+
+  return (
+    <HrPage
+      title={t('hr.employees.title')}
+      description={t('hr.employees.description')}
+      actions={
+        <>
+          <ExportMenu list="employees" query={employeesListQuery(filters)} disabled={!data?.items.length} />
+          {canManage && <Button variant="outline" onClick={() => setUnits('departments')}>{t('hr.units.departments')}</Button>}
+          {canManage && <Button variant="outline" onClick={() => setUnits('designations')}>{t('hr.units.designations')}</Button>}
+          {canManage && <Button onClick={() => setCreating(true)}><PlusIcon data-icon="inline-start" /> {t('hr.employees.new')}</Button>}
+        </>
+      }
+    >
+      <div className="flex flex-wrap items-end gap-3">
+        <BranchSelect all value={branchId} onChange={reset(setBranchId)} label={t('hr.filter.branch')} />
+        <Select value={departmentId} onValueChange={reset(setDepartmentId)}>
+          <SelectTrigger className="w-44" aria-label={t('hr.filter.department')}><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>{t('hr.filter.allDepartments')}</SelectItem>
+            {(departments.data ?? []).map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={designationId} onValueChange={reset(setDesignationId)}>
+          <SelectTrigger className="w-44" aria-label={t('hr.filter.designation')}><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>{t('hr.filter.allDesignations')}</SelectItem>
+            {(designations.data ?? []).map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={status} onValueChange={reset((v: string) => setStatus(v as EmployeeStatus))}>
+          <SelectTrigger className="w-40" aria-label={t('hr.filter.status')}><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>{t('hr.filter.allStatuses')}</SelectItem>
+            {EMPLOYEE_STATUSES.map((s) => <SelectItem key={s} value={s}>{t(`hr.employeeStatus.${s}`)}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Input aria-label={t('hr.employees.search')} placeholder={t('hr.employees.searchPlaceholder')} className="max-w-xs" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
+      </div>
+
+      {isPending ? (
+        <LoadingState rows={5} label={t('hr.employees.loading')} />
+      ) : error ? (
+        <ErrorState error={error} onRetry={() => refetch()} />
+      ) : data.items.length === 0 ? (
+        <EmptyState title={t('hr.employees.empty')} />
+      ) : (
+        <>
+          <div className="overflow-x-auto rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t('hr.col.employee')}</TableHead>
+                  <TableHead className="hidden md:table-cell">{t('hr.col.branch')}</TableHead>
+                  <TableHead className="hidden sm:table-cell">{t('hr.col.designation')}</TableHead>
+                  <TableHead className="hidden lg:table-cell">{t('hr.col.phone')}</TableHead>
+                  <TableHead className="hidden lg:table-cell">{t('hr.col.joined')}</TableHead>
+                  {showSalary && <TableHead className="hidden text-right md:table-cell">{t('hr.col.grossSalary')}</TableHead>}
+                  <TableHead>{t('hr.col.status')}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {data.items.map((e) => (
+                  <TableRow key={e.id}>
+                    <TableCell>
+                      <Link to={`/hr/employees/${e.id}`} className="font-medium hover:underline">{e.name}</Link>
+                      <div className="font-mono text-xs text-muted-foreground">{e.code}{e.department?.name ? ` · ${e.department.name}` : ''}</div>
+                    </TableCell>
+                    <TableCell className="hidden text-sm md:table-cell">{e.branch.name}</TableCell>
+                    <TableCell className="hidden text-sm sm:table-cell">{e.designation?.name ?? '—'}</TableCell>
+                    <TableCell className="hidden font-mono text-sm lg:table-cell">{e.phone}</TableCell>
+                    <TableCell className="hidden text-sm lg:table-cell">{date(e.joined_on)}</TableCell>
+                    {showSalary && <TableCell className="hidden text-right font-mono md:table-cell">{e.gross_salary ? money(e.gross_salary) : '—'}</TableCell>}
+                    <TableCell><Badge variant={STATUS_VARIANT[e.status]}>{t(`hr.employeeStatus.${e.status}`)}</Badge></TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+          <PaginationBar pagination={data.pagination} onPageChange={setPage} />
+        </>
+      )}
+
+      {canManage && <EmployeeFormDialog open={creating} onClose={(saved) => { setCreating(false); if (saved) navigate(`/hr/employees/${saved.id}`) }} />}
+      {canManage && <UnitsDialog kind={units} onClose={() => setUnits(null)} />}
+    </HrPage>
+  )
+}

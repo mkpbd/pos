@@ -6,6 +6,8 @@ import { MarketingRedirect } from '@/app/marketing-redirect'
 import { OnlineStoreAiRedirect } from '@/app/online-store-ai-redirect'
 import { AppLayout } from '@/app/layouts/app-layout'
 import { NotFoundPage, RouteError } from '@/app/route-error'
+import { HrRedirect } from '@/features/hr/components/hr-shell'
+import { HR_PERMISSIONS } from '@/features/hr/sections'
 import { LoadingState } from '@/components/common/state-views'
 import { GuestOnly, RequireAuth, RequirePermission, RequirePlatformAdmin } from '@/features/auth/components/route-guards'
 import { ForgotPasswordPage } from '@/features/auth/pages/forgot-password-page'
@@ -200,6 +202,20 @@ const pages = {
   newImport: page(() => import('@/features/imports/pages/import-pages'), 'NewImportPage'),
   importDetail: page(() => import('@/features/imports/pages/import-pages'), 'ImportPage'),
   productLabels: page(() => import('@/features/labels/pages/labels-page'), 'LabelsPage'),
+  // HR1: staff, attendance, leave, holidays and HR settings.
+  hrEmployees: page(() => import('@/features/hr/pages/employees-page'), 'EmployeesPage'),
+  hrEmployee: page(() => import('@/features/hr/pages/employee-page'), 'EmployeePage'),
+  hrAttendance: page(() => import('@/features/hr/pages/attendance-page'), 'AttendancePage'),
+  hrAttendanceSummary: page(() => import('@/features/hr/pages/attendance-summary-page'), 'AttendanceSummaryPage'),
+  hrMyLeave: page(() => import('@/features/hr/pages/leave-pages'), 'MyLeavePage'),
+  hrLeaveRequests: page(() => import('@/features/hr/pages/leave-pages'), 'LeaveRequestsPage'),
+  hrHolidays: page(() => import('@/features/hr/pages/holidays-page'), 'HolidaysPage'),
+  hrSettings: page(() => import('@/features/hr/pages/hr-settings-page'), 'HrSettingsPage'),
+  // HR2: payroll runs, advances and own payslips.
+  hrPayrollRuns: page(() => import('@/features/hr/pages/payroll-runs-page'), 'PayrollRunsPage'),
+  hrPayrollRun: page(() => import('@/features/hr/pages/payroll-run-page'), 'PayrollRunPage'),
+  hrAdvances: page(() => import('@/features/hr/pages/advances-page'), 'AdvancesPage'),
+  hrMyPayslips: page(() => import('@/features/hr/pages/my-payslips-page'), 'MyPayslipsPage'),
 }
 
 /** Landed cost vouchers (SC3): creating, editing and posting. Mirrors LANDED_COST_PERMISSIONS.manage. */
@@ -305,6 +321,19 @@ export const routes: RouteObject[] = [
               guarded('payments.view', 'payments', pages.paymentsLedger),
               guarded('payments.view', 'payments/customers', pages.customerPayments),
               guarded('expenses.view', 'expenses', pages.expenses),
+              { element: <RequirePermission permission={HR_PERMISSIONS} />, children: [{ path: 'hr', element: <HrRedirect /> }] },
+              guarded('hr.view', 'hr/employees', pages.hrEmployees),
+              guarded('hr.view', 'hr/employees/:employeeId', pages.hrEmployee),
+              guarded('attendance.view', 'hr/attendance', pages.hrAttendance),
+              guarded('attendance.view', 'hr/attendance/summary', pages.hrAttendanceSummary),
+              guarded('leave.request', 'hr/leave', pages.hrMyLeave),
+              guarded(['leave.approve', 'hr.view'], 'hr/leave/requests', pages.hrLeaveRequests),
+              guarded('hr.view', 'hr/holidays', pages.hrHolidays),
+              guarded('hr.manage', 'hr/settings', pages.hrSettings),
+              guarded('payroll.view', 'hr/payroll', pages.hrPayrollRuns),
+              guarded('payroll.view', 'hr/payroll/:runId', pages.hrPayrollRun),
+              guarded('payroll.view', 'hr/advances', pages.hrAdvances),
+              guarded('leave.request', 'hr/payslips', pages.hrMyPayslips),
               guarded('accounting.view', 'accounting', pages.chartOfAccounts),
               guarded('accounting.view', 'accounting/journals', pages.journals),
               guarded('accounting.manage', 'accounting/journals/new', pages.newJournal),

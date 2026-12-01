@@ -69,6 +69,8 @@ enum SystemRole: string
                 'store_credit.*', 'gift_cards.*',
                 // ACC1: reads the books (chart of accounts, journals, ledgers, accounting reports).
                 'accounting.view',
+                // HR1: staff list, the attendance sheet of their branches and leave approvals (no salaries).
+                'hr.view', 'attendance.view', 'attendance.manage', 'leave.approve', 'leave.request',
             ],
             self::Cashier => [
                 'branches.view', 'products.view', 'customers.view', 'customers.create',
@@ -80,6 +82,8 @@ enum SystemRole: string
                 'dashboard.view',
                 // POS1b: sees a customer's store credit (to pay with it); adjusting / paying it out stays with managers.
                 'store_credit.view',
+                // HR1: requests their own leave.
+                'leave.request',
             ],
             self::InventoryManager => [
                 'branches.view', 'products.*', 'categories.*', 'brands.*', 'units.*',
@@ -96,6 +100,8 @@ enum SystemRole: string
                 'purchases.inspect',
                 // Phase 8: the AI assistant (its tools follow the role's permissions: no financial reports).
                 'ai.ask',
+                // HR1: requests their own leave.
+                'leave.request',
             ],
             self::Accountant => [
                 'organization.view', 'branches.view', 'products.view', 'products.view_cost', 'taxes.manage',
@@ -109,6 +115,10 @@ enum SystemRole: string
                 'store_credit.view', 'gift_cards.view',
                 // ACC1: keeps the books (chart of accounts, manual / opening journals, settings, re-post).
                 'accounting.*',
+                // HR1: requests their own leave.
+                'leave.request',
+                // HR2: sees salaries / payroll runs and pays them (preparing and approving stay with the admin).
+                'payroll.view', 'payroll.pay',
             ],
             // Custom CSS and payment gateway credentials stay with the Organization Admin (ADR-016).
             self::OnlineStoreManager => [
@@ -124,6 +134,8 @@ enum SystemRole: string
                 // BD1a: sees the SMS message log; the gateway and its API key stay with the Organization Admin.
                 'sms.view',
                 'branches.view', 'products.view', 'inventory.view', 'customers.view',
+                // HR1: requests their own leave.
+                'leave.request',
             ],
         };
     }

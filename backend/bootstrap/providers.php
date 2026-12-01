@@ -12,6 +12,7 @@ use App\Modules\CustomerAccounts\CustomerAccountsServiceProvider;
 use App\Modules\Customers\CustomersServiceProvider;
 use App\Modules\Expenses\ExpensesServiceProvider;
 use App\Modules\Geography\GeographyServiceProvider;
+use App\Modules\Hr\HrServiceProvider;
 use App\Modules\Imports\ImportsServiceProvider;
 use App\Modules\Inventory\InventoryServiceProvider;
 use App\Modules\Loyalty\LoyaltyServiceProvider;
@@ -89,6 +90,8 @@ return [
     StoredValueServiceProvider::class,
     // ACC1: double-entry books (chart of accounts, journals posted from the documents above, ledger).
     AccountingServiceProvider::class,
+    // HR1: staff, attendance and leave.
+    HrServiceProvider::class,
     // Registers the storefront catch-all page route, so it stays last.
     StorefrontServiceProvider::class,
 ];

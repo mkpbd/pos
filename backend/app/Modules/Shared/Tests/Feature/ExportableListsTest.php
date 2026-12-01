@@ -89,6 +89,8 @@ class ExportableListsTest extends TestCase
             'store redirects' => ['storefront/redirects', 'storefront/redirects?source=manual', 'Old address', 'store-redirects', 0],
             // ACC1: an account's ledger, framed by its opening and closing balance rows.
             'account ledger' => ['accounting/ledger/{account}', 'accounting/ledger/{account}?date_from=2026-01-01', 'Date', 'account-ledger', 2],
+            // HR1.
+            'employees' => ['hr/employees', 'hr/employees?status=active', 'Code', 'employees', 0],
             // Phase 7: every report of the registry exports the same way (one route).
             'reports' => ['reports/{key}', 'reports/sales_by_product?date_from=2026-01-01&date_to=2026-12-31', 'Product', 'report-sales-by-product', 1],
         ];

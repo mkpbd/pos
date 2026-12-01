@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useLogoutMutation } from '@/features/auth/api'
+import { ClockMenuItems } from '@/features/hr/components/clock'
 import { useAuth } from '@/features/auth/use-auth'
 import { useLocaleMutation } from '@/features/profile/api'
 import { useI18n } from '@/i18n/use-i18n'
@@ -67,6 +68,8 @@ export function UserMenu() {
           {me.organization && <span className="truncate text-xs font-normal text-muted-foreground">{me.organization.name}</span>}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        {/* HR1: clock in / out for a user linked to an employee. */}
+        <ClockMenuItems open={open} />
         <DropdownMenuLabel className="flex items-center gap-2 text-xs font-normal text-muted-foreground">
           <LanguagesIcon className="size-3.5" aria-hidden /> {t('shell.user.language')}
         </DropdownMenuLabel>

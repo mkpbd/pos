@@ -112,6 +112,15 @@ class RouteGuardsTest extends TestCase
             'POST api/v1/purchasing/requisitions/{requisition}/submit', 'POST api/v1/purchasing/requisitions/{requisition}/approve',
             'POST api/v1/purchasing/requisitions/{requisition}/reject', 'POST api/v1/purchasing/requisitions/{requisition}/cancel',
         ],
+        "HR self-service: the caller's own linked employee (clock, leave, balances), else hr.view / leave.approve / attendance.manage (Hr controllers and actions)" => [
+            'GET api/v1/hr/me', 'POST api/v1/hr/attendance/clock', 'GET api/v1/hr/leave-types', 'GET api/v1/hr/leave-requests',
+            'POST api/v1/hr/leave-requests', 'POST api/v1/hr/leave-requests/{leaveRequest}/cancel', 'GET api/v1/hr/employees/{employee}/leave-balances',
+            // HR2: only the payslips of the caller's own linked employee (MyPayslipController).
+            'GET api/v1/hr/me/payslips', 'GET api/v1/hr/me/payslips/{lineId}',
+        ],
+        'HR2: either of two permissions — HR settings (hr.view / payroll.view to read; hr.manage for HR fields, payroll.manage for payroll fields) and the employee list (hr.view or payroll.manage)' => [
+            'GET api/v1/hr/settings', 'PUT api/v1/hr/settings', 'GET api/v1/hr/employees',
+        ],
         "Sales and register sessions: branch access, or the cashier's own sessions (scopeVisible / assertVisible)" => [
             'GET api/v1/sales', 'GET api/v1/sales/{sale}', 'GET api/v1/register-sessions', 'GET api/v1/register-sessions/{registerSession}',
             'POST api/v1/register-sessions/{registerSession}/close',

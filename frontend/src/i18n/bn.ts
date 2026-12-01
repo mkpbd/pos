@@ -11,6 +11,7 @@ import { pay } from './bn/pay'
 import { exchange } from './bn/exchange'
 import { till } from './bn/till'
 import { registers } from './bn/registers'
+import { hr } from './bn/hr'
 
 /** The Bangla admin dictionary: every English key (type-checked per namespace and here). */
 export const bn: Translations<typeof en> = {
@@ -25,4 +26,5 @@ export const bn: Translations<typeof en> = {
   ...exchange,
   ...till,
   ...registers,
+  ...hr,
 }

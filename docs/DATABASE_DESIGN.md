@@ -471,6 +471,44 @@ Unique `ai_insights_scope_unique (organization_id, scope_key, period, period_dat
 
 `json` columns (not `jsonb`): the payloads are written and read whole, never queried. No other module's table changes. The CHECKs and the migration ran with the full suite on PostgreSQL 18 (2026-11-11).
 
+### Payroll HR2 (implemented)
+
+- **`hr_settings`** adds the payroll settings: absence basis, half-day weight, lates per absence, unmarked as, overtime multiplier and hours basis, provident fund percents, net rounding, festival bonus percent / minimum service / pro-rata, `payroll_second_approver`.
+- **`salary_structures`:**
+  - columns: employee, `effective_from`, basic, house rent, medical, conveyance, other allowance, `tds_monthly`, `pf_enabled`, numeric(14,2) ≥ 0;
+  - unique (employee, effective_from).
+- **`payroll_runs`:**
+  - columns: branch, `number` `PAY-`, `kind` CHECK `salary|bonus`, `period` char(7), festival name / percent, `status` CHECK `draft|approved|paid|cancelled`, totals, prepared / approved / cancelled by;
+  - partial unique indexes: one live salary run per branch and month, one bonus run per branch, month and festival.
+- **`payroll_lines`:**
+  - snapshots of the employee and structure;
+  - attendance figures and the unpaid-days breakdown;
+  - earnings and deductions;
+  - `net_pay`, `paid_amount`, `warnings` jsonb.
+- **`payroll_payments`:** line, amount, method CHECK, paid on, reference; paid ≤ net is enforced under a row lock.
+- **`employee_advances`:**
+  - columns: `ADV-`, `kind` CHECK `advance|loan`, amount, installment, start period, `recovered_amount` ≤ amount, `status` CHECK `open|settled|cancelled`;
+  - **`advance_recoveries`:** run, line, amount, reversed.
+
+### HR: staff, attendance, leave HR1 (implemented)
+
+- **`hr_settings`** (one per organization): `weekly_off_days` jsonb, `work_starts_at`, `work_hours_per_day`, late / half-day minutes, `earned_leave_days_per`.
+- **`hr_branch_settings`:** `weekly_off_days` override per branch.
+- **`departments`, `designations`:** name unique per organization.
+- **`employees`:**
+  - columns:
+    - `code` `EMP-`, branch, optional unique `user_id`;
+    - name / `name_bn`, phone, e-mail, NID, birth date, gender, address, emergency contact;
+    - department, designation, `employment_type` CHECK, joined / confirmed / left on, `leaving_reason`, `status` CHECK;
+    - `payment_method` CHECK `cash|bank|mobile`, bank name / account, mobile wallet.
+  - Numbers are masked in lists and audit.
+- **`attendance_days`:**
+  - columns: employee, branch, `date`, `status` CHECK `present|absent|late|half_day|leave|holiday|weekly_off`, clock in / out (timestamptz), `worked_minutes`, `suggested_overtime_minutes`, `overtime_minutes` (approved), `source` CHECK `sheet|clock|leave|system`, `leave_request_id`, note, marked by;
+  - unique (employee, date).
+- **`holidays`:** date, name, optional branch.
+- **`leave_types`:** `paid`, `days_per_year`, `accrual` CHECK `fixed|earned`, `carry_forward_max`, `requires_document`, `is_active`.
+- **`leave_requests`:** type, dates, `half_day`, `days` numeric(5,1), reason, `status` CHECK `pending|approved|rejected|cancelled`, decided by / at / note.
+
 ### Kits and assemblies SC9 (implemented)
 
 - **`product_components`:**

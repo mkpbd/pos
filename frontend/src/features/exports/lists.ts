@@ -63,6 +63,8 @@ export const EXPORTABLE_LISTS = {
   formSubmissions: { label: 'Form submissions', endpoint: '/forms/submissions', route: '/content/forms' },
   newsletterSubscribers: { label: 'Newsletter subscribers', endpoint: '/cms/newsletter-subscribers', route: '/content/newsletter' },
   users: { label: 'Users', endpoint: '/users', route: '/users' },
+  // HR1: the staff list (no NID / bank / wallet numbers in the file).
+  employees: { label: 'Employees', endpoint: '/hr/employees', route: '/hr/employees' },
   auditLog: { label: 'Audit log', endpoint: '/audit-logs', route: '/audit-log' },
   // ACC1: opening and closing rows included.
   accountLedger: { label: 'Account ledger', endpoint: '/accounting/ledger/:account', route: null, screen: 'Accounting → Account ledger' },

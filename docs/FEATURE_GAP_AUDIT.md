@@ -122,7 +122,7 @@ storefront, the page builder (B1–B21), shop assistant (AI2b).
 | **Reports missing**: dead stock / stock aging, voids & discounts & cancelled sales (loss prevention), returns | **Done (R1)** | Balance sheet, cash flow, hourly sales, transfers, purchases by supplier, loyalty liability, Z-report as a report — P2 |
 | Scheduled jobs promised in ARCHITECTURE: daily summaries to owners, batch-expiry alerts, unclosed-register reminders | **Done (R1)** | in-app + summary e-mail |
 | SaaS: plans, billing, usage limits, tenant usage view, support impersonation, tenant export / deletion, CAPTCHA + e-mail verification on sign-up | P0 only if sold as SaaS | — |
-| Payroll / HR, per-user notification preferences, approval chains, staging & rollback runbook, automated accessibility tests (axe), row-level security evaluation, deadlock retry | P2 | — |
+| Payroll / HR (**done:** HR1 staff, attendance, leave; HR2 payroll, Eid bonus, advances, payslips; commission and rosters not built), per-user notification preferences, approval chains, staging & rollback runbook, automated accessibility tests (axe), row-level security evaluation, deadlock retry | P2 | — |
 
 ## 7. Wiring and clean-up (no broken connections found)
 

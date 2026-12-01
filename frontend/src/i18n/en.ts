@@ -10,6 +10,7 @@ import { pay } from './en/pay'
 import { exchange } from './en/exchange'
 import { till } from './en/till'
 import { registers } from './en/registers'
+import { hr } from './en/hr'
 
 /**
  * The English admin dictionary (BN1): one namespace file per area under ./en, keys prefixed with
@@ -27,4 +28,5 @@ export const en = {
   ...exchange,
   ...till,
   ...registers,
+  ...hr,
 }

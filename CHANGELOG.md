@@ -21,6 +21,91 @@ The online store can wear four looks — *Default* (unchanged), *Vegan Store*, *
 #### Tests
 - Backend 768 (PostgreSQL: 767 pass, 1 opt-in skip); vitest 900; mocked Playwright `storefront-themes.spec.ts` (each preset, desktop + mobile) and the admin preset mock.
 
+### HR2 — Payroll: salaries, monthly salary sheets, Eid bonus, advances, payment, payslips
+
+Second HR phase, built on HR1's attendance. Every screen is in English and Bangla. No new packages.
+
+#### Added
+- **Salary per employee** (Salary tab on the profile):
+  - basic, house rent, medical, conveyance, other allowance;
+  - a fixed monthly tax deducted at source (entered by you; no tax-slab calculation);
+  - optional provident fund.
+  - A new salary applies from a chosen date; history is kept. Months already approved can't be changed.
+- **HR → Payroll, monthly salary sheet per branch** built from attendance:
+  - joiners and leavers are paid for the days employed;
+  - absent days, unpaid leave and half days are deducted (by gross or basic);
+  - optionally every N lates count as a day;
+  - days not marked count as present or absent, as you choose, with a warning;
+  - overtime is paid at basic ÷ 208 × 2 per hour;
+  - tax, provident fund and advance installments are deducted;
+  - net pay is rounded to the whole taka.
+  - Add or deduct amounts per person with a note, then **Recalculate** if attendance changed.
+- **Eid / festival bonus sheet:** a percentage of basic (default 100 %) for staff with the minimum service (default 12 months), optionally pro-rata.
+- **Approve** locks the sheet and records it in the books: salary expense; salaries, tax and provident fund payable; advances recovered. An optional setting requires a second person to approve. Cancelling an approved, unpaid sheet reverses it.
+- **Pay** everyone or chosen people by cash, bank or bKash / Nagad. Each payment is booked from the right money account. **Bank advice** and **bKash advice** CSV files are ready for upload.
+- **Advances and loans:** give money with an installment plan; salary sheets recover it automatically without pushing pay below zero.
+- **Payslips** (PDF, amount in words) and the **salary sheet** (PDF / CSV). Staff see their own under **My payslips**.
+- **New permissions:**
+  - view salaries, prepare, approve, pay;
+  - the built-in Accountant can view and pay;
+  - branch managers see no salaries.
+
+#### Not included
+- Paying out the tax deducted at source and the provident fund to the authorities: use a manual journal or an expense for now.
+- Bangla amount in words on payslips (BN4).
+- Sales commission and shift rosters.
+
+#### Tests
+- Backend full run 2378 tests: 2377 passed, 1 skipped; 16 new payroll tests (PostgreSQL); Pint clean.
+- vitest 3667 passed, 3 skipped; 17 new payroll tests; typecheck, lint, build clean.
+- Browser tests not run (owner's instruction).
+
+#### Upgrade
+- `php artisan migrate`, then `php artisan pos:permissions:sync`.
+- Enter each employee's salary before the first salary sheet.
+
+### HR1 — Staff, attendance and leave (new HR module)
+
+First of two HR phases; HR2 adds payroll. Every screen is in English and Bangla from day one. No new packages.
+
+#### Added
+- **HR → Employees:**
+  - **Records:** staff records with code, branch, department, designation, NID, phone, joining date, employment type and payment method (cash, bank or bKash / Nagad).
+  - **Login link:** staff don't need a login; a record can be linked to a sign-in user.
+  - **Privacy:** NID and bank numbers are masked in lists, exports and the audit log.
+  - **Profile:** shows this month's attendance and leave balances.
+  - **Leaving:** "Leave company" records a resignation or termination.
+- **HR → Attendance:**
+  - **Daily sheet** per branch: Present / Absent / Late / Half day with one key, "Mark all present", clock times, overtime (counts only once a manager approves it). Weekly off, holidays and approved leave fill in on their own.
+  - **Clock in / out** from the user menu, or at the till with the till PIN (a manager can clock a colleague with that colleague's PIN).
+  - **Lateness:** late after the start time plus 15 minutes' grace; half day under 4 hours (both adjustable).
+  - **Month summary** per employee, with a CSV download.
+- **HR → Leave:**
+  - **Leave types** (Bangladesh Labour Act defaults, editable): casual 10, sick 14, earned (1 day per 18 days worked), maternity 112, unpaid.
+  - **Requests:** staff request their own leave, and managers approve or reject.
+  - **Counting:** days count without weekly offs and holidays; a request beyond the balance is refused.
+  - **Balances:** per employee and year.
+  - **Notifications:** new requests notify approvers; decisions notify the employee.
+- **HR → Holidays:** the yearly holiday list, for all branches or one, with paste-many.
+- **HR → Settings:** weekly off day (Friday by default, per branch), office start time, work hours, late and half-day limits, leave types.
+- **New permissions:** staff records, attendance, leave request / approval, and payroll (for HR2).
+  - Branch managers get attendance and leave approval.
+  - Every staff role can request leave.
+
+#### Not included (HR2 and later)
+- Salaries and payroll, payslips, advances.
+- Sales commission, shift rosters.
+- Leave quotas aren't prorated for staff who join mid-year.
+
+#### Tests
+- Backend full run 2362 tests: 2361 passed, 1 skipped; 11 new HR tests (PostgreSQL); Pint clean.
+- vitest 3650 passed, 3 skipped; 22 new HR tests; typecheck, lint, build clean.
+- Browser tests not run (owner's instruction).
+
+#### Upgrade
+- `php artisan migrate`, then `php artisan pos:permissions:sync` (new permissions for existing organizations).
+- Enter the year's holidays under HR → Holidays.
+
 ### BN1 — Back office in Bangla, part 1: language switch, sign-in, profile, the till, registers
 
 First of four phases (BN1–BN4) that put the back office in Bangla, for cashiers and staff who read Bangla. No new packages.

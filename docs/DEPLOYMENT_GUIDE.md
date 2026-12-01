@@ -54,6 +54,10 @@ Serving the SPA and API from the **same origin** is required for Sanctum cookie 
 
 **Deployment and performance (G1c):** templates in [`deploy/`](../deploy/README.md) (see *Deployment files* above) and CI in `.github/workflows/ci.yml`. `php artisan migrate --force` builds 12 new indexes **concurrently** (the migrations run outside a transaction — do not wrap `migrate` in one): about a minute per 20–50 M sale lines on a busy server and ~190 MB of disk per 2 M sale lines; a build that fails leaves an INVALID index that the next `migrate` drops and rebuilds. PostgreSQL settings for this workload are in [PERFORMANCE.md](PERFORMANCE.md) §7 (`shared_buffers` ≈ 25 % of RAM, `random_page_cost` 1.1 on SSD, `work_mem` 16–32 MB, autovacuum on). `config/database.php` no longer ships a default database password — set `DB_PASSWORD` in `.env`.
 
+**Payroll (HR2):** `php artisan migrate` (payroll tables, payroll settings, five new system accounts added to every chart: 1400, 2400, 2410, 2420, 6050), then `php artisan pos:permissions:sync` (`payroll.approve`, `payroll.pay`; Accountant gets view + pay). Pay and give-advance requests need the `Idempotency-Key` header (the SPA sends it).
+
+**HR (HR1):** `php artisan migrate` (HR tables), then `php artisan pos:permissions:sync` so existing organizations get the HR permissions (Branch Manager: attendance and leave approval; every staff role: leave requests). Leave types are created on first use. Clock-in shares the till PIN rate limit.
+
 **Back office in Bangla (BN1):** `php artisan migrate` (adds `users.locale`, default `en`). Nothing else to configure.
 
 **Hardening H2b:** `php artisan migrate` builds three indexes `CONCURRENTLY` (two on `stock_movements`, one covering index on `journal_lines`, ~100 MB per million journal lines). Optional `EXPORT_MAX_ROWS_BOOKS` (default 1000000) for the books export. Recommended PostgreSQL settings: PERFORMANCE.md §10.
