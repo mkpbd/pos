@@ -14,8 +14,11 @@ import { useAuth, useCan } from '@/features/auth/use-auth'
 import type { Product, ProductVariant } from '@/features/products/api'
 import { useKitComponentsQuery, useSaveKitComponentsMutation, type KitComponent, type KitComponents } from '@/features/products/kit-api'
 import { isPositiveQuantity, normalizeQuantity } from '@/features/supply-chain/quantities'
+import { errorMessage } from '@/i18n/api-errors'
+import { useI18n, useT } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
-import { formatMoney, trimDecimal } from '@/lib/money'
+import { rich } from '@/lib/i18n/rich'
+import { trimDecimal } from '@/lib/money'
 
 const MAX_COMPONENTS = 50
 
@@ -35,6 +38,7 @@ const signature = (rows: Row[]) => rows.map((r) => `${r.variant_id}:${normalizeQ
  */
 export function KitComponentsCard({ product }: { product: Product }) {
   const can = useCan()
+  const t = useT()
   const variants = product.variants.filter((v) => v.is_active)
   const [variantId, setVariantId] = useState(variants[0]?.id ?? '')
   const current = variants.find((v) => v.id === variantId) ?? variants[0]
@@ -46,16 +50,15 @@ export function KitComponentsCard({ product }: { product: Product }) {
   return (
     <Card className="mx-auto w-full max-w-5xl">
       <CardHeader>
-        <CardTitle>Kit components</CardTitle>
+        <CardTitle>{t('products.kit.title')}</CardTitle>
         <CardDescription>
-          What goes into one unit of this product when it is a kit, such as a gift pack or a combo. Build kit stock under{' '}
-          <Link to="/inventory/assemblies" className="underline underline-offset-4">Inventory → Assemblies</Link>.
+          {rich(t('products.kit.description'), { link: <Link to="/inventory/assemblies" className="underline underline-offset-4">{t('products.kit.assemblies')}</Link> })}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {variants.length > 1 && (
           <div className="flex flex-col gap-1.5 sm:max-w-xs">
-            <Label htmlFor="kit-variant">Variant</Label>
+            <Label htmlFor="kit-variant">{t('products.kit.variant')}</Label>
             <Select value={current.id} onValueChange={setVariantId}>
               <SelectTrigger id="kit-variant" className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -64,7 +67,7 @@ export function KitComponentsCard({ product }: { product: Product }) {
             </Select>
           </div>
         )}
-        {usedIn > 0 && <p className="text-sm" data-testid="used-in-kits">Used in {usedIn} {usedIn === 1 ? 'kit' : 'kits'}</p>}
+        {usedIn > 0 && <p className="text-sm" data-testid="used-in-kits">{t('products.kit.usedIn', { count: usedIn })}</p>}
         <Components key={current.id} variantId={current.id} productId={product.id} usedIn={usedIn} />
       </CardContent>
     </Card>
@@ -73,15 +76,16 @@ export function KitComponentsCard({ product }: { product: Product }) {
 
 function Components({ variantId, productId, usedIn }: { variantId: string; productId: string; usedIn: number }) {
   const can = useCan()
+  const t = useT()
   const { data, error, isPending, refetch } = useKitComponentsQuery(variantId)
 
-  if (isPending) return <LoadingState rows={2} label="Loading kit components" />
+  if (isPending) return <LoadingState rows={2} label={t('products.kit.loading')} />
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />
   // A component can't be a kit itself (no nesting).
-  if (usedIn > 0 && data.components.length === 0) return <p className="text-sm text-muted-foreground">A component of another kit can't have components of its own.</p>
+  if (usedIn > 0 && data.components.length === 0) return <p className="text-sm text-muted-foreground">{t('products.kit.nested')}</p>
   if (!can('products.manage')) {
     return data.components.length === 0
-      ? <p className="text-sm text-muted-foreground">This product is not a kit.</p>
+      ? <p className="text-sm text-muted-foreground">{t('products.kit.notKit')}</p>
       : <ComponentsTable rows={data.components.map(toRow)} estimate={data.kit_cost_estimate} />
   }
   return <Editor key={signature(data.components.map(toRow))} variantId={variantId} productId={productId} saved={data} />
@@ -89,8 +93,9 @@ function Components({ variantId, productId, usedIn }: { variantId: string; produ
 
 function CostEstimate({ estimate }: { estimate: string | null }) {
   const me = useAuth()
+  const { t, money } = useI18n()
   if (estimate === null) return null
-  return <p className="text-sm">Kit cost estimate: <span className="font-mono" data-testid="kit-cost-estimate">{formatMoney(estimate, me.organization?.base_currency)}</span> <span className="text-muted-foreground">(at current average costs)</span></p>
+  return <p className="text-sm">{t('products.kit.estimate')} <span className="font-mono" data-testid="kit-cost-estimate">{money(estimate, me.organization?.base_currency)}</span> <span className="text-muted-foreground">{t('products.kit.estimateNote')}</span></p>
 }
 
 function ComponentsTable({ rows, estimate, edit }: {
@@ -99,18 +104,19 @@ function ComponentsTable({ rows, estimate, edit }: {
   edit?: { setQuantity: (id: string, quantity: string) => void; remove: (id: string) => void }
 }) {
   const me = useAuth()
+  const { t, money } = useI18n()
   const showCost = rows.some((r) => r.average_cost !== null)
   return (
     <div className="flex flex-col gap-2">
       <div className="overflow-x-auto rounded-md border">
-        <Table aria-label="Kit components">
+        <Table aria-label={t('products.kit.table')}>
           <TableHeader>
             <TableRow>
-              <TableHead>Product</TableHead>
-              <TableHead className="hidden sm:table-cell">SKU</TableHead>
-              <TableHead className="text-right">Quantity per kit</TableHead>
-              {showCost && <TableHead className="hidden text-right md:table-cell">Avg. unit cost</TableHead>}
-              {edit && <TableHead className="w-12"><span className="sr-only">Remove</span></TableHead>}
+              <TableHead>{t('products.kit.product')}</TableHead>
+              <TableHead className="hidden sm:table-cell">{t('products.kit.sku')}</TableHead>
+              <TableHead className="text-right">{t('products.kit.quantity')}</TableHead>
+              {showCost && <TableHead className="hidden text-right md:table-cell">{t('products.kit.avgCost')}</TableHead>}
+              {edit && <TableHead className="w-12"><span className="sr-only">{t('products.kit.remove')}</span></TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -126,7 +132,7 @@ function ComponentsTable({ rows, estimate, edit }: {
                         <Input
                           className="w-24 text-right"
                           inputMode="decimal"
-                          aria-label={`Quantity of ${r.label}`}
+                          aria-label={t('products.kit.quantityOf', { label: r.label })}
                           aria-invalid={invalid || undefined}
                           value={r.quantity}
                           onChange={(e) => edit.setQuantity(r.variant_id, e.target.value)}
@@ -137,10 +143,10 @@ function ComponentsTable({ rows, estimate, edit }: {
                       <span className="font-mono">{r.quantity} {r.unit}</span>
                     )}
                   </TableCell>
-                  {showCost && <TableCell className="hidden text-right font-mono md:table-cell">{r.average_cost !== null ? formatMoney(r.average_cost, me.organization?.base_currency, 4) : '—'}</TableCell>}
+                  {showCost && <TableCell className="hidden text-right font-mono md:table-cell">{r.average_cost !== null ? money(r.average_cost, me.organization?.base_currency, 4) : '—'}</TableCell>}
                   {edit && (
                     <TableCell>
-                      <Button type="button" variant="ghost" size="icon" aria-label={`Remove ${r.label}`} onClick={() => edit.remove(r.variant_id)}><Trash2Icon /></Button>
+                      <Button type="button" variant="ghost" size="icon" aria-label={t('products.kit.removeOne', { label: r.label })} onClick={() => edit.remove(r.variant_id)}><Trash2Icon /></Button>
                     </TableCell>
                   )}
                 </TableRow>
@@ -155,6 +161,7 @@ function ComponentsTable({ rows, estimate, edit }: {
 }
 
 function Editor({ variantId, productId, saved }: { variantId: string; productId: string; saved: KitComponents }) {
+  const t = useT()
   const save = useSaveKitComponentsMutation(variantId, productId)
   const initial = saved.components.map(toRow)
   const [rows, setRows] = useState<Row[]>(initial)
@@ -165,8 +172,8 @@ function Editor({ variantId, productId, saved }: { variantId: string; productId:
   const submit = () => {
     setFailure(null)
     save.mutate({ components: rows.map((r) => ({ variant_id: r.variant_id, quantity: normalizeQuantity(r.quantity) })) }, {
-      onSuccess: () => toast.success(rows.length ? 'Kit components saved.' : 'Kit components removed.'),
-      onError: (e) => setFailure(e instanceof ApiError ? (Object.values(e.fieldErrors)[0]?.[0] ?? e.message) : 'Please try again.'),
+      onSuccess: () => toast.success(rows.length ? t('products.kit.saved') : t('products.kit.removed')),
+      onError: (e) => setFailure(e instanceof ApiError ? (Object.values(e.fieldErrors)[0]?.[0] ?? errorMessage(e)) : t('products.kit.tryAgain')),
     })
   }
 
@@ -183,13 +190,13 @@ function Editor({ variantId, productId, saved }: { variantId: string; productId:
             }}
           />
         )
-        : <p className="text-sm text-muted-foreground">{initial.length ? 'All components removed: saving makes this an ordinary product again.' : 'Not a kit yet. Add the products that go into one unit.'}</p>}
-      {!valid && <p className="text-sm text-destructive">Enter a quantity above zero (up to 3 decimals) for every component.</p>}
+        : <p className="text-sm text-muted-foreground">{initial.length ? t('products.kit.allRemoved') : t('products.kit.empty')}</p>}
+      {!valid && <p className="text-sm text-destructive">{t('products.kit.quantityInvalid')}</p>}
       {rows.length < MAX_COMPONENTS && (
         <div className="sm:max-w-md">
           <VariantPicker
             value={null}
-            aria-label="Add component"
+            aria-label={t('products.kit.add')}
             stockedOnly
             filter={(o) => !o.track_serials && o.id !== variantId && !o.is_kit && !rows.some((r) => r.variant_id === o.id)}
             onChange={(o) => setRows([...rows, { variant_id: o.id, label: o.label, sku: o.sku, unit: o.unit_code, quantity: '1', average_cost: null }])}
@@ -199,7 +206,7 @@ function Editor({ variantId, productId, saved }: { variantId: string; productId:
       {failure && <p role="alert" className="text-sm text-destructive">{failure}</p>}
       <div>
         <Button type="button" onClick={submit} disabled={!dirty || !valid || save.isPending}>
-          {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />} Save components
+          {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />} {t('products.kit.save')}
         </Button>
       </div>
     </div>

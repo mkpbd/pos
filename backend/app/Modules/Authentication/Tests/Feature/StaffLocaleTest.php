@@ -10,6 +10,8 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
@@ -82,7 +84,7 @@ class StaffLocaleTest extends TestCase
         $admin->forceFill(['locale' => 'bn'])->save();
         $this->actingAsUser($admin);
         $this->postJson('/api/v1/pos/price', $cart, ['X-Locale' => 'en'])->assertStatus(422)
-            ->assertJsonPath('error.details.store_id.0', 'দোকান একটি সঠিক UUID হতে হবে।')
+            ->assertJsonPath('error.details.store_id.0', 'স্টোর একটি সঠিক UUID হতে হবে।')
             ->assertJsonPath('error.details', fn (array $errors) => $errors['lines.0.variant_id'] === ['পণ্য একটি সঠিক UUID হতে হবে।']);
         $this->putJson('/api/v1/profile/pin', ['current_password' => 'password1'])->assertStatus(422)
             ->assertJsonPath('error.details.pin.0', 'PIN দিতে হবে।');
@@ -90,6 +92,115 @@ class StaffLocaleTest extends TestCase
             ->assertJsonPath('error.details.locale.0', 'বেছে নেওয়া ভাষা সঠিক নয়।');
 
         // Reset after every request.
+        $this->assertSame('en', App::getLocale());
+    }
+
+    /** BN2a: one field name per area of the sales side reads in Bangla. */
+    public function test_the_sales_side_field_names_are_in_bangla(): void
+    {
+        ['admin' => $admin] = $this->provisionTenant();
+        $admin->forceFill(['locale' => 'bn'])->save();
+        $this->actingAsUser($admin);
+        $key = fn () => ['Idempotency-Key' => (string) Str::uuid()];
+
+        // Sales (list filters)
+        $this->getJson('/api/v1/sales?from=2026-02-10&to=2026-02-01')->assertStatus(422)
+            ->assertJsonPath('error.details.to.0', 'শেষ তারিখ অবশ্যই শুরুর তারিখ বা তার পরের তারিখ হতে হবে।');
+        // Returns
+        $this->postJson('/api/v1/returns', ['sale_id' => (string) Str::uuid(), 'lines' => [['sale_line_id' => 'nope', 'quantity' => '1']]], $key())
+            ->assertStatus(422)->assertJsonPath('error.details', fn (array $errors) => $errors['lines.0.sale_line_id'] === ['ফেরতের পণ্য একটি সঠিক UUID হতে হবে।']);
+        // Customers and their due payments
+        $this->postJson('/api/v1/customers', ['name' => 'Rahim', 'customer_group_id' => 'nope'])->assertStatus(422)
+            ->assertJsonPath('error.details.customer_group_id.0', 'কাস্টমার গ্রুপ একটি সঠিক UUID হতে হবে।');
+        $this->postJson('/api/v1/customer-payments', [], $key())->assertStatus(422)
+            ->assertJsonPath('error.details.method.0', 'পেমেন্টের মাধ্যম দিতে হবে।');
+        // Expenses
+        $this->postJson('/api/v1/expenses', [], $key())->assertStatus(422)
+            ->assertJsonPath('error.details.expense_category_id.0', 'খরচের খাত দিতে হবে।');
+        // Gift cards
+        $this->postJson('/api/v1/gift-cards/vouchers', ['amount' => '50', 'reason' => 'Eid', 'expires_at' => 'soon'], $key())->assertStatus(422)
+            ->assertJsonPath('error.details.expires_at.0', 'মেয়াদ শেষের তারিখ একটি সঠিক তারিখ হতে হবে।');
+        // Web orders: staff orders (delivery address, shipping)
+        $this->postJson('/api/v1/web-orders', [], $key())->assertStatus(422)
+            ->assertJsonPath('error.details', fn (array $errors) => $errors['address.district_id'] === ['জেলা দিতে হবে।']
+                && $errors['shipping_method_id'] === ['ডেলিভারি পদ্ধতি দিতে হবে।']);
+        // Courier (COD) remittances
+        $this->postJson('/api/v1/cod-remittances', [], $key())->assertStatus(422)
+            ->assertJsonPath('error.details.fee_amount.0', 'কুরিয়ার চার্জ দিতে হবে।');
+        // Web returns
+        $this->getJson('/api/v1/web-order-returns?status=nope')->assertStatus(422)
+            ->assertJsonPath('error.details.status.0', 'বেছে নেওয়া অবস্থা সঠিক নয়।');
+
+        // The organization-scoped uniqueness rule speaks the user's language too.
+        $this->postJson('/api/v1/customer-groups', ['name' => 'Wholesale'])->assertCreated();
+        $this->postJson('/api/v1/customer-groups', ['name' => 'wholesale'])->assertStatus(422)
+            ->assertJsonPath('error.details.name.0', 'এই নাম আগেই ব্যবহার হয়েছে।');
+
+        // An English user still gets Laravel's words.
+        $admin->forceFill(['locale' => 'en'])->save();
+        $this->actingAsUser($admin);
+        $this->postJson('/api/v1/customer-groups', ['name' => 'WHOLESALE'])->assertStatus(422)
+            ->assertJsonPath('error.details.name.0', 'The name has already been taken.');
+        $this->postJson('/api/v1/expenses', [], $key())->assertStatus(422)
+            ->assertJsonPath('error.details.expense_category_id.0', 'The expense category id field is required.');
+        $this->assertSame('en', App::getLocale());
+    }
+
+    /** BN2b: one field name per area of the stock side reads in Bangla. */
+    public function test_the_stock_side_field_names_are_in_bangla(): void
+    {
+        ['admin' => $admin] = $this->provisionTenant();
+        $admin->forceFill(['locale' => 'bn'])->save();
+        $this->actingAsUser($admin);
+        $key = fn () => ['Idempotency-Key' => (string) Str::uuid()];
+
+        // Products
+        $this->postJson('/api/v1/products', [])->assertStatus(422)
+            ->assertJsonPath('error.details.unit_id.0', 'একক দিতে হবে।');
+        // Catalog (units)
+        $this->postJson('/api/v1/units', ['name' => 'Box', 'code' => 'box', 'base_unit_id' => 'nope'])->assertStatus(422)
+            ->assertJsonPath('error.details.base_unit_id.0', 'মূল একক একটি সঠিক UUID হতে হবে।');
+        // Imports
+        $this->postJson('/api/v1/imports', ['type' => 'products'], $key())->assertStatus(422)
+            ->assertJsonPath('error.details.file.0', 'ফাইল দিতে হবে।');
+        // Labels
+        $this->getJson('/api/v1/products/labels?goods_receipt_id=nope')->assertStatus(422)
+            ->assertJsonPath('error.details.goods_receipt_id.0', 'মাল গ্রহণ একটি সঠিক UUID হতে হবে।');
+        // Inventory (transfers)
+        $this->postJson('/api/v1/inventory/transfers', [], $key())->assertStatus(422)
+            ->assertJsonPath('error.details.from_store_id.0', 'পাঠানোর স্টোর দিতে হবে।');
+        // Purchasing (purchase orders, supplier payments)
+        $this->postJson('/api/v1/purchasing/orders', [], $key())->assertStatus(422)
+            ->assertJsonPath('error.details.supplier_id.0', 'সাপ্লায়ার দিতে হবে।')
+            ->assertJsonPath('error.details.order_date.0', 'অর্ডারের তারিখ দিতে হবে।');
+        $this->postJson('/api/v1/purchasing/payments', [], $key())->assertStatus(422)
+            ->assertJsonPath('error.details.paid_on.0', 'পেমেন্টের তারিখ দিতে হবে।');
+        // Suppliers
+        $this->postJson('/api/v1/suppliers', ['name' => 'Karim Traders', 'payment_terms_days' => 'soon'])->assertStatus(422)
+            ->assertJsonPath('error.details.payment_terms_days.0', 'বাকির মেয়াদ (দিন) একটি পূর্ণ সংখ্যা হতে হবে।');
+        // Landed cost
+        $this->postJson('/api/v1/purchasing/landed-cost-vouchers', [], $key())->assertStatus(422)
+            ->assertJsonPath('error.details.voucher_date.0', 'ভাউচারের তারিখ দিতে হবে।');
+        // Procurement (RFQs)
+        $this->postJson('/api/v1/purchasing/rfqs', [], $key())->assertStatus(422)
+            ->assertJsonPath('error.details.title.0', 'শিরোনাম দিতে হবে।');
+        // Supply chain (demand events)
+        $this->postJson('/api/v1/purchasing/demand-events', [], $key())->assertStatus(422)
+            ->assertJsonPath('error.details.uplift_percent.0', 'চাহিদা বৃদ্ধি (%) দিতে হবে।');
+
+        // `to` is an end date in list filters but an e-mail recipient on the supplier e-mails.
+        App::setLocale('bn');
+        $this->assertSame('প্রাপকের ইমেইল ঠিকানা সঠিক নয়।', Validator::make(['to' => 'nope'], ['to' => ['email']])->errors()->first('to'));
+        $this->assertSame('শেষ তারিখ একটি সঠিক তারিখ হতে হবে।', Validator::make(['to' => 'nope'], ['to' => ['date']])->errors()->first('to'));
+        App::setLocale('en');
+
+        // An English user still gets Laravel's words.
+        $admin->forceFill(['locale' => 'en'])->save();
+        $this->actingAsUser($admin);
+        $this->postJson('/api/v1/products', [])->assertStatus(422)
+            ->assertJsonPath('error.details.unit_id.0', 'The unit id field is required.');
+        $this->postJson('/api/v1/purchasing/orders', [], $key())->assertStatus(422)
+            ->assertJsonPath('error.details.supplier_id.0', 'The supplier id field is required.');
         $this->assertSame('en', App::getLocale());
     }
 
@@ -140,7 +251,8 @@ class StaffLocaleTest extends TestCase
         $this->putJson('/api/v1/profile/pin', ['current_password' => 'password1', 'pin' => '2580'])->assertNoContent();
         $this->patchJson('/api/v1/profile/locale', ['locale' => 'en'])->assertOk();
         $rows = AuditLog::query()->withoutGlobalScopes()->where('subject_id', $admin->id)
-            ->whereIn('action', ['user.pin_set', 'user.locale_changed'])->orderBy('created_at')->get();
+            // Both rows can share a timestamp: order by action (pin_set, then locale_changed).
+            ->whereIn('action', ['user.pin_set', 'user.locale_changed'])->orderByDesc('action')->get();
         $this->assertSame(['user.pin_set', 'user.locale_changed'], $rows->pluck('action')->all());
         $this->assertSame(['changed' => false], $rows[0]->context);
         $this->assertSame([['locale' => 'bn'], ['locale' => 'en']], [$rows[1]->old_values, $rows[1]->new_values]);

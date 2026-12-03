@@ -9,8 +9,10 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { variantLabel } from '@/features/inventory/api'
 import { useInspectReceiptMutation, type GoodsReceipt, type PurchaseLine } from '@/features/purchasing/api'
-import { hasRejection, REJECTION_REASONS, rejectionErrors } from '@/features/purchasing/quality'
+import { hasRejection, rejectionErrors, rejectionReasons } from '@/features/purchasing/quality'
 import { useIdempotencyKey } from '@/features/returns/api'
+import { errorMessage } from '@/i18n/api-errors'
+import { useT } from '@/i18n/use-i18n'
 import { trimDecimal } from '@/lib/money'
 
 /** `serials`: the accepted serials of a serial-tracked line (null = all delivered ones). */
@@ -28,6 +30,7 @@ function acceptedSerials(line: PurchaseLine, rejected: string): number | null {
 
 /** SC5: inspect a receipt awaiting inspection — what was rejected per line — then post it. */
 export function InspectDialog({ receipt, open, onOpenChange }: { receipt: GoodsReceipt; open: boolean; onOpenChange: (open: boolean) => void }) {
+  const t = useT()
   const inspect = useInspectReceiptMutation(receipt.id)
   const key = useIdempotencyKey()
   const lines = receipt.lines ?? []
@@ -47,7 +50,7 @@ export function InspectDialog({ receipt, open, onOpenChange }: { receipt: GoodsR
           const found: RowErrors = rejectionErrors({ quantity: l.quantity, rejected: r.rejected, reason: r.reason, note: r.note, allowDecimal: l.variant?.allow_decimal ?? true, unit: l.variant?.unit_code })
           const needed = hasRejection({ rejected_quantity: r.rejected }) ? acceptedSerials(l, r.rejected) : null
           const chosen = (r.serials ?? l.serials ?? []).length
-          if (needed !== null && chosen !== needed) found.serials = `Keep the ${needed} accepted serial number${needed === 1 ? '' : 's'} (${chosen} chosen).`
+          if (needed !== null && chosen !== needed) found.serials = t('purchasing.inspect.serials', { count: needed, chosen })
           return [l.id, found] as const
         })
         .filter(([, e]) => Object.keys(e).length > 0),
@@ -70,12 +73,12 @@ export function InspectDialog({ receipt, open, onOpenChange }: { receipt: GoodsR
     inspect.mutate({ lines: payload, idempotencyKey: key.keyFor(payload) }, {
       onSuccess: (posted) => {
         key.settle()
-        toast.success(`${posted?.number ?? receipt.number} inspected and posted — stock updated.`)
+        toast.success(t('purchasing.inspect.posted', { number: posted?.number ?? receipt.number }))
         onOpenChange(false)
       },
       onError: (err) => {
         key.settle(err)
-        setFormError(err.message)
+        setFormError(errorMessage(err))
       },
     })
   }
@@ -84,8 +87,8 @@ export function InspectDialog({ receipt, open, onOpenChange }: { receipt: GoodsR
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Inspect {receipt.number}</DialogTitle>
-          <DialogDescription>Enter what failed the check. The accepted quantity goes into stock and is billed; rejected goods go back to {receipt.supplier?.name ?? 'the supplier'}.</DialogDescription>
+          <DialogTitle>{t('purchasing.inspect.title', { number: receipt.number })}</DialogTitle>
+          <DialogDescription>{t('purchasing.inspect.description', { supplier: receipt.supplier?.name ?? t('purchasing.theSupplier') })}</DialogDescription>
         </DialogHeader>
         <form id="inspect-form" onSubmit={submit} noValidate className="flex max-h-[60vh] flex-col gap-3 overflow-y-auto">
           {lines.map((l, i) => {
@@ -94,40 +97,40 @@ export function InspectDialog({ receipt, open, onOpenChange }: { receipt: GoodsR
             const name = variantLabel(l.variant)
             const accepted = acceptedQuantity(trimDecimal(l.quantity), r.rejected)
             return (
-              <div key={l.id} className="flex flex-col gap-2 rounded-md border p-2" aria-label={`Inspection of ${name}`} role="group">
+              <div key={l.id} className="flex flex-col gap-2 rounded-md border p-2" aria-label={t('purchasing.inspect.group', { name })} role="group">
                 <div className="flex flex-wrap justify-between gap-2 text-sm">
                   <span className="font-medium">{name}</span>
                   <span className="text-muted-foreground">
-                    Delivered {trimDecimal(l.quantity)} {l.variant?.unit_code}
-                    {l.bonus_quantity && !/^0*(\.0*)?$/.test(l.bonus_quantity) && ` + ${trimDecimal(l.bonus_quantity)} free`}
+                    {t('purchasing.inspect.delivered', { quantity: trimDecimal(l.quantity), unit: l.variant?.unit_code ?? '' })}
+                    {l.bonus_quantity && !/^0*(\.0*)?$/.test(l.bonus_quantity) && t('purchasing.inspect.free', { quantity: trimDecimal(l.bonus_quantity) })}
                   </span>
                 </div>
                 <div className="flex flex-wrap items-start gap-2">
                   <div className="w-24">
-                    <Input aria-label={`Rejected of line ${i + 1}`} className="h-8" inputMode="decimal" placeholder="Rejected" value={r.rejected} onChange={(e) => set(l.id, { rejected: e.target.value })} aria-invalid={!!err.rejected_quantity || undefined} />
+                    <Input aria-label={t('purchasing.inspect.rejectedOf', { n: i + 1 })} className="h-8" inputMode="decimal" placeholder={t('purchasing.inspect.rejected')} value={r.rejected} onChange={(e) => set(l.id, { rejected: e.target.value })} aria-invalid={!!err.rejected_quantity || undefined} />
                     {err.rejected_quantity && <p className="mt-1 text-xs text-destructive">{err.rejected_quantity}</p>}
                   </div>
                   <div className="w-40">
                     <Select value={r.reason || undefined} onValueChange={(v) => set(l.id, { reason: v })}>
-                      <SelectTrigger size="sm" className="w-full" aria-label={`Rejection reason of line ${i + 1}`} aria-invalid={!!err.rejection_reason || undefined}><SelectValue placeholder="Reason" /></SelectTrigger>
-                      <SelectContent>{Object.entries(REJECTION_REASONS).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent>
+                      <SelectTrigger size="sm" className="w-full" aria-label={t('purchasing.inspect.reasonOf', { n: i + 1 })} aria-invalid={!!err.rejection_reason || undefined}><SelectValue placeholder={t('purchasing.inspect.reason')} /></SelectTrigger>
+                      <SelectContent>{Object.entries(rejectionReasons()).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent>
                     </Select>
                     {err.rejection_reason && <p className="mt-1 text-xs text-destructive">{err.rejection_reason}</p>}
                   </div>
                   <div className="min-w-40 flex-1">
-                    <Input aria-label={`Rejection note of line ${i + 1}`} className="h-8" placeholder="Note (optional)" value={r.note} onChange={(e) => set(l.id, { note: e.target.value })} />
+                    <Input aria-label={t('purchasing.inspect.noteOf', { n: i + 1 })} className="h-8" placeholder={t('purchasing.inspect.note')} value={r.note} onChange={(e) => set(l.id, { note: e.target.value })} />
                     {err.rejection_note && <p className="mt-1 text-xs text-destructive">{err.rejection_note}</p>}
                   </div>
-                  <output className="py-1.5 text-xs" aria-label={`Accepted of line ${i + 1}`}>
-                    Accepted: <span className="font-mono">{accepted ?? '—'}</span> {l.variant?.unit_code}
+                  <output className="py-1.5 text-xs" aria-label={t('purchasing.inspect.acceptedOf', { n: i + 1 })}>
+                    {t('purchasing.inspect.accepted')} <span className="font-mono">{accepted ?? '—'}</span> {l.variant?.unit_code}
                   </output>
                 </div>
                 {(l.serials?.length ?? 0) > 0 && hasRejection({ rejected_quantity: r.rejected }) && (
                   <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="text-muted-foreground">Accepted serials:</span>
+                    <span className="text-muted-foreground">{t('purchasing.inspect.acceptedSerials')}</span>
                     <SerialsDialog
                       label={name}
-                      buttonLabel={`Accepted serials of line ${i + 1}`}
+                      buttonLabel={t('purchasing.inspect.acceptedSerialsOf', { n: i + 1 })}
                       quantity={String(acceptedSerials(l, r.rejected) ?? '')}
                       serials={r.serials ?? l.serials ?? []}
                       onChange={(list) => set(l.id, { serials: list })}
@@ -142,10 +145,10 @@ export function InspectDialog({ receipt, open, onOpenChange }: { receipt: GoodsR
           {formError && <p role="alert" className="text-sm text-destructive">{formError}</p>}
         </form>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>{t('common.cancel')}</Button>
           <Button type="submit" form="inspect-form" disabled={inspect.isPending}>
             {inspect.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            Accept and post
+            {t('purchasing.inspect.submit')}
           </Button>
         </DialogFooter>
       </DialogContent>

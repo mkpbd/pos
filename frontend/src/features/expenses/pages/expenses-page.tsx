@@ -21,7 +21,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { useAuth, useCan } from '@/features/auth/use-auth'
 import {
-  ENTRY_TYPES,
   useCreateExpenseMutation,
   useDeleteExpenseCategoryMutation,
   useExpenseCategoriesQuery,
@@ -34,9 +33,13 @@ import {
   type ExpenseCategory,
 } from '@/features/expenses/api'
 import { isRetryable } from '@/features/returns/api'
+import { errorMessage } from '@/i18n/api-errors'
+import { methodLabel } from '@/i18n/labels'
+import { useI18n } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
+import { rich } from '@/lib/i18n/rich'
 import { fieldErrorMap } from '@/lib/forms'
-import { formatMoney, isZeroDecimal, MONEY_PATTERN } from '@/lib/money'
+import { isZeroDecimal, MONEY_PATTERN } from '@/lib/money'
 import { MONEY_METHODS, type MoneyMethod } from '@/lib/payment-methods'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { useSessionStore } from '@/stores/session-store'
@@ -59,14 +62,14 @@ function EntryForm({ type, onOpenChange, create }: { type: EntryType; onOpenChan
   const [needsSession, setNeedsSession] = useState(false)
   const pending = useRef<{ fingerprint: string; key: string } | null>(null)
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }))
-  const t = ENTRY_TYPES[type]
+  const { t, money } = useI18n()
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     if (!branchId) return
     const local: Record<string, string> = {}
-    if (!draft.categoryId) local.expense_category_id = 'Choose a category.'
-    if (!MONEY_PATTERN.test(draft.amount.trim()) || isZeroDecimal(draft.amount)) local.amount = 'An amount greater than zero with up to 2 decimals.'
+    if (!draft.categoryId) local.expense_category_id = t('expenses.form.chooseCategory')
+    if (!MONEY_PATTERN.test(draft.amount.trim()) || isZeroDecimal(draft.amount)) local.amount = t('expenses.form.amountInvalid')
     if (Object.keys(local).length > 0) return setErrors(local)
 
     const input = {
@@ -86,7 +89,7 @@ function EntryForm({ type, onOpenChange, create }: { type: EntryType; onOpenChan
     create.mutate({ input, idempotencyKey: pending.current.key }, {
       onSuccess: (x) => {
         pending.current = null
-        toast.success(`${x.number}: ${formatMoney(x.amount, x.currency)} recorded.`)
+        toast.success(t('expenses.form.recorded', { number: x.number, amount: money(x.amount, x.currency) }))
         onOpenChange(false)
       },
       onError: (err) => {
@@ -100,35 +103,35 @@ function EntryForm({ type, onOpenChange, create }: { type: EntryType; onOpenChan
   return (
     <>
       <DialogHeader>
-        <DialogTitle>New {t.label.toLowerCase()}</DialogTitle>
-        <DialogDescription>{branch ? `Booked to ${branch.name}.` : 'Choose a branch in the header first.'} Cash {type === 'expense' ? 'comes out of' : 'goes into'} your open register session.</DialogDescription>
+        <DialogTitle>{t(`expenses.new.${type}`)}</DialogTitle>
+        <DialogDescription>{branch ? t('expenses.form.bookedTo', { branch: branch.name }) : t('expenses.form.chooseBranch')} {type === 'expense' ? t('expenses.form.cashOut') : t('expenses.form.cashIn')}</DialogDescription>
       </DialogHeader>
       <form id="expense-form" onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
-        <FormField label="Category" error={errors.expense_category_id} className="sm:col-span-2">
+        <FormField label={t('expenses.form.category')} error={errors.expense_category_id} className="sm:col-span-2">
           <Select value={draft.categoryId} onValueChange={(v) => set({ categoryId: v })}>
-            <SelectTrigger className="w-full" aria-label="Category"><SelectValue placeholder={categories.isPending ? 'Loading…' : 'Choose a category'} /></SelectTrigger>
+            <SelectTrigger className="w-full" aria-label={t('expenses.form.category')}><SelectValue placeholder={categories.isPending ? t('expenses.form.loading') : t('expenses.form.categoryPlaceholder')} /></SelectTrigger>
             <SelectContent>{(categories.data ?? []).filter((c) => c.is_active).map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
           </Select>
         </FormField>
-        <FormField label="Amount" error={errors.amount}>
+        <FormField label={t('expenses.form.amount')} error={errors.amount}>
           <Input inputMode="decimal" className="font-mono" value={draft.amount} onChange={(e) => set({ amount: e.target.value })} />
         </FormField>
-        <FormField label="Method" error={errors.method}>
+        <FormField label={t('expenses.form.method')} error={errors.method}>
           <Select value={draft.method} onValueChange={(v) => set({ method: v as MoneyMethod })}>
-            <SelectTrigger className="w-full" aria-label="Payment method"><SelectValue /></SelectTrigger>
-            <SelectContent>{(Object.keys(MONEY_METHODS) as MoneyMethod[]).map((m) => <SelectItem key={m} value={m}>{MONEY_METHODS[m]}</SelectItem>)}</SelectContent>
+            <SelectTrigger className="w-full" aria-label={t('expenses.form.methodLabel')}><SelectValue /></SelectTrigger>
+            <SelectContent>{(Object.keys(MONEY_METHODS) as MoneyMethod[]).map((m) => <SelectItem key={m} value={m}>{methodLabel(t, m)}</SelectItem>)}</SelectContent>
           </Select>
         </FormField>
-        <FormField label="Date" error={errors.occurred_on}>
+        <FormField label={t('expenses.form.date')} error={errors.occurred_on}>
           <Input type="date" max={todayIso()} value={draft.occurredOn} onChange={(e) => set({ occurredOn: e.target.value || todayIso() })} />
         </FormField>
-        <FormField label={type === 'expense' ? 'Paid to' : 'Received from'} error={errors.party}>
+        <FormField label={t(`expenses.party.${type}`)} error={errors.party}>
           <Input maxLength={150} value={draft.party} onChange={(e) => set({ party: e.target.value })} />
         </FormField>
-        <FormField label="Reference" error={errors.reference} className="sm:col-span-2">
-          <Input maxLength={100} value={draft.reference} onChange={(e) => set({ reference: e.target.value })} placeholder="Bill / voucher no." />
+        <FormField label={t('expenses.form.reference')} error={errors.reference} className="sm:col-span-2">
+          <Input maxLength={100} value={draft.reference} onChange={(e) => set({ reference: e.target.value })} placeholder={t('expenses.form.referencePlaceholder')} />
         </FormField>
-        <FormField label="Notes" error={errors.notes} className="sm:col-span-2">
+        <FormField label={t('expenses.form.notes')} error={errors.notes} className="sm:col-span-2">
           <Textarea rows={2} maxLength={1000} value={draft.notes} onChange={(e) => set({ notes: e.target.value })} />
         </FormField>
       </form>
@@ -137,15 +140,15 @@ function EntryForm({ type, onOpenChange, create }: { type: EntryType; onOpenChan
           <AlertTriangleIcon className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
           <span>
             {errors.form}
-            {needsSession && <> Open a session on <Link to="/cash-registers" className="underline">Cash registers</Link>, or use another method.</>}
+            {needsSession && <> {rich(t('expenses.form.openSession'), { registers: <Link to="/cash-registers" className="underline">{t('expenses.form.cashRegisters')}</Link> })}</>}
           </span>
         </div>
       )}
       <DialogFooter>
-        <Button variant="outline" onClick={() => onOpenChange(false)} disabled={create.isPending}>Cancel</Button>
+        <Button variant="outline" onClick={() => onOpenChange(false)} disabled={create.isPending}>{t('common.cancel')}</Button>
         <Button type="submit" form="expense-form" disabled={create.isPending || !branchId}>
           {create.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-          Record {t.label.toLowerCase()}
+          {t(`expenses.record.${type}`)}
         </Button>
       </DialogFooter>
     </>
@@ -166,7 +169,7 @@ function EntryDialog({ type, open, onOpenChange }: { type: EntryType; open: bool
 function EntriesTab({ type, canManage }: { type: EntryType; canManage: boolean }) {
   const me = useAuth()
   const currency = me.organization?.base_currency
-  const t = ENTRY_TYPES[type]
+  const { t, money, locale } = useI18n()
   const [page, setPage] = useState(1)
   const [from, setFrom] = useState(monthStartIso)
   const [to, setTo] = useState(todayIso)
@@ -186,28 +189,28 @@ function EntriesTab({ type, canManage }: { type: EntryType; canManage: boolean }
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${type}-from`}>From</Label>
+          <Label htmlFor={`${type}-from`}>{t('expenses.filter.from')}</Label>
           <Input id={`${type}-from`} type="date" className="w-40" value={from} max={to} onChange={(e) => { setFrom(e.target.value || from); setPage(1) }} />
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${type}-to`}>To</Label>
+          <Label htmlFor={`${type}-to`}>{t('expenses.filter.to')}</Label>
           <Input id={`${type}-to`} type="date" className="w-40" value={to} min={from} max={todayIso()} onChange={(e) => { setTo(e.target.value || to); setPage(1) }} />
         </div>
         <Select value={categoryId} onValueChange={(v) => { setCategoryId(v); setPage(1) }}>
-          <SelectTrigger className="w-48" aria-label="Filter by category"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-48" aria-label={t('expenses.filter.category')}><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value={ALL}>All categories</SelectItem>
+            <SelectItem value={ALL}>{t('expenses.filter.allCategories')}</SelectItem>
             {(categories.data ?? []).map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Input aria-label={`Search ${t.plural.toLowerCase()}`} placeholder="Number, party or reference" className="max-w-xs" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
+        <Input aria-label={t(`expenses.search.${type}`)} placeholder={t('expenses.filter.searchPlaceholder')} className="max-w-xs" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
         <div className="flex items-center gap-2 pb-2">
           <Switch id={`${type}-voided`} checked={voided} onCheckedChange={(v) => { setVoided(v); setPage(1) }} />
-          <Label htmlFor={`${type}-voided`} className="font-normal">Voided</Label>
+          <Label htmlFor={`${type}-voided`} className="font-normal">{t('expenses.filter.voided')}</Label>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          <ExportMenu list="expenses" query={expensesListQuery(filters)} disabled={!data?.items.length} />
-          {canManage && <Button onClick={() => setCreating(true)}><PlusIcon data-icon="inline-start" /> New {t.label.toLowerCase()}</Button>}
+          <ExportMenu list="expenses" title={t('expenses.export')} query={expensesListQuery(filters)} disabled={!data?.items.length} />
+          {canManage && <Button onClick={() => setCreating(true)}><PlusIcon data-icon="inline-start" /> {t(`expenses.new.${type}`)}</Button>}
         </div>
       </div>
 
@@ -215,37 +218,37 @@ function EntriesTab({ type, canManage }: { type: EntryType; canManage: boolean }
         <div className="flex flex-col gap-2">
           <Card size="sm" className="self-start">
             <CardContent>
-              <CardTitle className="mb-2">{voided ? `Voided ${t.plural.toLowerCase()}` : `Total ${t.plural.toLowerCase()}`}</CardTitle>
-              <div className="font-mono text-xl font-bold text-primary" data-testid={`${type}-total`}>{formatMoney(data.total, currency)}</div>
+              <CardTitle className="mb-2">{voided ? t(`expenses.voidedTotal.${type}`) : t(`expenses.total.${type}`)}</CardTitle>
+              <div className="font-mono text-xl font-bold text-primary" data-testid={`${type}-total`}>{money(data.total, currency)}</div>
             </CardContent>
           </Card>
           {data.byCategory.length > 0 && (
-            <div className="flex flex-wrap gap-2 text-sm" aria-label="By category">
-              {data.byCategory.map((c) => <Badge key={c.id} variant="outline" className="font-normal">{c.name}: <span className="font-mono">{formatMoney(c.total)}</span> ({c.entries})</Badge>)}
+            <div className="flex flex-wrap gap-2 text-sm" aria-label={t('expenses.byCategory')}>
+              {data.byCategory.map((c) => <Badge key={c.id} variant="outline" className="font-normal">{c.name}: <span className="font-mono">{money(c.total)}</span> ({c.entries})</Badge>)}
             </div>
           )}
         </div>
       )}
 
       {isPending ? (
-        <LoadingState rows={5} label={`Loading ${t.plural.toLowerCase()}`} />
+        <LoadingState rows={5} label={t(`expenses.loading.${type}`)} />
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <EmptyState title={`No ${t.plural.toLowerCase()} in this period`} />
+        <EmptyState title={t(`expenses.empty.${type}`)} />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Number</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Category</TableHead>
-                  <TableHead className="hidden md:table-cell">{type === 'expense' ? 'Paid to' : 'From'}</TableHead>
-                  <TableHead className="hidden sm:table-cell">Method</TableHead>
-                  <TableHead className="text-right">Amount</TableHead>
-                  {canManage && !voided && <TableHead><span className="sr-only">Actions</span></TableHead>}
+                  <TableHead>{t('expenses.col.number')}</TableHead>
+                  <TableHead>{t('expenses.col.date')}</TableHead>
+                  <TableHead>{t('expenses.col.category')}</TableHead>
+                  <TableHead className="hidden md:table-cell">{t(`expenses.partyColumn.${type}`)}</TableHead>
+                  <TableHead className="hidden sm:table-cell">{t('expenses.col.method')}</TableHead>
+                  <TableHead className="text-right">{t('expenses.col.amount')}</TableHead>
+                  {canManage && !voided && <TableHead><span className="sr-only">{t('expenses.col.actions')}</span></TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -256,14 +259,14 @@ function EntriesTab({ type, canManage }: { type: EntryType; canManage: boolean }
                     <TableCell className="text-sm">
                       {x.category.name}
                       {x.notes && <div className="text-xs text-muted-foreground">{x.notes}</div>}
-                      {x.voided_at && <div className="text-xs text-destructive">Voided by {x.voided_by?.name ?? '—'}: {x.void_reason}</div>}
+                      {x.voided_at && <div className="text-xs text-destructive">{t('expenses.voidedBy', { name: x.voided_by?.name ?? '—', reason: x.void_reason ?? '' })}</div>}
                     </TableCell>
                     <TableCell className="hidden text-sm md:table-cell">{x.party ?? '—'}</TableCell>
-                    <TableCell className="hidden text-sm sm:table-cell">{x.method_label}{x.reference && <div className="text-xs text-muted-foreground">{x.reference}</div>}</TableCell>
-                    <TableCell className="text-right font-mono">{formatMoney(x.amount, x.currency)}</TableCell>
+                    <TableCell className="hidden text-sm sm:table-cell">{locale === 'en' ? x.method_label : methodLabel(t, x.method)}{x.reference && <div className="text-xs text-muted-foreground">{x.reference}</div>}</TableCell>
+                    <TableCell className="text-right font-mono">{money(x.amount, x.currency)}</TableCell>
                     {canManage && !voided && (
                       <TableCell className="text-right">
-                        <Button variant="ghost" size="icon-sm" aria-label={`Void ${x.number}`} onClick={() => { setVoidReason(''); setVoiding(x) }}><BanIcon /></Button>
+                        <Button variant="ghost" size="icon-sm" aria-label={t('expenses.void', { number: x.number })} onClick={() => { setVoidReason(''); setVoiding(x) }}><BanIcon /></Button>
                       </TableCell>
                     )}
                   </TableRow>
@@ -279,8 +282,8 @@ function EntriesTab({ type, canManage }: { type: EntryType; canManage: boolean }
       <Dialog open={voiding !== null} onOpenChange={(o) => { if (!o && !voidEntry.isPending) setVoiding(null) }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Void {voiding?.number}?</DialogTitle>
-            <DialogDescription>An opposite payment of {voiding && formatMoney(voiding.amount, voiding.currency)} is booked{voiding?.method === 'cash' ? ' through your open register session' : ''}. The entry stays listed under Voided.</DialogDescription>
+            <DialogTitle>{t('expenses.void.title', { number: voiding?.number ?? '' })}</DialogTitle>
+            <DialogDescription>{t(voiding?.method === 'cash' ? 'expenses.void.descriptionCash' : 'expenses.void.description', { amount: voiding ? money(voiding.amount, voiding.currency) : '' })}</DialogDescription>
           </DialogHeader>
           <form
             id="void-expense-form"
@@ -289,17 +292,17 @@ function EntriesTab({ type, canManage }: { type: EntryType; canManage: boolean }
               e.preventDefault()
               if (!voiding || !voidReason.trim()) return
               voidEntry.mutate({ id: voiding.id, reason: voidReason.trim() }, {
-                onSuccess: (x) => { toast.success(`${x.number} voided.`); setVoiding(null) },
-                onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Could not void the entry.'),
+                onSuccess: (x) => { toast.success(t('expenses.void.done', { number: x.number })); setVoiding(null) },
+                onError: (err) => toast.error(err instanceof ApiError ? errorMessage(err) : t('expenses.void.failed')),
               })
             }}
           >
-            <Label htmlFor="void-reason">Reason</Label>
-            <Input id="void-reason" autoFocus maxLength={255} value={voidReason} onChange={(e) => setVoidReason(e.target.value)} placeholder="e.g. entered twice" />
+            <Label htmlFor="void-reason">{t('expenses.void.reason')}</Label>
+            <Input id="void-reason" autoFocus maxLength={255} value={voidReason} onChange={(e) => setVoidReason(e.target.value)} placeholder={t('expenses.void.placeholder')} />
           </form>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setVoiding(null)}>Keep</Button>
-            <Button type="submit" form="void-expense-form" variant="destructive" disabled={!voidReason.trim() || voidEntry.isPending}>Void</Button>
+            <Button variant="outline" onClick={() => setVoiding(null)}>{t('expenses.void.keep')}</Button>
+            <Button type="submit" form="void-expense-form" variant="destructive" disabled={!voidReason.trim() || voidEntry.isPending}>{t('expenses.void.submit')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -308,6 +311,7 @@ function EntriesTab({ type, canManage }: { type: EntryType; canManage: boolean }
 }
 
 function CategoriesTab({ canManage }: { canManage: boolean }) {
+  const { t } = useI18n()
   const categories = useExpenseCategoriesQuery()
   const save = useSaveExpenseCategoryMutation()
   const remove = useDeleteExpenseCategoryMutation()
@@ -328,34 +332,34 @@ function CategoriesTab({ canManage }: { canManage: boolean }) {
 
   return (
     <div className="flex flex-col gap-4">
-      {canManage && <Button variant="outline" className="self-start" onClick={() => open(null)}><PlusIcon data-icon="inline-start" /> New category</Button>}
+      {canManage && <Button variant="outline" className="self-start" onClick={() => open(null)}><PlusIcon data-icon="inline-start" /> {t('expenses.categories.new')}</Button>}
       {categories.isPending ? (
-        <LoadingState rows={3} label="Loading categories" />
+        <LoadingState rows={3} label={t('expenses.categories.loading')} />
       ) : categories.error ? (
         <ErrorState error={categories.error} onRetry={() => categories.refetch()} />
       ) : categories.data.length === 0 ? (
-        <EmptyState title="No categories" description="E.g. Rent, Utilities, Salaries; Scrap sales for other income." />
+        <EmptyState title={t('expenses.categories.empty')} description={t('expenses.categories.emptyHint')} />
       ) : (
         <div className="overflow-x-auto rounded-md border">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Category</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Status</TableHead>
-                {canManage && <TableHead><span className="sr-only">Actions</span></TableHead>}
+                <TableHead>{t('expenses.categories.col.category')}</TableHead>
+                <TableHead>{t('expenses.categories.col.type')}</TableHead>
+                <TableHead>{t('expenses.categories.col.status')}</TableHead>
+                {canManage && <TableHead><span className="sr-only">{t('expenses.col.actions')}</span></TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
               {categories.data.map((c) => (
                 <TableRow key={c.id}>
                   <TableCell className="font-medium">{c.name}</TableCell>
-                  <TableCell className="text-sm">{ENTRY_TYPES[c.type].label}</TableCell>
-                  <TableCell><Badge variant={c.is_active ? 'success' : 'outline'}>{c.is_active ? 'Active' : 'Inactive'}</Badge></TableCell>
+                  <TableCell className="text-sm">{t(`expenses.type.${c.type}`)}</TableCell>
+                  <TableCell><Badge variant={c.is_active ? 'success' : 'outline'}>{c.is_active ? t('expenses.categories.active') : t('expenses.categories.inactive')}</Badge></TableCell>
                   {canManage && (
                     <TableCell className="text-right">
-                      <Button variant="ghost" size="icon-sm" aria-label={`Edit ${c.name}`} onClick={() => open(c)}><PencilIcon /></Button>
-                      <Button variant="ghost" size="icon-sm" aria-label={`Delete ${c.name}`} onClick={() => setDeleting(c)}><Trash2Icon /></Button>
+                      <Button variant="ghost" size="icon-sm" aria-label={t('expenses.categories.edit', { name: c.name })} onClick={() => open(c)}><PencilIcon /></Button>
+                      <Button variant="ghost" size="icon-sm" aria-label={t('expenses.categories.delete', { name: c.name })} onClick={() => setDeleting(c)}><Trash2Icon /></Button>
                     </TableCell>
                   )}
                 </TableRow>
@@ -367,7 +371,7 @@ function CategoriesTab({ canManage }: { canManage: boolean }) {
 
       <Dialog open={editing !== undefined} onOpenChange={(o) => { if (!o && !save.isPending) setEditing(undefined) }}>
         <DialogContent>
-          <DialogHeader><DialogTitle>{editing ? `Edit ${editing.name}` : 'New category'}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{editing ? t('expenses.categories.edit', { name: editing.name }) : t('expenses.categories.new')}</DialogTitle></DialogHeader>
           <form
             id="expense-category-form"
             noValidate
@@ -376,46 +380,46 @@ function CategoriesTab({ canManage }: { canManage: boolean }) {
               e.preventDefault()
               const input = editing ? { name: name.trim(), is_active: active } : { type, name: name.trim(), is_active: active }
               save.mutate({ id: editing?.id, input }, {
-                onSuccess: (c) => { toast.success(`${c.name} saved.`); setEditing(undefined) },
+                onSuccess: (c) => { toast.success(t('expenses.categories.saved', { name: c.name })); setEditing(undefined) },
                 onError: (err) => setErrors(fieldErrorMap(err)),
               })
             }}
           >
             {!editing && (
-              <FormField label="Type" error={errors.type}>
+              <FormField label={t('expenses.categories.type')} error={errors.type}>
                 <Select value={type} onValueChange={(v) => setType(v as EntryType)}>
-                  <SelectTrigger className="w-full" aria-label="Type"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="w-full" aria-label={t('expenses.categories.type')}><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="expense">Expense</SelectItem>
-                    <SelectItem value="income">Other income</SelectItem>
+                    <SelectItem value="expense">{t('expenses.categoryType.expense')}</SelectItem>
+                    <SelectItem value="income">{t('expenses.categoryType.income')}</SelectItem>
                   </SelectContent>
                 </Select>
               </FormField>
             )}
-            <FormField label="Name" error={errors.name}>
+            <FormField label={t('expenses.categories.name')} error={errors.name}>
               <Input autoFocus maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
             </FormField>
             <div className="flex items-center gap-2">
               <Switch id="expense-category-active" checked={active} onCheckedChange={setActive} />
-              <Label htmlFor="expense-category-active" className="font-normal">Active</Label>
+              <Label htmlFor="expense-category-active" className="font-normal">{t('expenses.categories.active')}</Label>
             </div>
             {errors.form && <p role="alert" className="text-sm text-destructive">{errors.form}</p>}
           </form>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEditing(undefined)} disabled={save.isPending}>Cancel</Button>
-            <Button type="submit" form="expense-category-form" disabled={save.isPending || !name.trim()}>Save</Button>
+            <Button variant="outline" onClick={() => setEditing(undefined)} disabled={save.isPending}>{t('common.cancel')}</Button>
+            <Button type="submit" form="expense-category-form" disabled={save.isPending || !name.trim()}>{t('common.save')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(o) => !o && setDeleting(null)}
-        title={`Delete ${deleting?.name}?`}
-        description="Only categories without entries can be deleted; deactivate it otherwise."
-        confirmLabel="Delete"
+        title={t('expenses.categories.deleteTitle', { name: deleting?.name ?? '' })}
+        description={t('expenses.categories.deleteDescription')}
+        confirmLabel={t('expenses.categories.deleteConfirm')}
         destructive
         pending={remove.isPending}
-        onConfirm={() => deleting && remove.mutate(deleting.id, { onSuccess: () => toast.success(`${deleting.name} deleted.`), onError: (e) => toast.error(e.message), onSettled: () => setDeleting(null) })}
+        onConfirm={() => deleting && remove.mutate(deleting.id, { onSuccess: () => toast.success(t('expenses.categories.deleted', { name: deleting.name })), onError: (e) => toast.error(errorMessage(e)), onSettled: () => setDeleting(null) })}
       />
     </div>
   )
@@ -423,16 +427,17 @@ function CategoriesTab({ canManage }: { canManage: boolean }) {
 
 export function ExpensesPage() {
   const can = useCan()
+  const { t } = useI18n()
   const canManage = can('expenses.manage')
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Expenses" description="Running costs paid out and other income received, outside sales and purchases." />
+      <PageHeader title={t('expenses.title')} description={t('expenses.description')} />
       <Tabs defaultValue="expense">
         <TabsList>
-          <TabsTrigger value="expense">Expenses</TabsTrigger>
-          <TabsTrigger value="income">Other income</TabsTrigger>
-          <TabsTrigger value="categories">Categories</TabsTrigger>
+          <TabsTrigger value="expense">{t('expenses.tab.expense')}</TabsTrigger>
+          <TabsTrigger value="income">{t('expenses.tab.income')}</TabsTrigger>
+          <TabsTrigger value="categories">{t('expenses.tab.categories')}</TabsTrigger>
         </TabsList>
         <TabsContent value="expense" className="pt-4"><EntriesTab type="expense" canManage={canManage} /></TabsContent>
         <TabsContent value="income" className="pt-4"><EntriesTab type="income" canManage={canManage} /></TabsContent>

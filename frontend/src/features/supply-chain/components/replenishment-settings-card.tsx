@@ -12,13 +12,16 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useBranchesQuery } from '@/features/branches/api'
 import { useReplenishmentSettingsQuery, useSaveReplenishmentSettingsMutation, type ForecastMethod, type ReplenishmentSettings } from '@/features/supply-chain/api'
+import type { AdminMessageKey } from '@/i18n/types'
+import { useT } from '@/i18n/use-i18n'
 import { handleFormError } from '@/lib/forms'
 import { compareDecimal, trimDecimal } from '@/lib/money'
 
 const NONE = '__none__'
 
-const days = (min: number, max: number) =>
-  z.string().trim().regex(/^\d{1,3}$/, `Whole days, ${min}–${max}.`).refine((v) => Number(v) >= min && Number(v) <= max, `Whole days, ${min}–${max}.`)
+// Messages are dictionary keys (FormField shows them translated).
+const days = (min: number, max: number, message: AdminMessageKey) =>
+  z.string().trim().regex(/^\d{1,3}$/, message).refine((v) => Number(v) >= min && Number(v) <= max, message)
 
 // SC8: the trend (this year ÷ last year) is clamped to these bounds.
 const TREND = /^\d{1,2}(\.\d{1,2})?$/
@@ -28,12 +31,12 @@ const trend = (check: (v: string) => boolean, message: string) =>
 const schema = z
   .object({
     source_store_id: z.string(),
-    coverage_days: days(1, 180),
-    velocity_days: days(7, 180),
-    safety_days: days(0, 60),
+    coverage_days: days(1, 180, 'supplyChain.settings.days1to180'),
+    velocity_days: days(7, 180, 'supplyChain.settings.days7to180'),
+    safety_days: days(0, 60, 'supplyChain.settings.days0to60'),
     forecast_method: z.enum(['recent', 'seasonal']),
-    trend_min: trend((v) => compareDecimal(v, '0.1') >= 0 && compareDecimal(v, '1') <= 0, 'From 0.1 to 1.'),
-    trend_max: trend((v) => compareDecimal(v, '1') >= 0 && compareDecimal(v, '10') <= 0, 'From 1 to 10.'),
+    trend_min: trend((v) => compareDecimal(v, '0.1') >= 0 && compareDecimal(v, '1') <= 0, 'supplyChain.settings.trendMin'),
+    trend_max: trend((v) => compareDecimal(v, '1') >= 0 && compareDecimal(v, '10') <= 0, 'supplyChain.settings.trendMax'),
   })
 type Values = z.infer<typeof schema>
 
@@ -47,15 +50,16 @@ const toValues = (s: ReplenishmentSettings | undefined): Values => ({
   trend_max: trimDecimal(s?.trend_max ?? '2.00'),
 })
 
-const METHODS: Record<ForecastMethod, string> = { seasonal: 'Seasonal (last year × trend)', recent: 'Recent sales' }
+const METHODS: ForecastMethod[] = ['seasonal', 'recent']
 
 function SourceStoreSelect({ value, onChange, invalid }: { value: string; onChange: (v: string) => void; invalid?: boolean }) {
+  const t = useT()
   const branches = useBranchesQuery({ page: 1, per_page: 100, is_active: true })
   return (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger className="w-full" aria-label="Central store" aria-invalid={invalid || undefined}><SelectValue /></SelectTrigger>
+      <SelectTrigger className="w-full" aria-label={t('supplyChain.settings.centralStore')} aria-invalid={invalid || undefined}><SelectValue /></SelectTrigger>
       <SelectContent>
-        <SelectItem value={NONE}>No central store (purchase only)</SelectItem>
+        <SelectItem value={NONE}>{t('supplyChain.settings.noCentralStore')}</SelectItem>
         {(branches.data?.items ?? []).map((b) => {
           const stores = b.stores.filter((s) => s.is_active || s.id === value)
           return stores.length === 0 ? null : (
@@ -72,6 +76,7 @@ function SourceStoreSelect({ value, onChange, invalid }: { value: string; onChan
 
 /** Organization-wide replenishment settings used by reorder suggestions. */
 export function ReplenishmentSettingsCard() {
+  const t = useT()
   const settings = useReplenishmentSettingsQuery()
   const save = useSaveReplenishmentSettingsMutation()
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: toValues(undefined) })
@@ -95,7 +100,7 @@ export function ReplenishmentSettingsCard() {
       {
         onSuccess: (saved) => {
           form.reset(toValues(saved))
-          toast.success('Replenishment settings saved.')
+          toast.success(t('supplyChain.settings.saved'))
         },
         onError: (e) => handleFormError(e, form.setError, ['source_store_id', 'coverage_days', 'velocity_days', 'safety_days', 'forecast_method', 'trend_min', 'trend_max']),
       },
@@ -105,53 +110,53 @@ export function ReplenishmentSettingsCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Replenishment</CardTitle>
-        <CardDescription>How reorder suggestions are calculated. Stores below their reorder point are refilled from the central store first, then from suppliers.</CardDescription>
+        <CardTitle>{t('supplyChain.settings.title')}</CardTitle>
+        <CardDescription>{t('supplyChain.settings.description')}</CardDescription>
       </CardHeader>
       {settings.isPending ? (
-        <CardContent><LoadingState rows={3} label="Loading replenishment settings" /></CardContent>
+        <CardContent><LoadingState rows={3} label={t('supplyChain.settings.loading')} /></CardContent>
       ) : settings.error ? (
         <CardContent><ErrorState error={settings.error} onRetry={() => settings.refetch()} /></CardContent>
       ) : (
         <form onSubmit={onSubmit} noValidate>
           <CardContent className="grid gap-4 sm:grid-cols-2">
-            <FormField label="Central store" error={errors.source_store_id?.message} hint="Other stores get transfer suggestions from it." className="sm:col-span-2">
+            <FormField label={t('supplyChain.settings.centralStore')} error={errors.source_store_id?.message} hint={t('supplyChain.settings.centralStoreHint')} className="sm:col-span-2">
               <Controller control={form.control} name="source_store_id" render={({ field }) => <SourceStoreSelect value={field.value} onChange={field.onChange} invalid={!!errors.source_store_id} />} />
             </FormField>
-            <FormField label="Coverage (days)" error={errors.coverage_days?.message} hint="Order enough for this many days of sales (1–180).">
+            <FormField label={t('supplyChain.settings.coverage')} error={errors.coverage_days?.message} hint={t('supplyChain.settings.coverageHint')}>
               <Input inputMode="numeric" {...form.register('coverage_days')} />
             </FormField>
-            <FormField label="Sales history (days)" error={errors.velocity_days?.message} hint="Average daily sales are measured over this period (7–180).">
+            <FormField label={t('supplyChain.settings.velocity')} error={errors.velocity_days?.message} hint={t('supplyChain.settings.velocityHint')}>
               <Input inputMode="numeric" {...form.register('velocity_days')} />
             </FormField>
-            <FormField label="Safety stock (days)" error={errors.safety_days?.message} hint="Extra days of sales on top of the lead time (0–60).">
+            <FormField label={t('supplyChain.settings.safety')} error={errors.safety_days?.message} hint={t('supplyChain.settings.safetyHint')}>
               <Input inputMode="numeric" {...form.register('safety_days')} />
             </FormField>
-            <FormField label="Forecast method" error={errors.forecast_method?.message} hint="Seasonal uses the same weeks last year, adjusted by this year's trend, when there is a year of history.">
+            <FormField label={t('supplyChain.settings.method')} error={errors.forecast_method?.message} hint={t('supplyChain.settings.methodHint')}>
               <Controller
                 control={form.control}
                 name="forecast_method"
                 render={({ field }) => (
                   <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger className="w-full" aria-label="Forecast method"><SelectValue /></SelectTrigger>
+                    <SelectTrigger className="w-full" aria-label={t('supplyChain.settings.method')}><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      {Object.entries(METHODS).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+                      {METHODS.map((value) => <SelectItem key={value} value={value}>{t(`supplyChain.settings.method.${value}`)}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 )}
               />
             </FormField>
-            <FormField label="Trend at least (×)" error={errors.trend_min?.message} hint="This year ÷ last year is never taken below this (e.g. 0.5).">
+            <FormField label={t('supplyChain.settings.trendAtLeast')} error={errors.trend_min?.message} hint={t('supplyChain.settings.trendAtLeastHint')}>
               <Input inputMode="decimal" {...form.register('trend_min')} />
             </FormField>
-            <FormField label="Trend at most (×)" error={errors.trend_max?.message} hint="…nor above this (e.g. 2).">
+            <FormField label={t('supplyChain.settings.trendAtMost')} error={errors.trend_max?.message} hint={t('supplyChain.settings.trendAtMostHint')}>
               <Input inputMode="decimal" {...form.register('trend_max')} />
             </FormField>
           </CardContent>
           <CardFooter className="justify-end pt-4">
             <Button type="submit" disabled={save.isPending || !isDirty}>
               {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-              Save settings
+              {t('supplyChain.settings.save')}
             </Button>
           </CardFooter>
         </form>

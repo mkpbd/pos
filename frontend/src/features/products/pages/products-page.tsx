@@ -19,14 +19,26 @@ import { flattenCategoryTree, useCatalogList } from '@/features/catalog/api'
 import { ImportButton } from '@/features/imports/components/import-button'
 import { AI_HELP_PATH, aiSwitchedOn, MAX_BATCH_SUBJECTS } from '@/features/online-catalog/ai-help/model'
 import { productListQuery, useProductsQuery, useRestoreProductMutation } from '@/features/products/api'
-import { formatRange } from '@/lib/money'
+import { errorMessage } from '@/i18n/api-errors'
+import { useI18n, type I18n } from '@/i18n/use-i18n'
+import { compareDecimal } from '@/lib/money'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 
 const ALL = 'all'
 
+/** The lowest – highest selling price (one amount when they are equal), as `formatRange` printed it, in the current language. */
+function priceRange(amounts: string[], money: I18n['money'], currency?: string): string {
+  if (amounts.length === 0) return '—'
+  const sorted = [...amounts].sort(compareDecimal)
+  const min = sorted[0] as string
+  const max = sorted[sorted.length - 1] as string
+  return compareDecimal(min, max) === 0 ? money(min, currency) : `${money(min, currency)} – ${money(max)}`
+}
+
 export function ProductsPage() {
   const me = useAuth()
   const can = useCan()
+  const { t, money } = useI18n()
   const canEdit = can('products.manage') && can('products.view_cost')
   // Online store staff without product editing still reach the web listing.
   const canListOnline = can('online_catalog.view')
@@ -62,17 +74,17 @@ export function ProductsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Products"
-        description="Everything you sell: goods, variants and services."
+        title={t('products.title')}
+        description={t('products.description')}
         actions={
           <>
-            <ExportMenu list="products" query={productListQuery(filters)} disabled={!data?.items.length} />
-            <Button asChild variant="outline"><Link to="/products/labels"><TagIcon data-icon="inline-start" /> Print labels</Link></Button>
-            <ImportButton type="products" label="Import products" />
-            <ImportButton type="price_update" label="Update prices" />
+            <ExportMenu list="products" title={t('products.export')} query={productListQuery(filters)} disabled={!data?.items.length} />
+            <Button asChild variant="outline"><Link to="/products/labels"><TagIcon data-icon="inline-start" /> {t('products.printLabels')}</Link></Button>
+            <ImportButton type="products" label={t('products.importProducts')} />
+            <ImportButton type="price_update" label={t('products.updatePrices')} />
             {canEdit && (
               <Button asChild>
-                <Link to="/products/new"><PlusIcon data-icon="inline-start" /> New product</Link>
+                <Link to="/products/new"><PlusIcon data-icon="inline-start" /> {t('products.new')}</Link>
               </Button>
             )}
           </>
@@ -82,40 +94,40 @@ export function ProductsPage() {
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative w-full max-w-sm">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input aria-label="Search products" placeholder="Name, SKU or scan a barcode" className="pl-8" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
+          <Input aria-label={t('products.search')} placeholder={t('products.searchPlaceholder')} className="pl-8" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
         </div>
         <Select value={categoryId} onValueChange={(v) => { setCategoryId(v); setPage(1) }}>
-          <SelectTrigger aria-label="Filter by category" className="w-52"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label={t('products.filter.category')} className="w-52"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value={ALL}>All categories</SelectItem>
+            <SelectItem value={ALL}>{t('products.filter.allCategories')}</SelectItem>
             {tree.map((c) => <SelectItem key={c.id} value={c.id}>{c.path}</SelectItem>)}
           </SelectContent>
         </Select>
         <div className="flex items-center gap-2">
           <Switch id="show-archived" checked={archived} onCheckedChange={(v) => { setArchived(v); setPage(1) }} />
-          <Label htmlFor="show-archived" className="font-normal">Archived</Label>
+          <Label htmlFor="show-archived" className="font-normal">{t('products.filter.archived')}</Label>
         </div>
       </div>
 
       {canWriteDrafts && chosen.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/40 p-2" role="region" aria-label="Bulk actions">
-          <span className="px-1 text-sm font-medium" aria-live="polite">{chosen.length} selected{chosen.length >= MAX_BATCH_SUBJECTS && ` (the most for one run)`}</span>
+        <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/40 p-2" role="region" aria-label={t('products.bulk.label')}>
+          <span className="px-1 text-sm font-medium" aria-live="polite">{t(chosen.length >= MAX_BATCH_SUBJECTS ? 'products.bulk.selectedMax' : 'products.bulk.selected', { count: chosen.length })}</span>
           <Button size="sm" onClick={() => navigate(`${AI_HELP_PATH}?tab=drafts`, { state: { aiDraftProducts: chosen } })}>
-            <SparklesIcon data-icon="inline-start" /> Write AI drafts
+            <SparklesIcon data-icon="inline-start" /> {t('products.bulk.aiDrafts')}
           </Button>
-          <Button size="sm" variant="ghost" onClick={() => setChosen([])}>Clear</Button>
+          <Button size="sm" variant="ghost" onClick={() => setChosen([])}>{t('products.bulk.clear')}</Button>
         </div>
       )}
 
       {isPending ? (
-        <LoadingState rows={6} label="Loading products" />
+        <LoadingState rows={6} label={t('products.loading')} />
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
         <EmptyState
-          title={archived ? 'No archived products' : 'No products found'}
-          description={search ? 'Try another name, SKU or barcode.' : undefined}
-          action={canEdit && !archived && !search ? <Button asChild variant="outline"><Link to="/products/new">Add your first product</Link></Button> : undefined}
+          title={archived ? t('products.empty.archived') : t('products.empty.none')}
+          description={search ? t('products.empty.search') : undefined}
+          action={canEdit && !archived && !search ? <Button asChild variant="outline"><Link to="/products/new">{t('products.empty.first')}</Link></Button> : undefined}
         />
       ) : (
         <>
@@ -125,15 +137,15 @@ export function ProductsPage() {
                 <TableRow>
                   {showSelect && (
                     <TableHead className="w-10">
-                      <Checkbox aria-label="Select all products on this page" checked={pageAllChosen ? true : pageSomeChosen ? 'indeterminate' : false} onCheckedChange={(v) => togglePage(v === true)} />
+                      <Checkbox aria-label={t('products.selectPage')} checked={pageAllChosen ? true : pageSomeChosen ? 'indeterminate' : false} onCheckedChange={(v) => togglePage(v === true)} />
                     </TableHead>
                   )}
-                  <TableHead className="w-14"><span className="sr-only">Image</span></TableHead>
-                  <TableHead>Product</TableHead>
-                  <TableHead className="hidden md:table-cell">Category</TableHead>
-                  <TableHead className="text-right">Price</TableHead>
-                  <TableHead className="hidden sm:table-cell">Variants</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead className="w-14"><span className="sr-only">{t('products.col.image')}</span></TableHead>
+                  <TableHead>{t('products.col.product')}</TableHead>
+                  <TableHead className="hidden md:table-cell">{t('products.col.category')}</TableHead>
+                  <TableHead className="text-right">{t('products.col.price')}</TableHead>
+                  <TableHead className="hidden sm:table-cell">{t('products.col.variants')}</TableHead>
+                  <TableHead>{t('products.col.status')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -145,7 +157,7 @@ export function ProductsPage() {
                       {showSelect && (
                         <TableCell>
                           <Checkbox
-                            aria-label={`Select ${product.name}`}
+                            aria-label={t('products.select', { name: product.name })}
                             checked={chosen.some((c) => c.id === product.id)}
                             disabled={chosen.length >= MAX_BATCH_SUBJECTS && !chosen.some((c) => c.id === product.id)}
                             onCheckedChange={(v) => toggle(product, v === true)}
@@ -169,11 +181,11 @@ export function ProductsPage() {
                         )}
                         <div className="font-mono text-xs text-muted-foreground">
                           {first?.sku}{product.variants.length > 1 && ` +${product.variants.length - 1}`}
-                          {product.type === 'service' && <Badge variant="outline" className="ml-2">Service</Badge>}
+                          {product.type === 'service' && <Badge variant="outline" className="ml-2">{t('products.service')}</Badge>}
                         </div>
                       </TableCell>
                       <TableCell className="hidden text-sm text-muted-foreground md:table-cell">{product.category?.name ?? '—'}</TableCell>
-                      <TableCell className="text-right font-mono text-sm whitespace-nowrap">{formatRange(product.variants.map((v) => v.selling_price), currency)}</TableCell>
+                      <TableCell className="text-right font-mono text-sm whitespace-nowrap">{priceRange(product.variants.map((v) => v.selling_price), money, currency)}</TableCell>
                       <TableCell className="hidden sm:table-cell">{product.variants.length}</TableCell>
                       <TableCell>
                         {product.archived_at ? (
@@ -182,15 +194,15 @@ export function ProductsPage() {
                               variant="outline"
                               size="sm"
                               disabled={restore.isPending}
-                              onClick={() => restore.mutate(product.id, { onSuccess: (p) => toast.success(`${p.name} restored.`), onError: (e) => toast.error(e.message) })}
+                              onClick={() => restore.mutate(product.id, { onSuccess: (p) => toast.success(t('products.restored', { name: p.name })), onError: (e) => toast.error(errorMessage(e)) })}
                             >
-                              Restore
+                              {t('products.restore')}
                             </Button>
                           ) : (
-                            <Badge variant="outline">Archived</Badge>
+                            <Badge variant="outline">{t('products.status.archived')}</Badge>
                           )
                         ) : (
-                          <Badge variant={product.is_active ? 'success' : 'outline'}>{product.is_active ? 'Active' : 'Inactive'}</Badge>
+                          <Badge variant={product.is_active ? 'success' : 'outline'}>{product.is_active ? t('products.status.active') : t('products.status.inactive')}</Badge>
                         )}
                       </TableCell>
                     </TableRow>

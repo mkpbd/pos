@@ -201,15 +201,6 @@ export type CustomerStatement = {
   closing_balance: string
 }
 
-export const STATEMENT_ENTRY_LABELS: Record<CustomerStatementEntryType, string> = {
-  sale: 'Invoice',
-  sale_payment: 'Paid at the till',
-  sale_cancellation: 'Invoice cancelled',
-  sale_return: 'Return',
-  refund: 'Refund',
-  payment: 'Payment received',
-}
-
 export const accountKeys = {
   all: ['customer-accounts'] as const,
   payments: (params: Record<string, unknown>) => ['customer-accounts', 'payments', params] as const,

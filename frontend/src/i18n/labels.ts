@@ -8,6 +8,12 @@ export function methodLabel(t: AdminTranslate, method: string): string {
   return Object.hasOwn(en, key) ? t(key as AdminMessageKey) : paymentMethodLabel(method)
 }
 
+/** A server enum value as `<prefix>.<value>` in the current language; a value the dictionary lacks (a newer server) as `fallback`. */
+export function enumLabel(t: AdminTranslate, prefix: string, value: string, fallback: string = value): string {
+  const key = `${prefix}.${value}`
+  return Object.hasOwn(en, key) ? t(key as AdminMessageKey) : fallback
+}
+
 /** A gift card / voucher / credit note in the current language. */
 export function giftCardKindLabel(t: AdminTranslate, kind: 'gift_card' | 'voucher' | 'credit_note'): string {
   return t(`pay.giftCard.kind.${kind}`)

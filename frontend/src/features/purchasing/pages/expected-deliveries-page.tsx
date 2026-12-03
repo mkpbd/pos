@@ -18,7 +18,8 @@ import { DeliveryActionDialog, type DeliveryAction } from '@/features/purchasing
 import { SupplierSelect } from '@/features/purchasing/components/supplier-select'
 import { daysLateLabel, deliveriesQuery, DELIVERIES_VIEWS, useExpectedDeliveriesQuery, type DeliveriesView, type ExpectedDelivery } from '@/features/purchasing/deliveries'
 import { formatDateTime } from '@/features/web-orders/orders'
-import { formatMoney, trimDecimal } from '@/lib/money'
+import { useI18n } from '@/i18n/use-i18n'
+import { trimDecimal } from '@/lib/money'
 import { cn } from '@/lib/utils'
 
 const ALL = '__all__'
@@ -27,6 +28,7 @@ const ALL = '__all__'
 export function ExpectedDeliveriesPage() {
   const me = useAuth()
   const can = useCan()
+  const { t, money: formatMoney } = useI18n()
   const manage = can('purchases.manage')
   const [params, setParams] = useSearchParams()
   const requested = params.get('view') as DeliveriesView | null
@@ -49,28 +51,28 @@ export function ExpectedDeliveriesPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Purchasing"
-        description="Purchase orders still to be delivered, by expected date. Chase the late ones: change the date, note a follow-up or e-mail a reminder."
-        actions={<ExportMenu list="expectedDeliveries" query={query} disabled={!data?.items.length} />}
+        title={t('purchasing.title')}
+        description={t('purchasing.deliveries.description')}
+        actions={<ExportMenu list="expectedDeliveries" title={t('purchasing.export.expectedDeliveries')} query={query} disabled={!data?.items.length} />}
       />
-      <SectionTabs tabs={PURCHASING_TABS} label="Purchasing sections" />
+      <SectionTabs tabs={PURCHASING_TABS} label={t('purchasing.sections')} />
       <div className="flex flex-wrap items-end gap-3">
         <Tabs value={view} onValueChange={(v) => update('view', v === 'overdue' ? '' : v)}>
-          <TabsList aria-label="Which deliveries">
-            {DELIVERIES_VIEWS.map((v) => <TabsTrigger key={v.value} value={v.value}>{v.label}</TabsTrigger>)}
+          <TabsList aria-label={t('purchasing.deliveries.which')}>
+            {DELIVERIES_VIEWS.map((v) => <TabsTrigger key={v.value} value={v.value}>{t(`purchasing.deliveries.view.${v.value}`)}</TabsTrigger>)}
           </TabsList>
         </Tabs>
         <div className="flex w-64 items-center gap-1">
           <SupplierSelect value={supplierId || null} onChange={(id) => update('supplier_id', id)} />
-          {supplierId && <Button variant="ghost" size="icon-sm" aria-label="All suppliers" onClick={() => update('supplier_id', '')}><XIcon /></Button>}
+          {supplierId && <Button variant="ghost" size="icon-sm" aria-label={t('purchasing.allSuppliers')} onClick={() => update('supplier_id', '')}><XIcon /></Button>}
         </div>
         {me.branches.length > 1 && (
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="deliveries-branch" className="sr-only">Branch</Label>
+            <Label htmlFor="deliveries-branch" className="sr-only">{t('purchasing.branch')}</Label>
             <Select value={branchId || ALL} onValueChange={(v) => update('branch_id', v === ALL ? '' : v)}>
-              <SelectTrigger id="deliveries-branch" className="w-48" aria-label="Branch"><SelectValue /></SelectTrigger>
+              <SelectTrigger id="deliveries-branch" className="w-48" aria-label={t('purchasing.branch')}><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value={ALL}>All branches</SelectItem>
+                <SelectItem value={ALL}>{t('purchasing.allBranches')}</SelectItem>
                 {me.branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
               </SelectContent>
             </Select>
@@ -78,28 +80,28 @@ export function ExpectedDeliveriesPage() {
         )}
       </div>
       {isPending ? (
-        <LoadingState rows={4} label="Loading expected deliveries" />
+        <LoadingState rows={4} label={t('purchasing.deliveries.loading')} />
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <EmptyState title={view === 'overdue' ? 'Nothing overdue' : view === 'today' ? 'Nothing expected today' : view === 'this_week' ? 'Nothing expected this week' : 'No open purchase orders'} />
+        <EmptyState title={view === 'overdue' ? t('purchasing.deliveries.emptyOverdue') : view === 'today' ? t('purchasing.deliveries.emptyToday') : view === 'this_week' ? t('purchasing.deliveries.emptyWeek') : t('purchasing.deliveries.emptyAll')} />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
-            <Table aria-label="Expected deliveries">
+            <Table aria-label={t('purchasing.deliveries.table')}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Order</TableHead>
-                  <TableHead>Supplier</TableHead>
-                  <TableHead className="hidden lg:table-cell">Branch</TableHead>
-                  <TableHead>Expected</TableHead>
-                  <TableHead>Late</TableHead>
-                  <TableHead className="hidden text-right md:table-cell">Open lines</TableHead>
-                  <TableHead className="hidden text-right lg:table-cell">Open qty</TableHead>
-                  <TableHead className="text-right">Open value</TableHead>
-                  <TableHead className="hidden xl:table-cell">Last follow-up</TableHead>
-                  <TableHead className="hidden text-right sm:table-cell">Reminders</TableHead>
-                  {manage && <TableHead className="w-10"><span className="sr-only">Actions</span></TableHead>}
+                  <TableHead>{t('purchasing.deliveries.order')}</TableHead>
+                  <TableHead>{t('purchasing.col.supplier')}</TableHead>
+                  <TableHead className="hidden lg:table-cell">{t('purchasing.branch')}</TableHead>
+                  <TableHead>{t('purchasing.deliveries.expected')}</TableHead>
+                  <TableHead>{t('purchasing.deliveries.late')}</TableHead>
+                  <TableHead className="hidden text-right md:table-cell">{t('purchasing.deliveries.openLines')}</TableHead>
+                  <TableHead className="hidden text-right lg:table-cell">{t('purchasing.deliveries.openQty')}</TableHead>
+                  <TableHead className="text-right">{t('purchasing.deliveries.openValue')}</TableHead>
+                  <TableHead className="hidden xl:table-cell">{t('purchasing.deliveries.lastFollowUp')}</TableHead>
+                  <TableHead className="hidden text-right sm:table-cell">{t('purchasing.deliveries.reminders')}</TableHead>
+                  {manage && <TableHead className="w-10"><span className="sr-only">{t('purchasing.col.actions')}</span></TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -110,7 +112,7 @@ export function ExpectedDeliveriesPage() {
                     <TableCell className="hidden text-sm lg:table-cell">{row.branch?.name ?? '—'}</TableCell>
                     <TableCell className="text-sm">
                       {row.expected_date ?? '—'}
-                      {row.original_expected_date && row.original_expected_date !== row.expected_date && <div className="text-xs text-muted-foreground">originally {row.original_expected_date}</div>}
+                      {row.original_expected_date && row.original_expected_date !== row.expected_date && <div className="text-xs text-muted-foreground">{t('purchasing.deliveries.originally', { date: row.original_expected_date })}</div>}
                     </TableCell>
                     <TableCell className={cn('text-sm', row.days_late > 0 ? 'font-medium text-destructive' : 'text-muted-foreground')} data-testid={`days-late-${row.id}`}>{daysLateLabel(row.days_late)}</TableCell>
                     <TableCell className="hidden text-right font-mono text-sm md:table-cell">{row.open_lines}</TableCell>
@@ -122,19 +124,19 @@ export function ExpectedDeliveriesPage() {
                           <div className="truncate" title={row.last_follow_up.note}>{row.last_follow_up.note}</div>
                           <div className="text-xs text-muted-foreground">{formatDateTime(row.last_follow_up.at, me.organization?.timezone)}{row.last_follow_up.by && ` · ${row.last_follow_up.by.name}`}</div>
                         </>
-                      ) : <span className="text-muted-foreground">None</span>}
+                      ) : <span className="text-muted-foreground">{t('purchasing.deliveries.none')}</span>}
                     </TableCell>
                     <TableCell className="hidden text-right font-mono text-sm sm:table-cell">{row.reminder_count}</TableCell>
                     {manage && (
                       <TableCell>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${row.number}`}><MoreHorizontalIcon /></Button>
+                            <Button variant="ghost" size="icon-sm" aria-label={t('purchasing.deliveries.actionsFor', { number: row.number })}><MoreHorizontalIcon /></Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuItem onSelect={() => setActing({ row, action: 'date' })}><CalendarClockIcon /> Change date</DropdownMenuItem>
-                            <DropdownMenuItem onSelect={() => setActing({ row, action: 'follow-up' })}><MessageSquarePlusIcon /> Add follow-up</DropdownMenuItem>
-                            <DropdownMenuItem onSelect={() => setActing({ row, action: 'remind' })}><MailIcon /> E-mail reminder</DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => setActing({ row, action: 'date' })}><CalendarClockIcon /> {t('purchasing.order.changeDate')}</DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => setActing({ row, action: 'follow-up' })}><MessageSquarePlusIcon /> {t('purchasing.order.addFollowUp')}</DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => setActing({ row, action: 'remind' })}><MailIcon /> {t('purchasing.order.emailReminder')}</DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </TableCell>

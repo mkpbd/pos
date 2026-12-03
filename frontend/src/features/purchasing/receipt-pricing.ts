@@ -14,6 +14,8 @@
  * Decimal strings are scaled to bigints — never binary floats.
  */
 
+import { translate } from '@/i18n/use-i18n'
+
 export type BillDiscountType = 'amount' | 'percent'
 export type BillDiscount = { type: BillDiscountType; value: string }
 
@@ -86,7 +88,7 @@ export function previewBillDiscount(discount: BillDiscount | undefined, nets: st
   if (!discount || discount.value.trim() === '') return { amount: null, shares: zero, problem: null }
   const total = nets.reduce((sum, n) => sum + (toScaled(n, 2) ?? 0n), 0n)
   const amount = billDiscountAmount(discount, fromScaled(total, 2))
-  if (amount === null) return { amount: null, shares: zero, problem: 'Enter the discount as a number.' }
+  if (amount === null) return { amount: null, shares: zero, problem: translate('purchasing.validation.discountNumber') }
   if (discount.type === 'percent' && (toScaled(discount.value, 4) ?? 0n) > 1_000_000n) return { amount, shares: zero, problem: 'A percentage up to 100.' }
   if ((toScaled(amount, 2) ?? 0n) > total) return { amount, shares: zero, problem: "The bill discount is more than the lines' net total." }
   return { amount, shares: allocateBillDiscount(amount, nets), problem: null }
@@ -131,7 +133,7 @@ export function priceChecks(lines: CheckedLine[], ordered: Record<string, string
     const received = netUnitCost(l.unit_cost, l.discount_percent)
     if (orderedNet === undefined || received === null) return null
     const variance = priceVariancePercent(orderedNet, received)
-    return variance === null ? null : { line: i, product: l.variant?.label ?? `Line ${i + 1}`, ordered: orderedNet, received, variance_percent: variance }
+    return variance === null ? null : { line: i, product: l.variant?.label ?? translate('purchasing.receipt.line', { n: i + 1 }), ordered: orderedNet, received, variance_percent: variance }
   })
 }
 

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import type { TrendPoint } from '@/components/common/charts/trend-chart'
+import { currentI18n, translate } from '@/i18n/use-i18n'
 import { api } from '@/lib/api/client'
 import { supplyKeys } from '@/features/supply-chain/api'
 import { compareDecimal, trimDecimal } from '@/lib/money'
@@ -42,9 +43,19 @@ export function usePriceHistoryQuery(variantId: string, enabled = true) {
   })
 }
 
-export const SOURCE_LABELS: Record<PriceSource, string> = { goods_receipt: 'Receipt', supplier_quote: 'Quote', catalog: 'Catalog' }
+/** Where a price was recorded, in the language on screen. */
+export const SOURCE_LABELS: Record<PriceSource, string> = {
+  get goods_receipt() { return translate('supplyChain.price.source.goods_receipt') },
+  get supplier_quote() { return translate('supplyChain.price.source.supplier_quote') },
+  get catalog() { return translate('supplyChain.price.source.catalog') },
+}
 
-const dayLabel = (day: string, options: Intl.DateTimeFormatOptions) => new Date(`${day}T00:00:00`).toLocaleDateString('en-GB', options)
+/** "1 Aug" in English (as before); the Bangla date formatter (Latin digits) in Bangla. */
+const dayLabel = (day: string, options: Intl.DateTimeFormatOptions) => {
+  const date = new Date(`${day}T00:00:00`)
+  const i18n = currentI18n()
+  return i18n.locale === 'en' ? date.toLocaleDateString('en-GB', options) : i18n.date(date, options)
+}
 
 /** One supplier's points as chart points (oldest first, as the API sends them). */
 export function supplierTrend(points: PricePoint[], supplierId: string): TrendPoint[] {

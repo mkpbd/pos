@@ -87,8 +87,10 @@ export function exportEndpoint(list: ExportListKey, pathParams: Record<string, s
   })
 }
 
-/** Used only when the server sends no Content-Disposition filename. */
+const slugify = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+
+/** Used only when the server sends no Content-Disposition filename. A title with no Latin letters (Bangla) falls back to the list's English name. */
 export function fallbackExportFilename(list: ExportListKey, format: ExportFormat, title?: string): string {
-  const slug = (title ?? EXPORTABLE_LISTS[list].label).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+  const slug = (title === undefined ? '' : slugify(title)) || slugify(EXPORTABLE_LISTS[list].label)
   return `${slug}.${format}`
 }

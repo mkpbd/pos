@@ -4,10 +4,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import type { GoodsReceipt } from '@/features/purchasing/api'
 import { allocationLabel, chargeTypeLabel, sumMoney } from '@/features/landed-cost/allocation'
 import { hasLandedCosts } from '@/features/landed-cost/charges'
-import { formatMoney } from '@/lib/money'
+import { useI18n } from '@/i18n/use-i18n'
 
 /** Read-only charges of a posted receipt with goods, charges and landed totals (server figures). */
 export function ReceiptCharges({ receipt }: { receipt: GoodsReceipt }) {
+  const { t, money } = useI18n()
   const charges = receipt.charges ?? []
   const vouchers = receipt.landed_cost_vouchers ?? []
   if (!hasLandedCosts(receipt)) return null
@@ -19,20 +20,20 @@ export function ReceiptCharges({ receipt }: { receipt: GoodsReceipt }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Charges and landed cost</CardTitle>
-        <CardDescription>Charge amounts are spread over the lines and included in the stock cost; tax on charges is recoverable.</CardDescription>
+        <CardTitle>{t('landedCost.receiptCharges.title')}</CardTitle>
+        <CardDescription>{t('landedCost.receiptCharges.description')}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {charges.length > 0 && (
           <div className="overflow-x-auto rounded-md border">
-            <Table aria-label="Receipt charges">
+            <Table aria-label={t('landedCost.receiptCharges.table')}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Charge</TableHead>
-                  <TableHead className="hidden sm:table-cell">Billed by</TableHead>
-                  <TableHead className="hidden md:table-cell">Allocation</TableHead>
-                  <TableHead className="text-right">Amount</TableHead>
-                  <TableHead className="hidden text-right sm:table-cell">Tax</TableHead>
+                  <TableHead>{t('landedCost.charges.charge')}</TableHead>
+                  <TableHead className="hidden sm:table-cell">{t('landedCost.editor.billedBy')}</TableHead>
+                  <TableHead className="hidden md:table-cell">{t('landedCost.charges.allocation')}</TableHead>
+                  <TableHead className="text-right">{t('landedCost.charges.amount')}</TableHead>
+                  <TableHead className="hidden text-right sm:table-cell">{t('landedCost.charges.tax')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -42,10 +43,10 @@ export function ReceiptCharges({ receipt }: { receipt: GoodsReceipt }) {
                       <div className="font-medium">{chargeTypeLabel(c.type)}</div>
                       {c.description && <div className="text-xs text-muted-foreground">{c.description}</div>}
                     </TableCell>
-                    <TableCell className="hidden text-sm sm:table-cell">{c.charge_supplier?.name ?? 'This invoice'}</TableCell>
+                    <TableCell className="hidden text-sm sm:table-cell">{c.charge_supplier?.name ?? t('landedCost.editor.thisInvoice')}</TableCell>
                     <TableCell className="hidden text-sm md:table-cell">{allocationLabel(c.allocation)}</TableCell>
-                    <TableCell className="text-right font-mono">{formatMoney(c.amount)}</TableCell>
-                    <TableCell className="hidden text-right font-mono sm:table-cell">{formatMoney(c.tax_amount)}</TableCell>
+                    <TableCell className="text-right font-mono">{money(c.amount)}</TableCell>
+                    <TableCell className="hidden text-right font-mono sm:table-cell">{money(c.tax_amount)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -53,21 +54,21 @@ export function ReceiptCharges({ receipt }: { receipt: GoodsReceipt }) {
           </div>
         )}
         <dl className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-          <div><dt className="text-muted-foreground">Goods total</dt><dd className="font-mono font-medium">{formatMoney(goods, receipt.currency)}</dd></div>
-          <div><dt className="text-muted-foreground">Charges total</dt><dd className="font-mono font-medium">{formatMoney(chargesTotal, receipt.currency)}</dd></div>
-          <div><dt className="text-muted-foreground">Landed total</dt><dd className="font-mono font-semibold" data-testid="receipt-landed-total">{formatMoney(landed, receipt.currency)}</dd></div>
+          <div><dt className="text-muted-foreground">{t('landedCost.receiptCharges.goodsTotal')}</dt><dd className="font-mono font-medium">{money(goods, receipt.currency)}</dd></div>
+          <div><dt className="text-muted-foreground">{t('landedCost.receiptCharges.chargesTotal')}</dt><dd className="font-mono font-medium">{money(chargesTotal, receipt.currency)}</dd></div>
+          <div><dt className="text-muted-foreground">{t('landedCost.receiptCharges.landedTotal')}</dt><dd className="font-mono font-semibold" data-testid="receipt-landed-total">{money(landed, receipt.currency)}</dd></div>
           {receipt.payable_total && (
-            <div><dt className="text-muted-foreground">Payable to {receipt.supplier?.name ?? 'supplier'}</dt><dd className="font-mono font-medium" data-testid="receipt-payable-total">{formatMoney(receipt.payable_total, receipt.currency)}</dd></div>
+            <div><dt className="text-muted-foreground">{receipt.supplier?.name ? t('landedCost.receiptCharges.payableTo', { name: receipt.supplier.name }) : t('landedCost.receiptCharges.payableToSupplier')}</dt><dd className="font-mono font-medium" data-testid="receipt-payable-total">{money(receipt.payable_total, receipt.currency)}</dd></div>
           )}
         </dl>
         {vouchers.length > 0 && (
           <div className="text-sm">
-            <div className="text-muted-foreground">Landed cost vouchers posted later</div>
-            <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1" aria-label="Landed cost vouchers">
+            <div className="text-muted-foreground">{t('landedCost.receiptCharges.laterVouchers')}</div>
+            <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1" aria-label={t('landedCost.receiptCharges.vouchers')}>
               {vouchers.map((v) => (
                 <li key={v.id}>
                   <Link to={`/purchasing/landed-costs/${v.id}`} className="font-mono underline-offset-4 hover:underline">{v.number}</Link>
-                  {v.amount && <span className="ml-1 font-mono text-muted-foreground">{formatMoney(v.amount)}</span>}
+                  {v.amount && <span className="ml-1 font-mono text-muted-foreground">{money(v.amount)}</span>}
                 </li>
               ))}
             </ul>

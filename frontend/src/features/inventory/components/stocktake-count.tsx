@@ -26,7 +26,9 @@ import {
   quantityError,
 } from '@/features/inventory/stocktake-api'
 import { ApiError } from '@/lib/api/client'
-import { formatMoney, trimDecimal } from '@/lib/money'
+import { errorMessage } from '@/i18n/api-errors'
+import { useI18n, useT } from '@/i18n/use-i18n'
+import { trimDecimal } from '@/lib/money'
 import { cn } from '@/lib/utils'
 
 type ScanEntry = {
@@ -57,6 +59,7 @@ function batchVariant(error: ApiError, barcode: string): StocktakeVariant | null
  * server answers. Each scan is its own request — the server adds atomically.
  */
 export function ScanBox({ stocktake, showSystem, onBatchRequired }: { stocktake: Stocktake; showSystem: boolean; onBatchRequired: (request: BatchRequest) => void }) {
+  const t = useT()
   const queryClient = useQueryClient()
   const inputRef = useRef<HTMLInputElement>(null)
   const counter = useRef(0)
@@ -93,21 +96,21 @@ export function ScanBox({ stocktake, showSystem, onBatchRequired }: { stocktake:
       .catch((error: unknown) => {
         if (error instanceof ApiError && error.code === 'BATCH_REQUIRED') {
           const variant = batchVariant(error, barcode)
-          update(key, { state: 'error', message: variant ? `${stocktakeVariantLabel(variant)} has batches — choose the batch.` : error.message })
+          update(key, { state: 'error', message: variant ? t('inventory.scan.hasBatches', { name: stocktakeVariantLabel(variant) }) : errorMessage(error) })
           const batches = Array.isArray(error.details.batches) ? (error.details.batches as BatchOption[]) : []
           if (variant) onBatchRequired({ barcode, variant, quantity: qty, batches })
           return
         }
-        const message = error instanceof ApiError && error.code === 'UNKNOWN_BARCODE' ? `No product has the barcode ${barcode}.` : error instanceof Error ? error.message : 'The scan failed.'
+        const message = error instanceof ApiError && error.code === 'UNKNOWN_BARCODE' ? t('inventory.scan.unknown', { barcode }) : error instanceof Error ? errorMessage(error) : t('inventory.scan.failed')
         update(key, { state: 'error', message })
       })
   }
 
   return (
     <div className="flex flex-col gap-3">
-      <form onSubmit={submit} className="flex flex-wrap items-end gap-2" aria-label="Scan items">
+      <form onSubmit={submit} className="flex flex-wrap items-end gap-2" aria-label={t('inventory.scan.form')}>
         <div className="flex min-w-0 flex-1 basis-56 flex-col gap-1.5">
-          <Label htmlFor="stocktake-scan">Scan or type a barcode</Label>
+          <Label htmlFor="stocktake-scan">{t('inventory.scan.label')}</Label>
           <div className="relative">
             <ScanBarcodeIcon className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted-foreground" aria-hidden />
             <Input
@@ -122,12 +125,12 @@ export function ScanBox({ stocktake, showSystem, onBatchRequired }: { stocktake:
               className="h-12 pl-10 font-mono text-lg"
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              placeholder="Barcode"
+              placeholder={t('inventory.scan.barcode')}
             />
           </div>
         </div>
         <div className="flex w-20 flex-col gap-1.5">
-          <Label htmlFor="stocktake-scan-qty">Quantity</Label>
+          <Label htmlFor="stocktake-scan-qty">{t('inventory.col.quantity')}</Label>
           <Input
             id="stocktake-scan-qty"
             inputMode="decimal"
@@ -140,13 +143,13 @@ export function ScanBox({ stocktake, showSystem, onBatchRequired }: { stocktake:
             }}
           />
         </div>
-        <Button type="submit" size="lg" className="h-12">Add</Button>
+        <Button type="submit" size="lg" className="h-12">{t('common.add')}</Button>
       </form>
 
       <div
         role="status"
         aria-live="polite"
-        aria-label="Scan result"
+        aria-label={t('inventory.scan.result')}
         className={cn(
           'min-h-12 rounded-md border px-3 py-2 text-sm transition-colors',
           !latest && 'text-muted-foreground',
@@ -154,13 +157,13 @@ export function ScanBox({ stocktake, showSystem, onBatchRequired }: { stocktake:
           latest?.state === 'error' && 'border-destructive/40 bg-destructive/10',
         )}
       >
-        {!latest ? 'Ready to scan.' : <ScanMessage entry={latest} showSystem={showSystem} />}
+        {!latest ? t('inventory.scan.ready') : <ScanMessage entry={latest} showSystem={showSystem} />}
       </div>
 
       {scans.length > 1 && (
         <div>
-          <h3 className="mb-1 text-xs font-medium text-muted-foreground">Last scans</h3>
-          <ol aria-label="Last scans" className="flex flex-col divide-y rounded-md border text-sm">
+          <h3 className="mb-1 text-xs font-medium text-muted-foreground">{t('inventory.scan.last')}</h3>
+          <ol aria-label={t('inventory.scan.last')} className="flex flex-col divide-y rounded-md border text-sm">
             {scans.slice(1).map((s) => (
               <li key={s.key} className="flex items-center gap-2 px-3 py-1.5">
                 {s.state === 'pending' ? <Loader2Icon className="size-4 shrink-0 animate-spin" aria-hidden /> : s.state === 'ok' ? <CheckIcon className="size-4 shrink-0 text-success-soft-foreground" aria-hidden /> : <AlertTriangleIcon className="size-4 shrink-0 text-destructive" aria-hidden />}
@@ -176,17 +179,18 @@ export function ScanBox({ stocktake, showSystem, onBatchRequired }: { stocktake:
 }
 
 function ScanMessage({ entry, showSystem }: { entry: ScanEntry; showSystem: boolean }) {
-  if (entry.state === 'pending') return <span className="flex items-center gap-2"><Loader2Icon className="size-4 animate-spin" aria-hidden /> Adding {entry.barcode}…</span>
+  const t = useT()
+  if (entry.state === 'pending') return <span className="flex items-center gap-2"><Loader2Icon className="size-4 animate-spin" aria-hidden /> {t('inventory.scan.adding', { barcode: entry.barcode })}</span>
   if (entry.state === 'error') return <span className="flex items-start gap-2"><AlertTriangleIcon className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden /> {entry.message}</span>
   const line = entry.line
   return (
     <span className="flex items-start gap-2">
       <CheckIcon className="mt-0.5 size-4 shrink-0 text-success-soft-foreground" aria-hidden />
       <span>
-        Added {trimDecimal(entry.quantity)} × <strong>{line ? stocktakeVariantLabel(line.variant) : entry.barcode}</strong>
-        {line?.batch && ` (batch ${line.batch.number})`}.
-        {line?.counted_quantity != null && <> Counted: <strong className="font-mono">{trimDecimal(line.counted_quantity)}</strong>.</>}
-        {showSystem && line?.system_quantity != null && <> System: <span className="font-mono">{trimDecimal(line.system_quantity)}</span>.</>}
+        {t('inventory.scan.added')} {trimDecimal(entry.quantity)} × <strong>{line ? stocktakeVariantLabel(line.variant) : entry.barcode}</strong>
+        {line?.batch && ` (${t('inventory.stocktakes.batch', { number: line.batch.number })})`}{t('inventory.scan.stop')}
+        {line?.counted_quantity != null && <> {t('inventory.scan.counted')} <strong className="font-mono">{trimDecimal(line.counted_quantity)}</strong>{t('inventory.scan.stop')}</>}
+        {showSystem && line?.system_quantity != null && <> {t('inventory.scan.system')} <span className="font-mono">{trimDecimal(line.system_quantity)}</span>{t('inventory.scan.stop')}</>}
       </span>
     </span>
   )
@@ -194,11 +198,12 @@ function ScanMessage({ entry, showSystem }: { entry: ScanEntry; showSystem: bool
 
 /** The counted quantity of one line: Enter or leaving the box saves a change. */
 export function CountInput({ stocktakeId, line }: { stocktakeId: string; line: StocktakeLine }) {
+  const t = useT()
   const save = useSaveCountsMutation(stocktakeId)
   const initial = trimDecimal(line.counted_quantity)
   const [value, setValue] = useState(initial)
   const [error, setError] = useState<string | null>(null)
-  const label = `Counted quantity of ${stocktakeVariantLabel(line.variant)}${line.batch ? `, batch ${line.batch.number}` : ''}`
+  const label = line.batch ? t('inventory.scan.countedOfBatch', { name: stocktakeVariantLabel(line.variant), batch: line.batch.number }) : t('inventory.scan.countedOf', { name: stocktakeVariantLabel(line.variant) })
 
   const commit = () => {
     const v = value.trim()
@@ -213,7 +218,7 @@ export function CountInput({ stocktakeId, line }: { stocktakeId: string; line: S
     setError(null)
     save.mutate([{ variant_id: line.variant.id, batch_id: line.batch?.id ?? null, counted_quantity: v }], {
       onError: (e) => {
-        const message = e instanceof ApiError && e.code === 'VALIDATION_FAILED' ? (Object.values(e.fieldErrors)[0]?.[0] ?? e.message) : e.message
+        const message = e instanceof ApiError && e.code === 'VALIDATION_FAILED' ? (Object.values(e.fieldErrors)[0]?.[0] ?? e.message) : errorMessage(e)
         setError(message)
         toast.error(message)
       },
@@ -257,6 +262,7 @@ export function AddCountDialog({ stocktake, open, onOpenChange }: { stocktake: S
 }
 
 function AddCountForm({ stocktake, onDone }: { stocktake: Stocktake; onDone: () => void }) {
+  const t = useT()
   const save = useSaveCountsMutation(stocktake.id)
   const [variant, setVariant] = useState<VariantOption | null>(null)
   const [batchId, setBatchId] = useState('')
@@ -268,14 +274,14 @@ function AddCountForm({ stocktake, onDone }: { stocktake: Stocktake; onDone: () 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     const local: Record<string, string> = {}
-    if (!variant) local.variant = 'Choose a product.'
-    if (variant?.track_batches && !batchId) local.batch = 'Choose the batch.'
+    if (!variant) local.variant = t('inventory.lines.v.product')
+    if (variant?.track_batches && !batchId) local.batch = t('inventory.scan.chooseBatch')
     const problem = quantityError(quantity, variant?.allow_decimal)
     if (problem) local.quantity = problem
     if (Object.keys(local).length > 0 || !variant) return setErrors(local)
     save.mutate([{ variant_id: variant.id, batch_id: variant.track_batches ? batchId : null, counted_quantity: quantity.trim() }], {
       onSuccess: () => {
-        toast.success(`Counted ${trimDecimal(quantity.trim())} × ${variant.label}.`)
+        toast.success(t('inventory.scan.countedToast', { quantity: trimDecimal(quantity.trim()), name: variant.label }))
         onDone()
       },
       onError: (error) => {
@@ -283,7 +289,7 @@ function AddCountForm({ stocktake, onDone }: { stocktake: Stocktake; onDone: () 
           const first = Object.values(error.fieldErrors)[0]?.[0]
           return setErrors({ form: first ?? error.message })
         }
-        setErrors({ form: error.message })
+        setErrors({ form: errorMessage(error) })
       },
     })
   }
@@ -291,35 +297,35 @@ function AddCountForm({ stocktake, onDone }: { stocktake: Stocktake; onDone: () 
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Count an item</DialogTitle>
-        <DialogDescription>Enter the total you counted. Items outside this stocktake are added to it.</DialogDescription>
+        <DialogTitle>{t('inventory.stocktakes.countItem')}</DialogTitle>
+        <DialogDescription>{t('inventory.scan.addDescription')}</DialogDescription>
       </DialogHeader>
       <form id="add-count-form" onSubmit={submit} noValidate className="grid gap-4">
-        <FormField label="Product" error={errors.variant}>
-          <VariantPicker value={variant} onChange={(v) => { setVariant(v); setBatchId('') }} stockedOnly aria-label="Product" />
+        <FormField label={t('inventory.col.product')} error={errors.variant}>
+          <VariantPicker value={variant} onChange={(v) => { setVariant(v); setBatchId('') }} stockedOnly aria-label={t('inventory.col.product')} />
         </FormField>
         {variant?.track_batches && (
-          <FormField label="Batch" error={errors.batch} hint={batches.data?.length === 0 ? 'This product has no batches in this store.' : undefined}>
+          <FormField label={t('inventory.col.batch')} error={errors.batch} hint={batches.data?.length === 0 ? t('inventory.scan.noBatchesHere') : undefined}>
             <Select value={batchId} onValueChange={setBatchId}>
-              <SelectTrigger className="w-full" aria-label="Batch"><SelectValue placeholder={batches.isPending ? 'Loading…' : 'Choose a batch'} /></SelectTrigger>
+              <SelectTrigger className="w-full" aria-label={t('inventory.col.batch')}><SelectValue placeholder={batches.isPending ? t('common.loadingEllipsis') : t('inventory.scan.chooseABatch')} /></SelectTrigger>
               <SelectContent>
                 {(batches.data ?? []).map((b) => (
-                  <SelectItem key={b.batch.id} value={b.batch.id}>{b.batch.batch_number}{b.batch.expires_on ? ` · exp ${b.batch.expires_on}` : ''}</SelectItem>
+                  <SelectItem key={b.batch.id} value={b.batch.id}>{b.batch.batch_number}{b.batch.expires_on ? ` · ${t('inventory.lines.exp', { date: b.batch.expires_on })}` : ''}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </FormField>
         )}
-        <FormField label={`Counted quantity${variant?.unit_code ? ` (${variant.unit_code})` : ''}`} error={errors.quantity}>
+        <FormField label={`${t('inventory.lines.counted')}${variant?.unit_code ? ` (${variant.unit_code})` : ''}`} error={errors.quantity}>
           <Input inputMode="decimal" className="font-mono" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
         </FormField>
         {errors.form && <p role="alert" className="text-sm text-destructive">{errors.form}</p>}
       </form>
       <DialogFooter>
-        <Button variant="outline" onClick={onDone}>Cancel</Button>
+        <Button variant="outline" onClick={onDone}>{t('common.cancel')}</Button>
         <Button type="submit" form="add-count-form" disabled={save.isPending}>
           {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-          Save count
+          {t('inventory.scan.saveCount')}
         </Button>
       </DialogFooter>
     </>
@@ -339,6 +345,7 @@ export function BatchCountDialog({ stocktake, request, onOpenChange }: { stockta
 }
 
 function BatchCountForm({ stocktake, request, onDone }: { stocktake: Stocktake; request: BatchRequest; onDone: () => void }) {
+  const t = useT()
   const queryClient = useQueryClient()
   const groupId = useId()
   const { variant } = request
@@ -354,32 +361,32 @@ function BatchCountForm({ stocktake, request, onDone }: { stocktake: Stocktake; 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     const choice = request.batches.find((b) => b.id === batchId)
-    if (!choice) return setError('Choose the batch.')
+    if (!choice) return setError(t('inventory.scan.chooseBatch'))
     const problem = quantityError(quantity, variant.allow_decimal, false)
     if (problem) return setError(problem)
     setPending(true)
     scanBarcode(stocktake.id, request.barcode, quantity.trim(), choice.id)
       .then((line) => {
-        toast.success(`Batch ${choice.number}: counted ${trimDecimal(line?.counted_quantity ?? quantity.trim())}.`)
+        toast.success(t('inventory.scan.batchCounted', { batch: choice.number, quantity: trimDecimal(line?.counted_quantity ?? quantity.trim()) }))
         void queryClient.invalidateQueries({ queryKey: stocktakeKeys.all })
         onDone()
       })
-      .catch((err: unknown) => setError(err instanceof ApiError && err.code === 'VALIDATION_FAILED' ? (Object.values(err.fieldErrors)[0]?.[0] ?? err.message) : err instanceof Error ? err.message : 'The scan failed.'))
+      .catch((err: unknown) => setError(err instanceof ApiError && err.code === 'VALIDATION_FAILED' ? (Object.values(err.fieldErrors)[0]?.[0] ?? err.message) : err instanceof Error ? errorMessage(err) : t('inventory.scan.failed')))
       .finally(() => setPending(false))
   }
 
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Which batch?</DialogTitle>
-        <DialogDescription>{stocktakeVariantLabel(variant)} is counted per batch. Pick the batch on the label; the quantity is added to its count.</DialogDescription>
+        <DialogTitle>{t('inventory.scan.whichBatch')}</DialogTitle>
+        <DialogDescription>{t('inventory.scan.whichBatchDescription', { name: stocktakeVariantLabel(variant) })}</DialogDescription>
       </DialogHeader>
       <form id="batch-count-form" onSubmit={submit} noValidate className="grid gap-4">
         {request.batches.length === 0 ? (
-          <p className="text-sm text-muted-foreground">This product has no batches yet. Receive it with a batch number first.</p>
+          <p className="text-sm text-muted-foreground">{t('inventory.scan.noBatches')}</p>
         ) : (
           <fieldset className="flex max-h-72 flex-col gap-2 overflow-y-auto">
-            <legend className="mb-1 text-sm font-medium">Batch</legend>
+            <legend className="mb-1 text-sm font-medium">{t('inventory.col.batch')}</legend>
             {request.batches.map((b) => {
               const so = counted.get(b.id)
               return (
@@ -387,24 +394,24 @@ function BatchCountForm({ stocktake, request, onDone }: { stocktake: Stocktake; 
                   <input type="radio" id={`${groupId}-${b.id}`} name={`${groupId}-batch`} value={b.id} checked={batchId === b.id} onChange={() => { setBatchId(b.id); setError(null) }} className="size-4 accent-primary" />
                   <span className="min-w-0 flex-1">
                     <span className="font-mono">{b.number}</span>
-                    {b.expires_on && <span className="text-muted-foreground"> · exp {b.expires_on}</span>}
+                    {b.expires_on && <span className="text-muted-foreground"> · {t('inventory.lines.exp', { date: b.expires_on })}</span>}
                   </span>
-                  <span className="text-xs text-muted-foreground">{so != null ? `Counted ${trimDecimal(so)}` : 'Not counted'}</span>
+                  <span className="text-xs text-muted-foreground">{so != null ? t('inventory.scan.countedSo', { quantity: trimDecimal(so) }) : t('inventory.stocktakes.filter.uncounted')}</span>
                 </label>
               )
             })}
           </fieldset>
         )}
-        <FormField label="Quantity to add">
+        <FormField label={t('inventory.scan.toAdd')}>
           <Input inputMode="decimal" className="font-mono" value={quantity} onChange={(e) => { setQuantity(e.target.value); setError(null) }} />
         </FormField>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       </form>
       <DialogFooter>
-        <Button variant="outline" onClick={onDone}>Cancel</Button>
+        <Button variant="outline" onClick={onDone}>{t('common.cancel')}</Button>
         <Button type="submit" form="batch-count-form" disabled={pending || request.batches.length === 0}>
           {pending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-          Add to count
+          {t('inventory.scan.addToCount')}
         </Button>
       </DialogFooter>
     </>
@@ -413,6 +420,7 @@ function BatchCountForm({ stocktake, request, onDone }: { stocktake: Stocktake; 
 
 /** Posting (inventory.adjust): what happens to uncounted lines, and the variance it will book. */
 export function PostStocktakeDialog({ stocktake, open, onOpenChange }: { stocktake: Stocktake; open: boolean; onOpenChange: (open: boolean) => void }) {
+  const { t, money } = useI18n()
   const post = useStocktakeActionMutation()
   const [policy, setPolicy] = useState<UncountedPolicy>('ignore')
   const groupId = useId()
@@ -424,36 +432,36 @@ export function PostStocktakeDialog({ stocktake, open, onOpenChange }: { stockta
     post.mutate({ id: stocktake.id, action: 'post', body: { uncounted_policy: policy } }, {
       onSuccess: (s) => {
         const number = s.adjustment?.number
-        toast.success(s.adjustment ? `Stocktake ${s.number} posted${number ? ` as ${number}` : ''}.` : `Stocktake ${s.number} posted. Nothing needed changing.`)
+        toast.success(s.adjustment ? (number ? t('inventory.post.postedAs', { number: s.number, adjustment: number }) : t('inventory.post.posted', { number: s.number })) : t('inventory.post.postedNothing', { number: s.number }))
         onOpenChange(false)
       },
-      onError: (e) => toast.error(e.message),
+      onError: (e) => toast.error(errorMessage(e)),
     })
 
   const options: { value: UncountedPolicy; label: string; hint: string }[] = [
-    { value: 'ignore', label: 'Leave them as they are', hint: 'Only counted items change.' },
-    { value: 'zero', label: 'Set them to zero', hint: `The ${uncounted} uncounted ${uncounted === 1 ? 'item is' : 'items are'} treated as counted 0 — use when you counted the whole store.` },
+    { value: 'ignore', label: t('inventory.post.ignore'), hint: t('inventory.post.ignoreHint') },
+    { value: 'zero', label: t('inventory.post.zero'), hint: t('inventory.post.zeroHint', { count: uncounted }) },
   ]
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!post.isPending) onOpenChange(o) }}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Post stocktake {stocktake.number}?</DialogTitle>
-          <DialogDescription>One stock count adjustment brings the stock in line with what was counted. The stocktake can't be changed afterwards.</DialogDescription>
+          <DialogTitle>{t('inventory.post.title', { number: stocktake.number })}</DialogTitle>
+          <DialogDescription>{t('inventory.post.description')}</DialogDescription>
         </DialogHeader>
         {summary && (
           <dl className="grid grid-cols-2 gap-3 rounded-md border p-3 text-sm">
-            <div><dt className="text-muted-foreground">Counted</dt><dd className="font-mono">{summary.counted} of {summary.lines}</dd></div>
-            {summary.with_variance != null && <div><dt className="text-muted-foreground">With a difference</dt><dd className="font-mono">{summary.with_variance}</dd></div>}
-            {summary.variance_quantity_in != null && <div><dt className="text-muted-foreground">Quantity found</dt><dd className="font-mono text-success-soft-foreground">+{trimDecimal(summary.variance_quantity_in)}</dd></div>}
-            {summary.variance_quantity_out != null && <div><dt className="text-muted-foreground">Quantity missing</dt><dd className="font-mono text-destructive-soft-foreground">−{trimDecimal(summary.variance_quantity_out.replace('-', ''))}</dd></div>}
-            {summary.variance_value != null && <div className="col-span-2"><dt className="text-muted-foreground">Value of the difference</dt><dd className="font-mono">{formatMoney(summary.variance_value, currency)}</dd></div>}
+            <div><dt className="text-muted-foreground">{t('inventory.adjustments.counted')}</dt><dd className="font-mono">{t('inventory.post.of', { counted: summary.counted, lines: summary.lines })}</dd></div>
+            {summary.with_variance != null && <div><dt className="text-muted-foreground">{t('inventory.stocktakes.withDifference')}</dt><dd className="font-mono">{summary.with_variance}</dd></div>}
+            {summary.variance_quantity_in != null && <div><dt className="text-muted-foreground">{t('inventory.post.found')}</dt><dd className="font-mono text-success-soft-foreground">+{trimDecimal(summary.variance_quantity_in)}</dd></div>}
+            {summary.variance_quantity_out != null && <div><dt className="text-muted-foreground">{t('inventory.post.missing')}</dt><dd className="font-mono text-destructive-soft-foreground">−{trimDecimal(summary.variance_quantity_out.replace('-', ''))}</dd></div>}
+            {summary.variance_value != null && <div className="col-span-2"><dt className="text-muted-foreground">{t('inventory.stocktakes.differenceValue')}</dt><dd className="font-mono">{money(summary.variance_value, currency)}</dd></div>}
           </dl>
         )}
         {uncounted > 0 && (
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-sm font-medium">{uncounted} {uncounted === 1 ? 'item was' : 'items were'} not counted</legend>
+            <legend className="mb-1 text-sm font-medium">{t('inventory.post.uncounted', { count: uncounted })}</legend>
             {options.map((o) => (
               <label key={o.value} htmlFor={`${groupId}-${o.value}`} className={cn('flex cursor-pointer items-start gap-3 rounded-md border p-2 text-sm', policy === o.value && 'border-primary bg-primary/5')}>
                 <input type="radio" id={`${groupId}-${o.value}`} name={`${groupId}-policy`} value={o.value} checked={policy === o.value} onChange={() => setPolicy(o.value)} className="mt-0.5 size-4 accent-primary" />
@@ -463,10 +471,10 @@ export function PostStocktakeDialog({ stocktake, open, onOpenChange }: { stockta
           </fieldset>
         )}
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={post.isPending}>Keep counting</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={post.isPending}>{t('inventory.post.keep')}</Button>
           <Button onClick={confirm} disabled={post.isPending}>
             {post.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            Post stocktake
+            {t('inventory.post.submit')}
           </Button>
         </DialogFooter>
       </DialogContent>

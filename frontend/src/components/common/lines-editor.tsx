@@ -9,7 +9,8 @@ import { SerialsDialog } from '@/components/common/serials-dialog'
 import { VariantPicker } from '@/components/common/variant-picker'
 import { useBatchesQuery, useStockOnHandQuery } from '@/features/inventory/api'
 import { serialsMode, serialsNeeded } from '@/features/inventory/lines'
-import { formatMoney, isZeroDecimal, subtractDecimal, trimDecimal } from '@/lib/money'
+import { useI18n, useT } from '@/i18n/use-i18n'
+import { isZeroDecimal, subtractDecimal, trimDecimal } from '@/lib/money'
 
 /** The unit select's "pieces" (stock units) choice. */
 const PIECES = '__pieces__'
@@ -57,17 +58,18 @@ function lineError(errors: FieldErrors<LinesForm>, index: number, field: string)
 }
 
 function BatchPicker({ variantId, storeId, value, onChange, invalid }: { variantId: string; storeId: string | null | undefined; value: string | null; onChange: (id: string) => void; invalid?: boolean }) {
+  const t = useT()
   const batches = useBatchesQuery({ variant_id: variantId, store_id: storeId ?? undefined }, !!storeId)
 
   return (
     <Select value={value ?? undefined} onValueChange={onChange} disabled={!storeId}>
-      <SelectTrigger className="w-full" aria-label="Batch" aria-invalid={invalid || undefined}>
-        <SelectValue placeholder={storeId ? 'Choose batch' : 'Choose store first'} />
+      <SelectTrigger className="w-full" aria-label={t('inventory.col.batch')} aria-invalid={invalid || undefined}>
+        <SelectValue placeholder={storeId ? t('inventory.lines.chooseBatch') : t('inventory.lines.chooseStoreFirst')} />
       </SelectTrigger>
       <SelectContent>
         {(batches.data ?? []).map((b) => (
           <SelectItem key={b.batch.id} value={b.batch.id}>
-            {b.batch.batch_number} · {b.quantity}{b.batch.expires_on && ` · exp ${b.batch.expires_on}`}
+            {b.batch.batch_number} · {b.quantity}{b.batch.expires_on && ` · ${t('inventory.lines.exp', { date: b.batch.expires_on })}`}
           </SelectItem>
         ))}
       </SelectContent>
@@ -79,12 +81,13 @@ type CountLine = { variantId: string | undefined; storeId: string | null | undef
 
 /** "In stock now" of a stock count line (read-only). */
 function StockNowCell({ line }: { line: CountLine }) {
+  const t = useT()
   const stock = useStockOnHandQuery(line.variantId, line.storeId, line.batchId, line.trackBatches)
-  const hint = !line.storeId ? 'Choose store' : line.trackBatches && !line.batchId ? 'Choose batch' : null
+  const hint = !line.storeId ? t('inventory.lines.chooseStore') : line.trackBatches && !line.batchId ? t('inventory.lines.chooseBatch') : null
 
   return (
     <td className="pr-2">
-      <output className="block py-1.5 font-mono tabular-nums" aria-label="In stock now">
+      <output className="block py-1.5 font-mono tabular-nums" aria-label={t('inventory.lines.inStockNow')}>
         {hint ? <span className="font-sans text-xs text-muted-foreground">{hint}</span> : stock.quantity === null ? (stock.isPending && line.variantId ? '…' : '—') : trimDecimal(stock.quantity)}
       </output>
     </td>
@@ -93,6 +96,7 @@ function StockNowCell({ line }: { line: CountLine }) {
 
 /** Counted − in stock now: what the count will add (+) or remove (−). */
 function DifferenceCell({ line, counted }: { line: CountLine; counted: string }) {
+  const t = useT()
   const stock = useStockOnHandQuery(line.variantId, line.storeId, line.batchId, line.trackBatches)
   const valid = /^\d{1,15}(\.\d{1,3})?$/.test(counted)
   const diff = valid && stock.quantity !== null ? subtractDecimal(counted, stock.quantity) : null
@@ -100,8 +104,8 @@ function DifferenceCell({ line, counted }: { line: CountLine; counted: string })
 
   return (
     <td className="pr-2">
-      <output className="block py-1.5 font-mono tabular-nums" aria-label="Difference" aria-live="polite">
-        {diff === null ? '—' : sign === 0 ? <span className="font-sans text-xs text-muted-foreground">No change</span> : (
+      <output className="block py-1.5 font-mono tabular-nums" aria-label={t('inventory.lines.difference')} aria-live="polite">
+        {diff === null ? '—' : sign === 0 ? <span className="font-sans text-xs text-muted-foreground">{t('inventory.lines.noChange')}</span> : (
           <span className={sign > 0 ? 'text-success-soft-foreground' : 'text-destructive-soft-foreground'}>{sign > 0 ? '+' : '−'}{trimDecimal(diff.replace('-', ''))}</span>
         )}
       </output>
@@ -114,6 +118,7 @@ function DifferenceCell({ line, counted }: { line: CountLine; counted: string })
  * amounts for orientation; the server computes the binding totals.
  */
 export function LinesEditor<T extends LinesForm>({ control, register, setValue, errors, config }: Props<T>) {
+  const { t, money } = useI18n()
   // The editor only touches the `lines` part of the parent form.
   const c = control as unknown as Control<LinesForm>
   const reg = register as unknown as UseFormRegister<LinesForm>
@@ -129,16 +134,16 @@ export function LinesEditor<T extends LinesForm>({ control, register, setValue, 
         <table className="w-full min-w-3xl border-separate border-spacing-y-1 text-sm">
           <thead className="text-left text-xs text-muted-foreground">
             <tr>
-              <th className="w-[34%] font-medium">Product</th>
-              {config.count && <th className="w-24 font-medium">In stock now</th>}
-              <th className="w-28 font-medium">{config.count ? 'Counted quantity' : 'Quantity'}</th>
-              {config.count && <th className="w-24 font-medium">Difference</th>}
-              {config.discount && <th className="w-20 font-medium">Free qty</th>}
-              {config.cost && <th className="w-32 font-medium">Unit cost{config.cost === 'optional' && ' (opt.)'}</th>}
-              {config.discount && <th className="w-20 font-medium">Disc %</th>}
-              {config.tax && <th className="w-24 font-medium">Tax %</th>}
-              {config.batch && <th className="font-medium">Batch</th>}
-              <th className="w-10"><span className="sr-only">Remove</span></th>
+              <th className="w-[34%] font-medium">{t('inventory.col.product')}</th>
+              {config.count && <th className="w-24 font-medium">{t('inventory.lines.inStockNow')}</th>}
+              <th className="w-28 font-medium">{config.count ? t('inventory.lines.counted') : t('inventory.col.quantity')}</th>
+              {config.count && <th className="w-24 font-medium">{t('inventory.lines.difference')}</th>}
+              {config.discount && <th className="w-20 font-medium">{t('inventory.lines.freeQty')}</th>}
+              {config.cost && <th className="w-32 font-medium">{t('inventory.lines.unitCost')}{config.cost === 'optional' && ` ${t('inventory.lines.opt')}`}</th>}
+              {config.discount && <th className="w-20 font-medium">{t('inventory.lines.disc')}</th>}
+              {config.tax && <th className="w-24 font-medium">{t('inventory.lines.tax')}</th>}
+              {config.batch && <th className="font-medium">{t('inventory.col.batch')}</th>}
+              <th className="w-10"><span className="sr-only">{t('inventory.lines.remove')}</span></th>
             </tr>
           </thead>
           <tbody>
@@ -203,7 +208,7 @@ export function LinesEditor<T extends LinesForm>({ control, register, setValue, 
                             value={f.value}
                             stockedOnly={config.stockedOnly}
                             invalid={!!err('variant') || !!err('variant_id')}
-                            aria-label={`Product of line ${i + 1}`}
+                            aria-label={t('inventory.lines.productOf', { n: i + 1 })}
                             onChange={(option) => {
                               f.onChange(option)
                               set(`lines.${i}.pack_barcode_id`, undefined)
@@ -225,16 +230,16 @@ export function LinesEditor<T extends LinesForm>({ control, register, setValue, 
                       <>
                         <Input
                           key="packs"
-                          aria-label={`Packs of line ${i + 1}`}
+                          aria-label={t('inventory.lines.packsOf', { n: i + 1 })}
                           inputMode="decimal"
-                          placeholder={line?.pack_name || 'Packs'}
+                          placeholder={line?.pack_name || t('inventory.lines.packs')}
                           aria-invalid={!!(err('pack_quantity') || err('quantity')) || undefined}
                           {...reg(`lines.${i}.pack_quantity`, { onChange: (e: { target: { value: string } }) => fillFromPack({ count: e.target.value }) })}
                         />
-                        <output className="mt-1 block text-xs text-muted-foreground" aria-label={`In pieces, line ${i + 1}`}>
+                        <output className="mt-1 block text-xs text-muted-foreground" aria-label={t('inventory.lines.inPieces', { n: i + 1 })}>
                           = {trimDecimal(line?.quantity) || '—'} {pieceUnit}
-                          {config.cost && line?.unit_cost ? ` @ ${formatMoney(line.unit_cost, undefined, 4)} / ${pieceUnit}` : ''}
-                          {line?.max_quantity ? ` · max ${line.max_quantity}` : ''}
+                          {config.cost && line?.unit_cost ? ` @ ${money(line.unit_cost, undefined, 4)} / ${pieceUnit}` : ''}
+                          {line?.max_quantity ? ` · ${t('inventory.lines.max', { max: line.max_quantity })}` : ''}
                         </output>
                         {(err('pack_quantity') || err('quantity')) && <p className="text-xs text-destructive">{err('pack_quantity') ?? err('quantity')}</p>}
                       </>
@@ -242,14 +247,14 @@ export function LinesEditor<T extends LinesForm>({ control, register, setValue, 
                       <>
                         <Input
                           key="pieces"
-                          aria-label={`${config.count ? 'Counted quantity' : 'Quantity'} of line ${i + 1}`}
+                          aria-label={config.count ? t('inventory.lines.countedOf', { n: i + 1 }) : t('inventory.lines.quantityOf', { n: i + 1 })}
                           inputMode="decimal"
                           placeholder={config.signed && !config.count ? '+/−' : '0'}
                           aria-invalid={!!err('quantity') || undefined}
                           {...reg(`lines.${i}.quantity`)}
                         />
                         <p className="mt-1 text-xs text-muted-foreground">
-                          {variant?.unit_code}{line?.max_quantity && ` · max ${line.max_quantity}`}
+                          {variant?.unit_code}{line?.max_quantity && ` · ${t('inventory.lines.max', { max: line.max_quantity })}`}
                         </p>
                         {err('quantity') && <p className="text-xs text-destructive">{err('quantity')}</p>}
                       </>
@@ -262,7 +267,7 @@ export function LinesEditor<T extends LinesForm>({ control, register, setValue, 
                           render={({ field: f }) => (
                             <SerialsDialog
                               label={variant.label}
-                              buttonLabel={`Serials of line ${i + 1}`}
+                              buttonLabel={t('inventory.lines.serialsOf', { n: i + 1 })}
                               quantity={String(serialsNeeded(config.quality ? withAcceptedQuantity(line) : line, config) ?? '')}
                               serials={f.value ?? []}
                               onChange={f.onChange}
@@ -275,10 +280,10 @@ export function LinesEditor<T extends LinesForm>({ control, register, setValue, 
                     )}
                     {packs.length > 0 && (
                       <Select value={packed ? line?.pack_barcode_id : PIECES} onValueChange={choosePack}>
-                        <SelectTrigger size="sm" className="mt-1 w-full" aria-label={`Unit of line ${i + 1}`}><SelectValue /></SelectTrigger>
+                        <SelectTrigger size="sm" className="mt-1 w-full" aria-label={t('inventory.lines.unitOf', { n: i + 1 })}><SelectValue /></SelectTrigger>
                         <SelectContent>
-                          <SelectItem value={PIECES}>Pieces{variant?.unit_code ? ` (${variant.unit_code})` : ''}</SelectItem>
-                          {packs.map((p) => <SelectItem key={p.id} value={p.id}>{p.pack_name ?? 'Pack'} ({trimDecimal(p.units)})</SelectItem>)}
+                          <SelectItem value={PIECES}>{t('inventory.lines.pieces')}{variant?.unit_code ? ` (${variant.unit_code})` : ''}</SelectItem>
+                          {packs.map((p) => <SelectItem key={p.id} value={p.id}>{p.pack_name ?? t('inventory.lines.pack')} ({trimDecimal(p.units)})</SelectItem>)}
                         </SelectContent>
                       </Select>
                     )}
@@ -286,7 +291,7 @@ export function LinesEditor<T extends LinesForm>({ control, register, setValue, 
                   {config.count && <DifferenceCell line={countLine} counted={(line?.quantity ?? '').trim()} />}
                   {config.discount && (
                     <td className="pr-2">
-                      <Input aria-label={`Free qty of line ${i + 1}`} inputMode="decimal" placeholder="0" aria-invalid={!!err('bonus_quantity') || undefined} {...reg(`lines.${i}.bonus_quantity`)} />
+                      <Input aria-label={t('inventory.lines.freeQtyOf', { n: i + 1 })} inputMode="decimal" placeholder="0" aria-invalid={!!err('bonus_quantity') || undefined} {...reg(`lines.${i}.bonus_quantity`)} />
                       {err('bonus_quantity') && <p className="mt-1 text-xs text-destructive">{err('bonus_quantity')}</p>}
                     </td>
                   )}
@@ -296,9 +301,9 @@ export function LinesEditor<T extends LinesForm>({ control, register, setValue, 
                         <>
                           <Input
                             key="pack-price"
-                            aria-label={`Price per pack of line ${i + 1}`}
+                            aria-label={t('inventory.lines.packPriceOf', { n: i + 1 })}
                             inputMode="decimal"
-                            placeholder={`Per ${(line?.pack_name || 'pack').toLowerCase()}`}
+                            placeholder={line?.pack_name ? t('inventory.lines.per', { pack: line.pack_name.toLowerCase() }) : t('inventory.lines.perPack')}
                             aria-invalid={!!(err('pack_unit_cost') || err('unit_cost')) || undefined}
                             {...reg(`lines.${i}.pack_unit_cost`, { onChange: (e: { target: { value: string } }) => fillFromPack({ cost: e.target.value }) })}
                           />
@@ -306,7 +311,7 @@ export function LinesEditor<T extends LinesForm>({ control, register, setValue, 
                         </>
                       ) : (
                         <>
-                          <Input key="unit-cost" aria-label={`Unit cost of line ${i + 1}`} inputMode="decimal" placeholder={config.costPlaceholder ?? '0.00'} aria-invalid={!!err('unit_cost') || undefined} disabled={config.signed && !config.count && negative} {...reg(`lines.${i}.unit_cost`)} />
+                          <Input key="unit-cost" aria-label={t('inventory.lines.unitCostOf', { n: i + 1 })} inputMode="decimal" placeholder={config.costPlaceholder ?? '0.00'} aria-invalid={!!err('unit_cost') || undefined} disabled={config.signed && !config.count && negative} {...reg(`lines.${i}.unit_cost`)} />
                           {err('unit_cost') && <p className="mt-1 text-xs text-destructive">{err('unit_cost')}</p>}
                         </>
                       )}
@@ -314,13 +319,13 @@ export function LinesEditor<T extends LinesForm>({ control, register, setValue, 
                   )}
                   {config.discount && (
                     <td className="pr-2">
-                      <Input aria-label={`Discount % of line ${i + 1}`} inputMode="decimal" placeholder="0" aria-invalid={!!err('discount_percent') || undefined} {...reg(`lines.${i}.discount_percent`)} />
+                      <Input aria-label={t('inventory.lines.discountOf', { n: i + 1 })} inputMode="decimal" placeholder="0" aria-invalid={!!err('discount_percent') || undefined} {...reg(`lines.${i}.discount_percent`)} />
                       {err('discount_percent') && <p className="mt-1 text-xs text-destructive">{err('discount_percent')}</p>}
                     </td>
                   )}
                   {config.tax && (
                     <td className="pr-2">
-                      <Input aria-label={`Tax rate of line ${i + 1}`} inputMode="decimal" placeholder={variant?.tax_rate ?? '0'} {...reg(`lines.${i}.tax_rate`)} />
+                      <Input aria-label={t('inventory.lines.taxOf', { n: i + 1 })} inputMode="decimal" placeholder={variant?.tax_rate ?? '0'} {...reg(`lines.${i}.tax_rate`)} />
                       {err('tax_rate') && <p className="mt-1 text-xs text-destructive">{err('tax_rate')}</p>}
                     </td>
                   )}
@@ -336,8 +341,8 @@ export function LinesEditor<T extends LinesForm>({ control, register, setValue, 
                         />
                       ) : (
                         <div className="grid grid-cols-2 gap-1">
-                          <Input aria-label={`Batch number of line ${i + 1}`} placeholder="Batch no." aria-invalid={!!err('batch_number') || undefined} {...reg(`lines.${i}.batch_number`)} />
-                          <Input aria-label={`Expiry of line ${i + 1}`} type="date" {...reg(`lines.${i}.expires_on`)} />
+                          <Input aria-label={t('inventory.lines.batchNumberOf', { n: i + 1 })} placeholder={t('inventory.lines.batchNo')} aria-invalid={!!err('batch_number') || undefined} {...reg(`lines.${i}.batch_number`)} />
+                          <Input aria-label={t('inventory.lines.expiryOf', { n: i + 1 })} type="date" {...reg(`lines.${i}.expires_on`)} />
                         </div>
                       )}
                       {(err('batch_number') || err('batch_id')) && <p className="mt-1 text-xs text-destructive">{err('batch_number') ?? err('batch_id')}</p>}
@@ -345,19 +350,19 @@ export function LinesEditor<T extends LinesForm>({ control, register, setValue, 
                   )}
                   <td>
                     {!config.fixedProducts || fields.length > 1 ? (
-                      <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove line ${i + 1}`} disabled={fields.length === 1} onClick={() => remove(i)}>
+                      <Button type="button" variant="ghost" size="icon-sm" aria-label={t('inventory.lines.removeLine', { n: i + 1 })} disabled={fields.length === 1} onClick={() => remove(i)}>
                         <Trash2Icon />
                       </Button>
                     ) : null}
                   </td>
                 </tr>
                 {config.quality && (
-                  <tr aria-label={`Quality check of line ${i + 1}`}>
+                  <tr aria-label={t('inventory.lines.qualityOf', { n: i + 1 })}>
                     <td colSpan={columns} className="pb-2">
                       <div className="flex flex-wrap items-start gap-2 rounded-md bg-muted/50 px-2 py-1.5">
-                        <span className="py-1.5 text-xs font-medium text-muted-foreground">Quality check</span>
+                        <span className="py-1.5 text-xs font-medium text-muted-foreground">{t('inventory.lines.quality')}</span>
                         <div className="w-24">
-                          <Input aria-label={`Rejected of line ${i + 1}`} className="h-8" inputMode="decimal" placeholder="Rejected" aria-invalid={!!err('rejected_quantity') || undefined} {...reg(`lines.${i}.rejected_quantity`)} />
+                          <Input aria-label={t('inventory.lines.rejectedOf', { n: i + 1 })} className="h-8" inputMode="decimal" placeholder={t('inventory.lines.rejected')} aria-invalid={!!err('rejected_quantity') || undefined} {...reg(`lines.${i}.rejected_quantity`)} />
                           {err('rejected_quantity') && <p className="mt-1 text-xs text-destructive">{err('rejected_quantity')}</p>}
                         </div>
                         {rejects && (
@@ -368,7 +373,7 @@ export function LinesEditor<T extends LinesForm>({ control, register, setValue, 
                                 name={`lines.${i}.rejection_reason`}
                                 render={({ field: f }) => (
                                   <Select value={f.value || undefined} onValueChange={f.onChange}>
-                                    <SelectTrigger size="sm" className="w-full" aria-label={`Rejection reason of line ${i + 1}`} aria-invalid={!!err('rejection_reason') || undefined}><SelectValue placeholder="Reason" /></SelectTrigger>
+                                    <SelectTrigger size="sm" className="w-full" aria-label={t('inventory.lines.rejectionReasonOf', { n: i + 1 })} aria-invalid={!!err('rejection_reason') || undefined}><SelectValue placeholder={t('inventory.col.reason')} /></SelectTrigger>
                                     <SelectContent>
                                       {Object.entries(config.rejectionReasons ?? {}).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
                                     </SelectContent>
@@ -378,13 +383,13 @@ export function LinesEditor<T extends LinesForm>({ control, register, setValue, 
                               {err('rejection_reason') && <p className="mt-1 text-xs text-destructive">{err('rejection_reason')}</p>}
                             </div>
                             <div className="min-w-40 flex-1">
-                              <Input aria-label={`Rejection note of line ${i + 1}`} className="h-8" placeholder="Note (optional)" {...reg(`lines.${i}.rejection_note`)} />
+                              <Input aria-label={t('inventory.lines.rejectionNoteOf', { n: i + 1 })} className="h-8" placeholder={t('inventory.lines.noteOptional')} {...reg(`lines.${i}.rejection_note`)} />
                               {err('rejection_note') && <p className="mt-1 text-xs text-destructive">{err('rejection_note')}</p>}
                             </div>
                           </>
                         )}
-                        <output className="py-1.5 text-xs" aria-label={`Accepted of line ${i + 1}`}>
-                          Accepted: <span className="font-mono">{accepted ?? '—'}</span> {variant?.unit_code}
+                        <output className="py-1.5 text-xs" aria-label={t('inventory.lines.acceptedOf', { n: i + 1 })}>
+                          {t('inventory.lines.accepted')} <span className="font-mono">{accepted ?? '—'}</span> {variant?.unit_code}
                         </output>
                       </div>
                     </td>
@@ -401,10 +406,10 @@ export function LinesEditor<T extends LinesForm>({ control, register, setValue, 
       )}
       {!config.fixedProducts && (
         <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => append(emptyLine())}>
-          <PlusIcon data-icon="inline-start" /> Add line
+          <PlusIcon data-icon="inline-start" /> {t('inventory.lines.add')}
         </Button>
       )}
-      {config.cost && config.currency && <p className="text-xs text-muted-foreground">Totals are calculated by the server when you save ({config.currency}).</p>}
+      {config.cost && config.currency && <p className="text-xs text-muted-foreground">{t('inventory.lines.serverTotals', { currency: config.currency })}</p>}
     </div>
   )
 }

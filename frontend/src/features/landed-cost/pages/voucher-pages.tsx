@@ -20,16 +20,20 @@ import { LANDED_COST_PERMISSIONS, useVoucherQuery, useVouchersQuery, VOUCHER_STA
 import { allocationLabel, chargeTypeLabel } from '@/features/landed-cost/allocation'
 import { VoucherAllocationTable } from '@/features/landed-cost/components/voucher-allocation-table'
 import { VoucherForm } from '@/features/landed-cost/components/voucher-form'
-import { formatMoney } from '@/lib/money'
+import { enumLabel } from '@/i18n/labels'
+import { useI18n } from '@/i18n/use-i18n'
+import type { AdminTranslate } from '@/i18n/types'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 
 type Tab = VoucherStatus | 'all'
 const TABS: Tab[] = ['all', 'draft', 'posted']
-const tabLabel = (t: Tab) => (t === 'all' ? 'All' : VOUCHER_STATUS[t].label)
+const statusLabel = (t: AdminTranslate, status: string) => enumLabel(t, 'landedCost.status', status, VOUCHER_STATUS[status as VoucherStatus]?.label ?? status)
+const tabLabel = (t: AdminTranslate, tab: Tab) => (tab === 'all' ? t('landedCost.tab.all') : statusLabel(t, tab))
 
 /** /purchasing/landed-costs — landed cost vouchers (freight / duty bills that arrive after the goods). */
 export function VouchersPage() {
   const can = useCan()
+  const { t, money } = useI18n()
   const [params, setParams] = useSearchParams()
   const tab = (TABS as string[]).includes(params.get('status') ?? '') ? (params.get('status') as Tab) : 'all'
   const [page, setPage] = useState(1)
@@ -41,43 +45,43 @@ export function VouchersPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Purchasing"
-        description="Landed cost vouchers: freight, duty or insurance billed after the goods were received, spread into stock costs."
+        title={t('purchasing.title')}
+        description={t('landedCost.description')}
         actions={
           <>
-            <ExportMenu list="landedCostVouchers" query={query} disabled={!data?.items.length} />
-            {can(LANDED_COST_PERMISSIONS.manage) && <Button asChild><Link to="/purchasing/landed-costs/new"><PlusIcon data-icon="inline-start" /> New voucher</Link></Button>}
+            <ExportMenu list="landedCostVouchers" title={t('landedCost.export')} query={query} disabled={!data?.items.length} />
+            {can(LANDED_COST_PERMISSIONS.manage) && <Button asChild><Link to="/purchasing/landed-costs/new"><PlusIcon data-icon="inline-start" /> {t('landedCost.new')}</Link></Button>}
           </>
         }
       />
-      <SectionTabs tabs={PURCHASING_TABS} label="Purchasing sections" />
+      <SectionTabs tabs={PURCHASING_TABS} label={t('purchasing.sections')} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Tabs value={tab} onValueChange={(v) => { setParams(v === 'all' ? {} : { status: v }, { replace: true }); setPage(1) }}>
-          <TabsList aria-label="Voucher status">
-            {TABS.map((t) => <TabsTrigger key={t} value={t}>{tabLabel(t)}</TabsTrigger>)}
+          <TabsList aria-label={t('landedCost.statusTabs')}>
+            {TABS.map((tab) => <TabsTrigger key={tab} value={tab}>{tabLabel(t, tab)}</TabsTrigger>)}
           </TabsList>
         </Tabs>
-        <Input aria-label="Search vouchers" placeholder="Number or supplier bill no." className="w-full sm:max-w-xs" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
+        <Input aria-label={t('landedCost.search')} placeholder={t('landedCost.searchPlaceholder')} className="w-full sm:max-w-xs" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
       </div>
       {isPending ? (
-        <LoadingState rows={5} label="Loading landed cost vouchers" />
+        <LoadingState rows={5} label={t('landedCost.loading')} />
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <EmptyState title={tab !== 'all' || term ? 'No vouchers match' : 'No landed cost vouchers yet'} description={tab === 'all' && !term ? 'Charges known when the goods arrive go on the receipt itself; use a voucher for bills that come later.' : undefined} />
+        <EmptyState title={tab !== 'all' || term ? t('landedCost.emptyMatch') : t('landedCost.empty')} description={tab === 'all' && !term ? t('landedCost.emptyDescription') : undefined} />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
-            <Table aria-label="Landed cost vouchers">
+            <Table aria-label={t('landedCost.table')}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Number</TableHead>
-                  <TableHead>Billed by</TableHead>
-                  <TableHead className="hidden sm:table-cell">Date</TableHead>
-                  <TableHead className="hidden md:table-cell">Bill no.</TableHead>
-                  <TableHead className="hidden md:table-cell">Receipts</TableHead>
-                  <TableHead className="text-right">Total</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead>{t('landedCost.col.number')}</TableHead>
+                  <TableHead>{t('landedCost.col.billedBy')}</TableHead>
+                  <TableHead className="hidden sm:table-cell">{t('landedCost.col.date')}</TableHead>
+                  <TableHead className="hidden md:table-cell">{t('landedCost.col.billNo')}</TableHead>
+                  <TableHead className="hidden md:table-cell">{t('landedCost.col.receipts')}</TableHead>
+                  <TableHead className="text-right">{t('landedCost.col.total')}</TableHead>
+                  <TableHead>{t('landedCost.col.status')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -88,8 +92,8 @@ export function VouchersPage() {
                     <TableCell className="hidden text-sm sm:table-cell">{v.voucher_date}</TableCell>
                     <TableCell className="hidden font-mono text-sm md:table-cell">{v.reference ?? '—'}</TableCell>
                     <TableCell className="hidden font-mono text-xs md:table-cell">{v.receipt_numbers?.length ? v.receipt_numbers.join(', ') : (v.receipt_count ?? '—')}</TableCell>
-                    <TableCell className="text-right font-mono">{formatMoney(v.total, v.currency)}</TableCell>
-                    <TableCell><Badge variant={VOUCHER_STATUS[v.status]?.variant ?? 'outline'}>{VOUCHER_STATUS[v.status]?.label ?? v.status}</Badge></TableCell>
+                    <TableCell className="text-right font-mono">{money(v.total, v.currency)}</TableCell>
+                    <TableCell><Badge variant={VOUCHER_STATUS[v.status]?.variant ?? 'outline'}>{statusLabel(t, v.status)}</Badge></TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -104,44 +108,45 @@ export function VouchersPage() {
 
 function VoucherView({ voucher }: { voucher: LandedCostVoucher }) {
   const me = useAuth()
+  const { t, money: formatMoney } = useI18n()
   const timeZone = me.organization?.timezone
-  const status = VOUCHER_STATUS[voucher.status] ?? { label: voucher.status, variant: 'outline' as const }
+  const status = { label: statusLabel(t, voucher.status), variant: VOUCHER_STATUS[voucher.status]?.variant ?? ('outline' as const) }
   const posted = voucher.status === 'posted'
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <div className="flex flex-wrap items-center gap-2">
-        <Button asChild variant="ghost" size="icon" aria-label="Back to landed costs"><Link to="/purchasing/landed-costs"><ArrowLeftIcon /></Link></Button>
+        <Button asChild variant="ghost" size="icon" aria-label={t('landedCost.back')}><Link to="/purchasing/landed-costs"><ArrowLeftIcon /></Link></Button>
         <h1 className="font-heading text-2xl font-semibold tracking-tight">{voucher.number}</h1>
         <Badge variant={status.variant}>{status.label}</Badge>
       </div>
       <Card>
         <CardContent className="pt-6">
           <dl className="grid gap-3 text-sm sm:grid-cols-4">
-            <Field label="Billed by">{voucher.charge_supplier?.name ?? '—'}</Field>
-            <Field label="Voucher date">{voucher.voucher_date}</Field>
-            <Field label="Supplier bill no.">{voucher.reference ?? '—'}</Field>
-            <Field label="Branch">{voucher.branch?.name ?? '—'}</Field>
-            <Field label="Charges">{formatMoney(voucher.charges_total, voucher.currency)}</Field>
-            <Field label="Tax">{formatMoney(voucher.tax_total)}</Field>
-            <Field label="Payable to supplier">{formatMoney(voucher.total, voucher.currency)}</Field>
-            {posted && <Field label="Posted">{voucher.posted_at ? formatDateTime(voucher.posted_at, timeZone) : '—'}{voucher.posted_by?.name && ` · ${voucher.posted_by.name}`}</Field>}
-            {voucher.notes && <Field label="Notes" className="sm:col-span-4">{voucher.notes}</Field>}
+            <Field label={t('landedCost.field.billedBy')}>{voucher.charge_supplier?.name ?? '—'}</Field>
+            <Field label={t('landedCost.field.voucherDate')}>{voucher.voucher_date}</Field>
+            <Field label={t('landedCost.field.supplierBillNo')}>{voucher.reference ?? '—'}</Field>
+            <Field label={t('landedCost.field.branch')}>{voucher.branch?.name ?? '—'}</Field>
+            <Field label={t('landedCost.field.charges')}>{formatMoney(voucher.charges_total, voucher.currency)}</Field>
+            <Field label={t('landedCost.field.tax')}>{formatMoney(voucher.tax_total)}</Field>
+            <Field label={t('landedCost.field.payable')}>{formatMoney(voucher.total, voucher.currency)}</Field>
+            {posted && <Field label={t('landedCost.field.posted')}>{voucher.posted_at ? formatDateTime(voucher.posted_at, timeZone) : '—'}{voucher.posted_by?.name && ` · ${voucher.posted_by.name}`}</Field>}
+            {voucher.notes && <Field label={t('landedCost.field.notes')} className="sm:col-span-4">{voucher.notes}</Field>}
           </dl>
         </CardContent>
       </Card>
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
-          <CardHeader><CardTitle>Charges</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{t('landedCost.charges.title')}</CardTitle></CardHeader>
           <CardContent>
             <div className="overflow-x-auto rounded-md border">
-              <Table aria-label="Voucher charges">
+              <Table aria-label={t('landedCost.charges.table')}>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Charge</TableHead>
-                    <TableHead className="hidden sm:table-cell">Allocation</TableHead>
-                    <TableHead className="text-right">Amount</TableHead>
-                    <TableHead className="text-right">Tax</TableHead>
+                    <TableHead>{t('landedCost.charges.charge')}</TableHead>
+                    <TableHead className="hidden sm:table-cell">{t('landedCost.charges.allocation')}</TableHead>
+                    <TableHead className="text-right">{t('landedCost.charges.amount')}</TableHead>
+                    <TableHead className="text-right">{t('landedCost.charges.tax')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -162,9 +167,9 @@ function VoucherView({ voucher }: { voucher: LandedCostVoucher }) {
           </CardContent>
         </Card>
         <Card>
-          <CardHeader><CardTitle>Receipts</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{t('landedCost.receipts.title')}</CardTitle></CardHeader>
           <CardContent>
-            <ul className="flex flex-col divide-y text-sm" aria-label="Receipts on the voucher">
+            <ul className="flex flex-col divide-y text-sm" aria-label={t('landedCost.receipts.list')}>
               {(voucher.receipts ?? []).map((r) => (
                 <li key={r.id} className="flex flex-wrap items-center gap-2 py-2">
                   <Link to={`/purchasing/receipts/${r.id}`} className="font-mono underline-offset-4 hover:underline">{r.number}</Link>
@@ -177,16 +182,16 @@ function VoucherView({ voucher }: { voucher: LandedCostVoucher }) {
         </Card>
       </div>
       <section aria-labelledby="allocation-heading" className="flex flex-col gap-3">
-        <h2 id="allocation-heading" className="text-lg font-semibold">{posted ? 'Allocation' : 'Allocation preview'}</h2>
+        <h2 id="allocation-heading" className="text-lg font-semibold">{posted ? t('landedCost.allocation.title') : t('landedCost.allocation.preview')}</h2>
         {posted ? (
           <>
-            <VoucherAllocationTable lines={voucher.allocations ?? []} currency={voucher.currency} label="Posted allocation" />
-            {voucher.expense && <p className="text-sm text-muted-foreground">The share for stock already sold or used was recorded as expense {voucher.expense.number ?? ''} on {voucher.voucher_date}.</p>}
+            <VoucherAllocationTable lines={voucher.allocations ?? []} currency={voucher.currency} label={t('landedCost.allocation.posted')} />
+            {voucher.expense && <p className="text-sm text-muted-foreground">{t('landedCost.allocation.expenseNote', { number: voucher.expense.number ?? '', date: voucher.voucher_date })}</p>}
           </>
         ) : (
           <>
-            <VoucherAllocationTable lines={voucher.allocations ?? []} currency={voucher.currency} label="Allocation preview" />
-            <p className="text-sm text-muted-foreground">Against the stock on hand now; the split is fixed when the voucher is posted.</p>
+            <VoucherAllocationTable lines={voucher.allocations ?? []} currency={voucher.currency} label={t('landedCost.allocation.preview')} />
+            <p className="text-sm text-muted-foreground">{t('landedCost.allocation.previewNote')}</p>
           </>
         )}
       </section>
@@ -198,10 +203,11 @@ function VoucherView({ voucher }: { voucher: LandedCostVoucher }) {
 export function VoucherPage() {
   const { voucherId } = useParams()
   const can = useCan()
+  const { t } = useI18n()
   const { data, error, isPending, refetch } = useVoucherQuery(voucherId)
 
   if (!voucherId) return <VoucherForm key="new" />
-  if (isPending) return <LoadingState rows={6} label="Loading voucher" />
+  if (isPending) return <LoadingState rows={6} label={t('landedCost.loadingVoucher')} />
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />
 
   return data.status === 'draft' && can(LANDED_COST_PERMISSIONS.manage) ? <VoucherForm key={data.id} voucher={data} /> : <VoucherView voucher={data} />

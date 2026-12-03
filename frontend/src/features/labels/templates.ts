@@ -63,16 +63,6 @@ export type LabelFields = { shop: boolean; product: boolean; variant: boolean; p
 
 export const DEFAULT_FIELDS: LabelFields = { shop: false, product: true, variant: true, price: true, sku: false, digits: true, batch: false }
 
-export const FIELD_LABELS: Record<keyof LabelFields, string> = {
-  shop: 'Shop name',
-  product: 'Product name',
-  variant: 'Variant',
-  price: 'Price',
-  sku: 'SKU',
-  digits: 'Barcode digits',
-  batch: 'Batch and expiry',
-}
-
 /** The most labels one print job may hold (the labels endpoint returns at most this many too). */
 export const MAX_LABELS = 2000
 

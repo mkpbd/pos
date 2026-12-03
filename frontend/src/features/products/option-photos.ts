@@ -10,11 +10,11 @@ export const STYLE_LABELS: Record<OptionStyle, string> = {
   button: 'Buttons',
 }
 
-/** What shoppers see when no style is chosen: the attribute's display (swatch → circles). */
-export function defaultStyleLabel(display: AttributeDisplay | undefined): string {
-  if (display === 'swatch') return STYLE_LABELS.color
-  if (display === 'button') return STYLE_LABELS.button
-  return 'Text list'
+/** What shoppers see when no style is chosen: the attribute's display (swatch → circles); `text` is a plain list. */
+export function defaultStyle(display: AttributeDisplay | undefined): OptionStyle | 'text' {
+  if (display === 'swatch') return 'color'
+  if (display === 'button') return 'button'
+  return 'text'
 }
 
 export type OptionPhotosState = {

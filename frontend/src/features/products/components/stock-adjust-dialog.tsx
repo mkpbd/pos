@@ -7,8 +7,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { REASON_LABELS, type AdjustmentReason } from '@/features/inventory/api'
 import { useGridStockAdjustmentMutation, type VariantStock } from '@/features/products/api'
+import { errorMessage } from '@/i18n/api-errors'
+import { useT } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 import { trimDecimal } from '@/lib/money'
 
@@ -16,7 +17,10 @@ export type StockTarget = { variant_id: string; label: string; stock: VariantSto
 
 type Mode = 'add' | 'remove'
 
-const REASONS: Record<Mode, AdjustmentReason[]> = {
+type GridReason = 'correction' | 'count' | 'damage' | 'expiry' | 'theft' | 'other'
+
+/** Names in `products.adjust.reason.<reason>`. */
+const REASONS: Record<Mode, GridReason[]> = {
   add: ['correction', 'count', 'other'],
   remove: ['correction', 'count', 'damage', 'expiry', 'theft', 'other'],
 }
@@ -43,25 +47,26 @@ type Props = {
  */
 export function StockAdjustDialog({ productId, targets, allowDecimal, onClose }: Props) {
   const ids = useId()
+  const t = useT()
   const post = useGridStockAdjustmentMutation(productId)
   const [storeId, setStoreId] = useState<string | null>(null)
   const [mode, setMode] = useState<Mode>('add')
-  const [reason, setReason] = useState<AdjustmentReason>('correction')
+  const [reason, setReason] = useState<GridReason>('correction')
   const [quantities, setQuantities] = useState<Record<string, string>>({})
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   const submit = () => {
     const next: Record<string, string> = {}
-    if (!storeId) next.store = 'Choose a store.'
+    if (!storeId) next.store = t('products.adjust.chooseStore')
     const lines: { variant_id: string; quantity: string }[] = []
-    for (const t of targets) {
-      const q = (quantities[t.variant_id] ?? '').trim()
+    for (const target of targets) {
+      const q = (quantities[target.variant_id] ?? '').trim()
       if (q === '') continue
-      if (!QUANTITY.test(q) || /^0+(\.0+)?$/.test(q)) next[t.variant_id] = 'A quantity above zero.'
-      else if (!allowDecimal && !WHOLE.test(q)) next[t.variant_id] = 'Whole numbers only.'
-      else lines.push({ variant_id: t.variant_id, quantity: mode === 'remove' ? `-${q}` : q })
+      if (!QUANTITY.test(q) || /^0+(\.0+)?$/.test(q)) next[target.variant_id] = t('products.adjust.quantityInvalid')
+      else if (!allowDecimal && !WHOLE.test(q)) next[target.variant_id] = t('products.adjust.wholeOnly')
+      else lines.push({ variant_id: target.variant_id, quantity: mode === 'remove' ? `-${q}` : q })
     }
-    if (lines.length === 0 && Object.keys(next).every((k) => k === 'store')) next.form = 'Enter a quantity for at least one variant.'
+    if (lines.length === 0 && Object.keys(next).every((k) => k === 'store')) next.form = t('products.adjust.noLines')
     setErrors(next)
     if (Object.keys(next).length > 0 || !storeId) return
 
@@ -69,7 +74,7 @@ export function StockAdjustDialog({ productId, targets, allowDecimal, onClose }:
       { store_id: storeId, reason, lines },
       {
         onSuccess: (adjustment) => {
-          toast.success(`Stock updated (adjustment ${adjustment.number}).`)
+          toast.success(t('products.adjust.done', { number: adjustment.number }))
           onClose()
         },
         onError: (error) => {
@@ -77,7 +82,7 @@ export function StockAdjustDialog({ productId, targets, allowDecimal, onClose }:
             const field = error.fieldErrors
             setErrors({ store: field.store_id?.[0] ?? '', form: Object.entries(field).filter(([k]) => k !== 'store_id').map(([, m]) => m[0]).join(' ') || '' })
           } else {
-            setErrors({ form: error.message })
+            setErrors({ form: errorMessage(error) })
           }
         },
       },
@@ -88,8 +93,8 @@ export function StockAdjustDialog({ productId, targets, allowDecimal, onClose }:
     <Dialog open onOpenChange={(open) => !open && !post.isPending && onClose()}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Adjust stock</DialogTitle>
-          <DialogDescription>Recorded as an inventory adjustment with the note “Variant grid”. You can see it later under Inventory → Adjustments.</DialogDescription>
+          <DialogTitle>{t('products.adjust.title')}</DialogTitle>
+          <DialogDescription>{t('products.adjust.description')}</DialogDescription>
         </DialogHeader>
         <form
           noValidate
@@ -100,12 +105,12 @@ export function StockAdjustDialog({ productId, targets, allowDecimal, onClose }:
           }}
         >
           <div className="flex flex-col gap-1.5">
-            <Label>Store</Label>
-            <StoreSelect value={storeId} onChange={setStoreId} aria-label="Store for the stock change" invalid={!!errors.store} />
+            <Label>{t('products.adjust.store')}</Label>
+            <StoreSelect value={storeId} onChange={setStoreId} aria-label={t('products.adjust.storeLabel')} invalid={!!errors.store} />
             {errors.store && <p className="text-sm text-destructive">{errors.store}</p>}
           </div>
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1.5 text-sm font-medium">Change</legend>
+            <legend className="mb-1.5 text-sm font-medium">{t('products.adjust.change')}</legend>
             <div className="flex flex-wrap gap-4">
               {(['add', 'remove'] as const).map((m) => (
                 <label key={m} className="flex items-center gap-2 text-sm">
@@ -120,46 +125,46 @@ export function StockAdjustDialog({ productId, targets, allowDecimal, onClose }:
                     }}
                     className="size-4 accent-primary"
                   />
-                  {m === 'add' ? 'Add stock' : 'Remove stock'}
+                  {m === 'add' ? t('products.adjust.add') : t('products.adjust.remove')}
                 </label>
               ))}
             </div>
           </fieldset>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor={`${ids}-reason`}>Reason</Label>
-            <Select value={reason} onValueChange={(v) => setReason(v as AdjustmentReason)}>
+            <Label htmlFor={`${ids}-reason`}>{t('products.adjust.reason')}</Label>
+            <Select value={reason} onValueChange={(v) => setReason(v as GridReason)}>
               <SelectTrigger id={`${ids}-reason`} className="w-full"><SelectValue /></SelectTrigger>
-              <SelectContent>{REASONS[mode].map((r) => <SelectItem key={r} value={r}>{REASON_LABELS[r]}</SelectItem>)}</SelectContent>
+              <SelectContent>{REASONS[mode].map((r) => <SelectItem key={r} value={r}>{t(`products.adjust.reason.${r}`)}</SelectItem>)}</SelectContent>
             </Select>
           </div>
           <div className="flex flex-col gap-2">
-            {targets.map((t) => {
-              const id = `${ids}-${t.variant_id}`
+            {targets.map((target) => {
+              const id = `${ids}-${target.variant_id}`
               return (
-                <div key={t.variant_id} className="grid grid-cols-[minmax(0,1fr)_7rem] items-center gap-2">
+                <div key={target.variant_id} className="grid grid-cols-[minmax(0,1fr)_7rem] items-center gap-2">
                   <Label htmlFor={id} className="flex flex-col items-start gap-0.5">
-                    <span>{mode === 'add' ? 'Add to' : 'Remove from'} {t.label}</span>
-                    {storeId && <span className="text-xs font-normal text-muted-foreground">Now in this store: {storeQuantity(t.stock, storeId)}</span>}
+                    <span>{t(mode === 'add' ? 'products.adjust.addTo' : 'products.adjust.removeFrom', { label: target.label })}</span>
+                    {storeId && <span className="text-xs font-normal text-muted-foreground">{t('products.adjust.nowInStore', { quantity: storeQuantity(target.stock, storeId) })}</span>}
                   </Label>
                   <Input
                     id={id}
                     inputMode={allowDecimal ? 'decimal' : 'numeric'}
                     placeholder="0"
-                    value={quantities[t.variant_id] ?? ''}
-                    aria-invalid={errors[t.variant_id] ? true : undefined}
-                    onChange={(e) => setQuantities((q) => ({ ...q, [t.variant_id]: e.target.value }))}
+                    value={quantities[target.variant_id] ?? ''}
+                    aria-invalid={errors[target.variant_id] ? true : undefined}
+                    onChange={(e) => setQuantities((q) => ({ ...q, [target.variant_id]: e.target.value }))}
                   />
-                  {errors[t.variant_id] && <p className="col-span-2 text-sm text-destructive">{errors[t.variant_id]}</p>}
+                  {errors[target.variant_id] && <p className="col-span-2 text-sm text-destructive">{errors[target.variant_id]}</p>}
                 </div>
               )
             })}
           </div>
           {errors.form && <p role="alert" className="text-sm text-destructive">{errors.form}</p>}
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={post.isPending}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={onClose} disabled={post.isPending}>{t('common.cancel')}</Button>
             <Button type="submit" disabled={post.isPending}>
               {post.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-              {mode === 'add' ? 'Add stock' : 'Remove stock'}
+              {mode === 'add' ? t('products.adjust.add') : t('products.adjust.remove')}
             </Button>
           </DialogFooter>
         </form>

@@ -16,17 +16,17 @@ import { Switch } from '@/components/ui/switch'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { attributeFormSchema, HEX_PATTERN, MAX_ATTRIBUTE_VALUES, toAttributeFormValues, toAttributeInput, type AttributeFormValues } from '@/features/catalog/attribute-form'
 import { useAttributesQuery, useDeleteAttributeMutation, useSaveAttributeMutation, type Attribute, type AttributeDisplay } from '@/features/catalog/api'
+import { errorMessage } from '@/i18n/api-errors'
+import { useT } from '@/i18n/use-i18n'
 import { handleFormError } from '@/lib/forms'
 
-const DISPLAY_LABELS: Record<AttributeDisplay, string> = {
-  button: 'Buttons',
-  swatch: 'Colour swatches',
-  text: 'Drop-down list',
-}
+/** Named in `catalog.attributes.display.<display>`. */
+const DISPLAYS: AttributeDisplay[] = ['button', 'swatch', 'text']
 
 const FIELDS = ['name', 'slug', 'display', 'is_filterable', 'values'] as const
 
 function AttributeForm({ attribute, onDone }: { attribute: Attribute | null; onDone: () => void }) {
+  const t = useT()
   const save = useSaveAttributeMutation()
   const form = useForm<AttributeFormValues>({ resolver: zodResolver(attributeFormSchema), defaultValues: toAttributeFormValues(attribute) })
   const { errors } = form.formState
@@ -38,7 +38,7 @@ function AttributeForm({ attribute, onDone }: { attribute: Attribute | null; onD
       { id: attribute?.id, input: toAttributeInput(v) },
       {
         onSuccess: (saved) => {
-          toast.success(`${saved.name} saved.`)
+          toast.success(t('catalog.saved', { name: saved.name }))
           onDone()
         },
         onError: (error) => handleFormError(error, form.setError, FIELDS, { nested: true }),
@@ -49,23 +49,23 @@ function AttributeForm({ attribute, onDone }: { attribute: Attribute | null; onD
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{attribute ? `Edit ${attribute.name}` : 'New attribute'}</DialogTitle>
-        <DialogDescription>Product options with this name (any capitalisation) use these values for web filters and the variant selector.</DialogDescription>
+        <DialogTitle>{attribute ? t('catalog.attributes.edit', { name: attribute.name }) : t('catalog.attributes.new')}</DialogTitle>
+        <DialogDescription>{t('catalog.attributes.formDescription')}</DialogDescription>
       </DialogHeader>
       <form id="attribute-form" noValidate onSubmit={submit} className="flex flex-col gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <FormField label="Name" error={errors.name?.message} hint="E.g. Size, Colour, Pack.">
+          <FormField label={t('catalog.attributes.name')} error={errors.name?.message} hint={t('catalog.attributes.nameHint')}>
             <Input maxLength={60} {...form.register('name')} />
           </FormField>
-          <FormField label="Filter address" error={errors.slug?.message} hint="Used in filter links. Empty: from the name.">
+          <FormField label={t('catalog.attributes.slug')} error={errors.slug?.message} hint={t('catalog.attributes.slugHint')}>
             <Input maxLength={80} spellCheck={false} autoCapitalize="none" {...form.register('slug', { setValueAs: (v: string) => v.trim().toLowerCase() })} />
           </FormField>
-          <FormField label="Shown as" error={errors.display?.message}>
+          <FormField label={t('catalog.attributes.shownAs')} error={errors.display?.message}>
             <Controller control={form.control} name="display" render={({ field }) => (
               <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger className="w-full" aria-label="Shown as"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="w-full" aria-label={t('catalog.attributes.shownAs')}><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {(Object.keys(DISPLAY_LABELS) as AttributeDisplay[]).map((d) => <SelectItem key={d} value={d}>{DISPLAY_LABELS[d]}</SelectItem>)}
+                  {DISPLAYS.map((d) => <SelectItem key={d} value={d}>{t(`catalog.attributes.display.${d}`)}</SelectItem>)}
                 </SelectContent>
               </Select>
             )} />
@@ -73,8 +73,8 @@ function AttributeForm({ attribute, onDone }: { attribute: Attribute | null; onD
           <Controller control={form.control} name="is_filterable" render={({ field }) => (
             <div className="flex items-center justify-between gap-3 rounded-md border p-3 sm:mt-6">
               <div>
-                <Label htmlFor="attribute-filterable">Filter in the shop</Label>
-                <p className="text-xs text-muted-foreground">Offered as a filter on listing pages.</p>
+                <Label htmlFor="attribute-filterable">{t('catalog.attributes.filterable')}</Label>
+                <p className="text-xs text-muted-foreground">{t('catalog.attributes.filterableHint')}</p>
               </div>
               <Switch id="attribute-filterable" checked={field.value} onCheckedChange={field.onChange} />
             </div>
@@ -82,8 +82,8 @@ function AttributeForm({ attribute, onDone }: { attribute: Attribute | null; onD
         </div>
 
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 text-sm font-medium">Values, in display order</legend>
-          {values.fields.length === 0 && <p className="text-sm text-muted-foreground">No values yet.</p>}
+          <legend className="mb-2 text-sm font-medium">{t('catalog.attributes.values')}</legend>
+          {values.fields.length === 0 && <p className="text-sm text-muted-foreground">{t('catalog.attributes.noValues')}</p>}
           {values.fields.map((row, i) => {
             const error = errors.values?.[i]?.value?.message ?? errors.values?.[i]?.swatch_hex?.message
             return (
@@ -93,17 +93,17 @@ function AttributeForm({ attribute, onDone }: { attribute: Attribute | null; onD
                     <Controller control={form.control} name={`values.${i}.swatch_hex`} render={({ field }) => (
                       <input
                         type="color"
-                        aria-label={`Value ${i + 1} colour`}
+                        aria-label={t('catalog.attributes.valueColour', { n: i + 1 })}
                         value={HEX_PATTERN.test(field.value) ? field.value.toLowerCase() : '#000000'}
                         onChange={(e) => field.onChange(e.target.value)}
                         className="h-9 w-11 shrink-0 cursor-pointer rounded-md border bg-transparent p-1"
                       />
                     )} />
                   )}
-                  <Input aria-label={`Value ${i + 1}`} placeholder="Value" maxLength={60} aria-invalid={error ? true : undefined} className="min-w-0 flex-1" {...form.register(`values.${i}.value`)} />
-                  <Button type="button" variant="ghost" size="icon-sm" aria-label={`Move value ${i + 1} up`} disabled={i === 0} onClick={() => values.move(i, i - 1)}><ArrowUpIcon /></Button>
-                  <Button type="button" variant="ghost" size="icon-sm" aria-label={`Move value ${i + 1} down`} disabled={i === values.fields.length - 1} onClick={() => values.move(i, i + 1)}><ArrowDownIcon /></Button>
-                  <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove value ${i + 1}`} onClick={() => values.remove(i)}><Trash2Icon /></Button>
+                  <Input aria-label={t('catalog.attributes.value', { n: i + 1 })} placeholder={t('catalog.attributes.valuePlaceholder')} maxLength={60} aria-invalid={error ? true : undefined} className="min-w-0 flex-1" {...form.register(`values.${i}.value`)} />
+                  <Button type="button" variant="ghost" size="icon-sm" aria-label={t('catalog.attributes.moveUp', { n: i + 1 })} disabled={i === 0} onClick={() => values.move(i, i - 1)}><ArrowUpIcon /></Button>
+                  <Button type="button" variant="ghost" size="icon-sm" aria-label={t('catalog.attributes.moveDown', { n: i + 1 })} disabled={i === values.fields.length - 1} onClick={() => values.move(i, i + 1)}><ArrowDownIcon /></Button>
+                  <Button type="button" variant="ghost" size="icon-sm" aria-label={t('catalog.attributes.removeValue', { n: i + 1 })} onClick={() => values.remove(i)}><Trash2Icon /></Button>
                 </div>
                 {error && <p className="text-sm text-destructive">{error}</p>}
               </div>
@@ -112,16 +112,16 @@ function AttributeForm({ attribute, onDone }: { attribute: Attribute | null; onD
           {(errors.values?.message ?? errors.values?.root?.message) && <p className="text-sm text-destructive">{errors.values?.message ?? errors.values?.root?.message}</p>}
           {values.fields.length < MAX_ATTRIBUTE_VALUES && (
             <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => values.append({ value: '', swatch_hex: display === 'swatch' ? '#000000' : '' })}>
-              <PlusIcon data-icon="inline-start" /> Add value
+              <PlusIcon data-icon="inline-start" /> {t('catalog.attributes.addValue')}
             </Button>
           )}
         </fieldset>
       </form>
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={onDone}>Cancel</Button>
+        <Button type="button" variant="outline" onClick={onDone}>{t('common.cancel')}</Button>
         <Button type="submit" form="attribute-form" disabled={save.isPending}>
           {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-          {attribute ? 'Save changes' : 'Create attribute'}
+          {attribute ? t('catalog.saveChanges') : t('catalog.attributes.create')}
         </Button>
       </DialogFooter>
     </>
@@ -146,6 +146,7 @@ function ValuePreview({ attribute }: { attribute: Attribute }) {
 
 /** Catalog settings tab: the attribute dictionary (attributes.manage). */
 export function AttributesSection() {
+  const t = useT()
   const attributes = useAttributesQuery()
   const remove = useDeleteAttributeMutation()
   const [editing, setEditing] = useState<Attribute | null | undefined>(undefined)
@@ -154,25 +155,25 @@ export function AttributesSection() {
   return (
     <div className="flex flex-col gap-4">
       <Button className="self-start" variant="outline" onClick={() => setEditing(null)}>
-        <PlusIcon data-icon="inline-start" /> New attribute
+        <PlusIcon data-icon="inline-start" /> {t('catalog.attributes.new')}
       </Button>
 
       {attributes.isPending ? (
-        <LoadingState rows={4} label="Loading attributes" />
+        <LoadingState rows={4} label={t('catalog.attributes.loading')} />
       ) : attributes.error ? (
         <ErrorState error={attributes.error} onRetry={() => attributes.refetch()} />
       ) : attributes.data.length === 0 ? (
-        <EmptyState title="No attributes yet" description="Add Size, Colour or similar to give the shop filters and colour swatches." />
+        <EmptyState title={t('catalog.attributes.empty')} description={t('catalog.attributes.emptyHint')} />
       ) : (
         <div className="overflow-x-auto rounded-md border">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead className="hidden md:table-cell">Shown as</TableHead>
-                <TableHead>Values</TableHead>
-                <TableHead className="hidden sm:table-cell">Filter</TableHead>
-                <TableHead className="w-24"><span className="sr-only">Actions</span></TableHead>
+                <TableHead>{t('catalog.col.name')}</TableHead>
+                <TableHead className="hidden md:table-cell">{t('catalog.attributes.shownAs')}</TableHead>
+                <TableHead>{t('catalog.attributes.col.values')}</TableHead>
+                <TableHead className="hidden sm:table-cell">{t('catalog.attributes.col.filter')}</TableHead>
+                <TableHead className="w-24"><span className="sr-only">{t('catalog.actions')}</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -182,12 +183,12 @@ export function AttributesSection() {
                     <span className="font-medium">{a.name}</span>
                     <span className="block font-mono text-xs text-muted-foreground">{a.slug}</span>
                   </TableCell>
-                  <TableCell className="hidden md:table-cell">{DISPLAY_LABELS[a.display]}</TableCell>
+                  <TableCell className="hidden md:table-cell">{t(`catalog.attributes.display.${a.display}`)}</TableCell>
                   <TableCell><ValuePreview attribute={a} /></TableCell>
-                  <TableCell className="hidden sm:table-cell">{a.is_filterable ? <Badge variant="success">Yes</Badge> : <Badge variant="outline">No</Badge>}</TableCell>
+                  <TableCell className="hidden sm:table-cell">{a.is_filterable ? <Badge variant="success">{t('common.yes')}</Badge> : <Badge variant="outline">{t('common.no')}</Badge>}</TableCell>
                   <TableCell className="text-right whitespace-nowrap">
-                    <Button variant="ghost" size="icon-sm" aria-label={`Edit ${a.name}`} onClick={() => setEditing(a)}><PencilIcon /></Button>
-                    <Button variant="ghost" size="icon-sm" aria-label={`Delete ${a.name}`} onClick={() => setDeleting(a)}><Trash2Icon /></Button>
+                    <Button variant="ghost" size="icon-sm" aria-label={t('catalog.edit', { name: a.name })} onClick={() => setEditing(a)}><PencilIcon /></Button>
+                    <Button variant="ghost" size="icon-sm" aria-label={t('catalog.delete', { name: a.name })} onClick={() => setDeleting(a)}><Trash2Icon /></Button>
                   </TableCell>
                 </TableRow>
               ))}
@@ -205,15 +206,15 @@ export function AttributesSection() {
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}
-        title={`Delete ${deleting?.name}?`}
-        description="Products keep their options; the shop stops offering this attribute as a filter and shows its values in the products' own order."
-        confirmLabel="Delete"
+        title={t('catalog.deleteTitle', { name: deleting?.name ?? '' })}
+        description={t('catalog.attributes.deleteDescription')}
+        confirmLabel={t('catalog.deleteConfirm')}
         pending={remove.isPending}
         onConfirm={() =>
           deleting &&
           remove.mutate(deleting.id, {
-            onSuccess: () => toast.success(`${deleting.name} deleted.`),
-            onError: (e) => toast.error(e.message),
+            onSuccess: () => toast.success(t('catalog.deleted', { name: deleting.name })),
+            onError: (e) => toast.error(errorMessage(e)),
             onSettled: () => setDeleting(null),
           })
         }

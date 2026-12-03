@@ -13,17 +13,18 @@ import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { useAuth } from '@/features/auth/use-auth'
 import { useApprovalSettingsQuery, useSaveApprovalSettingsMutation, type ApprovalSettings } from '@/features/procurement/api'
+import { useI18n } from '@/i18n/use-i18n'
 import { handleFormError } from '@/lib/forms'
-import { compareDecimal, formatMoney, MONEY_PATTERN, trimDecimal } from '@/lib/money'
+import { compareDecimal, MONEY_PATTERN, trimDecimal } from '@/lib/money'
 
-const amount = z.string().trim().regex(MONEY_PATTERN, 'An amount with up to 2 decimals.')
-const tolerance = z.string().trim().regex(MONEY_PATTERN, 'A percentage with up to 2 decimals.').refine((v) => !MONEY_PATTERN.test(v) || compareDecimal(v, '100') <= 0, 'From 0 to 100 %.')
+const amount = z.string().trim().regex(MONEY_PATTERN, 'procurement.settings.amountInvalid')
+const tolerance = z.string().trim().regex(MONEY_PATTERN, 'procurement.settings.percentInvalid').refine((v) => !MONEY_PATTERN.test(v) || compareDecimal(v, '100') <= 0, 'procurement.settings.percentRange')
 
 const schema = z
   .object({ auto_approve_limit: amount, manager_limit: amount, require_po_approval: z.boolean(), price_tolerance_percent: tolerance, inspection_required: z.boolean() })
   .refine((v) => !MONEY_PATTERN.test(v.auto_approve_limit) || !MONEY_PATTERN.test(v.manager_limit) || compareDecimal(v.auto_approve_limit, v.manager_limit) <= 0, {
     path: ['manager_limit'],
-    message: 'Must be at least the auto-approve limit.',
+    message: 'procurement.settings.managerBelowAuto',
   })
 type Values = z.infer<typeof schema>
 
@@ -38,6 +39,7 @@ const toValues = (s: ApprovalSettings | undefined): Values => ({
 /** Purchasing → Settings: amount tiers that decide who approves requisitions and purchase orders. */
 export function ApprovalSettingsCard() {
   const me = useAuth()
+  const { t, money } = useI18n()
   const settings = useApprovalSettingsQuery()
   const save = useSaveApprovalSettingsMutation()
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: toValues(undefined) })
@@ -61,7 +63,7 @@ export function ApprovalSettingsCard() {
       {
         onSuccess: (saved) => {
           form.reset(toValues(saved))
-          toast.success('Approval limits saved.')
+          toast.success(t('procurement.settings.saved'))
         },
         onError: (e) => handleFormError(e, form.setError, ['auto_approve_limit', 'manager_limit', 'require_po_approval', 'price_tolerance_percent', 'inspection_required']),
       },
@@ -71,25 +73,25 @@ export function ApprovalSettingsCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Approval limits</CardTitle>
+        <CardTitle>{t('procurement.settings.title')}</CardTitle>
         <CardDescription>
-          The estimated total incl. tax ({currency}) decides who approves a requisition or purchase order. One approval completes it; nobody approves their own document.
+          {t('procurement.settings.description', { currency: currency ?? '' })}
         </CardDescription>
       </CardHeader>
       {settings.isPending ? (
-        <CardContent><LoadingState rows={3} label="Loading approval limits" /></CardContent>
+        <CardContent><LoadingState rows={3} label={t('procurement.settings.loading')} /></CardContent>
       ) : settings.error ? (
         <CardContent><ErrorState error={settings.error} onRetry={() => settings.refetch()} /></CardContent>
       ) : (
         <form onSubmit={onSubmit} noValidate>
           <CardContent className="grid gap-4 sm:grid-cols-2">
-            <FormField label={`Auto-approve up to (${currency})`} error={errors.auto_approve_limit?.message} hint="At or below: approved on submit, no approver needed.">
+            <FormField label={t('procurement.settings.auto', { currency: String(currency) })} error={errors.auto_approve_limit?.message} hint={t('procurement.settings.autoHint')}>
               <Input inputMode="decimal" {...form.register('auto_approve_limit')} />
             </FormField>
-            <FormField label={`Manager approves up to (${currency})`} error={errors.manager_limit?.message} hint="Above the auto limit up to this: a branch approver. Above: a high-value approver.">
+            <FormField label={t('procurement.settings.manager', { currency: String(currency) })} error={errors.manager_limit?.message} hint={t('procurement.settings.managerHint')}>
               <Input inputMode="decimal" {...form.register('manager_limit')} />
             </FormField>
-            <FormField label="Price tolerance (%)" error={errors.price_tolerance_percent?.message} hint="A received price more than this above the order's needs a purchase approver to post the receipt. Lower prices are fine.">
+            <FormField label={t('procurement.settings.tolerance')} error={errors.price_tolerance_percent?.message} hint={t('procurement.settings.toleranceHint')}>
               <Input inputMode="decimal" {...form.register('price_tolerance_percent')} />
             </FormField>
             <div className="flex items-start gap-3 sm:col-span-2">
@@ -99,9 +101,9 @@ export function ApprovalSettingsCard() {
                 render={({ field }) => <Switch id="require-po-approval" checked={field.value} onCheckedChange={field.onChange} />}
               />
               <Label htmlFor="require-po-approval" className="flex flex-col items-start gap-0.5 font-normal">
-                <span>Purchase orders need approval</span>
+                <span>{t('procurement.settings.requirePo')}</span>
                 <span className="text-xs text-muted-foreground">
-                  Orders above {formatMoney(autoLimit || '0', currency)} wait for approval before they are placed, unless they come from an approved requisition within its amount.
+                  {t('procurement.settings.requirePoHint', { amount: money(autoLimit || '0', currency) })}
                 </span>
               </Label>
             </div>
@@ -112,9 +114,9 @@ export function ApprovalSettingsCard() {
                 render={({ field }) => <Switch id="inspection-required" checked={field.value} onCheckedChange={field.onChange} />}
               />
               <Label htmlFor="inspection-required" className="flex flex-col items-start gap-0.5 font-normal">
-                <span>Inspect deliveries before adding stock</span>
+                <span>{t('procurement.settings.inspection')}</span>
                 <span className="text-xs text-muted-foreground">
-                  Received goods wait for a quality check; stock and the supplier bill are posted only for what is accepted.
+                  {t('procurement.settings.inspectionHint')}
                 </span>
               </Label>
             </div>
@@ -122,7 +124,7 @@ export function ApprovalSettingsCard() {
           <CardFooter className="justify-end pt-4">
             <Button type="submit" disabled={save.isPending || !isDirty}>
               {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-              Save limits
+              {t('procurement.settings.save')}
             </Button>
           </CardFooter>
         </form>

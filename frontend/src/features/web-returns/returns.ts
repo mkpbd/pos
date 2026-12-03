@@ -1,5 +1,7 @@
 import {
+  WEB_REFUND_METHODS,
   WEB_RETURN_ACTIONS,
+  WEB_RETURN_REASONS,
   WEB_RETURN_STATUSES,
   type WebRefundMethod,
   type WebReturn,
@@ -13,53 +15,55 @@ import {
   type WebReturnStatusCounts,
 } from '@/features/web-returns/api'
 import type { WebOrder, WebOrderLine } from '@/features/web-orders/api'
+import { serverLabel } from '@/features/web-orders/orders'
+import { errorMessage } from '@/i18n/api-errors'
+import { translate } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 import { compareDecimal, isZeroDecimal, MONEY_PATTERN, trimDecimal } from '@/lib/money'
 
+/* BN2a: labels and messages are dictionary keys (`webReturns.*`), read in the language on screen. */
+
 type BadgeVariant = 'warning' | 'success' | 'destructive' | 'info' | 'soft' | 'outline'
 
-export const RETURN_STATUS: Record<WebReturnStatus, { label: string; variant: BadgeVariant }> = {
-  requested: { label: 'Requested', variant: 'warning' },
-  approved: { label: 'Approved', variant: 'info' },
-  received: { label: 'Received', variant: 'soft' },
-  refunded: { label: 'Refunded', variant: 'success' },
-  rejected: { label: 'Rejected', variant: 'destructive' },
-  cancelled: { label: 'Cancelled', variant: 'outline' },
+const RETURN_STATUS_VARIANT: Record<WebReturnStatus, BadgeVariant> = {
+  requested: 'warning',
+  approved: 'info',
+  received: 'soft',
+  refunded: 'success',
+  rejected: 'destructive',
+  cancelled: 'outline',
 }
 
 export function returnStatusBadge(status: string, label?: string | null): { label: string; variant: BadgeVariant } {
-  const known = RETURN_STATUS[status as WebReturnStatus]
-  return { label: label || known?.label || status, variant: known?.variant ?? 'outline' }
+  const variant = RETURN_STATUS_VARIANT[status as WebReturnStatus]
+  const ours = variant ? translate(`webReturns.status.${status as WebReturnStatus}`) : status
+  return { label: serverLabel(label, ours), variant: variant ?? 'outline' }
 }
 
-export const REASON_LABELS: Record<WebReturnReason, string> = {
-  damaged: 'Damaged',
-  wrong_item: 'Wrong item',
-  not_as_described: 'Not as described',
-  changed_mind: 'Changed mind',
-  other: 'Other',
+const REASONS: readonly string[] = WEB_RETURN_REASONS
+
+/** "Damaged", "Wrong item"…; unknown codes read as words. */
+export function reasonName(code: string): string {
+  return REASONS.includes(code) ? translate(`webReturns.reason.${code as WebReturnReason}`) : code.replaceAll('_', ' ')
 }
 
 export function reasonLabel(code: string, label?: string | null): string {
-  return label || REASON_LABELS[code as WebReturnReason] || code.replaceAll('_', ' ')
+  return serverLabel(label, reasonName(code))
 }
 
-export const REFUND_METHOD_LABELS: Record<WebRefundMethod, string> = {
-  cash: 'Cash',
-  bank_transfer: 'Bank transfer',
-  mobile_banking: 'Mobile banking',
+/** "Cash", "Bank transfer", "Mobile banking". */
+export function refundMethodName(method: WebRefundMethod): string {
+  return translate(`webReturns.refundMethod.${method}`)
 }
 
 export function refundMethodLabel(method: string | null | undefined, label?: string | null): string {
   if (!method) return '—'
-  return label || REFUND_METHOD_LABELS[method as WebRefundMethod] || method.replaceAll('_', ' ')
+  const ours = (WEB_REFUND_METHODS as readonly string[]).includes(method) ? refundMethodName(method as WebRefundMethod) : method.replaceAll('_', ' ')
+  return serverLabel(label, ours)
 }
 
-export const ACTION_LABELS: Record<WebReturnAction, string> = {
-  approve: 'Approve',
-  reject: 'Reject',
-  receive: 'Receive goods',
-  refund: 'Record refund',
+export function returnActionLabel(action: WebReturnAction): string {
+  return translate(`webReturns.action.${action}`)
 }
 
 /** Steps each status allows when the server does not list them. */
@@ -90,11 +94,11 @@ export function lineName(line: Pick<WebReturnLine, 'product_name' | 'variant_nam
 
 export function historyActor(entry: WebReturnHistoryEntry): string {
   if (entry.actor_name) return entry.actor_name
-  if (entry.actor && typeof entry.actor === 'object') return entry.actor.name ?? 'Staff'
+  if (entry.actor && typeof entry.actor === 'object') return entry.actor.name ?? translate('webOrders.actor.staff')
   const kind = typeof entry.actor === 'string' ? entry.actor : entry.actor_type
-  if (kind === 'customer') return 'Customer'
-  if (kind === 'system') return 'System'
-  if (kind === 'staff') return 'Staff'
+  if (kind === 'customer') return translate('webOrders.actor.customer')
+  if (kind === 'system') return translate('webOrders.actor.system')
+  if (kind === 'staff') return translate('webOrders.actor.staff')
   return '—'
 }
 
@@ -114,7 +118,7 @@ export type ReturnTab = 'all' | WebReturnStatus
 export const RETURN_TABS: ReturnTab[] = ['all', ...WEB_RETURN_STATUSES]
 
 export function tabLabel(tab: ReturnTab): string {
-  return tab === 'all' ? 'All' : RETURN_STATUS[tab].label
+  return tab === 'all' ? translate('webOrders.tab.all') : translate(`webReturns.status.${tab}`)
 }
 
 /** Count shown on a tab; null when the server sends no counts. */
@@ -164,9 +168,9 @@ const WHOLE = /^\d+$/
 /** Error for a return quantity (whole units, 0…max), or null when valid. */
 export function quantityError(value: string, max: string, allowZero = true): string | null {
   const v = value.trim()
-  if (!WHOLE.test(v)) return 'Enter a whole number.'
-  if (!allowZero && isZeroDecimal(v)) return 'Enter at least 1.'
-  if (compareDecimal(v, max) > 0) return `At most ${trimQuantity(max)}.`
+  if (!WHOLE.test(v)) return translate('webReturns.error.whole')
+  if (!allowZero && isZeroDecimal(v)) return translate('webReturns.error.atLeastOne')
+  if (compareDecimal(v, max) > 0) return translate('webReturns.error.atMost', { max: trimQuantity(max) })
   return null
 }
 
@@ -179,8 +183,8 @@ export function trimQuantity(value: string | null | undefined): string {
 export function shippingRefundError(value: string, cap: string | null | undefined): string | null {
   const v = value.trim()
   if (v === '') return null
-  if (!MONEY_PATTERN.test(v)) return 'Enter an amount with up to 2 decimals.'
-  if (cap && compareDecimal(v, cap) > 0) return `Cannot be more than the delivery charge (${cap}).`
+  if (!MONEY_PATTERN.test(v)) return translate('webReturns.error.amount')
+  if (cap && compareDecimal(v, cap) > 0) return translate('webReturns.error.overShipping', { cap })
   return null
 }
 
@@ -196,28 +200,19 @@ export function approveBody(ret: Pick<WebReturn, 'lines'>, quantities: Record<st
 
 // ── Errors ───────────────────────────────────────────────────────────────────
 
-const NOT_ALLOWED_REASONS: Record<string, string> = {
-  window_closed: 'The return window for this order has closed. Tick “Accept after the return window” and add a note to create it anyway.',
-  not_delivered: 'Only delivered orders can be returned.',
-  not_paid: 'Only paid orders can be returned.',
-  returns_disabled: 'Online returns are turned off in the store settings.',
-}
-
-const ERRORS: Record<string, string> = {
-  INVALID_STATUS_TRANSITION: 'The return has moved on since you opened it; it was refreshed. Check its status and try again.',
-  QUANTITY_EXCEEDS_RETURNABLE: 'Some quantities are more than can still be returned (other returns may already cover them). The order was refreshed.',
-}
+const NOT_ALLOWED_REASONS = ['window_closed', 'not_delivered', 'not_paid', 'returns_disabled'] as const
+const ERRORS = ['INVALID_STATUS_TRANSITION', 'QUANTITY_EXCEEDS_RETURNABLE'] as const
 
 /** Message for a refused step or create. */
 export function returnErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.code === 'RETURN_NOT_ALLOWED') {
       const reason = typeof error.details.reason === 'string' ? error.details.reason : ''
-      return NOT_ALLOWED_REASONS[reason] ?? error.message
+      return (NOT_ALLOWED_REASONS as readonly string[]).includes(reason) ? translate(`webReturns.notAllowed.${reason as (typeof NOT_ALLOWED_REASONS)[number]}`) : errorMessage(error)
     }
-    if (ERRORS[error.code]) return ERRORS[error.code] as string
+    if ((ERRORS as readonly string[]).includes(error.code)) return translate(`webReturns.error.${error.code as (typeof ERRORS)[number]}`)
   }
-  return error instanceof Error ? error.message : 'Something went wrong.'
+  return errorMessage(error)
 }
 
 /** Whether the dialog's premise is gone (close it and show the fresh return). */

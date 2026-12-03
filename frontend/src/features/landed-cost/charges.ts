@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { ChargeInput } from '@/features/landed-cost/api'
 import type { GoodsReceipt } from '@/features/purchasing/api'
 import { CHARGE_TYPES, type ChargeAllocation, type ChargeType } from '@/features/landed-cost/allocation'
+import { translate } from '@/i18n/use-i18n'
 
 /** Form values of a charge row (receipt charges and landed cost voucher charges). */
 export type ChargeValue = {
@@ -40,10 +41,10 @@ export const chargesSchema = z
       const issue = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [i, path], message })
       const amount = charge.amount.trim()
       const tax = charge.tax_amount.trim()
-      if (charge.description.trim().length > DESCRIPTION_MAX) issue('description', `At most ${DESCRIPTION_MAX} characters.`)
-      if (!MONEY.test(amount)) issue('amount', 'An amount with up to 2 decimals.')
-      else if (isZero(amount)) issue('amount', 'Must be more than zero.')
-      if (tax !== '' && !MONEY.test(tax)) issue('tax_amount', 'An amount with up to 2 decimals.')
+      if (charge.description.trim().length > DESCRIPTION_MAX) issue('description', translate('landedCost.validation.descriptionMax', { max: DESCRIPTION_MAX }))
+      if (!MONEY.test(amount)) issue('amount', translate('landedCost.validation.amount'))
+      else if (isZero(amount)) issue('amount', translate('landedCost.validation.positive'))
+      if (tax !== '' && !MONEY.test(tax)) issue('tax_amount', translate('landedCost.validation.amount'))
     })
   })
 

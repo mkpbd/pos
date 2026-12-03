@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/use-auth'
 import { MushakInvoice } from '@/features/sales/components/receipt'
 import { usePrintQuery, type PrintDocument, type PrintKind, type PrintOrder, type PrintOrganization } from '@/features/web-orders/api'
-import { formatDateTime, PAYMENT_METHOD_LABELS, paymentBadge, PRINT_KIND_LABELS, printParams, promotionKindLabel } from '@/features/web-orders/orders'
+import { formatDateTime, paymentBadge, paymentMethodLabel, PRINT_KIND_LABELS, printedText, printParams, promotionKindLabel } from '@/features/web-orders/orders'
+import { useT } from '@/i18n/use-i18n'
 import { formatMoney, isZeroDecimal, trimDecimal } from '@/lib/money'
 
 // Page set-up and colours for paper; the screen view mimics A4 sheets.
@@ -46,7 +47,7 @@ function Money({ value, currency }: { value: string | undefined; currency?: stri
 function Totals({ order }: { order: PrintOrder }) {
   const rows: [string, string, boolean?][] = []
   if (order.subtotal !== undefined) rows.push(['Subtotal', formatMoney(order.subtotal)])
-  for (const p of (order.promotions ?? []).filter((x) => x.kind !== 'shipping')) rows.push([`${p.name} (${promotionKindLabel(p.kind)})`, `−${formatMoney(p.amount)}`])
+  for (const p of (order.promotions ?? []).filter((x) => x.kind !== 'shipping')) rows.push([`${p.name} (${promotionKindLabel(p.kind, printedText)})`, `−${formatMoney(p.amount)}`])
   if ((order.promotions ?? []).filter((x) => x.kind !== 'shipping').length === 0 && !isZeroDecimal(order.discount_total)) rows.push(['Discounts', `−${formatMoney(order.discount_total)}`])
   if (order.coupon_code) rows.push([`Coupon ${order.coupon_code}`, ''])
   if (order.tax_total !== undefined) rows.push([order.prices_include_tax ? 'VAT (included)' : 'VAT', formatMoney(order.tax_total)])
@@ -99,7 +100,7 @@ function Sheet({ doc, order, timeZone }: { doc: PrintDocument; order: PrintOrder
         <div>
           <div className="text-xs font-semibold text-neutral-600 uppercase">Order</div>
           <div className="font-mono text-base font-bold">{order.number}</div>
-          <div>{formatDateTime(order.placed_at, timeZone)}</div>
+          <div>{formatDateTime(order.placed_at, timeZone, true)}</div>
         </div>
         <div>
           <div className="text-xs font-semibold text-neutral-600 uppercase">Ship to</div>
@@ -119,7 +120,7 @@ function Sheet({ doc, order, timeZone }: { doc: PrintDocument; order: PrintOrder
         <div>
           <div className="text-xs font-semibold text-neutral-600 uppercase">Payment & delivery</div>
           <div>
-            {order.payment_method_label ?? PAYMENT_METHOD_LABELS[order.payment_method] ?? order.payment_method} · {paymentBadge(order.payment_status).label}
+            {order.payment_method_label ?? paymentMethodLabel(order.payment_method, printedText)} · {paymentBadge(order.payment_status, printedText).label}
           </div>
           {order.shipping_method_name && <div>{order.shipping_method_name}</div>}
           {order.courier_name && <div>{order.courier_name}{order.tracking_number && <> · <span className="font-mono">{order.tracking_number}</span></>}</div>}
@@ -184,6 +185,7 @@ function Sheet({ doc, order, timeZone }: { doc: PrintDocument; order: PrintOrder
  * one order per page. Opens the print dialog once, when the data has loaded.
  */
 export function WebOrdersPrintPage() {
+  const t = useT()
   const me = useAuth()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
@@ -202,11 +204,11 @@ export function WebOrdersPrintPage() {
 
   useEffect(() => {
     const previous = document.title
-    document.title = `${PRINT_KIND_LABELS[kind]}s — ${ids.length} ${ids.length === 1 ? 'order' : 'orders'}`
+    document.title = t(`webOrders.print.title.${kind}`, { count: ids.length })
     return () => {
       document.title = previous
     }
-  }, [kind, ids.length])
+  }, [kind, ids.length, t])
 
   const back = () => (window.history.length > 1 ? navigate(-1) : navigate('/web-orders'))
 
@@ -214,21 +216,21 @@ export function WebOrdersPrintPage() {
     <div className="min-h-svh bg-neutral-100 print:bg-white">
       <style>{PRINT_CSS}</style>
       <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 border-b bg-background p-3 print:hidden">
-        <Button variant="outline" onClick={back}><ArrowLeftIcon data-icon="inline-start" /> Back</Button>
+        <Button variant="outline" onClick={back}><ArrowLeftIcon data-icon="inline-start" /> {t('common.back')}</Button>
         <h1 className="text-sm font-medium">
-          {PRINT_KIND_LABELS[kind]}s · {ids.length} {ids.length === 1 ? 'order' : 'orders'}
+          {t(`webOrders.print.heading.${kind}`, { count: ids.length })}
         </h1>
-        <Button onClick={() => window.print()} disabled={!ready}><PrinterIcon data-icon="inline-start" /> Print</Button>
+        <Button onClick={() => window.print()} disabled={!ready}><PrinterIcon data-icon="inline-start" /> {t('webOrders.detail.print')}</Button>
       </div>
       <main className="flex flex-col gap-6 p-4 print:gap-0 print:p-0">
         {ids.length === 0 ? (
-          <EmptyState title="No orders to print" description="Select orders on the web orders board and choose a print option." />
+          <EmptyState title={t('webOrders.print.none')} description={t('webOrders.print.noneHint')} />
         ) : isPending ? (
-          <LoadingState rows={6} label="Loading orders to print" />
+          <LoadingState rows={6} label={t('webOrders.print.loading')} />
         ) : error ? (
           <ErrorState error={error} onRetry={() => refetch()} />
         ) : data.orders.length === 0 ? (
-          <EmptyState title="No orders to print" description="These orders could not be found." />
+          <EmptyState title={t('webOrders.print.none')} description={t('webOrders.print.notFound')} />
         ) : (
           data.orders.map((o) => <Sheet key={o.id} doc={data} order={o} timeZone={me.organization?.timezone} />)
         )}

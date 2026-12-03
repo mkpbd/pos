@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, toPaginated } from '@/lib/api/client'
+import { translate } from '@/i18n/use-i18n'
 import { downloadFile } from '@/lib/api/download'
 
 export type ImportTypeKey = 'products' | 'opening_stock' | 'customers' | 'suppliers' | 'price_update'
@@ -66,9 +67,9 @@ export const IMPORT_ACCEPT = '.xlsx,.csv,application/vnd.openxmlformats-officedo
 export const IMPORT_MAX_BYTES = 10 * 1024 * 1024
 
 export function fileProblem(file: File): string | null {
-  if (!/\.(xlsx|csv)$/i.test(file.name)) return 'Choose an Excel (.xlsx) or CSV (.csv) file.'
-  if (file.size > IMPORT_MAX_BYTES) return 'The file is larger than 10 MB. Split it into smaller files.'
-  if (file.size === 0) return 'The file is empty.'
+  if (!/\.(xlsx|csv)$/i.test(file.name)) return translate('imports.wizard.wrongType')
+  if (file.size > IMPORT_MAX_BYTES) return translate('imports.wizard.tooLarge')
+  if (file.size === 0) return translate('imports.wizard.emptyFile')
   return null
 }
 

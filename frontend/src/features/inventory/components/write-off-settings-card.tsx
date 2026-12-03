@@ -12,10 +12,11 @@ import { Input } from '@/components/ui/input'
 import { useCan } from '@/features/auth/use-auth'
 import { APPROVE_WRITE_OFF_PERMISSION } from '@/features/inventory/batch-api'
 import { useReplenishmentSettingsQuery, useSaveReplenishmentSettingsMutation } from '@/features/supply-chain/api'
+import { useT } from '@/i18n/use-i18n'
 import { handleFormError } from '@/lib/forms'
 
 const schema = z.object({
-  write_off_approval_limit: z.string().trim().regex(/^\d{1,16}(\.\d{1,2})?$/, 'An amount, e.g. 5000 or 2500.50.'),
+  write_off_approval_limit: z.string().trim().regex(/^\d{1,16}(\.\d{1,2})?$/, 'inventory.writeOffSettings.invalid'),
 })
 type Values = z.infer<typeof schema>
 
@@ -25,6 +26,7 @@ const DEFAULT_LIMIT = '5000.00'
 export function WriteOffSettingsCard() {
   // The server refuses the limit from anyone who may not approve write-offs.
   const mayChange = useCan()(APPROVE_WRITE_OFF_PERMISSION)
+  const t = useT()
   const settings = useReplenishmentSettingsQuery()
   const save = useSaveReplenishmentSettingsMutation()
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { write_off_approval_limit: DEFAULT_LIMIT } })
@@ -38,7 +40,7 @@ export function WriteOffSettingsCard() {
     save.mutate({ write_off_approval_limit: v.write_off_approval_limit.trim() }, {
       onSuccess: (saved) => {
         form.reset({ write_off_approval_limit: saved.write_off_approval_limit ?? v.write_off_approval_limit.trim() })
-        toast.success('Write-off settings saved.')
+        toast.success(t('inventory.writeOffSettings.saved'))
       },
       onError: (e) => handleFormError(e, form.setError, ['write_off_approval_limit']),
     }),
@@ -47,20 +49,20 @@ export function WriteOffSettingsCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Write-offs</CardTitle>
-        <CardDescription>Stock removed as damaged, expired or stolen above this value at cost waits for a manager’s approval before it posts.</CardDescription>
+        <CardTitle>{t('inventory.writeOffSettings.title')}</CardTitle>
+        <CardDescription>{t('inventory.writeOffSettings.description')}</CardDescription>
       </CardHeader>
       {settings.isPending ? (
-        <CardContent><LoadingState rows={1} label="Loading write-off settings" /></CardContent>
+        <CardContent><LoadingState rows={1} label={t('inventory.writeOffSettings.loading')} /></CardContent>
       ) : settings.error ? (
         <CardContent><ErrorState error={settings.error} onRetry={() => settings.refetch()} /></CardContent>
       ) : (
-        <form onSubmit={onSubmit} noValidate aria-label="Write-offs">
+        <form onSubmit={onSubmit} noValidate aria-label={t('inventory.writeOffSettings.title')}>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             <FormField
-              label="Write-off approval limit"
+              label={t('inventory.writeOffSettings.limit')}
               error={errors.write_off_approval_limit?.message}
-              hint={mayChange ? '0 = every write-off needs approval.' : 'Only people who approve write-offs can change it.'}
+              hint={mayChange ? t('inventory.writeOffSettings.zeroHint') : t('inventory.writeOffSettings.readOnly')}
             >
               <Input inputMode="decimal" disabled={!mayChange} {...form.register('write_off_approval_limit')} />
             </FormField>
@@ -68,7 +70,7 @@ export function WriteOffSettingsCard() {
           <CardFooter className="justify-end pt-4">
             <Button type="submit" disabled={save.isPending || !isDirty || !mayChange}>
               {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-              Save limit
+              {t('inventory.writeOffSettings.save')}
             </Button>
           </CardFooter>
         </form>

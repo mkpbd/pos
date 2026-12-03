@@ -14,15 +14,19 @@ import { isPositiveQuantity } from '@/features/supply-chain/quantities'
 import { useConvertRequisitionMutation, type ConvertInput, type ConvertResult, type Requisition, type SupplierSummary } from '@/features/procurement/api'
 import { hasRemaining, remainingQuantity } from '@/features/procurement/procurement'
 import { OptionalSupplierSelect } from '@/features/procurement/components/supplier-pickers'
-import { compareDecimal, formatMoney } from '@/lib/money'
+import { errorMessage } from '@/i18n/api-errors'
+import { useI18n } from '@/i18n/use-i18n'
+import { rich } from '@/lib/i18n/rich'
+import { compareDecimal } from '@/lib/money'
 
 type Target = 'po' | 'rfq' | 'skip'
 type Row = { target: Target; supplier: SupplierSummary | null; quantity: string }
 
-const TARGETS: Record<Target, string> = { po: 'Purchase order', rfq: 'Request quotes', skip: 'Not now' }
+const TARGETS: Target[] = ['po', 'rfq', 'skip']
 
 /** Approved requisition → draft purchase orders (one per supplier) and/or an RFQ for selected lines. */
 export function ConvertDialog({ requisition, open, onOpenChange }: { requisition: Requisition; open: boolean; onOpenChange: (open: boolean) => void }) {
+  const { t, money } = useI18n()
   const lines = (requisition.lines ?? []).filter(hasRemaining)
   const [rows, setRows] = useState<Record<string, Row>>(() =>
     Object.fromEntries(lines.map((l) => [l.id, { target: l.suggested_supplier ? 'po' : 'rfq', supplier: l.suggested_supplier, quantity: remainingQuantity(l) } satisfies Row])),
@@ -40,9 +44,9 @@ export function ConvertDialog({ requisition, open, onOpenChange }: { requisition
     const row = rows[l.id]
     if (!row || row.target === 'skip') return []
     const name = variantDisplayName(l.variant)
-    if (!isPositiveQuantity(row.quantity)) return [`${name}: enter a positive quantity.`]
-    if (compareDecimal(row.quantity.trim(), remainingQuantity(l)) > 0) return [`${name}: at most ${remainingQuantity(l)}.`]
-    if (row.target === 'po' && !row.supplier) return [`${name}: choose a supplier.`]
+    if (!isPositiveQuantity(row.quantity)) return [t('procurement.problem.positiveQty', { product: name })]
+    if (compareDecimal(row.quantity.trim(), remainingQuantity(l)) > 0) return [t('procurement.problem.atMost', { product: name, qty: remainingQuantity(l) })]
+    if (row.target === 'po' && !row.supplier) return [t('procurement.problem.chooseSupplier', { product: name })]
     return []
   })
   const poLines = lines.filter((l) => rows[l.id]?.target === 'po')
@@ -67,7 +71,7 @@ export function ConvertDialog({ requisition, open, onOpenChange }: { requisition
       },
       onError: (e) => {
         idempotency.settle(e)
-        setError(isRetryable(e) ? `${e.message} You can retry safely.` : e.message)
+        setError(isRetryable(e) ? t('procurement.retrySafely', { message: errorMessage(e) }) : errorMessage(e))
       },
     })
   }
@@ -76,27 +80,27 @@ export function ConvertDialog({ requisition, open, onOpenChange }: { requisition
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-4xl">
         <DialogHeader>
-          <DialogTitle>{result ? `${requisition.number} converted` : `Convert ${requisition.number}`}</DialogTitle>
+          <DialogTitle>{result ? t('procurement.convert.titleDone', { number: requisition.number }) : t('procurement.convert.title', { number: requisition.number })}</DialogTitle>
           <DialogDescription>
             {result
-              ? 'The drafts are pre-approved up to the approved amount (+5 %). Review and submit them.'
-              : 'Choose per line: a draft purchase order with a supplier (one order per supplier), quotes from several suppliers (RFQ), or leave it for later.'}
+              ? t('procurement.convert.doneDescription')
+              : t('procurement.convert.description')}
           </DialogDescription>
         </DialogHeader>
 
         {result ? (
           <div className="flex flex-col gap-3">
             {result.purchase_orders.length > 0 && (
-              <ul className="flex flex-col gap-2" aria-label="Created purchase orders">
+              <ul className="flex flex-col gap-2" aria-label={t('procurement.createdOrders')}>
                 {result.purchase_orders.map((po) => (
                   <li key={po.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3">
                     <div className="flex items-center gap-2">
                       <CheckCircle2Icon className="size-4 text-success" aria-hidden />
                       <Link to={`/purchasing/orders/${po.id}`} className="font-mono text-sm font-medium underline-offset-4 hover:underline">{po.number}</Link>
                       <span className="text-sm">{po.supplier?.name}</span>
-                      {po.pre_approved && <Badge variant="success">Pre-approved</Badge>}
+                      {po.pre_approved && <Badge variant="success">{t('procurement.preApproved')}</Badge>}
                     </div>
-                    {po.total && <span className="font-mono text-sm">{formatMoney(po.total, po.currency ?? requisition.currency)}</span>}
+                    {po.total && <span className="font-mono text-sm">{money(po.total, po.currency ?? requisition.currency)}</span>}
                   </li>
                 ))}
               </ul>
@@ -104,22 +108,22 @@ export function ConvertDialog({ requisition, open, onOpenChange }: { requisition
             {result.rfq && (
               <div className="flex items-center gap-2 rounded-md border p-3 text-sm">
                 <CheckCircle2Icon className="size-4 text-success" aria-hidden />
-                RFQ <Link to={`/purchasing/rfqs/${result.rfq.id}`} className="font-mono font-medium underline-offset-4 hover:underline">{result.rfq.number}</Link> created — invite suppliers and send it.
+                <span>{rich(t('procurement.convert.rfqCreated'), { number: <Link to={`/purchasing/rfqs/${result.rfq.id}`} className="font-mono font-medium underline-offset-4 hover:underline">{result.rfq.number}</Link> })}</span>
               </div>
             )}
           </div>
         ) : lines.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Every line is already on a purchase order or RFQ.</p>
+          <p className="text-sm text-muted-foreground">{t('procurement.convert.allConverted')}</p>
         ) : (
           <div className="flex flex-col gap-4">
             <div className="overflow-x-auto rounded-md border">
-              <Table aria-label="Lines to convert">
+              <Table aria-label={t('procurement.convert.linesAria')}>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Product</TableHead>
-                    <TableHead className="w-28 text-right">Quantity</TableHead>
-                    <TableHead className="w-44">Convert to</TableHead>
-                    <TableHead className="w-52">Supplier</TableHead>
+                    <TableHead>{t('procurement.col.product')}</TableHead>
+                    <TableHead className="w-28 text-right">{t('procurement.col.quantity')}</TableHead>
+                    <TableHead className="w-44">{t('procurement.convert.col.convertTo')}</TableHead>
+                    <TableHead className="w-52">{t('procurement.col.supplier')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -130,24 +134,24 @@ export function ConvertDialog({ requisition, open, onOpenChange }: { requisition
                       <TableRow key={l.id}>
                         <TableCell>
                           <div className="font-medium">{name}</div>
-                          <div className="text-xs text-muted-foreground">Open {remainingQuantity(l)}{l.estimated_unit_cost && ` · est. ${formatMoney(l.estimated_unit_cost, undefined, 2)}`}</div>
+                          <div className="text-xs text-muted-foreground">{t('procurement.convert.open', { qty: remainingQuantity(l) })}{l.estimated_unit_cost && t('procurement.convert.estimate', { amount: money(l.estimated_unit_cost, undefined, 2) })}</div>
                         </TableCell>
                         <TableCell>
-                          <Input aria-label={`Quantity to convert of ${name}`} inputMode="decimal" className="h-8 text-right font-mono" value={row.quantity} disabled={row.target === 'skip'} onChange={(e) => patch(l.id, { quantity: e.target.value })} />
+                          <Input aria-label={t('procurement.convert.quantityAria', { product: name })} inputMode="decimal" className="h-8 text-right font-mono" value={row.quantity} disabled={row.target === 'skip'} onChange={(e) => patch(l.id, { quantity: e.target.value })} />
                         </TableCell>
                         <TableCell>
                           <Select value={row.target} onValueChange={(v) => patch(l.id, { target: v as Target })}>
-                            <SelectTrigger size="sm" className="w-full" aria-label={`Convert ${name} to`}><SelectValue /></SelectTrigger>
+                            <SelectTrigger size="sm" className="w-full" aria-label={t('procurement.convert.targetAria', { product: name })}><SelectValue /></SelectTrigger>
                             <SelectContent>
-                              {(Object.keys(TARGETS) as Target[]).map((t) => <SelectItem key={t} value={t}>{TARGETS[t]}</SelectItem>)}
+                              {TARGETS.map((target) => <SelectItem key={target} value={target}>{t(`procurement.convert.target.${target}`)}</SelectItem>)}
                             </SelectContent>
                           </Select>
                         </TableCell>
                         <TableCell>
                           {row.target === 'po' ? (
-                            <OptionalSupplierSelect size="sm" value={row.supplier?.id ?? null} current={row.supplier} onChange={(s) => patch(l.id, { supplier: s })} label={`Supplier of ${name}`} noneLabel="Choose supplier" />
+                            <OptionalSupplierSelect size="sm" value={row.supplier?.id ?? null} current={row.supplier} onChange={(s) => patch(l.id, { supplier: s })} label={t('procurement.convert.supplierAria', { product: name })} noneLabel={t('procurement.convert.chooseSupplier')} />
                           ) : (
-                            <span className="text-xs text-muted-foreground">{row.target === 'rfq' ? 'Suppliers invited on the RFQ' : '—'}</span>
+                            <span className="text-xs text-muted-foreground">{row.target === 'rfq' ? t('procurement.convert.rfqInvited') : '—'}</span>
                           )}
                         </TableCell>
                       </TableRow>
@@ -158,22 +162,22 @@ export function ConvertDialog({ requisition, open, onOpenChange }: { requisition
             </div>
             {rfqLines.length > 0 && (
               <fieldset className="grid gap-3 rounded-md border p-3 sm:grid-cols-2">
-                <legend className="px-1 text-sm font-medium">Request for quotation ({rfqLines.length} {rfqLines.length === 1 ? 'line' : 'lines'})</legend>
+                <legend className="px-1 text-sm font-medium">{t('procurement.convert.rfqLegend', { count: rfqLines.length })}</legend>
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="convert-rfq-title">RFQ title</Label>
+                  <Label htmlFor="convert-rfq-title">{t('procurement.convert.rfqTitle')}</Label>
                   <Input id="convert-rfq-title" value={title} maxLength={150} onChange={(e) => setTitle(e.target.value)} />
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="convert-rfq-reply">Reply by</Label>
+                  <Label htmlFor="convert-rfq-reply">{t('procurement.field.replyBy')}</Label>
                   <Input id="convert-rfq-reply" type="date" value={replyBy} onChange={(e) => setReplyBy(e.target.value)} />
                 </div>
               </fieldset>
             )}
             <p className="text-sm text-muted-foreground" aria-live="polite">
-              {poLines.length > 0 && `${supplierCount} draft purchase ${supplierCount === 1 ? 'order' : 'orders'}`}
-              {poLines.length > 0 && rfqLines.length > 0 && ' and '}
-              {rfqLines.length > 0 && '1 RFQ'}
-              {nothing && 'Nothing selected.'}
+              {poLines.length > 0 && t('procurement.convert.summaryOrders', { count: supplierCount })}
+              {poLines.length > 0 && rfqLines.length > 0 && t('procurement.convert.summaryAnd')}
+              {rfqLines.length > 0 && t('procurement.convert.summaryRfq')}
+              {nothing && t('procurement.convert.nothing')}
             </p>
             {problems.length > 0 && (
               <ul role="alert" className="list-inside list-disc text-sm text-destructive">
@@ -186,13 +190,13 @@ export function ConvertDialog({ requisition, open, onOpenChange }: { requisition
 
         <DialogFooter>
           {result || lines.length === 0 ? (
-            <Button onClick={() => onOpenChange(false)}>Done</Button>
+            <Button onClick={() => onOpenChange(false)}>{t('common.done')}</Button>
           ) : (
             <>
-              <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+              <Button variant="outline" onClick={() => onOpenChange(false)}>{t('common.cancel')}</Button>
               <Button onClick={submit} disabled={convert.isPending || nothing || problems.length > 0}>
                 {convert.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-                Convert
+                {t('procurement.convert.submit')}
               </Button>
             </>
           )}

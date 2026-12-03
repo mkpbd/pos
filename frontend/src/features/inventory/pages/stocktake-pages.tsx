@@ -46,16 +46,23 @@ import {
 import type { Product } from '@/features/products/api'
 import { useLocationsQuery } from '@/features/inventory/locations-api'
 import { api, ApiError } from '@/lib/api/client'
-import { formatMoney, trimDecimal } from '@/lib/money'
+import { errorMessage } from '@/i18n/api-errors'
+import { enumLabel } from '@/i18n/labels'
+import type { AdminTranslate } from '@/i18n/types'
+import { currentI18n, useI18n, useT } from '@/i18n/use-i18n'
+import { trimDecimal } from '@/lib/money'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { cn } from '@/lib/utils'
 
 const ALL = 'all'
 const STATUSES = Object.keys(STOCKTAKE_STATUS) as StocktakeStatus[]
-const formatDate = (value: string | null) => (value ? new Date(value).toLocaleString() : '—')
+const formatDate = (value: string | null) => (value ? currentI18n().dateTime(value) : '—')
+const statusLabel = (t: AdminTranslate, status: StocktakeStatus) => enumLabel(t, 'inventory.stocktakes.status', status, STOCKTAKE_STATUS[status].label)
+const scopeLabel = (t: AdminTranslate, scope: StocktakeScope) => enumLabel(t, 'inventory.stocktakes.scope', scope, SCOPE_LABELS[scope])
 
 /** /inventory/stocktakes — counting sessions of each store. */
 export function StocktakesPage() {
+  const t = useT()
   const can = useCan()
   const [page, setPage] = useState(1)
   const [status, setStatus] = useState<string>(ALL)
@@ -66,43 +73,43 @@ export function StocktakesPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Inventory"
-        description="Stocktakes: count a store shelf by shelf, then post the differences in one go."
-        actions={can('inventory.stocktake') && <Button onClick={() => setCreating(true)}><PlusIcon data-icon="inline-start" /> New stocktake</Button>}
+        title={t('inventory.title')}
+        description={t('inventory.stocktakes.description')}
+        actions={can('inventory.stocktake') && <Button onClick={() => setCreating(true)}><PlusIcon data-icon="inline-start" /> {t('inventory.stocktakes.new')}</Button>}
       />
-      <SectionTabs tabs={INVENTORY_TABS} label="Inventory sections" />
+      <SectionTabs tabs={INVENTORY_TABS} label={t('inventory.sections')} />
       <div className="flex flex-wrap items-center gap-2">
         <Select value={status} onValueChange={(v) => { setStatus(v); setPage(1) }}>
-          <SelectTrigger className="w-40" aria-label="Filter by status"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-40" aria-label={t('inventory.filterStatus')}><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value={ALL}>All statuses</SelectItem>
-            {STATUSES.map((s) => <SelectItem key={s} value={s}>{STOCKTAKE_STATUS[s].label}</SelectItem>)}
+            <SelectItem value={ALL}>{t('inventory.adjustments.allStatuses')}</SelectItem>
+            {STATUSES.map((s) => <SelectItem key={s} value={s}>{statusLabel(t, s)}</SelectItem>)}
           </SelectContent>
         </Select>
         <div className="w-56 max-w-full">
-          <StoreSelect value={storeId} onChange={(v) => { setStoreId(v); setPage(1) }} placeholder="All stores" aria-label="Filter by store" />
+          <StoreSelect value={storeId} onChange={(v) => { setStoreId(v); setPage(1) }} placeholder={t('inventory.allStores')} aria-label={t('inventory.filterStore')} />
         </div>
-        {storeId && <Button variant="ghost" size="sm" onClick={() => { setStoreId(null); setPage(1) }}><XIcon data-icon="inline-start" /> All stores</Button>}
+        {storeId && <Button variant="ghost" size="sm" onClick={() => { setStoreId(null); setPage(1) }}><XIcon data-icon="inline-start" /> {t('inventory.allStores')}</Button>}
       </div>
       {isPending ? (
-        <LoadingState rows={4} label="Loading stocktakes" />
+        <LoadingState rows={4} label={t('inventory.stocktakes.loading')} />
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <EmptyState title="No stocktakes yet" description="Start one to count a store with a barcode scanner or by hand." />
+        <EmptyState title={t('inventory.stocktakes.empty')} description={t('inventory.stocktakes.emptyHint')} />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Number</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Store</TableHead>
-                  <TableHead className="hidden sm:table-cell">Scope</TableHead>
-                  <TableHead className="hidden text-right sm:table-cell">Counted</TableHead>
-                  <TableHead className="hidden md:table-cell">Started</TableHead>
-                  <TableHead className="hidden md:table-cell">Posted</TableHead>
+                  <TableHead>{t('inventory.col.number')}</TableHead>
+                  <TableHead>{t('inventory.col.status')}</TableHead>
+                  <TableHead>{t('inventory.col.store')}</TableHead>
+                  <TableHead className="hidden sm:table-cell">{t('inventory.stocktakes.scopeCol')}</TableHead>
+                  <TableHead className="hidden text-right sm:table-cell">{t('inventory.adjustments.counted')}</TableHead>
+                  <TableHead className="hidden md:table-cell">{t('inventory.stocktakes.started')}</TableHead>
+                  <TableHead className="hidden md:table-cell">{t('inventory.col.posted')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -111,9 +118,9 @@ export function StocktakesPage() {
                     <TableCell className="font-mono text-sm">
                       <Link to={`/inventory/stocktakes/${s.id}`} className="underline-offset-4 hover:underline">{s.number}</Link>
                     </TableCell>
-                    <TableCell><Badge variant={STOCKTAKE_STATUS[s.status].variant}>{STOCKTAKE_STATUS[s.status].label}</Badge></TableCell>
+                    <TableCell><Badge variant={STOCKTAKE_STATUS[s.status].variant}>{statusLabel(t, s.status)}</Badge></TableCell>
                     <TableCell className="text-sm">{s.store?.name ?? '—'}</TableCell>
-                    <TableCell className="hidden text-sm sm:table-cell">{SCOPE_LABELS[s.scope]}{s.blind && <span className="text-muted-foreground"> · blind</span>}</TableCell>
+                    <TableCell className="hidden text-sm sm:table-cell">{scopeLabel(t, s.scope)}{s.blind && <span className="text-muted-foreground"> · {t('inventory.stocktakes.blindLower')}</span>}</TableCell>
                     <TableCell className="hidden text-right font-mono text-sm sm:table-cell">{s.lines_count != null && s.status !== 'draft' ? `${s.counted_count ?? 0} / ${s.lines_count}` : '—'}</TableCell>
                     <TableCell className="hidden text-sm text-muted-foreground md:table-cell">{formatDate(s.started_at)}</TableCell>
                     <TableCell className="hidden text-sm text-muted-foreground md:table-cell">{formatDate(s.posted_at)}</TableCell>
@@ -141,6 +148,7 @@ function NewStocktakeDialog({ open, onOpenChange }: { open: boolean; onOpenChang
 type Picked = { id: string; name: string }
 
 function NewStocktakeForm({ onCancel }: { onCancel: () => void }) {
+  const t = useT()
   const navigate = useNavigate()
   const create = useCreateStocktakeMutation()
   const start = useStocktakeActionMutation()
@@ -158,10 +166,10 @@ function NewStocktakeForm({ onCancel }: { onCancel: () => void }) {
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     const local: Record<string, string> = {}
-    if (!storeId) local.store_id = 'Choose a store.'
-    if (scope === 'categories' && categoryIds.length === 0) local.scope_ids = 'Choose at least one category.'
-    if (scope === 'products' && products.length === 0) local.scope_ids = 'Add at least one product.'
-    if (scope === 'location' && locationIds.length === 0) local.scope_ids = 'Choose at least one location.'
+    if (!storeId) local.store_id = t('inventory.validation.store')
+    if (scope === 'categories' && categoryIds.length === 0) local.scope_ids = t('inventory.stocktakes.v.category')
+    if (scope === 'products' && products.length === 0) local.scope_ids = t('inventory.stocktakes.v.product')
+    if (scope === 'location' && locationIds.length === 0) local.scope_ids = t('inventory.stocktakes.v.location')
     setOpenId(null)
     if (Object.keys(local).length > 0 || !storeId) return setErrors(local)
     setErrors({})
@@ -171,11 +179,11 @@ function NewStocktakeForm({ onCancel }: { onCancel: () => void }) {
       onSuccess: (draft) =>
         start.mutate({ id: draft.id, action: 'start' }, {
           onSuccess: (s) => {
-            toast.success(`Stocktake ${s.number} started.`)
+            toast.success(t('inventory.stocktakes.startedToast', { number: s.number }))
             navigate(`/inventory/stocktakes/${s.id}`)
           },
           onError: (err) => {
-            toast.error(`${draft.number} was saved as a draft but could not start: ${err.message}`)
+            toast.error(t('inventory.stocktakes.draftNotStarted', { number: draft.number, message: errorMessage(err) }))
             navigate(`/inventory/stocktakes/${draft.id}`)
           },
         }),
@@ -183,14 +191,14 @@ function NewStocktakeForm({ onCancel }: { onCancel: () => void }) {
         if (err instanceof ApiError && err.code === 'STOCKTAKE_OPEN') {
           const id = err.details.stocktake_id ?? err.details.id
           setOpenId(typeof id === 'string' ? id : null)
-          return setErrors({ form: err.message })
+          return setErrors({ form: errorMessage(err) })
         }
         if (err instanceof ApiError && err.code === 'VALIDATION_FAILED') {
           const mapped: Record<string, string> = {}
           for (const [key, messages] of Object.entries(err.fieldErrors)) mapped[key.split('.')[0] as string] = messages[0] ?? err.message
-          return setErrors(mapped.store_id || mapped.scope_ids || mapped.notes || mapped.scope ? mapped : { form: err.message })
+          return setErrors(mapped.store_id || mapped.scope_ids || mapped.notes || mapped.scope ? mapped : { form: errorMessage(err) })
         }
-        setErrors({ form: err.message })
+        setErrors({ form: errorMessage(err) })
       },
     })
   }
@@ -198,17 +206,17 @@ function NewStocktakeForm({ onCancel }: { onCancel: () => void }) {
   return (
     <>
       <DialogHeader>
-        <DialogTitle>New stocktake</DialogTitle>
-        <DialogDescription>The list of items to count is made when counting starts. Selling can go on while you count.</DialogDescription>
+        <DialogTitle>{t('inventory.stocktakes.new')}</DialogTitle>
+        <DialogDescription>{t('inventory.stocktakes.newDescription')}</DialogDescription>
       </DialogHeader>
       <form id="new-stocktake-form" onSubmit={submit} noValidate className="grid min-w-0 gap-4">
-        <FormField label="Store" error={errors.store_id}>
+        <FormField label={t('inventory.col.store')} error={errors.store_id}>
           <StoreSelect value={storeId} onChange={(id) => { setStoreId(id); setLocationIds([]) }} invalid={!!errors.store_id} />
         </FormField>
-        <FormField label="What to count" error={errors.scope}>
+        <FormField label={t('inventory.stocktakes.whatToCount')} error={errors.scope}>
           <Select value={scope} onValueChange={(v) => setScope(v as StocktakeScope)}>
-            <SelectTrigger className="w-full" aria-label="What to count"><SelectValue /></SelectTrigger>
-            <SelectContent>{(Object.keys(SCOPE_LABELS) as StocktakeScope[]).map((s) => <SelectItem key={s} value={s}>{SCOPE_LABELS[s]}</SelectItem>)}</SelectContent>
+            <SelectTrigger className="w-full" aria-label={t('inventory.stocktakes.whatToCount')}><SelectValue /></SelectTrigger>
+            <SelectContent>{(Object.keys(SCOPE_LABELS) as StocktakeScope[]).map((s) => <SelectItem key={s} value={s}>{scopeLabel(t, s)}</SelectItem>)}</SelectContent>
           </Select>
         </FormField>
         {scope === 'categories' && <CategoryScope value={categoryIds} onChange={setCategoryIds} error={errors.scope_ids} />}
@@ -217,25 +225,25 @@ function NewStocktakeForm({ onCancel }: { onCancel: () => void }) {
         <div className="flex items-start gap-3">
           <Switch id="stocktake-blind" checked={blind} onCheckedChange={setBlind} />
           <div className="grid gap-0.5">
-            <Label htmlFor="stocktake-blind">Blind count</Label>
-            <p className="text-sm text-muted-foreground">Counters don't see how many the system expects. Managers who post still do.</p>
+            <Label htmlFor="stocktake-blind">{t('inventory.stocktakes.blindCount')}</Label>
+            <p className="text-sm text-muted-foreground">{t('inventory.stocktakes.blindHint')}</p>
           </div>
         </div>
-        <FormField label="Notes" error={errors.notes}>
+        <FormField label={t('inventory.notes')} error={errors.notes}>
           <Textarea rows={2} maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} />
         </FormField>
         {errors.form && (
           <p role="alert" className="text-sm text-destructive">
             {errors.form}
-            {openId && <> <Link to={`/inventory/stocktakes/${openId}`} className="underline">Open it</Link></>}
+            {openId && <> <Link to={`/inventory/stocktakes/${openId}`} className="underline">{t('inventory.stocktakes.openIt')}</Link></>}
           </p>
         )}
       </form>
       <DialogFooter>
-        <Button variant="outline" onClick={onCancel} disabled={busy}>Cancel</Button>
+        <Button variant="outline" onClick={onCancel} disabled={busy}>{t('common.cancel')}</Button>
         <Button type="submit" form="new-stocktake-form" disabled={busy}>
           {busy && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-          Start counting
+          {t('inventory.stocktakes.start')}
         </Button>
       </DialogFooter>
     </>
@@ -244,20 +252,21 @@ function NewStocktakeForm({ onCancel }: { onCancel: () => void }) {
 
 /** SC7: count the products homed at some shelves / bins of the chosen store; the sheet follows the walking order. */
 function LocationScope({ storeId, value, onChange, error }: { storeId: string | null; value: string[]; onChange: (ids: string[]) => void; error?: string }) {
+  const t = useT()
   const locations = useLocationsQuery(storeId)
   const rows = (locations.data ?? []).filter((l) => l.is_active)
   const toggle = (id: string, on: boolean) => onChange(on ? [...value, id] : value.filter((v) => v !== id))
 
   return (
     <fieldset className="flex min-w-0 flex-col gap-1.5">
-      <legend className="mb-1 text-sm font-medium">Locations</legend>
+      <legend className="mb-1 text-sm font-medium">{t('inventory.locations.table')}</legend>
       <div className="max-h-48 overflow-y-auto rounded-md border p-2" aria-invalid={error ? true : undefined}>
         {!storeId ? (
-          <p className="text-sm text-muted-foreground">Choose a store first.</p>
+          <p className="text-sm text-muted-foreground">{t('inventory.stocktakes.storeFirst')}</p>
         ) : locations.isPending ? (
-          <p className="text-sm text-muted-foreground">Loading locations…</p>
+          <p className="text-sm text-muted-foreground">{t('inventory.stocktakes.loadingLocations')}</p>
         ) : rows.length === 0 ? (
-          <p className="text-sm text-muted-foreground">This store has no locations yet.</p>
+          <p className="text-sm text-muted-foreground">{t('inventory.variantLocations.none')}</p>
         ) : (
           rows.map((l) => (
             <div key={l.id} className="flex items-center gap-2 py-1">
@@ -273,19 +282,20 @@ function LocationScope({ storeId, value, onChange, error }: { storeId: string | 
 }
 
 function CategoryScope({ value, onChange, error }: { value: string[]; onChange: (ids: string[]) => void; error?: string }) {
+  const t = useT()
   const categories = useCatalogList('categories')
   const rows = flattenCategoryTree((categories.data ?? []).filter((c) => c.is_active))
   const toggle = (id: string, on: boolean) => onChange(on ? [...value, id] : value.filter((v) => v !== id))
 
   return (
     <fieldset className="flex min-w-0 flex-col gap-1.5">
-      <legend className="mb-1 text-sm font-medium">Categories</legend>
-      <p className="text-xs text-muted-foreground">Sub-categories are included.</p>
+      <legend className="mb-1 text-sm font-medium">{t('inventory.stocktakes.categories')}</legend>
+      <p className="text-xs text-muted-foreground">{t('inventory.stocktakes.subCategories')}</p>
       <div className="max-h-48 overflow-y-auto rounded-md border p-2" aria-invalid={error ? true : undefined}>
         {categories.isPending ? (
-          <p className="text-sm text-muted-foreground">Loading categories…</p>
+          <p className="text-sm text-muted-foreground">{t('inventory.stocktakes.loadingCategories')}</p>
         ) : rows.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No categories yet.</p>
+          <p className="text-sm text-muted-foreground">{t('inventory.stocktakes.noCategories')}</p>
         ) : (
           rows.map((c) => (
             <div key={c.id} className="flex items-center gap-2 py-1" style={{ paddingLeft: `${c.depth * 1}rem` }}>
@@ -301,6 +311,7 @@ function CategoryScope({ value, onChange, error }: { value: string[]; onChange: 
 }
 
 function ProductScope({ value, onChange, error }: { value: Picked[]; onChange: (products: Picked[]) => void; error?: string }) {
+  const t = useT()
   const [search, setSearch] = useState('')
   const term = useDebouncedValue(search.trim(), 250)
   const results = useQuery({
@@ -313,14 +324,14 @@ function ProductScope({ value, onChange, error }: { value: Picked[]; onChange: (
 
   return (
     <fieldset className="flex min-w-0 flex-col gap-1.5">
-      <legend className="mb-1 text-sm font-medium">Products</legend>
+      <legend className="mb-1 text-sm font-medium">{t('inventory.col.products')}</legend>
       {value.length > 0 && (
-        <ul aria-label="Chosen products" className="flex flex-wrap gap-1.5">
+        <ul aria-label={t('inventory.stocktakes.chosen')} className="flex flex-wrap gap-1.5">
           {value.map((p) => (
             <li key={p.id}>
               <Badge variant="soft" className="gap-1 pr-0.5">
                 {p.name}
-                <button type="button" aria-label={`Remove ${p.name}`} className="rounded p-0.5 hover:bg-primary/20" onClick={() => onChange(value.filter((v) => v.id !== p.id))}><XIcon className="size-3" /></button>
+                <button type="button" aria-label={t('inventory.stocktakes.removeProduct', { name: p.name })} className="rounded p-0.5 hover:bg-primary/20" onClick={() => onChange(value.filter((v) => v.id !== p.id))}><XIcon className="size-3" /></button>
               </Badge>
             </li>
           ))}
@@ -328,14 +339,14 @@ function ProductScope({ value, onChange, error }: { value: Picked[]; onChange: (
       )}
       <div className="relative">
         <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-        <Input aria-label="Find products" className="pl-8" placeholder="Name, SKU or barcode" value={search} onChange={(e) => setSearch(e.target.value)} aria-invalid={error ? true : undefined} />
+        <Input aria-label={t('inventory.stocktakes.findProducts')} className="pl-8" placeholder={t('inventory.stocktakes.searchPlaceholder')} value={search} onChange={(e) => setSearch(e.target.value)} aria-invalid={error ? true : undefined} />
       </div>
       {term && (
-        <ul aria-label="Matching products" className="max-h-40 overflow-y-auto rounded-md border">
+        <ul aria-label={t('inventory.stocktakes.matching')} className="max-h-40 overflow-y-auto rounded-md border">
           {results.isFetching && !results.data ? (
-            <li className="p-2 text-sm text-muted-foreground">Searching…</li>
+            <li className="p-2 text-sm text-muted-foreground">{t('inventory.stocktakes.searching')}</li>
           ) : options.length === 0 ? (
-            <li className="p-2 text-sm text-muted-foreground">No stocked products match.</li>
+            <li className="p-2 text-sm text-muted-foreground">{t('inventory.stocktakes.noMatchProducts')}</li>
           ) : (
             options.map((p) => (
               <li key={p.id}>
@@ -354,23 +365,20 @@ function ProductScope({ value, onChange, error }: { value: Picked[]; onChange: (
 
 /** /inventory/stocktakes/:stocktakeId — start, count (scan or type), post; read-only once closed. */
 export function StocktakePage() {
+  const t = useT()
   const { stocktakeId } = useParams()
   const { data, error, isPending, refetch } = useStocktakeQuery(stocktakeId)
 
-  if (isPending) return <LoadingState rows={5} label="Loading stocktake" />
+  if (isPending) return <LoadingState rows={5} label={t('inventory.stocktakes.loadingOne')} />
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />
 
   return <StocktakeView stocktake={data} />
 }
 
-const FILTERS: { value: LinesFilter; label: string }[] = [
-  { value: 'all', label: 'All' },
-  { value: 'uncounted', label: 'Not counted' },
-  { value: 'counted', label: 'Counted' },
-  { value: 'variance', label: 'Differences' },
-]
+const FILTERS: LinesFilter[] = ['all', 'uncounted', 'counted', 'variance']
 
 function StocktakeView({ stocktake }: { stocktake: Stocktake }) {
+  const t = useT()
   const can = useCan()
   const currency = useAuth().organization?.base_currency
   const action = useStocktakeActionMutation()
@@ -388,73 +396,73 @@ function StocktakeView({ stocktake }: { stocktake: Stocktake }) {
 
   const start = () =>
     action.mutate({ id: stocktake.id, action: 'start' }, {
-      onSuccess: (s) => toast.success(`Counting started on ${s.number}.`),
-      onError: (e) => toast.error(e.message),
+      onSuccess: (s) => toast.success(t('inventory.stocktakes.countingStarted', { number: s.number })),
+      onError: (e) => toast.error(errorMessage(e)),
     })
   const cancel = () =>
     action.mutate({ id: stocktake.id, action: 'cancel' }, {
       onSuccess: (s) => {
-        toast.success(`Stocktake ${s.number} cancelled.`)
+        toast.success(t('inventory.stocktakes.cancelled', { number: s.number }))
         setCancelling(false)
       },
-      onError: (e) => toast.error(e.message),
+      onError: (e) => toast.error(errorMessage(e)),
     })
 
   return (
     <div className="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-6">
       <div className="flex flex-wrap items-center gap-2">
-        <Button asChild variant="ghost" size="icon" aria-label="Back to stocktakes"><Link to="/inventory/stocktakes"><ArrowLeftIcon /></Link></Button>
-        <h1 className="font-heading text-2xl font-semibold tracking-tight">Stocktake {stocktake.number}</h1>
-        <Badge variant={status.variant}>{status.label}</Badge>
-        {stocktake.blind && <Badge variant="outline"><EyeOffIcon aria-hidden /> Blind</Badge>}
+        <Button asChild variant="ghost" size="icon" aria-label={t('inventory.stocktakes.back')}><Link to="/inventory/stocktakes"><ArrowLeftIcon /></Link></Button>
+        <h1 className="font-heading text-2xl font-semibold tracking-tight">{t('inventory.stocktakes.heading', { number: stocktake.number })}</h1>
+        <Badge variant={status.variant}>{statusLabel(t, stocktake.status)}</Badge>
+        {stocktake.blind && <Badge variant="outline"><EyeOffIcon aria-hidden /> {t('inventory.stocktakes.blind')}</Badge>}
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          {counting && can('inventory.adjust') && <Button onClick={() => setPosting(true)}><ClipboardCheckIcon data-icon="inline-start" /> Post</Button>}
-          {open && canCount && <Button variant="outline" onClick={() => setCancelling(true)}><BanIcon data-icon="inline-start" /> Cancel stocktake</Button>}
+          {counting && can('inventory.adjust') && <Button onClick={() => setPosting(true)}><ClipboardCheckIcon data-icon="inline-start" /> {t('inventory.stocktakes.post')}</Button>}
+          {open && canCount && <Button variant="outline" onClick={() => setCancelling(true)}><BanIcon data-icon="inline-start" /> {t('inventory.stocktakes.cancel')}</Button>}
         </div>
       </div>
 
       <Card>
         <CardContent className="pt-6">
           <dl className="grid gap-3 text-sm sm:grid-cols-3">
-            <div><dt className="text-muted-foreground">Store</dt><dd>{stocktake.store?.name ?? '—'}</dd></div>
+            <div><dt className="text-muted-foreground">{t('inventory.col.store')}</dt><dd>{stocktake.store?.name ?? '—'}</dd></div>
             <div>
-              <dt className="text-muted-foreground">Scope</dt>
+              <dt className="text-muted-foreground">{t('inventory.stocktakes.scopeCol')}</dt>
               <dd>
-                {SCOPE_LABELS[stocktake.scope]}
+                {scopeLabel(t, stocktake.scope)}
                 {stocktake.scope_items && stocktake.scope_items.length > 0 && <span className="text-muted-foreground">: {stocktake.scope_items.map((i) => i.name ?? '—').join(', ')}</span>}
               </dd>
             </div>
-            <div><dt className="text-muted-foreground">Started</dt><dd>{formatDate(stocktake.started_at)}</dd></div>
+            <div><dt className="text-muted-foreground">{t('inventory.stocktakes.started')}</dt><dd>{formatDate(stocktake.started_at)}</dd></div>
             {stocktake.status === 'posted' && (
               <>
-                <div><dt className="text-muted-foreground">Posted</dt><dd>{formatDate(stocktake.posted_at)}{stocktake.posted_by?.name && ` by ${stocktake.posted_by.name}`}</dd></div>
-                <div><dt className="text-muted-foreground">Uncounted items</dt><dd>{stocktake.uncounted_policy === 'zero' ? 'Set to zero' : 'Left as they were'}</dd></div>
+                <div><dt className="text-muted-foreground">{t('inventory.col.posted')}</dt><dd>{formatDate(stocktake.posted_at)}{stocktake.posted_by?.name && ` ${t('inventory.byName', { name: stocktake.posted_by.name })}`}</dd></div>
+                <div><dt className="text-muted-foreground">{t('inventory.stocktakes.uncountedItems')}</dt><dd>{stocktake.uncounted_policy === 'zero' ? t('inventory.stocktakes.setZero') : t('inventory.stocktakes.leftAsIs')}</dd></div>
                 <div>
-                  <dt className="text-muted-foreground">Stock adjustment</dt>
+                  <dt className="text-muted-foreground">{t('inventory.stocktakes.adjustment')}</dt>
                   <dd>
                     {stocktake.adjustment ? (
-                      <Link to={`/inventory/adjustments/${stocktake.adjustment.id}`} className="font-mono underline underline-offset-4">{stocktake.adjustment.number ?? 'View adjustment'}</Link>
+                      <Link to={`/inventory/adjustments/${stocktake.adjustment.id}`} className="font-mono underline underline-offset-4">{stocktake.adjustment.number ?? t('inventory.stocktakes.viewAdjustment')}</Link>
                     ) : (
-                      'None — nothing needed changing'
+                      t('inventory.stocktakes.noAdjustment')
                     )}
                   </dd>
                 </div>
               </>
             )}
-            {stocktake.notes && <div className="sm:col-span-3"><dt className="text-muted-foreground">Notes</dt><dd className="whitespace-pre-line">{stocktake.notes}</dd></div>}
+            {stocktake.notes && <div className="sm:col-span-3"><dt className="text-muted-foreground">{t('inventory.notes')}</dt><dd className="whitespace-pre-line">{stocktake.notes}</dd></div>}
           </dl>
         </CardContent>
       </Card>
 
       {stocktake.status === 'draft' ? (
         <Card>
-          <CardHeader><CardTitle>Not started yet</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{t('inventory.stocktakes.notStarted')}</CardTitle></CardHeader>
           <CardContent className="flex flex-col items-start gap-3 text-sm text-muted-foreground">
-            <p>Starting makes the list of items to count from what the store holds now.</p>
+            <p>{t('inventory.stocktakes.notStartedHint')}</p>
             {canCount && (
               <Button onClick={start} disabled={action.isPending}>
                 {action.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <PlayIcon data-icon="inline-start" />}
-                Start counting
+                {t('inventory.stocktakes.start')}
               </Button>
             )}
           </CardContent>
@@ -465,8 +473,8 @@ function StocktakeView({ stocktake }: { stocktake: Stocktake }) {
           {counting && canCount && (
             <Card>
               <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-                <CardTitle>Count</CardTitle>
-                <Button variant="outline" size="sm" onClick={() => setAdding(true)}><PlusIcon data-icon="inline-start" /> Count an item</Button>
+                <CardTitle>{t('inventory.stocktakes.count')}</CardTitle>
+                <Button variant="outline" size="sm" onClick={() => setAdding(true)}><PlusIcon data-icon="inline-start" /> {t('inventory.stocktakes.countItem')}</Button>
               </CardHeader>
               <CardContent>
                 <ScanBox stocktake={stocktake} showSystem={showSystem} onBatchRequired={setBatchRequest} />
@@ -483,9 +491,9 @@ function StocktakeView({ stocktake }: { stocktake: Stocktake }) {
       <ConfirmDialog
         open={cancelling}
         onOpenChange={setCancelling}
-        title={`Cancel stocktake ${stocktake.number}?`}
-        description="The counts so far are kept for reference, but nothing is posted and the store can start a new stocktake."
-        confirmLabel="Cancel stocktake"
+        title={t('inventory.stocktakes.cancelTitle', { number: stocktake.number })}
+        description={t('inventory.stocktakes.cancelDescription')}
+        confirmLabel={t('inventory.stocktakes.cancel')}
         pending={action.isPending}
         onConfirm={cancel}
       />
@@ -494,6 +502,7 @@ function StocktakeView({ stocktake }: { stocktake: Stocktake }) {
 }
 
 function Progress({ stocktake, showSystem, currency }: { stocktake: Stocktake; showSystem: boolean; currency?: string }) {
+  const { t, money } = useI18n()
   const s = stocktake.summary
   if (!s) return null
   const percent = s.lines > 0 ? Math.round((s.counted / s.lines) * 100) : 0
@@ -502,8 +511,8 @@ function Progress({ stocktake, showSystem, currency }: { stocktake: Stocktake; s
     <Card>
       <CardContent className="flex flex-col gap-3 pt-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
-          <span id="stocktake-progress-label" className="font-medium">{s.counted} of {s.lines} counted</span>
-          <span className="text-muted-foreground">{s.uncounted} not counted yet</span>
+          <span id="stocktake-progress-label" className="font-medium">{t('inventory.stocktakes.progress', { counted: s.counted, lines: s.lines })}</span>
+          <span className="text-muted-foreground">{t('inventory.stocktakes.notCountedYet', { count: s.uncounted })}</span>
         </div>
         <div
           role="progressbar"
@@ -518,10 +527,10 @@ function Progress({ stocktake, showSystem, currency }: { stocktake: Stocktake; s
         </div>
         {showSystem && (
           <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-            {s.with_variance != null && <div><dt className="text-muted-foreground">With a difference</dt><dd className="font-mono">{s.with_variance}</dd></div>}
-            {s.variance_quantity_in != null && <div><dt className="text-muted-foreground">Found</dt><dd className="font-mono text-success-soft-foreground">+{trimDecimal(s.variance_quantity_in)}</dd></div>}
-            {s.variance_quantity_out != null && <div><dt className="text-muted-foreground">Missing</dt><dd className="font-mono text-destructive-soft-foreground">−{trimDecimal(s.variance_quantity_out.replace('-', ''))}</dd></div>}
-            {s.variance_value != null && <div><dt className="text-muted-foreground">Value of the difference</dt><dd className="font-mono">{formatMoney(s.variance_value, currency)}</dd></div>}
+            {s.with_variance != null && <div><dt className="text-muted-foreground">{t('inventory.stocktakes.withDifference')}</dt><dd className="font-mono">{s.with_variance}</dd></div>}
+            {s.variance_quantity_in != null && <div><dt className="text-muted-foreground">{t('inventory.stocktakes.found')}</dt><dd className="font-mono text-success-soft-foreground">+{trimDecimal(s.variance_quantity_in)}</dd></div>}
+            {s.variance_quantity_out != null && <div><dt className="text-muted-foreground">{t('inventory.stocktakes.missing')}</dt><dd className="font-mono text-destructive-soft-foreground">−{trimDecimal(s.variance_quantity_out.replace('-', ''))}</dd></div>}
+            {s.variance_value != null && <div><dt className="text-muted-foreground">{t('inventory.stocktakes.differenceValue')}</dt><dd className="font-mono">{money(s.variance_value, currency)}</dd></div>}
           </dl>
         )}
       </CardContent>
@@ -537,52 +546,53 @@ function signed(value: string | null): { text: string; tone: string } {
 }
 
 function LinesSection({ stocktake, editable, showSystem, currency }: { stocktake: Stocktake; editable: boolean; showSystem: boolean; currency?: string }) {
+  const t = useT()
   const [filter, setFilter] = useState<LinesFilter>('all')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const term = useDebouncedValue(search.trim(), 300)
   const params = { page, filter, search: term || undefined }
   const { data, error, isPending, refetch } = useStocktakeLinesQuery(stocktake.id, params)
-  const filters = showSystem ? FILTERS : FILTERS.filter((f) => f.value !== 'variance')
+  const filters = showSystem ? FILTERS : FILTERS.filter((f) => f !== 'variance')
 
   return (
     <section aria-labelledby="stocktake-lines-heading" className="flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="stocktake-lines-heading" className="font-heading text-lg font-semibold">Items</h2>
-        <ExportMenu list="stocktakeLines" pathParams={{ id: stocktake.id }} query={linesQuery({ filter, search: term || undefined })} disabled={!data?.items.length} size="sm" />
+        <h2 id="stocktake-lines-heading" className="font-heading text-lg font-semibold">{t('inventory.stocktakes.items')}</h2>
+        <ExportMenu list="stocktakeLines" title={t('inventory.export.stocktakeLines')} pathParams={{ id: stocktake.id }} query={linesQuery({ filter, search: term || undefined })} disabled={!data?.items.length} size="sm" />
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <div role="group" aria-label="Show items" className="flex flex-wrap gap-1">
+        <div role="group" aria-label={t('inventory.stocktakes.showItems')} className="flex flex-wrap gap-1">
           {filters.map((f) => (
-            <Button key={f.value} size="sm" variant={filter === f.value ? 'default' : 'outline'} aria-pressed={filter === f.value} onClick={() => { setFilter(f.value); setPage(1) }}>
-              {f.label}
+            <Button key={f} size="sm" variant={filter === f ? 'default' : 'outline'} aria-pressed={filter === f} onClick={() => { setFilter(f); setPage(1) }}>
+              {t(`inventory.stocktakes.filter.${f}`)}
             </Button>
           ))}
         </div>
         <div className="relative min-w-0 flex-1 basis-48">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input aria-label="Search items" className="pl-8" placeholder="Name, SKU or barcode" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
+          <Input aria-label={t('inventory.stocktakes.searchItems')} className="pl-8" placeholder={t('inventory.stocktakes.searchPlaceholder')} value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
         </div>
       </div>
       {isPending ? (
-        <LoadingState rows={5} label="Loading items" />
+        <LoadingState rows={5} label={t('inventory.stocktakes.loadingItems')} />
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <EmptyState title={filter === 'all' && !term ? 'Nothing to count' : 'No matching items'} />
+        <EmptyState title={filter === 'all' && !term ? t('inventory.stocktakes.nothing') : t('inventory.stocktakes.noMatch')} />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
-            <Table aria-label="Stocktake items">
+            <Table aria-label={t('inventory.stocktakes.itemsTable')}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Product</TableHead>
-                  <TableHead className="text-right">Counted</TableHead>
-                  {showSystem && <TableHead className="hidden text-right sm:table-cell">System</TableHead>}
-                  {showSystem && <TableHead className="text-right">Difference</TableHead>}
-                  {showSystem && <TableHead className="hidden text-right md:table-cell">Value</TableHead>}
-                  <TableHead className="hidden lg:table-cell">Counted by</TableHead>
-                  {editable && <TableHead><span className="sr-only">Actions</span></TableHead>}
+                  <TableHead>{t('inventory.col.product')}</TableHead>
+                  <TableHead className="text-right">{t('inventory.adjustments.counted')}</TableHead>
+                  {showSystem && <TableHead className="hidden text-right sm:table-cell">{t('inventory.adjustments.system')}</TableHead>}
+                  {showSystem && <TableHead className="text-right">{t('inventory.lines.difference')}</TableHead>}
+                  {showSystem && <TableHead className="hidden text-right md:table-cell">{t('inventory.col.value')}</TableHead>}
+                  <TableHead className="hidden lg:table-cell">{t('inventory.stocktakes.countedBy')}</TableHead>
+                  {editable && <TableHead><span className="sr-only">{t('inventory.actions')}</span></TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -600,6 +610,7 @@ function LinesSection({ stocktake, editable, showSystem, currency }: { stocktake
 }
 
 function LineRow({ stocktakeId, line, editable, showSystem, currency }: { stocktakeId: string; line: StocktakeLine; editable: boolean; showSystem: boolean; currency?: string }) {
+  const { t, money, time } = useI18n()
   const clear = useClearCountMutation(stocktakeId)
   const diff = signed(line.difference)
   const name = stocktakeVariantLabel(line.variant)
@@ -611,7 +622,7 @@ function LineRow({ stocktakeId, line, editable, showSystem, currency }: { stockt
         <div className="truncate font-mono text-xs text-muted-foreground">
           {line.location && `${line.location} · `}
           {line.variant?.sku}
-          {line.batch && ` · batch ${line.batch.number}${line.batch.expires_on ? ` (exp ${line.batch.expires_on})` : ''}`}
+          {line.batch && ` · ${t('inventory.stocktakes.batch', { number: line.batch.number })}${line.batch.expires_on ? ` (${t('inventory.lines.exp', { date: line.batch.expires_on })})` : ''}`}
         </div>
       </TableCell>
       <TableCell className="text-right font-mono">
@@ -619,17 +630,17 @@ function LineRow({ stocktakeId, line, editable, showSystem, currency }: { stockt
       </TableCell>
       {showSystem && <TableCell className="hidden text-right font-mono sm:table-cell">{line.system_quantity != null ? trimDecimal(line.system_quantity) : '—'}</TableCell>}
       {showSystem && <TableCell className={cn('text-right font-mono', diff.tone)}>{diff.text}</TableCell>}
-      {showSystem && <TableCell className="hidden text-right font-mono md:table-cell">{line.value_difference != null ? formatMoney(line.value_difference, currency) : '—'}</TableCell>}
-      <TableCell className="hidden text-sm text-muted-foreground lg:table-cell">{line.counted_by?.name ?? '—'}{line.counted_at && <div className="text-xs">{new Date(line.counted_at).toLocaleTimeString()}</div>}</TableCell>
+      {showSystem && <TableCell className="hidden text-right font-mono md:table-cell">{line.value_difference != null ? money(line.value_difference, currency) : '—'}</TableCell>}
+      <TableCell className="hidden text-sm text-muted-foreground lg:table-cell">{line.counted_by?.name ?? '—'}{line.counted_at && <div className="text-xs">{time(line.counted_at)}</div>}</TableCell>
       {editable && (
         <TableCell className="text-right">
           {line.counted_quantity != null && (
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label={`Clear the count of ${name}${line.batch ? `, batch ${line.batch.number}` : ''}`}
+              aria-label={line.batch ? t('inventory.stocktakes.clearBatch', { name, batch: line.batch.number }) : t('inventory.stocktakes.clear', { name })}
               disabled={clear.isPending}
-              onClick={() => clear.mutate(line.id, { onSuccess: () => toast.success(`Count of ${name} cleared.`), onError: (e) => toast.error(e.message) })}
+              onClick={() => clear.mutate(line.id, { onSuccess: () => toast.success(t('inventory.stocktakes.cleared', { name })), onError: (e) => toast.error(errorMessage(e)) })}
             >
               <XIcon />
             </Button>

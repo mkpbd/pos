@@ -299,7 +299,7 @@ describe('Payroll runs (HR2)', () => {
 
     await user.click(await screen.findByRole('button', { name: 'অনুমোদন দিন' }))
     await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'অনুমোদন দিন' }))
-    await waitFor(() => expect(toastError).toHaveBeenCalledWith('নিজের তৈরি বেতন রানে আপনি অনুমোদন দিতে পারবেন না।'))
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith('নিজের তৈরি বা লেখা কিছু আপনি নিজে অনুমোদন দিতে পারবেন না।'))
   })
 
   it('pays all, or chosen lines with a part amount, and gates the bank / bKash advice on payroll.pay', async () => {

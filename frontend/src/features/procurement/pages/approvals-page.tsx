@@ -27,12 +27,11 @@ import {
 import { mayApprove } from '@/features/procurement/procurement'
 import { ApprovalLevelBadge, ReasonDialog } from '@/features/procurement/components/shared'
 import { formatDateTime } from '@/features/web-orders/orders'
-import { formatMoney } from '@/lib/money'
+import { errorMessage } from '@/i18n/api-errors'
+import { useI18n } from '@/i18n/use-i18n'
 
 type Filter = 'all' | ApprovalKind
 
-const KIND_LABEL: Record<ApprovalKind, string> = { requisition: 'Requisition', purchase_order: 'Purchase order', write_off: 'Write-off' }
-const KIND_TABS: Record<Filter, string> = { all: 'All', requisition: 'Requisitions', purchase_order: 'Purchase orders', write_off: 'Write-offs' }
 
 const DOC_PATHS: Record<ApprovalKind, string> = { requisition: '/purchasing/requisitions', purchase_order: '/purchasing/orders', write_off: '/inventory/adjustments' }
 const docPath = (item: ApprovalItem): string => `${DOC_PATHS[item.kind]}/${item.id}`
@@ -41,6 +40,7 @@ const docPath = (item: ApprovalItem): string => `${DOC_PATHS[item.kind]}/${item.
 export function ApprovalsPage() {
   const me = useAuth()
   const can = useCan()
+  const { t, money } = useI18n()
   const timeZone = me.organization?.timezone
   const currency = me.organization?.base_currency
   const [filter, setFilter] = useState<Filter>('all')
@@ -74,12 +74,12 @@ export function ApprovalsPage() {
       onSuccess: () => {
         key.settle()
         setRejecting(null)
-        toast.success(`${item.number} ${decision === 'approve' ? 'approved' : 'rejected'}.`)
+        toast.success(t(decision === 'approve' ? 'procurement.toast.approved' : 'procurement.toast.rejected', { number: item.number }))
       },
       onError: (e: Error) => {
         key.settle(e)
-        if (decision === 'reject') setRejectError(e.message)
-        else toast.error(e.message)
+        if (decision === 'reject') setRejectError(errorMessage(e))
+        else toast.error(errorMessage(e))
       },
       onSettled: () => setBusy(null),
     }
@@ -93,19 +93,19 @@ export function ApprovalsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Purchasing"
-        description="Requisitions and purchase orders waiting for your approval."
-        actions={<ExportMenu list="approvals" query={query} disabled={!data?.items.length} />}
+        title={t('procurement.page.title')}
+        description={t('procurement.approvals.description')}
+        actions={<ExportMenu list="approvals" title={t('procurement.approvals.export')} query={query} disabled={!data?.items.length} />}
       />
-      <SectionTabs tabs={PURCHASING_TABS} label="Purchasing sections" />
+      <SectionTabs tabs={PURCHASING_TABS} label={t('procurement.page.sections')} />
       <div className="overflow-x-auto">
         <Tabs value={filter} onValueChange={(v) => { setFilter(v as Filter); setPage(1) }}>
-          <TabsList aria-label="Document type">
+          <TabsList aria-label={t('procurement.approvals.typeAria')}>
             {tabs.map((k) => {
               const n = k === 'all' ? total : count(k)
               return (
                 <TabsTrigger key={k} value={k} className="gap-1.5">
-                  {KIND_TABS[k]}
+                  {t(`procurement.approvals.tab.${k}`)}
                   {n !== null && <span className="rounded-full bg-background/80 px-1.5 text-xs tabular-nums text-muted-foreground" data-testid={`count-${k}`}>{n}</span>}
                 </TabsTrigger>
               )
@@ -114,22 +114,22 @@ export function ApprovalsPage() {
         </Tabs>
       </div>
       {isPending ? (
-        <LoadingState rows={4} label="Loading approvals" />
+        <LoadingState rows={4} label={t('procurement.approvals.loading')} />
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : shown.length === 0 ? (
-        <EmptyState title="Nothing waiting for you" description="Requisitions and purchase orders above the auto-approve limit appear here when you may approve them." />
+        <EmptyState title={t('procurement.approvals.emptyTitle')} description={t('procurement.approvals.emptyDescription')} />
       ) : (
         <>
         <div className="overflow-x-auto rounded-md border">
-          <Table aria-label="Waiting for approval">
+          <Table aria-label={t('procurement.approvals.export')}>
             <TableHeader>
               <TableRow>
-                <TableHead>Document</TableHead>
-                <TableHead className="hidden md:table-cell">Branch / supplier</TableHead>
-                <TableHead className="hidden sm:table-cell">Requested by</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
-                <TableHead className="text-right"><span className="sr-only">Decision</span></TableHead>
+                <TableHead>{t('procurement.approvals.col.document')}</TableHead>
+                <TableHead className="hidden md:table-cell">{t('procurement.approvals.col.branchSupplier')}</TableHead>
+                <TableHead className="hidden sm:table-cell">{t('procurement.field.requestedBy')}</TableHead>
+                <TableHead className="text-right">{t('procurement.approvals.col.amount')}</TableHead>
+                <TableHead className="text-right"><span className="sr-only">{t('procurement.approvals.col.decision')}</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -144,24 +144,24 @@ export function ApprovalsPage() {
                         ) : (
                           <span className="font-mono text-sm">{item.number}</span>
                         )}
-                        <Badge variant="outline">{KIND_LABEL[item.kind]}</Badge>
+                        <Badge variant="outline">{t(`procurement.approvals.kind.${item.kind}`)}</Badge>
                         <ApprovalLevelBadge level={item.level} />
                       </div>
-                      <div className="text-xs text-muted-foreground">Submitted {formatDateTime(item.submitted_at, timeZone)}</div>
+                      <div className="text-xs text-muted-foreground">{t('procurement.approvals.submitted', { time: formatDateTime(item.submitted_at, timeZone) })}</div>
                     </TableCell>
                     <TableCell className="hidden text-sm md:table-cell">
                       {[item.branch?.name, item.store?.name].filter(Boolean).join(' · ') || '—'}
                       {item.supplier && <div className="text-xs text-muted-foreground">{item.supplier.name}</div>}
                     </TableCell>
                     <TableCell className="hidden text-sm sm:table-cell">{item.requested_by?.name ?? '—'}</TableCell>
-                    <TableCell className="text-right font-mono whitespace-nowrap">{item.amount === '' ? '—' : formatMoney(item.amount, item.currency ?? currency)}</TableCell>
+                    <TableCell className="text-right font-mono whitespace-nowrap">{item.amount === '' ? '—' : money(item.amount, item.currency ?? currency)}</TableCell>
                     <TableCell>
                       <div className="flex justify-end gap-1">
-                        <Button size="sm" variant="outline" aria-label={`Reject ${item.number}`} disabled={rowBusy} onClick={() => { setRejectError(null); setRejecting(item) }}>
-                          <BanIcon data-icon="inline-start" /> <span className="hidden sm:inline">Reject</span>
+                        <Button size="sm" variant="outline" aria-label={t('procurement.approvals.rejectAria', { number: item.number })} disabled={rowBusy} onClick={() => { setRejectError(null); setRejecting(item) }}>
+                          <BanIcon data-icon="inline-start" /> <span className="hidden sm:inline">{t('procurement.approvals.reject')}</span>
                         </Button>
-                        <Button size="sm" aria-label={`Approve ${item.number}`} disabled={rowBusy} onClick={() => decide(item, 'approve')}>
-                          {rowBusy ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <CheckIcon data-icon="inline-start" />} <span className="hidden sm:inline">Approve</span>
+                        <Button size="sm" aria-label={t('procurement.approvals.approveAria', { number: item.number })} disabled={rowBusy} onClick={() => decide(item, 'approve')}>
+                          {rowBusy ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <CheckIcon data-icon="inline-start" />} <span className="hidden sm:inline">{t('procurement.approvals.approve')}</span>
                         </Button>
                       </div>
                     </TableCell>
@@ -178,9 +178,9 @@ export function ApprovalsPage() {
         key={rejecting ? `${rejecting.kind}:${rejecting.id}` : 'closed'}
         open={rejecting !== null}
         onOpenChange={(open) => !open && setRejecting(null)}
-        title={rejecting ? `Reject ${rejecting.number}` : 'Reject'}
-        description={rejecting?.kind === 'purchase_order' ? 'The order goes back to draft with your reason.' : 'The requester is notified with your reason.'}
-        confirmLabel="Reject"
+        title={rejecting ? t('procurement.approvals.rejectTitle', { number: rejecting.number }) : t('procurement.approvals.reject')}
+        description={rejecting?.kind === 'purchase_order' ? t('procurement.approvals.rejectOrder') : t('procurement.approvals.rejectRequester')}
+        confirmLabel={t('procurement.approvals.reject')}
         pending={busy !== null}
         error={rejectError}
         onConfirm={(reason) => rejecting && decide(rejecting, 'reject', reason)}

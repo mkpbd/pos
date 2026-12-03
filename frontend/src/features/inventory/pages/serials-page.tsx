@@ -18,13 +18,21 @@ import { SERIAL_EVENTS, SERIAL_STATUS, serialReferencePath, useSerialQuery, useS
 import { SectionTabs } from '@/features/inventory/components/inventory-tabs'
 import { INVENTORY_TABS } from '@/features/inventory/sections'
 import { formatDateTime } from '@/features/web-orders/orders'
+import { enumLabel } from '@/i18n/labels'
+import { useT } from '@/i18n/use-i18n'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 
 const ALL = 'all'
 const personName = (ref: UserRef | undefined): string | null => (ref && typeof ref === 'object' ? ref.name : null)
 
+function SerialStatusBadge({ status }: { status: SerialStatus }) {
+  const t = useT()
+  return <Badge variant={SERIAL_STATUS[status].variant}>{enumLabel(t, 'inventory.serial.status', status, SERIAL_STATUS[status].label)}</Badge>
+}
+
 /** ST2d: one serial number and every movement of it, newest first. */
 function SerialSheet({ id, onOpenChange }: { id: string | null; onOpenChange: (open: boolean) => void }) {
+  const t = useT()
   const timeZone = useAuth().organization?.timezone
   const { data, error, isPending, refetch } = useSerialQuery(id)
 
@@ -32,33 +40,33 @@ function SerialSheet({ id, onOpenChange }: { id: string | null; onOpenChange: (o
     <Sheet open={id !== null} onOpenChange={onOpenChange}>
       <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
         <SheetHeader>
-          <SheetTitle className="font-mono">{data?.serial ?? 'Serial number'}</SheetTitle>
-          <SheetDescription>{data ? variantLabel(data.variant) : 'Where this unit has been.'}</SheetDescription>
+          <SheetTitle className="font-mono">{data?.serial ?? t('inventory.serials.serial')}</SheetTitle>
+          <SheetDescription>{data ? variantLabel(data.variant) : t('inventory.serials.where')}</SheetDescription>
         </SheetHeader>
         <div className="flex flex-col gap-4 px-4 pb-4">
           {isPending ? (
-            <LoadingState rows={4} label="Loading serial number" />
+            <LoadingState rows={4} label={t('inventory.serials.loadingOne')} />
           ) : error ? (
             <ErrorState error={error} onRetry={() => refetch()} />
           ) : (
             <>
               <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-md border p-3 text-sm">
-                <div><dt className="text-xs text-muted-foreground">Status</dt><dd><Badge variant={SERIAL_STATUS[data.status].variant}>{SERIAL_STATUS[data.status].label}</Badge></dd></div>
-                <div><dt className="text-xs text-muted-foreground">Store</dt><dd>{data.store?.name ?? '—'}</dd></div>
+                <div><dt className="text-xs text-muted-foreground">{t('inventory.col.status')}</dt><dd><SerialStatusBadge status={data.status} /></dd></div>
+                <div><dt className="text-xs text-muted-foreground">{t('inventory.col.store')}</dt><dd>{data.store?.name ?? '—'}</dd></div>
                 <div><dt className="text-xs text-muted-foreground">SKU</dt><dd className="font-mono">{data.variant?.sku ?? '—'}</dd></div>
-                <div><dt className="text-xs text-muted-foreground">Updated</dt><dd>{formatDateTime(data.updated_at, timeZone)}</dd></div>
+                <div><dt className="text-xs text-muted-foreground">{t('inventory.col.updated')}</dt><dd>{formatDateTime(data.updated_at, timeZone)}</dd></div>
               </dl>
               {data.events.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No history yet.</p>
+                <p className="text-sm text-muted-foreground">{t('inventory.serials.noHistory')}</p>
               ) : (
                 <div className="overflow-x-auto">
-                  <Table aria-label="Serial number history">
+                  <Table aria-label={t('inventory.serials.history')}>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Date</TableHead>
-                        <TableHead>Event</TableHead>
-                        <TableHead>Store</TableHead>
-                        <TableHead>Document</TableHead>
+                        <TableHead>{t('inventory.col.date')}</TableHead>
+                        <TableHead>{t('inventory.col.event')}</TableHead>
+                        <TableHead>{t('inventory.col.store')}</TableHead>
+                        <TableHead>{t('inventory.col.document')}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -69,9 +77,9 @@ function SerialSheet({ id, onOpenChange }: { id: string | null; onOpenChange: (o
                           <TableRow key={e.id ?? i}>
                             <TableCell className="text-sm whitespace-nowrap">
                               {formatDateTime(e.created_at, timeZone)}
-                              {personName(e.created_by) && <div className="text-xs text-muted-foreground">by {personName(e.created_by)}</div>}
+                              {personName(e.created_by) && <div className="text-xs text-muted-foreground">{t('inventory.byName', { name: personName(e.created_by) ?? '' })}</div>}
                             </TableCell>
-                            <TableCell className="text-sm">{SERIAL_EVENTS[e.type] ?? e.type}</TableCell>
+                            <TableCell className="text-sm">{enumLabel(t, 'inventory.serial.event', e.type, SERIAL_EVENTS[e.type] ?? e.type)}</TableCell>
                             <TableCell className="text-sm">{e.store?.name ?? '—'}</TableCell>
                             <TableCell className="font-mono text-xs">{to ? <Link to={to} className="underline-offset-4 hover:underline">{label}</Link> : label}</TableCell>
                           </TableRow>
@@ -91,6 +99,7 @@ function SerialSheet({ id, onOpenChange }: { id: string | null; onOpenChange: (o
 
 /** ST2d: find a serial number by search, status, store or product, and open its history. */
 export function SerialsPage() {
+  const t = useT()
   const timeZone = useAuth().organization?.timezone
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
@@ -105,46 +114,46 @@ export function SerialsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Inventory" description="Serial numbers of phones and other serial-tracked products: where each unit is and where it has been." />
-      <SectionTabs tabs={INVENTORY_TABS} label="Inventory sections" />
+      <PageHeader title={t('inventory.title')} description={t('inventory.serials.description')} />
+      <SectionTabs tabs={INVENTORY_TABS} label={t('inventory.sections')} />
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative w-full max-w-xs">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input aria-label="Search serial numbers" placeholder="Serial number" className="pl-8" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
+          <Input aria-label={t('inventory.serials.search')} placeholder={t('inventory.serials.serial')} className="pl-8" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
         </div>
         <Select value={status} onValueChange={(v) => { setStatus(v as SerialStatus | typeof ALL); setPage(1) }}>
-          <SelectTrigger className="w-48" aria-label="Filter by status"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-48" aria-label={t('inventory.filterStatus')}><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value={ALL}>Any status</SelectItem>
-            {(Object.keys(SERIAL_STATUS) as SerialStatus[]).map((s) => <SelectItem key={s} value={s}>{SERIAL_STATUS[s].label}</SelectItem>)}
+            <SelectItem value={ALL}>{t('inventory.serials.anyStatus')}</SelectItem>
+            {(Object.keys(SERIAL_STATUS) as SerialStatus[]).map((s) => <SelectItem key={s} value={s}>{enumLabel(t, 'inventory.serial.status', s, SERIAL_STATUS[s].label)}</SelectItem>)}
           </SelectContent>
         </Select>
         <div className="w-56">
-          <StoreSelect value={storeId} onChange={(id) => { setStoreId(id); setPage(1) }} placeholder="All stores" aria-label="Filter by store" />
+          <StoreSelect value={storeId} onChange={(id) => { setStoreId(id); setPage(1) }} placeholder={t('inventory.allStores')} aria-label={t('inventory.filterStore')} />
         </div>
         <div className="w-64">
-          <VariantPicker value={product} onChange={(option) => { setProduct(option); setPage(1) }} stockedOnly aria-label="Filter by product" />
+          <VariantPicker value={product} onChange={(option) => { setProduct(option); setPage(1) }} stockedOnly aria-label={t('inventory.filterProduct')} />
         </div>
-        {(storeId || product) && <Button variant="ghost" size="sm" onClick={() => { setStoreId(null); setProduct(null); setPage(1) }}>Clear filters</Button>}
+        {(storeId || product) && <Button variant="ghost" size="sm" onClick={() => { setStoreId(null); setProduct(null); setPage(1) }}>{t('inventory.clearFilters')}</Button>}
       </div>
 
       {isPending ? (
-        <LoadingState rows={6} label="Loading serial numbers" />
+        <LoadingState rows={6} label={t('inventory.serials.loading')} />
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <EmptyState title={filtered ? 'No serial numbers match' : 'No serial numbers yet'} description={filtered ? undefined : 'They are recorded when serial-tracked products are received, adjusted in or sold.'} />
+        <EmptyState title={filtered ? t('inventory.serials.noMatch') : t('inventory.serials.empty')} description={filtered ? undefined : t('inventory.serials.emptyHint')} />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Serial number</TableHead>
-                  <TableHead>Product</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="hidden md:table-cell">Store</TableHead>
-                  <TableHead className="hidden lg:table-cell">Updated</TableHead>
+                  <TableHead>{t('inventory.serials.serial')}</TableHead>
+                  <TableHead>{t('inventory.col.product')}</TableHead>
+                  <TableHead>{t('inventory.col.status')}</TableHead>
+                  <TableHead className="hidden md:table-cell">{t('inventory.col.store')}</TableHead>
+                  <TableHead className="hidden lg:table-cell">{t('inventory.col.updated')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -157,7 +166,7 @@ export function SerialsPage() {
                       {variantLabel(row.variant)}
                       <div className="font-mono text-xs text-muted-foreground">{row.variant?.sku}</div>
                     </TableCell>
-                    <TableCell><Badge variant={SERIAL_STATUS[row.status].variant}>{SERIAL_STATUS[row.status].label}</Badge></TableCell>
+                    <TableCell><SerialStatusBadge status={row.status} /></TableCell>
                     <TableCell className="hidden text-sm md:table-cell">{row.store?.name ?? '—'}</TableCell>
                     <TableCell className="hidden text-sm text-muted-foreground lg:table-cell">{formatDateTime(row.updated_at, timeZone)}</TableCell>
                   </TableRow>

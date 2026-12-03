@@ -1,5 +1,6 @@
 import { compareDecimal, trimDecimal } from '@/lib/money'
 import { shiftDate, todayIn } from '@/features/promotions/report'
+import { translate } from '@/i18n/use-i18n'
 
 /** Display helpers for supplier performance (SC3). Values arrive as decimal strings. */
 
@@ -13,8 +14,8 @@ export function defaultPerformanceRange(timeZone: string | undefined, now = new 
 }
 
 export function performanceRangeError(from: string, to: string): string | null {
-  if (!DATE.test(from) || !DATE.test(to)) return 'Choose both dates.'
-  if (from > to) return 'The start date must be on or before the end date.'
+  if (!DATE.test(from) || !DATE.test(to)) return translate('supplierPerformance.range.both')
+  if (from > to) return translate('supplierPerformance.range.order')
   return null
 }
 
@@ -47,7 +48,7 @@ export function formatPriceChange(value: string | null | undefined): string {
 export function formatDays(value: string | null | undefined): string {
   if (value === null || value === undefined || !SIGNED.test(value.trim())) return '—'
   const days = roundDecimal(value.trim(), 1)
-  return `${days} ${days === '1' ? 'day' : 'days'}`
+  return translate(days === '1' ? 'supplierPerformance.day' : 'supplierPerformance.days', { days })
 }
 
 export type ScoreBand = { label: string; variant: 'success' | 'warning' | 'destructive' | 'outline' }
@@ -65,11 +66,14 @@ export function formatScore(score: string | null | undefined): string {
   return roundDecimal(score.trim(), 0)
 }
 
-/** "2026-03" → "Mar 2026". */
-export function formatMonth(month: string): string {
+/** "2026-03" → "Mar 2026" (Bangla: the bn-BD month with Latin digits). */
+export function formatMonth(month: string, bangla = false): string {
   const match = /^(\d{4})-(\d{2})/.exec(month)
   if (!match) return month
-  return new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1)).toLocaleDateString('en-GB', { timeZone: 'UTC', month: 'short', year: 'numeric' })
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1))
+  return bangla
+    ? date.toLocaleDateString('bn-BD', { timeZone: 'UTC', month: 'short', year: 'numeric', numberingSystem: 'latn' })
+    : date.toLocaleDateString('en-GB', { timeZone: 'UTC', month: 'short', year: 'numeric' })
 }
 
 /** What each metric means (column tooltips and the KPI cards). */

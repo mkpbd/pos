@@ -17,77 +17,80 @@ import { sortCouriers } from '@/features/shipping/shipping'
 import { useWebOrderActionMutation, type WebOrder, type WebOrderAction } from '@/features/web-orders/api'
 import { actionErrorMessage, cancelRefundDue, isStaleOrderError, paymentMethodLabel, refundBlocker } from '@/features/web-orders/orders'
 import { WEB_REFUND_METHODS, type WebRefundMethod } from '@/features/web-returns/api'
-import { REFUND_METHOD_LABELS } from '@/features/web-returns/returns'
+import { refundMethodName } from '@/features/web-returns/returns'
 import { isSendMoneyCode } from '@/features/online-payments/gateway-form'
 import { remainingAfterAdvance } from '@/features/web-orders/payment-claims'
+import { errorMessage } from '@/i18n/api-errors'
+import { useI18n, useT, type I18n } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 import { fieldErrorMap } from '@/lib/forms'
-import { formatMoney } from '@/lib/money'
+import { rich } from '@/lib/i18n/rich'
 
 type Copy = { title: string; description: string; submit: string; success: string }
 
-function copyFor(action: WebOrderAction, order: WebOrder, refundDue: string | null): Copy {
-  const total = formatMoney(order.total, order.currency)
+function copyFor({ t, money }: I18n, action: WebOrderAction, order: WebOrder, refundDue: string | null): Copy {
+  const number = order.number
+  const total = money(order.total, order.currency)
   // BD1c: after an advance, only the rest is collected on delivery.
   const rest = remainingAfterAdvance(order)
-  const onDelivery = rest ? formatMoney(rest, order.currency) : total
+  const onDelivery = rest ? money(rest, order.currency) : total
   switch (action) {
     case 'confirm':
       return {
-        title: `Confirm ${order.number}?`,
-        description: 'Confirm once you have spoken with the customer and they still want the order. It moves to Confirmed and can then be processed and shipped.',
-        submit: 'Confirm order',
-        success: `${order.number} confirmed.`,
+        title: t('webOrders.do.confirm.title', { number }),
+        description: t('webOrders.do.confirm.description'),
+        submit: t('webOrders.action.confirm'),
+        success: t('webOrders.do.confirm.success', { number }),
       }
     case 'confirm_payment':
       return {
-        title: `Confirm payment for ${order.number}`,
+        title: t('webOrders.do.confirmPayment.title', { number }),
         description: isSendMoneyCode(order.payment_method)
-          ? `Record the ${paymentMethodLabel(order.payment_method)} payment of ${total} once you see it in your app. The order moves to Confirmed.`
-          : `Record the bank transfer of ${total} once it has reached your account. The order moves to Confirmed.`,
-        submit: 'Confirm payment',
-        success: `Payment for ${order.number} confirmed.`,
+          ? t('webOrders.do.confirmPayment.sendMoney', { method: paymentMethodLabel(order.payment_method), total })
+          : t('webOrders.do.confirmPayment.bank', { total }),
+        submit: t('webOrders.action.confirm_payment'),
+        success: t('webOrders.do.confirmPayment.success', { number }),
       }
     case 'process':
       return {
-        title: `Start processing ${order.number}?`,
-        description: 'The order moves to Processing while it is picked and packed.',
-        submit: 'Start processing',
-        success: `${order.number} is being processed.`,
+        title: t('webOrders.do.process.title', { number }),
+        description: t('webOrders.do.process.description'),
+        submit: t('webOrders.action.process'),
+        success: t('webOrders.do.process.success', { number }),
       }
     case 'ship':
       return {
-        title: `Ship ${order.number}`,
+        title: t('webOrders.do.ship.title', { number }),
         description:
           order.payment_method === 'cod' && (order.payment_status === 'unpaid' || rest !== null)
-            ? `Record the courier who carries the parcel. The courier collects ${onDelivery} on delivery. The tracking number is shown to the customer.`
-            : 'Record the courier who carries the parcel. The tracking number is shown to the customer.',
-        submit: 'Mark as shipped',
-        success: `${order.number} marked as shipped.`,
+            ? t('webOrders.do.ship.descriptionCod', { amount: onDelivery })
+            : t('webOrders.do.ship.description'),
+        submit: t('webOrders.do.ship.submit'),
+        success: t('webOrders.do.ship.success', { number }),
       }
     case 'deliver':
       return {
-        title: `Mark ${order.number} as delivered?`,
-        description: 'Use this once the courier has handed the parcel over.',
-        submit: 'Mark as delivered',
-        success: `${order.number} marked as delivered.`,
+        title: t('webOrders.do.deliver.title', { number }),
+        description: t('webOrders.do.deliver.description'),
+        submit: t('webOrders.do.deliver.submit'),
+        success: t('webOrders.do.deliver.success', { number }),
       }
     case 'record_cod_payment':
       return {
-        title: `Record cash on delivery for ${order.number}`,
-        description: `Record ${onDelivery} collected on delivery. The order is marked paid. For cash a courier pays over, use a COD remittance instead.`,
-        submit: 'Record payment',
-        success: `Payment for ${order.number} recorded.`,
+        title: t('webOrders.do.cod.title', { number }),
+        description: t('webOrders.do.cod.description', { amount: onDelivery }),
+        submit: t('webOrders.do.cod.submit'),
+        success: t('webOrders.do.cod.success', { number }),
       }
     case 'cancel': {
-      const stock = order.shipment?.status === 'returned' ? 'The parcel came back to you. Its items go back into stock exactly as they were taken.' : 'Its items go back into stock.'
+      const stock = order.shipment?.status === 'returned' ? t('webOrders.do.cancel.stockReturned') : t('webOrders.do.cancel.stock')
       return {
-        title: `Cancel ${order.number}?`,
+        title: t('webOrders.do.cancel.title', { number }),
         description: refundDue
-          ? `${stock} The customer paid, so ${formatMoney(refundDue, order.currency)} is refunded in full. This cannot be undone.`
-          : `${stock} This cannot be undone.`,
-        submit: refundDue ? 'Cancel and refund' : 'Cancel order',
-        success: refundDue ? `${order.number} cancelled and refunded.` : `${order.number} cancelled.`,
+          ? t('webOrders.do.cancel.descriptionRefund', { stock, amount: money(refundDue, order.currency) })
+          : t('webOrders.do.cancel.description', { stock }),
+        submit: refundDue ? t('webOrders.do.cancel.submitRefund') : t('webOrders.action.cancel'),
+        success: refundDue ? t('webOrders.do.cancel.successRefund', { number }) : t('webOrders.do.cancel.success', { number }),
       }
     }
   }
@@ -126,26 +129,28 @@ function missingRequired(action: WebOrderAction, f: Fields, refundDue: string | 
 
 /** Active couriers to pick from when shipping; points managers to the couriers settings when there are none. */
 function CourierField({ value, error, onChange }: { value: string; error?: string; onChange: (id: string) => void }) {
+  const t = useT()
   const couriers = useCouriersQuery()
   const can = useCan()
   const active = sortCouriers(couriers.data ?? []).filter((c) => c.is_active)
 
-  if (couriers.isPending) return <LoadingState rows={1} label="Loading couriers" />
-  if (couriers.error) return <p role="alert" className="text-sm text-destructive">Couriers could not be loaded: {couriers.error.message}</p>
+  if (couriers.isPending) return <LoadingState rows={1} label={t('webOrders.ship.loadingCouriers')} />
+  if (couriers.error) return <p role="alert" className="text-sm text-destructive">{t('webOrders.ship.couriersFailed', { message: errorMessage(couriers.error) })}</p>
   if (active.length === 0) {
     return (
       <p role="alert" className="rounded-md border border-warning/40 bg-warning/10 p-2 text-sm">
-        No active couriers yet.{' '}
-        {can('shipping.manage') ? <Link to="/storefront/shipping/couriers" className="font-medium underline underline-offset-4">Add a courier</Link> : 'Ask a manager to add one'} first.
+        {can('shipping.manage')
+          ? rich(t('webOrders.ship.noCouriersAdd'), { link: <Link to="/storefront/shipping/couriers" className="font-medium underline underline-offset-4">{t('webOrders.ship.addCourier')}</Link> })
+          : t('webOrders.ship.noCouriersAsk')}
       </p>
     )
   }
   return (
     <div className="flex flex-col gap-1.5">
-      <Label htmlFor="ship-courier">Courier</Label>
+      <Label htmlFor="ship-courier">{t('webOrders.detail.courier')}</Label>
       <Select value={value} onValueChange={onChange}>
         <SelectTrigger id="ship-courier" className="w-full" aria-invalid={error ? true : undefined} aria-describedby={error ? 'ship-courier-error' : undefined}>
-          <SelectValue placeholder="Choose a courier" />
+          <SelectValue placeholder={t('webOrders.ship.chooseCourier')} />
         </SelectTrigger>
         <SelectContent>
           {active.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
@@ -161,6 +166,8 @@ type Props = { order: WebOrder; action: WebOrderAction; onClose: () => void }
 
 /** One dialog for every staff action; each submit carries an Idempotency-Key reused on a safe retry. */
 export function OrderActionDialog({ order, action, onClose }: Props) {
+  const i18n = useI18n()
+  const { t, money } = i18n
   const mutation = useWebOrderActionMutation()
   const idempotency = useIdempotencyKey()
   const [fields, setFields] = useState<Fields>(EMPTY)
@@ -170,7 +177,7 @@ export function OrderActionDialog({ order, action, onClose }: Props) {
   const canRefund = can('web_orders.refund')
   // Cancelling a paid order refunds it in full (E11); unpaid orders cancel as before.
   const refundDue = action === 'cancel' ? cancelRefundDue(order) : null
-  const copy = copyFor(action, order, refundDue)
+  const copy = copyFor(i18n, action, order, refundDue)
   const set = (patch: Partial<Fields>) => setFields((f) => ({ ...f, ...patch }))
   const missing = missingRequired(action, fields, refundDue, canRefund)
 
@@ -201,7 +208,7 @@ export function OrderActionDialog({ order, action, onClose }: Props) {
           }
           toast.error(actionErrorMessage(error))
           if (isStaleOrderError(error)) onClose()
-          else if (isRetryable(error)) toast.message('You can press the button again to retry safely.')
+          else if (isRetryable(error)) toast.message(t('webOrders.retrySafely'))
         },
       },
     )
@@ -219,50 +226,50 @@ export function OrderActionDialog({ order, action, onClose }: Props) {
         <form id="order-action-form" noValidate onSubmit={submit} className="flex flex-col gap-4">
           {(action === 'confirm_payment' || action === 'record_cod_payment') && (
             <FormField
-              label={action === 'confirm_payment' ? 'Transaction reference' : 'Reference (optional)'}
+              label={action === 'confirm_payment' ? t('webOrders.do.reference') : t('webOrders.do.referenceOptional')}
               error={errors.reference}
-              hint={action === 'confirm_payment' ? (isSendMoneyCode(order.payment_method) ? 'The transaction ID (TrxID) shown in your app.' : 'As shown on the bank statement.') : 'e.g. the rider\'s receipt number'}
+              hint={action === 'confirm_payment' ? (isSendMoneyCode(order.payment_method) ? t('webOrders.do.referenceHintTrxid') : t('webOrders.do.referenceHintBank')) : t('webOrders.do.referenceHintCod')}
             >
               <Input autoFocus maxLength={80} value={fields.reference} onChange={(e) => set({ reference: e.target.value })} />
             </FormField>
           )}
           {action === 'confirm' && (
-            <FormField label="Note (optional)" error={errors.note} hint="Kept on the order's history, e.g. what the customer said on the call.">
-              <Textarea autoFocus rows={2} maxLength={200} value={fields.note} onChange={(e) => set({ note: e.target.value })} placeholder="e.g. Customer confirmed by phone" />
+            <FormField label={t('webOrders.form.noteOptional')} error={errors.note} hint={t('webOrders.do.confirm.noteHint')}>
+              <Textarea autoFocus rows={2} maxLength={200} value={fields.note} onChange={(e) => set({ note: e.target.value })} placeholder={t('webOrders.do.confirm.notePlaceholder')} />
             </FormField>
           )}
           {action === 'ship' && (
             <>
               <CourierField value={fields.courier_id} error={errors.courier_id} onChange={(courier_id) => set({ courier_id })} />
-              <FormField label="Tracking number (optional)" error={errors.tracking_number} hint="The courier's consignment ID; customers get a tracking link when the courier has one.">
+              <FormField label={t('webOrders.do.ship.tracking')} error={errors.tracking_number} hint={t('webOrders.do.ship.trackingHint')}>
                 <Input maxLength={60} value={fields.tracking_number} onChange={(e) => set({ tracking_number: e.target.value })} />
               </FormField>
-              <FormField label="Note (optional)" error={errors.note}>
-                <Textarea rows={2} maxLength={200} value={fields.note} onChange={(e) => set({ note: e.target.value })} placeholder="e.g. 2 parcels" />
+              <FormField label={t('webOrders.form.noteOptional')} error={errors.note}>
+                <Textarea rows={2} maxLength={200} value={fields.note} onChange={(e) => set({ note: e.target.value })} placeholder={t('webOrders.do.ship.notePlaceholder')} />
               </FormField>
             </>
           )}
           {action === 'cancel' && (
-            <FormField label="Reason" error={errors.reason} hint="Kept on the order's history (max. 200 characters).">
+            <FormField label={t('webOrders.form.reason')} error={errors.reason} hint={t('webOrders.do.cancel.reasonHint')}>
               <Textarea
                 autoFocus
                 rows={3}
                 maxLength={200}
                 value={fields.reason}
                 onChange={(e) => set({ reason: e.target.value })}
-                placeholder={order.shipment?.status === 'returned' ? 'e.g. customer refused the parcel' : 'e.g. customer asked to cancel'}
+                placeholder={order.shipment?.status === 'returned' ? t('webOrders.do.cancel.placeholderReturned') : t('webOrders.do.cancel.placeholder')}
               />
             </FormField>
           )}
           {action === 'cancel' && refundDue && (
             canRefund ? (
               <fieldset className="flex flex-col gap-4 rounded-md border p-3">
-                <legend className="px-1 text-sm font-medium">Refund</legend>
+                <legend className="px-1 text-sm font-medium">{t('webOrders.detail.refund')}</legend>
                 <p className="text-sm">
-                  Amount to refund <span className="font-mono font-semibold" data-testid="cancel-refund-due">{formatMoney(refundDue, order.currency)}</span>
+                  {rich(t('webOrders.do.cancel.refundDue'), { amount: <span className="font-mono font-semibold" data-testid="cancel-refund-due">{money(refundDue, order.currency)}</span> })}
                 </p>
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="cancel-refund-method">Paid back by</Label>
+                  <Label htmlFor="cancel-refund-method">{t('webOrders.form.paidBackBy')}</Label>
                   <Select value={fields.refund_method} onValueChange={(v) => set({ refund_method: v as WebRefundMethod })}>
                     <SelectTrigger
                       id="cancel-refund-method"
@@ -270,25 +277,25 @@ export function OrderActionDialog({ order, action, onClose }: Props) {
                       aria-invalid={errors['refund.method'] ? true : undefined}
                       aria-describedby={errors['refund.method'] ? 'cancel-refund-method-error' : undefined}
                     >
-                      <SelectValue placeholder="Choose a method" />
+                      <SelectValue placeholder={t('webOrders.form.chooseMethod')} />
                     </SelectTrigger>
                     <SelectContent>
-                      {WEB_REFUND_METHODS.map((m) => <SelectItem key={m} value={m}>{REFUND_METHOD_LABELS[m]}</SelectItem>)}
+                      {WEB_REFUND_METHODS.map((m) => <SelectItem key={m} value={m}>{refundMethodName(m)}</SelectItem>)}
                     </SelectContent>
                   </Select>
                   {errors['refund.method'] && <p id="cancel-refund-method-error" className="text-sm text-destructive">{errors['refund.method']}</p>}
                 </div>
                 <FormField
-                  label="Refund reference (optional)"
+                  label={t('webOrders.do.cancel.refundReference')}
                   error={errors['refund.reference']}
-                  hint={fields.refund_method === 'cash' ? 'Cash is paid out of your open register session.' : 'e.g. the bank or bKash transaction ID.'}
+                  hint={fields.refund_method === 'cash' ? t('webOrders.form.cashHint') : t('webOrders.form.transactionHint')}
                 >
                   <Input maxLength={80} value={fields.refund_reference} onChange={(e) => set({ refund_reference: e.target.value })} />
                 </FormField>
               </fieldset>
             ) : (
               <p role="note" className="rounded-md border border-warning/40 bg-warning/10 p-2 text-sm">
-                This order is paid ({formatMoney(refundDue, order.currency)}). Cancelling it refunds the customer, which needs the permission to refund web orders. Ask a manager to cancel it.
+                {t('webOrders.do.cancel.noRefundPermission', { amount: money(refundDue, order.currency) })}
               </p>
             )
           )}
@@ -299,17 +306,20 @@ export function OrderActionDialog({ order, action, onClose }: Props) {
                 <span>{blocker.message}</span>
                 {blocker.code === 'CASH_SESSION_REQUIRED' && (
                   <span className="text-muted-foreground">
-                    Open a register session at the <Link to="/pos" className="underline">POS terminal</Link> or on <Link to="/cash-registers" className="underline">Cash registers</Link>, or refund by bank transfer or mobile banking.
+                    {rich(t('webOrders.do.cancel.openSession'), {
+                      pos: <Link to="/pos" className="underline">{t('webOrders.do.cancel.posTerminal')}</Link>,
+                      registers: <Link to="/cash-registers" className="underline">{t('webOrders.do.cancel.cashRegisters')}</Link>,
+                    })}
                   </span>
                 )}
-                {blocker.code === 'INSUFFICIENT_CASH' && <span className="text-muted-foreground">Refund by bank transfer or mobile banking instead.</span>}
+                {blocker.code === 'INSUFFICIENT_CASH' && <span className="text-muted-foreground">{t('webOrders.do.cancel.refundOtherWay')}</span>}
               </div>
             </div>
           )}
           {errors.form && <p role="alert" className="text-sm text-destructive">{errors.form}</p>}
         </form>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={mutation.isPending}>{destructive ? 'Keep order' : 'Back'}</Button>
+          <Button variant="outline" onClick={onClose} disabled={mutation.isPending}>{destructive ? t('webOrders.do.cancel.keep') : t('common.back')}</Button>
           <Button type="submit" form="order-action-form" variant={destructive ? 'destructive' : 'default'} disabled={mutation.isPending || missing}>
             {mutation.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
             {copy.submit}

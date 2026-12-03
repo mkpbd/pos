@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useAuth, useCan } from '@/features/auth/use-auth'
 import { useWebActivityQuery } from '@/features/customers/api'
 import { formatDateTime, paymentBadge, statusBadge } from '@/features/web-orders/orders'
-import { formatMoney } from '@/lib/money'
+import { useI18n } from '@/i18n/use-i18n'
 
 function Stat({ label, children, testId }: { label: string; children: ReactNode; testId?: string }) {
   return (
@@ -17,12 +17,11 @@ function Stat({ label, children, testId }: { label: string; children: ReactNode;
   )
 }
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
-
 /** What the customer does on the online store (E10b): orders and spend, returns, reviews, wishlist, cart. */
 export function WebActivityCard({ customerId }: { customerId: string }) {
   const me = useAuth()
   const can = useCan()
+  const { t, money } = useI18n()
   const timeZone = me.organization?.timezone
   const currency = me.organization?.base_currency
   const canOpenOrders = can('web_orders.view')
@@ -31,44 +30,44 @@ export function WebActivityCard({ customerId }: { customerId: string }) {
   return (
     <Card size="sm" role="region" aria-labelledby="web-activity-title">
       <CardHeader>
-        <CardTitle id="web-activity-title">Web activity</CardTitle>
+        <CardTitle id="web-activity-title">{t('customers.web.title')}</CardTitle>
       </CardHeader>
       <CardContent>
         {isPending ? (
-          <LoadingState rows={2} label="Loading web activity" />
+          <LoadingState rows={2} label={t('customers.web.loading')} />
         ) : error ? (
           <ErrorState error={error} onRetry={() => refetch()} />
         ) : !data.account && data.orders.count === 0 ? (
-          <p className="text-sm text-muted-foreground">No online store activity yet.</p>
+          <p className="text-sm text-muted-foreground">{t('customers.web.none')}</p>
         ) : (
           <div className="flex flex-col gap-4">
             <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3">
-              <Stat label="Orders" testId="web-orders-count">{data.orders.count}</Stat>
-              <Stat label="Total spent" testId="web-total-spent"><span className="font-mono">{formatMoney(data.orders.total_spent, currency)}</span></Stat>
-              <Stat label="Average order"><span className="font-mono">{data.orders.average_order ? formatMoney(data.orders.average_order) : '—'}</span></Stat>
-              <Stat label="Last order">{data.orders.last_order_at ? formatDateTime(data.orders.last_order_at, timeZone) : '—'}</Stat>
-              <Stat label="Last sign-in">{data.account ? (data.account.last_login_at ? formatDateTime(data.account.last_login_at, timeZone) : 'Never') : 'No account'}</Stat>
-              <Stat label="Returns">{data.returns_count}</Stat>
-              <Stat label="Reviews">
+              <Stat label={t('customers.web.orders')} testId="web-orders-count">{data.orders.count}</Stat>
+              <Stat label={t('customers.web.totalSpent')} testId="web-total-spent"><span className="font-mono">{money(data.orders.total_spent, currency)}</span></Stat>
+              <Stat label={t('customers.web.averageOrder')}><span className="font-mono">{data.orders.average_order ? money(data.orders.average_order) : '—'}</span></Stat>
+              <Stat label={t('customers.web.lastOrder')}>{data.orders.last_order_at ? formatDateTime(data.orders.last_order_at, timeZone) : '—'}</Stat>
+              <Stat label={t('customers.web.lastSignIn')}>{data.account ? (data.account.last_login_at ? formatDateTime(data.account.last_login_at, timeZone) : t('customers.web.never')) : t('customers.web.noAccount')}</Stat>
+              <Stat label={t('customers.web.returns')}>{data.returns_count}</Stat>
+              <Stat label={t('customers.web.reviews')}>
                 {data.reviews.count}
-                {data.reviews.pending > 0 && <span className="font-normal text-muted-foreground"> ({data.reviews.pending} pending)</span>}
+                {data.reviews.pending > 0 && <span className="font-normal text-muted-foreground">{t('customers.web.pending', { count: data.reviews.pending })}</span>}
               </Stat>
-              <Stat label="Wishlist">{plural(data.wishlist_count, 'item', 'items')}</Stat>
-              <Stat label="Cart">
+              <Stat label={t('customers.web.wishlist')}>{t('customers.web.items', { count: data.wishlist_count })}</Stat>
+              <Stat label={t('customers.web.cart')}>
                 {data.cart && data.cart.item_count > 0 ? (
                   <>
-                    {plural(data.cart.item_count, 'item', 'items')}
-                    {data.cart.updated_at && <span className="block text-xs font-normal text-muted-foreground">updated {formatDateTime(data.cart.updated_at, timeZone)}</span>}
+                    {t('customers.web.items', { count: data.cart.item_count })}
+                    {data.cart.updated_at && <span className="block text-xs font-normal text-muted-foreground">{t('customers.web.updated', { when: formatDateTime(data.cart.updated_at, timeZone) })}</span>}
                   </>
                 ) : (
-                  'Empty'
+                  t('customers.web.empty')
                 )}
               </Stat>
             </dl>
             {data.recent_orders.length > 0 && (
               <div>
-                <h3 className="mb-1 text-xs font-medium text-muted-foreground">Recent orders</h3>
-                <ul className="flex flex-col gap-1 text-sm" aria-label="Recent web orders">
+                <h3 className="mb-1 text-xs font-medium text-muted-foreground">{t('customers.web.recent')}</h3>
+                <ul className="flex flex-col gap-1 text-sm" aria-label={t('customers.web.recentLabel')}>
                   {data.recent_orders.map((o) => {
                     const status = statusBadge(o.status)
                     return (
@@ -83,7 +82,7 @@ export function WebActivityCard({ customerId }: { customerId: string }) {
                           {o.payment_status && o.payment_status !== 'paid' && o.payment_status !== 'unpaid' && <Badge variant={paymentBadge(o.payment_status).variant}>{paymentBadge(o.payment_status).label}</Badge>}
                           <span className="text-xs text-muted-foreground">{formatDateTime(o.placed_at, timeZone)}</span>
                         </span>
-                        <span className="font-mono">{formatMoney(o.total, o.currency ?? currency)}</span>
+                        <span className="font-mono">{money(o.total, o.currency ?? currency)}</span>
                       </li>
                     )
                   })}

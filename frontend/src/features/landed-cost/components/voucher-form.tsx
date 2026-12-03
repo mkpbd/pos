@@ -30,10 +30,13 @@ import { chargesSchema, emptyCharge, toChargeInput, type ChargeValue } from '@/f
 import { ChargesEditor } from '@/features/landed-cost/components/charges-editor'
 import { ReceiptPicker, type PickedReceipt } from '@/features/landed-cost/components/receipt-picker'
 import { VoucherAllocationTable } from '@/features/landed-cost/components/voucher-allocation-table'
+import { errorMessage } from '@/i18n/api-errors'
+import { useI18n } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
+import { rich } from '@/lib/i18n/rich'
 import { handleFormError } from '@/lib/forms'
 import { useSessionStore } from '@/stores/session-store'
-import { formatMoney, trimDecimal } from '@/lib/money'
+import { trimDecimal } from '@/lib/money'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 
 const receiptShape = z.object({
@@ -50,16 +53,16 @@ const receiptShape = z.object({
 
 const schema = z
   .object({
-    voucher_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Required.'),
-    charge_supplier_id: z.string().min(1, 'Choose the supplier who bills these charges.'),
-    reference: z.string().max(64, 'At most 64 characters.'),
-    notes: z.string().max(1000, 'At most 1000 characters.'),
+    voucher_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'landedCost.validation.required'),
+    charge_supplier_id: z.string().min(1, 'landedCost.validation.supplier'),
+    reference: z.string().max(64, 'landedCost.validation.max64'),
+    notes: z.string().max(1000, 'landedCost.validation.max1000'),
     charges: chargesSchema,
     receipts: z.array(receiptShape),
   })
   .superRefine((v, ctx) => {
-    if (v.charges.length === 0) ctx.addIssue({ code: 'custom', path: ['charges'], message: 'Add at least one charge.' })
-    if (v.receipts.length === 0) ctx.addIssue({ code: 'custom', path: ['receipts'], message: 'Choose at least one posted receipt.' })
+    if (v.charges.length === 0) ctx.addIssue({ code: 'custom', path: ['charges'], message: 'landedCost.validation.charges' })
+    if (v.receipts.length === 0) ctx.addIssue({ code: 'custom', path: ['receipts'], message: 'landedCost.validation.receipts' })
   })
 
 type Values = z.infer<typeof schema>
@@ -113,6 +116,7 @@ function toInput(values: Values, fallbackBranch: string | null): VoucherInput {
 export function VoucherForm({ voucher }: { voucher?: LandedCostVoucher }) {
   const navigate = useNavigate()
   const me = useAuth()
+  const { t, money: formatMoney, message } = useI18n()
   const currency = voucher?.currency ?? me.organization?.base_currency
   const save = useSaveVoucherMutation()
   const post = usePostVoucherMutation()
@@ -146,19 +150,19 @@ export function VoucherForm({ voucher }: { voucher?: LandedCostVoucher }) {
       onSuccess: (saved) => {
         const done = () => navigate(`/purchasing/landed-costs/${saved.id}`, { replace: true })
         if (!andPost) {
-          toast.success(`${saved.number} saved as draft.`)
+          toast.success(t('landedCost.form.saved', { number: saved.number }))
           return done()
         }
         const payload = { id: saved.id }
         post.mutate({ ...payload, idempotencyKey: postKey.keyFor(payload) }, {
           onSuccess: (posted) => {
             postKey.settle()
-            toast.success(`${posted.number} posted — stock costs updated.`)
+            toast.success(t('landedCost.form.posted', { number: posted.number }))
             done()
           },
           onError: (e) => {
             postKey.settle(e)
-            toast.error(e.message)
+            toast.error(errorMessage(e))
             done()
           },
           onSettled: () => setConfirm(null),
@@ -188,90 +192,91 @@ export function VoucherForm({ voucher }: { voucher?: LandedCostVoucher }) {
   return (
     <form onSubmit={form.handleSubmit((v) => persist(v, false))} noValidate className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <div className="flex flex-wrap items-center gap-2">
-        <Button asChild variant="ghost" size="icon" aria-label="Back to landed costs"><Link to="/purchasing/landed-costs"><ArrowLeftIcon /></Link></Button>
-        <h1 className="font-heading text-2xl font-semibold tracking-tight">{voucher ? `Edit ${voucher.number}` : 'New landed cost voucher'}</h1>
-        {voucher && <Badge variant="outline">Draft</Badge>}
+        <Button asChild variant="ghost" size="icon" aria-label={t('landedCost.back')}><Link to="/purchasing/landed-costs"><ArrowLeftIcon /></Link></Button>
+        <h1 className="font-heading text-2xl font-semibold tracking-tight">{voucher ? t('landedCost.form.edit', { number: voucher.number }) : t('landedCost.form.new')}</h1>
+        {voucher && <Badge variant="outline">{t('landedCost.status.draft')}</Badge>}
         {voucher && (
           <Button type="button" variant="ghost" className="ml-auto" onClick={() => setConfirm('delete')}>
-            <Trash2Icon data-icon="inline-start" /> Delete draft
+            <Trash2Icon data-icon="inline-start" /> {t('landedCost.form.deleteDraft')}
           </Button>
         )}
       </div>
-      <p className="text-sm text-muted-foreground">For freight, duty or other bills that arrive after the goods were received. The charges are spread over the chosen receipts&apos; lines: the share for stock still on hand raises its cost, the share for stock already sold is expensed.</p>
+      <p className="text-sm text-muted-foreground">{t('landedCost.form.intro')}</p>
       <Card>
-        <CardHeader><CardTitle>Bill</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{t('landedCost.form.bill')}</CardTitle></CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
-          <FormField label="Billed by" error={supplierError} hint="The charges become payable to this supplier.">
+          <FormField label={t('landedCost.field.billedBy')} error={supplierError} hint={t('landedCost.form.billedByHint')}>
             <Controller control={form.control} name="charge_supplier_id" render={({ field }) => <SupplierSelect value={field.value || null} onChange={field.onChange} invalid={!!supplierError} />} />
           </FormField>
-          <FormField label="Voucher date" error={errors.voucher_date?.message}><Input type="date" {...form.register('voucher_date')} /></FormField>
-          <FormField label="Supplier bill no." error={errors.reference?.message}><Input maxLength={64} {...form.register('reference')} /></FormField>
-          <FormField label="Notes" error={errors.notes?.message}><Textarea rows={1} {...form.register('notes')} /></FormField>
+          <FormField label={t('landedCost.field.voucherDate')} error={errors.voucher_date?.message}><Input type="date" {...form.register('voucher_date')} /></FormField>
+          <FormField label={t('landedCost.field.supplierBillNo')} error={errors.reference?.message}><Input maxLength={64} {...form.register('reference')} /></FormField>
+          <FormField label={t('landedCost.field.notes')} error={errors.notes?.message}><Textarea rows={1} {...form.register('notes')} /></FormField>
         </CardContent>
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>Charges</CardTitle>
-          <CardDescription>Tax on a charge is recoverable and not added to stock cost.</CardDescription>
+          <CardTitle>{t('landedCost.charges.title')}</CardTitle>
+          <CardDescription>{t('landedCost.form.chargesDescription')}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           <ChargesEditor control={form.control} register={form.register} errors={errors} />
           <p className="text-sm">
-            Charges <span className="font-mono">{formatMoney(chargesTotal, currency)}</span> + tax <span className="font-mono">{formatMoney(taxTotal)}</span> = payable{' '}
-            <span className="font-mono font-semibold" data-testid="voucher-payable">{formatMoney(sumMoney([chargesTotal, taxTotal]), currency)}</span>
+            {rich(t('landedCost.form.summary'), {
+              charges: <span className="font-mono">{formatMoney(chargesTotal, currency)}</span>,
+              tax: <span className="font-mono">{formatMoney(taxTotal)}</span>,
+              payable: <span className="font-mono font-semibold" data-testid="voucher-payable">{formatMoney(sumMoney([chargesTotal, taxTotal]), currency)}</span>,
+            })}
           </p>
         </CardContent>
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>Receipts</CardTitle>
-          <CardDescription>Posted goods receipts of one branch that the charges belong to.</CardDescription>
+          <CardTitle>{t('landedCost.receipts.title')}</CardTitle>
+          <CardDescription>{t('landedCost.form.receiptsDescription')}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
           <Controller control={form.control} name="receipts" render={({ field }) => <ReceiptPicker selected={field.value as PickedReceipt[]} onChange={(v) => { field.onChange(v); form.clearErrors('receipts') }} invalid={!!errors.receipts} />} />
-          {errors.receipts?.message && <p role="alert" className="text-sm text-destructive">{errors.receipts.message}</p>}
+          {errors.receipts?.message && <p role="alert" className="text-sm text-destructive">{message(errors.receipts.message)}</p>}
         </CardContent>
       </Card>
       <section aria-labelledby="voucher-preview-heading" className="flex flex-col gap-3">
         <div className="flex items-center gap-2">
-          <h2 id="voucher-preview-heading" className="text-lg font-semibold">Allocation preview</h2>
-          {preview.isFetching && <Loader2Icon className="size-4 animate-spin text-muted-foreground" aria-label="Updating preview" />}
+          <h2 id="voucher-preview-heading" className="text-lg font-semibold">{t('landedCost.allocation.preview')}</h2>
+          {preview.isFetching && <Loader2Icon className="size-4 animate-spin text-muted-foreground" aria-label={t('landedCost.form.updatingPreview')} />}
         </div>
         {!candidate ? (
-          <p className="text-sm text-muted-foreground">Complete the supplier, charges and receipts to see how the charges are allocated.</p>
+          <p className="text-sm text-muted-foreground">{t('landedCost.form.incomplete')}</p>
         ) : preview.error ? (
           <ErrorState error={preview.error} onRetry={() => preview.refetch()} />
         ) : preview.data ? (
-          <VoucherAllocationTable lines={preview.data.allocations} currency={currency} label="Allocation preview" />
+          <VoucherAllocationTable lines={preview.data.allocations} currency={currency} label={t('landedCost.allocation.preview')} />
         ) : (
-          <p className="text-sm text-muted-foreground">Calculating…</p>
+          <p className="text-sm text-muted-foreground">{t('landedCost.form.calculating')}</p>
         )}
       </section>
       <div className="flex flex-wrap justify-end gap-2">
         <Button type="submit" variant="outline" disabled={busy}>
           {save.isPending && !post.isPending && confirm === null && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-          Save draft
+          {t('landedCost.form.saveDraft')}
         </Button>
-        <Button type="button" disabled={busy} onClick={askPost}><SendIcon data-icon="inline-start" /> Save & post</Button>
+        <Button type="button" disabled={busy} onClick={askPost}><SendIcon data-icon="inline-start" /> {t('landedCost.form.savePost')}</Button>
       </div>
       <ConfirmDialog
         open={confirm === 'post'}
         onOpenChange={(open) => !open && setConfirm(null)}
-        title="Post the landed cost voucher?"
+        title={t('landedCost.form.postTitle')}
         description={
           <>
-            {previewTotals ? (
-              <>
-                <span className="font-mono">{formatMoney(previewTotals.onHand, currency)}</span> is added to the value of stock on hand and{' '}
-                <span className="font-mono">{formatMoney(previewTotals.sold, currency)}</span> is expensed as landed cost on stock already sold or used.{' '}
-              </>
-            ) : (
-              'The charges are added to the stock still on hand and the rest is expensed. '
-            )}
-            The supplier is owed <span className="font-mono">{formatMoney(sumMoney([chargesTotal, taxTotal]), currency)}</span>. A posted voucher cannot be changed.
+            {previewTotals
+              ? rich(t('landedCost.form.postSplit'), {
+                  onHand: <span className="font-mono">{formatMoney(previewTotals.onHand, currency)}</span>,
+                  sold: <span className="font-mono">{formatMoney(previewTotals.sold, currency)}</span>,
+                })
+              : t('landedCost.form.postGeneric')}
+            {rich(t('landedCost.form.postOwed'), { amount: <span className="font-mono">{formatMoney(sumMoney([chargesTotal, taxTotal]), currency)}</span> })}
           </>
         }
-        confirmLabel="Post voucher"
+        confirmLabel={t('landedCost.form.postConfirm')}
         destructive={false}
         pending={busy}
         onConfirm={() => pendingValues && persist(pendingValues, true)}
@@ -280,14 +285,14 @@ export function VoucherForm({ voucher }: { voucher?: LandedCostVoucher }) {
         <ConfirmDialog
           open={confirm === 'delete'}
           onOpenChange={(open) => !open && setConfirm(null)}
-          title={`Delete ${voucher.number}?`}
-          description="The draft is removed. Nothing was posted from it."
-          confirmLabel="Delete draft"
+          title={t('landedCost.form.deleteTitle', { number: voucher.number })}
+          description={t('landedCost.form.deleteDescription')}
+          confirmLabel={t('landedCost.form.deleteDraft')}
           pending={remove.isPending}
           onConfirm={() =>
             remove.mutate(voucher.id, {
-              onSuccess: () => { toast.success(`${voucher.number} deleted.`); navigate('/purchasing/landed-costs', { replace: true }) },
-              onError: (e) => toast.error(e.message),
+              onSuccess: () => { toast.success(t('landedCost.form.deleted', { number: voucher.number })); navigate('/purchasing/landed-costs', { replace: true }) },
+              onError: (e) => toast.error(errorMessage(e)),
               onSettled: () => setConfirm(null),
             })
           }

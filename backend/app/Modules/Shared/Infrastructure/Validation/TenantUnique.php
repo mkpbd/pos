@@ -27,7 +27,8 @@ class TenantUnique implements ValidationRule
         private readonly bool $softDeletes = false,
     ) {}
 
-    private string $message = 'The :attribute has already been taken.';
+    /** A translation key or literal text (BN2a: the default follows the staff user's language). */
+    private string $message = 'validation.unique';
 
     public function where(string $column, mixed $value): static
     {
@@ -62,7 +63,7 @@ class TenantUnique implements ValidationRule
             ->exists();
 
         if ($exists) {
-            $fail($this->message);
+            $fail($this->message)->translate();
         }
     }
 }

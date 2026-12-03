@@ -35,6 +35,7 @@ import {
 import { Checkbox } from '@/components/ui/checkbox'
 import {
   PAYMENT_METHODS,
+  supplierMethodLabel,
   today,
   usePaymentsQuery,
   useRecordPaymentMutation,
@@ -47,19 +48,24 @@ import {
   type VoidKind,
 } from '@/features/purchasing/api'
 import { useIdempotencyKey } from '@/features/returns/api'
+import { errorMessage } from '@/i18n/api-errors'
+import { enumLabel } from '@/i18n/labels'
+import { useI18n } from '@/i18n/use-i18n'
+import type { AdminMessageKey } from '@/i18n/types'
 import { ApiError } from '@/lib/api/client'
+import { rich } from '@/lib/i18n/rich'
 import { handleFormError } from '@/lib/forms'
-import { compareDecimal, formatMoney, MONEY_PATTERN } from '@/lib/money'
+import { compareDecimal, MONEY_PATTERN } from '@/lib/money'
 import { useSessionStore } from '@/stores/session-store'
 
 /** "Other" is kept only on older payments; new entries use the payments ledger's methods (ST1). */
 const METHODS = (Object.keys(PAYMENT_METHODS) as PaymentMethod[]).filter((m) => m !== 'other')
 const schema = z.object({
-  supplier_id: z.string().min(1, 'Choose a supplier.'),
-  amount: z.string().trim().regex(MONEY_PATTERN, 'Amount with up to 2 decimals.').refine((v) => !/^0+(\.0+)?$/.test(v), 'Must be greater than zero.'),
+  supplier_id: z.string().min(1, 'purchasing.validation.chooseSupplier'),
+  amount: z.string().trim().regex(MONEY_PATTERN, 'purchasing.validation.amount').refine((v) => !/^0+(\.0+)?$/.test(v), 'purchasing.validation.positive'),
   method: z.enum(METHODS as [PaymentMethod, ...PaymentMethod[]]),
   reference: z.string().max(100),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Required.'),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'purchasing.validation.required'),
   notes: z.string().max(2000),
 })
 type Values = z.infer<typeof schema>
@@ -68,20 +74,20 @@ type MoneyKind = 'payment' | 'refund'
 /** Errors about the cash drawer are shown in the dialog, next to what to do about them. */
 const DRAWER_ERRORS = new Set(['CASH_SESSION_REQUIRED', 'INSUFFICIENT_CASH'])
 
-const COPY: Record<MoneyKind, { title: string; description: string; date: string; dateField: 'paid_on' | 'received_on'; submit: string }> = {
+const COPY: Record<MoneyKind, { title: AdminMessageKey; description: AdminMessageKey; date: AdminMessageKey; dateField: 'paid_on' | 'received_on'; submit: AdminMessageKey }> = {
   payment: {
-    title: 'Record supplier payment',
-    description: 'Cash comes out of your open cash drawer; other methods are recorded without it. A wrong entry can be voided.',
-    date: 'Paid on',
+    title: 'purchasing.money.paymentTitle',
+    description: 'purchasing.money.paymentDescription',
+    date: 'purchasing.money.paidOn',
     dateField: 'paid_on',
-    submit: 'Record payment',
+    submit: 'purchasing.money.recordPayment',
   },
   refund: {
-    title: 'Record supplier refund',
-    description: 'Money the supplier gave back (an overpayment, or credit for returned goods). It increases what you owe them again. Cash goes into your open cash drawer.',
-    date: 'Received on',
+    title: 'purchasing.money.refundTitle',
+    description: 'purchasing.money.refundDescription',
+    date: 'purchasing.money.receivedOn',
     dateField: 'received_on',
-    submit: 'Record refund',
+    submit: 'purchasing.money.recordRefund',
   },
 }
 
@@ -94,6 +100,7 @@ function SupplierMoneyForm({ kind, supplierId, prefill, onDone }: { kind: MoneyK
   const refund = useRecordRefundMutation()
   const record = kind === 'payment' ? payment : refund
   const me = useAuth()
+  const { t, money: formatMoney } = useI18n()
   const branchId = useSessionStore((s) => s.activeBranchId)
   const idempotency = useIdempotencyKey()
   const [drawerError, setDrawerError] = useState<ApiError | null>(null)
@@ -129,7 +136,7 @@ function SupplierMoneyForm({ kind, supplierId, prefill, onDone }: { kind: MoneyK
     }
     const onSuccess = (doc: SupplierPayment | SupplierRefund) => {
       idempotency.settle()
-      toast.success(kind === 'payment' ? `${doc.number}: ${formatMoney(doc.amount, doc.currency)} paid to ${doc.supplier?.name}.` : `${doc.number}: ${formatMoney(doc.amount, doc.currency)} received from ${doc.supplier?.name}.`)
+      toast.success(t(kind === 'payment' ? 'purchasing.money.paid' : 'purchasing.money.received', { number: doc.number, amount: formatMoney(doc.amount, doc.currency), supplier: doc.supplier?.name ?? '' }))
       onDone()
     }
     if (kind === 'payment') {
@@ -147,11 +154,11 @@ function SupplierMoneyForm({ kind, supplierId, prefill, onDone }: { kind: MoneyK
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{copy.title}</DialogTitle>
-        <DialogDescription>{copy.description}</DialogDescription>
+        <DialogTitle>{t(copy.title)}</DialogTitle>
+        <DialogDescription>{t(copy.description)}</DialogDescription>
       </DialogHeader>
       <form id={`supplier-${kind}-form`} onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
-        <FormField label="Supplier" error={errors.supplier_id?.message} className="sm:col-span-2">
+        <FormField label={t('purchasing.money.supplier')} error={errors.supplier_id?.message} className="sm:col-span-2">
           <Controller
             control={form.control}
             name="supplier_id"
@@ -167,23 +174,23 @@ function SupplierMoneyForm({ kind, supplierId, prefill, onDone }: { kind: MoneyK
             )}
           />
         </FormField>
-        <FormField label={`Amount (${me.organization?.base_currency ?? ''})`} error={errors.amount?.message}><Input inputMode="decimal" {...form.register('amount')} /></FormField>
-        <FormField label={copy.date} error={errors.date?.message}><Input type="date" max={today()} {...form.register('date')} /></FormField>
-        <FormField label="Method" error={errors.method?.message}>
+        <FormField label={t('purchasing.money.amountIn', { currency: me.organization?.base_currency ?? '' })} error={errors.amount?.message}><Input inputMode="decimal" {...form.register('amount')} /></FormField>
+        <FormField label={t(copy.date)} error={errors.date?.message}><Input type="date" max={today()} {...form.register('date')} /></FormField>
+        <FormField label={t('purchasing.money.method')} error={errors.method?.message}>
           <Controller control={form.control} name="method" render={({ field }) => (
             <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger className="w-full" aria-label="Payment method"><SelectValue /></SelectTrigger>
-              <SelectContent>{METHODS.map((m) => <SelectItem key={m} value={m}>{PAYMENT_METHODS[m]}</SelectItem>)}</SelectContent>
+              <SelectTrigger className="w-full" aria-label={t('purchasing.money.methodLabel')}><SelectValue /></SelectTrigger>
+              <SelectContent>{METHODS.map((m) => <SelectItem key={m} value={m}>{supplierMethodLabel(m)}</SelectItem>)}</SelectContent>
             </Select>
           )} />
         </FormField>
-        <FormField label="Reference" error={errors.reference?.message}><Input placeholder="Cheque / transaction no." {...form.register('reference')} /></FormField>
+        <FormField label={t('purchasing.money.reference')} error={errors.reference?.message}><Input placeholder={t('purchasing.money.referencePlaceholder')} {...form.register('reference')} /></FormField>
         {billsSupplier && (
           <div className="flex flex-col gap-2 sm:col-span-2">
             {advance && compareDecimal(advance, '0') > 0 && (
               <p className="rounded-md border bg-muted/40 p-2 text-sm">
-                Advance with this supplier: <span className="font-mono">{formatMoney(advance, me.organization?.base_currency)}</span>.{' '}
-                <Link to={`/suppliers/${billsSupplier}?tab=bills`} className="underline" onClick={onDone}>Apply advance to bills</Link>
+                {rich(t('purchasing.money.advance'), { amount: <span className="font-mono">{formatMoney(advance, me.organization?.base_currency)}</span> })}{' '}
+                <Link to={`/suppliers/${billsSupplier}?tab=bills`} className="underline" onClick={onDone}>{t('purchasing.money.applyAdvance')}</Link>
               </p>
             )}
             <BillAllocations
@@ -199,14 +206,14 @@ function SupplierMoneyForm({ kind, supplierId, prefill, onDone }: { kind: MoneyK
               total={amount}
               problems={problems}
               currency={me.organization?.base_currency}
-              fillLabel="Pay oldest first"
-              remainderLabel="Advance (not applied to a bill)"
+              fillLabel={t('purchasing.money.payOldest')}
+              remainderLabel={t('purchasing.money.remainder')}
               emptyHint={
                 <div className="flex flex-col gap-2">
-                  <span>Leave the boxes empty to pay the oldest bills first.</span>
+                  <span>{t('purchasing.money.emptyHint')}</span>
                   <Label className="font-normal">
                     <Checkbox checked={advanceOnly} onCheckedChange={(c) => setAdvanceOnly(c === true)} />
-                    Keep it all as an advance
+                    {t('purchasing.money.keepAdvance')}
                   </Label>
                 </div>
               }
@@ -214,22 +221,22 @@ function SupplierMoneyForm({ kind, supplierId, prefill, onDone }: { kind: MoneyK
             {allocationError && <p role="alert" className="text-sm text-destructive">{allocationError}</p>}
           </div>
         )}
-        <FormField label="Notes" error={errors.notes?.message} className="sm:col-span-2"><Textarea rows={2} {...form.register('notes')} /></FormField>
+        <FormField label={t('purchasing.money.notes')} error={errors.notes?.message} className="sm:col-span-2"><Textarea rows={2} {...form.register('notes')} /></FormField>
       </form>
       {drawerError && (
         <div role="alert" className="flex gap-2 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm">
           <AlertTriangleIcon className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
           <span>
-            {drawerError.message}
-            {drawerError.code === 'CASH_SESSION_REQUIRED' && <> Open a session on <Link to="/cash-registers" className="underline">Cash registers</Link>, or use another method.</>}
+            {errorMessage(drawerError)}
+            {drawerError.code === 'CASH_SESSION_REQUIRED' && rich(t('purchasing.money.openSession'), { registers: <Link to="/cash-registers" className="underline">{t('purchasing.money.cashRegisters')}</Link> })}
           </span>
         </div>
       )}
       <DialogFooter>
-        <Button variant="outline" onClick={onDone} disabled={record.isPending}>Cancel</Button>
+        <Button variant="outline" onClick={onDone} disabled={record.isPending}>{t('common.cancel')}</Button>
         <Button type="submit" form={`supplier-${kind}-form`} disabled={record.isPending}>
           {record.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-          {copy.submit}
+          {t(copy.submit)}
         </Button>
       </DialogFooter>
     </>
@@ -258,19 +265,20 @@ export type VoidTarget = { kind: VoidKind; doc: SupplierPayment | SupplierRefund
 
 /** Voids a supplier payment or refund: the entry stays (marked void) and the opposite money movement is booked. */
 export function VoidSupplierMoneyDialog({ target, onOpenChange }: { target: VoidTarget | null; onOpenChange: (open: boolean) => void }) {
+  const { t, money: formatMoney } = useI18n()
   const voidDoc = useVoidSupplierMoneyMutation()
   const [reason, setReason] = useState('')
   const doc = target?.doc
   const cash = doc?.method === 'cash'
-  const drawer = target?.kind === 'payment' ? ' The cash goes back into your open cash drawer.' : ' The cash comes out of your open cash drawer.'
+  const drawer = t(target?.kind === 'payment' ? 'purchasing.void.drawerPayment' : 'purchasing.void.drawerRefund')
 
   return (
     <Dialog open={target !== null} onOpenChange={(o) => { if (!voidDoc.isPending) { setReason(''); onOpenChange(o) } }}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Void {doc?.number}?</DialogTitle>
+          <DialogTitle>{t('purchasing.void.title', { number: doc?.number ?? '' })}</DialogTitle>
           <DialogDescription>
-            {doc && formatMoney(doc.amount, doc.currency)} is reversed on {doc?.supplier?.name ?? 'the supplier'}'s account.{cash && drawer} The entry stays listed as voided.
+            {t('purchasing.void.description', { amount: doc ? formatMoney(doc.amount, doc.currency) : '', supplier: doc?.supplier?.name ?? t('purchasing.theSupplier') })}{cash && drawer}{t('purchasing.void.stays')}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -281,22 +289,22 @@ export function VoidSupplierMoneyDialog({ target, onOpenChange }: { target: Void
             if (!target || !reason.trim()) return
             voidDoc.mutate({ kind: target.kind, id: target.doc.id, reason: reason.trim() }, {
               onSuccess: (d) => {
-                toast.success(`${d.number} voided.`)
+                toast.success(t('purchasing.void.voided', { number: d.number }))
                 setReason('')
                 onOpenChange(false)
               },
-              onError: (err) => toast.error(err.message),
+              onError: (err) => toast.error(errorMessage(err)),
             })
           }}
         >
-          <Label htmlFor="void-supplier-money-reason">Reason</Label>
-          <Input id="void-supplier-money-reason" autoFocus maxLength={255} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. entered twice" />
+          <Label htmlFor="void-supplier-money-reason">{t('purchasing.void.reason')}</Label>
+          <Input id="void-supplier-money-reason" autoFocus maxLength={255} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('purchasing.void.reasonPlaceholder')} />
         </form>
         <DialogFooter>
-          <Button variant="outline" onClick={() => { setReason(''); onOpenChange(false) }} disabled={voidDoc.isPending}>Keep</Button>
+          <Button variant="outline" onClick={() => { setReason(''); onOpenChange(false) }} disabled={voidDoc.isPending}>{t('purchasing.void.keep')}</Button>
           <Button type="submit" form="void-supplier-money-form" variant="destructive" disabled={!reason.trim() || voidDoc.isPending}>
             {voidDoc.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            Void
+            {t('purchasing.void.confirm')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -306,12 +314,14 @@ export function VoidSupplierMoneyDialog({ target, onOpenChange }: { target: Void
 
 /** "Voided by …: reason" under a voided row. */
 export function VoidNote({ doc }: { doc: SupplierPayment | SupplierRefund }) {
+  const { t } = useI18n()
   if (!doc.voided_at) return null
-  return <div className="text-xs text-destructive">Voided{doc.voided_by?.name ? ` by ${doc.voided_by.name}` : ''}{doc.void_reason ? `: ${doc.void_reason}` : ''}</div>
+  return <div className="text-xs text-destructive">{doc.voided_by?.name ? t('purchasing.void.noteBy', { name: doc.voided_by.name }) : t('purchasing.void.note')}{doc.void_reason ? `: ${doc.void_reason}` : ''}</div>
 }
 
 export function PaymentsPage() {
   const can = useCan()
+  const { t, money: formatMoney } = useI18n()
   const [page, setPage] = useState(1)
   const [recording, setRecording] = useState(false)
   const [voiding, setVoiding] = useState<VoidTarget | null>(null)
@@ -321,35 +331,35 @@ export function PaymentsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Purchasing"
-        description="Money paid to suppliers."
+        title={t('purchasing.title')}
+        description={t('purchasing.payments.description')}
         actions={
           <>
-            <ExportMenu list="supplierPayments" disabled={!data?.items.length} />
-            {canPay && <Button onClick={() => setRecording(true)}><PlusIcon data-icon="inline-start" /> Record payment</Button>}
+            <ExportMenu list="supplierPayments" title={t('purchasing.export.supplierPayments')} disabled={!data?.items.length} />
+            {canPay && <Button onClick={() => setRecording(true)}><PlusIcon data-icon="inline-start" /> {t('purchasing.money.recordPayment')}</Button>}
           </>
         }
       />
-      <SectionTabs tabs={PURCHASING_TABS} label="Purchasing sections" />
+      <SectionTabs tabs={PURCHASING_TABS} label={t('purchasing.sections')} />
       {isPending ? (
-        <LoadingState rows={4} label="Loading payments" />
+        <LoadingState rows={4} label={t('purchasing.payments.loading')} />
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <EmptyState title="No supplier payments yet" />
+        <EmptyState title={t('purchasing.payments.empty')} />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Number</TableHead>
-                  <TableHead>Supplier</TableHead>
-                  <TableHead>Paid on</TableHead>
-                  <TableHead className="hidden sm:table-cell">Method</TableHead>
-                  <TableHead className="hidden md:table-cell">Reference</TableHead>
-                  <TableHead className="text-right">Amount</TableHead>
-                  {canPay && <TableHead><span className="sr-only">Actions</span></TableHead>}
+                  <TableHead>{t('purchasing.col.number')}</TableHead>
+                  <TableHead>{t('purchasing.col.supplier')}</TableHead>
+                  <TableHead>{t('purchasing.col.paidOn')}</TableHead>
+                  <TableHead className="hidden sm:table-cell">{t('purchasing.col.method')}</TableHead>
+                  <TableHead className="hidden md:table-cell">{t('purchasing.col.reference')}</TableHead>
+                  <TableHead className="text-right">{t('purchasing.col.amount')}</TableHead>
+                  {canPay && <TableHead><span className="sr-only">{t('purchasing.col.actions')}</span></TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -357,16 +367,16 @@ export function PaymentsPage() {
                   <TableRow key={p.id} className={p.voided_at ? 'text-muted-foreground' : undefined}>
                     <TableCell className="font-mono text-sm">
                       {p.number}
-                      {p.voided_at && <Badge variant="destructive" className="ml-2">Voided</Badge>}
+                      {p.voided_at && <Badge variant="destructive" className="ml-2">{t('purchasing.void.badge')}</Badge>}
                     </TableCell>
                     <TableCell className="text-sm">{p.supplier?.name}<VoidNote doc={p} /></TableCell>
                     <TableCell className="text-sm">{p.paid_on}</TableCell>
-                    <TableCell className="hidden sm:table-cell"><Badge variant="outline">{PAYMENT_METHODS[p.method]}</Badge></TableCell>
+                    <TableCell className="hidden sm:table-cell"><Badge variant="outline">{supplierMethodLabel(p.method)}</Badge></TableCell>
                     <TableCell className="hidden font-mono text-sm md:table-cell">{p.reference ?? '—'}</TableCell>
                     <TableCell className={p.voided_at ? 'text-right font-mono line-through' : 'text-right font-mono'}>{formatMoney(p.amount, p.currency)}</TableCell>
                     {canPay && (
                       <TableCell className="text-right">
-                        {!p.voided_at && <Button variant="ghost" size="icon-sm" aria-label={`Void ${p.number}`} onClick={() => setVoiding({ kind: 'payment', doc: p })}><BanIcon /></Button>}
+                        {!p.voided_at && <Button variant="ghost" size="icon-sm" aria-label={t('purchasing.void.aria', { number: p.number })} onClick={() => setVoiding({ kind: 'payment', doc: p })}><BanIcon /></Button>}
                       </TableCell>
                     )}
                   </TableRow>
@@ -398,6 +408,7 @@ const ENTRY_LABELS: Record<string, string> = {
 export function SupplierStatementSheet({ supplierId, onOpenChange }: { supplierId: string | null; onOpenChange: (open: boolean) => void }) {
   const can = useCan()
   const me = useAuth()
+  const { t, money: formatMoney } = useI18n()
   const [paying, setPaying] = useState(false)
   const [refunding, setRefunding] = useState(false)
   const { data, error, isPending, refetch } = useSupplierStatementQuery(supplierId, {})
@@ -407,45 +418,45 @@ export function SupplierStatementSheet({ supplierId, onOpenChange }: { supplierI
     <Sheet open={supplierId !== null} onOpenChange={onOpenChange}>
       <SheetContent className="w-full overflow-y-auto sm:max-w-2xl">
         <SheetHeader>
-          <SheetTitle>Statement{data && ` — ${data.supplier.name}`}</SheetTitle>
-          <SheetDescription>Purchases and refunds received increase what you owe; returns and payments reduce it.</SheetDescription>
+          <SheetTitle>{data ? t('purchasing.statement.titleFor', { name: data.supplier.name }) : t('purchasing.statement.title')}</SheetTitle>
+          <SheetDescription>{t('purchasing.statement.description')}</SheetDescription>
         </SheetHeader>
         <div className="flex flex-col gap-4 px-4 pb-4">
           {isPending ? (
-            <LoadingState rows={4} label="Loading statement" />
+            <LoadingState rows={4} label={t('purchasing.statement.loading')} />
           ) : error ? (
             <ErrorState error={error} onRetry={() => refetch()} />
           ) : (
             <>
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3">
                 <div>
-                  <div className="text-xs text-muted-foreground">Balance owed</div>
+                  <div className="text-xs text-muted-foreground">{t('purchasing.statement.balanceOwed')}</div>
                   <div className="font-mono text-xl font-semibold">{formatMoney(data.closing_balance, currency)}</div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  {supplierId && <ExportMenu list="supplierStatement" pathParams={{ id: supplierId }} size="sm" />}
-                  {can('purchases.pay') && <Button size="sm" variant="outline" onClick={() => setRefunding(true)}>Record refund</Button>}
-                  {can('purchases.pay') && <Button size="sm" onClick={() => setPaying(true)}>Record payment</Button>}
+                  {supplierId && <ExportMenu list="supplierStatement" title={t('purchasing.export.supplierStatement')} pathParams={{ id: supplierId }} size="sm" />}
+                  {can('purchases.pay') && <Button size="sm" variant="outline" onClick={() => setRefunding(true)}>{t('purchasing.money.recordRefund')}</Button>}
+                  {can('purchases.pay') && <Button size="sm" onClick={() => setPaying(true)}>{t('purchasing.money.recordPayment')}</Button>}
                 </div>
               </div>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Entry</TableHead>
-                    <TableHead className="text-right">Amount</TableHead>
-                    <TableHead className="text-right">Balance</TableHead>
+                    <TableHead>{t('purchasing.col.date')}</TableHead>
+                    <TableHead>{t('purchasing.statement.entry')}</TableHead>
+                    <TableHead className="text-right">{t('purchasing.col.amount')}</TableHead>
+                    <TableHead className="text-right">{t('purchasing.statement.balance')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   <TableRow>
-                    <TableCell colSpan={3} className="text-sm text-muted-foreground">Opening balance</TableCell>
+                    <TableCell colSpan={3} className="text-sm text-muted-foreground">{t('purchasing.statement.opening')}</TableCell>
                     <TableCell className="text-right font-mono">{formatMoney(data.opening_balance)}</TableCell>
                   </TableRow>
                   {data.entries.map((e, i) => (
                     <TableRow key={`${e.type}-${e.id}-${i}`}>
                       <TableCell className="text-sm whitespace-nowrap">{e.date}</TableCell>
-                      <TableCell className="text-sm">{ENTRY_LABELS[e.type] ?? e.type.replaceAll('_', ' ')} <span className="font-mono text-xs text-muted-foreground">{e.number}{e.reference && ` · ${e.reference}`}</span></TableCell>
+                      <TableCell className="text-sm">{enumLabel(t, 'purchasing.entry', e.type, ENTRY_LABELS[e.type] ?? e.type.replaceAll('_', ' '))} <span className="font-mono text-xs text-muted-foreground">{e.number}{e.reference && ` · ${e.reference}`}</span></TableCell>
                       <TableCell className={`text-right font-mono ${e.amount.startsWith('-') ? 'text-emerald-600 dark:text-emerald-400' : ''}`}>{formatMoney(e.amount)}</TableCell>
                       <TableCell className="text-right font-mono">{formatMoney(e.balance)}</TableCell>
                     </TableRow>

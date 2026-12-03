@@ -29,29 +29,43 @@ import {
   useSaveDemandEventMutation,
   type DemandEvent,
 } from '@/features/supply-chain/forecast'
+import { errorMessage } from '@/i18n/api-errors'
+import type { AdminMessageKey } from '@/i18n/types'
+import { useI18n, useT } from '@/i18n/use-i18n'
 import { handleFormError } from '@/lib/forms'
 import { compareDecimal, trimDecimal } from '@/lib/money'
 
 const UPLIFT = /^-?\d{1,3}(\.\d{1,2})?$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
+/** The presets in the language on screen (the name filled in is the one shown). */
+const PRESET_KEYS: Record<(typeof DEMAND_EVENT_PRESETS)[number], AdminMessageKey> = {
+  Ramadan: 'supplyChain.events.preset.ramadan',
+  'Eid-ul-Fitr': 'supplyChain.events.preset.eidUlFitr',
+  'Eid-ul-Adha': 'supplyChain.events.preset.eidUlAdha',
+  'Pohela Boishakh': 'supplyChain.events.preset.pohelaBoishakh',
+  'Durga Puja': 'supplyChain.events.preset.durgaPuja',
+  Winter: 'supplyChain.events.preset.winter',
+}
+
+// Messages are dictionary keys (translated where shown).
 const schema = z
   .object({
-    name: z.string().trim().min(1, 'Give the event a name.').max(100, 'At most 100 characters.'),
-    starts_on: z.string().regex(DATE, 'Required.'),
-    ends_on: z.string().regex(DATE, 'Required.'),
+    name: z.string().trim().min(1, 'supplyChain.events.nameRequired').max(100, 'supplyChain.events.max100'),
+    starts_on: z.string().regex(DATE, 'supplyChain.events.required'),
+    ends_on: z.string().regex(DATE, 'supplyChain.events.required'),
     uplift_percent: z
       .string()
       .trim()
-      .regex(UPLIFT, 'A percentage from −90 to 500.')
-      .refine((v) => !UPLIFT.test(v) || (compareDecimal(v, '-90') >= 0 && compareDecimal(v, '500') <= 0), 'A percentage from −90 to 500.'),
+      .regex(UPLIFT, 'supplyChain.events.upliftInvalid')
+      .refine((v) => !UPLIFT.test(v) || (compareDecimal(v, '-90') >= 0 && compareDecimal(v, '500') <= 0), 'supplyChain.events.upliftInvalid'),
     all_categories: z.boolean(),
     category_ids: z.array(z.string()),
-    notes: z.string().max(500, 'At most 500 characters.'),
+    notes: z.string().max(500, 'supplyChain.events.max500'),
   })
   .superRefine((v, ctx) => {
-    if (DATE.test(v.starts_on) && DATE.test(v.ends_on) && v.ends_on < v.starts_on) ctx.addIssue({ code: 'custom', path: ['ends_on'], message: 'On or after the start.' })
-    if (!v.all_categories && v.category_ids.length === 0) ctx.addIssue({ code: 'custom', path: ['category_ids'], message: 'Choose at least one category.' })
+    if (DATE.test(v.starts_on) && DATE.test(v.ends_on) && v.ends_on < v.starts_on) ctx.addIssue({ code: 'custom', path: ['ends_on'], message: 'supplyChain.events.endBeforeStart' })
+    if (!v.all_categories && v.category_ids.length === 0) ctx.addIssue({ code: 'custom', path: ['category_ids'], message: 'supplyChain.events.categoryRequired' })
   })
 type Values = z.infer<typeof schema>
 
@@ -68,18 +82,19 @@ const toValues = (e: DemandEvent | null): Values => ({
 })
 
 function CategoryChoice({ value, onChange, error }: { value: string[]; onChange: (ids: string[]) => void; error?: string }) {
+  const { t, message } = useI18n()
   const categories = useCatalogList('categories')
   const rows = flattenCategoryTree((categories.data ?? []).filter((c) => c.is_active || value.includes(c.id)))
   const toggle = (id: string, on: boolean) => onChange(on ? [...value, id] : value.filter((v) => v !== id))
 
   return (
     <fieldset className="flex min-w-0 flex-col gap-1.5">
-      <legend className="sr-only">Categories</legend>
+      <legend className="sr-only">{t('supplyChain.events.categories')}</legend>
       <div className="max-h-48 overflow-y-auto rounded-md border p-2" aria-invalid={error ? true : undefined}>
         {categories.isPending ? (
-          <p className="text-sm text-muted-foreground">Loading categories…</p>
+          <p className="text-sm text-muted-foreground">{t('supplyChain.events.loadingCategories')}</p>
         ) : rows.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No categories yet.</p>
+          <p className="text-sm text-muted-foreground">{t('supplyChain.events.noCategories')}</p>
         ) : (
           rows.map((c) => (
             <div key={c.id} className="flex items-center gap-2 py-1" style={{ paddingLeft: `${c.depth}rem` }}>
@@ -89,12 +104,13 @@ function CategoryChoice({ value, onChange, error }: { value: string[]; onChange:
           ))
         )}
       </div>
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && <p className="text-sm text-destructive">{message(error)}</p>}
     </fieldset>
   )
 }
 
 function DemandEventDialog({ event, open, onOpenChange }: { event: DemandEvent | null; open: boolean; onOpenChange: (open: boolean) => void }) {
+  const t = useT()
   const save = useSaveDemandEventMutation()
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: toValues(event) })
   const { errors } = form.formState
@@ -119,7 +135,7 @@ function DemandEventDialog({ event, open, onOpenChange }: { event: DemandEvent |
       },
       {
         onSuccess: (saved) => {
-          toast.success(`${saved.name} saved.`)
+          toast.success(t('supplyChain.events.saved', { name: saved.name }))
           onOpenChange(false)
         },
         onError: (error) => handleFormError(error, form.setError, FIELDS),
@@ -131,25 +147,28 @@ function DemandEventDialog({ event, open, onOpenChange }: { event: DemandEvent |
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{event ? `Edit ${event.name}` : 'Add demand event'}</DialogTitle>
-          <DialogDescription>Reorder suggestions raise (or lower) the daily demand of the days this event covers.</DialogDescription>
+          <DialogTitle>{event ? t('supplyChain.events.editTitle', { name: event.name }) : t('supplyChain.events.addTitle')}</DialogTitle>
+          <DialogDescription>{t('supplyChain.events.dialogDescription')}</DialogDescription>
         </DialogHeader>
         <form id="demand-event-form" onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-2 sm:col-span-2">
-            <FormField label="Name" error={errors.name?.message}>
+            <FormField label={t('supplyChain.events.name')} error={errors.name?.message}>
               <Input {...form.register('name')} />
             </FormField>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Presets">
-              {DEMAND_EVENT_PRESETS.map((preset) => (
-                <Button key={preset} type="button" size="sm" variant="outline" className="h-7" onClick={() => form.setValue('name', preset, { shouldDirty: true, shouldValidate: !!errors.name })}>
-                  {preset}
-                </Button>
-              ))}
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('supplyChain.events.presets')}>
+              {DEMAND_EVENT_PRESETS.map((preset) => {
+                const label = t(PRESET_KEYS[preset])
+                return (
+                  <Button key={preset} type="button" size="sm" variant="outline" className="h-7" onClick={() => form.setValue('name', label, { shouldDirty: true, shouldValidate: !!errors.name })}>
+                    {label}
+                  </Button>
+                )
+              })}
             </div>
           </div>
-          <FormField label="Starts on" error={errors.starts_on?.message}><Input type="date" {...form.register('starts_on')} /></FormField>
-          <FormField label="Ends on" error={errors.ends_on?.message}><Input type="date" {...form.register('ends_on')} /></FormField>
-          <FormField label="Uplift (%)" error={errors.uplift_percent?.message} hint="E.g. 40 sells 40 % more a day; −20 sells less.">
+          <FormField label={t('supplyChain.events.startsOn')} error={errors.starts_on?.message}><Input type="date" {...form.register('starts_on')} /></FormField>
+          <FormField label={t('supplyChain.events.endsOn')} error={errors.ends_on?.message}><Input type="date" {...form.register('ends_on')} /></FormField>
+          <FormField label={t('supplyChain.events.uplift')} error={errors.uplift_percent?.message} hint={t('supplyChain.events.upliftHint')}>
             <Input inputMode="decimal" {...form.register('uplift_percent')} />
           </FormField>
           <div className="flex flex-col gap-2 sm:col-span-2">
@@ -159,7 +178,7 @@ function DemandEventDialog({ event, open, onOpenChange }: { event: DemandEvent |
               render={({ field }) => (
                 <div className="flex items-center gap-2">
                   <Switch id="event-all-categories" checked={field.value} onCheckedChange={field.onChange} />
-                  <Label htmlFor="event-all-categories">All categories</Label>
+                  <Label htmlFor="event-all-categories">{t('supplyChain.events.allCategories')}</Label>
                 </div>
               )}
             />
@@ -167,13 +186,13 @@ function DemandEventDialog({ event, open, onOpenChange }: { event: DemandEvent |
               <Controller control={form.control} name="category_ids" render={({ field }) => <CategoryChoice value={field.value} onChange={field.onChange} error={errors.category_ids?.message} />} />
             )}
           </div>
-          <FormField label="Notes" error={errors.notes?.message} className="sm:col-span-2"><Textarea rows={2} {...form.register('notes')} /></FormField>
+          <FormField label={t('supplyChain.events.notes')} error={errors.notes?.message} className="sm:col-span-2"><Textarea rows={2} {...form.register('notes')} /></FormField>
         </form>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{t('common.cancel')}</Button>
           <Button type="submit" form="demand-event-form" disabled={save.isPending}>
             {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            {event ? 'Save changes' : 'Add event'}
+            {event ? t('supplyChain.events.saveChanges') : t('supplyChain.events.add')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -184,6 +203,7 @@ function DemandEventDialog({ event, open, onOpenChange }: { event: DemandEvent |
 /** Purchasing → Demand events: festival and season dates that lift (or lower) reorder forecasts. */
 export function DemandEventsPage() {
   const can = useCan()
+  const t = useT()
   const canEdit = can('purchases.settings')
   const { data, error, isPending, refetch } = useDemandEventsQuery()
   const remove = useDeleteDemandEventMutation()
@@ -193,28 +213,28 @@ export function DemandEventsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Purchasing"
-        description="Festivals and seasons with their dates each year. Reorder suggestions order more for the days they cover."
-        actions={canEdit && <Button onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> Add event</Button>}
+        title={t('supplyChain.purchasing')}
+        description={t('supplyChain.events.description')}
+        actions={canEdit && <Button onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> {t('supplyChain.events.add')}</Button>}
       />
-      <SectionTabs tabs={PURCHASING_TABS} label="Purchasing sections" />
+      <SectionTabs tabs={PURCHASING_TABS} label={t('supplyChain.purchasingSections')} />
 
       {isPending ? (
-        <LoadingState rows={4} label="Loading demand events" />
+        <LoadingState rows={4} label={t('supplyChain.events.loading')} />
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <EmptyState title="No demand events yet" description={canEdit ? 'Add Ramadan, Eid or other busy periods with this year’s dates.' : undefined} />
+        <EmptyState title={t('supplyChain.events.emptyTitle')} description={canEdit ? t('supplyChain.events.emptyHint') : undefined} />
       ) : (
         <div className="overflow-x-auto rounded-md border">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Event</TableHead>
-                <TableHead>Dates</TableHead>
-                <TableHead className="text-right">Uplift</TableHead>
-                <TableHead className="hidden md:table-cell">Categories</TableHead>
-                {canEdit && <TableHead className="w-24"><span className="sr-only">Actions</span></TableHead>}
+                <TableHead>{t('supplyChain.events.col.event')}</TableHead>
+                <TableHead>{t('supplyChain.events.col.dates')}</TableHead>
+                <TableHead className="text-right">{t('supplyChain.events.col.uplift')}</TableHead>
+                <TableHead className="hidden md:table-cell">{t('supplyChain.events.col.categories')}</TableHead>
+                {canEdit && <TableHead className="w-24"><span className="sr-only">{t('supplyChain.col.actions')}</span></TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -228,17 +248,17 @@ export function DemandEventsPage() {
                   <TableCell className="text-right font-mono">{upliftLabel(e.uplift_percent) ?? '0 %'}</TableCell>
                   <TableCell className="hidden md:table-cell">
                     {e.category_ids === null ? (
-                      <span className="text-muted-foreground">All</span>
+                      <span className="text-muted-foreground">{t('supplyChain.events.all')}</span>
                     ) : (
                       <div className="flex flex-wrap gap-1">
-                        {e.category_ids.map((id) => <Badge key={id} variant="outline">{e.categories?.find((c) => c.id === id)?.name ?? 'Unknown category'}</Badge>)}
+                        {e.category_ids.map((id) => <Badge key={id} variant="outline">{e.categories?.find((c) => c.id === id)?.name ?? t('supplyChain.events.unknownCategory')}</Badge>)}
                       </div>
                     )}
                   </TableCell>
                   {canEdit && (
                     <TableCell className="text-right whitespace-nowrap">
-                      <Button variant="ghost" size="icon-sm" aria-label={`Edit ${e.name}`} onClick={() => setEditing(e)}><PencilIcon /></Button>
-                      <Button variant="ghost" size="icon-sm" aria-label={`Delete ${e.name}`} onClick={() => setRemoving(e)}><Trash2Icon /></Button>
+                      <Button variant="ghost" size="icon-sm" aria-label={t('supplyChain.events.editAria', { name: e.name })} onClick={() => setEditing(e)}><PencilIcon /></Button>
+                      <Button variant="ghost" size="icon-sm" aria-label={t('supplyChain.events.deleteAria', { name: e.name })} onClick={() => setRemoving(e)}><Trash2Icon /></Button>
                     </TableCell>
                   )}
                 </TableRow>
@@ -252,16 +272,16 @@ export function DemandEventsPage() {
       <ConfirmDialog
         open={removing !== null}
         onOpenChange={(o) => !o && setRemoving(null)}
-        title={`Delete ${removing?.name ?? 'this event'}?`}
-        description="Reorder suggestions stop counting it."
-        confirmLabel="Delete"
+        title={t('supplyChain.events.deleteTitle', { name: removing?.name ?? t('supplyChain.events.thisEvent') })}
+        description={t('supplyChain.events.deleteDescription')}
+        confirmLabel={t('supplyChain.events.delete')}
         destructive
         pending={remove.isPending}
         onConfirm={() =>
           removing &&
           remove.mutate(removing.id, {
-            onSuccess: () => toast.success(`${removing.name} deleted.`),
-            onError: (e) => toast.error(e.message),
+            onSuccess: () => toast.success(t('supplyChain.events.deleted', { name: removing.name })),
+            onError: (e) => toast.error(errorMessage(e)),
             onSettled: () => setRemoving(null),
           })
         }

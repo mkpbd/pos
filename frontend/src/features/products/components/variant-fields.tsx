@@ -3,6 +3,7 @@ import { Controller, type Control, type FieldErrors, type UseFormRegister } from
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import type { ProductFormValues } from '@/features/products/product-form'
+import { useI18n } from '@/i18n/use-i18n'
 
 type Props = {
   index: number
@@ -21,10 +22,12 @@ function err(errors: FieldErrors<ProductFormValues>, index: number, field: strin
 }
 
 function Cell({ error, children }: { label: string; error?: string; children: ReactNode }) {
+  // Client-side messages are already in the current language; a key would be translated too.
+  const { message } = useI18n()
   return (
     <div className="flex min-w-0 flex-col gap-1">
       {children}
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      {error && <p className="text-xs text-destructive">{message(error)}</p>}
     </div>
   )
 }
@@ -32,34 +35,35 @@ function Cell({ error, children }: { label: string; error?: string; children: Re
 /** Inputs of one variant row (used in the single-variant form and the variants table). */
 export function VariantFields({ index, register, control, errors }: Props) {
   const p = `variants.${index}` as const
+  const { t } = useI18n()
 
   return (
     <>
-      <Cell label="SKU" error={err(errors, index, 'sku')}>
-        <Input aria-label="SKU" placeholder="Auto" className="font-mono" {...register(`${p}.sku`)} />
+      <Cell label={t('products.grid.col.sku')} error={err(errors, index, 'sku')}>
+        <Input aria-label={t('products.grid.col.sku')} placeholder={t('products.grid.auto')} className="font-mono" {...register(`${p}.sku`)} />
       </Cell>
-      <Cell label="Cost price" error={err(errors, index, 'purchase_price')}>
-        <Input aria-label="Cost price" inputMode="decimal" placeholder="0.00" {...register(`${p}.purchase_price`)} />
+      <Cell label={t('products.grid.col.purchase_price')} error={err(errors, index, 'purchase_price')}>
+        <Input aria-label={t('products.grid.col.purchase_price')} inputMode="decimal" placeholder="0.00" {...register(`${p}.purchase_price`)} />
       </Cell>
-      <Cell label="Selling price" error={err(errors, index, 'selling_price')}>
-        <Input aria-label="Selling price" inputMode="decimal" placeholder="0.00" {...register(`${p}.selling_price`)} />
+      <Cell label={t('products.grid.col.selling_price')} error={err(errors, index, 'selling_price')}>
+        <Input aria-label={t('products.grid.col.selling_price')} inputMode="decimal" placeholder="0.00" {...register(`${p}.selling_price`)} />
       </Cell>
-      <Cell label="Wholesale price" error={err(errors, index, 'wholesale_price')}>
-        <Input aria-label="Wholesale price" inputMode="decimal" placeholder="Optional" {...register(`${p}.wholesale_price`)} />
+      <Cell label={t('products.grid.col.wholesale_price')} error={err(errors, index, 'wholesale_price')}>
+        <Input aria-label={t('products.grid.col.wholesale_price')} inputMode="decimal" placeholder={t('products.variant.optional')} {...register(`${p}.wholesale_price`)} />
       </Cell>
-      <Cell label="Reorder level" error={err(errors, index, 'reorder_level')}>
-        <Input aria-label="Reorder level" inputMode="decimal" placeholder="0" {...register(`${p}.reorder_level`)} />
+      <Cell label={t('products.grid.col.reorder_level')} error={err(errors, index, 'reorder_level')}>
+        <Input aria-label={t('products.grid.col.reorder_level')} inputMode="decimal" placeholder="0" {...register(`${p}.reorder_level`)} />
       </Cell>
-      <Cell label="Weight (g)" error={err(errors, index, 'weight_grams')}>
-        <Input aria-label="Weight (g)" inputMode="numeric" placeholder="Optional" {...register(`${p}.weight_grams`)} />
+      <Cell label={t('products.grid.col.weight_grams')} error={err(errors, index, 'weight_grams')}>
+        <Input aria-label={t('products.grid.col.weight_grams')} inputMode="numeric" placeholder={t('products.variant.optional')} {...register(`${p}.weight_grams`)} />
       </Cell>
-      <Cell label="Barcodes" error={err(errors, index, 'barcodes')}>
-        <Input aria-label="Barcodes" placeholder="Scan or type, comma separated" className="font-mono" {...register(`${p}.barcodes`)} />
+      <Cell label={t('products.grid.col.barcodes')} error={err(errors, index, 'barcodes')}>
+        <Input aria-label={t('products.grid.col.barcodes')} placeholder={t('products.variant.barcodesPlaceholder')} className="font-mono" {...register(`${p}.barcodes`)} />
       </Cell>
       <Controller
         control={control}
         name={`${p}.is_active`}
-        render={({ field }) => <Switch aria-label="Variant active" checked={field.value} onCheckedChange={field.onChange} className="self-center" />}
+        render={({ field }) => <Switch aria-label={t('products.variant.active')} checked={field.value} onCheckedChange={field.onChange} className="self-center" />}
       />
     </>
   )

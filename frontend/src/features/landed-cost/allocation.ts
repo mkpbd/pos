@@ -15,6 +15,9 @@
  * Decimal strings are scaled to bigints — never binary floats. The server recomputes all of it.
  */
 
+import { enumLabel } from '@/i18n/labels'
+import { currentI18n, translate } from '@/i18n/use-i18n'
+
 export type ChargeType = 'freight' | 'duty' | 'insurance' | 'handling' | 'other'
 export type ChargeAllocation = 'value' | 'quantity'
 
@@ -31,8 +34,9 @@ export const ALLOCATION_LABELS: Record<ChargeAllocation, string> = {
   quantity: 'By quantity',
 }
 
-export const chargeTypeLabel = (type: string): string => CHARGE_TYPES[type as ChargeType] ?? type
-export const allocationLabel = (allocation: string): string => ALLOCATION_LABELS[allocation as ChargeAllocation] ?? allocation
+/** In the current language (BN2b); unknown values as sent. */
+export const chargeTypeLabel = (type: string): string => enumLabel(currentI18n().t, 'landedCost.type', type, CHARGE_TYPES[type as ChargeType] ?? type)
+export const allocationLabel = (allocation: string): string => enumLabel(currentI18n().t, 'landedCost.basis', allocation, ALLOCATION_LABELS[allocation as ChargeAllocation] ?? allocation)
 
 const DECIMAL = /^\d{1,16}(\.\d+)?$/
 const RATIO_SCALE = 6
@@ -206,7 +210,7 @@ export function previewLandedCosts(lines: PreviewLine[], charges: PreviewCharge[
     const byQuantity = charge.allocation === 'quantity' || !anyValue
     const parts = lines.length === 0 ? null : allocateAmount(charge.amount.trim(), byQuantity ? quantities : subtotals)
     if (!parts) {
-      problem = lines.length === 0 ? 'Add goods lines to spread the charges over.' : 'Lines have no quantity yet.'
+      problem = lines.length === 0 ? translate('landedCost.preview.noLines') : translate('landedCost.preview.noQuantity')
       continue
     }
     parts.forEach((p, i) => (landed[i] = (landed[i] as bigint) + (toScaled(p, 2) as bigint)))

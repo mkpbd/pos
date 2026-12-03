@@ -4,6 +4,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useAuth } from '@/features/auth/use-auth'
 import { performanceRangeError } from '@/features/supplier-performance/performance'
+import { useT } from '@/i18n/use-i18n'
 
 export type FilterValues = { date_from: string; date_to: string; branch_id: string }
 
@@ -15,6 +16,7 @@ const ALL = '__all__'
  */
 export function PerformanceFilters({ value, onChange }: { value: FilterValues; onChange: (value: FilterValues) => void }) {
   const me = useAuth()
+  const t = useT()
   const [from, setFrom] = useState(value.date_from)
   const [to, setTo] = useState(value.date_to)
   const error = performanceRangeError(from, to)
@@ -29,20 +31,20 @@ export function PerformanceFilters({ value, onChange }: { value: FilterValues; o
     <div className="flex flex-col gap-1">
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="performance-from">From</Label>
+          <Label htmlFor="performance-from">{t('supplierPerformance.filter.from')}</Label>
           <Input id="performance-from" type="date" className="w-40" value={from} max={to || undefined} onChange={(e) => changeDates(e.target.value, to)} aria-invalid={!!error || undefined} />
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="performance-to">To</Label>
+          <Label htmlFor="performance-to">{t('supplierPerformance.filter.to')}</Label>
           <Input id="performance-to" type="date" className="w-40" value={to} min={from || undefined} onChange={(e) => changeDates(from, e.target.value)} aria-invalid={!!error || undefined} />
         </div>
         {me.branches.length > 1 && (
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="performance-branch">Branch</Label>
+            <Label htmlFor="performance-branch">{t('supplierPerformance.filter.branch')}</Label>
             <Select value={value.branch_id || ALL} onValueChange={(v) => onChange({ ...value, branch_id: v === ALL ? '' : v })}>
-              <SelectTrigger id="performance-branch" className="w-48" aria-label="Branch"><SelectValue /></SelectTrigger>
+              <SelectTrigger id="performance-branch" className="w-48" aria-label={t('supplierPerformance.filter.branch')}><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value={ALL}>All branches</SelectItem>
+                <SelectItem value={ALL}>{t('supplierPerformance.filter.allBranches')}</SelectItem>
                 {me.branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
               </SelectContent>
             </Select>

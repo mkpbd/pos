@@ -16,18 +16,19 @@ import {
   type StoreCreditAction,
   type StoreCreditMethod,
 } from '@/features/customers/store-credit-api'
+import { errorMessage } from '@/i18n/api-errors'
+import { methodLabel } from '@/i18n/labels'
+import { useI18n } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
+import { rich } from '@/lib/i18n/rich'
 import { fieldErrorMap } from '@/lib/forms'
-import { compareDecimal, formatMoney, isZeroDecimal, MONEY_PATTERN } from '@/lib/money'
+import { compareDecimal, isZeroDecimal, MONEY_PATTERN } from '@/lib/money'
 import { useSessionStore } from '@/stores/session-store'
 
 const METHODS = Object.keys(STORE_CREDIT_METHODS) as StoreCreditMethod[]
 /** The server's ceiling for one advance / pay-out. */
 const MAX_AMOUNT = '10000000'
 const SIGNED_MONEY = /^-?\d{1,16}(\.\d{1,2})?$/
-
-const TITLES: Record<StoreCreditAction, string> = { top_up: 'Add advance', withdrawal: 'Pay out store credit', adjustment: 'Adjust store credit' }
-const SUBMIT: Record<StoreCreditAction, string> = { top_up: 'Add advance', withdrawal: 'Pay out', adjustment: 'Adjust' }
 
 type Props = {
   action: StoreCreditAction | null
@@ -48,7 +49,9 @@ function useDefaultStoreId(): string | null {
 
 /** Mounted inside DialogContent, so each opening starts with an empty form. */
 function StoreCreditForm({ action, onOpenChange, customer, balance, currency, change }: Omit<Props, 'action'> & { action: StoreCreditAction; change: ReturnType<typeof useStoreCreditChangeMutation> }) {
+  const { t, money } = useI18n()
   const defaultStoreId = useDefaultStoreId()
+  const submitLabel = t(`customers.credit.submit.${action}`)
   const [storeId, setStoreId] = useState<string | null>(null)
   const [amount, setAmount] = useState('')
   const [method, setMethod] = useState<StoreCreditMethod>('cash')
@@ -57,21 +60,21 @@ function StoreCreditForm({ action, onOpenChange, customer, balance, currency, ch
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [blocker, setBlocker] = useState<{ code: string; message: string } | null>(null)
   const idempotency = useIdempotencyKey()
-  const money = action !== 'adjustment'
+  const movesMoney = action !== 'adjustment'
   const store = storeId ?? defaultStoreId
 
   const validate = (): Record<string, string> => {
     const next: Record<string, string> = {}
     const value = amount.trim()
-    if (money) {
-      if (!store) next.store_id = 'Choose the store the money goes through.'
-      if (!MONEY_PATTERN.test(value) || isZeroDecimal(value)) next.amount = 'An amount greater than zero with up to 2 decimals.'
-      else if (compareDecimal(value, MAX_AMOUNT) > 0) next.amount = `At most ${formatMoney(MAX_AMOUNT, currency)}.`
-      else if (action === 'withdrawal' && balance !== null && compareDecimal(value, balance) > 0) next.amount = `At most the balance (${formatMoney(balance, currency)}).`
+    if (movesMoney) {
+      if (!store) next.store_id = t('customers.credit.chooseStore')
+      if (!MONEY_PATTERN.test(value) || isZeroDecimal(value)) next.amount = t('customers.credit.amountInvalid')
+      else if (compareDecimal(value, MAX_AMOUNT) > 0) next.amount = t('customers.credit.atMost', { amount: money(MAX_AMOUNT, currency) })
+      else if (action === 'withdrawal' && balance !== null && compareDecimal(value, balance) > 0) next.amount = t('customers.credit.atMostBalance', { amount: money(balance, currency) })
     } else {
-      if (!SIGNED_MONEY.test(value) || isZeroDecimal(value)) next.amount = 'A non-zero amount with up to 2 decimals; negative to deduct.'
-      else if (value.startsWith('-') && balance !== null && compareDecimal(value.slice(1), balance) > 0) next.amount = `The balance cannot go below zero (it is ${formatMoney(balance, currency)}).`
-      if (!note.trim()) next.reason = 'Say why.'
+      if (!SIGNED_MONEY.test(value) || isZeroDecimal(value)) next.amount = t('customers.credit.signedInvalid')
+      else if (value.startsWith('-') && balance !== null && compareDecimal(value.slice(1), balance) > 0) next.amount = t('customers.credit.belowZero', { amount: money(balance, currency) })
+      if (!note.trim()) next.reason = t('customers.credit.sayWhy')
     }
     return next
   }
@@ -82,30 +85,29 @@ function StoreCreditForm({ action, onOpenChange, customer, balance, currency, ch
     setErrors(local)
     if (Object.keys(local).length > 0) return
     setBlocker(null)
-    const input = money
+    const input = movesMoney
       ? { store_id: store as string, amount: amount.trim(), method, ...(reference.trim() ? { reference: reference.trim() } : {}), ...(note.trim() ? { note: note.trim() } : {}) }
       : { amount: amount.trim(), reason: note.trim() }
     change.mutate({ customerId: customer.id, action, input, idempotencyKey: idempotency.keyFor({ action, input }) }, {
       onSuccess: (r) => {
         idempotency.settle()
         const number = r.receipt_number ?? r.entry.receipt_number
-        const what = action === 'top_up' ? 'added to' : action === 'withdrawal' ? 'paid out of' : 'adjusted on'
-        toast.success(`${number ? `${number}: ` : ''}${formatMoney(r.entry.amount.replace(/^-/, ''), currency)} ${what} ${customer.name}'s store credit. Balance ${formatMoney(r.balance, currency)}.`)
+        toast.success(`${number ? `${number}: ` : ''}${t(`customers.credit.done.${action}`, { amount: money(r.entry.amount.replace(/^-/, ''), currency), name: customer.name, balance: money(r.balance, currency) })}`)
         onOpenChange(false)
       },
       onError: (error) => {
         idempotency.settle(error)
         if (error instanceof ApiError && error.code === 'INSUFFICIENT_STORE_CREDIT') {
           const left = typeof error.details.balance === 'string' ? error.details.balance : null
-          setErrors({ amount: left ? `The balance is only ${formatMoney(left, currency)}.` : error.message })
+          setErrors({ amount: left ? t('customers.credit.onlyBalance', { amount: money(left, currency) }) : errorMessage(error) })
           return
         }
         if (error instanceof ApiError && (error.code === 'CASH_SESSION_REQUIRED' || error.code === 'INSUFFICIENT_CASH')) {
-          setBlocker({ code: error.code, message: error.message })
+          setBlocker({ code: error.code, message: errorMessage(error) })
           return
         }
         setErrors(fieldErrorMap(error))
-        if (isRetryable(error)) toast.message(`You can press “${SUBMIT[action]}” again to retry safely.`)
+        if (isRetryable(error)) toast.message(t('customers.credit.retry', { action: submitLabel }))
       },
     })
   }
@@ -113,49 +115,49 @@ function StoreCreditForm({ action, onOpenChange, customer, balance, currency, ch
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{TITLES[action]}</DialogTitle>
+        <DialogTitle>{t(`customers.credit.dialog.${action}`)}</DialogTitle>
         <DialogDescription>
           {customer.name}
-          {balance !== null && <> · balance <span className="font-mono">{formatMoney(balance, currency)}</span></>}
+          {balance !== null && rich(t('customers.credit.balanceOf'), { amount: <span className="font-mono">{money(balance, currency)}</span> })}
         </DialogDescription>
       </DialogHeader>
       <form id="store-credit-form" onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
-        {money ? (
+        {movesMoney ? (
           <>
             {/* Remounted once the default store is known, so the Select never switches from uncontrolled to controlled. */}
-            <FormField label="Store" error={errors.store_id} className="sm:col-span-2">
-              <StoreSelect key={store ? 'chosen' : 'none'} value={store} onChange={(id) => { setStoreId(id); setBlocker(null) }} aria-label="Store" invalid={!!errors.store_id} />
+            <FormField label={t('customers.credit.store')} error={errors.store_id} className="sm:col-span-2">
+              <StoreSelect key={store ? 'chosen' : 'none'} value={store} onChange={(id) => { setStoreId(id); setBlocker(null) }} aria-label={t('customers.credit.store')} invalid={!!errors.store_id} />
             </FormField>
-            <FormField label={`Amount${currency ? ` (${currency})` : ''}`} error={errors.amount}>
+            <FormField label={currency ? t('customers.credit.amountIn', { currency }) : t('customers.credit.amount')} error={errors.amount}>
               <Input inputMode="decimal" className="font-mono" autoFocus value={amount} onChange={(e) => setAmount(e.target.value)} />
             </FormField>
-            <FormField label="Method" error={errors.method}>
+            <FormField label={t('customers.credit.method')} error={errors.method}>
               <Select value={method} onValueChange={(v) => { setMethod(v as StoreCreditMethod); setBlocker(null) }}>
-                <SelectTrigger className="w-full" aria-label="Method"><SelectValue /></SelectTrigger>
-                <SelectContent>{METHODS.map((m) => <SelectItem key={m} value={m}>{STORE_CREDIT_METHODS[m]}</SelectItem>)}</SelectContent>
+                <SelectTrigger className="w-full" aria-label={t('customers.credit.method')}><SelectValue /></SelectTrigger>
+                <SelectContent>{METHODS.map((m) => <SelectItem key={m} value={m}>{methodLabel(t, m)}</SelectItem>)}</SelectContent>
               </Select>
             </FormField>
             {method === 'cash' && (
               <p className="text-sm text-muted-foreground sm:col-span-2">
-                {action === 'top_up' ? 'Cash goes into your open register session in that store’s branch.' : 'Cash is paid out of your open register session in that store’s branch.'}
+                {action === 'top_up' ? t('customers.credit.cashIn') : t('customers.credit.cashOut')}
               </p>
             )}
             {method !== 'cash' && (
-              <FormField label="Reference" error={errors.reference} className="sm:col-span-2">
-                <Input maxLength={100} placeholder="Card slip / transaction no." value={reference} onChange={(e) => setReference(e.target.value)} />
+              <FormField label={t('customers.credit.reference')} error={errors.reference} className="sm:col-span-2">
+                <Input maxLength={100} placeholder={t('customers.credit.referencePlaceholder')} value={reference} onChange={(e) => setReference(e.target.value)} />
               </FormField>
             )}
-            <FormField label="Note" error={errors.note} className="sm:col-span-2">
+            <FormField label={t('customers.credit.note')} error={errors.note} className="sm:col-span-2">
               <Input maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />
             </FormField>
           </>
         ) : (
           <>
-            <FormField label={`Amount (±${currency ? ` ${currency}` : ''})`} error={errors.amount} hint="Negative to deduct.">
-              <Input inputMode="decimal" className="font-mono" autoFocus placeholder="e.g. 100 or -50" value={amount} onChange={(e) => setAmount(e.target.value)} />
+            <FormField label={currency ? t('customers.credit.signedAmountIn', { currency }) : t('customers.credit.signedAmount')} error={errors.amount} hint={t('customers.credit.negativeHint')}>
+              <Input inputMode="decimal" className="font-mono" autoFocus placeholder={t('customers.credit.signedPlaceholder')} value={amount} onChange={(e) => setAmount(e.target.value)} />
             </FormField>
-            <FormField label="Reason" error={errors.reason}>
-              <Input maxLength={200} placeholder="e.g. goodwill for a late delivery" value={note} onChange={(e) => setNote(e.target.value)} />
+            <FormField label={t('customers.credit.reason')} error={errors.reason}>
+              <Input maxLength={200} placeholder={t('customers.credit.reasonPlaceholder')} value={note} onChange={(e) => setNote(e.target.value)} />
             </FormField>
           </>
         )}
@@ -169,7 +171,10 @@ function StoreCreditForm({ action, onOpenChange, customer, balance, currency, ch
             <span>{blocker.message}</span>
             {blocker.code === 'CASH_SESSION_REQUIRED' && (
               <span className="text-muted-foreground">
-                Open a register session at the <Link to="/pos" className="underline">POS terminal</Link> or on <Link to="/cash-registers" className="underline">Cash registers</Link>, or use another method.
+                {rich(t('customers.credit.openSession'), {
+                  pos: <Link to="/pos" className="underline">{t('customers.payment.posTerminal')}</Link>,
+                  registers: <Link to="/cash-registers" className="underline">{t('customers.payment.cashRegisters')}</Link>,
+                })}
               </span>
             )}
           </div>
@@ -177,10 +182,10 @@ function StoreCreditForm({ action, onOpenChange, customer, balance, currency, ch
       )}
 
       <DialogFooter>
-        <Button variant="outline" onClick={() => onOpenChange(false)} disabled={change.isPending}>Cancel</Button>
+        <Button variant="outline" onClick={() => onOpenChange(false)} disabled={change.isPending}>{t('common.cancel')}</Button>
         <Button type="submit" form="store-credit-form" disabled={change.isPending}>
           {change.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-          {SUBMIT[action]}
+          {submitLabel}
         </Button>
       </DialogFooter>
     </>

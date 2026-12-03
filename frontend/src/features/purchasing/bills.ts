@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, toPaginated, type Paginated } from '@/lib/api/client'
 import { purchasingKeys } from '@/features/purchasing/api'
 import { addDecimal, compareDecimal, isZeroDecimal, MONEY_PATTERN, subtractDecimal, sumDecimals } from '@/lib/money'
+import { enumLabel } from '@/i18n/labels'
+import { currentI18n, translate } from '@/i18n/use-i18n'
 
 /**
  * SC4a: supplier bills paid bill by bill. Allocations only say which documents a payment, return
@@ -78,10 +80,16 @@ export function billPath(bill: { type: DebitType; id: string | null }): string |
   return null
 }
 
-export const creditKey = (c: Pick<SupplierCredit, 'credit_type' | 'credit_id'>) => `${c.credit_type}:${c.credit_id ?? ''}`
-export const creditLabel = (c: Pick<SupplierCredit, 'credit_type' | 'number'>) => (c.number ? `${CREDIT_LABELS[c.credit_type]} ${c.number}` : CREDIT_LABELS[c.credit_type])
+/** BN2b: the document kinds and bill statuses in the current language (unknown values as the English label or as sent). */
+export const debitLabel = (type: string): string => enumLabel(currentI18n().t, 'purchasing.debit', type, DEBIT_LABELS[type as DebitType] ?? type)
+export const creditTypeLabel = (type: string): string => enumLabel(currentI18n().t, 'purchasing.credit', type, CREDIT_LABELS[type as CreditType] ?? type)
+export const billStatusLabel = (status: string): string => enumLabel(currentI18n().t, 'purchasing.billStatus', status, BILL_STATUS[status as BillStatus]?.label ?? status)
 
-export const billLabel = (bill: { type: DebitType; number: string | null }) => bill.number ?? DEBIT_LABELS[bill.type]
+export const creditKey = (c: Pick<SupplierCredit, 'credit_type' | 'credit_id'>) => `${c.credit_type}:${c.credit_id ?? ''}`
+export const creditLabel = (c: Pick<SupplierCredit, 'credit_type' | 'number'>) =>
+  c.number ? translate('purchasing.credit.label', { type: creditTypeLabel(c.credit_type), number: c.number }) : creditTypeLabel(c.credit_type)
+
+export const billLabel = (bill: { type: DebitType; number: string | null }) => bill.number ?? debitLabel(bill.type)
 
 export type BillsView = 'overdue' | 'this_week' | 'open' | 'paid'
 
@@ -149,13 +157,13 @@ export function allocationProblems(total: string, bills: Pick<SupplierBill, 'typ
   const open = new Map(bills.map((b) => [billKey(b), b.open]))
   for (const [key, value] of Object.entries(values)) {
     if (!filled(value)) continue
-    if (!isAmount(value)) problems.bills[key] = 'Amount with up to 2 decimals.'
+    if (!isAmount(value)) problems.bills[key] = translate('purchasing.validation.amount')
     else {
       const max = open.get(key)
-      if (max !== undefined && compareDecimal(value.trim(), max) > 0) problems.bills[key] = 'More than is open on this bill.'
+      if (max !== undefined && compareDecimal(value.trim(), max) > 0) problems.bills[key] = translate('purchasing.validation.billOver')
     }
   }
-  if (isAmount(total) && compareDecimal(allocatedTotal(values), total.trim()) > 0) problems.total = 'The bills add up to more than the amount.'
+  if (isAmount(total) && compareDecimal(allocatedTotal(values), total.trim()) > 0) problems.total = translate('purchasing.validation.billsOver')
   return problems
 }
 

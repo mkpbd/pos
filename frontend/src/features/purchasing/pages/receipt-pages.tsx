@@ -32,11 +32,11 @@ import { PURCHASING_TABS } from '@/features/inventory/sections'
 import { variantLabel } from '@/features/inventory/api'
 import { prefillLine, prefillOf } from '@/features/inventory/batch-api'
 import { handleLinesError, linesSchema, serialErrors, toApiLine, toPurchaseApiLine } from '@/features/inventory/lines'
-import { DocumentLinesTable, EFFECTIVE_COST_LABEL, LinesTotalsPreview } from '@/features/purchasing/components/document-totals'
+import { DocumentLinesTable, LinesTotalsPreview } from '@/features/purchasing/components/document-totals'
 import { SupplierSelect } from '@/features/purchasing/components/supplier-select'
 import { ReceiptPaymentStatus } from '@/features/purchasing/components/receipt-payment-status'
 import { InspectDialog } from '@/features/purchasing/components/inspect-dialog'
-import { hasRejection, REJECTION_REASONS, rejectionErrors, rejectionReasonLabel } from '@/features/purchasing/quality'
+import { hasRejection, rejectionErrors, rejectionReasonLabel, rejectionReasons } from '@/features/purchasing/quality'
 import {
   today,
   receiptPdfPath,
@@ -64,12 +64,16 @@ import { ReceiptLandedPreview } from '@/features/landed-cost/components/receipt-
 import { ReceiptCharges } from '@/features/landed-cost/components/receipt-charges'
 import { chargesSchema, hasLandedCosts, toChargeInput } from '@/features/landed-cost/charges'
 import { handleFormError } from '@/lib/forms'
-import { addDecimal, compareDecimal, formatMoney, isZeroDecimal, subtractDecimal, trimDecimal } from '@/lib/money'
+import { addDecimal, compareDecimal, isZeroDecimal, subtractDecimal, trimDecimal } from '@/lib/money'
 import { useIdempotencyKey } from '@/features/returns/api'
 import { formatDateTime } from '@/features/web-orders/orders'
+import { errorMessage } from '@/i18n/api-errors'
+import { translate, useI18n } from '@/i18n/use-i18n'
+import { rich } from '@/lib/i18n/rich'
 
 export function ReceiptsPage() {
   const can = useCan()
+  const { t, money: formatMoney } = useI18n()
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   // SC5: receipts waiting for the quality check, or all.
@@ -79,43 +83,43 @@ export function ReceiptsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Purchasing"
-        description="Goods received from suppliers (their invoices)."
+        title={t('purchasing.title')}
+        description={t('purchasing.receipts.description')}
         actions={
           <>
-            <ExportMenu list="goodsReceipts" query={{ search: search || undefined, status: status || undefined }} disabled={!data?.items.length} />
-            {can('purchases.receive') && <Button asChild><Link to="/purchasing/receipts/new"><PlusIcon data-icon="inline-start" /> Receive goods</Link></Button>}
+            <ExportMenu list="goodsReceipts" title={t('purchasing.export.goodsReceipts')} query={{ search: search || undefined, status: status || undefined }} disabled={!data?.items.length} />
+            {can('purchases.receive') && <Button asChild><Link to="/purchasing/receipts/new"><PlusIcon data-icon="inline-start" /> {t('purchasing.receipts.receive')}</Link></Button>}
           </>
         }
       />
-      <SectionTabs tabs={PURCHASING_TABS} label="Purchasing sections" />
+      <SectionTabs tabs={PURCHASING_TABS} label={t('purchasing.sections')} />
       <div className="flex flex-wrap items-center gap-3">
         <Tabs value={status || 'all'} onValueChange={(v) => { setStatus(v === 'awaiting_inspection' ? v : ''); setPage(1) }}>
-          <TabsList aria-label="Which receipts">
-            <TabsTrigger value="all">All</TabsTrigger>
-            <TabsTrigger value="awaiting_inspection">Awaiting inspection</TabsTrigger>
+          <TabsList aria-label={t('purchasing.receipts.which')}>
+            <TabsTrigger value="all">{t('purchasing.receipts.all')}</TabsTrigger>
+            <TabsTrigger value="awaiting_inspection">{t('purchasing.receipts.awaiting')}</TabsTrigger>
           </TabsList>
         </Tabs>
-        <Input aria-label="Search receipts" placeholder="Receipt or supplier invoice number" className="max-w-sm" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
+        <Input aria-label={t('purchasing.receipts.search')} placeholder={t('purchasing.receipts.searchPlaceholder')} className="max-w-sm" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
       </div>
       {isPending ? (
-        <LoadingState rows={5} label="Loading receipts" />
+        <LoadingState rows={5} label={t('purchasing.receipts.loading')} />
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <EmptyState title={status ? 'Nothing awaiting inspection' : 'No goods received yet'} />
+        <EmptyState title={status ? t('purchasing.receipts.emptyAwaiting') : t('purchasing.receipts.empty')} />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Number</TableHead>
-                  <TableHead>Supplier</TableHead>
-                  <TableHead className="hidden md:table-cell">Invoice</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead className="hidden sm:table-cell">Due</TableHead>
-                  <TableHead className="text-right">Total</TableHead>
+                  <TableHead>{t('purchasing.col.number')}</TableHead>
+                  <TableHead>{t('purchasing.col.supplier')}</TableHead>
+                  <TableHead className="hidden md:table-cell">{t('purchasing.col.invoice')}</TableHead>
+                  <TableHead>{t('purchasing.col.date')}</TableHead>
+                  <TableHead className="hidden sm:table-cell">{t('purchasing.col.due')}</TableHead>
+                  <TableHead className="text-right">{t('purchasing.col.total')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -123,7 +127,7 @@ export function ReceiptsPage() {
                   <TableRow key={r.id}>
                     <TableCell>
                       <Link to={`/purchasing/receipts/${r.id}`} className="font-mono text-sm underline-offset-4 hover:underline">{r.number}</Link>
-                      {r.status === 'awaiting_inspection' && <Badge variant="warning" className="ml-2">Awaiting inspection</Badge>}
+                      {r.status === 'awaiting_inspection' && <Badge variant="warning" className="ml-2">{t('purchasing.receipts.awaiting')}</Badge>}
                     </TableCell>
                     <TableCell className="text-sm">{r.supplier?.name}</TableCell>
                     <TableCell className="hidden font-mono text-sm md:table-cell">{r.supplier_invoice_number ?? '—'}</TableCell>
@@ -144,16 +148,16 @@ export function ReceiptsPage() {
 
 const LINE_OPTIONS = { cost: 'required', tax: true, batch: 'in', discount: true, serials: 'in', quality: true } as const
 const schema = z.object({
-  supplier_id: z.string().min(1, 'Choose a supplier.'),
-  store_id: z.string().min(1, 'Choose the receiving store.'),
+  supplier_id: z.string().min(1, 'purchasing.validation.chooseSupplier'),
+  store_id: z.string().min(1, 'purchasing.validation.chooseStore'),
   supplier_invoice_number: z.string().max(64),
-  invoice_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Required.'),
+  invoice_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'purchasing.validation.required'),
   due_date: z.string(),
   notes: z.string().max(2000),
   lines: linesSchema(LINE_OPTIONS),
   charges: chargesSchema,
   // SC4b: whole-bill discount (an amount or a % of the lines' net total).
-  bill_discount: z.object({ type: z.enum(['amount', 'percent']), value: z.string().trim().regex(/^(\d{1,15}(\.\d{1,2})?)?$/, 'A number with up to 2 decimals.') }),
+  bill_discount: z.object({ type: z.enum(['amount', 'percent']), value: z.string().trim().regex(/^(\d{1,15}(\.\d{1,2})?)?$/, 'purchasing.validation.discount') }),
 }).superRefine((v, ctx) => {
   // SC5: only the accepted quantity (delivered − rejected) is billed.
   const accepted = v.lines.map(withAcceptedQuantity)
@@ -168,11 +172,12 @@ type Values = z.infer<typeof schema>
 
 /** SC4b: lines priced above the order, as the confirm dialog / refusal lists them. */
 function VarianceList({ lines }: { lines: VarianceLine[] }) {
+  const { t, money: formatMoney } = useI18n()
   return (
-    <ul aria-label="Prices above the order" className="flex flex-col gap-1 text-sm">
+    <ul aria-label={t('purchasing.receipt.pricesAbove')} className="flex flex-col gap-1 text-sm">
       {lines.map((l) => (
         <li key={l.line}>
-          <span className="font-medium">{l.product}</span>: ordered {formatMoney(l.ordered, undefined, 4)}, received {formatMoney(l.received, undefined, 4)}{' '}
+          {rich(t('purchasing.receipt.varianceLine'), { product: <span className="font-medium">{l.product}</span>, ordered: formatMoney(l.ordered, undefined, 4), received: formatMoney(l.received, undefined, 4) })}{' '}
           <span className="font-mono text-destructive">({formatVariance(l.variance_percent)})</span>
         </li>
       ))}
@@ -188,7 +193,7 @@ function refusedVariance(error: unknown, lines: Values['lines']): VarianceLine[]
     const index = typeof row.line === 'number' ? row.line : lines.findIndex((l) => l.source_line_id === row.line)
     return {
       line: index >= 0 ? index : i,
-      product: lines[index]?.variant?.label ?? (typeof row.product === 'string' ? row.product : `Line ${(index >= 0 ? index : i) + 1}`),
+      product: lines[index]?.variant?.label ?? (typeof row.product === 'string' ? row.product : translate('purchasing.receipt.line', { n: (index >= 0 ? index : i) + 1 })),
       ordered: String(row.ordered ?? ''),
       received: String(row.received ?? ''),
       variance_percent: String(row.variance_percent ?? ''),
@@ -197,7 +202,7 @@ function refusedVariance(error: unknown, lines: Values['lines']): VarianceLine[]
 }
 
 /** SC4b: a warning of the POST response (e.g. above the supplier's catalog price) as text. */
-const warningText = (w: ReceiptWarning): string => (typeof w === 'string' ? w : typeof w.message === 'string' ? w.message : 'Check the prices of this receipt.')
+const warningText = (w: ReceiptWarning): string => (typeof w === 'string' ? w : typeof w.message === 'string' ? w.message : translate('purchasing.receipt.checkPrices'))
 
 function linesFromOrder(order: PurchaseOrder): LineValue[] {
   return (order.lines ?? [])
@@ -232,6 +237,7 @@ function linesFromOrder(order: PurchaseOrder): LineValue[] {
 export function NewReceiptPage() {
   const navigate = useNavigate()
   const me = useAuth()
+  const { t } = useI18n()
   const can = useCan()
   const [params] = useSearchParams()
   const orderId = params.get('order') ?? undefined
@@ -266,7 +272,7 @@ export function NewReceiptPage() {
     }
   }, [order.data, form])
 
-  if (orderId && order.isPending) return <LoadingState rows={6} label="Loading order" />
+  if (orderId && order.isPending) return <LoadingState rows={6} label={t('purchasing.order.loading')} />
   if (orderId && order.error) return <ErrorState error={order.error} onRetry={() => order.refetch()} />
 
   const send = (values: Values, approveVariance: boolean) =>
@@ -287,7 +293,7 @@ export function NewReceiptPage() {
       {
         onSuccess: (r) => {
           setVariance(null)
-          toast.success(r.status === 'awaiting_inspection' ? `${r.number} saved — awaiting inspection.` : `${r.number} posted — stock updated.`)
+          toast.success(t(r.status === 'awaiting_inspection' ? 'purchasing.receipt.savedAwaiting' : 'purchasing.receipt.posted', { number: r.number }))
           // Direct-receipt warnings (e.g. above the catalog price) show on the receipt, never block.
           navigate(`/purchasing/receipts/${r.id}`, { replace: true, state: r.warnings?.length ? { warnings: r.warnings.map(warningText) } : undefined })
         },
@@ -317,44 +323,44 @@ export function NewReceiptPage() {
   return (
     <form onSubmit={onSubmit} noValidate className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <div className="flex items-center gap-2">
-        <Button asChild variant="ghost" size="icon" aria-label="Back to receipts"><Link to="/purchasing/receipts"><ArrowLeftIcon /></Link></Button>
-        <h1 className="font-heading text-2xl font-semibold tracking-tight">{order.data ? `Receive ${order.data.number}` : 'Receive goods'}</h1>
+        <Button asChild variant="ghost" size="icon" aria-label={t('purchasing.receipt.back')}><Link to="/purchasing/receipts"><ArrowLeftIcon /></Link></Button>
+        <h1 className="font-heading text-2xl font-semibold tracking-tight">{order.data ? t('purchasing.receipt.receiveOrder', { number: order.data.number }) : t('purchasing.receipts.receive')}</h1>
       </div>
       <Card>
-        <CardHeader><CardTitle>Supplier invoice</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{t('purchasing.receipt.supplierInvoice')}</CardTitle></CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
-          <FormField label="Supplier" error={errors.supplier_id?.message}>
+          <FormField label={t('purchasing.receipt.supplier')} error={errors.supplier_id?.message}>
             <Controller control={form.control} name="supplier_id" render={({ field }) => <SupplierSelect value={field.value || null} onChange={field.onChange} disabled={!!orderId} invalid={!!errors.supplier_id} />} />
           </FormField>
-          <FormField label="Receiving store" error={errors.store_id?.message}>
+          <FormField label={t('purchasing.receipt.receivingStore')} error={errors.store_id?.message}>
             <Controller control={form.control} name="store_id" render={({ field }) => <StoreSelect value={field.value || null} onChange={field.onChange} invalid={!!errors.store_id} />} />
           </FormField>
-          <FormField label="Supplier invoice no." error={errors.supplier_invoice_number?.message}><Input {...form.register('supplier_invoice_number')} /></FormField>
-          <FormField label="Invoice date" error={errors.invoice_date?.message}><Input type="date" {...form.register('invoice_date')} /></FormField>
-          <FormField label="Due date" error={errors.due_date?.message} hint="Empty = invoice date + the supplier's payment terms."><Input type="date" {...form.register('due_date')} /></FormField>
-          <FormField label="Notes" error={errors.notes?.message}><Textarea rows={1} {...form.register('notes')} /></FormField>
+          <FormField label={t('purchasing.receipt.invoiceNo')} error={errors.supplier_invoice_number?.message}><Input {...form.register('supplier_invoice_number')} /></FormField>
+          <FormField label={t('purchasing.receipt.invoiceDate')} error={errors.invoice_date?.message}><Input type="date" {...form.register('invoice_date')} /></FormField>
+          <FormField label={t('purchasing.receipt.dueDate')} error={errors.due_date?.message} hint={t('purchasing.receipt.dueHint')}><Input type="date" {...form.register('due_date')} /></FormField>
+          <FormField label={t('purchasing.receipt.notes')} error={errors.notes?.message}><Textarea rows={1} {...form.register('notes')} /></FormField>
         </CardContent>
       </Card>
       <Card>
-        <CardHeader><CardTitle>Goods received</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{t('purchasing.receipt.goodsReceived')}</CardTitle></CardHeader>
         {/* relative: keeps the lines table's absolutely positioned sr-only text inside the card, so phones don't widen the page. */}
         <CardContent className="relative">
           {inspection && (
-            <p role="note" className="mb-3 rounded-md border border-warning/40 bg-warning/10 p-2 text-sm">Goes to inspection — stock is added after the check.</p>
+            <p role="note" className="mb-3 rounded-md border border-warning/40 bg-warning/10 p-2 text-sm">{t('purchasing.receipt.inspectionNote')}</p>
           )}
           <LinesEditor
             control={form.control}
             register={form.register}
             setValue={form.setValue}
             errors={errors}
-            config={{ ...LINE_OPTIONS, quality: !inspection, rejectionReasons: REJECTION_REASONS, fixedProducts: !!orderId, currency: me.organization?.base_currency }}
+            config={{ ...LINE_OPTIONS, quality: !inspection, rejectionReasons: rejectionReasons(), fixedProducts: !!orderId, currency: me.organization?.base_currency }}
           />
           <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,14rem)_minmax(0,10rem)]">
-            <FormField label="Bill discount" error={errors.bill_discount?.value?.message ?? errors.bill_discount?.message} hint="On the whole invoice, spread over the lines before VAT.">
+            <FormField label={t('purchasing.receipt.billDiscount')} error={errors.bill_discount?.value?.message ?? errors.bill_discount?.message} hint={t('purchasing.receipt.billDiscountHint')}>
               <Input inputMode="decimal" placeholder="0" {...form.register('bill_discount.value')} />
             </FormField>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="bill-discount-type">Bill discount as</Label>
+              <Label htmlFor="bill-discount-type">{t('purchasing.receipt.billDiscountAs')}</Label>
               <Controller
                 control={form.control}
                 name="bill_discount.type"
@@ -362,8 +368,8 @@ export function NewReceiptPage() {
                   <Select value={field.value} onValueChange={field.onChange}>
                     <SelectTrigger id="bill-discount-type" className="w-full"><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="amount">Amount{me.organization?.base_currency ? ` (${me.organization.base_currency})` : ''}</SelectItem>
-                      <SelectItem value="percent">Percent (%)</SelectItem>
+                      <SelectItem value="amount">{me.organization?.base_currency ? t('purchasing.receipt.amountIn', { currency: me.organization.base_currency }) : t('purchasing.receipt.amount')}</SelectItem>
+                      <SelectItem value="percent">{t('purchasing.receipt.percent')}</SelectItem>
                     </SelectContent>
                   </Select>
                 )}
@@ -382,8 +388,8 @@ export function NewReceiptPage() {
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>Charges</CardTitle>
-          <CardDescription>Freight, duty, insurance or handling on this delivery. They are spread over the lines and added to the stock cost.</CardDescription>
+          <CardTitle>{t('purchasing.receipt.charges')}</CardTitle>
+          <CardDescription>{t('purchasing.receipt.chargesDescription')}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <ChargesEditor control={form.control} register={form.register} errors={errors} billedBy optional />
@@ -392,30 +398,30 @@ export function NewReceiptPage() {
       </Card>
       {variance && !variance.values && (
         <div role="alert" className="flex flex-col gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
-          <p className="font-medium">A manager must approve prices above the order (more than {trimDecimal(tolerance)} % over).</p>
+          <p className="font-medium">{t('purchasing.receipt.managerMust', { tolerance: trimDecimal(tolerance) })}</p>
           <VarianceList lines={variance.lines} />
-          <p className="text-muted-foreground">Correct the prices, or ask a purchase approver to post this receipt.</p>
+          <p className="text-muted-foreground">{t('purchasing.receipt.correctPrices')}</p>
         </div>
       )}
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={() => navigate(-1)}>Cancel</Button>
+        <Button type="button" variant="outline" onClick={() => navigate(-1)}>{t('common.cancel')}</Button>
         <Button type="submit" disabled={post.isPending}>
           {post.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-          {inspection ? 'Save for inspection' : 'Post receipt'}
+          {inspection ? t('purchasing.receipt.saveInspection') : t('purchasing.receipt.post')}
         </Button>
       </div>
       <Dialog open={!!variance?.values} onOpenChange={(open) => !open && setVariance(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Approve prices above the order?</DialogTitle>
-            <DialogDescription>These lines are more than {trimDecimal(tolerance)} % above the ordered price. Posting records your approval.</DialogDescription>
+            <DialogTitle>{t('purchasing.receipt.approveTitle')}</DialogTitle>
+            <DialogDescription>{t('purchasing.receipt.approveDescription', { tolerance: trimDecimal(tolerance) })}</DialogDescription>
           </DialogHeader>
           {variance && <VarianceList lines={variance.lines} />}
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setVariance(null)}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={() => setVariance(null)}>{t('common.cancel')}</Button>
             <Button type="button" disabled={post.isPending} onClick={() => variance?.values && send(variance.values, true)}>
               {post.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-              Approve and post
+              {t('purchasing.receipt.approvePost')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -425,13 +431,14 @@ export function NewReceiptPage() {
 }
 
 const returnSchema = z.object({
-  reason: z.string().trim().min(1, 'Give a reason.').max(255),
-  quantities: z.record(z.string(), z.string().regex(/^(\d{1,15}(\.\d{1,3})?)?$/, 'A quantity with up to 3 decimals.')),
+  reason: z.string().trim().min(1, 'purchasing.validation.giveReason').max(255),
+  quantities: z.record(z.string(), z.string().regex(/^(\d{1,15}(\.\d{1,3})?)?$/, 'purchasing.validation.quantity')),
 })
 
 const tracksSerials = (line: PurchaseLine) => !!line.variant?.track_serials || (line.serials?.length ?? 0) > 0
 
 function ReturnDialog({ receipt, open, onOpenChange }: { receipt: GoodsReceipt; open: boolean; onOpenChange: (open: boolean) => void }) {
+  const { t, message } = useI18n()
   const post = usePostReturnMutation(receipt.id)
   const form = useForm<z.infer<typeof returnSchema>>({ resolver: zodResolver(returnSchema), defaultValues: { reason: '', quantities: {} } })
   const { errors } = form.formState
@@ -454,13 +461,13 @@ function ReturnDialog({ receipt, open, onOpenChange }: { receipt: GoodsReceipt; 
     const wrongSerials = lines.find((l) => l.serials && String(l.serials.length) !== trimDecimal(l.quantity))
     if (lines.length === 0 || tooMuch || wrongSerials) {
       form.setError('root', {
-        message: lines.length === 0 ? 'Enter at least one quantity to return.' : tooMuch ? 'A quantity exceeds what can still be returned.' : 'Enter one serial number per unit returned.',
+        message: t(lines.length === 0 ? 'purchasing.return.noQuantity' : tooMuch ? 'purchasing.return.tooMuch' : 'purchasing.return.serialsPerUnit'),
       })
       return
     }
     post.mutate({ reason: values.reason, notes: null, lines }, {
       onSuccess: (r) => {
-        toast.success(`${r.number} posted — stock reduced.`)
+        toast.success(t('purchasing.return.posted', { number: r.number }))
         form.reset()
         setSerials({})
         onOpenChange(false)
@@ -477,23 +484,23 @@ function ReturnDialog({ receipt, open, onOpenChange }: { receipt: GoodsReceipt; 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>Return goods from {receipt.number}</DialogTitle>
-          <DialogDescription>Stock leaves {receipt.store?.name} at the original cost; the amount owed to {receipt.supplier?.name} is reduced.</DialogDescription>
+          <DialogTitle>{t('purchasing.return.title', { number: receipt.number })}</DialogTitle>
+          <DialogDescription>{t('purchasing.return.description', { store: receipt.store?.name ?? '', supplier: receipt.supplier?.name ?? '' })}</DialogDescription>
         </DialogHeader>
         <form id="return-form" onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
-          {errors.root?.message && <p role="alert" className="text-sm text-destructive">{errors.root.message}</p>}
+          {errors.root?.message && <p role="alert" className="text-sm text-destructive">{message(errors.root.message)}</p>}
           {returnable.map(({ line, max }) => (
             <div key={line.id} className="grid grid-cols-[1fr_8rem] items-center gap-3">
               <div className="text-sm">
                 <div className="font-medium">{variantLabel(line.variant)}</div>
-                <div className="text-xs text-muted-foreground">Returnable: {trimDecimal(max)} {line.variant?.unit_code}</div>
+                <div className="text-xs text-muted-foreground">{t('purchasing.return.returnable', { quantity: trimDecimal(max), unit: line.variant?.unit_code ?? '' })}</div>
               </div>
-              <Input aria-label={`Return quantity of ${variantLabel(line.variant)}`} inputMode="decimal" placeholder="0" {...form.register(`quantities.${line.id}`)} />
+              <Input aria-label={t('purchasing.return.quantityOf', { name: variantLabel(line.variant) })} inputMode="decimal" placeholder="0" {...form.register(`quantities.${line.id}`)} />
               {tracksSerials(line) && (
                 <div className="col-span-2 justify-self-end">
                   <SerialsDialog
                     label={variantLabel(line.variant)}
-                    buttonLabel={`Returned serials of ${variantLabel(line.variant)}`}
+                    buttonLabel={t('purchasing.return.serialsOf', { name: variantLabel(line.variant) })}
                     quantity={trimDecimal(quantities?.[line.id]?.trim() || '0')}
                     serials={serials[line.id] ?? []}
                     onChange={(list) => setSerials((current) => ({ ...current, [line.id]: list }))}
@@ -504,13 +511,13 @@ function ReturnDialog({ receipt, open, onOpenChange }: { receipt: GoodsReceipt; 
               )}
             </div>
           ))}
-          <FormField label="Reason" error={errors.reason?.message}><Input placeholder="e.g. damaged, wrong item" {...form.register('reason')} /></FormField>
+          <FormField label={t('purchasing.return.reason')} error={errors.reason?.message}><Input placeholder={t('purchasing.return.reasonPlaceholder')} {...form.register('reason')} /></FormField>
         </form>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{t('common.cancel')}</Button>
           <Button type="submit" form="return-form" disabled={post.isPending || returnable.length === 0}>
             {post.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            Post return
+            {t('purchasing.return.post')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -524,6 +531,7 @@ export function ReceiptPage() {
   const me = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
+  const { t, money: formatMoney } = useI18n()
   const [returning, setReturning] = useState(false)
   const [inspecting, setInspecting] = useState(false)
   const [discarding, setDiscarding] = useState(false)
@@ -532,7 +540,7 @@ export function ReceiptPage() {
   // SC4b: warnings of the post that brought us here (e.g. above the supplier's catalog price).
   const warnings = (location.state as { warnings?: string[] } | null)?.warnings ?? []
 
-  if (isPending) return <LoadingState rows={6} label="Loading receipt" />
+  if (isPending) return <LoadingState rows={6} label={t('purchasing.receipt.loading')} />
   // Only without data: a failed background refetch keeps the open form (and what was typed).
   if (!data) return <ErrorState error={error} onRetry={() => refetch()} />
   const landed = hasLandedCosts(data)
@@ -547,49 +555,49 @@ export function ReceiptPage() {
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Button asChild variant="ghost" size="icon" aria-label="Back to receipts"><Link to="/purchasing/receipts"><ArrowLeftIcon /></Link></Button>
+          <Button asChild variant="ghost" size="icon" aria-label={t('purchasing.receipt.back')}><Link to="/purchasing/receipts"><ArrowLeftIcon /></Link></Button>
           <h1 className="font-heading text-2xl font-semibold tracking-tight">{data.number}</h1>
-          {awaiting && <Badge variant="warning">Awaiting inspection</Badge>}
+          {awaiting && <Badge variant="warning">{t('purchasing.receipts.awaiting')}</Badge>}
         </div>
         <div className="flex flex-wrap gap-2">
-          <PdfButton path={receiptPdfPath(data.id)} filename={`${data.number}.pdf`} />
-          {rejected && <PdfButton path={rejectionNotePdfPath(data.id)} filename={`${data.number}-rejection-note.pdf`} label="Print rejection note" />}
-          {!awaiting && <PdfButton path={receiptPutAwayPath(data.id)} filename={`${data.number}-put-away.pdf`} label="Put-away list" />}
+          <PdfButton path={receiptPdfPath(data.id)} filename={`${data.number}.pdf`} label={t('purchasing.print')} />
+          {rejected && <PdfButton path={rejectionNotePdfPath(data.id)} filename={`${data.number}-rejection-note.pdf`} label={t('purchasing.receipt.printRejection')} />}
+          {!awaiting && <PdfButton path={receiptPutAwayPath(data.id)} filename={`${data.number}-put-away.pdf`} label={t('purchasing.receipt.putAway')} />}
           {awaiting ? (
             <>
-              {can('purchases.receive') && <Button variant="outline" onClick={() => setDiscarding(true)}><Trash2Icon data-icon="inline-start" /> Discard</Button>}
-              {can('purchases.inspect') && <Button onClick={() => setInspecting(true)}><ClipboardCheckIcon data-icon="inline-start" /> Inspect</Button>}
+              {can('purchases.receive') && <Button variant="outline" onClick={() => setDiscarding(true)}><Trash2Icon data-icon="inline-start" /> {t('purchasing.receipt.discard')}</Button>}
+              {can('purchases.inspect') && <Button onClick={() => setInspecting(true)}><ClipboardCheckIcon data-icon="inline-start" /> {t('purchasing.receipt.inspect')}</Button>}
             </>
           ) : (
             <>
-              {can('products.view') && <Button asChild variant="outline"><Link to={`/products/labels?goods_receipt_id=${data.id}`}><TagIcon data-icon="inline-start" /> Print labels</Link></Button>}
-              {can('purchases.return') && <Button variant="outline" onClick={() => setReturning(true)}><Undo2Icon data-icon="inline-start" /> Return goods</Button>}
+              {can('products.view') && <Button asChild variant="outline"><Link to={`/products/labels?goods_receipt_id=${data.id}`}><TagIcon data-icon="inline-start" /> {t('purchasing.printLabels')}</Link></Button>}
+              {can('purchases.return') && <Button variant="outline" onClick={() => setReturning(true)}><Undo2Icon data-icon="inline-start" /> {t('purchasing.receipt.returnGoods')}</Button>}
             </>
           )}
         </div>
       </div>
       {awaiting && (
         <p role="note" className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
-          Waiting for the quality check. Nothing is in stock or owed to the supplier until it is inspected and posted.
+          {t('purchasing.receipt.awaitingNote')}
         </p>
       )}
       <Card>
         <CardContent className="grid gap-2 pt-6 text-sm sm:grid-cols-4">
-          <div><span className="text-muted-foreground">Supplier</span><div className="font-medium">{data.supplier?.name}</div></div>
-          <div><span className="text-muted-foreground">Invoice</span><div className="font-medium">{data.supplier_invoice_number ?? '—'} · {data.invoice_date}</div></div>
-          <div><span className="text-muted-foreground">Due</span><div className="font-medium">{data.due_date ?? '—'}</div></div>
-          <div><span className="text-muted-foreground">Store</span><div className="font-medium">{data.store?.name}</div></div>
+          <div><span className="text-muted-foreground">{t('purchasing.receipt.supplier')}</span><div className="font-medium">{data.supplier?.name}</div></div>
+          <div><span className="text-muted-foreground">{t('purchasing.receipt.invoice')}</span><div className="font-medium">{data.supplier_invoice_number ?? '—'} · {data.invoice_date}</div></div>
+          <div><span className="text-muted-foreground">{t('purchasing.receipt.due')}</span><div className="font-medium">{data.due_date ?? '—'}</div></div>
+          <div><span className="text-muted-foreground">{t('purchasing.receipt.store')}</span><div className="font-medium">{data.store?.name}</div></div>
         </CardContent>
       </Card>
       {warnings.length > 0 && (
         <div role="status" className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
-          <p className="font-medium">Posted, with notes to check:</p>
+          <p className="font-medium">{t('purchasing.receipt.postedNotes')}</p>
           <ul className="list-disc pl-5">{warnings.map((w) => <li key={w}>{w}</li>)}</ul>
         </div>
       )}
       {data.variance_approved_at && (
         <p role="note" className="text-sm text-muted-foreground">
-          Price variance approved by <span className="text-foreground">{data.variance_approved_by?.name ?? '—'}</span> on {formatDateTime(data.variance_approved_at, me.organization?.timezone)}
+          {rich(t('purchasing.receipt.varianceApproved'), { name: <span className="text-foreground">{data.variance_approved_by?.name ?? '—'}</span>, date: formatDateTime(data.variance_approved_at, me.organization?.timezone) })}
         </p>
       )}
       {!awaiting && <ReceiptPaymentStatus receipt={data} />}
@@ -601,35 +609,35 @@ export function ReceiptPage() {
         total={data.total}
         discounts={discounted}
         billDiscount={billDiscounted ? {
-          label: `Bill discount${data.bill_discount_type === 'percent' && data.bill_discount_value ? ` (${trimDecimal(data.bill_discount_value)} %)` : ''}`,
+          label: data.bill_discount_type === 'percent' && data.bill_discount_value ? t('purchasing.receipt.billDiscountPercent', { value: trimDecimal(data.bill_discount_value) }) : t('purchasing.receipt.billDiscount'),
           amount: data.bill_discount_total ?? '0',
         } : null}
         extra={[
           ...(priceChecked
             ? [
-                { header: 'Ordered price', cell: (l: PurchaseLine) => (l.ordered_unit_cost ? formatMoney(l.ordered_unit_cost, undefined, 4) : '—') },
-                { header: 'Variance', cell: (l: PurchaseLine) => (l.price_variance_percent ? formatVariance(l.price_variance_percent) : '—') },
+                { header: t('purchasing.receipt.orderedPrice'), cell: (l: PurchaseLine) => (l.ordered_unit_cost ? formatMoney(l.ordered_unit_cost, undefined, 4) : '—') },
+                { header: t('purchasing.receipt.variance'), cell: (l: PurchaseLine) => (l.price_variance_percent ? formatVariance(l.price_variance_percent) : '—') },
               ]
             : []),
-          ...(billDiscounted ? [{ header: 'Bill discount', cell: (l: PurchaseLine) => formatMoney(l.bill_discount_amount ?? '0') }] : []),
+          ...(billDiscounted ? [{ header: t('purchasing.receipt.billDiscount'), cell: (l: PurchaseLine) => formatMoney(l.bill_discount_amount ?? '0') }] : []),
           ...(rejected
             ? [{
-                header: 'Rejected',
+                header: t('purchasing.receipt.rejected'),
                 cell: (l: PurchaseLine) => (hasRejection(l) ? `${trimDecimal(l.rejected_quantity ?? '0')} · ${rejectionReasonLabel(l.rejection_reason)}${l.rejection_note ? ` (${l.rejection_note})` : ''}` : '—'),
               }]
             : []),
-          { header: 'Returned', cell: (l) => trimDecimal(l.returned_quantity ?? '0') },
-          ...((data.lines ?? []).some((l) => l.serials?.length) ? [{ header: 'Serials', cell: (l: PurchaseLine) => l.serials?.join(', ') || '—' }] : []),
+          { header: t('purchasing.receipt.returned'), cell: (l) => trimDecimal(l.returned_quantity ?? '0') },
+          ...((data.lines ?? []).some((l) => l.serials?.length) ? [{ header: t('purchasing.receipt.serials'), cell: (l: PurchaseLine) => l.serials?.join(', ') || '—' }] : []),
           ...(discounted
-            ? [{ header: EFFECTIVE_COST_LABEL, cell: (l: PurchaseLine) => (l.effective_unit_cost ? formatMoney(l.effective_unit_cost, undefined, 4) : '—') }]
+            ? [{ header: t('purchasing.lines.effectiveCost'), cell: (l: PurchaseLine) => (l.effective_unit_cost ? formatMoney(l.effective_unit_cost, undefined, 4) : '—') }]
             : []),
           ...(landed
             ? [
-                { header: 'Charges', cell: (l: PurchaseLine) => formatMoney(l.landed_cost ?? '0') },
-                { header: 'Landed unit cost', cell: (l: PurchaseLine) => (l.landed_unit_cost ? formatMoney(l.landed_unit_cost, undefined, 4) : '—') },
+                { header: t('purchasing.receipt.charges'), cell: (l: PurchaseLine) => formatMoney(l.landed_cost ?? '0') },
+                { header: t('purchasing.receipt.landedUnitCost'), cell: (l: PurchaseLine) => (l.landed_unit_cost ? formatMoney(l.landed_unit_cost, undefined, 4) : '—') },
               ]
             : []),
-          ...((data.landed_cost_vouchers ?? []).length > 0 ? [{ header: 'Later vouchers', cell: (l: PurchaseLine) => formatMoney(l.voucher_landed_cost ?? '0') }] : []),
+          ...((data.landed_cost_vouchers ?? []).length > 0 ? [{ header: t('purchasing.receipt.laterVouchers'), cell: (l: PurchaseLine) => formatMoney(l.voucher_landed_cost ?? '0') }] : []),
         ]}
       />
       <ReceiptCharges receipt={data} />
@@ -638,17 +646,17 @@ export function ReceiptPage() {
       <ConfirmDialog
         open={discarding}
         onOpenChange={setDiscarding}
-        title={`Discard ${data.number}?`}
-        description="The delivery is removed without adding stock or a bill. This cannot be undone."
-        confirmLabel="Discard receipt"
+        title={t('purchasing.receipt.discardTitle', { number: data.number })}
+        description={t('purchasing.receipt.discardDescription')}
+        confirmLabel={t('purchasing.receipt.discardConfirm')}
         pending={discard.isPending}
         onConfirm={() =>
           discard.mutate(undefined, {
             onSuccess: () => {
-              toast.success(`${data.number} discarded.`)
+              toast.success(t('purchasing.receipt.discarded', { number: data.number }))
               navigate('/purchasing/receipts', { replace: true })
             },
-            onError: (e) => toast.error(e.message),
+            onError: (e) => toast.error(errorMessage(e)),
             onSettled: () => setDiscarding(false),
           })
         }
@@ -659,39 +667,40 @@ export function ReceiptPage() {
 
 export function ReturnsPage() {
   const can = useCan()
+  const { t, money: formatMoney } = useI18n()
   const [page, setPage] = useState(1)
   const { data, error, isPending, refetch } = useReturnsQuery({ page })
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Purchasing"
-        description="Goods returned to suppliers. Start a return from the receipt, or without one."
+        title={t('purchasing.title')}
+        description={t('purchasing.returns.description')}
         actions={
           <>
-            <ExportMenu list="purchaseReturns" disabled={!data?.items.length} />
-            {can('purchases.return') && <Button asChild><Link to="/purchasing/returns/new"><PlusIcon data-icon="inline-start" /> New return (without receipt)</Link></Button>}
+            <ExportMenu list="purchaseReturns" title={t('purchasing.export.purchaseReturns')} disabled={!data?.items.length} />
+            {can('purchases.return') && <Button asChild><Link to="/purchasing/returns/new"><PlusIcon data-icon="inline-start" /> {t('purchasing.return.newDirect')}</Link></Button>}
           </>
         }
       />
-      <SectionTabs tabs={PURCHASING_TABS} label="Purchasing sections" />
+      <SectionTabs tabs={PURCHASING_TABS} label={t('purchasing.sections')} />
       {isPending ? (
-        <LoadingState rows={4} label="Loading returns" />
+        <LoadingState rows={4} label={t('purchasing.returns.loading')} />
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <EmptyState title="No purchase returns" />
+        <EmptyState title={t('purchasing.returns.empty')} />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Number</TableHead>
-                  <TableHead>Supplier</TableHead>
-                  <TableHead>Reason</TableHead>
-                  <TableHead className="hidden md:table-cell">Receipt</TableHead>
-                  <TableHead className="text-right">Credit</TableHead>
+                  <TableHead>{t('purchasing.col.number')}</TableHead>
+                  <TableHead>{t('purchasing.col.supplier')}</TableHead>
+                  <TableHead>{t('purchasing.col.reason')}</TableHead>
+                  <TableHead className="hidden md:table-cell">{t('purchasing.col.receipt')}</TableHead>
+                  <TableHead className="text-right">{t('purchasing.col.credit')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -702,8 +711,8 @@ export function ReturnsPage() {
                     <TableCell className="text-sm">{r.reason}</TableCell>
                     <TableCell className="hidden md:table-cell">
                       {r.goods_receipt_id
-                        ? <Link to={`/purchasing/receipts/${r.goods_receipt_id}`} className="text-sm underline-offset-4 hover:underline">View receipt</Link>
-                        : <span className="text-sm text-muted-foreground">Without receipt</span>}
+                        ? <Link to={`/purchasing/receipts/${r.goods_receipt_id}`} className="text-sm underline-offset-4 hover:underline">{t('purchasing.viewReceipt')}</Link>
+                        : <span className="text-sm text-muted-foreground">{t('purchasing.withoutReceipt')}</span>}
                     </TableCell>
                     <TableCell className="text-right font-mono">{formatMoney(r.total, r.currency)}</TableCell>
                   </TableRow>
@@ -720,9 +729,9 @@ export function ReturnsPage() {
 
 const DIRECT_LINE_OPTIONS = { cost: 'optional', batch: 'out', serials: 'out' } as const
 const directSchema = z.object({
-  supplier_id: z.string().min(1, 'Choose a supplier.'),
-  store_id: z.string().min(1, 'Choose the store the goods leave.'),
-  reason: z.string().trim().min(1, 'Give a reason.').max(255),
+  supplier_id: z.string().min(1, 'purchasing.validation.chooseSupplier'),
+  store_id: z.string().min(1, 'purchasing.validation.chooseReturnStore'),
+  reason: z.string().trim().min(1, 'purchasing.validation.giveReason').max(255),
   notes: z.string().max(2000),
   lines: linesSchema(DIRECT_LINE_OPTIONS),
 })
@@ -732,6 +741,7 @@ type DirectValues = z.infer<typeof directSchema>
 export function NewReturnPage() {
   const navigate = useNavigate()
   const me = useAuth()
+  const { t } = useI18n()
   const post = usePostDirectReturnMutation()
   const key = useIdempotencyKey()
   // SC6: "Return to supplier" from the near-expiry list arrives with the supplier, store, batch and quantity.
@@ -739,7 +749,7 @@ export function NewReturnPage() {
   const form = useForm<DirectValues>({
     resolver: zodResolver(directSchema),
     defaultValues: prefill
-      ? { supplier_id: prefill.supplier_id ?? '', store_id: prefill.store_id, reason: 'Near expiry', notes: '', lines: [prefillLine(prefill, trimDecimal(prefill.quantity))] }
+      ? { supplier_id: prefill.supplier_id ?? '', store_id: prefill.store_id, reason: t('purchasing.return.nearExpiry'), notes: '', lines: [prefillLine(prefill, trimDecimal(prefill.quantity))] }
       : { supplier_id: '', store_id: '', reason: '', notes: '', lines: [emptyLine()] },
   })
   const { errors } = form.formState
@@ -760,7 +770,7 @@ export function NewReturnPage() {
     post.mutate({ input, idempotencyKey: key.keyFor(input) }, {
       onSuccess: (r) => {
         key.settle()
-        toast.success(`${r.number} posted — stock reduced.`)
+        toast.success(t('purchasing.return.posted', { number: r.number }))
         navigate('/purchasing/returns', { replace: true })
       },
       onError: (error) => {
@@ -773,26 +783,26 @@ export function NewReturnPage() {
   return (
     <form onSubmit={onSubmit} noValidate className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <div className="flex items-center gap-2">
-        <Button asChild variant="ghost" size="icon" aria-label="Back to returns"><Link to="/purchasing/returns"><ArrowLeftIcon /></Link></Button>
-        <h1 className="font-heading text-2xl font-semibold tracking-tight">New return (without receipt)</h1>
+        <Button asChild variant="ghost" size="icon" aria-label={t('purchasing.return.back')}><Link to="/purchasing/returns"><ArrowLeftIcon /></Link></Button>
+        <h1 className="font-heading text-2xl font-semibold tracking-tight">{t('purchasing.return.newDirect')}</h1>
       </div>
       <Card>
-        <CardHeader><CardTitle>Return</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{t('purchasing.return.card')}</CardTitle></CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
-          <FormField label="Supplier" error={errors.supplier_id?.message}>
+          <FormField label={t('purchasing.receipt.supplier')} error={errors.supplier_id?.message}>
             <Controller control={form.control} name="supplier_id" render={({ field }) => <SupplierSelect value={field.value || null} onChange={field.onChange} invalid={!!errors.supplier_id} />} />
           </FormField>
-          <FormField label="From store" error={errors.store_id?.message}>
-            <Controller control={form.control} name="store_id" render={({ field }) => <StoreSelect value={field.value || null} onChange={field.onChange} aria-label="From store" invalid={!!errors.store_id} />} />
+          <FormField label={t('purchasing.return.fromStore')} error={errors.store_id?.message}>
+            <Controller control={form.control} name="store_id" render={({ field }) => <StoreSelect value={field.value || null} onChange={field.onChange} aria-label={t('purchasing.return.fromStore')} invalid={!!errors.store_id} />} />
           </FormField>
-          <FormField label="Reason" error={errors.reason?.message}><Input placeholder="e.g. damaged, wrong item" {...form.register('reason')} /></FormField>
-          <FormField label="Notes" error={errors.notes?.message}><Textarea rows={1} {...form.register('notes')} /></FormField>
+          <FormField label={t('purchasing.return.reason')} error={errors.reason?.message}><Input placeholder={t('purchasing.return.reasonPlaceholder')} {...form.register('reason')} /></FormField>
+          <FormField label={t('purchasing.return.notes')} error={errors.notes?.message}><Textarea rows={1} {...form.register('notes')} /></FormField>
         </CardContent>
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>Goods returned</CardTitle>
-          <CardDescription>Stock leaves at its current average cost. The cost is the credit the supplier gives; leave it empty to use the average cost.</CardDescription>
+          <CardTitle>{t('purchasing.return.goodsReturned')}</CardTitle>
+          <CardDescription>{t('purchasing.return.goodsReturnedDescription')}</CardDescription>
         </CardHeader>
         {/* relative: keeps the lines table's absolutely positioned sr-only text inside the card, so phones don't widen the page. */}
         <CardContent className="relative">
@@ -801,16 +811,16 @@ export function NewReturnPage() {
             register={form.register}
             setValue={form.setValue}
             errors={errors}
-            config={{ ...DIRECT_LINE_OPTIONS, storeId: storeId || null, stockedOnly: true, costPlaceholder: 'Avg. cost', currency: me.organization?.base_currency }}
+            config={{ ...DIRECT_LINE_OPTIONS, storeId: storeId || null, stockedOnly: true, costPlaceholder: t('purchasing.return.costPlaceholder'), currency: me.organization?.base_currency }}
           />
-          <LinesTotalsPreview control={form.control} currency={me.organization?.base_currency} unpricedNote="Lines without a cost are credited at the current average cost; the server adds them to the total." />
+          <LinesTotalsPreview control={form.control} currency={me.organization?.base_currency} unpricedNote={t('purchasing.return.unpricedNote')} />
         </CardContent>
       </Card>
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={() => navigate('/purchasing/returns')}>Cancel</Button>
+        <Button type="button" variant="outline" onClick={() => navigate('/purchasing/returns')}>{t('common.cancel')}</Button>
         <Button type="submit" disabled={post.isPending}>
           {post.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-          Post return
+          {t('purchasing.return.post')}
         </Button>
       </div>
     </form>

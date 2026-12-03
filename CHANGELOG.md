@@ -21,6 +21,77 @@ The online store can wear four looks — *Default* (unchanged), *Vegan Store*, *
 #### Tests
 - Backend 768 (PostgreSQL: 767 pass, 1 opt-in skip); vitest 900; mocked Playwright `storefront-themes.spec.ts` (each preset, desktop + mobile) and the admin preset mock.
 
+### BN2b — Back office in Bangla, part 2b: products, stock, purchasing, suppliers
+
+Completes BN2: every daily-operations page is now bilingual. No new packages; no behaviour change. English text is unchanged.
+
+#### Added
+- **In Bangla now:**
+  - **Products:**
+    - list, editor, variants, cartons, quantity prices, branch prices, kits;
+    - photos by colour, back-in-stock requests;
+    - product picker.
+  - **Catalog:** categories, brands, units, VAT rates, attributes.
+  - **Shelf labels; imports** (wizard, history).
+  - **Inventory:**
+    - stock, batches, movements, valuation;
+    - adjustments and write-off approval, transfers, stock counts;
+    - shelf locations, kit assembly, near-expiry, recalls, batch trace, serial numbers.
+  - **Purchasing:**
+    - purchase orders, expected deliveries;
+    - goods receipts with quality check, purchase returns and debit notes;
+    - supplier payments, bills and advances;
+    - landed cost.
+  - **Suppliers,** supplier performance.
+  - **Requisitions,** quotes from suppliers (RFQ), approvals and limits.
+  - **Reorder suggestions** with the forecast, demand events, the supplier catalog and price history, replenishment settings.
+- **Errors:** 61 more business-rule codes have Bangla messages.
+- **Server validation:** 216 more field names in Bangla.
+- **The "you can't approve your own" message** is now worded for any document.
+- **Words:** the glossary grew with the stock and purchasing words (ব্যাচ, মেয়াদ শেষের পথে, স্টক গণনা, গরমিল, মাল গ্রহণ, মান যাচাই, ডেবিট নোট, দেনা, ল্যান্ডেড কস্ট, ক্রয় অনুরোধ, কোটেশন, রিঅর্ডার পয়েন্ট, মৌসুমি পূর্বাভাস…).
+
+#### Not yet
+- Management pages (BN3).
+- **Server-side text (BN4):**
+  - printed documents (PO, receipt, challan, pick and put-away lists, labels);
+  - import column help and row errors;
+  - about 180 custom server messages in these areas.
+
+#### Tests
+- Backend full run 2380 tests: 2379 passed, 1 skipped (PostgreSQL); Pint clean.
+- vitest 3723 passed, 3 skipped (full run, quiet machine); 30 new Bangla tests; typecheck, lint, build clean.
+- Every area has a Bangla test that also fails on leftover English UI words.
+- Browser tests not run (owner's instruction).
+
+### BN2a — Back office in Bangla, part 2a: sales, returns, customers, expenses, gift cards, online orders
+
+No new packages; no behaviour change. English text is unchanged.
+
+#### Added
+- **In Bangla now:**
+  - Sales: list, day summary, the sale page, cancel.
+  - Returns and return reasons.
+  - Customers: groups, account sheet, statement, loyalty points, store credit, receive payment, due reminders.
+  - Expenses and other income, categories.
+  - Gift cards and vouchers.
+  - Online orders: board, filters, bulk actions, order page, every order action, new / edit order, blocked numbers, pick list.
+  - Online returns.
+  - Courier cash-on-delivery collections.
+- **Status names** (paid, due, shipped, delivered…), payment methods and reasons come from the dictionary.
+- **Business-rule errors:** 11 more codes have Bangla messages.
+- **Server validation:** messages name fields in Bangla for these screens (78 more field names). The "already taken" message for names and codes is now Bangla for Bangla users.
+- **Words:** the glossary grew with the shop words used here (বাকির সীমা, হিসাব বিবরণী, নিষ্পত্তি, কুরিয়ার, ক্যাশ অন ডেলিভারি, পিক লিস্ট…).
+
+#### Not yet
+- Products, stock and purchasing pages (BN2b), management pages (BN3).
+- Printed sheets (packing slip, invoice, receipt, gift card slip), about 46 custom server messages, and the screen-reader "Close" on dialogs (BN4 / BN3).
+
+#### Tests
+- Backend full run 2379 tests: 2378 passed, 1 skipped (PostgreSQL); Pint clean.
+- vitest 3683 passed, 3 skipped; 19 new Bangla tests; typecheck, lint, build clean.
+- Every area has a Bangla test that also fails on leftover English UI words.
+- Browser tests not run (owner's instruction).
+
 ### HR2 — Payroll: salaries, monthly salary sheets, Eid bonus, advances, payment, payslips
 
 Second HR phase, built on HR1's attendance. Every screen is in English and Bangla. No new packages.

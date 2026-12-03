@@ -24,7 +24,6 @@ import {
   DEFAULT_FIELDS,
   DEFAULT_TEMPLATE_ID,
   expandLabels,
-  FIELD_LABELS,
   LABEL_TEMPLATES,
   MAX_LABELS,
   pageRule,
@@ -35,6 +34,12 @@ import {
   type LabelFields,
   type LabelTemplateId,
 } from '@/features/labels/templates'
+import { errorMessage } from '@/i18n/api-errors'
+import { enumLabel } from '@/i18n/labels'
+import { useT } from '@/i18n/use-i18n'
+
+/** What a label can show, named in `labels.field.<field>`. */
+const FIELDS: (keyof LabelFields)[] = ['shop', 'product', 'variant', 'price', 'sku', 'digits', 'batch']
 
 const SETTINGS_KEY = 'pos.labels.settings'
 
@@ -92,6 +97,7 @@ function LabelPrinter({ pages, children, onDone }: { pages: number; children: Re
 export function LabelsPage() {
   const me = useAuth()
   const can = useCan()
+  const t = useT()
   const [params] = useSearchParams()
   const paramsKey = params.toString()
   const source = useMemo(() => sourceFromParams(new URLSearchParams(paramsKey)), [paramsKey])
@@ -137,14 +143,14 @@ export function LabelsPage() {
       onSuccess: (res) => {
         if (res.shop?.name) setShopName(res.shop.name)
         if (res.labels.length === 0) {
-          toast.info('Nothing to add: no products with labels there.')
+          toast.info(t('labels.nothingToAdd'))
         } else {
           setItems((list) => mergeItems(list, res.labels))
-          toast.success(res.labels.length === 1 ? `Added ${itemName(res.labels[0]!)}.` : `Added ${res.labels.length} items.`)
+          toast.success(res.labels.length === 1 ? t('labels.addedOne', { name: itemName(res.labels[0]!) }) : t('labels.addedMany', { count: res.labels.length }))
         }
         done?.()
       },
-      onError: (e) => toast.error(e.message),
+      onError: (e) => toast.error(errorMessage(e)),
     })
 
   const setQuantity = (key: string, value: string) => {
@@ -158,11 +164,11 @@ export function LabelsPage() {
         const byVariant = new Map(results.map((r) => [r.variant_id, r.barcode]))
         setItems((list) => list.map((i) => (!i.barcode && byVariant.get(i.variant_id) ? { ...i, barcode: byVariant.get(i.variant_id)!, barcode_format: 'ean13' } : i)))
         const created = results.filter((r) => r.generated).length
-        toast.success(created === 1 ? '1 barcode created.' : `${created} barcodes created.`)
+        toast.success(t('labels.barcodesCreated', { count: created }))
         setConfirmGenerate(false)
       },
       onError: (e) => {
-        toast.error(e.message)
+        toast.error(errorMessage(e))
         setConfirmGenerate(false)
       },
     })
@@ -170,11 +176,11 @@ export function LabelsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Print labels"
-        description="Barcode, price and shelf labels at true size for label sheets and thermal printers."
+        title={t('labels.title')}
+        description={t('labels.description')}
         actions={
           <Button disabled={total === 0 || tooMany || printing} onClick={() => setPrinting(true)}>
-            <PrinterIcon data-icon="inline-start" /> {total === 0 ? 'Print' : `Print ${total} ${total === 1 ? 'label' : 'labels'}`}
+            <PrinterIcon data-icon="inline-start" /> {total === 0 ? t('labels.print') : t('labels.printCount', { count: String(total) })}
           </Button>
         }
       />
@@ -182,31 +188,31 @@ export function LabelsPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Items</CardTitle>
-            <CardDescription>Search products, or add a whole receipt, order or category.</CardDescription>
+            <CardTitle>{t('labels.items.title')}</CardTitle>
+            <CardDescription>{t('labels.items.description')}</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <VariantPicker value={null} aria-label="Add a product" onChange={(option) => add({ variant_ids: [option.id] })} />
+            <VariantPicker value={null} aria-label={t('labels.items.addProduct')} onChange={(option) => add({ variant_ids: [option.id] })} />
             <div className="flex flex-wrap gap-2">
               {canUseDocuments && (
-                <Button variant="outline" size="sm" onClick={() => setAdding('document')}><FileInputIcon data-icon="inline-start" /> From receipt or order</Button>
+                <Button variant="outline" size="sm" onClick={() => setAdding('document')}><FileInputIcon data-icon="inline-start" /> {t('labels.items.fromDocument')}</Button>
               )}
-              <Button variant="outline" size="sm" onClick={() => setAdding('category')}><FolderTreeIcon data-icon="inline-start" /> From category</Button>
+              <Button variant="outline" size="sm" onClick={() => setAdding('category')}><FolderTreeIcon data-icon="inline-start" /> {t('labels.items.fromCategory')}</Button>
               {canGenerate && (
                 <Button variant="outline" size="sm" onClick={() => setConfirmGenerate(true)}>
-                  <BarcodeIcon data-icon="inline-start" /> Create barcodes for {missing.length} {missing.length === 1 ? 'item' : 'items'}
+                  <BarcodeIcon data-icon="inline-start" /> {t('labels.items.createBarcodes', { count: missing.length })}
                 </Button>
               )}
             </div>
 
             {initial.isFetching && items.length === 0 ? (
-              <LoadingState rows={3} label="Loading items" />
+              <LoadingState rows={3} label={t('labels.items.loading')} />
             ) : initial.error && items.length === 0 ? (
               <ErrorState error={initial.error} onRetry={() => initial.refetch()} />
             ) : items.length === 0 ? (
-              <p className="rounded-md border border-dashed p-4 text-center text-sm text-muted-foreground">No items yet. Add the products you want labels for.</p>
+              <p className="rounded-md border border-dashed p-4 text-center text-sm text-muted-foreground">{t('labels.items.empty')}</p>
             ) : (
-              <ul className="flex flex-col divide-y rounded-md border" aria-label="Label items">
+              <ul className="flex flex-col divide-y rounded-md border" aria-label={t('labels.items.list')}>
                 {items.map((item) => {
                   const name = itemName(item)
                   return (
@@ -218,9 +224,9 @@ export function LabelsPage() {
                           {item.barcode ? (
                             <span className="font-mono">{item.barcode} · {BARCODE_FORMAT_LABELS[item.barcode_format ?? detectBarcodeFormat(item.barcode)]}</span>
                           ) : (
-                            <Badge variant="warning">No barcode: SKU printed</Badge>
+                            <Badge variant="warning">{t('labels.items.noBarcode')}</Badge>
                           )}
-                          {item.batch_number && <span>Batch {item.batch_number}{item.expires_on && ` · exp ${item.expires_on}`}</span>}
+                          {item.batch_number && <span>{item.expires_on ? t('labels.items.batchExpiry', { batch: item.batch_number, date: item.expires_on }) : t('labels.items.batch', { batch: item.batch_number })}</span>}
                         </div>
                       </div>
                       <Input
@@ -230,11 +236,11 @@ export function LabelsPage() {
                         max={MAX_PER_ITEM}
                         step={1}
                         className="w-20"
-                        aria-label={`Labels for ${name}`}
+                        aria-label={t('labels.items.quantity', { name })}
                         value={item.quantity}
                         onChange={(e) => setQuantity(item.key, e.target.value)}
                       />
-                      <Button variant="ghost" size="icon" aria-label={`Remove ${name}`} onClick={() => setItems((list) => list.filter((i) => i.key !== item.key))}>
+                      <Button variant="ghost" size="icon" aria-label={t('labels.items.remove', { name })} onClick={() => setItems((list) => list.filter((i) => i.key !== item.key))}>
                         <Trash2Icon />
                       </Button>
                     </li>
@@ -244,50 +250,48 @@ export function LabelsPage() {
             )}
             {items.length > 0 && (
               <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                <span aria-live="polite">{total} {total === 1 ? 'label' : 'labels'} on {pages.length} {pages.length === 1 ? 'page' : 'pages'}</span>
-                <Button variant="ghost" size="sm" onClick={() => setItems([])}>Clear all</Button>
+                <span aria-live="polite">{t('labels.items.summary', { labels: t('labels.items.labels', { count: String(total) }), pages: t('labels.items.pages', { count: String(pages.length) }) })}</span>
+                <Button variant="ghost" size="sm" onClick={() => setItems([])}>{t('labels.items.clear')}</Button>
               </div>
             )}
-            {tooMany && <p role="alert" className="text-sm text-destructive">At most {MAX_LABELS} labels can be printed at once. Lower the counts or print in parts.</p>}
+            {tooMany && <p role="alert" className="text-sm text-destructive">{t('labels.items.tooMany', { max: String(MAX_LABELS) })}</p>}
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>Label</CardTitle>
-            <CardDescription>Your choice is remembered on this device.</CardDescription>
+            <CardTitle>{t('labels.settings.title')}</CardTitle>
+            <CardDescription>{t('labels.settings.description')}</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="label-template">Label size</Label>
+              <Label htmlFor="label-template">{t('labels.settings.size')}</Label>
               <Select value={template.id} onValueChange={(v) => { update({ ...settings, template: v as LabelTemplateId }); setPageIndex(0) }}>
                 <SelectTrigger id="label-template" className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {TEMPLATE_GROUPS.map((g) => (
                     <SelectGroup key={g.group}>
-                      <SelectLabel>{g.label}</SelectLabel>
-                      {LABEL_TEMPLATES.filter((t) => t.group === g.group).map((t) => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
+                      <SelectLabel>{t(`labels.group.${g.group}`)}</SelectLabel>
+                      {LABEL_TEMPLATES.filter((x) => x.group === g.group).map((x) => <SelectItem key={x.id} value={x.id}>{enumLabel(t, 'labels.template', x.id, x.name)}</SelectItem>)}
                     </SelectGroup>
                   ))}
                 </SelectContent>
               </Select>
               <p className="text-xs text-muted-foreground">
-                {template.group === 'roll'
-                  ? 'One label per page. In the print dialog pick the label printer and set margins to none.'
-                  : 'Print at 100% scale ("Actual size"), margins none.'}
+                {template.group === 'roll' ? t('labels.settings.rollHint') : t('labels.settings.sheetHint')}
               </p>
             </div>
             <fieldset className="flex flex-col gap-2">
-              <legend className="mb-1 text-sm font-medium">Show on the label</legend>
+              <legend className="mb-1 text-sm font-medium">{t('labels.settings.show')}</legend>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {(Object.keys(FIELD_LABELS) as (keyof LabelFields)[]).map((field) => (
+                {FIELDS.map((field) => (
                   <div key={field} className="flex items-center gap-2">
                     <Checkbox
                       id={`label-field-${field}`}
                       checked={settings.fields[field]}
                       onCheckedChange={(v) => update({ ...settings, fields: { ...settings.fields, [field]: v === true } })}
                     />
-                    <Label htmlFor={`label-field-${field}`} className="font-normal">{FIELD_LABELS[field]}</Label>
+                    <Label htmlFor={`label-field-${field}`} className="font-normal">{t(`labels.field.${field}`)}</Label>
                   </div>
                 ))}
               </div>
@@ -298,15 +302,15 @@ export function LabelsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Preview</CardTitle>
-          <CardDescription>True size: what you see is what prints.</CardDescription>
+          <CardTitle>{t('labels.preview.title')}</CardTitle>
+          <CardDescription>{t('labels.preview.description')}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           {pages.length > 1 && (
             <div className="flex items-center gap-2 text-sm">
-              <Button variant="outline" size="icon-sm" aria-label="Previous page" disabled={shown === 0} onClick={() => setPageIndex(shown - 1)}><ChevronLeftIcon /></Button>
-              <span aria-live="polite">Page {shown + 1} of {pages.length}</span>
-              <Button variant="outline" size="icon-sm" aria-label="Next page" disabled={shown >= pages.length - 1} onClick={() => setPageIndex(shown + 1)}><ChevronRightIcon /></Button>
+              <Button variant="outline" size="icon-sm" aria-label={t('labels.preview.previous')} disabled={shown === 0} onClick={() => setPageIndex(shown - 1)}><ChevronLeftIcon /></Button>
+              <span aria-live="polite">{t('labels.preview.page', { page: String(shown + 1), total: String(pages.length) })}</span>
+              <Button variant="outline" size="icon-sm" aria-label={t('labels.preview.next')} disabled={shown >= pages.length - 1} onClick={() => setPageIndex(shown + 1)}><ChevronRightIcon /></Button>
             </div>
           )}
           <div className="max-w-full overflow-auto rounded-md bg-muted p-3" data-testid="label-preview">
@@ -317,7 +321,7 @@ export function LabelsPage() {
                 fields={settings.fields}
                 shopName={shop}
                 outline
-                ariaLabel={`Preview page ${shown + 1}`}
+                ariaLabel={t('labels.preview.pageLabel', { page: String(shown + 1) })}
               />
             </div>
           </div>
@@ -333,9 +337,9 @@ export function LabelsPage() {
       <ConfirmDialog
         open={confirmGenerate}
         onOpenChange={setConfirmGenerate}
-        title="Create barcodes?"
-        description={`${missing.length} ${missing.length === 1 ? 'product has' : 'products have'} no barcode. Each gets a new in-store EAN-13 (starting with 2), saved on the product. Existing barcodes are kept.`}
-        confirmLabel="Create barcodes"
+        title={t('labels.generate.title')}
+        description={t('labels.generate.description', { count: missing.length })}
+        confirmLabel={t('labels.generate.confirm')}
         destructive={false}
         pending={generate.isPending}
         onConfirm={runGenerate}

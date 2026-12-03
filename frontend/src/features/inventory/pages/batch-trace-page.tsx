@@ -19,12 +19,17 @@ import { ReasonDialog } from '@/features/procurement/components/shared'
 import { useIdempotencyKey } from '@/features/returns/api'
 import { formatDateTime } from '@/features/web-orders/orders'
 import { ApiError } from '@/lib/api/client'
+import { errorMessage } from '@/i18n/api-errors'
+import { enumLabel } from '@/i18n/labels'
+import type { AdminTranslate } from '@/i18n/types'
+import { useT } from '@/i18n/use-i18n'
 import { trimDecimal } from '@/lib/money'
 
 type Column<T> = { label: string; cell: (row: T) => ReactNode; numeric?: boolean }
 
 /** One capped list of the trace; says so when more rows exist than shown. */
 function TraceTable<T>({ label, list, columns, empty }: { label: string; list: TraceList<T>; columns: Column<T>[]; empty: string }) {
+  const t = useT()
   return (
     <section className="flex flex-col gap-2" aria-label={label}>
       <h3 className="text-sm font-medium">{label} <span className="text-muted-foreground">({list.count})</span></h3>
@@ -44,29 +49,30 @@ function TraceTable<T>({ label, list, columns, empty }: { label: string; list: T
           </Table>
         </div>
       )}
-      {list.count > list.rows.length && <p className="text-xs text-muted-foreground">Showing the newest {list.rows.length} of {list.count}.</p>}
+      {list.count > list.rows.length && <p className="text-xs text-muted-foreground">{t('inventory.trace.showing', { shown: list.rows.length, count: list.count })}</p>}
     </section>
   )
 }
 
-const docLink = (path: string | null, number: string | null): ReactNode =>
-  path ? <Link to={path} className="font-mono underline-offset-4 hover:underline">{number ?? 'View'}</Link> : <span className="font-mono">{number ?? '—'}</span>
-const qty = { label: 'Quantity', numeric: true, cell: (r: { quantity: string }) => trimDecimal(r.quantity) }
-const store = { label: 'Store', cell: (r: { store: { name: string } | null }) => r.store?.name ?? '—' }
+const docLink = (t: AdminTranslate, path: string | null, number: string | null): ReactNode =>
+  path ? <Link to={path} className="font-mono underline-offset-4 hover:underline">{number ?? t('inventory.trace.view')}</Link> : <span className="font-mono">{number ?? '—'}</span>
+const qtyColumn = (t: AdminTranslate) => ({ label: t('inventory.col.quantity'), numeric: true, cell: (r: { quantity: string }) => trimDecimal(r.quantity) })
+const storeColumn = (t: AdminTranslate) => ({ label: t('inventory.col.store'), cell: (r: { store: { name: string } | null }) => r.store?.name ?? '—' })
 
-function buyerColumns(path: string, showCustomer: boolean, when: (iso: string | null) => string): Column<TraceSale>[] {
+function buyerColumns(t: AdminTranslate, path: string, showCustomer: boolean, when: (iso: string | null) => string): Column<TraceSale>[] {
   return [
-    { label: 'Document', cell: (r) => docLink(`${path}/${r.id}`, r.number) },
-    { label: 'Date', cell: (r) => when(r.date) },
-    store,
-    ...(showCustomer ? [{ label: 'Customer', cell: (r: TraceSale) => r.customer?.name ?? '—' }, { label: 'Phone', cell: (r: TraceSale) => <span className="font-mono">{r.customer?.phone_masked ?? '—'}</span> }] : []),
-    qty,
+    { label: t('inventory.col.document'), cell: (r) => docLink(t, `${path}/${r.id}`, r.number) },
+    { label: t('inventory.col.date'), cell: (r) => when(r.date) },
+    storeColumn(t),
+    ...(showCustomer ? [{ label: t('inventory.trace.customer'), cell: (r: TraceSale) => r.customer?.name ?? '—' }, { label: t('inventory.trace.phone'), cell: (r: TraceSale) => <span className="font-mono">{r.customer?.phone_masked ?? '—'}</span> }] : []),
+    qtyColumn(t),
   ]
 }
 
-function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
+/** `id` names the card for tests ("on-hand"); `label` is in the current language. */
+function Stat({ id, label, value, sub }: { id: string; label: string; value: string; sub?: string }) {
   return (
-    <Card size="sm" data-testid={`trace-${label.toLowerCase().replace(/ /g, '-')}`}>
+    <Card size="sm" data-testid={`trace-${id}`}>
       <CardContent>
         <div className="text-sm text-muted-foreground">{label}</div>
         <div className="font-mono text-xl font-semibold">{trimDecimal(value)}</div>
@@ -78,6 +84,7 @@ function Stat({ label, value, sub }: { label: string; value: string; sub?: strin
 
 /** Recall: reason, block sales, and optionally text the customers who bought from the batch. */
 function RecallDialog({ trace, open, onOpenChange }: { trace: BatchTrace; open: boolean; onOpenChange: (open: boolean) => void }) {
+  const t = useT()
   const ids = { reason: useId(), block: useId(), notify: useId(), message: useId() }
   const recall = useRecallBatchMutation()
   const key = useIdempotencyKey()
@@ -90,11 +97,11 @@ function RecallDialog({ trace, open, onOpenChange }: { trace: BatchTrace; open: 
   const { batch } = trace
   const preview = trace.recall_preview
   const recipients = preview?.recipients ?? 0
-  const invalid = reason.trim() === '' ? 'Give a reason.' : null
+  const invalid = reason.trim() === '' ? t('inventory.trace.giveReason') : null
   // Texting needs SMS switched on, and the "Batch recall" template on unless a message is typed.
   const smsProblem = !notify || !preview ? null
-    : !preview.sms_ready ? 'Text messages are not set up — switch SMS on in Settings → SMS.'
-    : !preview.template_enabled && message.trim() === '' ? 'The “Batch recall” text is switched off in Settings → SMS; type a message to send instead.'
+    : !preview.sms_ready ? t('inventory.trace.smsOff')
+    : !preview.template_enabled && message.trim() === '' ? t('inventory.trace.templateOff')
     : null
 
   const submit = (e: FormEvent) => {
@@ -107,12 +114,12 @@ function RecallDialog({ trace, open, onOpenChange }: { trace: BatchTrace; open: 
       onSuccess: (result) => {
         key.settle()
         const queued = result.notices?.queued
-        toast.success(`Batch ${batch.batch_number} recalled.${queued ? ` ${queued} ${queued === 1 ? 'text' : 'texts'} queued.` : ''}`)
+        toast.success(queued ? `${t('inventory.trace.recalled', { batch: batch.batch_number })} ${t('inventory.trace.queued', { count: queued })}` : t('inventory.trace.recalled', { batch: batch.batch_number }))
         onOpenChange(false)
       },
       onError: (err) => {
         key.settle(err)
-        setError(err instanceof ApiError ? err.message : 'The recall could not be saved.')
+        setError(err instanceof ApiError ? errorMessage(err) : t('inventory.trace.recallFailed'))
       },
     })
   }
@@ -122,44 +129,44 @@ function RecallDialog({ trace, open, onOpenChange }: { trace: BatchTrace; open: 
       <DialogContent>
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           <DialogHeader>
-            <DialogTitle>Recall batch {batch.batch_number}</DialogTitle>
-            <DialogDescription>{variantLabel(batch.variant)}. The recall and every text sent are kept in the batch’s history.</DialogDescription>
+            <DialogTitle>{t('inventory.trace.recallTitle', { batch: batch.batch_number })}</DialogTitle>
+            <DialogDescription>{t('inventory.trace.recallDescription', { product: variantLabel(batch.variant) })}</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor={ids.reason}>Reason</Label>
+            <Label htmlFor={ids.reason}>{t('inventory.col.reason')}</Label>
             <Textarea id={ids.reason} rows={2} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} aria-invalid={(touched && !!invalid) || undefined} />
             {touched && invalid && <p className="text-sm text-destructive">{invalid}</p>}
           </div>
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-2">
               <Switch id={ids.block} checked={block} onCheckedChange={setBlock} />
-              <Label htmlFor={ids.block}>Block sales</Label>
+              <Label htmlFor={ids.block}>{t('inventory.trace.blockSales')}</Label>
             </div>
-            <p className="text-xs text-muted-foreground">The till and the web shop stop taking stock from this batch; other batches are used instead.</p>
+            <p className="text-xs text-muted-foreground">{t('inventory.trace.blockHint')}</p>
           </div>
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-2">
               <Switch id={ids.notify} checked={notify} onCheckedChange={setNotify} />
-              <Label htmlFor={ids.notify}>Text customers</Label>
+              <Label htmlFor={ids.notify}>{t('inventory.trace.textCustomers')}</Label>
             </div>
             <p className="text-xs text-muted-foreground" data-testid="recall-notify-count">
-              {recipients} {recipients === 1 ? 'customer' : 'customers'} will get an SMS (each phone once).
+              {t('inventory.trace.recipients', { count: recipients })}
             </p>
           </div>
           {notify && (
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor={ids.message}>Message (optional)</Label>
-              <Textarea id={ids.message} rows={3} maxLength={480} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Leave empty to send the “Batch recall” text below." />
+              <Label htmlFor={ids.message}>{t('inventory.trace.message')}</Label>
+              <Textarea id={ids.message} rows={3} maxLength={480} value={message} onChange={(e) => setMessage(e.target.value)} placeholder={t('inventory.trace.messagePlaceholder')} />
               <p className="rounded-md bg-muted p-2 text-sm whitespace-pre-line" data-testid="recall-preview">{message.trim() || preview?.message || '—'}</p>
               {smsProblem && <p className="text-sm text-destructive">{smsProblem}</p>}
             </div>
           )}
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>{t('common.cancel')}</Button>
             <Button type="submit" variant="destructive" disabled={recall.isPending || !!smsProblem}>
               {recall.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-              Recall batch
+              {t('inventory.trace.recall')}
             </Button>
           </DialogFooter>
         </form>
@@ -170,15 +177,17 @@ function RecallDialog({ trace, open, onOpenChange }: { trace: BatchTrace; open: 
 
 /** /inventory/batches/:batchId — where a batch came from, where it is, and who bought it; recall from here. */
 export function BatchTracePage() {
+  const t = useT()
   const { batchId } = useParams()
   const { data, error, isPending, refetch } = useBatchTraceQuery(batchId)
 
-  if (isPending) return <LoadingState rows={6} label="Loading batch" />
+  if (isPending) return <LoadingState rows={6} label={t('inventory.trace.loading')} />
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />
   return <BatchTraceView trace={data} />
 }
 
 function BatchTraceView({ trace }: { trace: BatchTrace }) {
+  const t = useT()
   const me = useAuth()
   const can = useCan()
   const lift = useLiftRecallMutation()
@@ -199,12 +208,12 @@ function BatchTraceView({ trace }: { trace: BatchTrace }) {
     lift.mutate({ ...payload, idempotencyKey: liftKey.keyFor(payload) }, {
       onSuccess: () => {
         liftKey.settle()
-        toast.success('Recall lifted — the batch can be sold again.')
+        toast.success(t('inventory.trace.lifted'))
         setLifting(false)
       },
       onError: (err) => {
         liftKey.settle(err)
-        setLiftError(err instanceof ApiError ? err.message : 'The recall could not be lifted.')
+        setLiftError(err instanceof ApiError ? errorMessage(err) : t('inventory.trace.liftFailed'))
       },
     })
   }
@@ -213,89 +222,89 @@ function BatchTraceView({ trace }: { trace: BatchTrace }) {
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Button asChild variant="ghost" size="icon" aria-label="Back to batches"><Link to="/inventory/batches"><ArrowLeftIcon /></Link></Button>
+          <Button asChild variant="ghost" size="icon" aria-label={t('inventory.trace.back')}><Link to="/inventory/batches"><ArrowLeftIcon /></Link></Button>
           <div>
-            <h1 className="font-heading text-2xl font-semibold tracking-tight">Batch {batch.batch_number}</h1>
+            <h1 className="font-heading text-2xl font-semibold tracking-tight">{t('inventory.trace.heading', { batch: batch.batch_number })}</h1>
             <p className="text-sm text-muted-foreground">
               {variantLabel(batch.variant)}{batch.variant?.sku && ` · ${batch.variant.sku}`}
-              {batch.manufactured_on && ` · made ${batch.manufactured_on}`}
-              {` · expires ${batch.expires_on ?? '—'}`}
+              {batch.manufactured_on && ` · ${t('inventory.trace.made', { date: batch.manufactured_on })}`}
+              {` · ${t('inventory.trace.expires', { date: batch.expires_on ?? '—' })}`}
             </p>
           </div>
-          {active && <Badge variant="destructive">{recall.blocks_sales ? 'Recalled · sales blocked' : 'Recalled'}</Badge>}
-          {recall?.state === 'lifted' && <Badge variant="outline">Recall lifted</Badge>}
+          {active && <Badge variant="destructive">{recall.blocks_sales ? t('inventory.trace.recalledBlocked') : t('inventory.recalls.recalled')}</Badge>}
+          {recall?.state === 'lifted' && <Badge variant="outline">{t('inventory.trace.recallLifted')}</Badge>}
         </div>
         {can(RECALL_PERMISSION) && (
           active
-            ? <Button variant="outline" onClick={() => setLifting(true)}><UndoIcon data-icon="inline-start" /> Lift recall</Button>
-            : <Button variant="destructive" onClick={() => setRecalling(true)}><OctagonAlertIcon data-icon="inline-start" /> Recall batch</Button>
+            ? <Button variant="outline" onClick={() => setLifting(true)}><UndoIcon data-icon="inline-start" /> {t('inventory.trace.lift')}</Button>
+            : <Button variant="destructive" onClick={() => setRecalling(true)}><OctagonAlertIcon data-icon="inline-start" /> {t('inventory.trace.recall')}</Button>
         )}
       </div>
 
       {recall && (
         <Card size="sm" className={active ? 'border-destructive/40' : undefined}>
           <CardContent className="flex flex-col gap-1 text-sm" data-testid="recall-summary">
-            <div>Recalled {when(recall.recalled_at)}{recall.recalled_by?.name && ` by ${recall.recalled_by.name}`}: {recall.reason ?? '—'}</div>
-            <div className="text-muted-foreground">{recall.notified} {recall.notified === 1 ? 'customer' : 'customers'} texted.</div>
+            <div>{t('inventory.trace.recalledAt', { when: when(recall.recalled_at) })}{recall.recalled_by?.name && ` ${t('inventory.byName', { name: recall.recalled_by.name })}`}: {recall.reason ?? '—'}</div>
+            <div className="text-muted-foreground">{t('inventory.trace.texted', { count: recall.notified })}</div>
             {recall.state === 'lifted' && (
-              <div className="text-muted-foreground">Lifted {when(recall.lifted_at)}{recall.lifted_by?.name && ` by ${recall.lifted_by.name}`}{recall.lift_note && `: ${recall.lift_note}`}</div>
+              <div className="text-muted-foreground">{t('inventory.trace.liftedAt', { when: when(recall.lifted_at) })}{recall.lifted_by?.name && ` ${t('inventory.byName', { name: recall.lifted_by.name })}`}{recall.lift_note && `: ${recall.lift_note}`}</div>
             )}
           </CardContent>
         </Card>
       )}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        <Stat label="Received" value={totals.received} />
-        <Stat label="Sold" value={totals.sold} />
-        <Stat label="Returned" value={totals.returned_by_customers} sub={`by customers · ${trimDecimal(totals.returned_to_supplier)} to the supplier`} />
-        <Stat label="Written off" value={totals.written_off} />
-        <Stat label="On hand" value={totals.on_hand} />
+        <Stat id="received" label={t('inventory.trace.received')} value={totals.received} />
+        <Stat id="sold" label={t('inventory.trace.sold')} value={totals.sold} />
+        <Stat id="returned" label={t('inventory.trace.returned')} value={totals.returned_by_customers} sub={t('inventory.trace.returnedSub', { supplier: trimDecimal(totals.returned_to_supplier) })} />
+        <Stat id="written-off" label={t('inventory.trace.writtenOff')} value={totals.written_off} />
+        <Stat id="on-hand" label={t('inventory.col.onHand')} value={totals.on_hand} />
       </div>
 
       <Tabs defaultValue="in">
-        <TabsList aria-label="Batch trace">
-          <TabsTrigger value="in">In</TabsTrigger>
-          <TabsTrigger value="now">Now</TabsTrigger>
-          <TabsTrigger value="moves">Moves</TabsTrigger>
-          <TabsTrigger value="out">Sold to</TabsTrigger>
+        <TabsList aria-label={t('inventory.trace.tabs')}>
+          <TabsTrigger value="in">{t('inventory.trace.tab.in')}</TabsTrigger>
+          <TabsTrigger value="now">{t('inventory.trace.tab.now')}</TabsTrigger>
+          <TabsTrigger value="moves">{t('inventory.trace.tab.moves')}</TabsTrigger>
+          <TabsTrigger value="out">{t('inventory.trace.tab.out')}</TabsTrigger>
         </TabsList>
         <TabsContent value="in" className="pt-3">
-          <TraceTable label="Goods receipts" list={trace.receipts} empty="Not received on a goods receipt (e.g. opening stock)."
+          <TraceTable label={t('inventory.trace.receipts')} list={trace.receipts} empty={t('inventory.trace.receiptsEmpty')}
             columns={[
-              { label: 'Document', cell: (r) => docLink(`/purchasing/receipts/${r.id}`, r.number) },
-              { label: 'Date', cell: (r) => when(r.date) },
-              { label: 'Supplier', cell: (r) => r.supplier?.name ?? '—' },
-              store,
-              { ...qty, label: 'Accepted' },
+              { label: t('inventory.col.document'), cell: (r) => docLink(t, `/purchasing/receipts/${r.id}`, r.number) },
+              { label: t('inventory.col.date'), cell: (r) => when(r.date) },
+              { label: t('inventory.trace.supplier'), cell: (r) => r.supplier?.name ?? '—' },
+              storeColumn(t),
+              { ...qtyColumn(t), label: t('inventory.trace.accepted') },
             ]} />
         </TabsContent>
         <TabsContent value="now" className="pt-3">
-          <TraceTable label="Stock per store" list={{ rows: trace.on_hand, count: trace.on_hand.length }} empty="None of this batch is in stock." columns={[store, qty]} />
+          <TraceTable label={t('inventory.trace.perStore')} list={{ rows: trace.on_hand, count: trace.on_hand.length }} empty={t('inventory.trace.perStoreEmpty')} columns={[storeColumn(t), qtyColumn(t)]} />
         </TabsContent>
         <TabsContent value="moves" className="pt-3">
-          <TraceTable label="Transfers, adjustments and returns to the supplier" list={trace.moves} empty="No transfers, adjustments or returns."
+          <TraceTable label={t('inventory.trace.moves')} list={trace.moves} empty={t('inventory.trace.movesEmpty')}
             columns={[
-              { label: 'Type', cell: (r) => MOVEMENT_LABELS[r.type] ?? r.type },
-              { label: 'Document', cell: (r) => docLink(serialReferencePath(r.reference_type, r.reference_id), r.number) },
-              { label: 'Date', cell: (r) => when(r.date) },
-              store,
-              { label: 'Reason / supplier', cell: (r) => r.supplier?.name ?? (r.reason ? (REASON_LABELS[r.reason as AdjustmentReason] ?? r.reason) : '—') },
-              { label: 'Change', numeric: true, cell: (r) => `${r.quantity.startsWith('-') ? '−' : '+'}${trimDecimal(r.quantity.replace('-', ''))}` },
+              { label: t('inventory.col.type'), cell: (r) => enumLabel(t, 'inventory.movement', r.type, MOVEMENT_LABELS[r.type] ?? r.type) },
+              { label: t('inventory.col.document'), cell: (r) => docLink(t, serialReferencePath(r.reference_type, r.reference_id), r.number) },
+              { label: t('inventory.col.date'), cell: (r) => when(r.date) },
+              storeColumn(t),
+              { label: t('inventory.trace.reasonSupplier'), cell: (r) => r.supplier?.name ?? (r.reason ? enumLabel(t, 'inventory.reason', r.reason, REASON_LABELS[r.reason as AdjustmentReason] ?? r.reason) : '—') },
+              { label: t('inventory.col.change'), numeric: true, cell: (r) => `${r.quantity.startsWith('-') ? '−' : '+'}${trimDecimal(r.quantity.replace('-', ''))}` },
             ]} />
         </TabsContent>
         <TabsContent value="out" className="flex flex-col gap-6 pt-3">
           {!showCustomer && (trace.sales.rows.length > 0 || trace.web_orders.rows.length > 0) && (
-            <p className="text-sm text-muted-foreground">Customer names and phones need permission to view customers.</p>
+            <p className="text-sm text-muted-foreground">{t('inventory.trace.noCustomerAccess')}</p>
           )}
-          <TraceTable label="Till sales" list={trace.sales} empty="Not sold at the till." columns={buyerColumns('/sales', showCustomer, when)} />
-          <TraceTable label="Web orders" list={trace.web_orders} empty="Not sold online." columns={buyerColumns('/web-orders', showCustomer, when)} />
-          <TraceTable label="Returned by customers" list={trace.returns} empty="No returns."
+          <TraceTable label={t('inventory.trace.tillSales')} list={trace.sales} empty={t('inventory.trace.tillSalesEmpty')} columns={buyerColumns(t, '/sales', showCustomer, when)} />
+          <TraceTable label={t('inventory.trace.webOrders')} list={trace.web_orders} empty={t('inventory.trace.webOrdersEmpty')} columns={buyerColumns(t, '/web-orders', showCustomer, when)} />
+          <TraceTable label={t('inventory.trace.returns')} list={trace.returns} empty={t('inventory.trace.returnsEmpty')}
             columns={[
-              { label: 'Document', cell: (r) => docLink(`${r.kind === 'web_return' ? '/web-returns' : '/returns'}/${r.id}`, r.number) },
-              { label: 'Type', cell: (r) => (r.kind === 'web_return' ? 'Web return' : 'Sale return') },
-              { label: 'Date', cell: (r) => when(r.date) },
-              store,
-              qty,
+              { label: t('inventory.col.document'), cell: (r) => docLink(t, `${r.kind === 'web_return' ? '/web-returns' : '/returns'}/${r.id}`, r.number) },
+              { label: t('inventory.col.type'), cell: (r) => (r.kind === 'web_return' ? t('inventory.trace.webReturn') : t('inventory.movement.sale_return')) },
+              { label: t('inventory.col.date'), cell: (r) => when(r.date) },
+              storeColumn(t),
+              qtyColumn(t),
             ]} />
         </TabsContent>
       </Tabs>
@@ -305,12 +314,12 @@ function BatchTraceView({ trace }: { trace: BatchTrace }) {
         key={lifting ? 'lift' : 'closed'}
         open={lifting}
         onOpenChange={(open) => !open && setLifting(false)}
-        title={`Lift the recall of ${batch.batch_number}`}
-        description="The batch can be sold again. The recall stays in its history."
-        confirmLabel="Lift recall"
+        title={t('inventory.trace.liftTitle', { batch: batch.batch_number })}
+        description={t('inventory.trace.liftDescription')}
+        confirmLabel={t('inventory.trace.lift')}
         pending={lift.isPending}
         error={liftError}
-        hint="Kept with the recall."
+        hint={t('inventory.trace.liftHint')}
         onConfirm={onLift}
       />
     </div>

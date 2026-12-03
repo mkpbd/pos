@@ -5,7 +5,8 @@ import { exactPackCount, inPack, packPrice, type LinesForm } from '@/components/
 import { Button } from '@/components/ui/button'
 import { useCatalogLookupQuery, type CatalogTerms } from '@/features/supply-chain/api'
 import { catalogHint, normalizeQuantity } from '@/features/supply-chain/quantities'
-import { formatMoney, trimDecimal } from '@/lib/money'
+import { useI18n } from '@/i18n/use-i18n'
+import { trimDecimal } from '@/lib/money'
 
 type Form = LinesForm & { supplier_id: string }
 
@@ -19,6 +20,7 @@ export function PurchaseOrderCatalogHints<T extends Form>(props: { control: Cont
   const control = props.control as unknown as Control<Form>
   const setValue = props.setValue as unknown as UseFormSetValue<Form>
   const { initialSupplierId } = props
+  const { t, money } = useI18n()
   const supplierId = useWatch({ control, name: 'supplier_id' })
   const watched = useWatch({ control, name: 'lines' })
   const lines = useMemo(() => watched ?? [], [watched])
@@ -62,8 +64,8 @@ export function PurchaseOrderCatalogHints<T extends Form>(props: { control: Cont
   if (rows.length === 0) return null
 
   return (
-    <div role="region" aria-label="Supplier catalog terms" className="flex flex-col gap-2 rounded-md border bg-muted/30 p-3 text-sm">
-      <div className="flex items-center gap-2 font-medium"><BookOpenIcon className="size-4" aria-hidden /> Supplier catalog</div>
+    <div role="region" aria-label={t('supplyChain.poHints.aria')} className="flex flex-col gap-2 rounded-md border bg-muted/30 p-3 text-sm">
+      <div className="flex items-center gap-2 font-medium"><BookOpenIcon className="size-4" aria-hidden /> {t('supplyChain.poHints.title')}</div>
       <ul className="flex flex-col gap-1.5">
         {rows.map(({ line, i, terms }) => {
           const hint = catalogHint(line.quantity, terms.pack_size, terms.min_order_qty)
@@ -74,22 +76,22 @@ export function PurchaseOrderCatalogHints<T extends Form>(props: { control: Cont
             setValue(`lines.${i}.quantity`, rounded, { shouldDirty: true, shouldValidate: true })
           }
           const facts = [
-            terms.unit_cost && `cost ${formatMoney(terms.unit_cost, undefined, 2)}`,
-            compareOne(terms.pack_size) && `packs of ${normalizeQuantity(terms.pack_size)}`,
-            terms.min_order_qty && `min ${normalizeQuantity(terms.min_order_qty)}`,
-            `lead ${terms.lead_time_days} d`,
-            terms.supplier_sku && `SKU ${terms.supplier_sku}`,
+            terms.unit_cost && t('supplyChain.poHints.cost', { amount: money(terms.unit_cost, undefined, 2) }),
+            compareOne(terms.pack_size) && t('supplyChain.poHints.packsOf', { qty: normalizeQuantity(terms.pack_size) }),
+            terms.min_order_qty && t('supplyChain.hint.min', { qty: normalizeQuantity(terms.min_order_qty) }),
+            t('supplyChain.poHints.lead', { days: String(terms.lead_time_days) }),
+            terms.supplier_sku && t('supplyChain.poHints.sku', { sku: terms.supplier_sku }),
           ].filter(Boolean)
           return (
             <li key={`${i}-${line.variant?.id}`} className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="font-medium">Line {i + 1} · {line.variant?.label}</span>
+              <span className="font-medium">{t('supplyChain.poHints.line', { n: String(i + 1), name: line.variant?.label ?? '' })}</span>
               <span className="text-muted-foreground">{facts.join(' · ')}</span>
               {hint && !hint.ok && (
                 <span className="inline-flex items-center gap-1 text-warning-soft-foreground">
                   <AlertTriangleIcon className="size-3.5" aria-hidden /> {hint.text}
                   {hint.rounded && (!inPack(line) || roundedPacks) && (
                     <Button type="button" variant="link" size="sm" className="h-auto p-0" onClick={() => applyRounded(hint.rounded as string)}>
-                      Use {hint.rounded}
+                      {t('supplyChain.poHints.use', { qty: hint.rounded })}
                     </Button>
                   )}
                 </span>

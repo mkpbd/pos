@@ -1,62 +1,77 @@
 import { BULK_MAX, type BulkResult, type PrintKind, type Shipment, type ShipmentEvent, type ShipmentEventInput, type ShipmentStatus, type StatusCounts, type WebOrder, type WebOrderAction, type WebOrderActorKind, type WebOrderPromotionKind, type WebOrderHistoryEntry, type WebOrderPayment, type WebOrdersListParams, type WebOrderSource, type WebOrderStatus, type OrderOrigin, type WebPaymentMethod, type WebPaymentStatus } from '@/features/web-orders/api'
+import { errorMessage } from '@/i18n/api-errors'
+import { en } from '@/i18n/en'
+import { methodLabel } from '@/i18n/labels'
+import type { AdminTranslate } from '@/i18n/types'
+import { createTranslator } from '@/lib/i18n/translate'
+import { currentI18n, translate } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 import { compareDecimal, subtractDecimal } from '@/lib/money'
 
+/*
+ * BN2a: labels and messages are dictionary keys (`webOrders.*`), read in the language on screen
+ * when the helper is called; the English texts are unchanged.
+ */
+
 /** Button label on the order page for each action. */
-export const ACTION_LABELS: Record<WebOrderAction, string> = {
-  confirm: 'Confirm order',
-  confirm_payment: 'Confirm payment',
-  process: 'Start processing',
-  ship: 'Ship',
-  deliver: 'Mark delivered',
-  record_cod_payment: 'Record COD payment',
-  cancel: 'Cancel order',
+export function actionLabel(action: WebOrderAction): string {
+  return translate(`webOrders.action.${action}`)
 }
 
 type BadgeVariant = 'warning' | 'success' | 'destructive' | 'info' | 'soft' | 'outline'
 
-export const ORDER_STATUS: Record<WebOrderStatus, { label: string; variant: BadgeVariant }> = {
-  pending_confirmation: { label: 'Awaiting confirmation', variant: 'warning' },
-  pending_payment: { label: 'Awaiting payment', variant: 'warning' },
-  confirmed: { label: 'Confirmed', variant: 'info' },
-  processing: { label: 'Processing', variant: 'soft' },
-  shipped: { label: 'Shipped', variant: 'info' },
-  delivered: { label: 'Delivered', variant: 'success' },
-  cancelled: { label: 'Cancelled', variant: 'destructive' },
-  failed: { label: 'Failed', variant: 'destructive' },
+const ORDER_STATUS_VARIANT: Record<WebOrderStatus, BadgeVariant> = {
+  pending_confirmation: 'warning',
+  pending_payment: 'warning',
+  confirmed: 'info',
+  processing: 'soft',
+  shipped: 'info',
+  delivered: 'success',
+  cancelled: 'destructive',
+  failed: 'destructive',
 }
 
 /** Statuses offered in the list filter (`failed` is not used yet). */
 export const FILTER_STATUSES: WebOrderStatus[] = ['pending_confirmation', 'pending_payment', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled']
 
-export const PAYMENT_STATUS: Record<WebPaymentStatus, { label: string; variant: BadgeVariant }> = {
-  unpaid: { label: 'Unpaid', variant: 'outline' },
-  partially_paid: { label: 'Partly paid', variant: 'info' },
-  paid: { label: 'Paid', variant: 'success' },
-  partially_refunded: { label: 'Partially refunded', variant: 'warning' },
-  refunded: { label: 'Refunded', variant: 'soft' },
+const PAYMENT_STATUS_VARIANT: Record<WebPaymentStatus, BadgeVariant> = {
+  unpaid: 'outline',
+  partially_paid: 'info',
+  paid: 'success',
+  partially_refunded: 'warning',
+  refunded: 'soft',
 }
 
-export const PAYMENT_METHOD_LABELS: Record<WebPaymentMethod, string> = {
-  cod: 'Cash on delivery',
-  bank_transfer: 'Bank transfer',
-  bkash_manual: 'bKash (Send Money)',
-  nagad_manual: 'Nagad (Send Money)',
-  rocket_manual: 'Rocket (Send Money)',
-}
+export const WEB_PAYMENT_METHODS: readonly WebPaymentMethod[] = ['cod', 'bank_transfer', 'bkash_manual', 'nagad_manual', 'rocket_manual']
+
+const isPaymentMethod = (method: string): method is WebPaymentMethod => (WEB_PAYMENT_METHODS as readonly string[]).includes(method)
 
 /** "bKash (Send Money)"; unknown codes from a newer server read as words. */
-export function paymentMethodLabel(method: string): string {
-  return PAYMENT_METHOD_LABELS[method as WebPaymentMethod] ?? method.replaceAll('_', ' ')
+export function paymentMethodLabel(method: string, t: AdminTranslate = translate): string {
+  return isPaymentMethod(method) ? t(`webOrders.method.${method}`) : method.replaceAll('_', ' ')
+}
+
+/** A recorded payment or refund's method: the server's label in English, the dictionary's in Bangla (cash, mobile banking… too). */
+export function recordedMethodLabel(method: string, label: string | null | undefined): string {
+  const i18n = currentI18n()
+  if (i18n.locale === 'en') return label ?? method.replaceAll('_', ' ')
+  return isPaymentMethod(method) ? paymentMethodLabel(method) : methodLabel(i18n.t, method)
+}
+
+/** The server's English label in English; the dictionary's in Bangla (the server labels are enum names). */
+export function serverLabel(label: string | null | undefined, ours: string): string {
+  return label && currentI18n().locale === 'en' ? label : ours
 }
 
 /** Unknown values from a newer server still render, just unstyled. */
 export function statusBadge(status: string): { label: string; variant: BadgeVariant } {
-  return ORDER_STATUS[status as WebOrderStatus] ?? { label: status, variant: 'outline' }
+  const variant = ORDER_STATUS_VARIANT[status as WebOrderStatus]
+  return variant ? { label: translate(`webOrders.status.${status as WebOrderStatus}`), variant } : { label: status, variant: 'outline' }
 }
 
-export function paymentBadge(status: string): { label: string; variant: BadgeVariant } {
-  return PAYMENT_STATUS[status as WebPaymentStatus] ?? { label: status, variant: 'outline' }
+export function paymentBadge(status: string, t: AdminTranslate = translate): { label: string; variant: BadgeVariant } {
+  const variant = PAYMENT_STATUS_VARIANT[status as WebPaymentStatus]
+  return variant ? { label: t(`webOrders.payment.${status as WebPaymentStatus}`), variant } : { label: status, variant: 'outline' }
 }
 
 /**
@@ -79,11 +94,8 @@ export function visibleBoardTabs(current: BoardTab, counts: StatusCounts | null)
 }
 
 export function boardTabLabel(tab: BoardTab): string {
-  if (tab === 'all') return 'All'
-  if (tab === 'cod_unremitted') return 'COD to collect'
-  if (tab === 'payment_check') return 'Payment to check'
-  if (tab === 'pending_payment') return 'Pending payment'
-  return ORDER_STATUS[tab].label
+  if (tab === 'all' || tab === 'cod_unremitted' || tab === 'payment_check' || tab === 'pending_payment') return translate(`webOrders.tab.${tab}`)
+  return translate(`webOrders.status.${tab}`)
 }
 
 /** Count shown on a tab: "All" adds up the statuses; null when the server sends no counts for it. */
@@ -113,16 +125,14 @@ export type WebOrderFilters = {
   source?: WebOrderSource | null
 }
 
-export const ORDER_SOURCE_LABELS: Record<WebOrderSource, string> = {
-  storefront: 'Online store',
-  landing_page: 'Campaign page',
-  staff: 'Staff',
-}
+export const ORDER_SOURCES: readonly WebOrderSource[] = ['storefront', 'landing_page', 'staff']
+
+const isOrderSource = (source: string): source is WebOrderSource => (ORDER_SOURCES as readonly string[]).includes(source)
 
 /** "Campaign page" / "Online store"; null for older orders without a source. */
 export function orderSourceLabel(source: string | null | undefined): string | null {
   if (!source) return null
-  return ORDER_SOURCE_LABELS[source as WebOrderSource] ?? source.replaceAll('_', ' ')
+  return isOrderSource(source) ? translate(`webOrders.source.${source}`) : source.replaceAll('_', ' ')
 }
 
 /** "facebook / paid" from the order's tags; null without any. */
@@ -156,12 +166,12 @@ export function filtersFromSearchParams(params: URLSearchParams): WebOrderFilter
     page: Number.isInteger(page) && page > 0 ? page : 1,
     tab,
     courierId: params.get('courier_id') || null,
-    paymentMethod: method && method in PAYMENT_METHOD_LABELS ? (method as WebPaymentMethod) : null,
+    paymentMethod: method && isPaymentMethod(method) ? method : null,
     districtId: Number.isInteger(district) && district > 0 ? district : null,
     search: params.get('search') ?? '',
     from: DATE.test(from) ? from : '',
     to: DATE.test(to) ? to : '',
-    ...(source && source in ORDER_SOURCE_LABELS ? { source: source as WebOrderSource } : {}),
+    ...(source && isOrderSource(source) ? { source } : {}),
   }
 }
 
@@ -204,35 +214,30 @@ export function toListParams(filters: WebOrderFilters, search: string): WebOrder
 
 // ── Bulk actions ─────────────────────────────────────────────────────────────
 
-const BULK_ERRORS: Record<string, string> = {
-  INVALID_STATUS_TRANSITION: 'not confirmed (already moved on or awaiting payment)',
-  NOT_FOUND: 'not found',
-  ORDER_NOT_FOUND: 'not found',
-}
-
 export function bulkErrorLabel(code: string | null | undefined, message?: string | null): string {
-  if (code && BULK_ERRORS[code]) return BULK_ERRORS[code] as string
-  return message || code || 'refused'
+  if (code === 'INVALID_STATUS_TRANSITION') return translate('webOrders.bulk.notConfirmed')
+  if (code === 'NOT_FOUND' || code === 'ORDER_NOT_FOUND') return translate('webOrders.bulk.notFound')
+  return message || code || translate('webOrders.bulk.refused')
 }
 
 export function bulkSummary(results: BulkResult[]): string {
   const done = results.filter((r) => r.ok).length
   const refused = results.length - done
-  const moved = `${done} ${done === 1 ? 'order' : 'orders'} moved to Processing`
-  return refused === 0 ? `${moved}.` : `${moved}; ${refused} not changed.`
+  return refused === 0 ? translate('webOrders.bulk.processed', { count: done }) : translate('webOrders.bulk.processedSome', { count: done, refused })
 }
 
 // ── Shipments ────────────────────────────────────────────────────────────────
 
-export const SHIPMENT_STATUS: Record<ShipmentStatus, { label: string; variant: BadgeVariant }> = {
-  handed_over: { label: 'Handed to courier', variant: 'info' },
-  in_transit: { label: 'In transit', variant: 'soft' },
-  delivered: { label: 'Delivered', variant: 'success' },
-  returned: { label: 'Returned to sender', variant: 'destructive' },
+const SHIPMENT_STATUS_VARIANT: Record<ShipmentStatus, BadgeVariant> = {
+  handed_over: 'info',
+  in_transit: 'soft',
+  delivered: 'success',
+  returned: 'destructive',
 }
 
 export function shipmentBadge(status: string): { label: string; variant: BadgeVariant } {
-  return SHIPMENT_STATUS[status as ShipmentStatus] ?? { label: status, variant: 'outline' }
+  const variant = SHIPMENT_STATUS_VARIANT[status as ShipmentStatus]
+  return variant ? { label: translate(`webOrders.shipment.${status as ShipmentStatus}`), variant } : { label: status, variant: 'outline' }
 }
 
 /** Updates staff can record next; none once the parcel is delivered or back with the sender. */
@@ -259,7 +264,11 @@ export function safeHttpUrl(url: string | null | undefined): string | null {
 
 // ── Printing ─────────────────────────────────────────────────────────────────
 
+/** The printed sheets keep English until BN4 (receipts and slips have their own language logic). */
 export const PRINT_KIND_LABELS: Record<PrintKind, string> = { packing_slip: 'Packing slip', invoice: 'Invoice' }
+
+/** The printed sheets' words: English until BN4 gives printed documents their own language. */
+export const printedText: AdminTranslate = createTranslator(en, en, { locale: 'en', banglaDigits: false })
 
 /** Print view address for orders; ids are comma-separated in the admin URL. */
 export function printPath(ids: string[], kind: PrintKind): string {
@@ -271,15 +280,16 @@ export function printParams(params: URLSearchParams): { ids: string[]; kind: Pri
   return { ids, kind: params.get('kind') === 'invoice' ? 'invoice' : 'packing_slip' }
 }
 
-/** Dates are shown in the organization's timezone, not the browser's. */
-export function formatDateTime(iso: string | null | undefined, timeZone: string | undefined): string {
+/** Dates are shown in the organization's timezone, not the browser's; Bangla keeps Latin digits (BN2a). */
+export function formatDateTime(iso: string | null | undefined, timeZone: string | undefined, printed = false): string {
   if (!iso) return '—'
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return iso
+  const dateTime = printed ? (d: Date, o: Intl.DateTimeFormatOptions) => d.toLocaleString(undefined, o) : currentI18n().dateTime
   try {
-    return date.toLocaleString(undefined, { timeZone, dateStyle: 'medium', timeStyle: 'short' })
+    return dateTime(date, { timeZone, dateStyle: 'medium', timeStyle: 'short' })
   } catch {
-    return date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+    return dateTime(date, { dateStyle: 'medium', timeStyle: 'short' })
   }
 }
 
@@ -296,13 +306,13 @@ export function historyActor(entry: WebOrderHistoryEntry): string {
   const staffName = entry.actor_name ?? (entry.actor && typeof entry.actor === 'object' ? entry.actor.name : null)
   switch (historyActorKind(entry)) {
     case 'customer':
-      return 'Customer'
+      return translate('webOrders.actor.customer')
     case 'system':
-      return 'System'
+      return translate('webOrders.actor.system')
     case 'staff':
-      return staffName ?? 'Staff'
+      return staffName ?? translate('webOrders.actor.staff')
     default:
-      return staffName ?? 'System or customer'
+      return staffName ?? translate('webOrders.actor.unknown')
   }
 }
 
@@ -313,8 +323,8 @@ export function isCustomerCancellation(entry: WebOrderHistoryEntry): boolean {
 
 /** Heading of a history entry; a self-service cancellation says so. */
 export function historyLabel(entry: WebOrderHistoryEntry): string {
-  if (isCustomerCancellation(entry)) return 'Cancelled by customer'
-  return entry.label || statusBadge(entry.status).label
+  if (isCustomerCancellation(entry)) return translate('webOrders.history.cancelledByCustomer')
+  return serverLabel(entry.label, statusBadge(entry.status).label)
 }
 
 /** The cancellation entry made by the customer, if the order was cancelled from their account. */
@@ -331,36 +341,29 @@ export function paymentRecorder(payment: WebOrderPayment): string {
 
 export function etaLabel(min: number | null, max: number | null): string | null {
   if (min === null || max === null) return null
-  if (min === max) return `${min} ${min === 1 ? 'day' : 'days'}`
-  return `${min}–${max} days`
+  if (min === max) return translate('webOrders.eta.days', { count: min })
+  return translate('webOrders.eta.range', { min, max })
 }
 
-const ACTION_ERRORS: Record<string, string> = {
-  INVALID_STATUS_TRANSITION: 'The order has moved on since you opened it; it was refreshed. Check its status and try again.',
-  ORDER_PAID: 'A paid order can only be cancelled together with a refund, by someone allowed to refund web orders.',
-  ORDER_ALREADY_PAID: 'This order is already paid.',
-  SHIPMENT_NOT_FOUND: 'This order has no courier shipment to update; it was refreshed.',
-}
+const ACTION_ERRORS = ['INVALID_STATUS_TRANSITION', 'ORDER_PAID', 'ORDER_ALREADY_PAID', 'SHIPMENT_NOT_FOUND'] as const
+type ActionErrorCode = (typeof ACTION_ERRORS)[number]
+const isActionError = (code: string): code is ActionErrorCode => (ACTION_ERRORS as readonly string[]).includes(code)
 
 /** Message for a refused action; stale-order codes get a plain explanation. */
 export function actionErrorMessage(error: unknown): string {
-  if (error instanceof ApiError && ACTION_ERRORS[error.code]) return ACTION_ERRORS[error.code] as string
-  return error instanceof Error ? error.message : 'Something went wrong.'
+  if (error instanceof ApiError && isActionError(error.code)) return translate(`webOrders.actionError.${error.code}`)
+  return errorMessage(error)
 }
 
 /** Whether a refused action means the dialog's premise is gone (close it and show the fresh order). */
 export function isStaleOrderError(error: unknown): boolean {
-  return error instanceof ApiError && error.code in ACTION_ERRORS
+  return error instanceof ApiError && isActionError(error.code)
 }
 
-export const PROMOTION_KIND_LABELS: Record<WebOrderPromotionKind, string> = {
-  product: 'Product offer',
-  order: 'Order discount',
-  shipping: 'Free shipping',
-}
+const PROMOTION_KINDS: readonly string[] = ['product', 'order', 'shipping'] satisfies WebOrderPromotionKind[]
 
-export function promotionKindLabel(kind: string): string {
-  return PROMOTION_KIND_LABELS[kind as WebOrderPromotionKind] ?? kind
+export function promotionKindLabel(kind: string, t: AdminTranslate = translate): string {
+  return PROMOTION_KINDS.includes(kind) ? t(`webOrders.promotion.${kind as WebOrderPromotionKind}`) : kind
 }
 
 /**
@@ -375,15 +378,11 @@ export function cancelRefundDue(order: Pick<WebOrder, 'payment_status' | 'total'
   return positive(subtractDecimal(order.paid_total ?? order.total, order.refunded_total ?? '0', 2))
 }
 
-const REFUND_BLOCKERS: Record<string, string> = {
-  REFUND_REQUIRED: 'This order is paid. Choose how the money goes back to the customer before cancelling.',
-  CASH_SESSION_REQUIRED: 'A cash refund is paid out of your open register session, and you have none.',
-  INSUFFICIENT_CASH: 'Your register session does not hold enough cash for this refund.',
-}
+const REFUND_BLOCKERS = ['REFUND_REQUIRED', 'CASH_SESSION_REQUIRED', 'INSUFFICIENT_CASH'] as const
+type RefundBlockerCode = (typeof REFUND_BLOCKERS)[number]
 
 /** A refused paid-order cancel the user can fix inside the dialog (choose a method, open a session…). */
 export function refundBlocker(error: unknown): { code: string; message: string } | null {
-  if (!(error instanceof ApiError)) return null
-  const message = REFUND_BLOCKERS[error.code]
-  return message ? { code: error.code, message } : null
+  if (!(error instanceof ApiError) || !(REFUND_BLOCKERS as readonly string[]).includes(error.code)) return null
+  return { code: error.code, message: translate(`webOrders.refundBlocker.${error.code as RefundBlockerCode}`) }
 }

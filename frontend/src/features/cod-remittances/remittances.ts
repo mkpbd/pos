@@ -1,29 +1,28 @@
 import type { CodRemittanceLine, CodRemittanceListParams, CodRemittanceRow, RemittanceMethod } from '@/features/cod-remittances/api'
+import { serverLabel } from '@/features/web-orders/orders'
+import { currentI18n, translate } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 import { compareDecimal, MONEY_PATTERN, subtractDecimal, sumDecimals } from '@/lib/money'
 
-export const METHOD_LABELS: Record<RemittanceMethod, string> = {
-  bank_transfer: 'Bank transfer',
-  cash: 'Cash',
-  mobile_banking: 'Mobile banking',
-}
+/* BN2a: labels and messages are dictionary keys (`cod.*`), read in the language on screen. */
+
+export const REMITTANCE_METHODS: readonly RemittanceMethod[] = ['bank_transfer', 'cash', 'mobile_banking']
 
 export function methodLabel(method: string): string {
-  return METHOD_LABELS[method as RemittanceMethod] ?? method.replaceAll('_', ' ')
+  return (REMITTANCE_METHODS as readonly string[]).includes(method) ? translate(`cod.method.${method as RemittanceMethod}`) : method.replaceAll('_', ' ')
+}
+
+/** A recorded remittance's method: the server's label in English, the dictionary's in Bangla. */
+export function remittanceMethodLabel(method: string, label: string | null | undefined): string {
+  return serverLabel(label, methodLabel(method))
 }
 
 export type InvalidReason = 'not_cod' | 'not_delivered' | 'already_paid' | 'other_courier' | 'not_found'
 
-export const REASON_LABELS: Record<InvalidReason, string> = {
-  not_cod: 'Not a cash-on-delivery order',
-  not_delivered: 'Not delivered yet',
-  already_paid: 'Already paid',
-  other_courier: 'Shipped with another courier',
-  not_found: 'Order not found',
-}
+const INVALID_REASONS: readonly string[] = ['not_cod', 'not_delivered', 'already_paid', 'other_courier', 'not_found'] satisfies InvalidReason[]
 
 export function reasonLabel(reason: string): string {
-  return REASON_LABELS[reason as InvalidReason] ?? reason.replaceAll('_', ' ')
+  return INVALID_REASONS.includes(reason) ? translate(`cod.invalid.${reason as InvalidReason}`) : reason.replaceAll('_', ' ')
 }
 
 export type InvalidOrder = { id: string; number: string | null; reason: string }
@@ -54,8 +53,8 @@ export function grossOf(totals: string[]): string {
 /** Fee: a non-negative amount with at most 2 decimals, never above the gross. Null when valid. */
 export function feeError(fee: string, gross: string): string | null {
   const v = fee.trim()
-  if (!MONEY_PATTERN.test(v)) return 'A non-negative amount with at most 2 decimals.'
-  if (compareDecimal(v, gross) > 0) return 'The fee cannot be more than the cash collected.'
+  if (!MONEY_PATTERN.test(v)) return translate('cod.error.fee')
+  if (compareDecimal(v, gross) > 0) return translate('cod.error.feeOverGross')
   return null
 }
 
@@ -105,14 +104,15 @@ export function todayIn(timeZone: string | undefined): string {
   }
 }
 
-/** A received date as a calendar day; timestamps are shown in the organization's timezone. */
+/** A received date as a calendar day; timestamps are shown in the organization's timezone (Bangla with Latin digits). */
 export function formatDay(value: string | null | undefined, timeZone: string | undefined): string {
   if (!value) return '—'
   const day = DATE.test(value) ? new Date(`${value}T00:00:00Z`) : new Date(value)
   if (Number.isNaN(day.getTime())) return value
+  const { date } = currentI18n()
   try {
-    return day.toLocaleDateString(undefined, { dateStyle: 'medium', timeZone: DATE.test(value) ? 'UTC' : timeZone })
+    return date(day, { dateStyle: 'medium', timeZone: DATE.test(value) ? 'UTC' : timeZone })
   } catch {
-    return day.toLocaleDateString(undefined, { dateStyle: 'medium' })
+    return date(day, { dateStyle: 'medium' })
   }
 }

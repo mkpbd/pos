@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, toPaginated, type Paginated } from '@/lib/api/client'
 import { purchasingKeys, type PurchaseOrder, type SupplierRef } from '@/features/purchasing/api'
+import { translate } from '@/i18n/use-i18n'
 
 /**
  * SC5 §2: late-delivery tracking — open purchase orders (ordered / partially received) by their
@@ -97,9 +98,9 @@ export function deliveriesQuery(view: DeliveriesView, supplierId: string, branch
 
 /** "3 days late" / "1 day late" / "Due today" / "Due in 2 days". */
 export function daysLateLabel(days: number): string {
-  if (days > 0) return `${days} ${days === 1 ? 'day' : 'days'} late`
-  if (days === 0) return 'Due today'
-  return `Due in ${-days} ${days === -1 ? 'day' : 'days'}`
+  if (days > 0) return translate('purchasing.deliveries.daysLate', { count: days })
+  if (days === 0) return translate('purchasing.deliveries.dueToday')
+  return translate('purchasing.deliveries.dueIn', { count: -days })
 }
 
 /** The PO detail's first promised date, date history and follow-ups (top level or under `delivery_tracking`), in the order sent. */

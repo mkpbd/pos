@@ -1,48 +1,50 @@
 import { z } from 'zod'
 import { decimalPattern, MONEY_PATTERN, compareDecimal, trimDecimal } from '@/lib/money'
 import type { Product, ProductVariant, VariantGridInput, VariantPack } from '@/features/products/api'
+import { translate } from '@/i18n/use-i18n'
+import { say } from '@/i18n/zod-messages'
 
 /** Server limits (P1a): at most 3 options and 200 variants per product. */
 export const MAX_OPTIONS = 3
 export const MAX_VARIANTS = 200
 export const MAX_OPTION_VALUES = 50
 
-const money = z.string().trim().regex(MONEY_PATTERN, 'Amount with up to 2 decimals.')
+const money = z.string().trim().regex(MONEY_PATTERN, say('products.validation.amount'))
 const optionalMoney = z.union([money, z.literal('')])
 const QUANTITY = /^\d{1,15}(\.\d{1,3})?$/
 const isMoreThanOne = (v: string) => QUANTITY.test(v.trim()) && compareDecimal(v.trim(), '1') > 0
 
 /** ST2c: a pack barcode (carton, box) standing for `units` units. */
 const packSchema = z.object({
-  barcode: z.string().trim().min(1, 'Scan or type the barcode.').max(64, 'At most 64 characters.'),
-  units: z.string().trim().refine(isMoreThanOne, 'More than 1 unit.'),
-  pack_name: z.string().trim().min(1, 'Name it, e.g. Carton.').max(40, 'At most 40 characters.'),
+  barcode: z.string().trim().min(1, say('products.validation.barcode')).max(64, say('products.validation.maxChars', { max: 64 })),
+  units: z.string().trim().refine(isMoreThanOne, say('products.validation.moreThanOneUnit')),
+  pack_name: z.string().trim().min(1, say('products.validation.packName')).max(40, say('products.validation.maxChars', { max: 40 })),
 })
 /** ST2c: from `min_quantity` units on, the unit price is `price`. */
 const tierSchema = z.object({
-  min_quantity: z.string().trim().refine(isMoreThanOne, 'More than 1.'),
+  min_quantity: z.string().trim().refine(isMoreThanOne, say('products.validation.moreThanOne')),
   price: money,
 })
 /** ST2c: the selling price at one branch. */
-const branchPriceSchema = z.object({ branch_id: z.string().min(1, 'Choose a branch.'), price: money })
+const branchPriceSchema = z.object({ branch_id: z.string().min(1, say('products.validation.branch')), price: money })
 /** BD2a: a variant's weight in whole grams ("" = not set). */
-export const weightGrams = z.union([z.string().trim().regex(/^[1-9]\d{0,6}$/, 'Whole grams above 0.').refine((v) => Number(v) <= 1_000_000, 'At most 1,000,000 g.'), z.literal('')])
+export const weightGrams = z.union([z.string().trim().regex(/^[1-9]\d{0,6}$/, say('products.validation.grams')).refine((v) => Number(v) <= 1_000_000, say('products.validation.gramsMax')), z.literal('')])
 
 const rowSchema = z.object({
   id: z.string().optional(),
   option_values: z.record(z.string(), z.string()),
-  sku: z.string().trim().max(64, 'At most 64 characters.').regex(/^[A-Za-z0-9\-_./]*$/, 'Letters, digits and - _ . / only.'),
+  sku: z.string().trim().max(64, say('products.validation.maxChars', { max: 64 })).regex(/^[A-Za-z0-9\-_./]*$/, say('products.validation.sku')),
   /** Barcodes separated by commas, spaces or new lines. */
   barcodes: z.string(),
   purchase_price: money,
   selling_price: money,
   wholesale_price: optionalMoney,
   compare_at_price: optionalMoney,
-  reorder_level: z.union([z.string().trim().regex(decimalPattern(3), 'Up to 3 decimals.'), z.literal('')]),
+  reorder_level: z.union([z.string().trim().regex(decimalPattern(3), say('products.validation.decimals3')), z.literal('')]),
   weight_grams: weightGrams,
   is_active: z.boolean(),
   /** New rows only: quantity put in stock when saved ("" = none). */
-  opening_stock: z.union([z.string().trim().regex(QUANTITY, 'A positive quantity.'), z.literal('')]),
+  opening_stock: z.union([z.string().trim().regex(QUANTITY, say('products.validation.positiveQuantity')), z.literal('')]),
   /** The combination is no longer in the options: kept, inactive, for its history. */
   removed: z.boolean(),
   packs: z.array(packSchema).max(10),
@@ -53,9 +55,9 @@ const rowSchema = z.object({
 export const variantGridSchema = z
   .object({
     options: z
-      .array(z.object({ name: z.string().trim().min(1, 'Name the option, e.g. Size.').max(50, 'At most 50 characters.'), values: z.string().trim().min(1, 'List at least one value.') }))
-      .max(MAX_OPTIONS, `At most ${MAX_OPTIONS} options.`),
-    variants: z.array(rowSchema).min(1, 'Add at least one variant.').max(MAX_VARIANTS + 400),
+      .array(z.object({ name: z.string().trim().min(1, say('products.validation.optionName')).max(50, say('products.validation.maxChars', { max: 50 })), values: z.string().trim().min(1, say('products.validation.optionValues')) }))
+      .max(MAX_OPTIONS, say('products.validation.maxOptions', { max: MAX_OPTIONS })),
+    variants: z.array(rowSchema).min(1, say('products.validation.minVariants')).max(MAX_VARIANTS + 400),
     /** Store receiving the opening stock of new rows. */
     stock_store_id: z.string(),
   })
@@ -63,50 +65,50 @@ export const variantGridSchema = z
     const names = new Set<string>()
     form.options.forEach((o, i) => {
       const key = o.name.trim().toLowerCase()
-      if (key && names.has(key)) ctx.addIssue({ code: 'custom', path: ['options', i, 'name'], message: 'Each option needs its own name.' })
+      if (key && names.has(key)) ctx.addIssue({ code: 'custom', path: ['options', i, 'name'], message: translate('products.validation.optionUnique') })
       names.add(key)
-      if (splitValues(o.values).length > MAX_OPTION_VALUES) ctx.addIssue({ code: 'custom', path: ['options', i, 'values'], message: `At most ${MAX_OPTION_VALUES} values.` })
+      if (splitValues(o.values).length > MAX_OPTION_VALUES) ctx.addIssue({ code: 'custom', path: ['options', i, 'values'], message: translate('products.validation.maxValues', { max: MAX_OPTION_VALUES }) })
     })
     const skus = new Map<string, number>()
     const barcodes = new Map<string, number>()
     form.variants.forEach((v, i) => {
       const sku = v.sku.trim().toLowerCase()
       if (sku) {
-        if (skus.has(sku)) ctx.addIssue({ code: 'custom', path: ['variants', i, 'sku'], message: `Same SKU as row ${(skus.get(sku) ?? 0) + 1}.` })
+        if (skus.has(sku)) ctx.addIssue({ code: 'custom', path: ['variants', i, 'sku'], message: translate('products.validation.sameSku', { row: (skus.get(sku) ?? 0) + 1 }) })
         else skus.set(sku, i)
       }
       for (const code of splitBarcodes(v.barcodes)) {
         if (barcodes.has(code) && barcodes.get(code) !== i) {
-          ctx.addIssue({ code: 'custom', path: ['variants', i, 'barcodes'], message: `Barcode ${code} is also on row ${(barcodes.get(code) ?? 0) + 1}.` })
+          ctx.addIssue({ code: 'custom', path: ['variants', i, 'barcodes'], message: translate('products.validation.barcodeOnRow', { code, row: (barcodes.get(code) ?? 0) + 1 }) })
         } else barcodes.set(code, i)
       }
       v.packs.forEach((p, j) => {
         const code = p.barcode.trim()
         if (!code) return
-        if (barcodes.has(code)) ctx.addIssue({ code: 'custom', path: ['variants', i, 'packs', j, 'barcode'], message: barcodes.get(code) === i ? 'Already a barcode of this variant.' : `Also on row ${(barcodes.get(code) ?? 0) + 1}.` })
+        if (barcodes.has(code)) ctx.addIssue({ code: 'custom', path: ['variants', i, 'packs', j, 'barcode'], message: barcodes.get(code) === i ? translate('products.validation.packOwnBarcode') : translate('products.validation.alsoOnRow', { row: (barcodes.get(code) ?? 0) + 1 }) })
         else barcodes.set(code, i)
       })
       const minimums = new Set<string>()
       v.price_tiers.forEach((t, j) => {
         const key = trimDecimal(t.min_quantity.trim())
-        if (key && minimums.has(key)) ctx.addIssue({ code: 'custom', path: ['variants', i, 'price_tiers', j, 'min_quantity'], message: 'Each break needs its own quantity.' })
+        if (key && minimums.has(key)) ctx.addIssue({ code: 'custom', path: ['variants', i, 'price_tiers', j, 'min_quantity'], message: translate('products.validation.tierUnique') })
         minimums.add(key)
       })
       const branches = new Set<string>()
       v.branch_prices.forEach((b, j) => {
-        if (b.branch_id && branches.has(b.branch_id)) ctx.addIssue({ code: 'custom', path: ['variants', i, 'branch_prices', j, 'branch_id'], message: 'This branch already has a price.' })
+        if (b.branch_id && branches.has(b.branch_id)) ctx.addIssue({ code: 'custom', path: ['variants', i, 'branch_prices', j, 'branch_id'], message: translate('products.validation.branchUnique') })
         branches.add(b.branch_id)
       })
       const compare = v.compare_at_price.trim()
       if (compare && MONEY_PATTERN.test(compare) && MONEY_PATTERN.test(v.selling_price.trim()) && compareDecimal(compare, v.selling_price.trim()) <= 0) {
-        ctx.addIssue({ code: 'custom', path: ['variants', i, 'compare_at_price'], message: 'Must be higher than the selling price.' })
+        ctx.addIssue({ code: 'custom', path: ['variants', i, 'compare_at_price'], message: translate('products.validation.compareAt') })
       }
     })
     if (form.variants.filter((v) => !v.removed).length > MAX_VARIANTS) {
-      ctx.addIssue({ code: 'custom', path: ['variants'], message: `At most ${MAX_VARIANTS} variants per product.` })
+      ctx.addIssue({ code: 'custom', path: ['variants'], message: translate('products.validation.maxVariants', { max: MAX_VARIANTS }) })
     }
     if (!form.stock_store_id && form.variants.some((v) => !v.id && v.opening_stock.trim() !== '' && !/^0+(\.0+)?$/.test(v.opening_stock.trim()))) {
-      ctx.addIssue({ code: 'custom', path: ['stock_store_id'], message: 'Choose where the opening stock goes.' })
+      ctx.addIssue({ code: 'custom', path: ['stock_store_id'], message: translate('products.validation.stockStore') })
     }
   })
 
@@ -196,7 +198,7 @@ function inOptions(values: Record<string, string>, options: GridOption[]): boole
 /** Variant label from its option values: "Red / M" (or "Default" without options). */
 export function rowLabel(row: Pick<GridRow, 'option_values'>, options?: { name: string }[]): string {
   const values = options && options.length ? options.map((o) => valueOf(row.option_values, o.name)).filter(Boolean) : Object.values(row.option_values)
-  return values.join(' / ') || 'Default'
+  return values.join(' / ') || translate('products.grid.default')
 }
 
 function valueOf(values: Record<string, string>, name: string): string | undefined {
@@ -231,7 +233,7 @@ export class TooManyVariantsError extends Error {
   readonly count: number
 
   constructor(count: number) {
-    super(`These options make ${count} variants; the limit is ${MAX_VARIANTS}. Remove some values.`)
+    super(translate('products.validation.tooManyVariants', { count: String(count), max: MAX_VARIANTS }))
     this.count = count
   }
 }
@@ -357,10 +359,10 @@ export function applyBulk(rows: GridRow[], indexes: number[], action: BulkAction
 export function bulkValueError(action: { kind: BulkAction['kind']; field?: string }, value: string): string | null {
   const v = value.trim()
   if (action.kind === 'active') return null
-  if (action.kind === 'percent') return PERCENT_PATTERN.test(v) ? null : 'A percentage like 10 or -15.'
-  if (action.field === 'reorder_level') return decimalPattern(3).test(v) ? null : 'A number (up to 3 decimals).'
-  if (action.field === 'wholesale_price' || action.field === 'compare_at_price') return v === '' || MONEY_PATTERN.test(v) ? null : 'Amount with up to 2 decimals, or empty.'
-  return MONEY_PATTERN.test(v) ? null : 'Amount with up to 2 decimals.'
+  if (action.kind === 'percent') return PERCENT_PATTERN.test(v) ? null : translate('products.validation.bulkPercent')
+  if (action.field === 'reorder_level') return decimalPattern(3).test(v) ? null : translate('products.validation.bulkNumber')
+  if (action.field === 'wholesale_price' || action.field === 'compare_at_price') return v === '' || MONEY_PATTERN.test(v) ? null : translate('products.validation.bulkAmountOrEmpty')
+  return MONEY_PATTERN.test(v) ? null : translate('products.validation.amount')
 }
 
 const isPositive = (v: string) => v.trim() !== '' && !/^0+(\.0+)?$/.test(v.trim())

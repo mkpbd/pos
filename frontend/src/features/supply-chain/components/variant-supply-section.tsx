@@ -33,7 +33,10 @@ import { SupplierProductDialog } from '@/features/supply-chain/components/suppli
 import { PRICE_HISTORY_PERMISSION } from '@/features/supply-chain/price-history'
 import { isWholeQuantity, normalizeQuantity, QUANTITY_PATTERN } from '@/features/supply-chain/quantities'
 import { ApiError } from '@/lib/api/client'
-import { compareDecimal, formatMoney, trimDecimal } from '@/lib/money'
+import { errorMessage } from '@/i18n/api-errors'
+import type { AdminMessageKey } from '@/i18n/types'
+import { useI18n, useT } from '@/i18n/use-i18n'
+import { compareDecimal, trimDecimal } from '@/lib/money'
 
 function variantName(v: ProductVariant): string | null {
   return v.name || (Object.keys(v.option_values).length ? Object.values(v.option_values).join(' / ') : null)
@@ -47,6 +50,7 @@ function toCatalogVariant(product: Product, v: ProductVariant): CatalogVariant {
 
 function SuppliersPanel({ variant }: { variant: CatalogVariant }) {
   const can = useCan()
+  const { t, money } = useI18n()
   const canManage = can(SUPPLY_PERMISSIONS.managePurchasing)
   const canCost = can(PRICE_HISTORY_PERMISSION)
   const { data, error, isPending, refetch } = useSupplierProductsQuery({ variant_id: variant.id, per_page: 50 })
@@ -58,51 +62,51 @@ function SuppliersPanel({ variant }: { variant: CatalogVariant }) {
   return (
     <section aria-labelledby={`suppliers-${variant.id}`} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id={`suppliers-${variant.id}`} className="text-sm font-semibold">Suppliers</h3>
+        <h3 id={`suppliers-${variant.id}`} className="text-sm font-semibold">{t('supplyChain.variant.suppliers')}</h3>
         <div className="flex flex-wrap gap-2">
           <PriceHistoryButton variantId={variant.id} name={variantDisplayName(variant)} />
-          {canManage && <Button type="button" size="sm" variant="outline" onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> Add supplier</Button>}
+          {canManage && <Button type="button" size="sm" variant="outline" onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> {t('supplyChain.variant.addSupplier')}</Button>}
         </div>
       </div>
       {isPending ? (
-        <LoadingState rows={2} label="Loading suppliers" />
+        <LoadingState rows={2} label={t('supplyChain.variant.loadingSuppliers')} />
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No supplier catalog entries yet. Reorder suggestions need one to propose a purchase.</p>
+        <p className="text-sm text-muted-foreground">{t('supplyChain.variant.noSuppliers')}</p>
       ) : (
         <div className="overflow-x-auto rounded-md border">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Supplier</TableHead>
-                <TableHead className="text-right">Unit cost</TableHead>
-                <TableHead className="hidden text-right sm:table-cell">Pack</TableHead>
-                <TableHead className="hidden text-right md:table-cell">Min order</TableHead>
-                <TableHead className="hidden text-right sm:table-cell">Lead time</TableHead>
-                <TableHead className="hidden text-right md:table-cell">Last cost</TableHead>
-                {canCost && <TableHead className="hidden text-right md:table-cell">90 days</TableHead>}
-                {canManage && <TableHead className="w-28"><span className="sr-only">Actions</span></TableHead>}
+                <TableHead>{t('supplyChain.col.supplier')}</TableHead>
+                <TableHead className="text-right">{t('supplyChain.col.unitCost')}</TableHead>
+                <TableHead className="hidden text-right sm:table-cell">{t('supplyChain.col.pack')}</TableHead>
+                <TableHead className="hidden text-right md:table-cell">{t('supplyChain.col.minOrder')}</TableHead>
+                <TableHead className="hidden text-right sm:table-cell">{t('supplyChain.col.leadTime')}</TableHead>
+                <TableHead className="hidden text-right md:table-cell">{t('supplyChain.col.lastCost')}</TableHead>
+                {canCost && <TableHead className="hidden text-right md:table-cell">{t('supplyChain.col.change90')}</TableHead>}
+                {canManage && <TableHead className="w-28"><span className="sr-only">{t('supplyChain.col.actions')}</span></TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
               {data.items.map((row) => {
-                const supplierName = row.supplier?.name ?? 'Unknown supplier'
+                const supplierName = row.supplier?.name ?? t('supplyChain.unknownSupplier')
                 return (
                   <TableRow key={row.id}>
                     <TableCell>
                       <div className="flex flex-wrap items-center gap-1">
                         {row.supplier ? <Link to={`/suppliers/${row.supplier.id}`} className="font-medium underline-offset-4 hover:underline">{supplierName}</Link> : supplierName}
-                        {row.is_preferred && <Badge variant="soft"><StarIcon aria-hidden /> Preferred</Badge>}
-                        {!row.is_active && <Badge variant="outline">Inactive</Badge>}
+                        {row.is_preferred && <Badge variant="soft"><StarIcon aria-hidden /> {t('supplyChain.preferred')}</Badge>}
+                        {!row.is_active && <Badge variant="outline">{t('supplyChain.inactive')}</Badge>}
                       </div>
                       {row.supplier_sku && <div className="font-mono text-xs text-muted-foreground">{row.supplier_sku}</div>}
                     </TableCell>
-                    <TableCell className="text-right font-mono">{formatMoney(row.unit_cost, undefined, 2)}</TableCell>
+                    <TableCell className="text-right font-mono">{money(row.unit_cost, undefined, 2)}</TableCell>
                     <TableCell className="hidden text-right font-mono sm:table-cell">{normalizeQuantity(row.pack_size)}</TableCell>
                     <TableCell className="hidden text-right font-mono md:table-cell">{row.min_order_qty ? normalizeQuantity(row.min_order_qty) : '—'}</TableCell>
-                    <TableCell className="hidden text-right sm:table-cell">{row.lead_time_days} d</TableCell>
-                    <TableCell className="hidden text-right font-mono md:table-cell">{row.last_purchase_cost ? formatMoney(row.last_purchase_cost, undefined, 2) : '—'}</TableCell>
+                    <TableCell className="hidden text-right sm:table-cell">{t('supplyChain.days', { days: String(row.lead_time_days) })}</TableCell>
+                    <TableCell className="hidden text-right font-mono md:table-cell">{row.last_purchase_cost ? money(row.last_purchase_cost, undefined, 2) : '—'}</TableCell>
                     {canCost && <TableCell className="hidden text-right md:table-cell"><PriceChange percent={row.price_change_90d_percent} /></TableCell>}
                     {canManage && (
                       <TableCell className="text-right whitespace-nowrap">
@@ -111,15 +115,15 @@ function SuppliersPanel({ variant }: { variant: CatalogVariant }) {
                             type="button"
                             variant="ghost"
                             size="icon-sm"
-                            aria-label={`Make ${supplierName} preferred`}
+                            aria-label={t('supplyChain.variant.makePreferredAria', { name: supplierName })}
                             disabled={preferred.isPending}
-                            onClick={() => preferred.mutate(row.id, { onSuccess: () => toast.success(`${supplierName} is now the preferred supplier.`), onError: (e) => toast.error(e.message) })}
+                            onClick={() => preferred.mutate(row.id, { onSuccess: () => toast.success(t('supplyChain.variant.nowPreferred', { name: supplierName })), onError: (e) => toast.error(errorMessage(e)) })}
                           >
                             <StarIcon />
                           </Button>
                         )}
-                        <Button type="button" variant="ghost" size="icon-sm" aria-label={`Edit ${supplierName} terms`} onClick={() => setEditing(row)}><PencilIcon /></Button>
-                        <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove ${supplierName}`} onClick={() => setRemoving(row)}><Trash2Icon /></Button>
+                        <Button type="button" variant="ghost" size="icon-sm" aria-label={t('supplyChain.variant.editTermsAria', { name: supplierName })} onClick={() => setEditing(row)}><PencilIcon /></Button>
+                        <Button type="button" variant="ghost" size="icon-sm" aria-label={t('supplyChain.variant.removeAria', { name: supplierName })} onClick={() => setRemoving(row)}><Trash2Icon /></Button>
                       </TableCell>
                     )}
                   </TableRow>
@@ -133,11 +137,11 @@ function SuppliersPanel({ variant }: { variant: CatalogVariant }) {
       <ConfirmDialog
         open={removing !== null}
         onOpenChange={(o) => !o && setRemoving(null)}
-        title={`Remove ${removing?.supplier?.name ?? 'this supplier'}?`}
-        description="The supplier's catalog entry for this product is deleted; past documents are unchanged."
-        confirmLabel="Remove"
+        title={t('supplyChain.variant.removeTitle', { name: removing?.supplier?.name ?? t('supplyChain.variant.thisSupplier') })}
+        description={t('supplyChain.variant.removeDescription')}
+        confirmLabel={t('common.remove')}
         pending={remove.isPending}
-        onConfirm={() => removing && remove.mutate(removing.id, { onSuccess: () => toast.success('Supplier removed.'), onError: (e) => toast.error(e.message), onSettled: () => setRemoving(null) })}
+        onConfirm={() => removing && remove.mutate(removing.id, { onSuccess: () => toast.success(t('supplyChain.variant.removed')), onError: (e) => toast.error(errorMessage(e)), onSettled: () => setRemoving(null) })}
       />
     </section>
   )
@@ -147,14 +151,15 @@ function SuppliersPanel({ variant }: { variant: CatalogVariant }) {
 
 type StoreInfo = { id: string; name: string; code: string; branchName: string }
 
-function ruleError(min: string, max: string, allowDecimal: boolean): { min?: string; max?: string } {
-  const errors: { min?: string; max?: string } = {}
-  if (!QUANTITY_PATTERN.test(min.trim())) errors.min = 'A quantity (up to 3 decimals).'
-  else if (!allowDecimal && !isWholeQuantity(min)) errors.min = 'Whole units only.'
+/** Client-side checks; the messages are dictionary keys. */
+function ruleError(min: string, max: string, allowDecimal: boolean): { min?: AdminMessageKey; max?: AdminMessageKey } {
+  const errors: { min?: AdminMessageKey; max?: AdminMessageKey } = {}
+  if (!QUANTITY_PATTERN.test(min.trim())) errors.min = 'supplyChain.rules.quantityInvalid'
+  else if (!allowDecimal && !isWholeQuantity(min)) errors.min = 'supplyChain.quantity.wholeUnits'
   if (max.trim() !== '') {
-    if (!QUANTITY_PATTERN.test(max.trim())) errors.max = 'A quantity (up to 3 decimals).'
-    else if (!allowDecimal && !isWholeQuantity(max)) errors.max = 'Whole units only.'
-    else if (!errors.min && compareDecimal(max.trim(), min.trim()) < 0) errors.max = 'At least the minimum.'
+    if (!QUANTITY_PATTERN.test(max.trim())) errors.max = 'supplyChain.rules.quantityInvalid'
+    else if (!allowDecimal && !isWholeQuantity(max)) errors.max = 'supplyChain.quantity.wholeUnits'
+    else if (!errors.min && compareDecimal(max.trim(), min.trim()) < 0) errors.max = 'supplyChain.rules.atLeastMin'
   }
   return errors
 }
@@ -164,6 +169,7 @@ function RuleRow({ store, variant, rule, fallback, canManage }: { store: StoreIn
   const [values, setValues] = useState(initial)
   const [serverErrors, setServerErrors] = useState<{ min?: string; max?: string }>({})
   const [touched, setTouched] = useState(false)
+  const { t, message } = useI18n()
   const save = useSaveReorderRulesMutation()
   const remove = useDeleteReorderRuleMutation()
   const dirty = values.min !== initial.min || values.max !== initial.max || values.active !== initial.active
@@ -179,13 +185,13 @@ function RuleRow({ store, variant, rule, fallback, canManage }: { store: StoreIn
     save.mutate(
       { storeId: store.id, rules: [{ variant_id: variant.id, min_qty: values.min.trim(), max_qty: values.max.trim() || null, is_active: values.active }] },
       {
-        onSuccess: () => toast.success(`Reorder rule for ${store.name} saved.`),
+        onSuccess: () => toast.success(t('supplyChain.rules.saved', { store: store.name })),
         onError: (e) => {
           const details = e instanceof ApiError ? e.fieldErrors : {}
           const min = details['rules.0.min_qty']?.[0]
           const max = details['rules.0.max_qty']?.[0]
           if (min || max) setServerErrors({ min, max })
-          else toast.error(details['rules.0.variant_id']?.[0] ?? e.message)
+          else toast.error(details['rules.0.variant_id']?.[0] ?? errorMessage(e))
         },
       },
     )
@@ -195,34 +201,34 @@ function RuleRow({ store, variant, rule, fallback, canManage }: { store: StoreIn
     <TableRow>
       <TableCell>
         <div className="font-medium">{store.name}</div>
-        <div className="text-xs text-muted-foreground">{store.branchName}{!rule && ` · default: reorder at ${trimDecimal(fallback) || '0'}`}</div>
+        <div className="text-xs text-muted-foreground">{store.branchName}{!rule && t('supplyChain.rules.default', { qty: trimDecimal(fallback) || '0' })}</div>
       </TableCell>
       {canManage ? (
         <>
           <TableCell className="align-top">
-            <Input aria-label={`Minimum at ${label}`} inputMode="decimal" className="h-8 w-24 font-mono" placeholder={trimDecimal(fallback) || '0'} value={values.min} aria-invalid={!!shown.min || undefined} onChange={(e) => setValues({ ...values, min: e.target.value })} />
-            {shown.min && <p className="mt-1 text-xs text-destructive">{shown.min}</p>}
+            <Input aria-label={t('supplyChain.rules.minAria', { store: label })} inputMode="decimal" className="h-8 w-24 font-mono" placeholder={trimDecimal(fallback) || '0'} value={values.min} aria-invalid={!!shown.min || undefined} onChange={(e) => setValues({ ...values, min: e.target.value })} />
+            {shown.min && <p className="mt-1 text-xs text-destructive">{message(shown.min)}</p>}
           </TableCell>
           <TableCell className="align-top">
-            <Input aria-label={`Maximum at ${label}`} inputMode="decimal" className="h-8 w-24 font-mono" placeholder="Auto" value={values.max} aria-invalid={!!shown.max || undefined} onChange={(e) => setValues({ ...values, max: e.target.value })} />
-            {shown.max && <p className="mt-1 text-xs text-destructive">{shown.max}</p>}
+            <Input aria-label={t('supplyChain.rules.maxAria', { store: label })} inputMode="decimal" className="h-8 w-24 font-mono" placeholder={t('supplyChain.auto')} value={values.max} aria-invalid={!!shown.max || undefined} onChange={(e) => setValues({ ...values, max: e.target.value })} />
+            {shown.max && <p className="mt-1 text-xs text-destructive">{message(shown.max)}</p>}
           </TableCell>
           <TableCell className="align-top">
-            <Switch aria-label={`Rule active at ${label}`} checked={values.active} onCheckedChange={(active) => setValues({ ...values, active })} className="mt-1.5" />
+            <Switch aria-label={t('supplyChain.rules.activeAria', { store: label })} checked={values.active} onCheckedChange={(active) => setValues({ ...values, active })} className="mt-1.5" />
           </TableCell>
           <TableCell className="text-right align-top whitespace-nowrap">
-            <Button type="button" size="sm" variant="outline" disabled={!dirty || save.isPending} onClick={onSave} aria-label={`Save rule for ${label}`}>
+            <Button type="button" size="sm" variant="outline" disabled={!dirty || save.isPending} onClick={onSave} aria-label={t('supplyChain.rules.saveAria', { store: label })}>
               {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-              Save
+              {t('common.save')}
             </Button>
             {rule && (
               <Button
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                aria-label={`Remove rule for ${label}`}
+                aria-label={t('supplyChain.rules.removeAria', { store: label })}
                 disabled={remove.isPending}
-                onClick={() => remove.mutate(rule.id, { onSuccess: () => toast.success(`Reorder rule for ${store.name} removed.`), onError: (e) => toast.error(e.message) })}
+                onClick={() => remove.mutate(rule.id, { onSuccess: () => toast.success(t('supplyChain.rules.removed', { store: store.name })), onError: (e) => toast.error(errorMessage(e)) })}
               >
                 <Trash2Icon />
               </Button>
@@ -232,8 +238,8 @@ function RuleRow({ store, variant, rule, fallback, canManage }: { store: StoreIn
       ) : (
         <>
           <TableCell className="font-mono">{rule ? trimDecimal(rule.min_qty) : <span className="text-muted-foreground">{trimDecimal(fallback) || '0'}</span>}</TableCell>
-          <TableCell className="font-mono">{rule?.max_qty ? trimDecimal(rule.max_qty) : 'Auto'}</TableCell>
-          <TableCell>{rule ? (rule.is_active ? 'Yes' : 'No') : '—'}</TableCell>
+          <TableCell className="font-mono">{rule?.max_qty ? trimDecimal(rule.max_qty) : t('supplyChain.auto')}</TableCell>
+          <TableCell>{rule ? (rule.is_active ? t('common.yes') : t('common.no')) : '—'}</TableCell>
         </>
       )}
     </TableRow>
@@ -242,6 +248,7 @@ function RuleRow({ store, variant, rule, fallback, canManage }: { store: StoreIn
 
 function ReorderRulesPanel({ variant, fallback }: { variant: CatalogVariant; fallback: string }) {
   const can = useCan()
+  const t = useT()
   const canManage = can(SUPPLY_PERMISSIONS.manageInventory)
   const branches = useBranchesQuery({ page: 1, per_page: 100, is_active: true })
   const stores = useMemo<StoreInfo[]>(
@@ -253,25 +260,25 @@ function ReorderRulesPanel({ variant, fallback }: { variant: CatalogVariant; fal
   return (
     <section aria-labelledby={`rules-${variant.id}`} className="flex flex-col gap-3">
       <div>
-        <h3 id={`rules-${variant.id}`} className="text-sm font-semibold">Reorder rules per store</h3>
-        <p className="text-xs text-muted-foreground">Minimum = reorder point; maximum = order up to (empty: sales-based target). Without a rule, the variant's reorder level applies.</p>
+        <h3 id={`rules-${variant.id}`} className="text-sm font-semibold">{t('supplyChain.rules.title')}</h3>
+        <p className="text-xs text-muted-foreground">{t('supplyChain.rules.hint')}</p>
       </div>
       {branches.isPending || rules.isPending ? (
-        <LoadingState rows={2} label="Loading reorder rules" />
+        <LoadingState rows={2} label={t('supplyChain.rules.loading')} />
       ) : branches.error || rules.error ? (
         <ErrorState error={branches.error ?? rules.error} onRetry={() => { void branches.refetch(); rules.refetch() }} />
       ) : stores.length === 0 ? (
-        <EmptyState title="No active stores" />
+        <EmptyState title={t('supplyChain.rules.noStores')} />
       ) : (
         <div className="overflow-x-auto rounded-md border">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Store</TableHead>
-                <TableHead>Min</TableHead>
-                <TableHead>Max</TableHead>
-                <TableHead>Active</TableHead>
-                {canManage && <TableHead className="w-32"><span className="sr-only">Actions</span></TableHead>}
+                <TableHead>{t('supplyChain.rules.col.store')}</TableHead>
+                <TableHead>{t('supplyChain.rules.col.min')}</TableHead>
+                <TableHead>{t('supplyChain.rules.col.max')}</TableHead>
+                <TableHead>{t('supplyChain.rules.col.active')}</TableHead>
+                {canManage && <TableHead className="w-32"><span className="sr-only">{t('supplyChain.col.actions')}</span></TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -293,6 +300,7 @@ function ReorderRulesPanel({ variant, fallback }: { variant: CatalogVariant; fal
 /** Product page: supplier catalog entries and per-store reorder rules of each variant. */
 export function VariantSupplySection({ product }: { product: Product }) {
   const can = useCan()
+  const t = useT()
   const showSuppliers = can(SUPPLY_PERMISSIONS.viewPurchasing)
   const showRules = can(SUPPLY_PERMISSIONS.viewInventory) && product.type === 'standard' && product.track_stock
   const variants = product.variants.filter((v) => v.is_active)
@@ -305,13 +313,13 @@ export function VariantSupplySection({ product }: { product: Product }) {
   return (
     <Card className="mx-auto w-full max-w-5xl">
       <CardHeader>
-        <CardTitle>Suppliers & reordering</CardTitle>
-        <CardDescription>Who supplies this product, at what cost and pack size, and when each store should reorder.</CardDescription>
+        <CardTitle>{t('supplyChain.section.title')}</CardTitle>
+        <CardDescription>{t('supplyChain.section.description')}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
         {variants.length > 1 && (
           <div className="flex flex-col gap-1.5 sm:max-w-xs">
-            <Label htmlFor="supply-variant">Variant</Label>
+            <Label htmlFor="supply-variant">{t('supplyChain.section.variant')}</Label>
             <Select value={current.id} onValueChange={setVariantId}>
               <SelectTrigger id="supply-variant" className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>

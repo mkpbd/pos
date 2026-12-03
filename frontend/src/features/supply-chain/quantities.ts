@@ -4,6 +4,8 @@
  * estimates; the server recomputes every document total.
  */
 
+import { translate } from '@/i18n/use-i18n'
+
 const QTY_SCALE = 3
 const COST_SCALE = 4
 
@@ -71,20 +73,20 @@ export function isBelowMinimum(quantity: string, min: string | null | undefined)
   return toScaled(quantity, QTY_SCALE) < toScaled(min, QTY_SCALE)
 }
 
-/** Hint for a quantity against the catalog's pack size and minimum order, or null when it fits. */
+/** Hint for a quantity against the catalog's pack size and minimum order, or null when it fits (text in the language on screen). */
 export function catalogHint(quantity: string, pack: string | null | undefined, min: string | null | undefined): { ok: boolean; text: string; rounded: string | null } | null {
   const packLabel = hasPack(pack) && toScaled(pack, QTY_SCALE) !== 10n ** BigInt(QTY_SCALE) ? normalizeQuantity(pack) : null
   if (!packLabel && !(min && isPositiveQuantity(min))) return null
   if (!isPositiveQuantity(quantity)) {
-    const parts = [packLabel && `Packs of ${packLabel}`, min && isPositiveQuantity(min) && `min ${normalizeQuantity(min)}`].filter(Boolean)
+    const parts = [packLabel && translate('supplyChain.hint.packsOf', { pack: packLabel }), min && isPositiveQuantity(min) && translate('supplyChain.hint.min', { qty: normalizeQuantity(min) })].filter(Boolean)
     return { ok: true, text: parts.join(' · '), rounded: null }
   }
   const rounded = roundToCatalog(quantity, pack, min)
   if (rounded !== normalizeQuantity(quantity)) {
-    const why = isBelowMinimum(quantity, min) ? `Minimum order ${normalizeQuantity(min)}` : `Packs of ${packLabel}`
-    return { ok: false, text: `${why} — order ${rounded}`, rounded }
+    const why = isBelowMinimum(quantity, min) ? translate('supplyChain.hint.minimumOrder', { qty: normalizeQuantity(min) }) : translate('supplyChain.hint.packsOf', { pack: packLabel ?? '' })
+    return { ok: false, text: translate('supplyChain.hint.order', { why, qty: rounded }), rounded }
   }
-  return { ok: true, text: packLabel ? `${packCount(quantity, pack as string)} × ${packLabel}` : `Min ${normalizeQuantity(min)}`, rounded: null }
+  return { ok: true, text: packLabel ? translate('supplyChain.hint.packs', { count: packCount(quantity, pack as string), pack: packLabel }) : translate('supplyChain.hint.minShort', { qty: normalizeQuantity(min) }), rounded: null }
 }
 
 /** quantity × unit cost, rounded half-up to 2 decimals (an estimate for previews). */

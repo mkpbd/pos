@@ -2,6 +2,8 @@ import type { FieldValues, Path, UseFormSetError } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { inPack, withAcceptedQuantity, type LineValue } from '@/components/common/line-values'
+import { errorMessage } from '@/i18n/api-errors'
+import { translate } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 import { handleFormError } from '@/lib/forms'
 import { compareDecimal, decimalPattern } from '@/lib/money'
@@ -26,6 +28,9 @@ type Options = {
 }
 
 const DISCOUNT = /^\d{1,2}(\.\d{1,4})?$/
+
+/** "Whole pcs only." ("Whole units only." without a unit), in the current language. */
+const wholeOnly = (unit: string | null | undefined) => (unit ? translate('inventory.lines.v.wholeUnit', { unit }) : translate('inventory.lines.v.whole'))
 
 const variantShape = z.object({
   id: z.string(),
@@ -70,60 +75,60 @@ export function linesSchema(options: Options) {
         pack_name: z.string().nullable().optional(),
       }),
     )
-    .min(1, 'Add at least one line.')
+    .min(1, { error: () => translate('inventory.lines.v.atLeastOne') })
     .superRefine((lines, ctx) => {
       lines.forEach((line, i) => {
         const issue = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [i, path], message })
         const quantity = line.quantity.trim()
         const negative = quantity.startsWith('-')
 
-        if (!line.variant) issue('variant', 'Choose a product.')
+        if (!line.variant) issue('variant', translate('inventory.lines.v.product'))
         if (options.count) {
-          if (!QUANTITY.test(quantity)) issue('quantity', 'The counted quantity: 0 or more (up to 3 decimals).')
-          else if (line.variant && !line.variant.allow_decimal && quantity.includes('.') && !/\.0+$/.test(quantity)) issue('quantity', `Whole ${line.variant.unit_code ?? 'units'} only.`)
+          if (!QUANTITY.test(quantity)) issue('quantity', translate('inventory.lines.v.counted'))
+          else if (line.variant && !line.variant.allow_decimal && quantity.includes('.') && !/\.0+$/.test(quantity)) issue('quantity', wholeOnly(line.variant.unit_code))
           const cost = line.unit_cost.trim()
-          if (options.cost && cost !== '' && !COST.test(cost)) issue('unit_cost', 'Cost with up to 4 decimals.')
-          if (line.variant?.track_batches && !line.batch_id) issue('batch_id', 'Choose the batch you counted.')
+          if (options.cost && cost !== '' && !COST.test(cost)) issue('unit_cost', translate('inventory.lines.v.cost'))
+          if (line.variant?.track_batches && !line.batch_id) issue('batch_id', translate('inventory.lines.v.countedBatch'))
           return
         }
         // SC8: a line in packs checks the packs and the price per pack; quantity and unit cost are derived from them.
         const packed = inPack(line)
         const packQuantity = (line.pack_quantity ?? '').trim()
         if (packed && (!QUANTITY.test(packQuantity) || /^0+(\.0+)?$/.test(packQuantity))) {
-          issue('pack_quantity', 'A positive number of packs (up to 3 decimals).')
+          issue('pack_quantity', translate('inventory.lines.v.packs'))
         } else if (!(options.signed ? SIGNED_QUANTITY : QUANTITY).test(quantity)) {
-          issue('quantity', options.signed ? 'A quantity like 5 or -2 (up to 3 decimals).' : 'A positive quantity (up to 3 decimals).')
+          issue('quantity', options.signed ? translate('inventory.lines.v.signed') : translate('inventory.lines.v.positive'))
         } else if (/^-?0+(\.0+)?$/.test(quantity)) {
-          issue('quantity', 'Must not be zero.')
+          issue('quantity', translate('inventory.lines.v.notZero'))
         } else if (line.variant && !line.variant.allow_decimal && quantity.includes('.') && !/\.0+$/.test(quantity)) {
-          issue('quantity', `Whole ${line.variant.unit_code ?? 'units'} only.`)
+          issue('quantity', wholeOnly(line.variant.unit_code))
         } else if (line.max_quantity && compareDecimal(quantity, line.max_quantity) > 0) {
-          issue('quantity', `At most ${line.max_quantity}.`)
+          issue('quantity', translate('inventory.lines.v.atMost', { max: line.max_quantity }))
         }
 
         const packCost = (line.pack_unit_cost ?? '').trim()
         const cost = line.unit_cost.trim()
-        if (packed && options.cost && (options.cost === 'required' || packCost !== '') && !COST.test(packCost)) issue('pack_unit_cost', 'Price with up to 4 decimals.')
-        else if (options.cost === 'required' && !negative && !COST.test(cost)) issue('unit_cost', 'Cost with up to 4 decimals.')
-        else if (options.cost === 'optional' && cost !== '' && !COST.test(cost)) issue('unit_cost', 'Cost with up to 4 decimals.')
-        if (options.tax && line.tax_rate.trim() !== '' && !decimalPattern(4).test(line.tax_rate.trim())) issue('tax_rate', 'A percentage.')
+        if (packed && options.cost && (options.cost === 'required' || packCost !== '') && !COST.test(packCost)) issue('pack_unit_cost', translate('inventory.lines.v.packPrice'))
+        else if (options.cost === 'required' && !negative && !COST.test(cost)) issue('unit_cost', translate('inventory.lines.v.cost'))
+        else if (options.cost === 'optional' && cost !== '' && !COST.test(cost)) issue('unit_cost', translate('inventory.lines.v.cost'))
+        if (options.tax && line.tax_rate.trim() !== '' && !decimalPattern(4).test(line.tax_rate.trim())) issue('tax_rate', translate('inventory.lines.v.percent'))
 
         if (options.discount) {
           const discount = (line.discount_percent ?? '').trim()
           const bonus = (line.bonus_quantity ?? '').trim()
-          if (discount !== '' && !DISCOUNT.test(discount)) issue('discount_percent', 'From 0 to 99.9999 %.')
-          if (bonus !== '' && !QUANTITY.test(bonus)) issue('bonus_quantity', 'A quantity (up to 3 decimals).')
-          else if (line.variant && !line.variant.allow_decimal && bonus.includes('.') && !/\.0+$/.test(bonus)) issue('bonus_quantity', `Whole ${line.variant.unit_code ?? 'units'} only.`)
+          if (discount !== '' && !DISCOUNT.test(discount)) issue('discount_percent', translate('inventory.lines.v.discount'))
+          if (bonus !== '' && !QUANTITY.test(bonus)) issue('bonus_quantity', translate('inventory.lines.v.bonus'))
+          else if (line.variant && !line.variant.allow_decimal && bonus.includes('.') && !/\.0+$/.test(bonus)) issue('bonus_quantity', wholeOnly(line.variant.unit_code))
         }
 
         const needed = serialsNeeded(options.quality ? withAcceptedQuantity(line) : line, options)
         const count = line.serials?.length ?? 0
-        if (needed !== null && count !== needed) issue('serials', `Enter ${needed} serial number${needed === 1 ? '' : 's'} (${count} entered).`)
+        if (needed !== null && count !== needed) issue('serials', translate('inventory.lines.v.serials', { count: needed, entered: count }))
 
         if (line.variant?.track_batches && options.batch) {
           const mode = options.batch === 'signed' ? (negative ? 'out' : 'in') : options.batch
-          if (mode === 'in' && line.batch_number.trim() === '') issue('batch_number', 'Batch number required.')
-          if (mode === 'out' && !line.batch_id) issue('batch_id', 'Choose a batch.')
+          if (mode === 'in' && line.batch_number.trim() === '') issue('batch_number', translate('inventory.lines.v.batchNumber'))
+          if (mode === 'out' && !line.batch_id) issue('batch_id', translate('inventory.lines.v.batch'))
         }
       })
     })
@@ -193,7 +198,7 @@ export function serialsMode(options: Pick<Options, 'serials'>, quantity: string)
   return options.serials === 'signed' ? (quantity.trim().startsWith('-') ? 'out' : 'in') : options.serials
 }
 
-const SERIAL_ERRORS: Record<string, string> = { SERIAL_NOT_IN_STOCK: 'Not in stock at this store', SERIAL_IN_STOCK: 'Already in stock' }
+const SERIAL_ERRORS = { SERIAL_NOT_IN_STOCK: 'inventory.lines.serialNotInStock', SERIAL_IN_STOCK: 'inventory.lines.serialInStock' } as const
 
 /**
  * ST2d: a SERIAL_NOT_IN_STOCK / SERIAL_IN_STOCK refusal (`details.serials`) as errors on the
@@ -205,7 +210,7 @@ export function serialErrors(error: unknown, lines: { serials?: string[] }[]): {
   const lower = new Set(refused.map((s) => s.toLowerCase()))
   return lines.flatMap((line, i) => {
     const hit = (line.serials ?? []).filter((s) => lower.has(s.toLowerCase()))
-    return hit.length > 0 ? [{ path: `lines.${i}.serials` as const, message: `${SERIAL_ERRORS[error.code]}: ${hit.join(', ')}` }] : []
+    return hit.length > 0 ? [{ path: `lines.${i}.serials` as const, message: `${translate(SERIAL_ERRORS[error.code as keyof typeof SERIAL_ERRORS])}: ${hit.join(', ')}` }] : []
   })
 }
 
@@ -217,5 +222,5 @@ export function handleLinesError<T extends FieldValues>(error: unknown, setError
     return
   }
   for (const f of found) setError(f.path as Path<T>, { type: 'server', message: f.message })
-  toast.error((error as Error).message)
+  toast.error(errorMessage(error))
 }

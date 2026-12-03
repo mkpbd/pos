@@ -16,25 +16,27 @@ import { SupplierSelect } from '@/features/purchasing/components/supplier-select
 import { useSaveSupplierProductMutation, variantDisplayName, variantUnit, type CatalogVariant, type SupplierProduct } from '@/features/supply-chain/api'
 import { isPositiveQuantity, normalizeQuantity, QUANTITY_PATTERN } from '@/features/supply-chain/quantities'
 import { handleFormError } from '@/lib/forms'
-import { compareDecimal, decimalPattern, formatMoney, trimDecimal } from '@/lib/money'
+import { useI18n } from '@/i18n/use-i18n'
+import { compareDecimal, decimalPattern, trimDecimal } from '@/lib/money'
 
 const COST = decimalPattern(4)
 
 const schema = z
   .object({
-    supplier_id: z.string().min(1, 'Choose a supplier.'),
-    variant: z.custom<VariantOption | null>().refine((v: VariantOption | null): boolean => v !== null, 'Choose a product.'),
-    supplier_sku: z.string().trim().max(64, 'At most 64 characters.'),
-    unit_cost: z.string().trim().regex(COST, 'Cost with up to 4 decimals.'),
-    pack_size: z.string().trim().regex(QUANTITY_PATTERN, 'A quantity with up to 3 decimals.'),
-    min_order_qty: z.string().trim().refine((v) => v === '' || isPositiveQuantity(v), 'Empty, or a positive quantity.'),
-    lead_time_days: z.string().trim().regex(/^\d{1,3}$/, 'Whole days, 0–365.').refine((v) => Number(v) <= 365, 'Whole days, 0–365.'),
+    // Messages are dictionary keys (translated where shown).
+    supplier_id: z.string().min(1, 'supplyChain.product.chooseSupplier'),
+    variant: z.custom<VariantOption | null>().refine((v: VariantOption | null): boolean => v !== null, 'supplyChain.product.chooseProduct'),
+    supplier_sku: z.string().trim().max(64, 'supplyChain.product.max64'),
+    unit_cost: z.string().trim().regex(COST, 'supplyChain.product.costInvalid'),
+    pack_size: z.string().trim().regex(QUANTITY_PATTERN, 'supplyChain.product.packInvalid'),
+    min_order_qty: z.string().trim().refine((v) => v === '' || isPositiveQuantity(v), 'supplyChain.product.minInvalid'),
+    lead_time_days: z.string().trim().regex(/^\d{1,3}$/, 'supplyChain.product.leadInvalid').refine((v) => Number(v) <= 365, 'supplyChain.product.leadInvalid'),
     is_preferred: z.boolean(),
     is_active: z.boolean(),
   })
   .superRefine((v, ctx) => {
     // Pack size ≥ 1 (the API's rule).
-    if (QUANTITY_PATTERN.test(v.pack_size.trim()) && compareDecimal(v.pack_size.trim(), '1') < 0) ctx.addIssue({ code: 'custom', path: ['pack_size'], message: 'At least 1.' })
+    if (QUANTITY_PATTERN.test(v.pack_size.trim()) && compareDecimal(v.pack_size.trim(), '1') < 0) ctx.addIssue({ code: 'custom', path: ['pack_size'], message: 'supplyChain.product.atLeastOne' })
   })
 type Values = z.infer<typeof schema>
 
@@ -82,6 +84,7 @@ type Props = {
 
 /** Add or edit one supplier catalog row: what a supplier sells a variant for, in which packs. */
 export function SupplierProductDialog({ open, onOpenChange, row, supplierId, supplierName, variant }: Props) {
+  const { t, money, message } = useI18n()
   const save = useSaveSupplierProductMutation()
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: toValues(row, supplierId, variant) })
   const { errors } = form.formState
@@ -107,7 +110,7 @@ export function SupplierProductDialog({ open, onOpenChange, row, supplierId, sup
       },
       {
         onSuccess: (saved) => {
-          toast.success(`${variantDisplayName(saved.variant ?? row?.variant ?? variant)} saved to the catalog of ${saved.supplier?.name ?? supplierName ?? 'the supplier'}.`)
+          toast.success(t('supplyChain.product.saved', { product: variantDisplayName(saved.variant ?? row?.variant ?? variant), supplier: saved.supplier?.name ?? supplierName ?? t('supplyChain.product.theSupplier') }))
           onOpenChange(false)
         },
         onError: (error) => {
@@ -122,7 +125,7 @@ export function SupplierProductDialog({ open, onOpenChange, row, supplierId, sup
   )
 
   const editing = !!row
-  const title = editing ? `Edit ${variantDisplayName(row.variant)}` : supplierName ? `Add product to ${supplierName}` : 'Add supplier'
+  const title = editing ? t('supplyChain.product.editTitle', { name: variantDisplayName(row.variant) }) : supplierName ? t('supplyChain.product.addToSupplier', { supplier: supplierName }) : t('supplyChain.product.addSupplier')
   const fixedVariant = row?.variant ?? variant
 
   return (
@@ -130,65 +133,65 @@ export function SupplierProductDialog({ open, onOpenChange, row, supplierId, sup
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>Cost is per base unit; reorder quantities round up to whole packs.</DialogDescription>
+          <DialogDescription>{t('supplyChain.product.description')}</DialogDescription>
         </DialogHeader>
         <form id="supplier-product-form" onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
           {!supplierId && !editing && (
-            <FormField label="Supplier" error={errors.supplier_id?.message} className="sm:col-span-2">
+            <FormField label={t('supplyChain.col.supplier')} error={errors.supplier_id?.message} className="sm:col-span-2">
               <Controller control={form.control} name="supplier_id" render={({ field }) => <SupplierSelect value={field.value || null} onChange={field.onChange} invalid={!!errors.supplier_id} />} />
             </FormField>
           )}
           {editing || variant ? (
             <div className="text-sm sm:col-span-2">
-              <span className="text-muted-foreground">Product</span>
+              <span className="text-muted-foreground">{t('supplyChain.col.product')}</span>
               <div className="font-medium">{variantDisplayName(fixedVariant)}</div>
               <div className="font-mono text-xs text-muted-foreground">{fixedVariant?.sku}{editing && row.supplier && ` · ${row.supplier.name}`}</div>
             </div>
           ) : (
             <div className="flex flex-col gap-1.5 sm:col-span-2">
-              <Label id="catalog-product-label">Product</Label>
+              <Label id="catalog-product-label">{t('supplyChain.col.product')}</Label>
               <Controller
                 control={form.control}
                 name="variant"
-                render={({ field }) => <VariantPicker value={field.value} onChange={field.onChange} invalid={!!errors.variant} aria-label="Product" />}
+                render={({ field }) => <VariantPicker value={field.value} onChange={field.onChange} invalid={!!errors.variant} aria-label={t('supplyChain.col.product')} />}
               />
-              {errors.variant?.message && <p className="text-sm text-destructive">{errors.variant.message}</p>}
+              {errors.variant?.message && <p className="text-sm text-destructive">{message(errors.variant.message)}</p>}
             </div>
           )}
-          <FormField label="Unit cost" error={errors.unit_cost?.message}><Input inputMode="decimal" placeholder="0.00" {...form.register('unit_cost')} /></FormField>
-          <FormField label="Supplier SKU" error={errors.supplier_sku?.message}><Input className="font-mono" placeholder="Optional" {...form.register('supplier_sku')} /></FormField>
-          <FormField label="Pack size" error={errors.pack_size?.message} hint="Units per pack, e.g. 24 for a carton.">
+          <FormField label={t('supplyChain.col.unitCost')} error={errors.unit_cost?.message}><Input inputMode="decimal" placeholder="0.00" {...form.register('unit_cost')} /></FormField>
+          <FormField label={t('supplyChain.catalog.col.supplierSku')} error={errors.supplier_sku?.message}><Input className="font-mono" placeholder={t('supplyChain.product.supplierSkuPlaceholder')} {...form.register('supplier_sku')} /></FormField>
+          <FormField label={t('supplyChain.product.packSize')} error={errors.pack_size?.message} hint={t('supplyChain.product.packSizeHint')}>
             <Input inputMode="decimal" {...form.register('pack_size')} />
           </FormField>
-          <FormField label="Minimum order" error={errors.min_order_qty?.message} hint="Units; empty for none.">
-            <Input inputMode="decimal" placeholder="None" {...form.register('min_order_qty')} />
+          <FormField label={t('supplyChain.product.minimumOrder')} error={errors.min_order_qty?.message} hint={t('supplyChain.product.minimumOrderHint')}>
+            <Input inputMode="decimal" placeholder={t('supplyChain.product.minimumOrderPlaceholder')} {...form.register('min_order_qty')} />
           </FormField>
-          <FormField label="Lead time (days)" error={errors.lead_time_days?.message}><Input inputMode="numeric" {...form.register('lead_time_days')} /></FormField>
+          <FormField label={t('supplyChain.product.leadTimeDays')} error={errors.lead_time_days?.message}><Input inputMode="numeric" {...form.register('lead_time_days')} /></FormField>
           {editing && (
             <div className="text-sm">
-              <span className="text-muted-foreground">Last purchase cost</span>
-              <div className="font-mono">{row.last_purchase_cost ? formatMoney(row.last_purchase_cost, undefined, 2) : '—'}</div>
-              {row.last_purchased_at && <div className="text-xs text-muted-foreground">on {row.last_purchased_at.slice(0, 10)}</div>}
+              <span className="text-muted-foreground">{t('supplyChain.product.lastPurchaseCost')}</span>
+              <div className="font-mono">{row.last_purchase_cost ? money(row.last_purchase_cost, undefined, 2) : '—'}</div>
+              {row.last_purchased_at && <div className="text-xs text-muted-foreground">{t('supplyChain.product.on', { date: row.last_purchased_at.slice(0, 10) })}</div>}
             </div>
           )}
           <Controller control={form.control} name="is_preferred" render={({ field }) => (
             <div className="flex items-center gap-2">
               <Switch id="catalog-preferred" checked={field.value} onCheckedChange={field.onChange} />
-              <Label htmlFor="catalog-preferred">Preferred supplier for this product</Label>
+              <Label htmlFor="catalog-preferred">{t('supplyChain.product.preferred')}</Label>
             </div>
           )} />
           <Controller control={form.control} name="is_active" render={({ field }) => (
             <div className="flex items-center gap-2">
               <Switch id="catalog-active" checked={field.value} onCheckedChange={field.onChange} />
-              <Label htmlFor="catalog-active">Active</Label>
+              <Label htmlFor="catalog-active">{t('supplyChain.product.active')}</Label>
             </div>
           )} />
         </form>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{t('common.cancel')}</Button>
           <Button type="submit" form="supplier-product-form" disabled={save.isPending}>
             {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            {editing ? 'Save changes' : 'Add to catalog'}
+            {editing ? t('supplyChain.product.saveChanges') : t('supplyChain.product.addToCatalog')}
           </Button>
         </DialogFooter>
       </DialogContent>

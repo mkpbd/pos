@@ -2,18 +2,21 @@ import { Loader2Icon, MessageCircleIcon, SendIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useCan } from '@/features/auth/use-auth'
 import { useCustomerQuery, useSendDueReminderMutation, type Customer } from '@/features/customers/api'
+import { errorMessage } from '@/i18n/api-errors'
+import type { AdminTranslate } from '@/i18n/types'
+import { useT } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 import { compareDecimal } from '@/lib/money'
 import { cn } from '@/lib/utils'
 
-function reminderError(error: unknown): string {
-  if (!(error instanceof ApiError)) return error instanceof Error ? error.message : 'Something went wrong.'
-  if (error.code === 'SMS_NOT_READY') return 'SMS is not set up — Settings → SMS.'
-  if (error.code === 'SMS_TEMPLATE_OFF') return 'The “Due reminder” SMS is switched off — Settings → SMS.'
-  if (error.code === 'NO_DUE') return 'This customer has nothing to pay.'
-  if (error.status === 429) return 'Too many reminders sent just now. Wait a minute and try again.'
-  if (error.code === 'VALIDATION_FAILED') return Object.values(error.fieldErrors).flat()[0] ?? error.message
-  return error.message
+function reminderError(error: unknown, t: AdminTranslate): string {
+  if (!(error instanceof ApiError)) return errorMessage(error)
+  if (error.code === 'SMS_NOT_READY') return t('customers.reminder.smsNotReady')
+  if (error.code === 'SMS_TEMPLATE_OFF') return t('customers.reminder.smsOff')
+  if (error.code === 'NO_DUE') return t('customers.reminder.noDue')
+  if (error.status === 429) return t('customers.reminder.tooMany')
+  if (error.code === 'VALIDATION_FAILED') return Object.values(error.fieldErrors).flat()[0] ?? errorMessage(error)
+  return errorMessage(error)
 }
 
 /**
@@ -23,6 +26,7 @@ function reminderError(error: unknown): string {
  */
 export function DueReminderActions({ customer, balance }: { customer: Customer; balance: string }) {
   const can = useCan()
+  const t = useT()
   const detail = useCustomerQuery(customer.id)
   const send = useSendDueReminderMutation(customer.id)
   const owes = compareDecimal(balance, '0') > 0
@@ -38,7 +42,7 @@ export function DueReminderActions({ customer, balance }: { customer: Customer; 
         {canSend && (
           <Button size="sm" variant="outline" disabled={send.isPending} onClick={() => send.mutate()}>
             {send.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <SendIcon data-icon="inline-start" />}
-            Send due reminder (SMS)
+            {t('customers.reminder.send')}
           </Button>
         )}
         {whatsapp && whatsapp.startsWith('https://wa.me/') && (
@@ -49,10 +53,10 @@ export function DueReminderActions({ customer, balance }: { customer: Customer; 
           </Button>
         )}
       </div>
-      {send.error && <p role="alert" className="text-sm text-destructive">{reminderError(send.error)}</p>}
+      {send.error && <p role="alert" className="text-sm text-destructive">{reminderError(send.error, t)}</p>}
       {sent && (
         <p role="status" className={cn('text-sm', sent.status === 'failed' || sent.status === 'skipped' ? 'text-destructive' : 'text-success')} data-testid="due-reminder-sent">
-          {sent.status === 'failed' ? `Sending to ${sent.recipient_masked} failed.` : sent.status === 'skipped' ? `Not sent to ${sent.recipient_masked}: the message was skipped.` : `Sent to ${sent.recipient_masked}`}
+          {sent.status === 'failed' ? t('customers.reminder.failed', { recipient: sent.recipient_masked }) : sent.status === 'skipped' ? t('customers.reminder.skipped', { recipient: sent.recipient_masked }) : t('customers.reminder.sent', { recipient: sent.recipient_masked })}
         </p>
       )}
     </div>

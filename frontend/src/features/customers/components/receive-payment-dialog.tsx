@@ -17,7 +17,11 @@ import { isRetryable, useIdempotencyKey } from '@/features/returns/api'
 import { useCustomerBalancesQuery } from '@/features/sales/api'
 import { ApiError } from '@/lib/api/client'
 import { handleFormError } from '@/lib/forms'
-import { compareDecimal, formatMoney, MONEY_PATTERN } from '@/lib/money'
+import { errorMessage } from '@/i18n/api-errors'
+import { methodLabel } from '@/i18n/labels'
+import { useI18n } from '@/i18n/use-i18n'
+import { rich } from '@/lib/i18n/rich'
+import { compareDecimal, MONEY_PATTERN } from '@/lib/money'
 import { MONEY_METHODS, type MoneyMethod } from '@/lib/payment-methods'
 import { useSessionStore } from '@/stores/session-store'
 
@@ -25,7 +29,7 @@ const METHODS = Object.keys(MONEY_METHODS) as MoneyMethod[]
 const FIELDS = ['amount', 'method', 'reference', 'notes'] as const
 
 const schema = z.object({
-  amount: z.string().trim().regex(MONEY_PATTERN, 'Amount with up to 2 decimals.').refine((v) => !/^0+(\.0+)?$/.test(v), 'Must be greater than zero.'),
+  amount: z.string().trim().regex(MONEY_PATTERN, 'customers.validation.amount').refine((v) => !/^0+(\.0+)?$/.test(v), 'customers.validation.positive'),
   method: z.enum(METHODS as [MoneyMethod, ...MoneyMethod[]]),
   reference: z.string().max(100),
   notes: z.string().max(1000),
@@ -41,6 +45,7 @@ type Props = {
 /** Mounted inside DialogContent, so each opening starts with an empty form. */
 function ReceivePaymentForm({ onOpenChange, customer, receive }: Omit<Props, 'open'> & { receive: ReturnType<typeof useReceiveCustomerPaymentMutation> }) {
   const me = useAuth()
+  const { t, money } = useI18n()
   const currency = me.organization?.base_currency
   const branchId = useSessionStore((s) => s.activeBranchId)
   const branch = me.branches.find((b) => b.id === branchId)
@@ -58,7 +63,7 @@ function ReceivePaymentForm({ onOpenChange, customer, receive }: Omit<Props, 'op
   const onSubmit = form.handleSubmit((v) => {
     if (!customer || !branchId) return
     if (balance !== undefined && compareDecimal(v.amount, balance.startsWith('-') ? '0' : balance) > 0) {
-      form.setError('amount', { type: 'max', message: `At most the balance owed (${formatMoney(balance, currency)}).` })
+      form.setError('amount', { type: 'max', message: t('customers.payment.atMost', { amount: money(balance, currency) }) })
       return
     }
     setBlocker(null)
@@ -66,23 +71,23 @@ function ReceivePaymentForm({ onOpenChange, customer, receive }: Omit<Props, 'op
     receive.mutate({ input, idempotencyKey: idempotency.keyFor(input) }, {
       onSuccess: (p) => {
         idempotency.settle()
-        toast.success(`${p.number}: ${formatMoney(p.amount, p.currency)} received from ${customer.name}.`)
+        toast.success(t('customers.payment.received', { number: p.number, amount: money(p.amount, p.currency), name: customer.name }))
         onOpenChange(false)
       },
       onError: (error) => {
         idempotency.settle(error)
         if (error instanceof ApiError && error.code === 'PAYMENT_EXCEEDS_BALANCE') {
           const outstanding = typeof error.details.outstanding === 'string' ? error.details.outstanding : null
-          form.setError('amount', { type: 'server', message: outstanding ? `At most the balance owed (${formatMoney(outstanding, currency)}).` : error.message })
+          form.setError('amount', { type: 'server', message: outstanding ? t('customers.payment.atMost', { amount: money(outstanding, currency) }) : errorMessage(error) })
           void balances.refetch()
           return
         }
         if (error instanceof ApiError && (error.code === 'CASH_SESSION_REQUIRED' || error.code === 'INSUFFICIENT_CASH')) {
-          setBlocker({ code: error.code, message: error.message })
+          setBlocker({ code: error.code, message: errorMessage(error) })
           return
         }
         handleFormError(error, form.setError, FIELDS)
-        if (isRetryable(error)) toast.message('You can press “Receive payment” again to retry safely.')
+        if (isRetryable(error)) toast.message(t('customers.payment.retry'))
       },
     })
   })
@@ -90,47 +95,47 @@ function ReceivePaymentForm({ onOpenChange, customer, receive }: Omit<Props, 'op
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Receive payment</DialogTitle>
+        <DialogTitle>{t('customers.payment.title')}</DialogTitle>
         <DialogDescription>
-          {customer ? <>{customer.name} <span className="font-mono text-xs">{customer.code}</span></> : 'Customer payment'}
-          {branch && ` · into ${branch.name}`}
+          {customer ? <>{customer.name} <span className="font-mono text-xs">{customer.code}</span></> : t('customers.payment.customerPayment')}
+          {branch && t('customers.payment.into', { branch: branch.name })}
         </DialogDescription>
       </DialogHeader>
 
       <div className="flex items-center justify-between rounded-md border p-3">
-        <span className="text-sm text-muted-foreground">Balance owed</span>
+        <span className="text-sm text-muted-foreground">{t('customers.payment.balance')}</span>
         <span className="font-mono text-lg font-semibold" data-testid="balance-owed">
-          {balances.isPending ? '…' : balance !== undefined ? formatMoney(balance, currency) : '—'}
+          {balances.isPending ? '…' : balance !== undefined ? money(balance, currency) : '—'}
         </span>
       </div>
-      {balances.error && <p className="text-sm text-muted-foreground">The current balance could not be loaded; the server still checks the amount.</p>}
-      {balance !== undefined && !owes && <p className="text-sm text-muted-foreground">{customer?.name} owes nothing at the moment.</p>}
-      {!branchId && <p role="alert" className="text-sm text-destructive">Choose a branch in the header first; payments are booked to a branch.</p>}
+      {balances.error && <p className="text-sm text-muted-foreground">{t('customers.payment.balanceError')}</p>}
+      {balance !== undefined && !owes && <p className="text-sm text-muted-foreground">{t('customers.payment.owesNothing', { name: customer?.name ?? '' })}</p>}
+      {!branchId && <p role="alert" className="text-sm text-destructive">{t('customers.payment.chooseBranch')}</p>}
 
       <form id="receive-payment-form" onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
-        <FormField label={`Amount (${currency ?? ''})`} error={errors.amount?.message}>
+        <FormField label={t('customers.payment.amount', { currency: currency ?? '' })} error={errors.amount?.message}>
           <Input inputMode="decimal" className="font-mono" autoFocus {...form.register('amount')} />
         </FormField>
-        <FormField label="Method" error={errors.method?.message}>
+        <FormField label={t('customers.payment.method')} error={errors.method?.message}>
           <Controller control={form.control} name="method" render={({ field }) => (
             <Select value={field.value} onValueChange={(v) => { field.onChange(v); setBlocker(null) }}>
-              <SelectTrigger className="w-full" aria-label="Payment method"><SelectValue /></SelectTrigger>
-              <SelectContent>{METHODS.map((m) => <SelectItem key={m} value={m}>{MONEY_METHODS[m]}</SelectItem>)}</SelectContent>
+              <SelectTrigger className="w-full" aria-label={t('customers.payment.methodLabel')}><SelectValue /></SelectTrigger>
+              <SelectContent>{METHODS.map((m) => <SelectItem key={m} value={m}>{methodLabel(t, m)}</SelectItem>)}</SelectContent>
             </Select>
           )} />
         </FormField>
         {owes && (
           <Button type="button" variant="link" size="sm" className="-mt-2 justify-self-start px-0 sm:col-span-2" onClick={() => form.setValue('amount', balance, { shouldValidate: true })}>
-            Pay full balance ({formatMoney(balance, currency)})
+            {t('customers.payment.payFull', { amount: money(balance, currency) })}
           </Button>
         )}
         {method === 'cash' && (
-          <p className="text-sm text-muted-foreground sm:col-span-2">Cash goes into your open register session{branch ? ` in ${branch.name}` : ''}.</p>
+          <p className="text-sm text-muted-foreground sm:col-span-2">{branch ? t('customers.payment.cashIntoBranch', { branch: branch.name }) : t('customers.payment.cashInto')}</p>
         )}
-        <FormField label="Reference" error={errors.reference?.message} className="sm:col-span-2">
-          <Input placeholder="Cheque / transaction no." {...form.register('reference')} />
+        <FormField label={t('customers.payment.reference')} error={errors.reference?.message} className="sm:col-span-2">
+          <Input placeholder={t('customers.payment.referencePlaceholder')} {...form.register('reference')} />
         </FormField>
-        <FormField label="Notes" error={errors.notes?.message} className="sm:col-span-2">
+        <FormField label={t('customers.payment.notes')} error={errors.notes?.message} className="sm:col-span-2">
           <Textarea rows={2} {...form.register('notes')} />
         </FormField>
       </form>
@@ -142,7 +147,10 @@ function ReceivePaymentForm({ onOpenChange, customer, receive }: Omit<Props, 'op
             <span>{blocker.message}</span>
             {blocker.code === 'CASH_SESSION_REQUIRED' && (
               <span className="text-muted-foreground">
-                Open a register session at the <Link to="/pos" className="underline">POS terminal</Link> or on <Link to="/cash-registers" className="underline">Cash registers</Link>, or take the payment by another method.
+                {rich(t('customers.payment.openSession'), {
+                  pos: <Link to="/pos" className="underline">{t('customers.payment.posTerminal')}</Link>,
+                  registers: <Link to="/cash-registers" className="underline">{t('customers.payment.cashRegisters')}</Link>,
+                })}
               </span>
             )}
           </div>
@@ -150,10 +158,10 @@ function ReceivePaymentForm({ onOpenChange, customer, receive }: Omit<Props, 'op
       )}
 
       <DialogFooter>
-        <Button variant="outline" onClick={() => onOpenChange(false)} disabled={receive.isPending}>Cancel</Button>
+        <Button variant="outline" onClick={() => onOpenChange(false)} disabled={receive.isPending}>{t('common.cancel')}</Button>
         <Button type="submit" form="receive-payment-form" disabled={receive.isPending || !branchId || !customer || (balance !== undefined && !owes)}>
           {receive.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-          Receive payment
+          {t('customers.payment.submit')}
         </Button>
       </DialogFooter>
     </>

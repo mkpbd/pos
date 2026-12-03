@@ -9,31 +9,25 @@ import type {
   StaffQuote,
   StaffQuoteInput,
 } from '@/features/web-orders/order-entry-api'
+import { errorMessage } from '@/i18n/api-errors'
+import { currentI18n, translate } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
-import { compareDecimal, formatMoney, isZeroDecimal, trimDecimal } from '@/lib/money'
+import { compareDecimal, isZeroDecimal, trimDecimal } from '@/lib/money'
 import { normalizedMobile } from '@/features/web-orders/risk'
+import { ORDER_CHANNELS } from '@/features/web-orders/order-entry-api'
 
 /** BD1b order entry and edit: the form's draft and how it becomes the quote and save bodies. */
 
-export const CHANNEL_LABELS: Record<OrderChannel, string> = {
-  phone: 'Phone',
-  facebook: 'Facebook',
-  whatsapp: 'WhatsApp',
-  instagram: 'Instagram',
-  walk_in: 'Walk-in',
-  other: 'Other',
-}
-
 export function channelLabel(channel: string | null | undefined): string | null {
   if (!channel) return null
-  return CHANNEL_LABELS[channel as OrderChannel] ?? channel.replaceAll('_', ' ')
+  return (ORDER_CHANNELS as readonly string[]).includes(channel) ? translate(`webOrders.channel.${channel as OrderChannel}`) : channel.replaceAll('_', ' ')
 }
 
 /** "Staff · Phone" for a staff-entered order; null for shop orders. */
 export function staffSourceLabel(order: { source?: string | null; channel?: string | null }): string | null {
   if (order.source !== 'staff') return null
   const channel = channelLabel(order.channel)
-  return channel ? `Staff · ${channel}` : 'Staff'
+  return channel ? translate('webOrders.entry.staffChannel', { channel }) : translate('webOrders.source.staff')
 }
 
 export type DraftCustomer = { id: string; name: string; code: string | null; phone: string | null; email: string | null }
@@ -201,29 +195,30 @@ export type DraftErrors = Record<string, string>
 /** What the form checks before submitting; the server checks everything again. Keys are body paths. `hasAreas`: the district has delivery areas (BD2a). */
 export function validateDraft(draft: OrderDraft, mode: 'create' | 'edit', chosen: { shippingMethodId: string; paymentMethod: WebPaymentMethod | '' }, hasAreas = false): DraftErrors {
   const errors: DraftErrors = {}
-  if (!draft.contact.name.trim()) errors['contact.name'] = 'Enter the customer’s name.'
-  if (!draft.contact.phone.trim()) errors['contact.phone'] = 'Enter the customer’s mobile number.'
-  else if (!normalizedPhone(draft.contact.phone)) errors['contact.phone'] = 'Enter a Bangladesh mobile number (01XXXXXXXXX).'
-  if (draft.contact.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.contact.email.trim())) errors['contact.email'] = 'Enter a valid e-mail address or leave it empty.'
-  if (draft.lines.length === 0) errors.lines = 'Add at least one product.'
-  else if (draft.lines.length > LINES_MAX) errors.lines = `An order can have at most ${LINES_MAX} products.`
+  const t = translate
+  if (!draft.contact.name.trim()) errors['contact.name'] = t('webOrders.entry.error.name')
+  if (!draft.contact.phone.trim()) errors['contact.phone'] = t('webOrders.entry.error.phone')
+  else if (!normalizedPhone(draft.contact.phone)) errors['contact.phone'] = t('webOrders.entry.error.mobile')
+  if (draft.contact.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.contact.email.trim())) errors['contact.email'] = t('webOrders.entry.error.email')
+  if (draft.lines.length === 0) errors.lines = t('webOrders.entry.error.noLines')
+  else if (draft.lines.length > LINES_MAX) errors.lines = t('webOrders.entry.error.tooManyLines', { max: LINES_MAX })
   draft.lines.forEach((l, i) => {
-    if (!validQuantity(l.quantity)) errors[`lines.${i}.quantity`] = 'Enter a quantity above 0 (up to 3 decimals).'
+    if (!validQuantity(l.quantity)) errors[`lines.${i}.quantity`] = t('webOrders.entry.error.quantity')
   })
-  if (!draft.address.recipient_name.trim()) errors['address.recipient_name'] = 'Enter who receives the parcel.'
-  if (!draft.address.phone.trim()) errors['address.phone'] = 'Enter the recipient’s mobile number.'
-  else if (!normalizedPhone(draft.address.phone)) errors['address.phone'] = 'Enter a Bangladesh mobile number (01XXXXXXXXX).'
-  if (draft.address.division_id === null) errors['address.division_id'] = 'Choose a division.'
-  if (draft.address.district_id === null) errors['address.district_id'] = 'Choose a district.'
-  else if (hasAreas && !draft.address.area_id) errors['address.area_id'] = 'Choose the area.'
-  if (!draft.address.address_line.trim()) errors['address.address_line'] = 'Enter the address.'
-  if (!chosen.shippingMethodId) errors.shipping_method_id = 'Choose a delivery method.'
+  if (!draft.address.recipient_name.trim()) errors['address.recipient_name'] = t('webOrders.entry.error.recipient')
+  if (!draft.address.phone.trim()) errors['address.phone'] = t('webOrders.entry.error.recipientPhone')
+  else if (!normalizedPhone(draft.address.phone)) errors['address.phone'] = t('webOrders.entry.error.mobile')
+  if (draft.address.division_id === null) errors['address.division_id'] = t('webOrders.entry.error.division')
+  if (draft.address.district_id === null) errors['address.district_id'] = t('webOrders.entry.error.district')
+  else if (hasAreas && !draft.address.area_id) errors['address.area_id'] = t('webOrders.entry.error.area')
+  if (!draft.address.address_line.trim()) errors['address.address_line'] = t('webOrders.entry.error.address')
+  if (!chosen.shippingMethodId) errors.shipping_method_id = t('webOrders.entry.error.shipping')
   if (mode === 'create') {
-    if (!chosen.paymentMethod) errors.payment_method = 'Choose how the customer pays.'
-    if (!draft.channel) errors.channel = 'Choose where the order came from.'
+    if (!chosen.paymentMethod) errors.payment_method = t('webOrders.entry.error.payment')
+    if (!draft.channel) errors.channel = t('webOrders.entry.error.channel')
   }
-  if (draft.notes.length > NOTES_MAX) errors.notes = `At most ${NOTES_MAX} characters.`
-  if (draft.reason.length > REASON_MAX) errors.reason = `At most ${REASON_MAX} characters.`
+  if (draft.notes.length > NOTES_MAX) errors.notes = t('webOrders.entry.error.tooLong', { max: NOTES_MAX })
+  if (draft.reason.length > REASON_MAX) errors.reason = t('webOrders.entry.error.tooLong', { max: REASON_MAX })
   return errors
 }
 
@@ -272,32 +267,31 @@ export function editBodyFrom(draft: OrderDraft, shippingMethodId: string, expect
 /** BD2a: "incl. BDT 20.00 for the area · BDT 40.00 for weight" — what a method's shown fee adds; null when nothing. */
 export function deliveryFeeNote(method: Pick<QuoteShippingMethod, 'fee' | 'area_adjustment' | 'weight_fee'>, currency?: string): string | null {
   if (isZeroDecimal(method.fee)) return null
+  const { t, money } = currentI18n()
   const parts: string[] = []
   const area = method.area_adjustment
-  if (area && !isZeroDecimal(area)) parts.push(area.startsWith('-') ? `${formatMoney(area.slice(1), currency)} less for the area` : `${formatMoney(area, currency)} for the area`)
-  if (method.weight_fee && !isZeroDecimal(method.weight_fee)) parts.push(`${formatMoney(method.weight_fee, currency)} for weight`)
-  return parts.length ? `incl. ${parts.join(' · ')}` : null
+  if (area && !isZeroDecimal(area)) parts.push(area.startsWith('-') ? t('webOrders.entry.feeAreaLess', { amount: money(area.slice(1), currency) }) : t('webOrders.entry.feeArea', { amount: money(area, currency) }))
+  if (method.weight_fee && !isZeroDecimal(method.weight_fee)) parts.push(t('webOrders.entry.feeWeight', { amount: money(method.weight_fee, currency) }))
+  return parts.length ? t('webOrders.entry.feeIncludes', { parts: parts.join(' · ') }) : null
 }
 
 /** The stock problem of a priced line, if any. */
 export function lineIssue(line: QuoteLine | undefined): string | null {
   if (!line) return null
-  if (line.purchasable === false) return 'Not available for sale.'
+  if (line.purchasable === false) return translate('webOrders.entry.notForSale')
   const overStock = line.exceeds_stock === true || (line.available !== null && line.available !== undefined && compareDecimal(line.quantity, line.available) > 0)
   if (!overStock) return null
-  return line.available !== null && line.available !== undefined && compareDecimal(line.available, '0') > 0 ? `Only ${trimDecimal(line.available)} in stock.` : 'Out of stock.'
+  return line.available !== null && line.available !== undefined && compareDecimal(line.available, '0') > 0 ? translate('webOrders.entry.onlyInStock', { quantity: trimDecimal(line.available) }) : translate('webOrders.entry.outOfStock')
 }
 
-const NOT_EDITABLE: Record<string, string> = {
-  status: 'This order can no longer be changed: it has moved past processing or was cancelled.',
-  paid: 'This order is paid, so it can no longer be changed.',
-  shipped: 'This order has been handed to a courier, so it can no longer be changed.',
-}
+const NOT_EDITABLE = ['status', 'paid', 'shipped'] as const
 
 export function notEditableMessage(error: unknown): string | null {
   if (!(error instanceof ApiError) || error.code !== 'ORDER_NOT_EDITABLE') return null
   const reason = typeof error.details.reason === 'string' ? error.details.reason : ''
-  return NOT_EDITABLE[reason] ?? 'This order can no longer be changed.'
+  return (NOT_EDITABLE as readonly string[]).includes(reason)
+    ? translate(`webOrders.entry.notEditable.${reason as (typeof NOT_EDITABLE)[number]}`)
+    : translate('webOrders.entry.notEditable.other')
 }
 
 /** The new preview of a 409 TOTAL_CHANGED, when the server sent one. */
@@ -308,41 +302,36 @@ export function changedPreview(error: unknown): StaffQuote | null {
 }
 
 /** Form-level messages for refusals that belong to no single field. */
-const SUBMIT_ERRORS: Record<string, string> = {
-  ITEMS_UNAVAILABLE: 'Some products are not in stock in the quantity asked, or are no longer sold. Check the lines marked below.',
-  SHIPPING_UNAVAILABLE: 'The chosen delivery method does not deliver to this district any more. Choose another one.',
-  CHECKOUT_UNAVAILABLE: 'Online orders cannot be taken right now: no store is set up to fulfil them.',
-  PAYMENT_METHOD_UNAVAILABLE: 'The chosen payment method cannot be used for this order. Choose another one.',
-  INVALID_STATUS_TRANSITION: 'The order has moved on since you opened it. Open it again to see where it stands.',
-}
+const SUBMIT_ERRORS = ['ITEMS_UNAVAILABLE', 'SHIPPING_UNAVAILABLE', 'CHECKOUT_UNAVAILABLE', 'PAYMENT_METHOD_UNAVAILABLE', 'INVALID_STATUS_TRANSITION'] as const
 
 export function submitErrorMessage(error: unknown): string {
-  if (error instanceof ApiError && SUBMIT_ERRORS[error.code]) return SUBMIT_ERRORS[error.code] as string
-  return error instanceof Error ? error.message : 'Something went wrong.'
+  if (error instanceof ApiError && (SUBMIT_ERRORS as readonly string[]).includes(error.code)) return translate(`webOrders.entry.submitError.${error.code as (typeof SUBMIT_ERRORS)[number]}`)
+  return errorMessage(error)
 }
 
 // ── Changes on the detail ────────────────────────────────────────────────────
 
 /** "Baby Romper — Size M: 2 → 3", "Added Socks × 2", "Removed Hat (1)". */
 export function editLineText(line: OrderEdit['lines'][number]): string {
-  if (line.before === null) return `Added ${line.name} × ${trimDecimal(line.after)}`
-  if (line.after === null) return `Removed ${line.name} (was ${trimDecimal(line.before)})`
+  if (line.before === null) return translate('webOrders.edits.added', { name: line.name, quantity: trimDecimal(line.after) })
+  if (line.after === null) return translate('webOrders.edits.removed', { name: line.name, quantity: trimDecimal(line.before) })
   return `${line.name}: ${trimDecimal(line.before)} → ${trimDecimal(line.after)}`
 }
 
 export function editTotalText(edit: OrderEdit, currency?: string): string {
+  const { t, money } = currentI18n()
   return compareDecimal(edit.total_before, edit.total_after) === 0
-    ? `Total unchanged at ${formatMoney(edit.total_after, currency)}`
-    : `Total ${formatMoney(edit.total_before, currency)} → ${formatMoney(edit.total_after, currency)}`
+    ? t('webOrders.edits.totalUnchanged', { amount: money(edit.total_after, currency) })
+    : t('webOrders.edits.total', { before: money(edit.total_before, currency), after: money(edit.total_after, currency) })
 }
 
 /** Other changed details, in words. */
 export function editDetails(edit: OrderEdit): string[] {
   const details: string[] = []
-  if (edit.contact_changed) details.push('Customer contact changed')
-  if (edit.address_changed) details.push('Delivery address changed')
+  if (edit.contact_changed) details.push(translate('webOrders.edits.contact'))
+  if (edit.address_changed) details.push(translate('webOrders.edits.address'))
   if (edit.shipping_before !== edit.shipping_after && (edit.shipping_before || edit.shipping_after)) {
-    details.push(`Delivery method ${edit.shipping_before ?? '—'} → ${edit.shipping_after ?? '—'}`)
+    details.push(translate('webOrders.edits.shipping', { before: edit.shipping_before ?? '—', after: edit.shipping_after ?? '—' }))
   }
   return details
 }

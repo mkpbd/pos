@@ -22,7 +22,7 @@ import { CustomerSearch } from '@/features/web-orders/components/customer-search
 import { PhoneHistoryStrip } from '@/features/web-orders/components/phone-history-strip'
 import {
   changedPreview,
-  CHANNEL_LABELS,
+  channelLabel,
   createBodyFrom,
   deliveryFeeNote,
   editBodyFrom,
@@ -52,10 +52,13 @@ import {
   type StaffQuote,
   type StaffQuoteInput,
 } from '@/features/web-orders/order-entry-api'
-import { etaLabel, paymentMethodLabel, promotionKindLabel } from '@/features/web-orders/orders'
+import { etaLabel, paymentMethodLabel, promotionKindLabel, serverLabel } from '@/features/web-orders/orders'
+import { errorMessage } from '@/i18n/api-errors'
+import { useI18n } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 import { fieldErrorMap } from '@/lib/forms'
-import { formatMoney, isZeroDecimal, trimDecimal } from '@/lib/money'
+import { rich } from '@/lib/i18n/rich'
+import { isZeroDecimal, trimDecimal } from '@/lib/money'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 
 /** Error keys shown next to a field; any other server error is listed above the submit button. */
@@ -88,6 +91,7 @@ function ErrorText({ id, children }: { id?: string; children: ReactNode }) {
 
 /** One form for a new staff-entered order and for changing an unpaid order before it ships (BD1b). */
 export function OrderEntryForm({ mode, initial, order }: Props) {
+  const { t, money } = useI18n()
   const can = useCan()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -136,7 +140,7 @@ export function OrderEntryForm({ mode, initial, order }: Props) {
 
   const codRefused = paymentMethod === 'cod' && !!quote && !!shippingMethodId && settled && quote.payment_method === null
   const clientErrors = tried ? validateDraft(draft, mode, { shippingMethodId, paymentMethod }, areaList.length > 0) : {}
-  if (tried && codRefused && !clientErrors.payment_method) clientErrors.payment_method = 'Cash on delivery is not available with this delivery method.'
+  if (tried && codRefused && !clientErrors.payment_method) clientErrors.payment_method = t('webOrders.entry.codRefused')
   const errors: DraftErrors = { ...clientErrors, ...serverErrors }
   const otherErrors = Object.entries(serverErrors).filter(([k]) => !FIELD_KEYS.has(k) && !LINE_KEY.test(k))
 
@@ -158,7 +162,7 @@ export function OrderEntryForm({ mode, initial, order }: Props) {
     idempotency.settle(error)
     if (error instanceof ApiError && error.code === 'TOTAL_CHANGED') {
       if (!showTotalChange(error)) {
-        setFormError('Prices or offers changed while you were entering the order. Check the new total and submit again.')
+        setFormError(t('webOrders.entry.pricesChanged'))
         void quoteQuery.refetch()
       }
       return
@@ -170,7 +174,7 @@ export function OrderEntryForm({ mode, initial, order }: Props) {
     }
     if (error instanceof ApiError && error.code === 'VALIDATION_FAILED') {
       setServerErrors(fieldErrorMap(error))
-      setFormError('Please correct the highlighted fields.')
+      setFormError(t('common.form.fixFields'))
       return
     }
     if (error instanceof ApiError && ['ITEMS_UNAVAILABLE', 'SHIPPING_UNAVAILABLE', 'PAYMENT_METHOD_UNAVAILABLE'].includes(error.code)) {
@@ -179,7 +183,7 @@ export function OrderEntryForm({ mode, initial, order }: Props) {
       return
     }
     setFormError(submitErrorMessage(error))
-    if (isRetryable(error)) toast.message('You can press the button again to retry safely.')
+    if (isRetryable(error)) toast.message(t('webOrders.retrySafely'))
   }
 
   const submit = (e: FormEvent) => {
@@ -190,7 +194,7 @@ export function OrderEntryForm({ mode, initial, order }: Props) {
     setServerErrors({})
     const problems = validateDraft(draft, mode, { shippingMethodId, paymentMethod }, areaList.length > 0)
     if (Object.keys(problems).length > 0 || codRefused) {
-      setFormError('Please correct the highlighted fields.')
+      setFormError(t('common.form.fixFields'))
       return
     }
     if (!settled || !quote) return
@@ -198,7 +202,7 @@ export function OrderEntryForm({ mode, initial, order }: Props) {
 
     const onSuccess = (saved: WebOrder) => {
       idempotency.settle()
-      toast.success(isEdit ? `${saved.number} updated.` : `Order ${saved.number} placed.`)
+      toast.success(isEdit ? t('webOrders.entry.updated', { number: saved.number }) : t('webOrders.entry.placed', { number: saved.number }))
       navigate(`/web-orders/${saved.id}`)
     }
 
@@ -215,27 +219,25 @@ export function OrderEntryForm({ mode, initial, order }: Props) {
   const currency = quote?.currency ?? order?.currency ?? undefined
 
   return (
-    <form noValidate onSubmit={submit} className="mx-auto flex w-full max-w-6xl flex-col gap-6" aria-label={isEdit ? 'Change order' : 'New order'}>
+    <form noValidate onSubmit={submit} className="mx-auto flex w-full max-w-6xl flex-col gap-6" aria-label={isEdit ? t('webOrders.entry.changeOrder') : t('webOrders.board.newOrder')}>
       <div className="flex flex-wrap items-center gap-2">
-        <Button asChild variant="ghost" size="icon" aria-label={isEdit ? 'Back to the order' : 'Back to web orders'}><Link to={backTo}><ArrowLeftIcon /></Link></Button>
-        <h1 className="text-2xl font-semibold tracking-tight">{isEdit && order ? <>Change order <span className="font-mono">{order.number}</span></> : 'New order'}</h1>
+        <Button asChild variant="ghost" size="icon" aria-label={isEdit ? t('webOrders.entry.backToOrder') : t('webOrders.detail.back')}><Link to={backTo}><ArrowLeftIcon /></Link></Button>
+        <h1 className="text-2xl font-semibold tracking-tight">{isEdit && order ? rich(t('webOrders.entry.changeOrderNumber'), { number: <span className="font-mono">{order.number}</span> }) : t('webOrders.board.newOrder')}</h1>
       </div>
       <p className="-mt-4 text-sm text-muted-foreground">
-        {isEdit
-          ? 'Prices and offers are worked out again from today’s prices. The customer is not sent a new message.'
-          : 'For orders taken by phone, Facebook, WhatsApp and other chats. The order then follows the usual web order steps.'}
+        {isEdit ? t('webOrders.entry.introEdit') : t('webOrders.entry.introCreate')}
       </p>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex min-w-0 flex-col gap-6">
-          <Section title="Customer">
+          <Section title={t('webOrders.col.customer')}>
             {draft.customer ? (
               <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/40 p-2 text-sm" data-testid="linked-customer">
                 <UserIcon className="size-4 text-muted-foreground" aria-hidden />
-                <span>Linked to customer <span className="font-medium">{draft.customer.name}</span>{draft.customer.code && <span className="text-muted-foreground"> ({draft.customer.code})</span>}</span>
+                <span>{rich(t('webOrders.entry.linked'), { name: <span className="font-medium">{draft.customer.name}</span> })}{draft.customer.code && <span className="text-muted-foreground"> ({draft.customer.code})</span>}</span>
                 {!isEdit && (
                   <Button type="button" variant="ghost" size="sm" className="ml-auto" onClick={() => set({ customer: null })}>
-                    <XIcon data-icon="inline-start" /> Unlink
+                    <XIcon data-icon="inline-start" /> {t('webOrders.entry.unlink')}
                   </Button>
                 )}
               </div>
@@ -243,38 +245,38 @@ export function OrderEntryForm({ mode, initial, order }: Props) {
               !isEdit && can('customers.view') && (
                 <div className="flex flex-wrap items-center gap-2">
                   <CustomerSearch onSelect={(c) => update(withCustomer(draft, c))} />
-                  <span className="text-sm text-muted-foreground">or type a new customer’s details.</span>
+                  <span className="text-sm text-muted-foreground">{t('webOrders.entry.orTypeNew')}</span>
                 </div>
               )
             )}
             {errors.customer_id && <ErrorText>{errors.customer_id}</ErrorText>}
             <div className="grid gap-4 sm:grid-cols-2">
-              <FormField label="Name" error={errors['contact.name']}>
+              <FormField label={t('webOrders.detail.name')} error={errors['contact.name']}>
                 <Input value={draft.contact.name} maxLength={120} autoComplete="off" onChange={(e) => update(withContact(draft, { name: e.target.value }))} />
               </FormField>
-              <FormField label="Mobile number" error={errors['contact.phone']}>
+              <FormField label={t('webOrders.entry.mobile')} error={errors['contact.phone']}>
                 <Input value={draft.contact.phone} inputMode="tel" placeholder="01XXXXXXXXX" autoComplete="off" onChange={(e) => update(withContact(draft, { phone: e.target.value }))} />
               </FormField>
-              <FormField label="E-mail (optional)" error={errors['contact.email']} hint="For the order confirmation e-mail." className="sm:col-span-2">
+              <FormField label={t('webOrders.entry.emailOptional')} error={errors['contact.email']} hint={t('webOrders.entry.emailHint')} className="sm:col-span-2">
                 <Input type="email" value={draft.contact.email} maxLength={190} autoComplete="off" onChange={(e) => update(withContact(draft, { email: e.target.value }))} />
               </FormField>
             </div>
             {can('web_orders.view') && <PhoneHistoryStrip phone={contactPhone} />}
           </Section>
 
-          <Section title="Products">
+          <Section title={t('webOrders.entry.products')}>
             {can('products.view') ? (
               <div className="max-w-md">
-                <VariantPicker value={null} aria-label="Add a product" onChange={(o) => update(withLineAdded(draft, { variant_id: o.id, label: o.label, sku: o.sku }))} />
+                <VariantPicker value={null} aria-label={t('webOrders.entry.addProduct')} onChange={(o) => update(withLineAdded(draft, { variant_id: o.id, label: o.label, sku: o.sku }))} />
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">You need permission to view products to add new ones.</p>
+              <p className="text-sm text-muted-foreground">{t('webOrders.entry.noProductPermission')}</p>
             )}
             {errors.lines && <ErrorText>{errors.lines}</ErrorText>}
             {draft.lines.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No products yet.</p>
+              <p className="text-sm text-muted-foreground">{t('webOrders.entry.noProducts')}</p>
             ) : (
-              <ul className="flex flex-col divide-y rounded-md border" aria-label="Order lines">
+              <ul className="flex flex-col divide-y rounded-md border" aria-label={t('webOrders.entry.lines')}>
                 {draft.lines.map((line, i) => {
                   const priced = quoteLine(line.variant_id)
                   const issue = lineIssue(priced)
@@ -285,14 +287,14 @@ export function OrderEntryForm({ mode, initial, order }: Props) {
                         <div className="font-medium">{line.label}</div>
                         <div className="text-xs text-muted-foreground">
                           {line.sku && <span className="font-mono">{line.sku}</span>}
-                          {priced && <> · {formatMoney(priced.unit_price)} each</>}
-                          {priced && priced.available !== null && priced.available !== undefined && <> · {trimDecimal(priced.available)} in stock</>}
+                          {priced && <> · {t('webOrders.entry.each', { price: money(priced.unit_price) })}</>}
+                          {priced && priced.available !== null && priced.available !== undefined && <> · {t('webOrders.entry.inStock', { quantity: trimDecimal(priced.available) })}</>}
                         </div>
                         {issue && <p className="mt-1 flex items-center gap-1 text-sm text-destructive" role="alert"><AlertTriangleIcon className="size-4" aria-hidden />{issue}</p>}
                         {qtyError && <ErrorText>{qtyError}</ErrorText>}
                       </div>
                       <div className="flex items-center gap-2">
-                        <Label htmlFor={`qty-${i}`} className="sr-only">Quantity of {line.label}</Label>
+                        <Label htmlFor={`qty-${i}`} className="sr-only">{t('webOrders.entry.quantityOf', { name: line.label })}</Label>
                         <Input
                           id={`qty-${i}`}
                           className="w-24 text-right"
@@ -301,8 +303,8 @@ export function OrderEntryForm({ mode, initial, order }: Props) {
                           aria-invalid={qtyError || issue ? true : undefined}
                           onChange={(e) => set({ lines: draft.lines.map((l, j) => (j === i ? { ...l, quantity: e.target.value } : l)) })}
                         />
-                        <span className="w-28 text-right font-mono text-sm" data-testid="line-total">{priced ? formatMoney(priced.line_total) : '—'}</span>
-                        <Button type="button" variant="ghost" size="icon" aria-label={`Remove ${line.label}`} onClick={() => set({ lines: draft.lines.filter((_, j) => j !== i) })}>
+                        <span className="w-28 text-right font-mono text-sm" data-testid="line-total">{priced ? money(priced.line_total) : '—'}</span>
+                        <Button type="button" variant="ghost" size="icon" aria-label={t('webOrders.entry.remove', { name: line.label })} onClick={() => set({ lines: draft.lines.filter((_, j) => j !== i) })}>
                           <Trash2Icon />
                         </Button>
                       </div>
@@ -313,18 +315,18 @@ export function OrderEntryForm({ mode, initial, order }: Props) {
             )}
           </Section>
 
-          <Section title="Delivery">
+          <Section title={t('webOrders.totals.delivery')}>
             <div className="grid gap-4 sm:grid-cols-2">
-              <FormField label="Recipient name" error={errors['address.recipient_name']}>
+              <FormField label={t('webOrders.entry.recipientName')} error={errors['address.recipient_name']}>
                 <Input value={draft.address.recipient_name} maxLength={120} autoComplete="off" onChange={(e) => update({ ...draft, recipientEdited: true, address: { ...draft.address, recipient_name: e.target.value } })} />
               </FormField>
-              <FormField label="Recipient mobile" error={errors['address.phone']}>
+              <FormField label={t('webOrders.entry.recipientMobile')} error={errors['address.phone']}>
                 <Input value={draft.address.phone} inputMode="tel" placeholder="01XXXXXXXXX" autoComplete="off" onChange={(e) => update({ ...draft, recipientEdited: true, address: { ...draft.address, phone: e.target.value } })} />
               </FormField>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="order-division">Division</Label>
+                <Label htmlFor="order-division">{t('webOrders.entry.division')}</Label>
                 <Select value={draft.address.division_id !== null ? String(draft.address.division_id) : ''} onValueChange={(v) => setAddress({ division_id: Number(v), district_id: null, area_id: '' })}>
-                  <SelectTrigger id="order-division" className="w-full" aria-invalid={errors['address.division_id'] ? true : undefined}><SelectValue placeholder="Choose a division" /></SelectTrigger>
+                  <SelectTrigger id="order-division" className="w-full" aria-invalid={errors['address.division_id'] ? true : undefined}><SelectValue placeholder={t('webOrders.entry.chooseDivision')} /></SelectTrigger>
                   <SelectContent>
                     {divisionList.map((d) => <SelectItem key={d.id} value={String(d.id)}>{d.name}</SelectItem>)}
                   </SelectContent>
@@ -332,9 +334,9 @@ export function OrderEntryForm({ mode, initial, order }: Props) {
                 {errors['address.division_id'] && <ErrorText>{errors['address.division_id']}</ErrorText>}
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="order-district">District</Label>
+                <Label htmlFor="order-district">{t('webOrders.entry.district')}</Label>
                 <Select value={draft.address.district_id !== null ? String(draft.address.district_id) : ''} onValueChange={(v) => setAddress({ district_id: Number(v), area_id: '' })} disabled={draft.address.division_id === null}>
-                  <SelectTrigger id="order-district" className="w-full" aria-invalid={errors['address.district_id'] ? true : undefined}><SelectValue placeholder="Choose a district" /></SelectTrigger>
+                  <SelectTrigger id="order-district" className="w-full" aria-invalid={errors['address.district_id'] ? true : undefined}><SelectValue placeholder={t('webOrders.entry.chooseDistrict')} /></SelectTrigger>
                   <SelectContent>
                     {districtList.map((d) => <SelectItem key={d.id} value={String(d.id)}>{d.name}</SelectItem>)}
                   </SelectContent>
@@ -343,9 +345,9 @@ export function OrderEntryForm({ mode, initial, order }: Props) {
               </div>
               {areaList.length > 0 ? (
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="order-area">Area / thana</Label>
+                  <Label htmlFor="order-area">{t('webOrders.entry.areaThana')}</Label>
                   <Select value={draft.address.area_id} onValueChange={(v) => setAddress({ area_id: v })}>
-                    <SelectTrigger id="order-area" className="w-full" aria-invalid={errors['address.area_id'] ? true : undefined}><SelectValue placeholder="Choose the area" /></SelectTrigger>
+                    <SelectTrigger id="order-area" className="w-full" aria-invalid={errors['address.area_id'] ? true : undefined}><SelectValue placeholder={t('webOrders.entry.chooseArea')} /></SelectTrigger>
                     <SelectContent>
                       {areaList.map((a) => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}
                     </SelectContent>
@@ -353,24 +355,24 @@ export function OrderEntryForm({ mode, initial, order }: Props) {
                   {errors['address.area_id'] && <ErrorText>{errors['address.area_id']}</ErrorText>}
                 </div>
               ) : (
-                <FormField label="Area (optional)" error={errors['address.area'] ?? errors['address.area_id']}>
+                <FormField label={t('webOrders.entry.areaOptional')} error={errors['address.area'] ?? errors['address.area_id']}>
                   <Input value={draft.address.area} maxLength={120} onChange={(e) => setAddress({ area: e.target.value })} />
                 </FormField>
               )}
-              <FormField label="Postcode (optional)" error={errors['address.postcode']}>
+              <FormField label={t('webOrders.entry.postcode')} error={errors['address.postcode']}>
                 <Input value={draft.address.postcode} maxLength={10} inputMode="numeric" onChange={(e) => setAddress({ postcode: e.target.value })} />
               </FormField>
-              <FormField label="Address" error={errors['address.address_line']} className="sm:col-span-2">
-                <Input value={draft.address.address_line} maxLength={255} placeholder="House, road, village…" onChange={(e) => setAddress({ address_line: e.target.value })} />
+              <FormField label={t('webOrders.detail.address')} error={errors['address.address_line']} className="sm:col-span-2">
+                <Input value={draft.address.address_line} maxLength={255} placeholder={t('webOrders.entry.addressPlaceholder')} onChange={(e) => setAddress({ address_line: e.target.value })} />
               </FormField>
             </div>
 
             <fieldset className="flex flex-col gap-2">
-              <legend className="mb-1.5 text-sm font-medium">Delivery method</legend>
+              <legend className="mb-1.5 text-sm font-medium">{t('webOrders.entry.deliveryMethod')}</legend>
               {!quote || draft.address.district_id === null ? (
-                <p className="text-sm text-muted-foreground">Add a product and choose the district to see the delivery methods.</p>
+                <p className="text-sm text-muted-foreground">{t('webOrders.entry.deliveryMethodsHint')}</p>
               ) : quote.shipping_methods.length === 0 ? (
-                <p className="text-sm text-destructive">No delivery method serves this district.</p>
+                <p className="text-sm text-destructive">{t('webOrders.entry.noDeliveryMethod')}</p>
               ) : (
                 quote.shipping_methods.map((m) => {
                   const eta = etaLabel(m.eta_min_days, m.eta_max_days)
@@ -381,11 +383,11 @@ export function OrderEntryForm({ mode, initial, order }: Props) {
                       <span className="flex-1">
                         <span className="font-medium">{m.name}</span>
                         <span className="block text-xs text-muted-foreground">
-                          {[eta, m.free_over ? `free from ${formatMoney(m.free_over)}` : null, m.cod_allowed ? null : 'no cash on delivery'].filter(Boolean).join(' · ')}
+                          {[eta, m.free_over ? t('webOrders.entry.freeFrom', { amount: money(m.free_over) }) : null, m.cod_allowed ? null : t('webOrders.entry.noCod')].filter(Boolean).join(' · ')}
                         </span>
                         {note && <span className="block text-xs text-muted-foreground" data-testid="delivery-fee-note">{note}</span>}
                       </span>
-                      <span className="font-mono">{isZeroDecimal(m.fee) ? 'Free' : formatMoney(m.fee)}</span>
+                      <span className="font-mono">{isZeroDecimal(m.fee) ? t('webOrders.totals.free') : money(m.fee)}</span>
                     </label>
                   )
                 })
@@ -394,17 +396,17 @@ export function OrderEntryForm({ mode, initial, order }: Props) {
             </fieldset>
           </Section>
 
-          <Section title="Payment and notes">
+          <Section title={t('webOrders.entry.paymentAndNotes')}>
             {isEdit ? (
-              <p className="text-sm"><span className="text-muted-foreground">Payment:</span> <span className="font-medium">{order?.payment_method_label}</span> <span className="text-muted-foreground">(cannot be changed)</span></p>
+              <p className="text-sm"><span className="text-muted-foreground">{t('webOrders.entry.paymentColon')}</span> <span className="font-medium">{order && serverLabel(order.payment_method_label, paymentMethodLabel(order.payment_method))}</span> <span className="text-muted-foreground">{t('webOrders.entry.cannotChange')}</span></p>
             ) : (
               <div className="grid gap-4 sm:grid-cols-2">
                 <fieldset className="flex flex-col gap-2">
-                  <legend className="mb-1.5 text-sm font-medium">Payment</legend>
+                  <legend className="mb-1.5 text-sm font-medium">{t('webOrders.col.payment')}</legend>
                   {!quote ? (
-                    <p className="text-sm text-muted-foreground">Add a product to see the payment methods.</p>
+                    <p className="text-sm text-muted-foreground">{t('webOrders.entry.paymentMethodsHint')}</p>
                   ) : quote.payment_methods.length === 0 ? (
-                    <p className="text-sm text-destructive">No payment method is turned on for online orders.</p>
+                    <p className="text-sm text-destructive">{t('webOrders.entry.noPaymentMethod')}</p>
                   ) : (
                     quote.payment_methods.map((m) => (
                       <label key={m.code} className="flex cursor-pointer items-center gap-2 text-sm">
@@ -414,16 +416,16 @@ export function OrderEntryForm({ mode, initial, order }: Props) {
                     ))
                   )}
                   {isSendMoneyCode(paymentMethod) && (
-                    <p className="text-sm text-muted-foreground" data-testid="send-money-note">The order waits as Awaiting payment until you confirm the customer's transaction ID on the order page.</p>
+                    <p className="text-sm text-muted-foreground" data-testid="send-money-note">{t('webOrders.entry.sendMoneyNote')}</p>
                   )}
                   {errors.payment_method && <ErrorText>{errors.payment_method}</ErrorText>}
                 </fieldset>
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="order-channel">Order came by</Label>
+                  <Label htmlFor="order-channel">{t('webOrders.entry.channel')}</Label>
                   <Select value={draft.channel} onValueChange={(v) => set({ channel: v as OrderChannel })}>
-                    <SelectTrigger id="order-channel" className="w-full" aria-invalid={errors.channel ? true : undefined}><SelectValue placeholder="Choose" /></SelectTrigger>
+                    <SelectTrigger id="order-channel" className="w-full" aria-invalid={errors.channel ? true : undefined}><SelectValue placeholder={t('webOrders.entry.choose')} /></SelectTrigger>
                     <SelectContent>
-                      {ORDER_CHANNELS.map((c) => <SelectItem key={c} value={c}>{CHANNEL_LABELS[c]}</SelectItem>)}
+                      {ORDER_CHANNELS.map((c) => <SelectItem key={c} value={c}>{channelLabel(c)}</SelectItem>)}
                     </SelectContent>
                   </Select>
                   {errors.channel && <ErrorText>{errors.channel}</ErrorText>}
@@ -431,17 +433,17 @@ export function OrderEntryForm({ mode, initial, order }: Props) {
               </div>
             )}
             <FormField
-              label="Coupon code (optional)"
-              error={errors.coupon_code ?? (quote?.coupon && !quote.coupon.applied && draft.coupon_code.trim() ? (quote.coupon.message ?? 'This coupon does not apply to this order.') : undefined)}
-              hint={quote?.coupon_code && quote.coupon?.applied ? `Applied${quote.coupon.promotion_name ? `: ${quote.coupon.promotion_name}` : ''}.` : undefined}
+              label={t('webOrders.entry.coupon')}
+              error={errors.coupon_code ?? (quote?.coupon && !quote.coupon.applied && draft.coupon_code.trim() ? (quote.coupon.message ?? t('webOrders.entry.couponNotApplied')) : undefined)}
+              hint={quote?.coupon_code && quote.coupon?.applied ? (quote.coupon.promotion_name ? t('webOrders.entry.couponAppliedName', { name: quote.coupon.promotion_name }) : t('webOrders.entry.couponApplied')) : undefined}
             >
               <Input className="max-w-xs font-mono" value={draft.coupon_code} maxLength={50} autoComplete="off" onChange={(e) => set({ coupon_code: e.target.value })} />
             </FormField>
-            <FormField label="Note (optional)" error={errors.notes} hint="Printed on the packing slip.">
+            <FormField label={t('webOrders.form.noteOptional')} error={errors.notes} hint={t('webOrders.entry.noteHint')}>
               <Textarea value={draft.notes} maxLength={NOTES_MAX} rows={2} onChange={(e) => set({ notes: e.target.value })} />
             </FormField>
             {isEdit && (
-              <FormField label="Reason for the change (optional)" error={errors.reason} hint="Kept in the order’s change history.">
+              <FormField label={t('webOrders.entry.reason')} error={errors.reason} hint={t('webOrders.entry.reasonHint')}>
                 <Input value={draft.reason} maxLength={REASON_MAX} onChange={(e) => set({ reason: e.target.value })} />
               </FormField>
             )}
@@ -449,34 +451,34 @@ export function OrderEntryForm({ mode, initial, order }: Props) {
         </div>
 
         <Card className="lg:sticky lg:top-4">
-          <CardHeader><CardTitle>Totals</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{t('webOrders.totals.title')}</CardTitle></CardHeader>
           <CardContent className="flex flex-col gap-4">
             {!quoteInput ? (
-              <p className="text-sm text-muted-foreground">Add a product to see the totals.</p>
+              <p className="text-sm text-muted-foreground">{t('webOrders.entry.totalsHint')}</p>
             ) : quoteQuery.error && !quote ? (
-              <p role="alert" className="text-sm text-destructive">The totals could not be worked out: {quoteQuery.error.message}</p>
+              <p role="alert" className="text-sm text-destructive">{t('webOrders.entry.totalsFailed', { message: errorMessage(quoteQuery.error) })}</p>
             ) : !quote ? (
-              <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2Icon className="size-4 animate-spin" /> Working out the totals…</p>
+              <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2Icon className="size-4 animate-spin" /> {t('webOrders.entry.workingOut')}</p>
             ) : (
-              <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-sm" aria-label="Order totals" aria-busy={!settled}>
-                <dt className="text-muted-foreground">Subtotal</dt><dd className="text-right font-mono">{formatMoney(quote.subtotal)}</dd>
+              <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-sm" aria-label={t('webOrders.totals.label')} aria-busy={!settled}>
+                <dt className="text-muted-foreground">{t('webOrders.totals.subtotal')}</dt><dd className="text-right font-mono">{money(quote.subtotal)}</dd>
                 {quote.promotions.filter((p) => p.kind !== 'shipping').map((p, i) => (
                   <PromotionRow key={i} name={p.name} detail={promotionKindLabel(p.kind)} amount={p.amount} />
                 ))}
-                <dt className="text-muted-foreground">{quote.prices_include_tax ? 'VAT (included)' : 'VAT'}</dt><dd className="text-right font-mono">{formatMoney(quote.tax_total)}</dd>
-                <dt className="text-muted-foreground">Delivery{!isZeroDecimal(quote.shipping_discount) && <span className="block text-xs">{formatMoney(quote.shipping_discount)} waived</span>}</dt>
-                <dd className="text-right font-mono">{shippingMethodId ? (isZeroDecimal(quote.shipping_total) ? 'Free' : formatMoney(quote.shipping_total)) : '—'}</dd>
-                {!isZeroDecimal(quote.cod_fee) && <><dt className="text-muted-foreground">Cash on delivery fee</dt><dd className="text-right font-mono">{formatMoney(quote.cod_fee)}</dd></>}
-                <dt className="font-semibold">Total</dt><dd className="text-right font-mono font-semibold" data-testid="quote-total">{formatMoney(quote.total, currency)}</dd>
+                <dt className="text-muted-foreground">{quote.prices_include_tax ? t('webOrders.totals.vatIncluded') : t('webOrders.totals.vat')}</dt><dd className="text-right font-mono">{money(quote.tax_total)}</dd>
+                <dt className="text-muted-foreground">{t('webOrders.totals.delivery')}{!isZeroDecimal(quote.shipping_discount) && <span className="block text-xs">{t('webOrders.totals.waived', { amount: money(quote.shipping_discount) })}</span>}</dt>
+                <dd className="text-right font-mono">{shippingMethodId ? (isZeroDecimal(quote.shipping_total) ? t('webOrders.totals.free') : money(quote.shipping_total)) : '—'}</dd>
+                {!isZeroDecimal(quote.cod_fee) && <><dt className="text-muted-foreground">{t('webOrders.totals.codFee')}</dt><dd className="text-right font-mono">{money(quote.cod_fee)}</dd></>}
+                <dt className="font-semibold">{t('webOrders.col.total')}</dt><dd className="text-right font-mono font-semibold" data-testid="quote-total">{money(quote.total, currency)}</dd>
               </dl>
             )}
-            {quoteQuery.error && quote && <p className="text-xs text-destructive">Could not update the totals: {quoteQuery.error.message}</p>}
-            {!settled && quote && !quoteQuery.error && <p className="flex items-center gap-1 text-xs text-muted-foreground"><Loader2Icon className="size-3 animate-spin" /> Updating…</p>}
+            {quoteQuery.error && quote && <p className="text-xs text-destructive">{t('webOrders.entry.totalsUpdateFailed', { message: errorMessage(quoteQuery.error) })}</p>}
+            {!settled && quote && !quoteQuery.error && <p className="flex items-center gap-1 text-xs text-muted-foreground"><Loader2Icon className="size-3 animate-spin" /> {t('webOrders.entry.updating')}</p>}
 
             {totalChanged && (
               <div role="alert" className="rounded-md border border-warning/40 bg-warning/10 p-2 text-sm" data-testid="total-changed">
-                <p className="font-medium">The total changed to {formatMoney(totalChanged.to, currency)}.</p>
-                <p>Prices or offers changed since the totals were worked out (it was {formatMoney(totalChanged.from, currency)}). Check the order, then {isEdit ? 'save' : 'place it'} again.</p>
+                <p className="font-medium">{t('webOrders.entry.totalChanged', { amount: money(totalChanged.to, currency) })}</p>
+                <p>{t(isEdit ? 'webOrders.entry.totalChangedEdit' : 'webOrders.entry.totalChangedCreate', { amount: money(totalChanged.from, currency) })}</p>
               </div>
             )}
             {formError && !totalChanged && (
@@ -488,12 +490,12 @@ export function OrderEntryForm({ mode, initial, order }: Props) {
 
             <Button type="submit" disabled={saving || (quoteInput !== null && !settled)}>
               {saving && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-              {isEdit ? 'Save changes' : 'Place order'}
+              {isEdit ? t('webOrders.entry.saveChanges') : t('webOrders.entry.placeOrder')}
             </Button>
             {!isEdit && paymentMethod === 'cod' && (
-              <p className="text-xs text-muted-foreground"><Badge variant="info">COD</Badge> Orders you enter are confirmed straight away: you have spoken with the customer.</p>
+              <p className="text-xs text-muted-foreground"><Badge variant="info">COD</Badge> {t('webOrders.entry.codConfirmed')}</p>
             )}
-            <Button asChild variant="ghost"><Link to={backTo}>Cancel</Link></Button>
+            <Button asChild variant="ghost"><Link to={backTo}>{t('common.cancel')}</Link></Button>
           </CardContent>
         </Card>
       </div>
@@ -502,10 +504,11 @@ export function OrderEntryForm({ mode, initial, order }: Props) {
 }
 
 function PromotionRow({ name, detail, amount }: { name: string; detail: string; amount: string }) {
+  const { money } = useI18n()
   return (
     <>
       <dt className="text-muted-foreground">{name}<span className="block text-xs">{detail}</span></dt>
-      <dd className="text-right font-mono text-success-soft-foreground">−{formatMoney(amount)}</dd>
+      <dd className="text-right font-mono text-success-soft-foreground">−{money(amount)}</dd>
     </>
   )
 }

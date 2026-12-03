@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, toPaginated, type Paginated } from '@/lib/api/client'
 import { supplyKeys, type ReorderForecast } from '@/features/supply-chain/api'
+import { translate } from '@/i18n/use-i18n'
 import { compareDecimal, isZeroDecimal, trimDecimal } from '@/lib/money'
 
 /**
@@ -71,21 +72,21 @@ export function upliftLabel(percent: string | null | undefined): string | null {
 /** True when demand events raise the forecast. */
 export const eventLifts = (f: ReorderForecast | undefined): boolean => !!f?.event_uplift_percent && compareDecimal(f.event_uplift_percent, '0') > 0
 
-/** The forecast in short plain sentences, in the order the server works it out. */
+/** The forecast in short plain sentences, in the order the server works it out (in the language on screen). */
 export function forecastExplanation(f: ReorderForecast, unit: string): string[] {
-  const perDay = (v: string | null) => `${trimDecimal(v ?? '0') || '0'} ${unit || 'units'} a day`
+  const perDay = (v: string | null) => translate('supplyChain.forecast.perDay', { qty: trimDecimal(v ?? '0') || '0', unit: unit || translate('supplyChain.units') })
   const lines: string[] = []
   if (f.method_used === 'seasonal') {
-    lines.push(`Recent sales: ${perDay(f.recent_avg)}.`)
-    lines.push(`Same weeks last year: ${perDay(f.last_year_avg)}.`)
-    if (f.trend) lines.push(`This year is selling ×${trimDecimal(f.trend)} of last year, so the season points to ${perDay(f.seasonal_avg)}.`)
-    lines.push('Half recent, half seasonal — never below recent sales.')
+    lines.push(translate('supplyChain.forecast.recent', { perDay: perDay(f.recent_avg) }))
+    lines.push(translate('supplyChain.forecast.lastYear', { perDay: perDay(f.last_year_avg) }))
+    if (f.trend) lines.push(translate('supplyChain.forecast.trend', { trend: trimDecimal(f.trend), perDay: perDay(f.seasonal_avg) }))
+    lines.push(translate('supplyChain.forecast.blend'))
   } else {
-    lines.push(`Based on recent sales: ${perDay(f.recent_avg)}.`)
-    lines.push('No sales history for the same weeks last year (or the seasonal forecast is off).')
+    lines.push(translate('supplyChain.forecast.basedOnRecent', { perDay: perDay(f.recent_avg) }))
+    lines.push(translate('supplyChain.forecast.noHistory'))
   }
   const uplift = upliftLabel(f.event_uplift_percent)
-  if (uplift) lines.push(`Demand events change the days ordered for by ${uplift} on average.`)
-  lines.push(`Planned: ${perDay(f.avg_daily)}.`)
+  if (uplift) lines.push(translate('supplyChain.forecast.events', { uplift }))
+  lines.push(translate('supplyChain.forecast.planned', { perDay: perDay(f.avg_daily) }))
   return lines
 }

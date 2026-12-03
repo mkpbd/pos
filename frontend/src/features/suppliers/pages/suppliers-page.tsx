@@ -24,20 +24,21 @@ import { ImportButton } from '@/features/imports/components/import-button'
 import { useSupplierBalancesQuery } from '@/features/purchasing/api'
 import { SupplierStatementSheet } from '@/features/purchasing/pages/payment-pages'
 import { supplierListQuery, useArchiveSupplierMutation, useSaveSupplierMutation, useSuppliersQuery, type Supplier } from '@/features/suppliers/api'
+import { errorMessage } from '@/i18n/api-errors'
+import { useI18n } from '@/i18n/use-i18n'
 import { handleFormError } from '@/lib/forms'
-import { formatMoney } from '@/lib/money'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 
 const schema = z.object({
-  code: z.string().trim().max(30).regex(/^[A-Za-z0-9\-_.]*$/, 'Letters, digits and - _ . only.'),
-  name: z.string().trim().min(1, 'Required.').max(255),
+  code: z.string().trim().max(30).regex(/^[A-Za-z0-9\-_.]*$/, 'suppliers.validation.code'),
+  name: z.string().trim().min(1, 'suppliers.validation.required').max(255),
   contact_person: z.string().trim().max(255),
-  email: z.union([z.email('Invalid e-mail.'), z.literal('')]),
+  email: z.union([z.email('suppliers.validation.email'), z.literal('')]),
   phone: z.string().trim().max(32),
   address: z.string().trim().max(1000),
   tax_number: z.string().trim().max(64),
-  payment_terms_days: z.string().regex(/^\d{1,3}$/, 'Whole days, 0–365.'),
-  opening_balance: z.string().trim().regex(/^-?\d{1,16}(\.\d{1,2})?$/, 'Amount with up to 2 decimals.'),
+  payment_terms_days: z.string().regex(/^\d{1,3}$/, 'suppliers.validation.terms'),
+  opening_balance: z.string().trim().regex(/^-?\d{1,16}(\.\d{1,2})?$/, 'suppliers.validation.amount'),
   notes: z.string().max(5000),
   is_active: z.boolean(),
 })
@@ -51,6 +52,7 @@ const toValues = (s: Supplier | null): Values => ({
 })
 
 function SupplierDialog({ supplier, open, onOpenChange }: { supplier: Supplier | null; open: boolean; onOpenChange: (open: boolean) => void }) {
+  const { t } = useI18n()
   const save = useSaveSupplierMutation()
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: toValues(supplier) })
   const { errors } = form.formState
@@ -72,7 +74,7 @@ function SupplierDialog({ supplier, open, onOpenChange }: { supplier: Supplier |
       },
       {
         onSuccess: (s) => {
-          toast.success(`${s.name} (${s.code}) saved.`)
+          toast.success(t('suppliers.saved', { name: s.name, code: s.code }))
           onOpenChange(false)
         },
         onError: (e) => handleFormError(e, form.setError, FIELDS),
@@ -84,34 +86,34 @@ function SupplierDialog({ supplier, open, onOpenChange }: { supplier: Supplier |
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{supplier ? `Edit ${supplier.name}` : 'New supplier'}</DialogTitle>
-          <DialogDescription>Leave the code empty to number it automatically.</DialogDescription>
+          <DialogTitle>{supplier ? t('suppliers.form.edit', { name: supplier.name }) : t('suppliers.form.new')}</DialogTitle>
+          <DialogDescription>{t('suppliers.form.description')}</DialogDescription>
         </DialogHeader>
         <form id="supplier-form" onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
-          <FormField label="Name" error={errors.name?.message}><Input {...form.register('name')} /></FormField>
-          <FormField label="Code" error={errors.code?.message}><Input className="uppercase" placeholder="Auto" {...form.register('code')} /></FormField>
-          <FormField label="Contact person" error={errors.contact_person?.message}><Input {...form.register('contact_person')} /></FormField>
-          <FormField label="Phone" error={errors.phone?.message}><Input type="tel" {...form.register('phone')} /></FormField>
-          <FormField label="E-mail" error={errors.email?.message}><Input type="email" {...form.register('email')} /></FormField>
-          <FormField label="BIN" error={errors.tax_number?.message}><Input {...form.register('tax_number')} /></FormField>
-          <FormField label="Payment terms (days)" error={errors.payment_terms_days?.message}><Input inputMode="numeric" {...form.register('payment_terms_days')} /></FormField>
-          <FormField label="Opening balance (we owe)" error={errors.opening_balance?.message} hint="Amount owed when you started using the system.">
+          <FormField label={t('suppliers.form.name')} error={errors.name?.message}><Input {...form.register('name')} /></FormField>
+          <FormField label={t('suppliers.form.code')} error={errors.code?.message}><Input className="uppercase" placeholder={t('suppliers.form.codePlaceholder')} {...form.register('code')} /></FormField>
+          <FormField label={t('suppliers.form.contact')} error={errors.contact_person?.message}><Input {...form.register('contact_person')} /></FormField>
+          <FormField label={t('suppliers.form.phone')} error={errors.phone?.message}><Input type="tel" {...form.register('phone')} /></FormField>
+          <FormField label={t('suppliers.form.email')} error={errors.email?.message}><Input type="email" {...form.register('email')} /></FormField>
+          <FormField label={t('suppliers.form.bin')} error={errors.tax_number?.message}><Input {...form.register('tax_number')} /></FormField>
+          <FormField label={t('suppliers.form.terms')} error={errors.payment_terms_days?.message}><Input inputMode="numeric" {...form.register('payment_terms_days')} /></FormField>
+          <FormField label={t('suppliers.form.opening')} error={errors.opening_balance?.message} hint={t('suppliers.form.openingHint')}>
             <Input inputMode="decimal" {...form.register('opening_balance')} />
           </FormField>
-          <FormField label="Address" error={errors.address?.message} className="sm:col-span-2"><Textarea rows={2} {...form.register('address')} /></FormField>
-          <FormField label="Notes" error={errors.notes?.message} className="sm:col-span-2"><Textarea rows={2} {...form.register('notes')} /></FormField>
+          <FormField label={t('suppliers.form.address')} error={errors.address?.message} className="sm:col-span-2"><Textarea rows={2} {...form.register('address')} /></FormField>
+          <FormField label={t('suppliers.form.notes')} error={errors.notes?.message} className="sm:col-span-2"><Textarea rows={2} {...form.register('notes')} /></FormField>
           <Controller control={form.control} name="is_active" render={({ field }) => (
             <div className="flex items-center gap-2 sm:col-span-2">
               <Switch id="supplier-active" checked={field.value} onCheckedChange={field.onChange} />
-              <Label htmlFor="supplier-active">Active</Label>
+              <Label htmlFor="supplier-active">{t('suppliers.form.active')}</Label>
             </div>
           )} />
         </form>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{t('common.cancel')}</Button>
           <Button type="submit" form="supplier-form" disabled={save.isPending}>
             {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            {supplier ? 'Save changes' : 'Create supplier'}
+            {supplier ? t('suppliers.form.saveChanges') : t('suppliers.form.create')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -122,6 +124,7 @@ function SupplierDialog({ supplier, open, onOpenChange }: { supplier: Supplier |
 export function SuppliersPage() {
   const me = useAuth()
   const can = useCan()
+  const { t, money } = useI18n()
   const canManage = can('suppliers.manage')
   const canViewAccounts = can('purchases.view')
   const [page, setPage] = useState(1)
@@ -141,46 +144,46 @@ export function SuppliersPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Suppliers"
-        description="Who you buy from and what you owe them."
+        title={t('suppliers.title')}
+        description={t('suppliers.description')}
         actions={
           <>
-            <ExportMenu list="suppliers" query={supplierListQuery(filters)} disabled={!data?.items.length} />
-            <ImportButton type="suppliers" label="Import suppliers" />
-            {canManage && <Button onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> New supplier</Button>}
+            <ExportMenu list="suppliers" title={t('suppliers.export')} query={supplierListQuery(filters)} disabled={!data?.items.length} />
+            <ImportButton type="suppliers" label={t('suppliers.import')} />
+            {canManage && <Button onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> {t('suppliers.new')}</Button>}
           </>
         }
       />
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative w-full max-w-sm">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input aria-label="Search suppliers" placeholder="Code, name, phone or e-mail" className="pl-8" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
+          <Input aria-label={t('suppliers.search')} placeholder={t('suppliers.searchPlaceholder')} className="pl-8" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
         </div>
         <div className="flex items-center gap-2">
           <Switch id="suppliers-archived" checked={archived} onCheckedChange={(v) => { setArchived(v); setPage(1) }} />
-          <Label htmlFor="suppliers-archived" className="font-normal">Archived</Label>
+          <Label htmlFor="suppliers-archived" className="font-normal">{t('suppliers.archived')}</Label>
         </div>
       </div>
 
       {isPending ? (
-        <LoadingState rows={5} label="Loading suppliers" />
+        <LoadingState rows={5} label={t('suppliers.loading')} />
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <EmptyState title="No suppliers found" />
+        <EmptyState title={t('suppliers.empty')} />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Code</TableHead>
-                  <TableHead>Name</TableHead>
-                  <TableHead className="hidden md:table-cell">Contact</TableHead>
-                  <TableHead className="hidden sm:table-cell">Terms</TableHead>
-                  <TableHead className="hidden text-right lg:table-cell">{canViewAccounts ? 'Balance owed' : 'Opening balance'}</TableHead>
-                  <TableHead>Status</TableHead>
-                  {showActions && <TableHead className="w-32"><span className="sr-only">Actions</span></TableHead>}
+                  <TableHead>{t('suppliers.col.code')}</TableHead>
+                  <TableHead>{t('suppliers.col.name')}</TableHead>
+                  <TableHead className="hidden md:table-cell">{t('suppliers.col.contact')}</TableHead>
+                  <TableHead className="hidden sm:table-cell">{t('suppliers.col.terms')}</TableHead>
+                  <TableHead className="hidden text-right lg:table-cell">{canViewAccounts ? t('suppliers.col.balanceOwed') : t('suppliers.col.openingBalance')}</TableHead>
+                  <TableHead>{t('suppliers.col.status')}</TableHead>
+                  {showActions && <TableHead className="w-32"><span className="sr-only">{t('suppliers.col.actions')}</span></TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -189,24 +192,24 @@ export function SuppliersPage() {
                     <TableCell className="font-mono text-xs">{s.code}</TableCell>
                     <TableCell className="font-medium"><Link to={`/suppliers/${s.id}`} className="underline-offset-4 hover:underline">{s.name}</Link></TableCell>
                     <TableCell className="hidden text-sm text-muted-foreground md:table-cell">{[s.contact_person, s.phone].filter(Boolean).join(' · ') || '—'}</TableCell>
-                    <TableCell className="hidden sm:table-cell">{s.payment_terms_days ? `${s.payment_terms_days} days` : 'Cash'}</TableCell>
+                    <TableCell className="hidden sm:table-cell">{s.payment_terms_days ? t('suppliers.terms.days', { days: String(s.payment_terms_days) }) : t('suppliers.terms.cash')}</TableCell>
                     <TableCell className="hidden text-right font-mono text-sm lg:table-cell">
-                      {canViewAccounts ? (balances.data?.[s.id] !== undefined ? formatMoney(balances.data[s.id], currency) : '…') : formatMoney(s.opening_balance, currency)}
+                      {canViewAccounts ? (balances.data?.[s.id] !== undefined ? money(balances.data[s.id], currency) : '…') : money(s.opening_balance, currency)}
                     </TableCell>
-                    <TableCell>{s.archived_at ? <Badge variant="outline">Archived</Badge> : <Badge variant={s.is_active ? 'success' : 'outline'}>{s.is_active ? 'Active' : 'Inactive'}</Badge>}</TableCell>
+                    <TableCell>{s.archived_at ? <Badge variant="outline">{t('suppliers.status.archived')}</Badge> : <Badge variant={s.is_active ? 'success' : 'outline'}>{s.is_active ? t('suppliers.status.active') : t('suppliers.status.inactive')}</Badge>}</TableCell>
                     {showActions && (
                       <TableCell className="text-right">
                         {canViewAccounts && (
-                          <Button variant="ghost" size="icon-sm" aria-label={`Statement for ${s.name}`} onClick={() => setStatementFor(s.id)}><FileTextIcon /></Button>
+                          <Button variant="ghost" size="icon-sm" aria-label={t('suppliers.action.statement', { name: s.name })} onClick={() => setStatementFor(s.id)}><FileTextIcon /></Button>
                         )}
                         {!canManage ? null : s.archived_at ? (
-                          <Button variant="ghost" size="icon-sm" aria-label={`Restore ${s.name}`} onClick={() => archive.mutate({ id: s.id, restore: true }, { onSuccess: () => toast.success(`${s.name} restored.`), onError: (e) => toast.error(e.message) })}>
+                          <Button variant="ghost" size="icon-sm" aria-label={t('suppliers.action.restore', { name: s.name })} onClick={() => archive.mutate({ id: s.id, restore: true }, { onSuccess: () => toast.success(t('suppliers.restored', { name: s.name })), onError: (e) => toast.error(errorMessage(e)) })}>
                             <ArchiveRestoreIcon />
                           </Button>
                         ) : (
                           <>
-                            <Button variant="ghost" size="icon-sm" aria-label={`Edit ${s.name}`} onClick={() => setEditing(s)}><PencilIcon /></Button>
-                            <Button variant="ghost" size="icon-sm" aria-label={`Archive ${s.name}`} onClick={() => setArchiving(s)}><ArchiveIcon /></Button>
+                            <Button variant="ghost" size="icon-sm" aria-label={t('suppliers.action.edit', { name: s.name })} onClick={() => setEditing(s)}><PencilIcon /></Button>
+                            <Button variant="ghost" size="icon-sm" aria-label={t('suppliers.action.archive', { name: s.name })} onClick={() => setArchiving(s)}><ArchiveIcon /></Button>
                           </>
                         )}
                       </TableCell>
@@ -224,11 +227,11 @@ export function SuppliersPage() {
       <ConfirmDialog
         open={archiving !== null}
         onOpenChange={(o) => !o && setArchiving(null)}
-        title={`Archive ${archiving?.name}?`}
-        description="Archived suppliers are hidden from pick lists but kept on past documents."
-        confirmLabel="Archive"
+        title={t('suppliers.archiveTitle', { name: archiving?.name ?? '' })}
+        description={t('suppliers.archiveDescription')}
+        confirmLabel={t('suppliers.archiveConfirm')}
         pending={archive.isPending}
-        onConfirm={() => archiving && archive.mutate({ id: archiving.id }, { onSuccess: () => toast.success(`${archiving.name} archived.`), onError: (e) => toast.error(e.message), onSettled: () => setArchiving(null) })}
+        onConfirm={() => archiving && archive.mutate({ id: archiving.id }, { onSuccess: () => toast.success(t('suppliers.archivedToast', { name: archiving.name })), onError: (e) => toast.error(errorMessage(e)), onSettled: () => setArchiving(null) })}
       />
       {canViewAccounts && <SupplierStatementSheet supplierId={statementFor} onOpenChange={(o) => !o && setStatementFor(null)} />}
     </div>

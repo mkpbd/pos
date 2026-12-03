@@ -3,7 +3,8 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import type { Sale, SaleLine, SalePerson } from '@/features/sales/api'
 import { promotionKindLabel } from '@/features/sales/promotion-kind'
-import { compareDecimal, formatMoney, isZeroDecimal } from '@/lib/money'
+import { useI18n } from '@/i18n/use-i18n'
+import { compareDecimal, isZeroDecimal } from '@/lib/money'
 
 /**
  * POS1a on the admin sale page: list price → charged price with who changed or approved it, the
@@ -15,27 +16,28 @@ const personName = (person: SalePerson | null | undefined) => person?.name ?? nu
 
 /** The Price cell: charged price; an overridden one with the list price struck through and who allowed it. */
 export function LinePrice({ line, cashierName }: { line: SaleLine; cashierName: string | null }) {
-  const charged = <span className="font-mono">{formatMoney(line.unit_price)}</span>
+  const { t, money } = useI18n()
+  const charged = <span className="font-mono">{money(line.unit_price)}</span>
 
   if (line.price_source === 'open') {
     return (
       <div className="flex flex-col items-end">
         {charged}
-        <span className="text-xs text-muted-foreground">Open price</span>
+        <span className="text-xs text-muted-foreground">{t('sales.pricing.open')}</span>
       </div>
     )
   }
 
   if (line.price_source === 'override') {
     const approver = personName(line.price_approved_by)
-    const by = approver ? `Approved by ${approver}` : cashierName ? `Changed by ${cashierName}` : 'Changed at the till'
+    const by = approver ? t('sales.pricing.approvedBy', { name: approver }) : cashierName ? t('sales.pricing.changedBy', { name: cashierName }) : t('sales.pricing.changedAtTill')
     const showList = line.list_price != null && compareDecimal(line.list_price, line.unit_price) !== 0
     return (
       <div className="flex flex-col items-end" data-testid="line-price-override">
         <span className="flex flex-wrap items-baseline justify-end gap-x-1.5">
           {showList && (
-            <s className="font-mono text-xs text-muted-foreground" aria-label={`List price ${formatMoney(line.list_price)}`}>
-              {formatMoney(line.list_price)}
+            <s className="font-mono text-xs text-muted-foreground" aria-label={t('sales.pricing.listPrice', { amount: money(line.list_price) })}>
+              {money(line.list_price)}
             </s>
           )}
           {charged}
@@ -50,17 +52,19 @@ export function LinePrice({ line, cashierName }: { line: SaleLine; cashierName: 
 
 /** Under the item name: the till promotion the line got. */
 export function LinePromotion({ line }: { line: SaleLine }) {
+  const { money } = useI18n()
   if (!line.promotion || isZeroDecimal(line.promotion.amount)) return null
   return (
     <div className="flex items-center gap-1 text-xs text-success-soft-foreground">
       <BadgePercentIcon className="size-3 shrink-0" aria-hidden />
-      <span>{line.promotion.name} −{formatMoney(line.promotion.amount)}</span>
+      <span>{line.promotion.name} −{money(line.promotion.amount)}</span>
     </div>
   )
 }
 
 /** Promotions, coupon, approved discount and savings of the sale; nothing when it had none. */
 export function SaleOffersCard({ sale }: { sale: Sale }) {
+  const { t, money } = useI18n()
   const promotions = sale.promotions ?? []
   const approver = personName(sale.discount_approved_by)
   const savings = sale.savings_total && !isZeroDecimal(sale.savings_total) && !sale.savings_total.startsWith('-') ? sale.savings_total : null
@@ -68,18 +72,18 @@ export function SaleOffersCard({ sale }: { sale: Sale }) {
 
   return (
     <Card>
-      <CardHeader><CardTitle>Offers & approvals</CardTitle></CardHeader>
+      <CardHeader><CardTitle>{t('sales.offers.title')}</CardTitle></CardHeader>
       <CardContent className="flex flex-col gap-3 text-sm">
         {promotions.length > 0 && (
-          <ul className="flex flex-col gap-1.5" aria-label="Promotions">
+          <ul className="flex flex-col gap-1.5" aria-label={t('sales.offers.promotions')}>
             {promotions.map((p, i) => (
               <li key={`${p.name}-${i}`} className="flex flex-wrap items-center justify-between gap-2">
                 <span className="flex items-center gap-2">
                   <BadgePercentIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                   {p.name}
-                  <Badge variant="outline" className="font-normal">{promotionKindLabel(p.kind)}</Badge>
+                  <Badge variant="outline" className="font-normal">{promotionKindLabel(p.kind, t)}</Badge>
                 </span>
-                <span className="font-mono">−{formatMoney(p.amount, sale.currency)}</span>
+                <span className="font-mono">−{money(p.amount, sale.currency)}</span>
               </li>
             ))}
           </ul>
@@ -87,19 +91,19 @@ export function SaleOffersCard({ sale }: { sale: Sale }) {
         {sale.coupon_code && (
           <p className="flex items-center gap-2" data-testid="sale-coupon">
             <TicketIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-            Coupon <span className="font-mono font-medium">{sale.coupon_code}</span>
+            {t('sales.offers.coupon')} <span className="font-mono font-medium">{sale.coupon_code}</span>
           </p>
         )}
         {approver && (
           <p className="flex items-center gap-2">
             <UserCheckIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-            Discount approved by {approver}
+            {t('sales.offers.discountApprovedBy', { name: approver })}
           </p>
         )}
         {savings && (
           <p className="flex flex-wrap items-center justify-between gap-2 border-t pt-3 font-medium" data-testid="sale-savings">
-            <span>Customer saved</span>
-            <span className="font-mono">{formatMoney(savings, sale.currency)}</span>
+            <span>{t('sales.offers.saved')}</span>
+            <span className="font-mono">{money(savings, sale.currency)}</span>
           </p>
         )}
       </CardContent>

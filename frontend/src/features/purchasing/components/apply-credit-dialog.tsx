@@ -18,8 +18,9 @@ import {
   type SupplierCredit,
 } from '@/features/purchasing/bills'
 import { useIdempotencyKey } from '@/features/returns/api'
+import { useI18n } from '@/i18n/use-i18n'
 import { fieldErrorMap } from '@/lib/forms'
-import { compareDecimal, formatMoney } from '@/lib/money'
+import { compareDecimal } from '@/lib/money'
 
 type Props = {
   supplierId: string
@@ -42,6 +43,7 @@ export function ApplyCreditDialog({ open, onOpenChange, ...props }: Props) {
 }
 
 function ApplyCreditForm({ supplierId, credits, initial, currency, onDone }: Omit<Props, 'open' | 'onOpenChange'> & { onDone: () => void }) {
+  const { t, money: formatMoney } = useI18n()
   const available = credits.filter((c) => compareDecimal(c.unallocated, '0') > 0)
   const [picked, setPicked] = useState<string>(initial ?? (available[0] ? creditKey(available[0]) : ''))
   const [values, setValues] = useState<AllocationValues>({})
@@ -63,12 +65,12 @@ function ApplyCreditForm({ supplierId, credits, initial, currency, onDone }: Omi
       {
         onSuccess: () => {
           idempotency.settle()
-          toast.success(`${creditLabel(credit)} applied to ${chosen.length === 1 ? '1 bill' : `${chosen.length} bills`}.`)
+          toast.success(t('purchasing.applyCredit.applied', { credit: creditLabel(credit), count: chosen.length }))
           onDone()
         },
         onError: (err) => {
           idempotency.settle(err)
-          setError(Object.values(fieldErrorMap(err))[0] ?? err.message)
+          setError(Object.values(fieldErrorMap(err))[0] ?? null)
         },
       },
     )
@@ -77,17 +79,17 @@ function ApplyCreditForm({ supplierId, credits, initial, currency, onDone }: Omi
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Apply credit to bills</DialogTitle>
-        <DialogDescription>An advance or a return settles open bills. What you owe the supplier does not change.</DialogDescription>
+        <DialogTitle>{t('purchasing.applyCredit.title')}</DialogTitle>
+        <DialogDescription>{t('purchasing.applyCredit.description')}</DialogDescription>
       </DialogHeader>
       <form id="apply-credit-form" onSubmit={submit} noValidate className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="apply-credit">Credit</Label>
+          <Label htmlFor="apply-credit">{t('purchasing.applyCredit.credit')}</Label>
           <Select value={picked || undefined} onValueChange={(v) => { setPicked(v); setValues({}); setError(null) }}>
-            <SelectTrigger id="apply-credit" className="w-full"><SelectValue placeholder="Choose an advance or a return" /></SelectTrigger>
+            <SelectTrigger id="apply-credit" className="w-full"><SelectValue placeholder={t('purchasing.applyCredit.placeholder')} /></SelectTrigger>
             <SelectContent>
               {available.map((c) => (
-                <SelectItem key={creditKey(c)} value={creditKey(c)}>{creditLabel(c)} · {formatMoney(c.unallocated, currency)} unapplied</SelectItem>
+                <SelectItem key={creditKey(c)} value={creditKey(c)}>{t('purchasing.applyCredit.option', { credit: creditLabel(c), amount: formatMoney(c.unallocated, currency) })}</SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -103,17 +105,17 @@ function ApplyCreditForm({ supplierId, credits, initial, currency, onDone }: Omi
             total={total}
             problems={problems}
             currency={currency}
-            fillLabel="Apply oldest first"
-            remainderLabel="Left on the credit"
+            fillLabel={t('purchasing.applyCredit.fill')}
+            remainderLabel={t('purchasing.applyCredit.remainder')}
           />
         )}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       </form>
       <DialogFooter>
-        <Button variant="outline" onClick={onDone} disabled={apply.isPending}>Cancel</Button>
+        <Button variant="outline" onClick={onDone} disabled={apply.isPending}>{t('common.cancel')}</Button>
         <Button type="submit" form="apply-credit-form" disabled={apply.isPending || !credit || chosen.length === 0 || hasProblems(problems)}>
           {apply.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-          Apply
+          {t('purchasing.applyCredit.apply')}
         </Button>
       </DialogFooter>
     </>

@@ -6,6 +6,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import type { Product } from '@/features/products/api'
 import { api } from '@/lib/api/client'
+import { useT } from '@/i18n/use-i18n'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { cn } from '@/lib/utils'
 import { toVariantOptions, type VariantOption } from '@/components/common/variant-options'
@@ -25,6 +26,7 @@ type Props = {
  * Searches active products by name, SKU or scanned barcode and picks one variant.
  */
 export function VariantPicker({ value, onChange, stockedOnly = false, filter, invalid, ...props }: Props) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
   const term = useDebouncedValue(search, 250)
@@ -46,22 +48,22 @@ export function VariantPicker({ value, onChange, stockedOnly = false, filter, in
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          aria-label={props['aria-label'] ?? 'Product'}
+          aria-label={props['aria-label'] ?? t('products.picker.label')}
           aria-invalid={invalid || undefined}
           className={cn('w-full justify-between font-normal', !value && 'text-muted-foreground')}
         >
-          <span className="truncate">{value ? value.label : 'Search product, SKU or scan…'}</span>
+          <span className="truncate">{value ? value.label : t('products.picker.placeholder')}</span>
           <ChevronsUpDownIcon className="opacity-50" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-(--radix-popover-trigger-width) min-w-80 p-0" align="start">
         <Command shouldFilter={false}>
-          <CommandInput placeholder="Name, SKU or barcode" value={search} onValueChange={setSearch} />
+          <CommandInput placeholder={t('products.picker.search')} value={search} onValueChange={setSearch} />
           <CommandList>
             {results.isFetching && !results.data ? (
-              <div className="flex items-center gap-2 p-3 text-sm text-muted-foreground"><Loader2Icon className="size-4 animate-spin" /> Searching…</div>
+              <div className="flex items-center gap-2 p-3 text-sm text-muted-foreground"><Loader2Icon className="size-4 animate-spin" /> {t('products.picker.searching')}</div>
             ) : (
-              <CommandEmpty>No matching products.</CommandEmpty>
+              <CommandEmpty>{t('products.picker.empty')}</CommandEmpty>
             )}
             <CommandGroup>
               {options.map((option) => (

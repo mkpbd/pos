@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { api, toPaginated, type Paginated } from '@/lib/api/client'
 import { BD_MOBILE, bdPhoneFrom } from '@/storefront/account/schemas'
 import { webOrderKeys, type BulkResult } from '@/features/web-orders/api'
+import { translate } from '@/i18n/use-i18n'
 
 /*
  * BD1b: cash-on-delivery risk controls on web orders — the delivery history of a phone number
@@ -59,11 +60,9 @@ export const RISK_DOT: Record<RiskTone, string> = {
   none: 'bg-muted-foreground/40',
 }
 
-export const RISK_TONE_LABEL: Record<RiskTone, string> = {
-  good: 'good delivery record',
-  fair: 'mixed delivery record',
-  poor: 'poor delivery record',
-  none: 'no finished deliveries yet',
+/** The tone in words, for screen readers. */
+export function riskToneLabel(tone: RiskTone): string {
+  return translate(`webOrders.risk.tone.${tone}`)
 }
 
 /** "80%" or "—" without a rate. */
@@ -73,8 +72,8 @@ export function rateLabel(rate: number | null | undefined): string {
 
 /** One line for a number: "New number" or "8 delivered · 2 returned · 80%". */
 export function phoneReportSummary(report: Pick<PhoneReport, 'orders' | 'delivered' | 'returned' | 'success_rate'>): string {
-  if (report.orders === 0) return 'New number'
-  const parts = [`${report.delivered} delivered`, `${report.returned} returned`]
+  if (report.orders === 0) return translate('webOrders.risk.newNumber')
+  const parts = [translate('webOrders.risk.delivered', { count: report.delivered }), translate('webOrders.risk.returned', { count: report.returned })]
   if (report.success_rate !== null) parts.push(rateLabel(report.success_rate))
   return parts.join(' · ')
 }
@@ -91,22 +90,16 @@ export function confirmableIds(selected: string[], rows: { id: string; status: s
   return selected.filter((id) => waiting.has(id))
 }
 
-const BULK_CONFIRM_ERRORS: Record<string, string> = {
-  INVALID_STATUS_TRANSITION: 'not awaiting confirmation any more',
-  NOT_FOUND: 'not found',
-  ORDER_NOT_FOUND: 'not found',
-}
-
 export function bulkConfirmErrorLabel(code: string | null | undefined, message?: string | null): string {
-  if (code && BULK_CONFIRM_ERRORS[code]) return BULK_CONFIRM_ERRORS[code] as string
-  return message || code || 'refused'
+  if (code === 'INVALID_STATUS_TRANSITION') return translate('webOrders.bulk.notAwaiting')
+  if (code === 'NOT_FOUND' || code === 'ORDER_NOT_FOUND') return translate('webOrders.bulk.notFound')
+  return message || code || translate('webOrders.bulk.refused')
 }
 
 export function bulkConfirmSummary(results: BulkResult[]): string {
   const done = results.filter((r) => r.ok).length
   const refused = results.length - done
-  const moved = `${done} ${done === 1 ? 'order' : 'orders'} confirmed`
-  return refused === 0 ? `${moved}.` : `${moved}; ${refused} not changed.`
+  return refused === 0 ? translate('webOrders.bulk.confirmed', { count: done }) : translate('webOrders.bulk.confirmedSome', { count: done, refused })
 }
 
 // ── API ──────────────────────────────────────────────────────────────────────

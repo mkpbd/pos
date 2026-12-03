@@ -6,11 +6,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useBackInStockQuery } from '@/features/products/api'
+import { useI18n } from '@/i18n/use-i18n'
 
 type Status = 'open' | 'notified'
 
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
-const formatDate = (iso: string) => dateFormat.format(new Date(iso))
+const DATE_FORMAT: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' }
 
 /**
  * Shoppers who asked to hear when a sold-out variant is back (P1a §3). They get one e-mail as soon
@@ -18,6 +18,8 @@ const formatDate = (iso: string) => dateFormat.format(new Date(iso))
  */
 export function BackInStockCard({ productId }: { productId: string }) {
   const ids = useId()
+  const { t, dateTime } = useI18n()
+  const formatDate = (iso: string) => dateTime(iso, DATE_FORMAT)
   const [status, setStatus] = useState<Status>('open')
   const [page, setPage] = useState(1)
   const query = useBackInStockQuery(productId, { page, status })
@@ -25,25 +27,23 @@ export function BackInStockCard({ productId }: { productId: string }) {
   return (
     <Card id="back-in-stock" role="region" aria-labelledby={`${ids}-title`}>
       <CardHeader>
-        <CardTitle id={`${ids}-title`}>Back-in-stock requests</CardTitle>
-        <CardDescription>
-          Shoppers who pressed “Notify me” on a sold-out variant in your online store. Each gets one e-mail when you add stock again.
-        </CardDescription>
+        <CardTitle id={`${ids}-title`}>{t('products.backInStock.title')}</CardTitle>
+        <CardDescription>{t('products.backInStock.description')}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <Tabs value={status} onValueChange={(v) => { setStatus(v as Status); setPage(1) }}>
-          <TabsList aria-label="Request status">
-            <TabsTrigger value="open">Waiting</TabsTrigger>
-            <TabsTrigger value="notified">Already e-mailed</TabsTrigger>
+          <TabsList aria-label={t('products.backInStock.status')}>
+            <TabsTrigger value="open">{t('products.backInStock.waiting')}</TabsTrigger>
+            <TabsTrigger value="notified">{t('products.backInStock.notified')}</TabsTrigger>
           </TabsList>
         </Tabs>
         {query.isPending ? (
-          <LoadingState rows={3} label="Loading back-in-stock requests" />
+          <LoadingState rows={3} label={t('products.backInStock.loading')} />
         ) : query.error ? (
           <ErrorState error={query.error} onRetry={() => query.refetch()} />
         ) : query.data.items.length === 0 ? (
           <p className="rounded-md border border-dashed p-4 text-center text-sm text-muted-foreground">
-            {status === 'open' ? 'Nobody is waiting for this product.' : 'No e-mails sent yet.'}
+            {status === 'open' ? t('products.backInStock.emptyWaiting') : t('products.backInStock.emptyNotified')}
           </p>
         ) : (
           <>
@@ -51,10 +51,10 @@ export function BackInStockCard({ productId }: { productId: string }) {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>E-mail</TableHead>
-                    <TableHead>Variant</TableHead>
-                    <TableHead>Asked on</TableHead>
-                    <TableHead>Status</TableHead>
+                    <TableHead>{t('products.backInStock.email')}</TableHead>
+                    <TableHead>{t('products.backInStock.variant')}</TableHead>
+                    <TableHead>{t('products.backInStock.askedOn')}</TableHead>
+                    <TableHead>{t('products.backInStock.statusColumn')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -64,7 +64,7 @@ export function BackInStockCard({ productId }: { productId: string }) {
                       <TableCell>{r.variant_label}</TableCell>
                       <TableCell className="whitespace-nowrap text-sm text-muted-foreground">{formatDate(r.created_at)}</TableCell>
                       <TableCell>
-                        {r.notified_at ? <Badge variant="success">E-mailed {formatDate(r.notified_at)}</Badge> : <Badge variant="warning">Waiting</Badge>}
+                        {r.notified_at ? <Badge variant="success">{t('products.backInStock.emailed', { date: formatDate(r.notified_at) })}</Badge> : <Badge variant="warning">{t('products.backInStock.waiting')}</Badge>}
                       </TableCell>
                     </TableRow>
                   ))}

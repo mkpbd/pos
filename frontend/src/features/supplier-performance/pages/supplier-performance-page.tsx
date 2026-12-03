@@ -12,23 +12,25 @@ import { PURCHASING_TABS } from '@/features/inventory/sections'
 import { performanceListQuery, useSupplierPerformanceListQuery, type PerformanceSort, type SupplierPerformanceRow } from '@/features/supplier-performance/api'
 import { PerformanceFilters, type FilterValues } from '@/features/supplier-performance/components/performance-filters'
 import { ScoreBadge } from '@/features/supplier-performance/components/score-badge'
-import { defaultPerformanceRange, formatDays, formatPriceChange, formatRate, METRIC_HELP } from '@/features/supplier-performance/performance'
-import { formatMoney } from '@/lib/money'
+import { defaultPerformanceRange, formatDays, formatPriceChange, formatRate } from '@/features/supplier-performance/performance'
+import { useI18n } from '@/i18n/use-i18n'
+import type { AdminMessageKey } from '@/i18n/types'
 import { cn } from '@/lib/utils'
 
-type Column = { key: PerformanceSort; label: string; className?: string; cell: (row: SupplierPerformanceRow, currency?: string) => string }
+type Money = (amount: string | null | undefined, currency?: string) => string
+type Column = { key: PerformanceSort; className?: string; cell: (row: SupplierPerformanceRow, money: Money, currency?: string) => string }
 
 const COLUMNS: Column[] = [
-  { key: 'orders', label: 'Orders', className: 'hidden md:table-cell', cell: (r) => String(r.orders) },
-  { key: 'spend', label: 'Spend', cell: (r, currency) => formatMoney(r.spend, currency) },
-  { key: 'on_time_rate', label: 'On time', cell: (r) => formatRate(r.on_time_rate) },
-  { key: 'fill_rate', label: 'Fill rate', className: 'hidden sm:table-cell', cell: (r) => formatRate(r.fill_rate) },
-  { key: 'avg_lead_days', label: 'Lead time', className: 'hidden lg:table-cell', cell: (r) => formatDays(r.avg_lead_days) },
-  { key: 'return_rate', label: 'Returns', className: 'hidden md:table-cell', cell: (r) => formatRate(r.return_rate) },
-  { key: 'quality_rate', label: 'Quality', className: 'hidden md:table-cell', cell: (r) => formatRate(r.quality_rate) },
-  { key: 'price_change_pct', label: 'Price change', className: 'hidden lg:table-cell', cell: (r) => formatPriceChange(r.price_change_pct) },
-  { key: 'quote_response_rate', label: 'Quote response', className: 'hidden xl:table-cell', cell: (r) => formatRate(r.quote_response_rate) },
-  { key: 'quotes_won', label: 'Quotes won', className: 'hidden xl:table-cell', cell: (r) => String(r.quotes_won) },
+  { key: 'orders', className: 'hidden md:table-cell', cell: (r) => String(r.orders) },
+  { key: 'spend', cell: (r, money, currency) => money(r.spend, currency) },
+  { key: 'on_time_rate', cell: (r) => formatRate(r.on_time_rate) },
+  { key: 'fill_rate', className: 'hidden sm:table-cell', cell: (r) => formatRate(r.fill_rate) },
+  { key: 'avg_lead_days', className: 'hidden lg:table-cell', cell: (r) => formatDays(r.avg_lead_days) },
+  { key: 'return_rate', className: 'hidden md:table-cell', cell: (r) => formatRate(r.return_rate) },
+  { key: 'quality_rate', className: 'hidden md:table-cell', cell: (r) => formatRate(r.quality_rate) },
+  { key: 'price_change_pct', className: 'hidden lg:table-cell', cell: (r) => formatPriceChange(r.price_change_pct) },
+  { key: 'quote_response_rate', className: 'hidden xl:table-cell', cell: (r) => formatRate(r.quote_response_rate) },
+  { key: 'quotes_won', className: 'hidden xl:table-cell', cell: (r) => String(r.quotes_won) },
 ]
 
 const SORT_KEYS: PerformanceSort[] = ['score', ...COLUMNS.map((c) => c.key)]
@@ -49,6 +51,7 @@ function SortHeader({ label, column, sort, onSort, className, help }: {
   className?: string
   help: string
 }) {
+  const { t } = useI18n()
   const active = sort.key === column
   const Icon = !active ? ArrowUpDownIcon : sort.desc ? ArrowDownIcon : ArrowUpIcon
   return (
@@ -56,7 +59,7 @@ function SortHeader({ label, column, sort, onSort, className, help }: {
       <button type="button" className="inline-flex items-center gap-1 font-medium hover:text-foreground" title={help} onClick={() => onSort(column)}>
         {label}
         <Icon className={cn('size-3.5', !active && 'text-muted-foreground/60')} aria-hidden />
-        <span className="sr-only">{active ? (sort.desc ? ', sorted high to low' : ', sorted low to high') : ', sort'}</span>
+        <span className="sr-only">{t(active ? (sort.desc ? 'supplierPerformance.sort.desc' : 'supplierPerformance.sort.asc') : 'supplierPerformance.sort.none')}</span>
       </button>
     </TableHead>
   )
@@ -65,6 +68,9 @@ function SortHeader({ label, column, sort, onSort, className, help }: {
 /** /purchasing/supplier-performance — every supplier's delivery, price and quote record with a score. */
 export function SupplierPerformancePage() {
   const me = useAuth()
+  const { t, money } = useI18n()
+  const label = (key: PerformanceSort) => t(`supplierPerformance.col.${key}` as AdminMessageKey)
+  const help = (key: PerformanceSort) => t(`supplierPerformance.help.${key}` as AdminMessageKey)
   const currency = me.organization?.base_currency
   const [params, setParams] = useSearchParams()
   const fallback = defaultPerformanceRange(me.organization?.timezone)
@@ -93,27 +99,27 @@ export function SupplierPerformancePage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Purchasing"
-        description="How suppliers deliver: on time, in full, at stable prices — and how they answer requests for quotation."
-        actions={<ExportMenu list="supplierPerformance" query={query} disabled={!data?.items.length} />}
+        title={t('purchasing.title')}
+        description={t('supplierPerformance.description')}
+        actions={<ExportMenu list="supplierPerformance" title={t('supplierPerformance.export')} query={query} disabled={!data?.items.length} />}
       />
-      <SectionTabs tabs={PURCHASING_TABS} label="Purchasing sections" />
+      <SectionTabs tabs={PURCHASING_TABS} label={t('purchasing.sections')} />
       <PerformanceFilters value={filters} onChange={(v) => update(v)} />
       {isPending ? (
-        <LoadingState rows={5} label="Loading supplier performance" />
+        <LoadingState rows={5} label={t('supplierPerformance.loading')} />
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <EmptyState title="No supplier activity in this period" description="Suppliers appear once they have purchase orders, receipts or RFQ invitations in the chosen dates." />
+        <EmptyState title={t('supplierPerformance.empty')} description={t('supplierPerformance.emptyDescription')} />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
-            <Table aria-label="Supplier performance">
+            <Table aria-label={t('supplierPerformance.table')}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Supplier</TableHead>
-                  <SortHeader label="Score" column="score" sort={sort} onSort={onSort} help={METRIC_HELP.score} className="text-left" />
-                  {COLUMNS.map((c) => <SortHeader key={c.key} label={c.label} column={c.key} sort={sort} onSort={onSort} help={METRIC_HELP[c.key]} className={c.className} />)}
+                  <TableHead>{t('supplierPerformance.col.supplier')}</TableHead>
+                  <SortHeader label={label('score')} column="score" sort={sort} onSort={onSort} help={help('score')} className="text-left" />
+                  {COLUMNS.map((c) => <SortHeader key={c.key} label={label(c.key)} column={c.key} sort={sort} onSort={onSort} help={help(c.key)} className={c.className} />)}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -124,7 +130,7 @@ export function SupplierPerformancePage() {
                       {row.supplier.code && <div className="font-mono text-xs text-muted-foreground">{row.supplier.code}</div>}
                     </TableCell>
                     <TableCell><ScoreBadge score={row.score} /></TableCell>
-                    {COLUMNS.map((c) => <TableCell key={c.key} className={cn('text-right font-mono', c.className)}>{c.cell(row, currency)}</TableCell>)}
+                    {COLUMNS.map((c) => <TableCell key={c.key} className={cn('text-right font-mono', c.className)}>{c.cell(row, money, currency)}</TableCell>)}
                   </TableRow>
                 ))}
               </TableBody>

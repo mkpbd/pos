@@ -2,19 +2,21 @@ import { z } from 'zod'
 import { decimalPattern, MONEY_PATTERN } from '@/lib/money'
 import type { Product, ProductInput } from '@/features/products/api'
 import { barcodesInput, weightGrams } from '@/features/products/variant-grid'
+import { translate } from '@/i18n/use-i18n'
+import { say } from '@/i18n/zod-messages'
 
-const money = z.string().trim().regex(MONEY_PATTERN, 'Amount with up to 2 decimals.')
+const money = z.string().trim().regex(MONEY_PATTERN, say('products.validation.amount'))
 const optionalMoney = z.union([money, z.literal('')])
 
 const variantSchema = z.object({
   id: z.string().optional(),
-  sku: z.string().trim().max(64).regex(/^[A-Za-z0-9\-_./]*$/, 'Letters, digits and - _ . / only.'),
+  sku: z.string().trim().max(64).regex(/^[A-Za-z0-9\-_./]*$/, say('products.validation.sku')),
   name: z.string().trim().max(255),
   option_values: z.record(z.string(), z.string()),
   purchase_price: money,
   selling_price: money,
   wholesale_price: optionalMoney,
-  reorder_level: z.union([z.string().trim().regex(decimalPattern(3), 'Up to 3 decimals.'), z.literal('')]),
+  reorder_level: z.union([z.string().trim().regex(decimalPattern(3), say('products.validation.decimals3')), z.literal('')]),
   /** Barcodes separated by commas, spaces or new lines. */
   barcodes: z.string(),
   /** BD2a: whole grams ("" = not set). */
@@ -24,17 +26,17 @@ const variantSchema = z.object({
 
 export const productFormSchema = z
   .object({
-    name: z.string().trim().min(1, 'Required.').max(255),
+    name: z.string().trim().min(1, say('products.validation.required')).max(255),
     description: z.string().max(5000),
     type: z.enum(['standard', 'service']),
     category_id: z.string().nullable(),
     brand_id: z.string().nullable(),
-    unit_id: z.string({ error: 'Choose a unit.' }).min(1, 'Choose a unit.'),
+    unit_id: z.string(say('products.validation.unit')).min(1, say('products.validation.unit')),
     tax_rate_id: z.string().nullable(),
     track_stock: z.boolean(),
     track_batches: z.boolean(),
     track_serials: z.boolean(),
-    max_discount_percent: z.union([z.string().trim().regex(decimalPattern(2), 'A percentage.').refine((v) => Number(v) <= 100, 'At most 100.'), z.literal('')]),
+    max_discount_percent: z.union([z.string().trim().regex(decimalPattern(2), say('products.validation.percent')).refine((v) => Number(v) <= 100, say('products.validation.max100')), z.literal('')]),
     is_active: z.boolean(),
     /** POS1a: the price is typed at the till for every sale. */
     open_price: z.boolean(),
@@ -46,7 +48,7 @@ export const productFormSchema = z
   })
   .superRefine((form, ctx) => {
     if ((form.track_batches || form.track_serials) && !form.track_stock && form.type === 'standard') {
-      ctx.addIssue({ code: 'custom', path: ['track_stock'], message: 'Batch or serial tracking requires stock tracking.' })
+      ctx.addIssue({ code: 'custom', path: ['track_stock'], message: translate('products.validation.trackStock') })
     }
   })
 

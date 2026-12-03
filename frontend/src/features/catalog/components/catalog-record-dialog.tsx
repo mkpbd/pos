@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { handleFormError } from '@/lib/forms'
+import { useT } from '@/i18n/use-i18n'
 
 const NONE = '__none__'
 
@@ -35,6 +36,7 @@ type Props<T extends FieldValues> = {
  * Empty select/text values are sent as null so optional fields can be cleared.
  */
 export function CatalogRecordDialog<T extends FieldValues>({ open, onOpenChange, title, description, fields, defaultValues, submitLabel, isPending, onSubmit }: Props<T>) {
+  const t = useT()
   const form = useForm<T>({ defaultValues: defaultValues as never })
   const { errors } = form.formState
 
@@ -91,7 +93,7 @@ export function CatalogRecordDialog<T extends FieldValues>({ open, onOpenChange,
                       <Select value={(f.value as string | null) ?? NONE} onValueChange={(v) => f.onChange(v === NONE ? null : v)}>
                         <SelectTrigger className="w-full" aria-label={field.label}><SelectValue /></SelectTrigger>
                         <SelectContent>
-                          <SelectItem value={NONE}>{field.noneLabel ?? 'None'}</SelectItem>
+                          <SelectItem value={NONE}>{field.noneLabel ?? t('catalog.none')}</SelectItem>
                           {field.options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
                         </SelectContent>
                       </Select>
@@ -109,7 +111,7 @@ export function CatalogRecordDialog<T extends FieldValues>({ open, onOpenChange,
           })}
         </form>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{t('common.cancel')}</Button>
           <Button type="submit" form="catalog-record-form" disabled={isPending}>
             {isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
             {submitLabel}

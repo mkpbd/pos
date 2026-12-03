@@ -17,9 +17,10 @@ import { SectionTabs } from '@/features/inventory/components/inventory-tabs'
 import { PURCHASING_TABS } from '@/features/inventory/sections'
 import { OverdueBadge } from '@/features/purchasing/components/bill-allocations'
 import { SupplierSelect } from '@/features/purchasing/components/supplier-select'
-import { BILL_STATUS, BILLS_VIEWS, billKey, billLabel, billPath, billsQuery, DEBIT_LABELS, prefillFromBills, useSupplierBillsQuery, type BillsView, type SupplierBill } from '@/features/purchasing/bills'
+import { BILL_STATUS, billStatusLabel, BILLS_VIEWS, billKey, billLabel, billPath, billsQuery, debitLabel, prefillFromBills, useSupplierBillsQuery, type BillsView, type SupplierBill } from '@/features/purchasing/bills'
 import { RecordPaymentDialog, type PaymentPrefill } from '@/features/purchasing/pages/payment-pages'
-import { compareDecimal, formatMoney } from '@/lib/money'
+import { useI18n } from '@/i18n/use-i18n'
+import { compareDecimal } from '@/lib/money'
 
 const ALL = '__all__'
 
@@ -27,6 +28,7 @@ const ALL = '__all__'
 export function BillsPage() {
   const me = useAuth()
   const can = useCan()
+  const { t, money: formatMoney } = useI18n()
   const canPay = can('purchases.pay')
   const currency = me.organization?.base_currency
   const [params, setParams] = useSearchParams()
@@ -65,28 +67,28 @@ export function BillsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Purchasing"
-        description="Supplier bills by due date: what is overdue, due soon, and already paid."
-        actions={<ExportMenu list="supplierBills" query={query} disabled={!data?.items.length} />}
+        title={t('purchasing.title')}
+        description={t('purchasing.bills.description')}
+        actions={<ExportMenu list="supplierBills" title={t('purchasing.export.supplierBills')} query={query} disabled={!data?.items.length} />}
       />
-      <SectionTabs tabs={PURCHASING_TABS} label="Purchasing sections" />
+      <SectionTabs tabs={PURCHASING_TABS} label={t('purchasing.sections')} />
       <div className="flex flex-wrap items-end gap-3">
         <Tabs value={view} onValueChange={(v) => update('view', v === 'open' ? '' : v)}>
-          <TabsList aria-label="Which bills">
-            {BILLS_VIEWS.map((v) => <TabsTrigger key={v.value} value={v.value}>{v.label}</TabsTrigger>)}
+          <TabsList aria-label={t('purchasing.bills.which')}>
+            {BILLS_VIEWS.map((v) => <TabsTrigger key={v.value} value={v.value}>{t(`purchasing.bills.view.${v.value}`)}</TabsTrigger>)}
           </TabsList>
         </Tabs>
         <div className="flex w-64 items-center gap-1">
           <SupplierSelect value={supplierId || null} onChange={(id) => update('supplier_id', id)} />
-          {supplierId && <Button variant="ghost" size="icon-sm" aria-label="All suppliers" onClick={() => update('supplier_id', '')}><XIcon /></Button>}
+          {supplierId && <Button variant="ghost" size="icon-sm" aria-label={t('purchasing.allSuppliers')} onClick={() => update('supplier_id', '')}><XIcon /></Button>}
         </div>
         {me.branches.length > 1 && (
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="bills-branch" className="sr-only">Branch</Label>
+            <Label htmlFor="bills-branch" className="sr-only">{t('purchasing.branch')}</Label>
             <Select value={branchId || ALL} onValueChange={(v) => update('branch_id', v === ALL ? '' : v)}>
-              <SelectTrigger id="bills-branch" className="w-48" aria-label="Branch"><SelectValue /></SelectTrigger>
+              <SelectTrigger id="bills-branch" className="w-48" aria-label={t('purchasing.branch')}><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value={ALL}>All branches</SelectItem>
+                <SelectItem value={ALL}>{t('purchasing.allBranches')}</SelectItem>
                 {me.branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
               </SelectContent>
             </Select>
@@ -95,39 +97,39 @@ export function BillsPage() {
       </div>
       {canPay && chosen.length > 0 && (
         <div className="flex flex-wrap items-center gap-3 rounded-md border bg-muted/40 p-3 text-sm" role="status">
-          <span>{chosen.length === 1 ? '1 bill' : `${chosen.length} bills`} selected · {formatMoney(prefillFromBills(chosen).amount, currency)} open</span>
+          <span>{t('purchasing.bills.selected', { count: chosen.length, amount: formatMoney(prefillFromBills(chosen).amount, currency) })}</span>
           {oneSupplier ? (
             <Button size="sm" onClick={() => setPaying({ supplierId: chosen[0]?.supplier?.id as string, prefill: prefillFromBills(chosen) })}>
-              <WalletIcon data-icon="inline-start" /> Pay selected
+              <WalletIcon data-icon="inline-start" /> {t('purchasing.bills.paySelected')}
             </Button>
           ) : (
-            <span className="text-destructive">Pick bills of one supplier to pay them together.</span>
+            <span className="text-destructive">{t('purchasing.bills.oneSupplier')}</span>
           )}
-          <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>Clear</Button>
+          <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>{t('purchasing.clear')}</Button>
         </div>
       )}
       {isPending ? (
-        <LoadingState rows={4} label="Loading bills" />
+        <LoadingState rows={4} label={t('purchasing.bills.loading')} />
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : rows.length === 0 ? (
-        <EmptyState title={view === 'paid' ? 'No paid bills' : view === 'overdue' ? 'Nothing overdue' : 'No open bills'} />
+        <EmptyState title={view === 'paid' ? t('purchasing.bills.emptyPaid') : view === 'overdue' ? t('purchasing.bills.emptyOverdue') : t('purchasing.bills.emptyOpen')} />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
             <Table>
               <TableHeader>
                 <TableRow>
-                  {canPay && <TableHead className="w-8"><span className="sr-only">Select</span></TableHead>}
-                  <TableHead>Supplier</TableHead>
-                  <TableHead>Bill</TableHead>
-                  <TableHead className="hidden md:table-cell">Date</TableHead>
-                  <TableHead>Due date</TableHead>
-                  <TableHead className="hidden sm:table-cell">Days overdue</TableHead>
-                  <TableHead className="hidden text-right lg:table-cell">Amount</TableHead>
-                  <TableHead className="hidden text-right lg:table-cell">Paid</TableHead>
-                  <TableHead className="text-right">Open</TableHead>
-                  <TableHead>Status</TableHead>
+                  {canPay && <TableHead className="w-8"><span className="sr-only">{t('purchasing.bills.select')}</span></TableHead>}
+                  <TableHead>{t('purchasing.col.supplier')}</TableHead>
+                  <TableHead>{t('purchasing.bills.bill')}</TableHead>
+                  <TableHead className="hidden md:table-cell">{t('purchasing.col.date')}</TableHead>
+                  <TableHead>{t('purchasing.bills.dueDate')}</TableHead>
+                  <TableHead className="hidden sm:table-cell">{t('purchasing.bills.daysOverdue')}</TableHead>
+                  <TableHead className="hidden text-right lg:table-cell">{t('purchasing.col.amount')}</TableHead>
+                  <TableHead className="hidden text-right lg:table-cell">{t('purchasing.bills.paid')}</TableHead>
+                  <TableHead className="text-right">{t('purchasing.bills.open')}</TableHead>
+                  <TableHead>{t('purchasing.col.status')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -139,21 +141,21 @@ export function BillsPage() {
                     <TableRow key={key}>
                       {canPay && (
                         <TableCell>
-                          {payable(b) && <Checkbox aria-label={`Select ${label}`} checked={selected.has(key)} onCheckedChange={(c) => toggle(b, c === true)} />}
+                          {payable(b) && <Checkbox aria-label={t('purchasing.bills.selectBill', { label })} checked={selected.has(key)} onCheckedChange={(c) => toggle(b, c === true)} />}
                         </TableCell>
                       )}
                       <TableCell className="text-sm">{b.supplier ? <Link to={`/suppliers/${b.supplier.id}?tab=bills`} className="hover:underline">{b.supplier.name}</Link> : '—'}</TableCell>
                       <TableCell className="text-sm">
                         {path ? <Link to={path} className="font-mono hover:underline">{label}</Link> : <span className="font-mono">{label}</span>}
-                        {b.number && <div className="text-xs text-muted-foreground">{DEBIT_LABELS[b.type]}</div>}
+                        {b.number && <div className="text-xs text-muted-foreground">{debitLabel(b.type)}</div>}
                       </TableCell>
                       <TableCell className="hidden text-sm md:table-cell">{b.date}</TableCell>
                       <TableCell className="text-sm">{b.due_date ?? '—'}</TableCell>
-                      <TableCell className="hidden sm:table-cell">{b.status === 'paid' ? '—' : (b.days_overdue ?? 0) > 0 ? <OverdueBadge days={b.days_overdue} /> : <span className="text-sm text-muted-foreground">Not due</span>}</TableCell>
+                      <TableCell className="hidden sm:table-cell">{b.status === 'paid' ? '—' : (b.days_overdue ?? 0) > 0 ? <OverdueBadge days={b.days_overdue} /> : <span className="text-sm text-muted-foreground">{t('purchasing.bills.notDue')}</span>}</TableCell>
                       <TableCell className="hidden text-right font-mono text-sm lg:table-cell">{formatMoney(b.amount)}</TableCell>
                       <TableCell className="hidden text-right font-mono text-sm lg:table-cell">{formatMoney(b.paid)}</TableCell>
                       <TableCell className="text-right font-mono text-sm">{formatMoney(b.open)}</TableCell>
-                      <TableCell><Badge variant={BILL_STATUS[b.status].variant}>{BILL_STATUS[b.status].label}</Badge></TableCell>
+                      <TableCell><Badge variant={BILL_STATUS[b.status].variant}>{billStatusLabel(b.status)}</Badge></TableCell>
                     </TableRow>
                   )
                 })}

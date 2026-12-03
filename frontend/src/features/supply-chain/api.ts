@@ -1,4 +1,5 @@
 import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { translate } from '@/i18n/use-i18n'
 import { api, toPaginated, type Paginated } from '@/lib/api/client'
 import { inventoryKeys } from '@/features/inventory/api'
 import { purchasingKeys } from '@/features/purchasing/api'
@@ -156,7 +157,7 @@ export const supplyKeys = {
 }
 
 export const variantDisplayName = (v: Pick<CatalogVariant, 'product_name' | 'variant_name'> | null | undefined): string =>
-  !v ? 'Unknown product' : v.variant_name ? `${v.product_name} — ${v.variant_name}` : v.product_name
+  !v ? translate('supplyChain.unknownProduct') : v.variant_name ? `${v.product_name} — ${v.variant_name}` : v.product_name
 
 export const variantUnit = (v: CatalogVariant | null | undefined): string => v?.unit ?? v?.unit_code ?? ''
 

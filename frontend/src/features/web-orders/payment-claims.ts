@@ -1,5 +1,7 @@
 import type { WebOrder } from '@/features/web-orders/api'
 import type { PaymentClaim, PaymentClaimStatus, PaymentPurpose } from '@/features/web-orders/payment-claims-api'
+import { errorMessage } from '@/i18n/api-errors'
+import { translate } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 import { compareDecimal, isZeroDecimal, subtractDecimal } from '@/lib/money'
 
@@ -7,26 +9,29 @@ import { compareDecimal, isZeroDecimal, subtractDecimal } from '@/lib/money'
 
 type BadgeVariant = 'warning' | 'success' | 'destructive' | 'outline'
 
-export const CLAIM_STATUS: Record<PaymentClaimStatus, { label: string; variant: BadgeVariant }> = {
-  submitted: { label: 'To check', variant: 'warning' },
-  confirmed: { label: 'Confirmed', variant: 'success' },
-  rejected: { label: 'Rejected', variant: 'destructive' },
+const CLAIM_STATUS_VARIANT: Record<PaymentClaimStatus, BadgeVariant> = {
+  submitted: 'warning',
+  confirmed: 'success',
+  rejected: 'destructive',
 }
 
 export function claimBadge(status: string): { label: string; variant: BadgeVariant } {
-  return CLAIM_STATUS[status as PaymentClaimStatus] ?? { label: status, variant: 'outline' }
+  const variant = CLAIM_STATUS_VARIANT[status as PaymentClaimStatus]
+  return variant ? { label: translate(`webOrders.claims.status.${status as PaymentClaimStatus}`), variant } : { label: status, variant: 'outline' }
 }
 
-export const PURPOSE_LABELS: Record<PaymentPurpose, string> = {
-  full: 'Order payment',
-  advance: 'Advance delivery charge',
-}
+const PURPOSES: readonly string[] = ['full', 'advance'] satisfies PaymentPurpose[]
 
 export function purposeLabel(purpose: string): string {
-  return PURPOSE_LABELS[purpose as PaymentPurpose] ?? purpose
+  return PURPOSES.includes(purpose) ? translate(`webOrders.claims.purpose.${purpose as PaymentPurpose}`) : purpose
 }
 
-export const ACCOUNT_TYPE_NAMES: Record<string, string> = { personal: 'Personal', agent: 'Agent', merchant: 'Merchant' }
+const ACCOUNT_TYPES = ['personal', 'agent', 'merchant'] as const
+
+/** "Personal" / "Agent" / "Merchant"; other values as sent. */
+export function accountTypeName(type: string): string {
+  return (ACCOUNT_TYPES as readonly string[]).includes(type) ? translate(`webOrders.claims.account.${type as (typeof ACCOUNT_TYPES)[number]}`) : type
+}
 
 export const REJECT_REASON_MAX = 200
 
@@ -50,15 +55,11 @@ export function remainingAfterAdvance(order: Pick<WebOrder, 'total' | 'paid_tota
   return compareDecimal(rest, '0') > 0 ? rest : null
 }
 
-const CLAIM_ERRORS: Record<string, string> = {
-  INVALID_STATUS_TRANSITION: 'This transaction ID has already been checked; the order was refreshed.',
-  TRANSACTION_ID_USED: 'This transaction ID is already used on another order.',
-  PAYMENT_NOT_DUE: 'Nothing is due on this order any more; it was refreshed.',
-}
+const CLAIM_ERRORS = ['INVALID_STATUS_TRANSITION', 'TRANSACTION_ID_USED', 'PAYMENT_NOT_DUE'] as const
 
 export function claimErrorMessage(error: unknown): string {
-  if (error instanceof ApiError && CLAIM_ERRORS[error.code]) return CLAIM_ERRORS[error.code] as string
-  return error instanceof Error ? error.message : 'Something went wrong.'
+  if (error instanceof ApiError && (CLAIM_ERRORS as readonly string[]).includes(error.code)) return translate(`webOrders.claims.error.${error.code as (typeof CLAIM_ERRORS)[number]}`)
+  return errorMessage(error)
 }
 
 /** A refused review whose premise is gone (claim already checked): close the dialog and show the fresh order. */

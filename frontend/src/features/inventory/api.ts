@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { translate } from '@/i18n/use-i18n'
 import { api, toPaginated, type Paginated } from '@/lib/api/client'
 
 export type StoreRef = { id: string; code: string; name: string; branch_id: string; branch_name: string }
@@ -418,6 +419,6 @@ export const REASON_LABELS: Record<AdjustmentReason, string> = {
 }
 
 export function variantLabel(v: Pick<VariantRef, 'product_name' | 'variant_name'> | null): string {
-  if (!v) return 'Unknown product'
+  if (!v) return translate('inventory.unknownProduct')
   return v.variant_name ? `${v.product_name} — ${v.variant_name}` : v.product_name
 }

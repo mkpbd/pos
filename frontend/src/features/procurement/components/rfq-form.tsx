@@ -18,6 +18,9 @@ import { useIdempotencyKey } from '@/features/returns/api'
 import { canRemoveInvite, useRemoveRfqSupplierMutation, useRfqActionMutation, useSaveRfqMutation, type Rfq, type RfqSupplier } from '@/features/procurement/api'
 import { EmailBadge, SupplierChecklist } from '@/features/procurement/components/supplier-pickers'
 import { handleFormError } from '@/lib/forms'
+import { errorMessage } from '@/i18n/api-errors'
+import { translate, useI18n } from '@/i18n/use-i18n'
+import { rich } from '@/lib/i18n/rich'
 import { trimDecimal } from '@/lib/money'
 
 const QUANTITY = /^\d{1,15}(\.\d{1,3})?$/
@@ -35,25 +38,26 @@ const variantShape = z.object({
 })
 
 const schema = z.object({
-  title: z.string().trim().min(1, 'Give the RFQ a title.').max(150, 'At most 150 characters.'),
-  store_id: z.string().min(1, 'Choose the delivery store.'),
+  title: z.string().trim().min(1, 'procurement.form.titleRequired').max(150, 'procurement.form.max150'),
+  store_id: z.string().min(1, 'procurement.form.deliveryStoreRequired'),
   needed_by: z.string(),
   reply_by: z.string(),
-  notes: z.string().max(2000, 'At most 2000 characters.'),
+  notes: z.string().max(2000, 'procurement.form.max2000'),
   suppliers: z.array(z.object({ id: z.string(), name: z.string(), code: z.string().optional(), email: z.string().nullable().optional() })),
   lines: z
     .array(z.object({ variant: variantShape.nullable(), quantity: z.string(), requisition_line_id: z.string().nullable() }))
-    .min(1, 'Add at least one line.')
+    .min(1, 'procurement.form.linesRequired')
     .superRefine((lines, ctx) => {
       const seen = new Set<string>()
       lines.forEach((line, i) => {
         const issue = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [i, path], message })
         const q = line.quantity.trim()
-        if (!line.variant) issue('variant', 'Choose a product.')
-        else if (seen.has(line.variant.id)) issue('variant', 'This product is already on the RFQ.')
+        // Messages are dictionary keys (translated where shown); the unit one is translated here.
+        if (!line.variant) issue('variant', 'procurement.form.chooseProduct')
+        else if (seen.has(line.variant.id)) issue('variant', 'procurement.form.duplicateRfq')
         if (line.variant) seen.add(line.variant.id)
-        if (!QUANTITY.test(q) || /^0+(\.0+)?$/.test(q)) issue('quantity', 'A positive quantity (up to 3 decimals).')
-        else if (line.variant && !line.variant.allow_decimal && q.includes('.') && !/\.0+$/.test(q)) issue('quantity', `Whole ${line.variant.unit_code ?? 'units'} only.`)
+        if (!QUANTITY.test(q) || /^0+(\.0+)?$/.test(q)) issue('quantity', 'procurement.form.quantityInvalid')
+        else if (line.variant && !line.variant.allow_decimal && q.includes('.') && !/\.0+$/.test(q)) issue('quantity', translate('procurement.form.wholeOnly', { unit: line.variant.unit_code ?? translate('procurement.units') }))
       })
     }),
 })
@@ -95,6 +99,7 @@ function lineError(errors: unknown, index: number, field: string): string | unde
 /** Create or edit a draft RFQ: lines, suppliers to invite; "Save & send" sends it. */
 export function RfqForm({ rfq }: { rfq?: Rfq }) {
   const navigate = useNavigate()
+  const { t, message } = useI18n()
   const save = useSaveRfqMutation()
   const action = useRfqActionMutation()
   const sendKey = useIdempotencyKey()
@@ -125,7 +130,7 @@ export function RfqForm({ rfq }: { rfq?: Rfq }) {
       onSuccess: (saved) => {
         const done = () => navigate(`/purchasing/rfqs/${saved.id}`, { replace: true })
         if (!andSend) {
-          toast.success(`${saved.number} saved as draft.`)
+          toast.success(t('procurement.toast.savedDraft', { number: saved.number }))
           return done()
         }
         const payload = { id: saved.id, action: 'send' as const }
@@ -133,12 +138,12 @@ export function RfqForm({ rfq }: { rfq?: Rfq }) {
           onSuccess: (sent) => {
             sendKey.settle()
             const emailed = (sent.suppliers ?? []).filter((s) => s.emailed_at).length
-            toast.success(`${sent.number} sent${emailed ? ` — e-mailed to ${emailed} ${emailed === 1 ? 'supplier' : 'suppliers'}` : ''}.`)
+            toast.success(emailed ? t('procurement.rfqForm.sentEmailed', { number: sent.number, count: emailed }) : t('procurement.rfqForm.sent', { number: sent.number }))
             done()
           },
           onError: (e) => {
             sendKey.settle(e)
-            toast.error(e.message)
+            toast.error(errorMessage(e))
             done()
           },
           onSettled: () => setConfirm(null),
@@ -154,11 +159,11 @@ export function RfqForm({ rfq }: { rfq?: Rfq }) {
   const askSend = form.handleSubmit((values) => {
     let blocked = false
     if (!values.reply_by) {
-      form.setError('reply_by', { type: 'manual', message: 'Set a reply-by date before sending.' })
+      form.setError('reply_by', { type: 'manual', message: 'procurement.rfqForm.replyByRequired' })
       blocked = true
     }
     if (values.suppliers.length < 2) {
-      form.setError('suppliers', { type: 'manual', message: 'Invite at least 2 suppliers to compare quotes.' })
+      form.setError('suppliers', { type: 'manual', message: 'procurement.rfqForm.suppliersRequired' })
       blocked = true
     }
     if (blocked) return
@@ -173,9 +178,9 @@ export function RfqForm({ rfq }: { rfq?: Rfq }) {
     removeSupplier.mutate({ rfqId: rfq.id, supplierId: invite.supplier.id }, {
       onSuccess: () => {
         form.setValue('suppliers', form.getValues('suppliers').filter((s) => s.id !== invite.supplier.id))
-        toast.success(`${invite.supplier.name} removed from ${rfq.number}.`)
+        toast.success(t('procurement.toast.supplierRemoved', { name: invite.supplier.name, number: rfq.number }))
       },
-      onError: (e) => toast.error(e.message),
+      onError: (e) => toast.error(errorMessage(e)),
       onSettled: () => setRemoving(null),
     })
   }
@@ -185,36 +190,36 @@ export function RfqForm({ rfq }: { rfq?: Rfq }) {
   return (
     <form onSubmit={form.handleSubmit((v) => persist(v, false))} noValidate className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <div className="flex flex-wrap items-center gap-2">
-        <Button asChild variant="ghost" size="icon" aria-label="Back to RFQs"><Link to="/purchasing/rfqs"><ArrowLeftIcon /></Link></Button>
-        <h1 className="font-heading text-2xl font-semibold tracking-tight">{rfq ? `Edit ${rfq.number}` : 'New request for quotation'}</h1>
-        {rfq && <Badge variant="outline">Draft</Badge>}
+        <Button asChild variant="ghost" size="icon" aria-label={t('procurement.rfqs.back')}><Link to="/purchasing/rfqs"><ArrowLeftIcon /></Link></Button>
+        <h1 className="font-heading text-2xl font-semibold tracking-tight">{rfq ? t('procurement.form.editTitle', { number: rfq.number }) : t('procurement.rfqForm.newTitle')}</h1>
+        {rfq && <Badge variant="outline">{t('procurement.rfqStatus.draft')}</Badge>}
         {rfq && (
           <Button type="button" variant="ghost" className="ml-auto" onClick={() => setConfirm('cancel')}>
-            <XCircleIcon data-icon="inline-start" /> Cancel RFQ
+            <XCircleIcon data-icon="inline-start" /> {t('procurement.rfqs.cancel')}
           </Button>
         )}
       </div>
       {rfq?.requisition && (
         <p className="text-sm text-muted-foreground">
-          From requisition <Link to={`/purchasing/requisitions/${rfq.requisition.id}`} className="font-mono text-foreground underline-offset-4 hover:underline">{rfq.requisition.number}</Link> — awarded orders are pre-approved within its approved amount.
+          {rich(t('procurement.rfqForm.fromRequisition'), { number: <Link to={`/purchasing/requisitions/${rfq.requisition.id}`} className="font-mono text-foreground underline-offset-4 hover:underline">{rfq.requisition.number}</Link> })}
         </p>
       )}
       <Card>
-        <CardHeader><CardTitle>Request</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{t('procurement.form.request')}</CardTitle></CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
-          <FormField label="Title" error={errors.title?.message} className="sm:col-span-2"><Input maxLength={150} {...form.register('title')} /></FormField>
-          <FormField label="Deliver to store" error={errors.store_id?.message}>
-            <Controller control={form.control} name="store_id" render={({ field }) => <StoreSelect value={field.value || null} onChange={field.onChange} invalid={!!errors.store_id} aria-label="Deliver to store" />} />
+          <FormField label={t('procurement.field.title')} error={errors.title?.message} className="sm:col-span-2"><Input maxLength={150} {...form.register('title')} /></FormField>
+          <FormField label={t('procurement.rfqForm.deliverTo')} error={errors.store_id?.message}>
+            <Controller control={form.control} name="store_id" render={({ field }) => <StoreSelect value={field.value || null} onChange={field.onChange} invalid={!!errors.store_id} aria-label={t('procurement.rfqForm.deliverTo')} />} />
           </FormField>
-          <FormField label="Needed by" error={errors.needed_by?.message}><Input type="date" {...form.register('needed_by')} /></FormField>
-          <FormField label="Reply by" error={errors.reply_by?.message} hint="Suppliers are asked to quote by this date."><Input type="date" {...form.register('reply_by')} /></FormField>
-          <FormField label="Notes for suppliers" error={errors.notes?.message} className="sm:col-span-2"><Textarea rows={2} {...form.register('notes')} /></FormField>
+          <FormField label={t('procurement.field.neededBy')} error={errors.needed_by?.message}><Input type="date" {...form.register('needed_by')} /></FormField>
+          <FormField label={t('procurement.field.replyBy')} error={errors.reply_by?.message} hint={t('procurement.rfqForm.replyByHint')}><Input type="date" {...form.register('reply_by')} /></FormField>
+          <FormField label={t('procurement.rfqForm.notesForSuppliers')} error={errors.notes?.message} className="sm:col-span-2"><Textarea rows={2} {...form.register('notes')} /></FormField>
         </CardContent>
       </Card>
       <Card>
-        <CardHeader><CardTitle>Items</CardTitle><CardDescription>No prices — suppliers quote them.</CardDescription></CardHeader>
+        <CardHeader><CardTitle>{t('procurement.form.items')}</CardTitle><CardDescription>{t('procurement.rfqForm.itemsDescription')}</CardDescription></CardHeader>
         <CardContent className="flex flex-col gap-3">
-          <ul className="flex flex-col gap-2" aria-label="RFQ lines">
+          <ul className="flex flex-col gap-2" aria-label={t('procurement.rfqForm.linesAria')}>
             {fields.map((field, i) => {
               const line = lines?.[i]
               const err = (f: string) => lineError(errors.lines, i, f)
@@ -228,69 +233,69 @@ export function RfqForm({ rfq }: { rfq?: Rfq }) {
                         <div className="font-mono text-xs text-muted-foreground">{line?.variant?.sku}</div>
                       </div>
                     ) : (
-                      <Controller control={form.control} name={`lines.${i}.variant`} render={({ field: f }) => <VariantPicker value={f.value} onChange={f.onChange} invalid={!!err('variant')} aria-label={`Product of line ${i + 1}`} />} />
+                      <Controller control={form.control} name={`lines.${i}.variant`} render={({ field: f }) => <VariantPicker value={f.value} onChange={f.onChange} invalid={!!err('variant')} aria-label={t('procurement.form.productAria', { n: String(i + 1) })} />} />
                     )}
-                    {err('variant') && <p className="mt-1 text-xs text-destructive">{err('variant')}</p>}
+                    {err('variant') && <p className="mt-1 text-xs text-destructive">{message(err('variant') ?? '')}</p>}
                   </div>
                   <div>
-                    <Input aria-label={`Quantity of line ${i + 1}`} inputMode="decimal" placeholder="Qty" readOnly={fixed} aria-invalid={!!err('quantity') || undefined} {...form.register(`lines.${i}.quantity`)} />
-                    {err('quantity') && <p className="mt-1 text-xs text-destructive">{err('quantity')}</p>}
+                    <Input aria-label={t('procurement.form.quantityAria', { n: String(i + 1) })} inputMode="decimal" placeholder={t('procurement.col.qty')} readOnly={fixed} aria-invalid={!!err('quantity') || undefined} {...form.register(`lines.${i}.quantity`)} />
+                    {err('quantity') && <p className="mt-1 text-xs text-destructive">{message(err('quantity') ?? '')}</p>}
                   </div>
-                  {!fixed && <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove line ${i + 1}`} disabled={fields.length === 1} onClick={() => remove(i)}><Trash2Icon /></Button>}
+                  {!fixed && <Button type="button" variant="ghost" size="icon-sm" aria-label={t('procurement.form.removeLine', { n: String(i + 1) })} disabled={fields.length === 1} onClick={() => remove(i)}><Trash2Icon /></Button>}
                 </li>
               )
             })}
           </ul>
-          {typeof (errors.lines as { message?: string } | undefined)?.message === 'string' && <p className="text-sm text-destructive">{(errors.lines as { message?: string }).message}</p>}
+          {typeof (errors.lines as { message?: string } | undefined)?.message === 'string' && <p className="text-sm text-destructive">{message((errors.lines as { message: string }).message)}</p>}
           {fromRequisition ? (
-            <p className="text-xs text-muted-foreground">Lines come from the requisition and cannot be changed here.</p>
+            <p className="text-xs text-muted-foreground">{t('procurement.rfqForm.linesFixed')}</p>
           ) : (
-            <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => append(emptyLine())}><PlusIcon data-icon="inline-start" /> Add line</Button>
+            <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => append(emptyLine())}><PlusIcon data-icon="inline-start" /> {t('procurement.form.addLine')}</Button>
           )}
         </CardContent>
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>Suppliers</CardTitle>
-          <CardDescription>Suppliers with an e-mail address get the RFQ PDF by e-mail when you send; send it to the others yourself.</CardDescription>
+          <CardTitle>{t('procurement.rfqs.suppliers')}</CardTitle>
+          <CardDescription>{t('procurement.rfqForm.suppliersDescription')}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           {invited.length > 0 && (
             <div className="flex flex-col gap-1">
-              <p className="text-sm font-medium">On this RFQ now</p>
-              <ul className="flex flex-col divide-y rounded-md border" aria-label="Suppliers on this RFQ">
+              <p className="text-sm font-medium">{t('procurement.rfqForm.onRfqNow')}</p>
+              <ul className="flex flex-col divide-y rounded-md border" aria-label={t('procurement.rfqForm.onRfqAria')}>
                 {invited.map((invite) => (
                   <li key={invite.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-sm">
                     <span className="flex min-w-0 items-center gap-2">
                       <span className="font-medium">{invite.supplier.name}</span>
                       <EmailBadge email={invite.supplier.email} />
                     </span>
-                    <Button type="button" variant="ghost" size="sm" aria-label={`Remove ${invite.supplier.name} from the RFQ`} onClick={() => setRemoving(invite)}>
-                      <UserMinusIcon data-icon="inline-start" /> Remove
+                    <Button type="button" variant="ghost" size="sm" aria-label={t('procurement.rfqs.removeAria', { name: invite.supplier.name })} onClick={() => setRemoving(invite)}>
+                      <UserMinusIcon data-icon="inline-start" /> {t('common.remove')}
                     </Button>
                   </li>
                 ))}
               </ul>
-              <p className="text-xs text-muted-foreground">Remove takes a supplier off at once. Ticks below change when you save.</p>
+              <p className="text-xs text-muted-foreground">{t('procurement.rfqForm.removeHint')}</p>
             </div>
           )}
           <Controller control={form.control} name="suppliers" render={({ field }) => <SupplierChecklist selected={field.value} onChange={(v) => { field.onChange(v); form.clearErrors('suppliers') }} />} />
-          {errors.suppliers?.message && <p role="alert" className="mt-2 text-sm text-destructive">{errors.suppliers.message}</p>}
+          {errors.suppliers?.message && <p role="alert" className="mt-2 text-sm text-destructive">{message(errors.suppliers.message)}</p>}
         </CardContent>
       </Card>
       <div className="flex flex-wrap justify-end gap-2">
         <Button type="submit" variant="outline" disabled={busy}>
           {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-          Save draft
+          {t('procurement.form.saveDraft')}
         </Button>
-        <Button type="button" disabled={busy} onClick={askSend}><SendIcon data-icon="inline-start" /> Save & send</Button>
+        <Button type="button" disabled={busy} onClick={askSend}><SendIcon data-icon="inline-start" /> {t('procurement.rfqForm.saveSend')}</Button>
       </div>
       <ConfirmDialog
         open={confirm === 'send'}
         onOpenChange={(open) => !open && setConfirm(null)}
-        title="Send the RFQ?"
-        description={`${(suppliers ?? []).filter((s) => s.email).length} of ${(suppliers ?? []).length} invited suppliers are e-mailed the PDF; download it for the others. The RFQ can no longer be edited.`}
-        confirmLabel="Send RFQ"
+        title={t('procurement.rfqForm.sendTitle')}
+        description={t('procurement.rfqForm.sendDescription', { emailed: String((suppliers ?? []).filter((s) => s.email).length), total: String((suppliers ?? []).length) })}
+        confirmLabel={t('procurement.rfqForm.sendConfirm')}
         destructive={false}
         pending={busy}
         onConfirm={() => pendingValues && persist(pendingValues, true)}
@@ -299,9 +304,9 @@ export function RfqForm({ rfq }: { rfq?: Rfq }) {
         <ConfirmDialog
           open={removing !== null}
           onOpenChange={(open) => !open && setRemoving(null)}
-          title={`Remove ${removing?.supplier.name ?? 'supplier'} from ${rfq.number}?`}
-          description="The supplier will not get this request."
-          confirmLabel="Remove supplier"
+          title={t('procurement.confirm.removeSupplierTitle', { name: removing?.supplier.name ?? t('procurement.supplierFallback'), number: rfq.number })}
+          description={t('procurement.confirm.removeSupplierDraft')}
+          confirmLabel={t('procurement.confirm.removeSupplier')}
           pending={removeSupplier.isPending}
           onConfirm={() => removing && removeInvite(removing)}
         />
@@ -310,15 +315,15 @@ export function RfqForm({ rfq }: { rfq?: Rfq }) {
         <ConfirmDialog
           open={confirm === 'cancel'}
           onOpenChange={(open) => !open && setConfirm(null)}
-          title={`Cancel ${rfq.number}?`}
-          description="The draft is closed and cannot be sent."
-          confirmLabel="Cancel RFQ"
+          title={t('procurement.confirm.cancelTitle', { number: rfq.number })}
+          description={t('procurement.rfqForm.cancelDescription')}
+          confirmLabel={t('procurement.rfqs.cancel')}
           pending={action.isPending}
           onConfirm={() => {
             const payload = { id: rfq.id, action: 'cancel' as const }
             action.mutate({ ...payload, idempotencyKey: cancelKey.keyFor(payload) }, {
-              onSuccess: () => { cancelKey.settle(); toast.success(`${rfq.number} cancelled.`); navigate('/purchasing/rfqs') },
-              onError: (e) => { cancelKey.settle(e); toast.error(e.message) },
+              onSuccess: () => { cancelKey.settle(); toast.success(t('procurement.toast.cancelled', { number: rfq.number })); navigate('/purchasing/rfqs') },
+              onError: (e) => { cancelKey.settle(e); toast.error(errorMessage(e)) },
               onSettled: () => setConfirm(null),
             })
           }}

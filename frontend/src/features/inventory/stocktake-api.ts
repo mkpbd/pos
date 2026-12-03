@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { translate } from '@/i18n/use-i18n'
 import { api, toPaginated, type Paginated } from '@/lib/api/client'
 import { decimalPattern, isZeroDecimal } from '@/lib/money'
 import { inventoryKeys, type StoreRef } from '@/features/inventory/api'
@@ -104,7 +105,7 @@ export const stocktakeKeys = {
 }
 
 export function stocktakeVariantLabel(v: Pick<StocktakeVariant, 'product_name' | 'name'> | null): string {
-  if (!v) return 'Unknown product'
+  if (!v) return translate('inventory.unknownProduct')
   return v.name ? `${v.product_name} — ${v.name}` : v.product_name
 }
 
@@ -200,8 +201,8 @@ export const QUANTITY_PATTERN = decimalPattern(3)
 /** Why a quantity can't be sent, or null when it can. */
 export function quantityError(value: string, allowDecimal: boolean | undefined, allowZero = true): string | null {
   const v = value.trim()
-  if (!QUANTITY_PATTERN.test(v)) return 'A number with up to 3 decimals.'
-  if (!allowZero && isZeroDecimal(v)) return 'Must be greater than zero.'
-  if (allowDecimal === false && v.includes('.') && !/\.0*$/.test(v)) return 'Whole units only.'
+  if (!QUANTITY_PATTERN.test(v)) return translate('inventory.validation.quantity3')
+  if (!allowZero && isZeroDecimal(v)) return translate('inventory.validation.positive')
+  if (allowDecimal === false && v.includes('.') && !/\.0*$/.test(v)) return translate('inventory.validation.wholeUnits')
   return null
 }

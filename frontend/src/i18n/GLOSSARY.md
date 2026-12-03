@@ -101,3 +101,90 @@ short button labels, and English loanwords where shops use them.
 | Payment / paid (salary) | পরিশোধ / পরিশোধিত | "পরিশোধ করুন" for Pay |
 | Bank / bKash advice | ব্যাংক / বিকাশ অ্যাডভাইস | the CSV for the bank or bKash portal |
 | Draft | খসড়া | |
+| Void (an entry, a card) | বাতিল | BN2a; "বাতিল করুন" for the button, voided: বাতিল করা |
+| Awaiting approval | অনুমোদনের অপেক্ষায় | return status |
+| Back to stock / written off | স্টকে ফেরত / বাদ দেওয়া হয়েছে | returned goods |
+| Settlement | নিষ্পত্তি | how a return is paid back |
+| Active / inactive (a record) | চালু / বন্ধ | |
+| Archive / restore | আর্কাইভ / ফিরিয়ে আনা | customers |
+| Customer group | কাস্টমার গ্রুপ | retail: খুচরা |
+| Credit limit | বাকির সীমা | "বাকি নেই" when 0 |
+| Balance owed (by a customer) | পাওনা বাকি | opening balance: শুরুর বাকি |
+| Statement | হিসাব বিবরণী | customer account |
+| Receive payment | টাকা গ্রহণ করুন | customer dues |
+| Advance (store credit top-up) | অগ্রিম জমা | pay out: টাকা ফেরত দিন |
+| Adjust / adjustment | সমন্বয় | |
+| Balance (store credit, gift card, points) | ব্যালান্স | money owed by a customer stays বাকি |
+| Reference (no.) | রেফারেন্স | |
+| Expense category | খাত | |
+| Other income | অন্যান্য আয় | |
+| Valid until / no expiry / expired | মেয়াদ / মেয়াদ নেই / মেয়াদোত্তীর্ণ | |
+| Issue (a voucher) | ভাউচার দিন | |
+| Online store account | অনলাইন স্টোর অ্যাকাউন্ট | |
+| Web order / web return | অনলাইন অর্ডার / অনলাইন ফেরত | BN2a, as in the nav |
+| Confirm (an order) / confirmed | কনফার্ম করুন / কনফার্মড | awaiting confirmation: কনফার্মের অপেক্ষায় |
+| Processing | প্রসেসিং | "প্রসেসিং-এ নিন" for Mark processing |
+| Ship / shipped | কুরিয়ারে পাঠান / পাঠানো হয়েছে | |
+| Delivered / delivery | ডেলিভারি হয়েছে / ডেলিভারি | delivery charge: ডেলিভারি চার্জ |
+| Cash on delivery (COD) | ক্যাশ অন ডেলিভারি | "COD" stays Latin in short labels |
+| Courier / parcel / tracking | কুরিয়ার / পার্সেল / ট্র্যাকিং | |
+| COD remittance | COD জমা | the courier paying over collected cash; record: জমা লিখুন |
+| Send Money / transaction ID | সেন্ড মানি / ট্রানজেকশন আইডি | "TrxID" stays Latin |
+| Advance delivery charge | অগ্রিম ডেলিভারি চার্জ | |
+| Blocked number / block / unblock | ব্লক করা নম্বর / ব্লক করুন / আনব্লক করুন | |
+| Pick list / packing slip | পিক লিস্ট / প্যাকিং স্লিপ | printed sheets stay English until BN4 |
+| Recipient | প্রাপক | |
+| Division / district / area (thana) | বিভাগ / জেলা / এলাকা (থানা) | |
+| Return window | ফেরতের সময়সীমা | override: "ফেরতের সময় পার হলেও নিন" |
+| Receive goods (a return) | পণ্য বুঝে নিন | received: পণ্য পাওয়া গেছে |
+| Revision (of an order) | সংস্করণ | |
+| Variant / option / value | ভ্যারিয়েন্ট / অপশন / মান | BN2b; variant grid: ভ্যারিয়েন্ট গ্রিড |
+| SKU / barcode | SKU / বারকোড | SKU stays Latin; pack barcode: প্যাকের বারকোড |
+| Cost price / selling price | ক্রয়মূল্য / বিক্রয়মূল্য | wholesale price: পাইকারি দাম |
+| Compare-at price (web) | আগের দাম | |
+| Reorder level | রিঅর্ডার লেভেল | |
+| Opening stock | শুরুর স্টক | |
+| Quantity break | পরিমাণভিত্তিক দাম | one step: পরিমাণ-ধাপ |
+| Branch price | ব্রাঞ্চের দাম | |
+| Category / brand | ক্যাটাগরি / ব্র্যান্ড | |
+| Unit (of measure) / base unit | একক / মূল একক | |
+| Tax rate | ভ্যাটের হার | |
+| Attribute / swatch | অ্যাট্রিবিউট / সোয়াচ | |
+| Kit / component | কিট / উপকরণ | building kits: কিট তৈরি |
+| Label / shelf label | লেবেল / তাকের লেবেল | printed labels keep their language (BN4) |
+| Import / template | ইমপোর্ট / টেমপ্লেট | |
+| Archived (a product) | আর্কাইভ করা | |
+| Stock movement | স্টক চলাচল | BN2b, as in the nav |
+| Stock adjustment / write off | স্টক সমন্বয় / বাদ দিন | written off: বাদ দেওয়া হয়েছে |
+| Stocktake / count / blind count | স্টক গণনা / গুনুন / না দেখে গণনা | counted quantity: গুনে পাওয়া পরিমাণ |
+| Transfer / dispatch / in transit | ট্রান্সফার / পাঠিয়ে দিন / পথে আছে | request stock: স্টক চেয়ে পাঠান |
+| Discrepancy / short / damaged | গরমিল / কম / নষ্ট | |
+| Batch / expiry / near expiry | ব্যাচ / মেয়াদ / মেয়াদ শেষের পথে | "exp" before a date: মেয়াদ |
+| Recall / lift a recall | রিকল / রিকল তুলে নিন | |
+| Location / shelf / bin / aisle | লোকেশন / তাক / বিন / সারি | walking order: হাঁটার ক্রম |
+| Pick list / put-away list / challan | পিক লিস্ট / মাল তোলার তালিকা / চালান | the PDFs keep their language (BN4) |
+| Kit assembly / break down | কিট তৈরি / কিট ভাঙা | |
+| Serial number | সিরিয়াল নম্বর | |
+| Stock value / value at cost | স্টকের মূল্য / কেনা দামে মূল্য | unit cost: ইউনিট প্রতি ক্রয়মূল্য |
+| Purchase requisition | ক্রয় অনুরোধ | BN2b; raise: ক্রয় অনুরোধ পাঠান, convert (to orders): অর্ডারে রূপান্তর |
+| Request for quotation (RFQ) / quote | কোটেশন অনুরোধ (RFQ) / কোটেশন | "RFQ" stays Latin in short labels; declined: অস্বীকার করেছে |
+| Award (an RFQ) | চূড়ান্ত করুন | awarded: চূড়ান্ত |
+| Approval limit / auto-approve / high-value approval | অনুমোদনের সীমা / স্বয়ংক্রিয় অনুমোদন / বড় অঙ্কের অনুমোদন | pre-approved: আগেই অনুমোদিত |
+| Lead time | ডেলিভারির সময় | "{days} দিন" in tables |
+| Supplier catalog / preferred supplier | সাপ্লায়ার ক্যাটালগ / পছন্দের সাপ্লায়ার | pack size: প্যাকের আকার; minimum order: ন্যূনতম অর্ডার |
+| Reorder suggestion / reorder point | রিঅর্ডারের পরামর্শ / রিঅর্ডার পয়েন্ট | on hand: হাতে আছে; on order: অর্ডারে আছে |
+| Replenishment / central store | স্টক পূরণ / কেন্দ্রীয় স্টোর | |
+| Forecast / seasonal / trend | পূর্বাভাস / মৌসুমি / প্রবণতা | |
+| Demand event / uplift | চাহিদার ইভেন্ট / চাহিদা বৃদ্ধি | presets: রমজান, ঈদুল ফিতর, ঈদুল আজহা, পহেলা বৈশাখ, দুর্গাপূজা, শীত |
+| Price history | দামের ইতিহাস | |
+| Purchase order / place / close short | ক্রয় অর্ডার / অর্ডার দিন / কম পেয়ে বন্ধ করুন | BN2b; partially received: আংশিক পাওয়া গেছে |
+| Goods receipt (GRN) / receive goods | মাল গ্রহণ / মাল গ্রহণ করুন | supplier invoice: সাপ্লায়ারের ইনভয়েস |
+| Quality check / inspect / rejected / accepted | মান যাচাই / মান যাচাই করুন / বাতিল / গ্রহণ করা | awaiting inspection: মান যাচাইয়ের অপেক্ষায় |
+| Purchase return / debit note | সাপ্লায়ারকে ফেরত / ডেবিট নোট | |
+| Supplier bill / unpaid / partly paid / overdue | সাপ্লায়ারের বিল / অপরিশোধিত / আংশিক পরিশোধিত / সময় পার | "{count} দিন পার" for days overdue |
+| Balance owed (to a supplier) | দেনা | money a customer owes stays বাকি |
+| Advance (to a supplier) / apply credit | অগ্রিম / ক্রেডিট বিলে সমন্বয় করুন | |
+| Bill discount / free qty | বিল ছাড় / ফ্রি পরিমাণ | |
+| Landed cost / voucher / charge | ল্যান্ডেড কস্ট / ভাউচার / চার্জ | freight / duty / insurance / handling: পরিবহন ভাড়া / শুল্ক / বীমা / হ্যান্ডলিং |
+| Expected delivery / follow-up / reminder | সম্ভাব্য ডেলিভারি / ফলো-আপ / রিমাইন্ডার | late: দেরি |
+| Supplier score / fill rate / on time | স্কোর / পূরণের হার / সময়মতো | bands: ভালো / মোটামুটি / দুর্বল; spend: মোট কেনা |

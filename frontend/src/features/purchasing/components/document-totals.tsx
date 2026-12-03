@@ -6,20 +6,22 @@ import { variantLabel } from '@/features/inventory/api'
 import { effectiveUnitCost, lineSubtotal, lineTax, sumMoney } from '@/features/landed-cost/allocation'
 import type { PurchaseLine } from '@/features/purchasing/api'
 import { formatVariance, isOverTolerance, previewBillDiscount, priceChecks, type BillDiscount } from '@/features/purchasing/receipt-pricing'
-import { formatMoney, isZeroDecimal, subtractDecimal, trimDecimal } from '@/lib/money'
+import { useI18n } from '@/i18n/use-i18n'
+import type { AdminTranslate } from '@/i18n/types'
+import { isZeroDecimal, subtractDecimal, trimDecimal } from '@/lib/money'
 
 type ExtraColumn = { header: string; cell: (line: PurchaseLine) => string }
 
 /** ST2a: free quantity and discount columns of order / receipt lines. */
-const DISCOUNT_COLUMNS: ExtraColumn[] = [
-  { header: 'Free qty', cell: (l) => trimDecimal(l.bonus_quantity ?? '0') || '0' },
-  { header: 'Disc %', cell: (l) => trimDecimal(l.discount_percent ?? '0') || '0' },
+const discountColumns = (t: AdminTranslate): ExtraColumn[] => [
+  { header: t('purchasing.lines.freeQty'), cell: (l) => trimDecimal(l.bonus_quantity ?? '0') || '0' },
+  { header: t('purchasing.lines.discountPercent'), cell: (l) => trimDecimal(l.discount_percent ?? '0') || '0' },
 ]
 
 /** SC8: "10 Carton × 24 = 240 pcs" for a line entered in a pack; null in pieces. */
-function packSummary(l: Pick<PurchaseLine, 'pack_quantity' | 'units_per_pack' | 'pack_name' | 'quantity' | 'variant'>): string | null {
+function packSummary(t: AdminTranslate, l: Pick<PurchaseLine, 'pack_quantity' | 'units_per_pack' | 'pack_name' | 'quantity' | 'variant'>): string | null {
   if (!l.pack_quantity || !l.units_per_pack) return null
-  return `${trimDecimal(l.pack_quantity)} ${l.pack_name || 'pack'} × ${trimDecimal(l.units_per_pack)} = ${trimDecimal(l.quantity)} ${l.variant?.unit_code ?? 'pcs'}`
+  return `${trimDecimal(l.pack_quantity)} ${l.pack_name || t('purchasing.lines.pack')} × ${trimDecimal(l.units_per_pack)} = ${trimDecimal(l.quantity)} ${l.variant?.unit_code ?? t('purchasing.lines.pcs')}`
 }
 
 /** Read-only lines and server-computed totals of a purchase document. */
@@ -35,19 +37,20 @@ export function DocumentLinesTable({ lines, currency, subtotal, taxTotal, total,
   /** SC4b receipts: the whole-bill discount, already spread into the line values. */
   billDiscount?: { label: string; amount: string } | null
 }) {
-  const extras = [...(discounts ? DISCOUNT_COLUMNS : []), ...(extra === undefined ? [] : Array.isArray(extra) ? extra : [extra])]
+  const { t, money: formatMoney } = useI18n()
+  const extras = [...(discounts ? discountColumns(t) : []), ...(extra === undefined ? [] : Array.isArray(extra) ? extra : [extra])]
   const span = 4 + extras.length
   return (
     <div className="overflow-x-auto rounded-md border">
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Product</TableHead>
-            <TableHead className="text-right">Qty</TableHead>
+            <TableHead>{t('purchasing.lines.product')}</TableHead>
+            <TableHead className="text-right">{t('purchasing.lines.qty')}</TableHead>
             {extras.map((x) => <TableHead key={x.header} className="text-right">{x.header}</TableHead>)}
-            <TableHead className="text-right">Unit cost</TableHead>
-            <TableHead className="hidden text-right sm:table-cell">Tax</TableHead>
-            <TableHead className="text-right">Total</TableHead>
+            <TableHead className="text-right">{t('purchasing.lines.unitCost')}</TableHead>
+            <TableHead className="hidden text-right sm:table-cell">{t('purchasing.lines.tax')}</TableHead>
+            <TableHead className="text-right">{t('purchasing.lines.total')}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -55,16 +58,16 @@ export function DocumentLinesTable({ lines, currency, subtotal, taxTotal, total,
             <TableRow key={l.id}>
               <TableCell>
                 <div className="font-medium">{variantLabel(l.variant)}</div>
-                <div className="font-mono text-xs text-muted-foreground">{l.variant?.sku}{l.batch && ` · batch ${l.batch.batch_number}`}</div>
+                <div className="font-mono text-xs text-muted-foreground">{l.variant?.sku}{l.batch && t('purchasing.lines.batch', { batch: l.batch.batch_number })}</div>
               </TableCell>
               <TableCell className="text-right font-mono">
                 {trimDecimal(l.quantity)} {l.variant?.unit_code}
-                {packSummary(l) && <div className="text-xs text-muted-foreground">{packSummary(l)}</div>}
+                {packSummary(t, l) && <div className="text-xs text-muted-foreground">{packSummary(t, l)}</div>}
               </TableCell>
               {extras.map((x) => <TableCell key={x.header} className="text-right font-mono">{x.cell(l)}</TableCell>)}
               <TableCell className="text-right font-mono">
                 {formatMoney(l.unit_cost, undefined, 2)}
-                {l.pack_unit_cost && l.units_per_pack && <div className="text-xs text-muted-foreground">{formatMoney(l.pack_unit_cost, undefined, 2)} / {(l.pack_name || 'pack').toLowerCase()}</div>}
+                {l.pack_unit_cost && l.units_per_pack && <div className="text-xs text-muted-foreground">{formatMoney(l.pack_unit_cost, undefined, 2)} / {(l.pack_name || t('purchasing.lines.pack')).toLowerCase()}</div>}
               </TableCell>
               <TableCell className="hidden text-right font-mono sm:table-cell">{formatMoney(l.line_tax)} <span className="text-xs text-muted-foreground">({trimDecimal(l.tax_rate)}%)</span></TableCell>
               <TableCell className="text-right font-mono">{formatMoney(l.line_total)}</TableCell>
@@ -73,21 +76,21 @@ export function DocumentLinesTable({ lines, currency, subtotal, taxTotal, total,
         </TableBody>
         <TableFooter>
           {billDiscount && (
-            <TableRow aria-label="Bill discount">
-              <TableCell colSpan={span} className="text-right">{billDiscount.label} <span className="text-xs text-muted-foreground">(spread over the lines above)</span></TableCell>
+            <TableRow aria-label={t('purchasing.lines.billDiscount')}>
+              <TableCell colSpan={span} className="text-right">{billDiscount.label} <span className="text-xs text-muted-foreground">{t('purchasing.lines.spread')}</span></TableCell>
               <TableCell className="text-right font-mono">−{formatMoney(billDiscount.amount)}</TableCell>
             </TableRow>
           )}
-          <TableRow><TableCell colSpan={span} className="text-right">Subtotal</TableCell><TableCell className="text-right font-mono">{formatMoney(subtotal)}</TableCell></TableRow>
-          <TableRow><TableCell colSpan={span} className="text-right">Tax</TableCell><TableCell className="text-right font-mono">{formatMoney(taxTotal)}</TableCell></TableRow>
-          <TableRow><TableCell colSpan={span} className="text-right font-semibold">Total</TableCell><TableCell className="text-right font-mono font-semibold">{formatMoney(total, currency)}</TableCell></TableRow>
+          <TableRow><TableCell colSpan={span} className="text-right">{t('purchasing.lines.subtotal')}</TableCell><TableCell className="text-right font-mono">{formatMoney(subtotal)}</TableCell></TableRow>
+          <TableRow><TableCell colSpan={span} className="text-right">{t('purchasing.lines.tax')}</TableCell><TableCell className="text-right font-mono">{formatMoney(taxTotal)}</TableCell></TableRow>
+          <TableRow><TableCell colSpan={span} className="text-right font-semibold">{t('purchasing.lines.total')}</TableCell><TableCell className="text-right font-mono font-semibold">{formatMoney(total, currency)}</TableCell></TableRow>
         </TableFooter>
       </Table>
     </div>
   )
 }
 
-/** Label of the ST2a effective cost (what each unit in stock cost). */
+/** Label of the ST2a effective cost (what each unit in stock cost); on screen: t('purchasing.lines.effectiveCost'). */
 export const EFFECTIVE_COST_LABEL = 'Cost per unit after discount and free goods'
 
 /**
@@ -109,6 +112,7 @@ export function LinesTotalsPreview<T extends LinesForm>({ control, currency, eff
   /** SC5 receipts: value the accepted quantity only (delivered − rejected). */
   accepted?: boolean
 }) {
+  const { t, money: formatMoney } = useI18n()
   const watched = useWatch({ control: control as unknown as Control<LinesForm>, name: 'lines' }) ?? []
   const lines = accepted ? watched.map(withAcceptedQuantity) : watched
   const nets = lines.map((l) => lineSubtotal(l.quantity ?? '', l.unit_cost ?? '', l.discount_percent ?? ''))
@@ -128,28 +132,28 @@ export function LinesTotalsPreview<T extends LinesForm>({ control, currency, eff
   const span = (effectiveCost ? 4 : 3) + (priceCheck ? 1 : 0)
 
   return (
-    <section aria-label="Totals preview" className="mt-4 flex flex-col gap-2">
+    <section aria-label={t('purchasing.lines.totalsPreview')} className="mt-4 flex flex-col gap-2">
       <div className="overflow-x-auto rounded-md border">
-        <Table aria-label="Line totals">
+        <Table aria-label={t('purchasing.lines.lineTotals')}>
           <TableHeader>
             <TableRow>
-              <TableHead>Product</TableHead>
-              {priceCheck && <TableHead className="text-right">Ordered price</TableHead>}
-              <TableHead className="hidden text-right sm:table-cell">After discount</TableHead>
-              <TableHead className="hidden text-right sm:table-cell">Tax</TableHead>
-              {effectiveCost && <TableHead className="text-right">{EFFECTIVE_COST_LABEL}</TableHead>}
-              <TableHead className="text-right">Total</TableHead>
+              <TableHead>{t('purchasing.lines.product')}</TableHead>
+              {priceCheck && <TableHead className="text-right">{t('purchasing.lines.orderedPrice')}</TableHead>}
+              <TableHead className="hidden text-right sm:table-cell">{t('purchasing.lines.afterDiscount')}</TableHead>
+              <TableHead className="hidden text-right sm:table-cell">{t('purchasing.lines.tax')}</TableHead>
+              {effectiveCost && <TableHead className="text-right">{t('purchasing.lines.effectiveCost')}</TableHead>}
+              <TableHead className="text-right">{t('purchasing.lines.total')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {rows.map((r, i) => (
-              <TableRow key={i} aria-label={r.name ?? `Line ${i + 1}`}>
-                <TableCell className="font-medium">{r.name ?? `Line ${i + 1}`}</TableCell>
+              <TableRow key={i} aria-label={r.name ?? t('purchasing.receipt.line', { n: i + 1 })}>
+                <TableCell className="font-medium">{r.name ?? t('purchasing.receipt.line', { n: i + 1 })}</TableCell>
                 {priceCheck && (
                   <TableCell className="text-right font-mono" data-testid={`ordered-price-${i}`}>
                     {r.check ? formatMoney(r.check.ordered, undefined, 4) : '—'}
                     {r.check && isOverTolerance(r.check.variance_percent, priceCheck.tolerance) && (
-                      <Badge variant="destructive" className="ml-2">{formatVariance(r.check.variance_percent)} over order</Badge>
+                      <Badge variant="destructive" className="ml-2">{t('purchasing.lines.overOrder', { variance: formatVariance(r.check.variance_percent) })}</Badge>
                     )}
                   </TableCell>
                 )}
@@ -161,17 +165,17 @@ export function LinesTotalsPreview<T extends LinesForm>({ control, currency, eff
             ))}
           </TableBody>
           <TableFooter>
-            <TableRow><TableCell colSpan={span} className="text-right">Subtotal</TableCell><TableCell className="text-right font-mono">{formatMoney(subtotal)}</TableCell></TableRow>
+            <TableRow><TableCell colSpan={span} className="text-right">{t('purchasing.lines.subtotal')}</TableCell><TableCell className="text-right font-mono">{formatMoney(subtotal)}</TableCell></TableRow>
             {discounted && (
               <TableRow>
-                <TableCell colSpan={span} className="text-right">Bill discount{billDiscount?.type === 'percent' ? ` (${trimDecimal(billDiscount.value)} %)` : ''}</TableCell>
-                <TableCell className="text-right font-mono" aria-label="Previewed bill discount">−{formatMoney(bill.amount)}</TableCell>
+                <TableCell colSpan={span} className="text-right">{billDiscount?.type === 'percent' ? t('purchasing.receipt.billDiscountPercent', { value: trimDecimal(billDiscount.value) }) : t('purchasing.lines.billDiscount')}</TableCell>
+                <TableCell className="text-right font-mono" aria-label={t('purchasing.lines.previewedBillDiscount')}>−{formatMoney(bill.amount)}</TableCell>
               </TableRow>
             )}
-            <TableRow><TableCell colSpan={span} className="text-right">Tax</TableCell><TableCell className="text-right font-mono">{formatMoney(tax)}</TableCell></TableRow>
+            <TableRow><TableCell colSpan={span} className="text-right">{t('purchasing.lines.tax')}</TableCell><TableCell className="text-right font-mono">{formatMoney(tax)}</TableCell></TableRow>
             <TableRow>
-              <TableCell colSpan={span} className="text-right font-semibold">Total</TableCell>
-              <TableCell className="text-right font-mono font-semibold" aria-label="Previewed total">{formatMoney(sumMoney([...rows.map((r) => r.subtotal), tax]), currency)}</TableCell>
+              <TableCell colSpan={span} className="text-right font-semibold">{t('purchasing.lines.total')}</TableCell>
+              <TableCell className="text-right font-mono font-semibold" aria-label={t('purchasing.lines.previewedTotal')}>{formatMoney(sumMoney([...rows.map((r) => r.subtotal), tax]), currency)}</TableCell>
             </TableRow>
           </TableFooter>
         </Table>

@@ -7,6 +7,8 @@ import { useInvalidateMoney as useInvalidateLedger } from '@/features/payments/a
 import type { AllocationInput, BillStatus, ReceiptAllocation } from '@/features/purchasing/bills'
 import type { BillDiscountType } from '@/features/purchasing/receipt-pricing'
 import type { ReceiptStatus } from '@/features/purchasing/quality'
+import { enumLabel } from '@/i18n/labels'
+import { currentI18n } from '@/i18n/use-i18n'
 
 export type PurchaseOrderStatus = 'draft' | 'pending_approval' | 'ordered' | 'partially_received' | 'received' | 'cancelled' | 'closed'
 export type PaymentMethod = 'cash' | 'bank_transfer' | 'mobile_banking' | 'cheque' | 'card' | 'other'
@@ -448,6 +450,14 @@ export const PAYMENT_METHODS: Record<PaymentMethod, string> = {
   card: 'Card',
   other: 'Other',
 }
+
+/** A purchase order status in the current language (BN2b). */
+export const poStatusLabel = (status: string): string =>
+  enumLabel(currentI18n().t, 'purchasing.poStatus', status, PO_STATUS[status as PurchaseOrderStatus]?.label ?? status)
+
+/** A supplier payment / refund method in the current language ("Other" only on older entries). */
+export const supplierMethodLabel = (method: string): string =>
+  method === 'other' ? currentI18n().t('purchasing.method.other') : enumLabel(currentI18n().t, 'common.method', method, PAYMENT_METHODS[method as PaymentMethod] ?? method)
 
 export const today = (): string => {
   const d = new Date()

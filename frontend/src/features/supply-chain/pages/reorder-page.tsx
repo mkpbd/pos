@@ -44,17 +44,16 @@ import { PROCUREMENT_PERMISSIONS } from '@/features/procurement/api'
 import { RaiseRequisitionDialog } from '@/features/procurement/components/raise-requisition-dialog'
 import { catalogHint, normalizeQuantity } from '@/features/supply-chain/quantities'
 import { effectiveRow, groupPurchases, quantityError, wants, type EffectiveRow, type RowEdit } from '@/features/supply-chain/reorder-lines'
-import { formatMoney, isZeroDecimal, trimDecimal } from '@/lib/money'
+import { errorMessage } from '@/i18n/api-errors'
+import { translate, useI18n, useT } from '@/i18n/use-i18n'
+import { rich } from '@/lib/i18n/rich'
+import { isZeroDecimal, trimDecimal } from '@/lib/money'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { useSessionStore } from '@/stores/session-store'
 
 const ALL = '__all__'
 
-const FILTERS: { value: SuggestionFilter; label: string }[] = [
-  { value: 'purchase', label: 'Purchase' },
-  { value: 'transfer', label: 'Transfer' },
-  { value: 'all', label: 'All' },
-]
+const FILTERS: SuggestionFilter[] = ['purchase', 'transfer', 'all']
 
 /** The active branch's first selling store (else its first store, else any store). */
 function useDefaultStore(): { storeId: string | null; storeName: (id: string | null) => string } {
@@ -67,17 +66,18 @@ function useDefaultStore(): { storeId: string | null; storeName: (id: string | n
     const candidates = branch ? active(branch.stores) : []
     const store = candidates.find((s) => s.type !== 'warehouse') ?? candidates[0] ?? list.flatMap((b) => active(b.stores))[0]
     const names = new Map(list.flatMap((b) => b.stores.map((s) => [s.id, s.name] as const)))
-    return { storeId: store?.id ?? null, storeName: (id: string | null) => (id && names.get(id)) || 'the store' }
+    return { storeId: store?.id ?? null, storeName: (id: string | null) => (id && names.get(id)) || translate('supplyChain.reorder.theStore') }
   }, [branches.data, branchId])
 }
 
 function SupplierFilter({ value, onChange }: { value: string | null; onChange: (id: string | null) => void }) {
+  const t = useT()
   const suppliers = useSuppliersQuery({ page: 1 })
   return (
     <Select value={value ?? ALL} onValueChange={(v) => onChange(v === ALL ? null : v)}>
-      <SelectTrigger className="w-full sm:w-56" aria-label="Filter by supplier"><SelectValue /></SelectTrigger>
+      <SelectTrigger className="w-full sm:w-56" aria-label={t('supplyChain.reorder.supplierFilter')}><SelectValue /></SelectTrigger>
       <SelectContent>
-        <SelectItem value={ALL}>All suppliers</SelectItem>
+        <SelectItem value={ALL}>{t('supplyChain.reorder.allSuppliers')}</SelectItem>
         {(suppliers.data?.items ?? []).filter((s) => s.is_active).map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
       </SelectContent>
     </Select>
@@ -86,12 +86,13 @@ function SupplierFilter({ value, onChange }: { value: string | null; onChange: (
 
 /** Supplier of one suggestion row, switchable to any other active catalog supplier of the variant. */
 function RowSupplierSelect({ row, current, onChange }: { row: ReorderSuggestion; current: { id: string; name: string } | null; onChange: (edit: NonNullable<RowEdit['supplier']>) => void }) {
+  const { t, money } = useI18n()
   const [open, setOpen] = useState(false)
   const catalog = useSupplierProductsQuery({ variant_id: row.variant.id, per_page: 50 }, open)
   const options = (catalog.data?.items ?? []).filter((c) => c.is_active && c.supplier && c.supplier.id !== current?.id)
   const name = variantDisplayName(row.variant)
 
-  if (!current && !open && (catalog.data?.items.length ?? 1) === 0) return <span className="text-xs text-muted-foreground">No supplier</span>
+  if (!current && !open && (catalog.data?.items.length ?? 1) === 0) return <span className="text-xs text-muted-foreground">{t('supplyChain.reorder.noSupplier')}</span>
 
   return (
     <Select
@@ -103,21 +104,21 @@ function RowSupplierSelect({ row, current, onChange }: { row: ReorderSuggestion;
         if (entry?.supplier) onChange({ id: entry.supplier.id, name: entry.supplier.name, unit_cost: entry.unit_cost, pack_size: entry.pack_size, min_order_qty: entry.min_order_qty })
       }}
     >
-      <SelectTrigger size="sm" className="w-full min-w-36" aria-label={`Supplier of ${name}`}>
-        <SelectValue placeholder="No supplier" />
+      <SelectTrigger size="sm" className="w-full min-w-36" aria-label={t('supplyChain.reorder.supplierOf', { name })}>
+        <SelectValue placeholder={t('supplyChain.reorder.noSupplier')} />
       </SelectTrigger>
       <SelectContent>
         {current && <SelectItem value={current.id}>{current.name}</SelectItem>}
         {catalog.isPending && open ? (
-          <div className="px-2 py-1.5 text-sm text-muted-foreground">Loading catalog…</div>
+          <div className="px-2 py-1.5 text-sm text-muted-foreground">{t('supplyChain.reorder.loadingCatalog')}</div>
         ) : (
           options.map((c) => (
             <SelectItem key={c.id} value={c.supplier!.id}>
-              {c.supplier!.name} <span className="text-muted-foreground">· {formatMoney(c.unit_cost, undefined, 2)}{c.is_preferred ? ' · preferred' : ''}</span>
+              {c.supplier!.name} <span className="text-muted-foreground">· {money(c.unit_cost, undefined, 2)}{c.is_preferred ? t('supplyChain.reorder.preferredOption') : ''}</span>
             </SelectItem>
           ))
         )}
-        {!catalog.isPending && options.length === 0 && <div className="px-2 py-1.5 text-sm text-muted-foreground">No other catalog suppliers</div>}
+        {!catalog.isPending && options.length === 0 && <div className="px-2 py-1.5 text-sm text-muted-foreground">{t('supplyChain.reorder.noOtherSuppliers')}</div>}
       </SelectContent>
     </Select>
   )
@@ -146,15 +147,16 @@ function QuantityInput({ label, value, allowDecimal, hint, onChange }: { label: 
 /** Where replenishment transfers come from (the central store in the replenishment settings). */
 function TransferSourceNote() {
   const can = useCan()
+  const t = useT()
   const settings = useReplenishmentSettingsQuery(can(SUPPLY_PERMISSIONS.viewInventory))
   const source = settings.data?.source_store
-  const link = can(SUPPLY_PERMISSIONS.manageInventory) ? <Link to="/inventory/settings" className="underline underline-offset-4">Inventory → Settings</Link> : 'Inventory → Settings'
+  const link = can(SUPPLY_PERMISSIONS.manageInventory) ? <Link to="/inventory/settings" className="underline underline-offset-4">{t('supplyChain.reorder.settingsLink')}</Link> : t('supplyChain.reorder.settingsLink')
   return (
     <p className="mb-3 text-sm text-muted-foreground">
       {settings.data && !settings.data.source_store_id ? (
-        <>No central store is set, so nothing is suggested for transfer. Choose one under {link}.</>
+        rich(t('supplyChain.reorder.noCentralStore'), { link })
       ) : (
-        <>Transfers come from {source ? <span className="font-medium text-foreground">{source.name}</span> : 'the central store'} (set under {link}) when it has stock above its own reorder point.</>
+        rich(t('supplyChain.reorder.transfersFrom'), { source: source ? <span className="font-medium text-foreground">{source.name}</span> : t('supplyChain.reorder.theCentralStore'), link })
       )}
     </p>
   )
@@ -164,6 +166,7 @@ function TransferSourceNote() {
 export function ReorderPage() {
   const me = useAuth()
   const can = useCan()
+  const { t, money } = useI18n()
   const canPurchase = can(SUPPLY_PERMISSIONS.managePurchasing)
   // Staff who cannot order directly raise a requisition for approval instead (SC2).
   const canRequisition = !canPurchase && can(PROCUREMENT_PERMISSIONS.request)
@@ -238,7 +241,7 @@ export function ReorderPage() {
 
   const openDialog = (kind: 'purchase' | 'transfer' | 'requisition') => {
     if (invalid.length > 0) {
-      toast.error(`Fix the quantity of ${variantDisplayName(invalid[0]!.row.variant)} first.`)
+      toast.error(t('supplyChain.reorder.fixQuantity', { name: variantDisplayName(invalid[0]!.row.variant) }))
       return
     }
     setActionError(null)
@@ -259,11 +262,11 @@ export function ReorderPage() {
         orderKey.settle()
         setCreatedOrders(orders)
         forget(input.lines.map((l) => l.variant_id))
-        toast.success(`${orders.length} draft purchase ${orders.length === 1 ? 'order' : 'orders'} created.`)
+        toast.success(t('supplyChain.reorder.ordersCreated', { count: orders.length }))
       },
       onError: (e) => {
         orderKey.settle(e)
-        setActionError(e.message)
+        setActionError(errorMessage(e))
       },
     })
   }
@@ -277,11 +280,11 @@ export function ReorderPage() {
         transferKey.settle()
         setCreatedTransfers(transfers)
         forget(input.lines.map((l) => l.variant_id))
-        toast.success(transfers.length === 1 ? `Transfer ${transfers[0]!.number} created.` : 'Transfer created.')
+        toast.success(transfers.length === 1 ? t('supplyChain.reorder.transferCreated', { number: transfers[0]!.number }) : t('supplyChain.reorder.transfersCreated'))
       },
       onError: (e) => {
         transferKey.settle(e)
-        setActionError(e.message)
+        setActionError(errorMessage(e))
       },
     })
   }
@@ -301,65 +304,65 @@ export function ReorderPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Purchasing"
-        description="Reorder suggestions from stock, open orders, transfers and recent sales."
+        title={t('supplyChain.purchasing')}
+        description={t('supplyChain.reorder.description')}
         actions={
           <>
-            <ExportMenu list="reorderSuggestions" query={filters} disabled={!storeId || !data?.items.length} />
+            <ExportMenu list="reorderSuggestions" title={t('supplyChain.reorder.export')} query={filters} disabled={!storeId || !data?.items.length} />
             <ExplainReorderButton storeId={storeId} storeName={storeName} />
             {canTransfer && (
               <Button variant="outline" disabled={transferRows.length === 0} onClick={() => openDialog('transfer')}>
-                <ArrowRightLeftIcon data-icon="inline-start" /> Create transfers
+                <ArrowRightLeftIcon data-icon="inline-start" /> {t('supplyChain.reorder.createTransfers')}
               </Button>
             )}
             {canPurchase && (
               <Button disabled={purchases.groups.length === 0 && purchases.withoutSupplier.length === 0} onClick={() => openDialog('purchase')}>
-                <ShoppingCartIcon data-icon="inline-start" /> Create purchase orders
+                <ShoppingCartIcon data-icon="inline-start" /> {t('supplyChain.reorder.createOrders')}
               </Button>
             )}
             {canRequisition && (
               <Button disabled={!selectedRows.some((r) => wants(r.purchase))} onClick={() => openDialog('requisition')}>
-                <ClipboardListIcon data-icon="inline-start" /> Raise requisition
+                <ClipboardListIcon data-icon="inline-start" /> {t('supplyChain.reorder.raiseRequisition')}
               </Button>
             )}
           </>
         }
       />
-      <SectionTabs tabs={PURCHASING_TABS} label="Purchasing sections" />
+      <SectionTabs tabs={PURCHASING_TABS} label={t('supplyChain.purchasingSections')} />
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="w-full sm:w-56">
-          <StoreSelect value={storeId} onChange={changeStore} aria-label="Store" />
+          <StoreSelect value={storeId} onChange={changeStore} aria-label={t('supplyChain.reorder.storeAria')} />
         </div>
         <SupplierFilter value={supplierId} onChange={(id) => { setSupplierId(id); setPage(1) }} />
         <div className="relative w-full sm:max-w-xs">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input aria-label="Search suggestions" placeholder="Product or SKU" className="pl-8" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
+          <Input aria-label={t('supplyChain.reorder.searchAria')} placeholder={t('supplyChain.reorder.searchPlaceholder')} className="pl-8" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
         </div>
       </div>
 
       <Tabs value={filter} onValueChange={(v) => { setFilter(v as SuggestionFilter); setPage(1) }}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <TabsList aria-label="Suggestion type">
-            {FILTERS.map((f) => <TabsTrigger key={f.value} value={f.value}>{f.label}</TabsTrigger>)}
+          <TabsList aria-label={t('supplyChain.reorder.typeAria')}>
+            {FILTERS.map((f) => <TabsTrigger key={f} value={f}>{t(`supplyChain.reorder.filter.${f}`)}</TabsTrigger>)}
           </TabsList>
           {selected.size > 0 && (
             <div className="flex items-center gap-2 text-sm" aria-live="polite">
-              <span>{selected.size} selected</span>
-              <Button variant="ghost" size="sm" onClick={() => setSelected(new Map())}>Clear selection</Button>
+              <span>{t('supplyChain.reorder.selected', { count: selected.size })}</span>
+              <Button variant="ghost" size="sm" onClick={() => setSelected(new Map())}>{t('supplyChain.reorder.clearSelection')}</Button>
             </div>
           )}
         </div>
         <TabsContent value={filter} className="pt-3">
           {filter === 'transfer' && <TransferSourceNote />}
           {!storeId ? (
-            <EmptyState title="Choose a store" description="Suggestions are calculated per store." />
+            <EmptyState title={t('supplyChain.reorder.chooseStore')} description={t('supplyChain.reorder.chooseStoreHint')} />
           ) : isPending ? (
-            <LoadingState rows={6} label="Loading reorder suggestions" />
+            <LoadingState rows={6} label={t('supplyChain.reorder.loading')} />
           ) : error ? (
             <ErrorState error={error} onRetry={() => refetch()} />
           ) : items.length === 0 ? (
-            <EmptyState title={`Nothing needs reordering at ${storeName}`} description={term || supplierId ? 'Try clearing the search or supplier filter.' : undefined} />
+            <EmptyState title={t('supplyChain.reorder.nothing', { store: storeName })} description={term || supplierId ? t('supplyChain.reorder.nothingHint') : undefined} />
           ) : (
             <>
               <div className="overflow-x-auto rounded-md border" aria-busy={isFetching || undefined}>
@@ -368,19 +371,19 @@ export function ReorderPage() {
                     <TableRow>
                       {canAct && (
                         <TableHead className="w-10">
-                          <Checkbox aria-label="Select all on this page" checked={allOnPage ? true : someOnPage ? 'indeterminate' : false} onCheckedChange={(v) => togglePage(v === true)} />
+                          <Checkbox aria-label={t('supplyChain.reorder.selectAll')} checked={allOnPage ? true : someOnPage ? 'indeterminate' : false} onCheckedChange={(v) => togglePage(v === true)} />
                         </TableHead>
                       )}
-                      <TableHead>Product</TableHead>
-                      <TableHead className="text-right">On hand</TableHead>
-                      <TableHead className="hidden text-right md:table-cell">On order</TableHead>
-                      <TableHead className="hidden text-right md:table-cell">In transit</TableHead>
-                      <TableHead className="hidden text-right lg:table-cell">Avg / day</TableHead>
-                      <TableHead className="hidden text-right sm:table-cell">Cover</TableHead>
-                      {showPurchase && <TableHead className="text-right">Buy</TableHead>}
-                      {showPurchase && <TableHead>Supplier</TableHead>}
-                      {showPurchase && <TableHead className="hidden text-right md:table-cell">Unit cost</TableHead>}
-                      {showTransfer && <TableHead className="text-right">Transfer</TableHead>}
+                      <TableHead>{t('supplyChain.col.product')}</TableHead>
+                      <TableHead className="text-right">{t('supplyChain.reorder.col.onHand')}</TableHead>
+                      <TableHead className="hidden text-right md:table-cell">{t('supplyChain.reorder.col.onOrder')}</TableHead>
+                      <TableHead className="hidden text-right md:table-cell">{t('supplyChain.reorder.col.inTransit')}</TableHead>
+                      <TableHead className="hidden text-right lg:table-cell">{t('supplyChain.reorder.col.avgDay')}</TableHead>
+                      <TableHead className="hidden text-right sm:table-cell">{t('supplyChain.reorder.col.cover')}</TableHead>
+                      {showPurchase && <TableHead className="text-right">{t('supplyChain.reorder.col.buy')}</TableHead>}
+                      {showPurchase && <TableHead>{t('supplyChain.col.supplier')}</TableHead>}
+                      {showPurchase && <TableHead className="hidden text-right md:table-cell">{t('supplyChain.col.unitCost')}</TableHead>}
+                      {showTransfer && <TableHead className="text-right">{t('supplyChain.reorder.col.transfer')}</TableHead>}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -392,30 +395,30 @@ export function ReorderPage() {
                         <TableRow key={row.variant.id} data-state={selected.has(row.variant.id) ? 'selected' : undefined}>
                           {canAct && (
                             <TableCell>
-                              <Checkbox aria-label={`Select ${name}`} checked={selected.has(row.variant.id)} onCheckedChange={(v) => toggle(row, v === true)} />
+                              <Checkbox aria-label={t('supplyChain.reorder.selectAria', { name })} checked={selected.has(row.variant.id)} onCheckedChange={(v) => toggle(row, v === true)} />
                             </TableCell>
                           )}
                           <TableCell>
                             <div className="font-medium">{name}</div>
                             <div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
                               <span className="font-mono">{row.variant.sku}</span>
-                              <Badge variant={row.reason === 'below_min' ? 'warning' : 'info'}>{row.reason === 'below_min' ? 'Below minimum' : 'Sales velocity'}</Badge>
-                              {eventLifts(row.forecast) && <Badge variant="soft" title="Demand events raise the forecast">Event {upliftLabel(row.forecast?.event_uplift_percent)}</Badge>}
+                              <Badge variant={row.reason === 'below_min' ? 'warning' : 'info'}>{row.reason === 'below_min' ? t('supplyChain.reorder.belowMin') : t('supplyChain.reorder.velocity')}</Badge>
+                              {eventLifts(row.forecast) && <Badge variant="soft" title={t('supplyChain.reorder.eventTitle')}>{t('supplyChain.reorder.event', { uplift: upliftLabel(row.forecast?.event_uplift_percent) ?? '' })}</Badge>}
                             </div>
-                            <div className="text-xs text-muted-foreground">Reorder at {trimDecimal(row.reorder_point)} · up to {trimDecimal(row.target)} {unit}</div>
+                            <div className="text-xs text-muted-foreground">{t('supplyChain.reorder.reorderAt', { point: trimDecimal(row.reorder_point), target: trimDecimal(row.target), unit })}</div>
                             {row.draft_on_order && !isZeroDecimal(row.draft_on_order) && (
-                              <div className="text-xs text-warning-soft-foreground">{trimDecimal(row.draft_on_order)} {unit} already on draft orders</div>
+                              <div className="text-xs text-warning-soft-foreground">{t('supplyChain.reorder.onDraft', { qty: trimDecimal(row.draft_on_order), unit })}</div>
                             )}
                           </TableCell>
                           <TableCell className="text-right font-mono">{trimDecimal(row.on_hand)}</TableCell>
                           <TableCell className="hidden text-right font-mono md:table-cell">{trimDecimal(row.on_order)}</TableCell>
                           <TableCell className="hidden text-right font-mono md:table-cell">{trimDecimal(row.in_transit)}</TableCell>
                           <TableCell className="hidden text-right lg:table-cell"><ForecastPopover forecast={row.forecast} avgDaily={row.avg_daily} unit={unit} name={name} /></TableCell>
-                          <TableCell className="hidden text-right sm:table-cell">{row.days_of_cover === null ? <span className="text-muted-foreground" title="No sales in the period">—</span> : `${trimDecimal(row.days_of_cover)} d`}</TableCell>
+                          <TableCell className="hidden text-right sm:table-cell">{row.days_of_cover === null ? <span className="text-muted-foreground" title={t('supplyChain.reorder.noSales')}>—</span> : t('supplyChain.days', { days: trimDecimal(row.days_of_cover) })}</TableCell>
                           {showPurchase && (
                             <TableCell className="text-right align-top">
                               {canEditPurchase ? (
-                                <QuantityInput label={`Purchase quantity of ${name}`} value={r.purchase} allowDecimal={row.variant.allow_decimal} hint={r.supplier ? catalogHint(r.purchase, r.packSize, r.minOrder) : null} onChange={(v) => edit(row.variant.id, { purchase: v })} />
+                                <QuantityInput label={t('supplyChain.reorder.purchaseAria', { name })} value={r.purchase} allowDecimal={row.variant.allow_decimal} hint={r.supplier ? catalogHint(r.purchase, r.packSize, r.minOrder) : null} onChange={(v) => edit(row.variant.id, { purchase: v })} />
                               ) : (
                                 <span className="font-mono">{r.purchase}</span>
                               )}
@@ -424,14 +427,14 @@ export function ReorderPage() {
                           {showPurchase && (
                             <TableCell className="align-top">
                               {canEditPurchase ? <RowSupplierSelect row={row} current={r.supplier} onChange={(supplier) => edit(row.variant.id, { supplier })} /> : <span className="text-sm">{r.supplier?.name ?? '—'}</span>}
-                              {row.lead_time_days > 0 && !edits[row.variant.id]?.supplier && r.supplier && <div className="mt-1 text-xs text-muted-foreground">Lead {row.lead_time_days} d</div>}
+                              {row.lead_time_days > 0 && !edits[row.variant.id]?.supplier && r.supplier && <div className="mt-1 text-xs text-muted-foreground">{t('supplyChain.reorder.lead', { days: String(row.lead_time_days) })}</div>}
                             </TableCell>
                           )}
-                          {showPurchase && <TableCell className="hidden text-right font-mono md:table-cell">{r.unitCost ? formatMoney(r.unitCost, undefined, 2) : '—'}</TableCell>}
+                          {showPurchase && <TableCell className="hidden text-right font-mono md:table-cell">{r.unitCost ? money(r.unitCost, undefined, 2) : '—'}</TableCell>}
                           {showTransfer && (
                             <TableCell className="text-right align-top">
                               {canTransfer ? (
-                                <QuantityInput label={`Transfer quantity of ${name}`} value={r.transfer} allowDecimal={row.variant.allow_decimal} onChange={(v) => edit(row.variant.id, { transfer: v })} />
+                                <QuantityInput label={t('supplyChain.reorder.transferAria', { name })} value={r.transfer} allowDecimal={row.variant.allow_decimal} onChange={(v) => edit(row.variant.id, { transfer: v })} />
                               ) : (
                                 <span className="font-mono">{r.transfer}</span>
                               )}

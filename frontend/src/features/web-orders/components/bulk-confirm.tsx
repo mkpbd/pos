@@ -7,25 +7,28 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { isRetryable, useIdempotencyKey } from '@/features/returns/api'
 import type { BulkResult } from '@/features/web-orders/api'
 import { bulkConfirmErrorLabel, bulkConfirmSummary, useBulkConfirmMutation } from '@/features/web-orders/risk'
+import { errorMessage } from '@/i18n/api-errors'
+import { useT } from '@/i18n/use-i18n'
 
 export function BulkConfirmResultDialog({ results, onClose }: { results: BulkResult[]; onClose: () => void }) {
+  const t = useT()
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Confirm orders</DialogTitle>
+          <DialogTitle>{t('webOrders.bulk.confirmTitle')}</DialogTitle>
           <DialogDescription>{bulkConfirmSummary(results)}</DialogDescription>
         </DialogHeader>
-        <ul className="flex max-h-80 flex-col gap-1 overflow-y-auto text-sm" aria-label="Results per order">
+        <ul className="flex max-h-80 flex-col gap-1 overflow-y-auto text-sm" aria-label={t('webOrders.bulk.results')}>
           {results.map((r) => (
             <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 border-b py-1 last:border-0">
-              {r.number ? <Link to={`/web-orders/${r.id}`} className="font-mono underline-offset-4 hover:underline">{r.number}</Link> : <span className="text-muted-foreground">Unknown order</span>}
-              {r.ok ? <Badge variant="info">Confirmed</Badge> : <span className="text-destructive">Not changed: {bulkConfirmErrorLabel(r.error_code, r.message)}</span>}
+              {r.number ? <Link to={`/web-orders/${r.id}`} className="font-mono underline-offset-4 hover:underline">{r.number}</Link> : <span className="text-muted-foreground">{t('webOrders.bulk.unknownOrder')}</span>}
+              {r.ok ? <Badge variant="info">{t('webOrders.status.confirmed')}</Badge> : <span className="text-destructive">{t('webOrders.bulk.notChanged', { reason: bulkConfirmErrorLabel(r.error_code, r.message) })}</span>}
             </li>
           ))}
         </ul>
         <DialogFooter>
-          <Button onClick={onClose}>Done</Button>
+          <Button onClick={onClose}>{t('common.done')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -37,6 +40,7 @@ export function BulkConfirmResultDialog({ results, onClose }: { results: BulkRes
  * back through `onDone` (the page shows them with BulkConfirmResultDialog).
  */
 export function BulkConfirmButton({ ids, onDone }: { ids: string[]; onDone: (results: BulkResult[]) => void }) {
+  const t = useT()
   const bulk = useBulkConfirmMutation()
   const idempotency = useIdempotencyKey()
 
@@ -52,8 +56,8 @@ export function BulkConfirmButton({ ids, onDone }: { ids: string[]; onDone: (res
         },
         onError: (e) => {
           idempotency.settle(e)
-          toast.error(e.message)
-          if (isRetryable(e)) toast.message('You can press the button again to retry safely.')
+          toast.error(errorMessage(e))
+          if (isRetryable(e)) toast.message(t('webOrders.retrySafely'))
         },
       },
     )
@@ -62,7 +66,7 @@ export function BulkConfirmButton({ ids, onDone }: { ids: string[]; onDone: (res
   if (ids.length === 0) return null
   return (
     <Button size="sm" onClick={confirm} disabled={bulk.isPending}>
-      {bulk.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <PhoneCallIcon data-icon="inline-start" />} Confirm ({ids.length})
+      {bulk.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <PhoneCallIcon data-icon="inline-start" />} {t('webOrders.bulk.confirmButton', { count: ids.length })}
     </Button>
   )
 }

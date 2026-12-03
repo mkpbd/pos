@@ -18,7 +18,7 @@ import { useAuth, useCan } from '@/features/auth/use-auth'
 import { exportErrorMessage } from '@/features/exports/errors'
 import { SectionTabs } from '@/features/inventory/components/inventory-tabs'
 import { PURCHASING_TABS } from '@/features/inventory/sections'
-import { PO_STATUS } from '@/features/purchasing/api'
+import { PO_STATUS, poStatusLabel } from '@/features/purchasing/api'
 import { useIdempotencyKey } from '@/features/returns/api'
 import { variantDisplayName } from '@/features/supply-chain/api'
 import {
@@ -46,7 +46,9 @@ import { Field, Timeline } from '@/features/procurement/components/shared'
 import { EmailBadge, SupplierChecklist } from '@/features/procurement/components/supplier-pickers'
 import { formatDateTime } from '@/features/web-orders/orders'
 import { downloadFile } from '@/lib/api/download'
-import { formatMoney, trimDecimal } from '@/lib/money'
+import { errorMessage } from '@/i18n/api-errors'
+import { translate, useI18n, useT } from '@/i18n/use-i18n'
+import { trimDecimal } from '@/lib/money'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 
 type Tab = RfqStatus | 'all'
@@ -54,6 +56,7 @@ type Tab = RfqStatus | 'all'
 /** /purchasing/rfqs — requests for quotation to several suppliers. */
 export function RfqsPage() {
   const can = useCan()
+  const t = useT()
   const [params, setParams] = useSearchParams()
   const tab = (RFQ_TABS as string[]).includes(params.get('status') ?? '') ? (params.get('status') as Tab) : 'all'
   const [page, setPage] = useState(1)
@@ -65,43 +68,43 @@ export function RfqsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Purchasing"
-        description="Requests for quotation: ask several suppliers, compare their quotes and award orders."
+        title={t('procurement.page.title')}
+        description={t('procurement.rfqs.description')}
         actions={
           <>
-            <ExportMenu list="rfqs" query={query} disabled={!data?.items.length} />
-            {can(PROCUREMENT_PERMISSIONS.manage) && <Button asChild><Link to="/purchasing/rfqs/new"><PlusIcon data-icon="inline-start" /> New RFQ</Link></Button>}
+            <ExportMenu list="rfqs" title={t('procurement.rfqs.export')} query={query} disabled={!data?.items.length} />
+            {can(PROCUREMENT_PERMISSIONS.manage) && <Button asChild><Link to="/purchasing/rfqs/new"><PlusIcon data-icon="inline-start" /> {t('procurement.rfqs.new')}</Link></Button>}
           </>
         }
       />
-      <SectionTabs tabs={PURCHASING_TABS} label="Purchasing sections" />
+      <SectionTabs tabs={PURCHASING_TABS} label={t('procurement.page.sections')} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="overflow-x-auto">
           <Tabs value={tab} onValueChange={(v) => { setParams(v === 'all' ? {} : { status: v }, { replace: true }); setPage(1) }}>
-            <TabsList aria-label="RFQ status">
-              {RFQ_TABS.map((t) => <TabsTrigger key={t} value={t}>{rfqTabLabel(t)}</TabsTrigger>)}
+            <TabsList aria-label={t('procurement.rfqs.statusAria')}>
+              {RFQ_TABS.map((s) => <TabsTrigger key={s} value={s}>{rfqTabLabel(s)}</TabsTrigger>)}
             </TabsList>
           </Tabs>
         </div>
-        <Input aria-label="Search RFQs" placeholder="Number or title" className="w-full sm:max-w-xs" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
+        <Input aria-label={t('procurement.rfqs.searchAria')} placeholder={t('procurement.rfqs.searchPlaceholder')} className="w-full sm:max-w-xs" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
       </div>
       {isPending ? (
-        <LoadingState rows={5} label="Loading RFQs" />
+        <LoadingState rows={5} label={t('procurement.rfqs.loading')} />
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <EmptyState title={tab !== 'all' || term ? 'No RFQs match' : 'No RFQs yet'} description={tab === 'all' && !term ? 'Create one here, or convert an approved requisition to an RFQ.' : undefined} />
+        <EmptyState title={tab !== 'all' || term ? t('procurement.rfqs.emptyMatch') : t('procurement.rfqs.emptyNone')} description={tab === 'all' && !term ? t('procurement.rfqs.emptyHint') : undefined} />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
-            <Table aria-label="RFQs">
+            <Table aria-label={t('procurement.rfqs.tableAria')}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Number</TableHead>
-                  <TableHead>Title</TableHead>
-                  <TableHead className="hidden md:table-cell">Reply by</TableHead>
-                  <TableHead className="hidden sm:table-cell text-right">Quotes</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead>{t('procurement.col.number')}</TableHead>
+                  <TableHead>{t('procurement.field.title')}</TableHead>
+                  <TableHead className="hidden md:table-cell">{t('procurement.field.replyBy')}</TableHead>
+                  <TableHead className="hidden sm:table-cell text-right">{t('procurement.rfqs.col.quotes')}</TableHead>
+                  <TableHead>{t('procurement.col.status')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -131,12 +134,13 @@ export function RfqsPage() {
 }
 
 function PdfButton({ rfq, invite }: { rfq: Rfq; invite: RfqSupplier }) {
+  const t = useT()
   const [busy, setBusy] = useState(false)
   const download = async () => {
     setBusy(true)
     try {
       const file = await downloadFile(rfqPdfPath(rfq.id, invite.supplier.id), { fallbackFilename: `${rfq.number}-${invite.supplier.code ?? invite.supplier.name}.pdf` })
-      toast.success(`Downloaded ${file.filename}`)
+      toast.success(t('common.export.downloaded', { file: file.filename }))
     } catch (error) {
       toast.error(exportErrorMessage(error, 'pdf'))
     } finally {
@@ -144,7 +148,7 @@ function PdfButton({ rfq, invite }: { rfq: Rfq; invite: RfqSupplier }) {
     }
   }
   return (
-    <Button variant="outline" size="sm" disabled={busy} aria-label={`Download RFQ PDF for ${invite.supplier.name}`} onClick={() => void download()}>
+    <Button variant="outline" size="sm" disabled={busy} aria-label={t('procurement.rfqs.pdfAria', { name: invite.supplier.name })} onClick={() => void download()}>
       {busy ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <FileDownIcon data-icon="inline-start" />} PDF
     </Button>
   )
@@ -152,6 +156,7 @@ function PdfButton({ rfq, invite }: { rfq: Rfq; invite: RfqSupplier }) {
 
 /** More suppliers for an RFQ; on a sent RFQ they get the request at once. */
 function InviteDialog({ rfq, onClose }: { rfq: Rfq; onClose: () => void }) {
+  const t = useT()
   const [chosen, setChosen] = useState<SupplierSummary[]>([])
   const [error, setError] = useState<string | null>(null)
   const invite = useInviteSuppliersMutation()
@@ -162,12 +167,12 @@ function InviteDialog({ rfq, onClose }: { rfq: Rfq; onClose: () => void }) {
     invite.mutate({ ...payload, idempotencyKey: idempotency.keyFor(payload) }, {
       onSuccess: () => {
         idempotency.settle()
-        toast.success(`${chosen.length} ${chosen.length === 1 ? 'supplier' : 'suppliers'} invited to ${rfq.number}.`)
+        toast.success(t('procurement.rfqs.invited', { count: chosen.length, number: rfq.number }))
         onClose()
       },
       onError: (e) => {
         idempotency.settle(e)
-        setError(e.message)
+        setError(errorMessage(e))
       },
     })
   }
@@ -175,16 +180,16 @@ function InviteDialog({ rfq, onClose }: { rfq: Rfq; onClose: () => void }) {
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>Invite more suppliers</DialogTitle>
-          <DialogDescription>They get the request at once: by e-mail when they have an address; download the PDF for the others.</DialogDescription>
+          <DialogTitle>{t('procurement.rfqs.inviteTitle')}</DialogTitle>
+          <DialogDescription>{t('procurement.rfqs.inviteDescription')}</DialogDescription>
         </DialogHeader>
-        <SupplierChecklist selected={chosen} onChange={setChosen} exclude={(rfq.suppliers ?? []).map((s) => s.supplier.id)} hint="selected" />
+        <SupplierChecklist selected={chosen} onChange={setChosen} exclude={(rfq.suppliers ?? []).map((s) => s.supplier.id)} hint={t('procurement.suppliers.selected')} />
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
           <Button onClick={submit} disabled={invite.isPending || chosen.length === 0}>
             {invite.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            Invite
+            {t('procurement.rfqs.invite')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -193,9 +198,9 @@ function InviteDialog({ rfq, onClose }: { rfq: Rfq; onClose: () => void }) {
 }
 
 function quoteBadge(invite: RfqSupplier): { label: string; variant: 'success' | 'destructive' | 'outline' } {
-  if (invite.quote?.status === 'received') return { label: 'Quoted', variant: 'success' }
-  if (invite.quote?.status === 'declined') return { label: 'Declined', variant: 'destructive' }
-  return { label: 'Awaiting quote', variant: 'outline' }
+  if (invite.quote?.status === 'received') return { label: translate('procurement.rfqs.quoted'), variant: 'success' }
+  if (invite.quote?.status === 'declined') return { label: translate('procurement.rfqs.declined'), variant: 'destructive' }
+  return { label: translate('procurement.rfqs.awaitingQuote'), variant: 'outline' }
 }
 
 function SuppliersCard({ rfq, manage, canRemove, onRecord, onDecline, onRemove, onInvite }: {
@@ -208,6 +213,7 @@ function SuppliersCard({ rfq, manage, canRemove, onRecord, onDecline, onRemove, 
   onInvite?: () => void
 }) {
   const me = useAuth()
+  const t = useT()
   const timeZone = me.organization?.timezone
   const sent = rfq.status !== 'draft' && rfq.status !== 'cancelled'
   const open = rfq.status === 'sent'
@@ -218,17 +224,17 @@ function SuppliersCard({ rfq, manage, canRemove, onRecord, onDecline, onRemove, 
     <Card>
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle>Suppliers</CardTitle>
-          {onInvite && <Button variant="outline" size="sm" onClick={onInvite}><UserPlusIcon data-icon="inline-start" /> Invite</Button>}
+          <CardTitle>{t('procurement.rfqs.suppliers')}</CardTitle>
+          {onInvite && <Button variant="outline" size="sm" onClick={onInvite}><UserPlusIcon data-icon="inline-start" /> {t('procurement.rfqs.invite')}</Button>}
         </div>
         {sent && (
           <CardDescription>
-            {manual.length === 0 ? 'Every invited supplier was e-mailed the RFQ.' : `${invites.length - manual.length} e-mailed · ${manual.length} to send manually (download the PDF).`}
+            {manual.length === 0 ? t('procurement.rfqs.allEmailed') : t('procurement.rfqs.someManual', { emailed: String(invites.length - manual.length), manual: String(manual.length) })}
           </CardDescription>
         )}
       </CardHeader>
       <CardContent>
-        <ul className="flex flex-col divide-y" aria-label="Invited suppliers">
+        <ul className="flex flex-col divide-y" aria-label={t('procurement.rfqs.invitedAria')}>
           {invites.map((invite) => {
             const badge = quoteBadge(invite)
             return (
@@ -240,25 +246,25 @@ function SuppliersCard({ rfq, manage, canRemove, onRecord, onDecline, onRemove, 
                     <Badge variant={badge.variant}>{badge.label}</Badge>
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    {sent && (invite.emailed_at ? `E-mailed ${formatDateTime(invite.emailed_at, timeZone)}` : 'Not e-mailed — send manually')}
-                    {invite.quote?.status === 'received' && ` · received ${formatDateTime(invite.quote.received_at, timeZone)}${invite.quote.valid_until ? ` · valid until ${invite.quote.valid_until}` : ''}`}
+                    {sent && (invite.emailed_at ? t('procurement.rfqs.emailedAt', { time: formatDateTime(invite.emailed_at, timeZone) }) : t('procurement.rfqs.notEmailed'))}
+                    {invite.quote?.status === 'received' && `${t('procurement.rfqs.receivedAt', { time: formatDateTime(invite.quote.received_at, timeZone) })}${invite.quote.valid_until ? t('procurement.rfqs.validUntil', { date: invite.quote.valid_until }) : ''}`}
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-1">
                   {sent && <PdfButton rfq={rfq} invite={invite} />}
                   {canRemove(invite) && (
-                    <Button variant="ghost" size="sm" aria-label={`Remove ${invite.supplier.name} from the RFQ`} onClick={() => onRemove(invite)}>
-                      <UserMinusIcon data-icon="inline-start" /> Remove
+                    <Button variant="ghost" size="sm" aria-label={t('procurement.rfqs.removeAria', { name: invite.supplier.name })} onClick={() => onRemove(invite)}>
+                      <UserMinusIcon data-icon="inline-start" /> {t('common.remove')}
                     </Button>
                   )}
                   {manage && open && (
                     <>
-                      <Button variant="outline" size="sm" aria-label={`Record quote from ${invite.supplier.name}`} onClick={() => onRecord(invite)}>
-                        <NotebookPenIcon data-icon="inline-start" /> {invite.quote?.status === 'received' ? 'Edit quote' : 'Record quote'}
+                      <Button variant="outline" size="sm" aria-label={t('procurement.rfqs.recordAria', { name: invite.supplier.name })} onClick={() => onRecord(invite)}>
+                        <NotebookPenIcon data-icon="inline-start" /> {invite.quote?.status === 'received' ? t('procurement.rfqs.editQuote') : t('procurement.rfqs.recordQuote')}
                       </Button>
                       {invite.quote?.status !== 'declined' && (
-                        <Button variant="ghost" size="sm" aria-label={`Mark ${invite.supplier.name} as declined`} onClick={() => onDecline(invite)}>
-                          <BanIcon data-icon="inline-start" /> Declined
+                        <Button variant="ghost" size="sm" aria-label={t('procurement.rfqs.declineAria', { name: invite.supplier.name })} onClick={() => onDecline(invite)}>
+                          <BanIcon data-icon="inline-start" /> {t('procurement.rfqs.declined')}
                         </Button>
                       )}
                     </>
@@ -276,6 +282,7 @@ function SuppliersCard({ rfq, manage, canRemove, onRecord, onDecline, onRemove, 
 function RfqView({ rfq }: { rfq: Rfq }) {
   const me = useAuth()
   const can = useCan()
+  const { t, money } = useI18n()
   const timeZone = me.organization?.timezone
   const manage = can(PROCUREMENT_PERMISSIONS.manage)
   const status = statusBadge(RFQ_STATUS, rfq.status)
@@ -299,8 +306,8 @@ function RfqView({ rfq }: { rfq: Rfq }) {
   const run = (kind: 'close' | 'cancel') => {
     const payload = { id: rfq.id, action: kind }
     action.mutate({ ...payload, idempotencyKey: keys[kind].keyFor(payload) }, {
-      onSuccess: (r) => { keys[kind].settle(); toast.success(`${r.number} ${kind === 'close' ? 'closed' : 'cancelled'}.`) },
-      onError: (e) => { keys[kind].settle(e); toast.error(e.message) },
+      onSuccess: (r) => { keys[kind].settle(); toast.success(t(kind === 'close' ? 'procurement.toast.closed' : 'procurement.toast.cancelled', { number: r.number })) },
+      onError: (e) => { keys[kind].settle(e); toast.error(errorMessage(e)) },
       onSettled: () => setConfirm(null),
     })
   }
@@ -308,16 +315,16 @@ function RfqView({ rfq }: { rfq: Rfq }) {
   const decline = (invite: RfqSupplier) => {
     const payload = { rfqId: rfq.id, input: { supplier_id: invite.supplier.id, status: 'declined' as const, valid_until: null, notes: null, lines: [] } }
     record.mutate({ ...payload, idempotencyKey: keys.decline.keyFor(payload) }, {
-      onSuccess: () => { keys.decline.settle(); toast.success(`${invite.supplier.name} marked as declined.`) },
-      onError: (e) => { keys.decline.settle(e); toast.error(e.message) },
+      onSuccess: () => { keys.decline.settle(); toast.success(t('procurement.rfqs.markedDeclined', { name: invite.supplier.name })) },
+      onError: (e) => { keys.decline.settle(e); toast.error(errorMessage(e)) },
       onSettled: () => setDeclining(null),
     })
   }
 
   const remove = (invite: RfqSupplier) => {
     removeSupplier.mutate({ rfqId: rfq.id, supplierId: invite.supplier.id }, {
-      onSuccess: () => toast.success(`${invite.supplier.name} removed from ${rfq.number}.`),
-      onError: (e) => toast.error(e.message),
+      onSuccess: () => toast.success(t('procurement.toast.supplierRemoved', { name: invite.supplier.name, number: rfq.number })),
+      onError: (e) => toast.error(errorMessage(e)),
       onSettled: () => setRemoving(null),
     })
   }
@@ -325,26 +332,26 @@ function RfqView({ rfq }: { rfq: Rfq }) {
   const history = rfq.history?.length
     ? historyTimeline(rfq.history)
     : [
-        { label: 'Created', at: rfq.created_at, who: rfq.created_by?.name ?? null, note: null },
-        rfq.sent_at ? { label: 'Sent to suppliers', at: rfq.sent_at, who: null, note: null } : null,
-        rfq.closed_at ? { label: 'Closed', at: rfq.closed_at, who: null, note: null } : null,
-        rfq.awarded_at ? { label: 'Awarded', at: rfq.awarded_at, who: null, note: null } : null,
-        rfq.cancelled_at ? { label: 'Cancelled', at: rfq.cancelled_at, who: null, note: null } : null,
+        { label: t('procurement.history.draft'), at: rfq.created_at, who: rfq.created_by?.name ?? null, note: null },
+        rfq.sent_at ? { label: t('procurement.history.sent'), at: rfq.sent_at, who: null, note: null } : null,
+        rfq.closed_at ? { label: t('procurement.history.closed'), at: rfq.closed_at, who: null, note: null } : null,
+        rfq.awarded_at ? { label: t('procurement.history.awarded'), at: rfq.awarded_at, who: null, note: null } : null,
+        rfq.cancelled_at ? { label: t('procurement.history.cancelled'), at: rfq.cancelled_at, who: null, note: null } : null,
       ].filter((e) => e !== null)
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Button asChild variant="ghost" size="icon" aria-label="Back to RFQs"><Link to="/purchasing/rfqs"><ArrowLeftIcon /></Link></Button>
+          <Button asChild variant="ghost" size="icon" aria-label={t('procurement.rfqs.back')}><Link to="/purchasing/rfqs"><ArrowLeftIcon /></Link></Button>
           <h1 className="font-heading text-2xl font-semibold tracking-tight">{rfq.number}</h1>
           <Badge variant={status.variant}>{status.label}</Badge>
         </div>
         {(canCancel || canClose || canAward) && (
           <div className="flex flex-wrap gap-2">
-            {canCancel && <Button variant="outline" onClick={() => setConfirm('cancel')}><XCircleIcon data-icon="inline-start" /> Cancel RFQ</Button>}
-            {canClose && <Button variant="outline" onClick={() => setConfirm('close')}><LockIcon data-icon="inline-start" /> Close without award</Button>}
-            {canAward && <Button disabled={!comparison.data} onClick={() => setAwarding(true)}><AwardIcon data-icon="inline-start" /> Award</Button>}
+            {canCancel && <Button variant="outline" onClick={() => setConfirm('cancel')}><XCircleIcon data-icon="inline-start" /> {t('procurement.rfqs.cancel')}</Button>}
+            {canClose && <Button variant="outline" onClick={() => setConfirm('close')}><LockIcon data-icon="inline-start" /> {t('procurement.rfqs.closeWithoutAward')}</Button>}
+            {canAward && <Button disabled={!comparison.data} onClick={() => setAwarding(true)}><AwardIcon data-icon="inline-start" /> {t('procurement.rfqs.award')}</Button>}
           </div>
         )}
       </div>
@@ -352,15 +359,15 @@ function RfqView({ rfq }: { rfq: Rfq }) {
       <Card>
         <CardContent className="pt-6">
           <dl className="grid gap-3 text-sm sm:grid-cols-4">
-            <Field label="Title" className="sm:col-span-2">{rfq.title}</Field>
-            <Field label="Deliver to">{rfq.store?.name ?? '—'}</Field>
-            <Field label="Reply by / needed by">{rfq.reply_by ?? '—'} / {rfq.needed_by ?? '—'}</Field>
+            <Field label={t('procurement.field.title')} className="sm:col-span-2">{rfq.title}</Field>
+            <Field label={t('procurement.rfqs.deliverTo')}>{rfq.store?.name ?? '—'}</Field>
+            <Field label={t('procurement.rfqs.replyNeeded')}>{rfq.reply_by ?? '—'} / {rfq.needed_by ?? '—'}</Field>
             {rfq.requisition && (
-              <Field label="Requisition">
+              <Field label={t('procurement.rfqs.requisition')}>
                 <Link to={`/purchasing/requisitions/${rfq.requisition.id}`} className="font-mono underline-offset-4 hover:underline">{rfq.requisition.number}</Link>
               </Field>
             )}
-            {rfq.notes && <Field label="Notes" className="sm:col-span-3">{rfq.notes}</Field>}
+            {rfq.notes && <Field label={t('procurement.field.notes')} className="sm:col-span-3">{rfq.notes}</Field>}
           </dl>
         </CardContent>
       </Card>
@@ -368,11 +375,11 @@ function RfqView({ rfq }: { rfq: Rfq }) {
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="flex flex-col gap-6 lg:col-span-2">
           <div className="overflow-x-auto rounded-md border">
-            <Table aria-label="Requested items">
+            <Table aria-label={t('procurement.requestedItems')}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Product</TableHead>
-                  <TableHead className="text-right">Quantity</TableHead>
+                  <TableHead>{t('procurement.col.product')}</TableHead>
+                  <TableHead className="text-right">{t('procurement.col.quantity')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -390,15 +397,15 @@ function RfqView({ rfq }: { rfq: Rfq }) {
           </div>
           {(rfq.purchase_orders ?? []).length > 0 && (
             <Card>
-              <CardHeader><CardTitle>Purchase orders</CardTitle></CardHeader>
+              <CardHeader><CardTitle>{t('procurement.rfqs.purchaseOrders')}</CardTitle></CardHeader>
               <CardContent>
-                <ul className="flex flex-col gap-2 text-sm" aria-label="Awarded purchase orders">
+                <ul className="flex flex-col gap-2 text-sm" aria-label={t('procurement.rfqs.awardedAria')}>
                   {(rfq.purchase_orders ?? []).map((po) => (
                     <li key={po.id} className="flex flex-wrap items-center gap-2">
                       <Link to={`/purchasing/orders/${po.id}`} className="font-mono underline-offset-4 hover:underline">{po.number}</Link>
                       {po.supplier && <span className="text-muted-foreground">{po.supplier.name}</span>}
-                      {po.status && <Badge variant={statusBadge(PO_STATUS, po.status).variant}>{statusBadge(PO_STATUS, po.status).label}</Badge>}
-                      {po.total && <span className="ml-auto font-mono">{formatMoney(po.total, po.currency ?? rfq.currency)}</span>}
+                      {po.status && <Badge variant={statusBadge(PO_STATUS, po.status).variant}>{poStatusLabel(po.status)}</Badge>}
+                      {po.total && <span className="ml-auto font-mono">{money(po.total, po.currency ?? rfq.currency)}</span>}
                     </li>
                   ))}
                 </ul>
@@ -417,17 +424,17 @@ function RfqView({ rfq }: { rfq: Rfq }) {
             onInvite={rfq.status === 'sent' && (rfq.can_invite ?? manage) ? () => setInviting(true) : undefined}
           />
           <Card>
-            <CardHeader><CardTitle>History</CardTitle></CardHeader>
-            <CardContent><Timeline entries={history} timeZone={timeZone} label="RFQ history" /></CardContent>
+            <CardHeader><CardTitle>{t('procurement.requisitions.history')}</CardTitle></CardHeader>
+            <CardContent><Timeline entries={history} timeZone={timeZone} label={t('procurement.rfqs.historyAria')} /></CardContent>
           </Card>
         </div>
       </div>
 
       {showComparison && (
         <section aria-labelledby="comparison-heading" className="flex flex-col gap-3">
-          <h2 id="comparison-heading" className="text-lg font-semibold">Comparison</h2>
+          <h2 id="comparison-heading" className="text-lg font-semibold">{t('procurement.rfqs.comparison')}</h2>
           {comparison.isPending ? (
-            <LoadingState rows={3} label="Loading comparison" />
+            <LoadingState rows={3} label={t('procurement.rfqs.loadingComparison')} />
           ) : comparison.error ? (
             <ErrorState error={comparison.error} onRetry={() => comparison.refetch()} />
           ) : (
@@ -442,18 +449,18 @@ function RfqView({ rfq }: { rfq: Rfq }) {
       <ConfirmDialog
         open={declining !== null}
         onOpenChange={(open) => !open && setDeclining(null)}
-        title={`Mark ${declining?.supplier.name ?? 'supplier'} as declined?`}
-        description="Records that the supplier will not quote. Any prices recorded for it are dropped from the comparison."
-        confirmLabel="Mark declined"
+        title={t('procurement.rfqs.declineTitle', { name: declining?.supplier.name ?? t('procurement.supplierFallback') })}
+        description={t('procurement.rfqs.declineDescription')}
+        confirmLabel={t('procurement.rfqs.declineConfirm')}
         pending={record.isPending}
         onConfirm={() => declining && decline(declining)}
       />
       <ConfirmDialog
         open={removing !== null}
         onOpenChange={(open) => !open && setRemoving(null)}
-        title={`Remove ${removing?.supplier.name ?? 'supplier'} from ${rfq.number}?`}
-        description={rfq.status === 'draft' ? 'The supplier will not get this request.' : 'The supplier is no longer asked to quote and is left out of the comparison. Let them know if they already have the request.'}
-        confirmLabel="Remove supplier"
+        title={t('procurement.confirm.removeSupplierTitle', { name: removing?.supplier.name ?? t('procurement.supplierFallback'), number: rfq.number })}
+        description={rfq.status === 'draft' ? t('procurement.confirm.removeSupplierDraft') : t('procurement.rfqs.removeSent')}
+        confirmLabel={t('procurement.confirm.removeSupplier')}
         destructive
         pending={removeSupplier.isPending}
         onConfirm={() => removing && remove(removing)}
@@ -461,9 +468,9 @@ function RfqView({ rfq }: { rfq: Rfq }) {
       <ConfirmDialog
         open={confirm !== null}
         onOpenChange={(open) => !open && setConfirm(null)}
-        title={confirm === 'close' ? `Close ${rfq.number} without award?` : `Cancel ${rfq.number}?`}
-        description={confirm === 'close' ? 'No quotes are recorded or awarded any more; nothing is ordered.' : 'The RFQ is closed and nothing is ordered.'}
-        confirmLabel={confirm === 'close' ? 'Close RFQ' : 'Cancel RFQ'}
+        title={confirm === 'close' ? t('procurement.rfqs.closeTitle', { number: rfq.number }) : t('procurement.confirm.cancelTitle', { number: rfq.number })}
+        description={confirm === 'close' ? t('procurement.rfqs.closeDescription') : t('procurement.rfqs.cancelDescription')}
+        confirmLabel={confirm === 'close' ? t('procurement.rfqs.closeConfirm') : t('procurement.rfqs.cancel')}
         destructive={confirm === 'cancel'}
         pending={action.isPending}
         onConfirm={() => confirm && run(confirm)}
@@ -476,10 +483,11 @@ function RfqView({ rfq }: { rfq: Rfq }) {
 export function RfqPage() {
   const { rfqId } = useParams()
   const can = useCan()
+  const t = useT()
   const { data, error, isPending, refetch } = useRfqQuery(rfqId)
 
   if (!rfqId) return <RfqForm key="new" />
-  if (isPending) return <LoadingState rows={6} label="Loading RFQ" />
+  if (isPending) return <LoadingState rows={6} label={t('procurement.rfqs.loadingOne')} />
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />
 
   return data.status === 'draft' && can(PROCUREMENT_PERMISSIONS.manage) ? <RfqForm key={data.id} rfq={data} /> : <RfqView rfq={data} />

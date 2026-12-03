@@ -42,34 +42,41 @@ import {
   type GridRow,
   type VariantGridValues,
 } from '@/features/products/variant-grid'
+import { errorMessage } from '@/i18n/api-errors'
+import { useT } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 import { compareDecimal, trimDecimal } from '@/lib/money'
 import { cn } from '@/lib/utils'
 
-/** Editable text columns in keyboard order. */
+/** Editable text columns in keyboard order; names in `products.grid.col.<key>` (full) and `products.grid.short.<key>` (header). */
 const COLUMNS = [
-  { key: 'sku', label: 'SKU', short: 'SKU', mono: true, width: 'w-52' },
-  { key: 'barcodes', label: 'Barcodes', short: 'Barcodes', mono: true, width: 'w-40' },
-  { key: 'purchase_price', label: 'Cost price', short: 'Cost', decimal: true, width: 'w-24' },
-  { key: 'selling_price', label: 'Selling price', short: 'Selling', decimal: true, width: 'w-24' },
-  { key: 'wholesale_price', label: 'Wholesale price', short: 'Wholesale', decimal: true, width: 'w-24' },
-  { key: 'compare_at_price', label: 'Compare-at price', short: 'Compare-at (web)', decimal: true, width: 'w-24' },
-  { key: 'reorder_level', label: 'Reorder level', short: 'Reorder at', decimal: true, width: 'w-20' },
-  { key: 'weight_grams', label: 'Weight (g)', short: 'Weight (g)', decimal: true, width: 'w-20' },
-  { key: 'opening_stock', label: 'Opening stock', short: 'Stock', decimal: true, width: 'w-20' },
+  { key: 'sku', mono: true, width: 'w-52' },
+  { key: 'barcodes', mono: true, width: 'w-40' },
+  { key: 'purchase_price', decimal: true, width: 'w-24' },
+  { key: 'selling_price', decimal: true, width: 'w-24' },
+  { key: 'wholesale_price', decimal: true, width: 'w-24' },
+  { key: 'compare_at_price', decimal: true, width: 'w-24' },
+  { key: 'reorder_level', decimal: true, width: 'w-20' },
+  { key: 'weight_grams', decimal: true, width: 'w-20' },
+  { key: 'opening_stock', decimal: true, width: 'w-20' },
 ] as const
 type ColumnKey = (typeof COLUMNS)[number]['key']
 
-const BULK_ACTIONS: { id: string; label: string; action: Pick<BulkAction, 'kind'> & { field?: string; value?: boolean }; compare?: boolean }[] = [
-  { id: 'selling_price:set', label: 'Set selling price', action: { kind: 'set', field: 'selling_price' } },
-  { id: 'selling_price:percent', label: 'Change selling price by %', action: { kind: 'percent', field: 'selling_price' } },
-  { id: 'purchase_price:set', label: 'Set cost price', action: { kind: 'set', field: 'purchase_price' } },
-  { id: 'purchase_price:percent', label: 'Change cost price by %', action: { kind: 'percent', field: 'purchase_price' } },
-  { id: 'wholesale_price:set', label: 'Set wholesale price', action: { kind: 'set', field: 'wholesale_price' } },
-  { id: 'compare_at_price:set', label: 'Set compare-at price', action: { kind: 'set', field: 'compare_at_price' }, compare: true },
-  { id: 'reorder_level:set', label: 'Set reorder level', action: { kind: 'set', field: 'reorder_level' } },
-  { id: 'active:true', label: 'Activate', action: { kind: 'active', value: true } },
-  { id: 'active:false', label: 'Deactivate', action: { kind: 'active', value: false } },
+type BulkId =
+  | 'selling_price:set' | 'selling_price:percent' | 'purchase_price:set' | 'purchase_price:percent' | 'wholesale_price:set'
+  | 'compare_at_price:set' | 'reorder_level:set' | 'active:true' | 'active:false'
+
+/** Names in `products.grid.bulk.<id>`; the toast names the field as `products.grid.bulkField.<id>`. */
+const BULK_ACTIONS: { id: BulkId; action: Pick<BulkAction, 'kind'> & { field?: string; value?: boolean }; compare?: boolean }[] = [
+  { id: 'selling_price:set', action: { kind: 'set', field: 'selling_price' } },
+  { id: 'selling_price:percent', action: { kind: 'percent', field: 'selling_price' } },
+  { id: 'purchase_price:set', action: { kind: 'set', field: 'purchase_price' } },
+  { id: 'purchase_price:percent', action: { kind: 'percent', field: 'purchase_price' } },
+  { id: 'wholesale_price:set', action: { kind: 'set', field: 'wholesale_price' } },
+  { id: 'compare_at_price:set', action: { kind: 'set', field: 'compare_at_price' }, compare: true },
+  { id: 'reorder_level:set', action: { kind: 'set', field: 'reorder_level' } },
+  { id: 'active:true', action: { kind: 'active', value: true } },
+  { id: 'active:false', action: { kind: 'active', value: false } },
 ]
 
 function initialSkuBase(product: Product): string {
@@ -95,6 +102,7 @@ type Props = { product: Product }
  */
 export function VariantGrid({ product }: Props) {
   const can = useCan()
+  const t = useT()
   const ids = useId()
   const save = useSaveVariantGridMutation(product.id)
   const attributes = useAttributesQuery()
@@ -111,7 +119,7 @@ export function VariantGrid({ product }: Props) {
   const watchedOptions = useWatch({ control: form.control, name: 'options' })
   const [skuBase, setSkuBase] = useState(() => initialSkuBase(product))
   const [selected, setSelected] = useState<Set<number>>(new Set())
-  const [bulkId, setBulkId] = useState('selling_price:set')
+  const [bulkId, setBulkId] = useState<BulkId>('selling_price:set')
   const [bulkValue, setBulkValue] = useState('')
   const [bulkError, setBulkError] = useState<string | null>(null)
   const [stockStore, setStockStore] = useState('')
@@ -148,7 +156,8 @@ export function VariantGrid({ product }: Props) {
       setSelected(new Set())
       setGenerateError(null)
       const added = next.filter((r) => !r.id).length
-      toast.success(`${next.filter((r) => !r.removed).length} variants${added ? `, ${added} new` : ''}. Check the prices, then save.`)
+      const live = String(next.filter((r) => !r.removed).length)
+      toast.success(added ? t('products.grid.generatedNew', { count: live, added: String(added) }) : t('products.grid.generated', { count: live }))
     } catch (e) {
       if (e instanceof TooManyVariantsError) setGenerateError(e.message)
       else throw e
@@ -182,7 +191,7 @@ export function VariantGrid({ product }: Props) {
       const value = next[i]?.[field]
       if (value !== undefined && value !== current[i]?.[field]) form.setValue(`variants.${i}.${field}` as Path<VariantGridValues>, value, { shouldDirty: true })
     })
-    toast.success(`${bulk.label.replace(/^Set /, '').replace(/^Change /, '').replace(/ by %$/, '')}: updated ${targets.length} ${targets.length === 1 ? 'variant' : 'variants'}.`)
+    toast.success(t('products.grid.bulkUpdated', { field: t(`products.grid.bulkField.${bulk.id}`), count: targets.length }))
   }
 
   const toggle = (i: number, on: boolean) => setSelected((s) => {
@@ -239,14 +248,14 @@ export function VariantGrid({ product }: Props) {
         filled++
       })
     })
-    toast.success(`Pasted ${filled} ${filled === 1 ? 'cell' : 'cells'}.`)
+    toast.success(t('products.grid.pasted', { count: filled }))
   }
 
   const onSubmit = form.handleSubmit((values) => {
     const { input, rowOf: map } = toGridInput(values)
     save.mutate(input, {
       onSuccess: (saved) => {
-        toast.success('Variants saved.')
+        toast.success(t('products.grid.saved'))
         setSelected(new Set())
         form.reset(toGridValues(saved))
       },
@@ -259,9 +268,9 @@ export function VariantGrid({ product }: Props) {
             if (path === 'variants') path = 'variants.root'
             form.setError(path as Path<VariantGridValues>, { type: 'server', message: messages[0] })
           }
-          toast.error('Please correct the highlighted cells.')
+          toast.error(t('products.grid.fixCells'))
         } else {
-          toast.error(error.message)
+          toast.error(errorMessage(error))
         }
       },
     })
@@ -276,17 +285,14 @@ export function VariantGrid({ product }: Props) {
   return (
     <Card id="variants" role="region" aria-labelledby={`${ids}-title`}>
       <CardHeader>
-        <CardTitle id={`${ids}-title`}>Variants, prices & stock</CardTitle>
-        <CardDescription>
-          List the options (for example Size and Colour), press Generate, then fill the grid like a spreadsheet: arrow keys and Enter move between
-          cells, and you can paste a block copied from Excel.
-        </CardDescription>
+        <CardTitle id={`${ids}-title`}>{t('products.grid.title')}</CardTitle>
+        <CardDescription>{t('products.grid.description')}</CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={onSubmit} noValidate aria-label="Variants" className="flex flex-col gap-5">
+        <form onSubmit={onSubmit} noValidate aria-label={t('products.grid.form')} className="flex flex-col gap-5">
           <section aria-labelledby={`${ids}-options`} className="flex flex-col gap-3 rounded-md border p-3">
-            <h3 id={`${ids}-options`} className="text-sm font-semibold">Options</h3>
-            {options.fields.length === 0 && <p className="text-sm text-muted-foreground">No options: this product is sold as a single item. Add an option such as Size or Colour to sell it in several versions.</p>}
+            <h3 id={`${ids}-options`} className="text-sm font-semibold">{t('products.grid.options')}</h3>
+            {options.fields.length === 0 && <p className="text-sm text-muted-foreground">{t('products.grid.noOptions')}</p>}
             {options.fields.map((option, i) => {
               const attribute = attributeFor(watchedOptions?.[i]?.name)
               const listed = new Set(splitValues(watchedOptions?.[i]?.values ?? '').map((v) => v.toLowerCase()))
@@ -296,24 +302,24 @@ export function VariantGrid({ product }: Props) {
               return (
                 <div key={option.id} className="grid gap-2 sm:grid-cols-[12rem_minmax(0,1fr)_auto] sm:items-start">
                   <div className="flex flex-col gap-1">
-                    <Label htmlFor={`${ids}-o${i}-name`}>Option {i + 1}</Label>
-                    <Input id={`${ids}-o${i}-name`} placeholder="e.g. Size" list={`${ids}-attributes`} aria-invalid={nameError ? true : undefined} {...form.register(`options.${i}.name`)} />
+                    <Label htmlFor={`${ids}-o${i}-name`}>{t('products.grid.option', { n: i + 1 })}</Label>
+                    <Input id={`${ids}-o${i}-name`} placeholder={t('products.grid.optionPlaceholder')} list={`${ids}-attributes`} aria-invalid={nameError ? true : undefined} {...form.register(`options.${i}.name`)} />
                     {nameError && <p className="text-sm text-destructive">{nameError}</p>}
                   </div>
                   <div className="flex flex-col gap-1">
-                    <Label htmlFor={`${ids}-o${i}-values`}>Values of option {i + 1}</Label>
-                    <Input id={`${ids}-o${i}-values`} placeholder="Comma separated, e.g. S, M, L" aria-invalid={valuesError ? true : undefined} {...form.register(`options.${i}.values`)} />
+                    <Label htmlFor={`${ids}-o${i}-values`}>{t('products.grid.optionValues', { n: i + 1 })}</Label>
+                    <Input id={`${ids}-o${i}-values`} placeholder={t('products.grid.optionValuesPlaceholder')} aria-invalid={valuesError ? true : undefined} {...form.register(`options.${i}.values`)} />
                     {valuesError && <p className="text-sm text-destructive">{valuesError}</p>}
                     {suggestions.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-1" aria-label={`Known ${attribute?.name} values`} role="group">
-                        <span className="text-xs text-muted-foreground">Add:</span>
+                      <div className="flex flex-wrap items-center gap-1" aria-label={t('products.grid.knownValues', { name: attribute?.name ?? '' })} role="group">
+                        <span className="text-xs text-muted-foreground">{t('products.grid.addLabel')}</span>
                         {suggestions.map((v) => (
                           <Button
                             key={v.id}
                             type="button"
                             variant="outline"
                             size="xs"
-                            aria-label={`Add ${v.value} to ${attribute?.name}`}
+                            aria-label={t('products.grid.addValue', { value: v.value, name: attribute?.name ?? '' })}
                             onClick={() => {
                               const current = form.getValues(`options.${i}.values`).trim()
                               form.setValue(`options.${i}.values`, current ? `${current.replace(/,\s*$/, '')}, ${v.value}` : v.value, { shouldDirty: true })
@@ -326,7 +332,7 @@ export function VariantGrid({ product }: Props) {
                       </div>
                     )}
                   </div>
-                  <Button type="button" variant="ghost" size="icon" className="sm:mt-6" aria-label={`Remove option ${i + 1}`} onClick={() => options.remove(i)}>
+                  <Button type="button" variant="ghost" size="icon" className="sm:mt-6" aria-label={t('products.grid.removeOption', { n: i + 1 })} onClick={() => options.remove(i)}>
                     <Trash2Icon />
                   </Button>
                 </div>
@@ -337,28 +343,28 @@ export function VariantGrid({ product }: Props) {
             </datalist>
             <div className="flex flex-wrap items-end gap-3">
               <Button type="button" variant="outline" size="sm" disabled={options.fields.length >= MAX_OPTIONS} onClick={() => options.append({ name: '', values: '' })}>
-                <PlusIcon data-icon="inline-start" /> Add option
+                <PlusIcon data-icon="inline-start" /> {t('products.grid.addOption')}
               </Button>
               <div className="flex items-end gap-2">
                 <div className="flex flex-col gap-1">
-                  <Label htmlFor={`${ids}-sku-base`} className="text-xs">SKU start</Label>
+                  <Label htmlFor={`${ids}-sku-base`} className="text-xs">{t('products.grid.skuStart')}</Label>
                   <Input id={`${ids}-sku-base`} className="h-7 w-32 font-mono text-xs" value={skuBase} maxLength={20} onChange={(e) => setSkuBase(e.target.value.replace(/[^A-Za-z0-9\-_]/g, '').toUpperCase())} />
                 </div>
                 {hasNewRows && optionList.length > 0 && (
-                  <Button type="button" variant="ghost" size="sm" onClick={applySkuBase}>Use for new SKUs</Button>
+                  <Button type="button" variant="ghost" size="sm" onClick={applySkuBase}>{t('products.grid.useSkuStart')}</Button>
                 )}
               </div>
               <Button type="button" size="sm" onClick={generate} disabled={count > MAX_VARIANTS}>
-                <WandSparklesIcon data-icon="inline-start" /> Generate {count} {count === 1 ? 'variant' : 'variants'}
+                <WandSparklesIcon data-icon="inline-start" /> {t('products.grid.generate', { count: String(count) })}
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">
-              New SKUs follow {skuBase || 'SKU'}-VALUE-VALUE; existing variants keep their SKU, prices and stock. Up to {MAX_VARIANTS} variants.
+              {t('products.grid.skuHint', { base: skuBase || 'SKU', max: MAX_VARIANTS })}
             </p>
-            {(generateError || count > MAX_VARIANTS) && <p role="alert" className="text-sm text-destructive">{generateError ?? `These options make ${count} variants; the limit is ${MAX_VARIANTS}.`}</p>}
+            {(generateError || count > MAX_VARIANTS) && <p role="alert" className="text-sm text-destructive">{generateError ?? t('products.grid.overLimit', { count: String(count), max: MAX_VARIANTS })}</p>}
           </section>
 
-          <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label="Select variants">
+          <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label={t('products.grid.selectToolbar')}>
             {optionList.length > 0 && (
               <Select
                 value=""
@@ -368,13 +374,13 @@ export function VariantGrid({ product }: Props) {
                   setSelected(new Set(rowsWithValue(rows, name, value).filter((i) => !rows[i]?.removed)))
                 }}
               >
-                <SelectTrigger size="sm" aria-label="Select rows by value" className="w-48"><SelectValue placeholder="Select rows…" /></SelectTrigger>
+                <SelectTrigger size="sm" aria-label={t('products.grid.selectByValue')} className="w-48"><SelectValue placeholder={t('products.grid.selectPlaceholder')} /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="__all">All variants</SelectItem>
+                  <SelectItem value="__all">{t('products.grid.allVariants')}</SelectItem>
                   {optionList.map((o) => (
                     <SelectGroup key={o.name}>
                       <SelectLabel>{o.name}</SelectLabel>
-                      {o.values.map((v) => <SelectItem key={v} value={JSON.stringify([o.name, v])}>All {v}</SelectItem>)}
+                      {o.values.map((v) => <SelectItem key={v} value={JSON.stringify([o.name, v])}>{t('products.grid.allValue', { value: v })}</SelectItem>)}
                     </SelectGroup>
                   ))}
                 </SelectContent>
@@ -382,31 +388,31 @@ export function VariantGrid({ product }: Props) {
             )}
             {showStock && stockStores.length > 1 && (
               <Select value={stockStore || '__total'} onValueChange={(v) => setStockStore(v === '__total' ? '' : v)}>
-                <SelectTrigger size="sm" aria-label="Stock shown for" className="w-56"><SelectValue /></SelectTrigger>
+                <SelectTrigger size="sm" aria-label={t('products.grid.stockShownFor')} className="w-56"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="__total">Stock: all stores</SelectItem>
-                  {stockStores.map((s) => <SelectItem key={s.id} value={s.id}>Stock: {s.label}</SelectItem>)}
+                  <SelectItem value="__total">{t('products.grid.stockAllStores')}</SelectItem>
+                  {stockStores.map((s) => <SelectItem key={s.id} value={s.id}>{t('products.grid.stockStore', { store: s.label })}</SelectItem>)}
                 </SelectContent>
               </Select>
             )}
           </div>
 
           {selected.size > 0 && (
-            <div role="region" aria-label="Bulk edit" className="flex flex-wrap items-start gap-2 rounded-md border border-primary/40 bg-primary/5 p-2">
-              <span className="self-center text-sm font-medium">{selected.size} selected</span>
-              <Select value={bulkId} onValueChange={(v) => { setBulkId(v); setBulkError(null) }}>
-                <SelectTrigger size="sm" aria-label="Bulk action" className="w-56"><SelectValue /></SelectTrigger>
+            <div role="region" aria-label={t('products.grid.bulkEdit')} className="flex flex-wrap items-start gap-2 rounded-md border border-primary/40 bg-primary/5 p-2">
+              <span className="self-center text-sm font-medium">{t('products.grid.selected', { count: selected.size })}</span>
+              <Select value={bulkId} onValueChange={(v) => { setBulkId(v as BulkId); setBulkError(null) }}>
+                <SelectTrigger size="sm" aria-label={t('products.grid.bulkAction')} className="w-56"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {BULK_ACTIONS.filter((b) => !b.compare || canCompare).map((b) => <SelectItem key={b.id} value={b.id}>{b.label}</SelectItem>)}
+                  {BULK_ACTIONS.filter((b) => !b.compare || canCompare).map((b) => <SelectItem key={b.id} value={b.id}>{t(`products.grid.bulk.${b.id}`)}</SelectItem>)}
                 </SelectContent>
               </Select>
               {bulk.action.kind !== 'active' && (
                 <div className="flex flex-col gap-1">
                   <Input
-                    aria-label="Bulk value"
+                    aria-label={t('products.grid.bulkValue')}
                     className="h-7 w-28"
                     inputMode="decimal"
-                    placeholder={bulk.action.kind === 'percent' ? 'e.g. 10 or -15' : bulk.action.field === 'compare_at_price' || bulk.action.field === 'wholesale_price' ? 'Empty clears' : '0.00'}
+                    placeholder={bulk.action.kind === 'percent' ? t('products.grid.percentPlaceholder') : bulk.action.field === 'compare_at_price' || bulk.action.field === 'wholesale_price' ? t('products.grid.emptyClears') : '0.00'}
                     value={bulkValue}
                     aria-invalid={bulkError ? true : undefined}
                     onChange={(e) => setBulkValue(e.target.value)}
@@ -420,7 +426,7 @@ export function VariantGrid({ product }: Props) {
                   {bulkError && <p className="text-xs text-destructive">{bulkError}</p>}
                 </div>
               )}
-              <Button type="button" size="sm" onClick={applyBulkEdit}>Apply to {selected.size}</Button>
+              <Button type="button" size="sm" onClick={applyBulkEdit}>{t('products.grid.applyTo', { count: selected.size })}</Button>
               {simpleStock && canAdjust && [...selected].some((i) => rows[i]?.id && !rows[i]?.removed) && (
                 <Button
                   type="button"
@@ -435,25 +441,25 @@ export function VariantGrid({ product }: Props) {
                     )
                   }
                 >
-                  <PackagePlusIcon data-icon="inline-start" /> Adjust stock
+                  <PackagePlusIcon data-icon="inline-start" /> {t('products.grid.adjustStock')}
                 </Button>
               )}
-              <Button type="button" size="sm" variant="ghost" onClick={() => setSelected(new Set())}>Clear selection</Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => setSelected(new Set())}>{t('products.grid.clearSelection')}</Button>
             </div>
           )}
 
           <div ref={tableRef} className="relative overflow-x-auto rounded-md border" onKeyDown={onKeyDown} onPaste={onPaste}>
-            <table className="w-full text-sm" aria-label="Variant grid">
+            <table className="w-full text-sm" aria-label={t('products.grid.table')}>
               <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
                 <tr>
                   <th scope="col" className="sticky left-0 z-10 w-9 min-w-9 bg-muted px-2 py-2">
-                    <Checkbox aria-label="Select all variants" checked={allSelected} onCheckedChange={(on) => setSelected(on === true ? new Set(liveRows) : new Set())} />
+                    <Checkbox aria-label={t('products.grid.selectAll')} checked={allSelected} onCheckedChange={(on) => setSelected(on === true ? new Set(liveRows) : new Set())} />
                   </th>
-                  <th scope="col" className="sticky left-9 z-10 min-w-32 bg-muted px-2 py-2 font-medium">Variant</th>
-                  {columns.map((c) => <th key={c.key} scope="col" className="px-1 py-2 font-medium whitespace-nowrap">{c.key === 'opening_stock' ? 'Opening stock' : c.short}</th>)}
-                  {showStock && <th scope="col" className="px-2 py-2 text-right font-medium whitespace-nowrap">In stock</th>}
-                  <th scope="col" className="px-2 py-2 font-medium">Active</th>
-                  <th scope="col" className="px-2 py-2 font-medium whitespace-nowrap">Packs & prices</th>
+                  <th scope="col" className="sticky left-9 z-10 min-w-32 bg-muted px-2 py-2 font-medium">{t('products.grid.variant')}</th>
+                  {columns.map((c) => <th key={c.key} scope="col" className="px-1 py-2 font-medium whitespace-nowrap">{t(`products.grid.short.${c.key}`)}</th>)}
+                  {showStock && <th scope="col" className="px-2 py-2 text-right font-medium whitespace-nowrap">{t('products.grid.inStock')}</th>}
+                  <th scope="col" className="px-2 py-2 font-medium">{t('products.grid.active')}</th>
+                  <th scope="col" className="px-2 py-2 font-medium whitespace-nowrap">{t('products.grid.packsPrices')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -468,22 +474,22 @@ export function VariantGrid({ product }: Props) {
                   const extrasError = ['packs', 'price_tiers', 'branch_prices'].some((k) => (errors.variants?.[i] as Record<string, unknown> | undefined)?.[k] !== undefined)
                   const open = expanded.has(i) || extrasError
                   const extras = [
-                    row.packs.length && `${row.packs.length} ${row.packs.length === 1 ? 'pack' : 'packs'}`,
-                    row.price_tiers.length && `${row.price_tiers.length} qty ${row.price_tiers.length === 1 ? 'break' : 'breaks'}`,
-                    row.branch_prices.length && `${row.branch_prices.length} branch ${row.branch_prices.length === 1 ? 'price' : 'prices'}`,
+                    row.packs.length && t('products.grid.extras.packs', { count: row.packs.length }),
+                    row.price_tiers.length && t('products.grid.extras.tiers', { count: row.price_tiers.length }),
+                    row.branch_prices.length && t('products.grid.extras.branchPrices', { count: row.branch_prices.length }),
                   ].filter(Boolean).join(' · ')
                   return (
                     <Fragment key={field.id}>
                     <tr className={cn('border-t align-top', selected.has(i) && 'bg-primary/5')}>
                       <td className="sticky left-0 z-[1] w-9 min-w-9 bg-card px-2 py-2">
-                        <Checkbox aria-label={`Select ${label}`} checked={selected.has(i)} onCheckedChange={(on) => toggle(i, on === true)} />
+                        <Checkbox aria-label={t('products.grid.selectRow', { label })} checked={selected.has(i)} onCheckedChange={(on) => toggle(i, on === true)} />
                       </td>
                       <th scope="row" className="sticky left-9 z-[1] bg-card px-2 py-2 text-left font-medium">
                         <span className="block whitespace-nowrap">{label}</span>
-                        {!row.id && <Badge variant="info" className="mt-0.5">New</Badge>}
+                        {!row.id && <Badge variant="info" className="mt-0.5">{t('products.grid.new')}</Badge>}
                         {(saved?.back_in_stock_open ?? 0) > 0 && (
                           <a href="#back-in-stock" className="mt-0.5 flex items-center gap-1 text-xs font-normal text-primary underline-offset-2 hover:underline">
-                            <BellIcon className="size-3" aria-hidden /> {saved!.back_in_stock_open} waiting
+                            <BellIcon className="size-3" aria-hidden /> {t('products.grid.waiting', { count: saved!.back_in_stock_open ?? 0 })}
                           </a>
                         )}
                         {comboError && <p className="text-xs font-normal text-destructive">{comboError}</p>}
@@ -496,11 +502,11 @@ export function VariantGrid({ product }: Props) {
                             <Input
                               data-row={i}
                               data-col={c.key}
-                              aria-label={`${c.label} for ${label}`}
+                              aria-label={t('products.grid.cell', { column: t(`products.grid.col.${c.key}`), label })}
                               aria-invalid={error ? true : undefined}
                               className={cn('h-8 px-2', c.width, 'mono' in c && c.mono && 'font-mono text-xs', 'decimal' in c && c.decimal && 'text-right tabular-nums')}
                               inputMode={'decimal' in c && c.decimal ? 'decimal' : undefined}
-                              placeholder={c.key === 'sku' ? 'Auto' : c.key === 'wholesale_price' || c.key === 'compare_at_price' ? '—' : c.key === 'opening_stock' ? '0' : undefined}
+                              placeholder={c.key === 'sku' ? t('products.grid.auto') : c.key === 'wholesale_price' || c.key === 'compare_at_price' ? '—' : c.key === 'opening_stock' ? '0' : undefined}
                               disabled={c.key === 'compare_at_price' && !canCompare}
                               {...form.register(`variants.${i}.${c.key}`)}
                             />
@@ -513,27 +519,27 @@ export function VariantGrid({ product }: Props) {
                           {row.id ? (
                             <span className="inline-flex items-center gap-1">
                               <span className={cn('tabular-nums', low && 'font-semibold text-warning-soft-foreground')}>{stock ?? '—'}</span>
-                              {low && <span className="sr-only">(low)</span>}
+                              {low && <span className="sr-only">{t('products.grid.low')}</span>}
                               {simpleStock && canAdjust && (
                                 <Button
                                   type="button"
                                   variant="ghost"
                                   size="xs"
-                                  aria-label={`Adjust stock of ${label}`}
+                                  aria-label={t('products.grid.adjustStockOf', { label })}
                                   onClick={() => setAdjusting([{ variant_id: row.id!, label, stock: saved?.stock }])}
                                 >
-                                  Adjust
+                                  {t('products.grid.adjust')}
                                 </Button>
                               )}
                             </span>
                           ) : (
-                            <span className="text-xs text-muted-foreground">after saving</span>
+                            <span className="text-xs text-muted-foreground">{t('products.grid.afterSaving')}</span>
                           )}
                         </td>
                       )}
                       <td className="px-2 py-2">
                         <Controller control={form.control} name={`variants.${i}.is_active`} render={({ field: f }) => (
-                          <Switch aria-label={`Active: ${label}`} checked={f.value} onCheckedChange={f.onChange} />
+                          <Switch aria-label={t('products.grid.activeOf', { label })} checked={f.value} onCheckedChange={f.onChange} />
                         )} />
                       </td>
                       <td className="px-2 py-1.5">
@@ -542,7 +548,7 @@ export function VariantGrid({ product }: Props) {
                           variant="ghost"
                           size="xs"
                           aria-expanded={open}
-                          aria-label={`Packs and prices of ${label}`}
+                          aria-label={t('products.grid.packsPricesOf', { label })}
                           onClick={() => setExpanded((s) => {
                             const next = new Set(s)
                             if (next.has(i)) next.delete(i)
@@ -551,7 +557,7 @@ export function VariantGrid({ product }: Props) {
                           })}
                         >
                           {open ? <ChevronDownIcon data-icon="inline-start" /> : <ChevronRightIcon data-icon="inline-start" />}
-                          <span className={cn('whitespace-nowrap', !extras && 'text-muted-foreground')}>{extras || 'Add'}</span>
+                          <span className={cn('whitespace-nowrap', !extras && 'text-muted-foreground')}>{extras || t('products.grid.extras.add')}</span>
                         </Button>
                       </td>
                     </tr>
@@ -571,41 +577,38 @@ export function VariantGrid({ product }: Props) {
 
           {removedRows.length > 0 && (
             <div className="rounded-md border border-dashed p-3 text-sm">
-              <p className="font-medium">No longer in the options ({removedRows.length})</p>
-              <p className="text-muted-foreground">
-                On save these are switched off (kept for their sales and stock history) or removed if they were never used. Add the value back and
-                generate again to keep one.
-              </p>
-              <ul className="mt-1 flex flex-wrap gap-1.5" aria-label="Variants no longer in the options">
+              <p className="font-medium">{t('products.grid.removedTitle', { count: removedRows.length })}</p>
+              <p className="text-muted-foreground">{t('products.grid.removedDescription')}</p>
+              <ul className="mt-1 flex flex-wrap gap-1.5" aria-label={t('products.grid.removedList')}>
                 {removedRows.map((i) => <li key={i}><Badge variant="outline">{rowLabel(rows[i]!)} · {rows[i]!.sku}</Badge></li>)}
               </ul>
             </div>
           )}
 
-          {stockable && !simpleStock && canAdjust && <p className="text-sm text-muted-foreground">This product tracks batches or serial numbers: change its stock under Inventory → Adjustments.</p>}
+          {stockable && !simpleStock && canAdjust && <p className="text-sm text-muted-foreground">{t('products.grid.trackedStock')}</p>}
 
           {simpleStock && canAdjust && hasNewRows && (
             <div className="flex max-w-md flex-col gap-1.5">
-              <Label>Opening stock goes to</Label>
+              <Label>{t('products.grid.openingStockTo')}</Label>
               <Controller control={form.control} name="stock_store_id" render={({ field }) => (
-                <StoreSelect value={field.value || null} onChange={field.onChange} aria-label="Opening stock goes to" invalid={!!errors.stock_store_id} />
+                <StoreSelect value={field.value || null} onChange={field.onChange} aria-label={t('products.grid.openingStockTo')} invalid={!!errors.stock_store_id} />
               )} />
-              {errors.stock_store_id?.message ? <p className="text-sm text-destructive">{errors.stock_store_id.message}</p> : <p className="text-xs text-muted-foreground">Only for the new rows, recorded as opening stock when you save.</p>}
+              {errors.stock_store_id?.message ? <p className="text-sm text-destructive">{errors.stock_store_id.message}</p> : <p className="text-xs text-muted-foreground">{t('products.grid.openingStockHint')}</p>}
             </div>
           )}
 
           {rootError && <p role="alert" className="text-sm text-destructive">{rootError}</p>}
 
           <div className={cn('flex flex-wrap items-center justify-end gap-3 border-t pt-4', isDirty && 'sticky bottom-0 z-20 -mx-4 bg-card/95 px-4 pb-3 backdrop-blur')}>
-            {isDirty && <span className="text-sm text-muted-foreground">Unsaved variant changes</span>}
+            {isDirty && <span className="text-sm text-muted-foreground">{t('products.grid.unsaved')}</span>}
             {isDirty && (
               <Button type="button" variant="ghost" onClick={() => { form.reset(toGridValues(product)); setSelected(new Set()) }}>
-                <Undo2Icon data-icon="inline-start" /> Undo changes
+                <Undo2Icon data-icon="inline-start" /> {t('products.grid.undo')}
               </Button>
             )}
             <Button type="submit" disabled={save.isPending || !isDirty}>
               {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-              Save variants
+              {t('products.grid.save')}
             </Button>
           </div>
         </form>

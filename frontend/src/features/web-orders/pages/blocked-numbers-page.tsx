@@ -15,10 +15,13 @@ import { Textarea } from '@/components/ui/textarea'
 import { useAuth, useCan } from '@/features/auth/use-auth'
 import { formatDateTime } from '@/features/web-orders/orders'
 import { normalizedMobile, useBlockedPhonesQuery, useBlockPhoneMutation, useUnblockPhoneMutation, type BlockedPhone } from '@/features/web-orders/risk'
+import { errorMessage } from '@/i18n/api-errors'
+import { useT } from '@/i18n/use-i18n'
 import { fieldErrorMap } from '@/lib/forms'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 
 function AddBlockedNumberDialog({ onClose }: { onClose: () => void }) {
+  const t = useT()
   const block = useBlockPhoneMutation()
   const [phone, setPhone] = useState('')
   const [reason, setReason] = useState('')
@@ -29,7 +32,7 @@ function AddBlockedNumberDialog({ onClose }: { onClose: () => void }) {
     if (block.isPending) return
     const normalized = normalizedMobile(phone)
     if (!normalized) {
-      setErrors({ phone: 'Enter a Bangladeshi mobile number, e.g. 01712345678.' })
+      setErrors({ phone: t('webOrders.blocked.phoneInvalid') })
       return
     }
     setErrors({})
@@ -37,7 +40,7 @@ function AddBlockedNumberDialog({ onClose }: { onClose: () => void }) {
       { phone: normalized, reason: reason.trim() || null },
       {
         onSuccess: (row) => {
-          toast.success(`${row?.phone ?? normalized} is blocked from cash on delivery.`)
+          toast.success(t('webOrders.block.blocked', { phone: row?.phone ?? normalized }))
           onClose()
         },
         onError: (err) => setErrors(fieldErrorMap(err)),
@@ -49,23 +52,23 @@ function AddBlockedNumberDialog({ onClose }: { onClose: () => void }) {
     <Dialog open onOpenChange={(open) => { if (!open && !block.isPending) onClose() }}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Block a number</DialogTitle>
-          <DialogDescription>Online orders with this mobile number can no longer be paid by cash on delivery.</DialogDescription>
+          <DialogTitle>{t('webOrders.blocked.add')}</DialogTitle>
+          <DialogDescription>{t('webOrders.blocked.addDescription')}</DialogDescription>
         </DialogHeader>
         <form id="add-blocked-number" noValidate onSubmit={submit} className="flex flex-col gap-4">
-          <FormField label="Mobile number" error={errors.phone}>
+          <FormField label={t('webOrders.entry.mobile')} error={errors.phone}>
             <Input autoFocus inputMode="tel" autoComplete="off" maxLength={20} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="01712345678" />
           </FormField>
-          <FormField label="Reason (optional)" error={errors.reason} hint="Only staff see it.">
-            <Textarea rows={2} maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Refused 3 parcels" />
+          <FormField label={t('webOrders.block.reason')} error={errors.reason} hint={t('webOrders.block.reasonHint')}>
+            <Textarea rows={2} maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('webOrders.block.reasonPlaceholder')} />
           </FormField>
           {errors.form && <p role="alert" className="text-sm text-destructive">{errors.form}</p>}
         </form>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={block.isPending}>Back</Button>
+          <Button variant="outline" onClick={onClose} disabled={block.isPending}>{t('common.back')}</Button>
           <Button type="submit" form="add-blocked-number" disabled={block.isPending}>
             {block.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            Block number
+            {t('webOrders.block.submit')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -75,6 +78,7 @@ function AddBlockedNumberDialog({ onClose }: { onClose: () => void }) {
 
 /** /web-orders/blocked-numbers (BD1b) — mobile numbers that may not order with cash on delivery. */
 export function BlockedNumbersPage() {
+  const t = useT()
   const me = useAuth()
   const can = useCan()
   const canManage = can('web_orders.manage')
@@ -92,10 +96,10 @@ export function BlockedNumbersPage() {
     const row = removing
     unblock.mutate(row.id, {
       onSuccess: () => {
-        toast.success(`${row.phone} can use cash on delivery again.`)
+        toast.success(t('webOrders.block.unblocked', { phone: row.phone }))
         setRemoving(null)
       },
-      onError: (e) => toast.error(e.message),
+      onError: (e) => toast.error(errorMessage(e)),
     })
   }
 
@@ -104,14 +108,14 @@ export function BlockedNumbersPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Blocked numbers"
-        description="Mobile numbers that may not order with cash on delivery on your online store and campaign pages. They can still pay in advance; orders your staff enter are not refused."
-        actions={canManage ? <Button onClick={() => setAdding(true)}><PlusIcon data-icon="inline-start" /> Block a number</Button> : undefined}
+        title={t('webOrders.blocked.title')}
+        description={t('webOrders.blocked.description')}
+        actions={canManage ? <Button onClick={() => setAdding(true)}><PlusIcon data-icon="inline-start" /> {t('webOrders.blocked.add')}</Button> : undefined}
       />
 
       <Input
-        aria-label="Search blocked numbers"
-        placeholder="Number or reason"
+        aria-label={t('webOrders.blocked.search')}
+        placeholder={t('webOrders.blocked.searchPlaceholder')}
         className="w-full sm:max-w-xs"
         value={search}
         onChange={(e) => {
@@ -121,40 +125,40 @@ export function BlockedNumbersPage() {
       />
 
       {list.isPending ? (
-        <LoadingState rows={4} label="Loading blocked numbers" />
+        <LoadingState rows={4} label={t('webOrders.blocked.loading')} />
       ) : list.error ? (
         <ErrorState error={list.error} onRetry={() => list.refetch()} />
       ) : rows.length === 0 ? (
         <EmptyState
-          title={term ? 'No blocked numbers match' : 'No blocked numbers'}
-          description={term ? undefined : 'Block a number here or from an order’s delivery history when a customer keeps refusing parcels.'}
+          title={term ? t('webOrders.blocked.noMatch') : t('webOrders.blocked.empty')}
+          description={term ? undefined : t('webOrders.blocked.emptyHint')}
         />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
-            <Table aria-label="Blocked numbers">
+            <Table aria-label={t('webOrders.blocked.title')}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Number</TableHead>
-                  <TableHead>Reason</TableHead>
-                  <TableHead className="hidden md:table-cell">Blocked by</TableHead>
-                  <TableHead className="hidden sm:table-cell">Blocked on</TableHead>
-                  {canManage && <TableHead className="w-24"><span className="sr-only">Actions</span></TableHead>}
+                  <TableHead>{t('webOrders.blocked.number')}</TableHead>
+                  <TableHead>{t('webOrders.form.reason')}</TableHead>
+                  <TableHead className="hidden md:table-cell">{t('webOrders.blocked.by')}</TableHead>
+                  <TableHead className="hidden sm:table-cell">{t('webOrders.blocked.on')}</TableHead>
+                  {canManage && <TableHead className="w-24"><span className="sr-only">{t('webOrders.blocked.actions')}</span></TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {rows.map((b) => (
                   <TableRow key={b.id}>
                     <TableCell>
-                      <Link to={`/web-orders?search=${encodeURIComponent(b.phone)}`} className="font-mono underline-offset-4 hover:underline" title="Orders with this number">{b.phone}</Link>
+                      <Link to={`/web-orders?search=${encodeURIComponent(b.phone)}`} className="font-mono underline-offset-4 hover:underline" title={t('webOrders.risk.ordersWithNumber')}>{b.phone}</Link>
                     </TableCell>
                     <TableCell className="text-sm">{b.reason || <span className="text-muted-foreground">—</span>}</TableCell>
                     <TableCell className="hidden text-sm md:table-cell">{b.created_by?.name ?? '—'}</TableCell>
                     <TableCell className="hidden text-sm whitespace-nowrap sm:table-cell">{formatDateTime(b.created_at, timeZone)}</TableCell>
                     {canManage && (
                       <TableCell className="text-right">
-                        <Button variant="ghost" size="sm" onClick={() => setRemoving(b)} aria-label={`Unblock ${b.phone}`}>
-                          <Trash2Icon data-icon="inline-start" /> Unblock
+                        <Button variant="ghost" size="sm" onClick={() => setRemoving(b)} aria-label={t('webOrders.blocked.unblockNumber', { phone: b.phone })}>
+                          <Trash2Icon data-icon="inline-start" /> {t('webOrders.block.unblock')}
                         </Button>
                       </TableCell>
                     )}
@@ -171,9 +175,9 @@ export function BlockedNumbersPage() {
       <ConfirmDialog
         open={removing !== null}
         onOpenChange={(open) => { if (!open) setRemoving(null) }}
-        title={removing ? `Unblock ${removing.phone}?` : 'Unblock number?'}
-        description="Online orders with this number can be paid by cash on delivery again."
-        confirmLabel="Unblock"
+        title={removing ? t('webOrders.block.unblockTitle', { phone: removing.phone }) : t('webOrders.blocked.unblockGeneric')}
+        description={t('webOrders.block.unblockDescription')}
+        confirmLabel={t('webOrders.block.unblock')}
         pending={unblock.isPending}
         onConfirm={remove}
       />

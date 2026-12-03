@@ -27,7 +27,9 @@ import {
 import { costSourceLabel, mayCancelRequisition } from '@/features/procurement/procurement'
 import { OptionalSupplierSelect } from '@/features/procurement/components/supplier-pickers'
 import { handleFormError } from '@/lib/forms'
-import { decimalPattern, formatMoney, trimDecimal } from '@/lib/money'
+import { errorMessage } from '@/i18n/api-errors'
+import { translate, useI18n } from '@/i18n/use-i18n'
+import { decimalPattern, trimDecimal } from '@/lib/money'
 
 const QUANTITY = /^\d{1,15}(\.\d{1,3})?$/
 const COST = decimalPattern(4)
@@ -55,26 +57,27 @@ const lineShape = z.object({
 })
 
 const schema = z.object({
-  store_id: z.string().min(1, 'Choose the store that needs the goods.'),
+  store_id: z.string().min(1, 'procurement.form.storeRequired'),
   needed_by: z.string(),
-  notes: z.string().max(1000, 'At most 1000 characters.'),
+  notes: z.string().max(1000, 'procurement.form.max1000'),
   lines: z
     .array(lineShape)
-    .min(1, 'Add at least one line.')
+    .min(1, 'procurement.form.linesRequired')
     .superRefine((lines, ctx) => {
       const seen = new Set<string>()
       lines.forEach((line, i) => {
+        // Messages are dictionary keys (translated where shown); the unit one is translated here.
         const issue = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [i, path], message })
         const q = line.quantity.trim()
-        if (!line.variant) issue('variant', 'Choose a product.')
-        else if (seen.has(line.variant.id)) issue('variant', 'This product is already on the requisition.')
+        if (!line.variant) issue('variant', 'procurement.form.chooseProduct')
+        else if (seen.has(line.variant.id)) issue('variant', 'procurement.form.duplicateRequisition')
         if (line.variant) seen.add(line.variant.id)
-        if (!QUANTITY.test(q)) issue('quantity', 'A positive quantity (up to 3 decimals).')
-        else if (/^0+(\.0+)?$/.test(q)) issue('quantity', 'Must not be zero.')
-        else if (line.variant && !line.variant.allow_decimal && q.includes('.') && !/\.0+$/.test(q)) issue('quantity', `Whole ${line.variant.unit_code ?? 'units'} only.`)
+        if (!QUANTITY.test(q)) issue('quantity', 'procurement.form.quantityInvalid')
+        else if (/^0+(\.0+)?$/.test(q)) issue('quantity', 'procurement.form.quantityZero')
+        else if (line.variant && !line.variant.allow_decimal && q.includes('.') && !/\.0+$/.test(q)) issue('quantity', translate('procurement.form.wholeOnly', { unit: line.variant.unit_code ?? translate('procurement.units') }))
         const cost = line.estimated_unit_cost.trim()
-        if (cost !== '' && !COST.test(cost)) issue('estimated_unit_cost', 'Cost with up to 4 decimals.')
-        if (line.notes.length > 255) issue('notes', 'At most 255 characters.')
+        if (cost !== '' && !COST.test(cost)) issue('estimated_unit_cost', 'procurement.form.costInvalid')
+        if (line.notes.length > 255) issue('notes', 'procurement.form.max255')
       })
     }),
 })
@@ -112,6 +115,7 @@ export function RequisitionForm({ requisition }: { requisition?: Requisition }) 
   const navigate = useNavigate()
   const me = useAuth()
   const can = useCan()
+  const { t, money, message } = useI18n()
   const currency = requisition?.currency ?? me.organization?.base_currency
   const canPickSupplier = can('suppliers.view')
   const save = useSaveRequisitionMutation()
@@ -165,19 +169,19 @@ export function RequisitionForm({ requisition }: { requisition?: Requisition }) 
         onSuccess: (saved) => {
           const done = () => navigate(`/purchasing/requisitions/${saved.id}`, { replace: true })
           if (!andSubmit) {
-            toast.success(`${saved.number} saved as draft.`)
+            toast.success(t('procurement.toast.savedDraft', { number: saved.number }))
             return done()
           }
           const payload = { id: saved.id, action: 'submit' as const }
           action.mutate({ ...payload, idempotencyKey: submitKey.keyFor(payload) }, {
             onSuccess: (r) => {
               submitKey.settle()
-              toast.success(r.status === 'approved' ? `${r.number} approved automatically (within the auto-approve limit).` : `${r.number} submitted for approval.`)
+              toast.success(r.status === 'approved' ? t('procurement.reqForm.autoApproved', { number: r.number }) : t('procurement.toast.submitted', { number: r.number }))
               done()
             },
             onError: (e) => {
               submitKey.settle(e)
-              toast.error(e.message)
+              toast.error(errorMessage(e))
               done()
             },
           })
@@ -191,41 +195,41 @@ export function RequisitionForm({ requisition }: { requisition?: Requisition }) 
   return (
     <form onSubmit={submit(false)} noValidate className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <div className="flex flex-wrap items-center gap-2">
-        <Button asChild variant="ghost" size="icon" aria-label="Back to requisitions"><Link to="/purchasing/requisitions"><ArrowLeftIcon /></Link></Button>
-        <h1 className="font-heading text-2xl font-semibold tracking-tight">{requisition ? `Edit ${requisition.number}` : 'New purchase requisition'}</h1>
-        {requisition && <Badge variant="outline">Draft</Badge>}
+        <Button asChild variant="ghost" size="icon" aria-label={t('procurement.requisitions.back')}><Link to="/purchasing/requisitions"><ArrowLeftIcon /></Link></Button>
+        <h1 className="font-heading text-2xl font-semibold tracking-tight">{requisition ? t('procurement.form.editTitle', { number: requisition.number }) : t('procurement.reqForm.newTitle')}</h1>
+        {requisition && <Badge variant="outline">{t('procurement.requisitionStatus.draft')}</Badge>}
         {requisition && mayCancelRequisition(requisition, me, can) && (
           <Button type="button" variant="ghost" className="ml-auto" onClick={() => setConfirmCancel(true)}>
-            <XCircleIcon data-icon="inline-start" /> Cancel requisition
+            <XCircleIcon data-icon="inline-start" /> {t('procurement.requisitions.cancel')}
           </Button>
         )}
       </div>
       {requisition?.rejection_reason && (
         <div role="note" className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
-          <span className="font-medium">Previously rejected:</span> {requisition.rejection_reason}
+          <span className="font-medium">{t('procurement.reqForm.previouslyRejected')}</span> {requisition.rejection_reason}
         </div>
       )}
       <Card>
-        <CardHeader><CardTitle>Request</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{t('procurement.form.request')}</CardTitle></CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
-          <FormField label="For store" error={errors.store_id?.message}>
-            <Controller control={form.control} name="store_id" render={({ field }) => <StoreSelect value={field.value || null} onChange={field.onChange} invalid={!!errors.store_id} aria-label="For store" />} />
+          <FormField label={t('procurement.field.forStore')} error={errors.store_id?.message}>
+            <Controller control={form.control} name="store_id" render={({ field }) => <StoreSelect value={field.value || null} onChange={field.onChange} invalid={!!errors.store_id} aria-label={t('procurement.field.forStore')} />} />
           </FormField>
-          <FormField label="Needed by" error={errors.needed_by?.message}><Input type="date" {...form.register('needed_by')} /></FormField>
-          <FormField label="Notes" error={errors.notes?.message} className="sm:col-span-2" hint="Why the goods are needed (at most 1000 characters).">
+          <FormField label={t('procurement.field.neededBy')} error={errors.needed_by?.message}><Input type="date" {...form.register('needed_by')} /></FormField>
+          <FormField label={t('procurement.field.notes')} error={errors.notes?.message} className="sm:col-span-2" hint={t('procurement.reqForm.notesHint')}>
             <Textarea rows={2} {...form.register('notes')} />
           </FormField>
         </CardContent>
       </Card>
       <Card>
-        <CardHeader><CardTitle>Items</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{t('procurement.form.items')}</CardTitle></CardHeader>
         <CardContent className="flex flex-col gap-3">
-          <ul className="flex flex-col gap-3" aria-label="Requisition lines">
+          <ul className="flex flex-col gap-3" aria-label={t('procurement.reqForm.linesAria')}>
             {fields.map((field, i) => {
               const line = lines?.[i]
               const err = (f: string) => lineError(errors.lines, i, f)
               return (
-                <li key={field.id} className="grid gap-2 rounded-md border p-3 sm:grid-cols-12" aria-label={`Line ${i + 1}`}>
+                <li key={field.id} className="grid gap-2 rounded-md border p-3 sm:grid-cols-12" aria-label={t('procurement.form.lineAria', { n: String(i + 1) })}>
                   <div className="sm:col-span-5">
                     <Controller
                       control={form.control}
@@ -234,7 +238,7 @@ export function RequisitionForm({ requisition }: { requisition?: Requisition }) 
                         <VariantPicker
                           value={f.value}
                           invalid={!!err('variant')}
-                          aria-label={`Product of line ${i + 1}`}
+                          aria-label={t('procurement.form.productAria', { n: String(i + 1) })}
                           onChange={(option) => {
                             f.onChange(option)
                             void prefill(i, option)
@@ -242,20 +246,20 @@ export function RequisitionForm({ requisition }: { requisition?: Requisition }) 
                         />
                       )}
                     />
-                    {err('variant') && <p className="mt-1 text-xs text-destructive">{err('variant')}</p>}
+                    {err('variant') && <p className="mt-1 text-xs text-destructive">{message(err('variant') ?? '')}</p>}
                     {line?.variant && <p className="mt-1 font-mono text-xs text-muted-foreground">{line.variant.sku}</p>}
                   </div>
                   <div className="sm:col-span-2">
-                    <Input aria-label={`Quantity of line ${i + 1}`} inputMode="decimal" placeholder="Qty" aria-invalid={!!err('quantity') || undefined} {...form.register(`lines.${i}.quantity`)} />
+                    <Input aria-label={t('procurement.form.quantityAria', { n: String(i + 1) })} inputMode="decimal" placeholder={t('procurement.col.qty')} aria-invalid={!!err('quantity') || undefined} {...form.register(`lines.${i}.quantity`)} />
                     <p className="mt-1 text-xs text-muted-foreground">{line?.variant?.unit_code}</p>
-                    {err('quantity') && <p className="text-xs text-destructive">{err('quantity')}</p>}
+                    {err('quantity') && <p className="text-xs text-destructive">{message(err('quantity') ?? '')}</p>}
                   </div>
                   <div className="sm:col-span-2">
-                    <Input aria-label={`Estimated unit cost of line ${i + 1}`} inputMode="decimal" placeholder="Est. cost" aria-invalid={!!err('estimated_unit_cost') || undefined} {...form.register(`lines.${i}.estimated_unit_cost`)} />
+                    <Input aria-label={t('procurement.reqForm.costAria', { n: String(i + 1) })} inputMode="decimal" placeholder={t('procurement.reqForm.costPlaceholder')} aria-invalid={!!err('estimated_unit_cost') || undefined} {...form.register(`lines.${i}.estimated_unit_cost`)} />
                     {err('estimated_unit_cost') ? (
-                      <p className="mt-1 text-xs text-destructive">{err('estimated_unit_cost')}</p>
+                      <p className="mt-1 text-xs text-destructive">{message(err('estimated_unit_cost') ?? '')}</p>
                     ) : (
-                      <p className="mt-1 text-xs text-muted-foreground">{line?.cost_source ?? (line?.estimated_unit_cost ? '' : 'Blank: catalog cost')}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{line?.cost_source ?? (line?.estimated_unit_cost ? '' : t('procurement.reqForm.blankCost'))}</p>
                     )}
                   </div>
                   <div className="sm:col-span-3">
@@ -263,18 +267,18 @@ export function RequisitionForm({ requisition }: { requisition?: Requisition }) 
                       <Controller
                         control={form.control}
                         name={`lines.${i}.supplier`}
-                        render={({ field: f }) => <OptionalSupplierSelect value={f.value?.id ?? null} current={f.value} onChange={(s) => f.onChange(s ? { id: s.id, name: s.name } : null)} label={`Suggested supplier of line ${i + 1}`} />}
+                        render={({ field: f }) => <OptionalSupplierSelect value={f.value?.id ?? null} current={f.value} onChange={(s) => f.onChange(s ? { id: s.id, name: s.name } : null)} label={t('procurement.reqForm.supplierAria', { n: String(i + 1) })} />}
                       />
                     ) : (
-                      <p className="py-1.5 text-sm text-muted-foreground">{line?.supplier ? `Supplier: ${line.supplier.name}` : 'Supplier chosen by purchasing'}</p>
+                      <p className="py-1.5 text-sm text-muted-foreground">{line?.supplier ? t('procurement.reqForm.supplier', { name: line.supplier.name }) : t('procurement.reqForm.supplierByPurchasing')}</p>
                     )}
                   </div>
                   <div className="sm:col-span-11">
-                    <Input aria-label={`Notes of line ${i + 1}`} placeholder="Line notes (optional)" {...form.register(`lines.${i}.notes`)} />
-                    {err('notes') && <p className="mt-1 text-xs text-destructive">{err('notes')}</p>}
+                    <Input aria-label={t('procurement.reqForm.lineNotesAria', { n: String(i + 1) })} placeholder={t('procurement.reqForm.lineNotesPlaceholder')} {...form.register(`lines.${i}.notes`)} />
+                    {err('notes') && <p className="mt-1 text-xs text-destructive">{message(err('notes') ?? '')}</p>}
                   </div>
                   <div className="flex justify-end sm:col-span-1">
-                    <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove line ${i + 1}`} disabled={fields.length === 1} onClick={() => remove(i)}>
+                    <Button type="button" variant="ghost" size="icon-sm" aria-label={t('procurement.form.removeLine', { n: String(i + 1) })} disabled={fields.length === 1} onClick={() => remove(i)}>
                       <Trash2Icon />
                     </Button>
                   </div>
@@ -282,40 +286,40 @@ export function RequisitionForm({ requisition }: { requisition?: Requisition }) 
               )
             })}
           </ul>
-          {typeof (errors.lines as { message?: string } | undefined)?.message === 'string' && <p className="text-sm text-destructive">{(errors.lines as { message?: string }).message}</p>}
+          {typeof (errors.lines as { message?: string } | undefined)?.message === 'string' && <p className="text-sm text-destructive">{message((errors.lines as { message: string }).message)}</p>}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Button type="button" variant="outline" size="sm" onClick={() => append(emptyLine())}>
-              <PlusIcon data-icon="inline-start" /> Add line
+              <PlusIcon data-icon="inline-start" /> {t('procurement.form.addLine')}
             </Button>
             <p className="text-sm">
-              Estimated total <span className="font-mono font-semibold" data-testid="requisition-estimate">{formatMoney(estimate, currency)}</span>
+              {t('procurement.estimatedTotal')} <span className="font-mono font-semibold" data-testid="requisition-estimate">{money(estimate, currency)}</span>
             </p>
           </div>
-          <p className="text-xs text-muted-foreground">The server computes the binding estimate (incl. tax) when you save; it decides who has to approve.</p>
+          <p className="text-xs text-muted-foreground">{t('procurement.reqForm.serverEstimate')}</p>
         </CardContent>
       </Card>
       <div className="flex flex-wrap justify-end gap-2">
         <Button type="submit" variant="outline" disabled={busy}>
           {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-          Save draft
+          {t('procurement.form.saveDraft')}
         </Button>
         <Button type="button" disabled={busy} onClick={submit(true)}>
-          <SendIcon data-icon="inline-start" /> Save & submit
+          <SendIcon data-icon="inline-start" /> {t('procurement.reqForm.saveSubmit')}
         </Button>
       </div>
       {requisition && (
         <ConfirmDialog
           open={confirmCancel}
           onOpenChange={setConfirmCancel}
-          title={`Cancel ${requisition.number}?`}
-          description="The requisition is closed and can no longer be submitted."
-          confirmLabel="Cancel requisition"
+          title={t('procurement.confirm.cancelTitle', { number: requisition.number })}
+          description={t('procurement.reqForm.cancelDescription')}
+          confirmLabel={t('procurement.requisitions.cancel')}
           pending={action.isPending}
           onConfirm={() => {
             const payload = { id: requisition.id, action: 'cancel' as const }
             action.mutate({ ...payload, idempotencyKey: cancelKey.keyFor(payload) }, {
-              onSuccess: () => { cancelKey.settle(); toast.success(`${requisition.number} cancelled.`); navigate('/purchasing/requisitions') },
-              onError: (e) => { cancelKey.settle(e); toast.error(e.message) },
+              onSuccess: () => { cancelKey.settle(); toast.success(t('procurement.toast.cancelled', { number: requisition.number })); navigate('/purchasing/requisitions') },
+              onError: (e) => { cancelKey.settle(e); toast.error(errorMessage(e)) },
               onSettled: () => setConfirmCancel(false),
             })
           }}

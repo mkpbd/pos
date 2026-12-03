@@ -1,4 +1,5 @@
 import type { CatalogTerms, ReorderSuggestion } from '@/features/supply-chain/api'
+import { translate } from '@/i18n/use-i18n'
 import { catalogHint, isPositiveQuantity, isWholeQuantity, lineEstimate, normalizeQuantity, sumAmounts } from '@/features/supply-chain/quantities'
 
 /** What the user changed on a suggestion row (everything else comes from the server). */
@@ -36,8 +37,8 @@ export function effectiveRow(row: ReorderSuggestion, edit: RowEdit | undefined, 
 export function quantityError(value: string, allowDecimal: boolean | undefined): string | null {
   const v = value.trim()
   if (v === '' || /^0*(\.0*)?$/.test(v)) return null
-  if (!isPositiveQuantity(v)) return 'A positive quantity (up to 3 decimals).'
-  if (allowDecimal === false && !isWholeQuantity(v)) return 'Whole units only.'
+  if (!isPositiveQuantity(v)) return translate('supplyChain.quantity.invalid')
+  if (allowDecimal === false && !isWholeQuantity(v)) return translate('supplyChain.quantity.wholeUnits')
   return null
 }
 

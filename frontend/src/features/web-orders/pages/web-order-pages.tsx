@@ -16,8 +16,10 @@ import { ShipmentCard } from '@/features/web-orders/components/shipment-card'
 import { PaymentClaimsCard } from '@/features/web-orders/components/payment-claims-card'
 import { hasSendMoneyPayment, remainingAfterAdvance } from '@/features/web-orders/payment-claims'
 import { OrderReturnsCard } from '@/features/web-returns/components/order-returns-card'
+import { useI18n, useT } from '@/i18n/use-i18n'
+import { rich } from '@/lib/i18n/rich'
 import {
-  ACTION_LABELS,
+  actionLabel,
   attributionSourceLabel,
   customerCancellation,
   etaLabel,
@@ -26,14 +28,16 @@ import {
   historyLabel,
   isCustomerCancellation,
   orderSourceLabel,
-  PAYMENT_METHOD_LABELS,
   paymentBadge,
+  paymentMethodLabel,
   paymentRecorder,
   printPath,
   promotionKindLabel,
+  recordedMethodLabel,
+  serverLabel,
   statusBadge,
 } from '@/features/web-orders/orders'
-import { addDecimal, formatMoney, isZeroDecimal, trimDecimal } from '@/lib/money'
+import { addDecimal, isZeroDecimal, trimDecimal } from '@/lib/money'
 
 export { WebOrdersPage } from '@/features/web-orders/pages/web-orders-board'
 
@@ -60,68 +64,71 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 
 /** A discount in the totals: the promotion's name, its kind and the amount taken off. */
 function DiscountRow({ label, detail, amount }: { label: string; detail?: string; amount: string }) {
+  const { money } = useI18n()
   return (
     <>
       <dt className="text-muted-foreground">
         {label}
         {detail && <span className="block text-xs">{detail}</span>}
       </dt>
-      <dd className="text-right font-mono text-success-soft-foreground">−{formatMoney(amount)}</dd>
+      <dd className="text-right font-mono text-success-soft-foreground">−{money(amount)}</dd>
     </>
   )
 }
 
 function PaymentCard({ order, timeZone }: { order: WebOrder; timeZone: string | undefined }) {
+  const { t, money } = useI18n()
   const canRemit = useCan()('web_orders.remit')
   const payment = paymentBadge(order.payment_status)
   const awaitingTransfer = order.payment_method === 'bank_transfer' && order.status === 'pending_payment'
 
   return (
     <Card>
-      <CardHeader><CardTitle>Payment</CardTitle></CardHeader>
+      <CardHeader><CardTitle>{t('webOrders.col.payment')}</CardTitle></CardHeader>
       <CardContent className="flex flex-col gap-3 text-sm">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-medium">{order.payment_method_label || PAYMENT_METHOD_LABELS[order.payment_method]}</span>
+          <span className="font-medium">{serverLabel(order.payment_method_label, paymentMethodLabel(order.payment_method))}</span>
           <Badge variant={payment.variant}>{payment.label}</Badge>
         </div>
         {awaitingTransfer && (
           <p className="rounded-md border border-warning/40 bg-warning/10 p-2" data-testid="awaiting-transfer">
-            Waiting for the customer's bank transfer.
-            {order.expires_at && <> The order is cancelled automatically if it is not confirmed by <strong>{formatDateTime(order.expires_at, timeZone)}</strong>.</>}
+            {t('webOrders.detail.awaitingTransfer')}
+            {order.expires_at && <> {rich(t('webOrders.detail.autoCancel'), { date: <strong>{formatDateTime(order.expires_at, timeZone)}</strong> })}</>}
           </p>
         )}
         {order.payment_instructions && (
           <details>
-            <summary className="cursor-pointer text-muted-foreground">Instructions the customer received</summary>
+            <summary className="cursor-pointer text-muted-foreground">{t('webOrders.detail.instructions')}</summary>
             <p className="mt-1 whitespace-pre-line">{order.payment_instructions}</p>
           </details>
         )}
         {order.cod_remittance && (
           <p data-testid="order-remittance">
-            Paid through courier remittance{' '}
-            {canRemit ? (
-              <Link to={`/cod-remittances/${order.cod_remittance.id}`} className="font-mono font-medium underline-offset-4 hover:underline">{order.cod_remittance.number}</Link>
-            ) : (
-              <span className="font-mono font-medium">{order.cod_remittance.number}</span>
-            )}
+            {rich(t('webOrders.detail.paidByRemittance'), {
+              number: canRemit ? (
+                <Link to={`/cod-remittances/${order.cod_remittance.id}`} className="font-mono font-medium underline-offset-4 hover:underline">{order.cod_remittance.number}</Link>
+              ) : (
+                <span className="font-mono font-medium">{order.cod_remittance.number}</span>
+              ),
+            })}
           </p>
         )}
         {!isZeroDecimal(order.refunded_total) && (
-          <p data-testid="order-refunded">Refunded <span className="font-mono font-medium">{formatMoney(order.refunded_total, order.currency)}</span> on returns.</p>
+          <p data-testid="order-refunded">{rich(t('webOrders.detail.refundedOnReturns'), { amount: <span className="font-mono font-medium">{money(order.refunded_total, order.currency)}</span> })}</p>
         )}
         {order.payments.length === 0 ? (
-          <p className="text-muted-foreground">No payment recorded yet.</p>
+          <p className="text-muted-foreground">{t('webOrders.detail.noPayment')}</p>
         ) : (
-          <ul className="flex flex-col gap-2" aria-label="Payments">
+          <ul className="flex flex-col gap-2" aria-label={t('webOrders.detail.payments')}>
             {order.payments.map((p, i) => (
               <li key={i} className="flex justify-between gap-2 border-t pt-2">
                 <span>
-                  {p.direction === 'out' && 'Refund · '}
-                  {p.method_label ?? p.method.replaceAll('_', ' ')}
+                  {p.direction === 'out' && `${t('webOrders.detail.refund')} · `}
+                  {recordedMethodLabel(p.method, p.method_label)}
                   {p.reference && <span className="font-mono text-muted-foreground"> · {p.reference}</span>}
                   <span className="block text-xs text-muted-foreground">{formatDateTime(p.recorded_at, timeZone)} · {paymentRecorder(p)}</span>
                 </span>
-                <span className="font-mono" data-testid={p.direction === 'out' ? 'payment-refund' : undefined}>{p.direction === 'out' && '−'}{formatMoney(p.amount, order.currency)}</span>
+                <span className="font-mono" data-testid={p.direction === 'out' ? 'payment-refund' : undefined}>{p.direction === 'out' && '−'}{money(p.amount, order.currency)}</span>
               </li>
             ))}
           </ul>
@@ -133,6 +140,7 @@ function PaymentCard({ order, timeZone }: { order: WebOrder; timeZone: string | 
 
 /** Where the order came from (P2a): the page it was placed on, its campaign and the link tags. */
 function OriginCard({ order }: { order: WebOrder }) {
+  const t = useT()
   const canMarketing = useCan()('marketing.view')
   const a = order.attribution ?? null
   const placedOn = staffSourceLabel(order) ?? orderSourceLabel(order.source)
@@ -141,23 +149,23 @@ function OriginCard({ order }: { order: WebOrder }) {
 
   return (
     <Card>
-      <CardHeader><CardTitle>Where it came from</CardTitle></CardHeader>
+      <CardHeader><CardTitle>{t('webOrders.origin.title')}</CardTitle></CardHeader>
       <CardContent>
         <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-4" data-testid="order-origin">
-          {placedOn && <Field label="Placed on">{placedOn}</Field>}
-          {order.created_by && <Field label="Entered by">{order.created_by.name ?? 'Staff'}</Field>}
-          <Field label="Campaign">
+          {placedOn && <Field label={t('webOrders.origin.placedOn')}>{placedOn}</Field>}
+          {order.created_by && <Field label={t('webOrders.origin.enteredBy')}>{order.created_by.name ?? t('webOrders.actor.staff')}</Field>}
+          <Field label={t('webOrders.origin.campaign')}>
             {order.campaign ? (
               canMarketing ? <Link to={`/marketing/campaigns/${order.campaign.id}`} className="underline-offset-4 hover:underline">{order.campaign.name}</Link> : order.campaign.name
             ) : (
-              <span className="font-normal text-muted-foreground">None (direct / other)</span>
+              <span className="font-normal text-muted-foreground">{t('webOrders.origin.noCampaign')}</span>
             )}
           </Field>
-          {source && <Field label="Source / medium">{source}</Field>}
-          {a?.utm_content && <Field label="Ad or post">{a.utm_content}</Field>}
-          {a?.short_link && <Field label="Short link"><span className="font-mono">/go/{a.short_link}</span></Field>}
-          {a?.landing_path && <Field label="First page"><span className="font-mono text-xs">{a.landing_path}</span></Field>}
-          {a?.referrer_host && <Field label="Came from site">{a.referrer_host}</Field>}
+          {source && <Field label={t('webOrders.origin.sourceMedium')}>{source}</Field>}
+          {a?.utm_content && <Field label={t('webOrders.origin.adOrPost')}>{a.utm_content}</Field>}
+          {a?.short_link && <Field label={t('webOrders.origin.shortLink')}><span className="font-mono">/go/{a.short_link}</span></Field>}
+          {a?.landing_path && <Field label={t('webOrders.origin.firstPage')}><span className="font-mono text-xs">{a.landing_path}</span></Field>}
+          {a?.referrer_host && <Field label={t('webOrders.origin.referrer')}>{a.referrer_host}</Field>}
         </dl>
       </CardContent>
     </Card>
@@ -165,6 +173,7 @@ function OriginCard({ order }: { order: WebOrder }) {
 }
 
 export function WebOrderPage() {
+  const { t, money } = useI18n()
   const { orderId } = useParams()
   const me = useAuth()
   const can = useCan()
@@ -172,7 +181,7 @@ export function WebOrderPage() {
   const { data: order, error, isPending, refetch } = useWebOrderQuery(orderId)
   const [action, setAction] = useState<WebOrderAction | null>(null)
 
-  if (isPending) return <LoadingState rows={6} label="Loading order" />
+  if (isPending) return <LoadingState rows={6} label={t('webOrders.detail.loading')} />
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />
 
   const c = order.currency
@@ -191,25 +200,25 @@ export function WebOrderPage() {
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Button asChild variant="ghost" size="icon" aria-label="Back to web orders"><Link to="/web-orders"><ArrowLeftIcon /></Link></Button>
+          <Button asChild variant="ghost" size="icon" aria-label={t('webOrders.detail.back')}><Link to="/web-orders"><ArrowLeftIcon /></Link></Button>
           <h1 className="font-mono text-2xl font-semibold tracking-tight">{order.number}</h1>
-          <Badge variant={status.variant}>{order.status_label || status.label}</Badge>
+          <Badge variant={status.variant}>{serverLabel(order.status_label, status.label)}</Badge>
         </div>
         <div className="flex flex-wrap gap-2">
           {order.allowed_actions.includes('edit') && can('web_orders.edit') && (
-            <Button asChild variant="outline"><Link to={`/web-orders/${order.id}/edit`}><PencilIcon data-icon="inline-start" /> Edit order</Link></Button>
+            <Button asChild variant="outline"><Link to={`/web-orders/${order.id}/edit`}><PencilIcon data-icon="inline-start" /> {t('webOrders.detail.edit')}</Link></Button>
           )}
-          <div className="flex flex-wrap gap-2" aria-label="Print" role="group">
-            <Button asChild variant="outline"><Link to={printPath([order.id], 'packing_slip')}><PrinterIcon data-icon="inline-start" /> Packing slip</Link></Button>
-            <Button asChild variant="outline"><Link to={printPath([order.id], 'invoice')}><PrinterIcon data-icon="inline-start" /> Invoice</Link></Button>
+          <div className="flex flex-wrap gap-2" aria-label={t('webOrders.detail.print')} role="group">
+            <Button asChild variant="outline"><Link to={printPath([order.id], 'packing_slip')}><PrinterIcon data-icon="inline-start" /> {t('webOrders.detail.packingSlip')}</Link></Button>
+            <Button asChild variant="outline"><Link to={printPath([order.id], 'invoice')}><PrinterIcon data-icon="inline-start" /> {t('webOrders.detail.invoice')}</Link></Button>
           </div>
           {actions.length > 0 && (
-            <div className="flex flex-wrap gap-2" aria-label="Order actions" role="group">
+            <div className="flex flex-wrap gap-2" aria-label={t('webOrders.detail.actions')} role="group">
               {actions.map((a) => {
                 const Icon = ACTION_ICONS[a]
                 return (
                   <Button key={a} variant={a === 'cancel' ? 'outline' : 'default'} onClick={() => setAction(a)}>
-                    <Icon data-icon="inline-start" /> {ACTION_LABELS[a]}
+                    <Icon data-icon="inline-start" /> {actionLabel(a)}
                   </Button>
                 )
               })}
@@ -218,40 +227,40 @@ export function WebOrderPage() {
         </div>
       </div>
 
-      <p className="-mt-4 text-sm text-muted-foreground">Placed {formatDateTime(order.placed_at, timeZone)}</p>
+      <p className="-mt-4 text-sm text-muted-foreground">{t('webOrders.detail.placed', { date: formatDateTime(order.placed_at, timeZone) })}</p>
 
       {cancelledByCustomer ? (
         <p role="note" className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm">
-          <span className="font-medium">Cancelled by customer</span>
-          {customerReason ? <>: {customerReason}</> : ' (no reason given)'}
+          <span className="font-medium">{t('webOrders.history.cancelledByCustomer')}</span>
+          {customerReason ? <>: {customerReason}</> : ` ${t('webOrders.detail.noReason')}`}
         </p>
       ) : (
         order.status === 'cancelled' &&
         order.cancel_reason && (
           <p role="note" className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm">
-            <span className="font-medium">Cancelled:</span> {order.cancel_reason}
+            <span className="font-medium">{t('webOrders.detail.cancelled')}</span> {order.cancel_reason}
           </p>
         )
       )}
 
       <div className="grid gap-6 md:grid-cols-3">
         <Card>
-          <CardHeader><CardTitle>Customer</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{t('webOrders.col.customer')}</CardTitle></CardHeader>
           <CardContent>
             <dl className="flex flex-col gap-2 text-sm">
-              <Field label="Name">{order.contact.name}</Field>
-              {order.contact.phone && <Field label="Phone">{order.contact.phone}</Field>}
-              {order.contact.email && <Field label="E-mail">{order.contact.email}</Field>}
-              <Field label="Account">{order.customer ? `${order.customer.name}${order.customer.code ? ` (${order.customer.code})` : ''}` : order.source === 'staff' ? 'No customer record' : 'Guest checkout'}</Field>
+              <Field label={t('webOrders.detail.name')}>{order.contact.name}</Field>
+              {order.contact.phone && <Field label={t('webOrders.detail.phone')}>{order.contact.phone}</Field>}
+              {order.contact.email && <Field label={t('webOrders.detail.email')}>{order.contact.email}</Field>}
+              <Field label={t('webOrders.detail.account')}>{order.customer ? `${order.customer.name}${order.customer.code ? ` (${order.customer.code})` : ''}` : order.source === 'staff' ? t('webOrders.detail.noCustomerRecord') : t('webOrders.detail.guest')}</Field>
             </dl>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader><CardTitle>Delivery</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{t('webOrders.totals.delivery')}</CardTitle></CardHeader>
           <CardContent>
             <dl className="flex flex-col gap-2 text-sm">
               {address ? (
-                <Field label="Address">
+                <Field label={t('webOrders.detail.address')}>
                   <address className="not-italic">
                     {address.recipient_name}{address.phone && ` · ${address.phone}`}
                     <br />
@@ -263,13 +272,13 @@ export function WebOrderPage() {
                   </address>
                 </Field>
               ) : (
-                <Field label="Address">—</Field>
+                <Field label={t('webOrders.detail.address')}>—</Field>
               )}
-              <Field label="Method">{order.shipping_method_name ?? '—'}{eta && <span className="font-normal text-muted-foreground"> · {eta}</span>}</Field>
+              <Field label={t('webOrders.detail.method')}>{order.shipping_method_name ?? '—'}{eta && <span className="font-normal text-muted-foreground"> · {eta}</span>}</Field>
               {!order.shipment && (order.courier_name || order.tracking_number) && (
-                <Field label="Courier">
+                <Field label={t('webOrders.detail.courier')}>
                   {order.courier_name ?? '—'}
-                  {order.tracking_number && <span className="block font-mono text-xs">Tracking {order.tracking_number}</span>}
+                  {order.tracking_number && <span className="block font-mono text-xs">{t('webOrders.detail.tracking', { number: order.tracking_number })}</span>}
                 </Field>
               )}
             </dl>
@@ -292,11 +301,11 @@ export function WebOrderPage() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Item</TableHead>
-              <TableHead className="text-right">Qty</TableHead>
-              <TableHead className="hidden text-right sm:table-cell">Price</TableHead>
-              {lineDiscounts && <TableHead className="text-right">Discount</TableHead>}
-              <TableHead className="text-right">Amount</TableHead>
+              <TableHead>{t('webOrders.col.item')}</TableHead>
+              <TableHead className="text-right">{t('webOrders.col.qty')}</TableHead>
+              <TableHead className="hidden text-right sm:table-cell">{t('webOrders.col.price')}</TableHead>
+              {lineDiscounts && <TableHead className="text-right">{t('webOrders.col.discount')}</TableHead>}
+              <TableHead className="text-right">{t('webOrders.col.amount')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -316,11 +325,11 @@ export function WebOrderPage() {
                   </div>
                 </TableCell>
                 <TableCell className="text-right">{trimDecimal(l.quantity)}</TableCell>
-                <TableCell className="hidden text-right font-mono sm:table-cell">{formatMoney(l.unit_price)}</TableCell>
+                <TableCell className="hidden text-right font-mono sm:table-cell">{money(l.unit_price)}</TableCell>
                 {lineDiscounts && (
-                  <TableCell className="text-right font-mono whitespace-nowrap" data-testid="line-discount">{isZeroDecimal(l.discount_amount) ? '—' : `−${formatMoney(l.discount_amount)}`}</TableCell>
+                  <TableCell className="text-right font-mono whitespace-nowrap" data-testid="line-discount">{isZeroDecimal(l.discount_amount) ? '—' : `−${money(l.discount_amount)}`}</TableCell>
                 )}
-                <TableCell className="text-right font-mono">{formatMoney(l.line_total)}</TableCell>
+                <TableCell className="text-right font-mono">{money(l.line_total)}</TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -329,47 +338,51 @@ export function WebOrderPage() {
 
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
-          <CardHeader><CardTitle>Totals</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{t('webOrders.totals.title')}</CardTitle></CardHeader>
           <CardContent>
-            <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-sm" aria-label="Order totals">
-              <dt className="text-muted-foreground">Subtotal</dt><dd className="text-right font-mono">{formatMoney(order.subtotal)}</dd>
+            <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-sm" aria-label={t('webOrders.totals.label')}>
+              <dt className="text-muted-foreground">{t('webOrders.totals.subtotal')}</dt><dd className="text-right font-mono">{money(order.subtotal)}</dd>
               {discountLines.map((p, i) => (
                 <DiscountRow key={i} label={p.name} detail={promotionKindLabel(p.kind)} amount={p.amount} />
               ))}
-              {discountLines.length === 0 && !isZeroDecimal(order.discount_total) && <DiscountRow label="Discounts" amount={order.discount_total ?? '0'} />}
-              <dt className="text-muted-foreground">{order.prices_include_tax ? 'VAT (included)' : 'VAT'}</dt><dd className="text-right font-mono">{formatMoney(order.tax_total)}</dd>
+              {discountLines.length === 0 && !isZeroDecimal(order.discount_total) && <DiscountRow label={t('webOrders.totals.discounts')} amount={order.discount_total ?? '0'} />}
+              <dt className="text-muted-foreground">{order.prices_include_tax ? t('webOrders.totals.vatIncluded') : t('webOrders.totals.vat')}</dt><dd className="text-right font-mono">{money(order.tax_total)}</dd>
               <dt className="text-muted-foreground">
-                Delivery
-                {shippingWaived && <span className="block text-xs">{shippingPromotion?.name ?? 'Free shipping'} · {formatMoney(order.shipping_discount)} waived</span>}
+                {t('webOrders.totals.delivery')}
+                {shippingWaived && <span className="block text-xs">{shippingPromotion?.name ?? t('webOrders.promotion.shipping')} · {t('webOrders.totals.waived', { amount: money(order.shipping_discount) })}</span>}
               </dt>
               <dd className="text-right font-mono" data-testid="order-delivery">
-                {shippingWaived && <s className="mr-1 text-muted-foreground">{formatMoney(addDecimal(order.shipping_total, order.shipping_discount ?? '0', 2))}</s>}
-                {isZeroDecimal(order.shipping_total) ? 'Free' : formatMoney(order.shipping_total)}
+                {shippingWaived && <s className="mr-1 text-muted-foreground">{money(addDecimal(order.shipping_total, order.shipping_discount ?? '0', 2))}</s>}
+                {isZeroDecimal(order.shipping_total) ? t('webOrders.totals.free') : money(order.shipping_total)}
               </dd>
-              {!isZeroDecimal(order.cod_fee) && <><dt className="text-muted-foreground">Cash on delivery fee</dt><dd className="text-right font-mono">{formatMoney(order.cod_fee)}</dd></>}
-              <dt className="font-semibold">Total</dt><dd className="text-right font-mono font-semibold" data-testid="order-total">{formatMoney(order.total, c)}</dd>
-              {!isZeroDecimal(order.advance_amount) && <><dt className="text-muted-foreground">Advance delivery charge</dt><dd className="text-right font-mono" data-testid="order-advance">{formatMoney(order.advance_amount)}</dd></>}
-              {remainingAfterAdvance(order) && <><dt className="text-muted-foreground">To collect on delivery</dt><dd className="text-right font-mono" data-testid="order-cod-rest">{formatMoney(remainingAfterAdvance(order), c)}</dd></>}
+              {!isZeroDecimal(order.cod_fee) && <><dt className="text-muted-foreground">{t('webOrders.totals.codFee')}</dt><dd className="text-right font-mono">{money(order.cod_fee)}</dd></>}
+              <dt className="font-semibold">{t('webOrders.col.total')}</dt><dd className="text-right font-mono font-semibold" data-testid="order-total">{money(order.total, c)}</dd>
+              {!isZeroDecimal(order.advance_amount) && <><dt className="text-muted-foreground">{t('webOrders.totals.advance')}</dt><dd className="text-right font-mono" data-testid="order-advance">{money(order.advance_amount)}</dd></>}
+              {remainingAfterAdvance(order) && <><dt className="text-muted-foreground">{t('webOrders.totals.toCollect')}</dt><dd className="text-right font-mono" data-testid="order-cod-rest">{money(remainingAfterAdvance(order), c)}</dd></>}
             </dl>
             {order.coupon_code && (
-              <p className="mt-4 text-sm" data-testid="order-coupon"><span className="text-muted-foreground">Coupon code:</span> <span className="font-mono font-medium">{order.coupon_code}</span></p>
+              <p className="mt-4 text-sm" data-testid="order-coupon"><span className="text-muted-foreground">{t('webOrders.totals.couponCode')}</span> <span className="font-mono font-medium">{order.coupon_code}</span></p>
             )}
             {!isZeroDecimal(order.discount_total) && (
-              <p className="mt-1 text-sm text-muted-foreground">Total discount {formatMoney(order.discount_total, c)}{shippingWaived && ` plus ${formatMoney(order.shipping_discount)} delivery`}.</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {shippingWaived
+                  ? t('webOrders.totals.discountWithDelivery', { amount: money(order.discount_total, c), delivery: money(order.shipping_discount) })
+                  : t('webOrders.totals.discount', { amount: money(order.discount_total, c) })}
+              </p>
             )}
-            {order.notes && <p className="mt-4 text-sm"><span className="text-muted-foreground">Customer note:</span> {order.notes}</p>}
+            {order.notes && <p className="mt-4 text-sm"><span className="text-muted-foreground">{t('webOrders.totals.customerNote')}</span> {order.notes}</p>}
           </CardContent>
         </Card>
         <Card>
-          <CardHeader><CardTitle>History</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{t('webOrders.history.title')}</CardTitle></CardHeader>
           <CardContent>
-            <ol className="flex flex-col gap-3 border-l pl-4 text-sm" aria-label="Status history">
+            <ol className="flex flex-col gap-3 border-l pl-4 text-sm" aria-label={t('webOrders.history.label')}>
               {order.history.map((h, i) => (
                 <li key={i} className="relative">
                   <span className="absolute top-1.5 -left-[1.3rem] size-2 rounded-full bg-primary" aria-hidden />
                   <div className="font-medium">{historyLabel(h)}</div>
                   <div className="text-xs text-muted-foreground">{formatDateTime(h.at, timeZone)} · {historyActor(h)}</div>
-                  {h.note && <div className="text-xs">{isCustomerCancellation(h) ? `Reason: ${h.note}` : h.note}</div>}
+                  {h.note && <div className="text-xs">{isCustomerCancellation(h) ? t('webOrders.history.reason', { note: h.note }) : h.note}</div>}
                 </li>
               ))}
             </ol>
@@ -381,7 +394,7 @@ export function WebOrderPage() {
 
       {(order.ip || order.user_agent) && (
         <p className="text-xs break-all text-muted-foreground">
-          Placed from {order.ip ?? 'unknown address'}{order.user_agent && ` · ${order.user_agent}`}
+          {t('webOrders.detail.placedFrom', { ip: order.ip ?? t('webOrders.detail.unknownAddress') })}{order.user_agent && ` · ${order.user_agent}`}
         </p>
       )}
 

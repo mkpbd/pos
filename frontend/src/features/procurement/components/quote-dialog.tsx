@@ -12,7 +12,9 @@ import { variantDisplayName } from '@/features/supply-chain/api'
 import { isPositiveQuantity, lineEstimate, sumAmounts } from '@/features/supply-chain/quantities'
 import { useRecordQuoteMutation, type QuoteInput, type Rfq, type RfqSupplier } from '@/features/procurement/api'
 import { fieldErrorMap } from '@/lib/forms'
-import { decimalPattern, formatMoney, trimDecimal } from '@/lib/money'
+import { errorMessage } from '@/i18n/api-errors'
+import { useI18n } from '@/i18n/use-i18n'
+import { decimalPattern, trimDecimal } from '@/lib/money'
 
 const PRICE = decimalPattern(4)
 
@@ -20,6 +22,7 @@ type LineDraft = { unit_price: string; quantity_offered: string; lead_time_days:
 
 /** Record (or correct) one supplier's quote: a price per line, lead times, validity. Blank price = not quoted. */
 export function QuoteDialog({ rfq, invite, onClose }: { rfq: Rfq; invite: RfqSupplier; onClose: () => void }) {
+  const { t, money } = useI18n()
   const lines = rfq.lines ?? []
   const existing = invite.quote?.status === 'received' ? invite.quote : null
   const [drafts, setDrafts] = useState<Record<string, LineDraft>>(() =>
@@ -51,11 +54,11 @@ export function QuoteDialog({ rfq, invite, onClose }: { rfq: Rfq; invite: RfqSup
       const d = drafts[l.id] as LineDraft
       if (d.unit_price.trim() === '') return
       priced++
-      if (!PRICE.test(d.unit_price.trim())) e[`lines.${i}.unit_price`] = 'A price with up to 4 decimals.'
-      if (d.quantity_offered.trim() !== '' && !isPositiveQuantity(d.quantity_offered)) e[`lines.${i}.quantity_offered`] = 'A positive quantity.'
-      if (d.lead_time_days.trim() !== '' && (!/^\d{1,3}$/.test(d.lead_time_days.trim()) || Number(d.lead_time_days.trim()) > 365)) e[`lines.${i}.lead_time_days`] = 'Whole days (0–365).'
+      if (!PRICE.test(d.unit_price.trim())) e[`lines.${i}.unit_price`] = t('procurement.quote.priceInvalid')
+      if (d.quantity_offered.trim() !== '' && !isPositiveQuantity(d.quantity_offered)) e[`lines.${i}.quantity_offered`] = t('procurement.quote.quantityInvalid')
+      if (d.lead_time_days.trim() !== '' && (!/^\d{1,3}$/.test(d.lead_time_days.trim()) || Number(d.lead_time_days.trim()) > 365)) e[`lines.${i}.lead_time_days`] = t('procurement.quote.leadInvalid')
     })
-    if (priced === 0) e.form = 'Enter a price for at least one line, or record the supplier as declined.'
+    if (priced === 0) e.form = t('procurement.quote.nothingPriced')
     return e
   }
 
@@ -90,13 +93,13 @@ export function QuoteDialog({ rfq, invite, onClose }: { rfq: Rfq; invite: RfqSup
     record.mutate({ ...payload, idempotencyKey: idempotency.keyFor(payload) }, {
       onSuccess: () => {
         idempotency.settle()
-        toast.success(`Quote from ${name} recorded.`)
+        toast.success(t('procurement.quote.recorded', { name }))
         onClose()
       },
       onError: (err) => {
         idempotency.settle(err)
         const mapped = fieldErrorMap(err)
-        setErrors(isRetryable(err) ? { form: `${err.message} You can retry safely.` } : mapped)
+        setErrors(isRetryable(err) ? { form: t('procurement.retrySafely', { message: errorMessage(err) }) } : mapped)
       },
     })
   }
@@ -106,18 +109,18 @@ export function QuoteDialog({ rfq, invite, onClose }: { rfq: Rfq; invite: RfqSup
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-4xl">
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           <DialogHeader>
-            <DialogTitle>Quote from {name}</DialogTitle>
-            <DialogDescription>Prices per unit as quoted for {rfq.number}. Leave a price blank when the supplier did not quote that line.</DialogDescription>
+            <DialogTitle>{t('procurement.quote.title', { name })}</DialogTitle>
+            <DialogDescription>{t('procurement.quote.description', { number: rfq.number })}</DialogDescription>
           </DialogHeader>
           <div className="overflow-x-auto rounded-md border">
-            <Table aria-label="Quoted lines">
+            <Table aria-label={t('procurement.quote.linesAria')}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Product</TableHead>
-                  <TableHead className="w-32">Unit price</TableHead>
-                  <TableHead className="w-28">Qty offered</TableHead>
-                  <TableHead className="w-24">Lead (days)</TableHead>
-                  <TableHead className="hidden w-48 md:table-cell">Notes</TableHead>
+                  <TableHead>{t('procurement.col.product')}</TableHead>
+                  <TableHead className="w-32">{t('procurement.quote.col.unitPrice')}</TableHead>
+                  <TableHead className="w-28">{t('procurement.quote.col.offered')}</TableHead>
+                  <TableHead className="w-24">{t('procurement.quote.col.lead')}</TableHead>
+                  <TableHead className="hidden w-48 md:table-cell">{t('procurement.field.notes')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -129,22 +132,22 @@ export function QuoteDialog({ rfq, invite, onClose }: { rfq: Rfq; invite: RfqSup
                     <TableRow key={l.id}>
                       <TableCell>
                         <div className="font-medium">{product}</div>
-                        <div className="text-xs text-muted-foreground">Requested {trimDecimal(l.quantity)} {l.variant?.unit_code ?? l.variant?.unit}</div>
+                        <div className="text-xs text-muted-foreground">{t('procurement.quote.requested', { qty: trimDecimal(l.quantity), unit: l.variant?.unit_code ?? l.variant?.unit ?? '' })}</div>
                       </TableCell>
                       <TableCell>
-                        <Input aria-label={`Unit price of ${product}`} inputMode="decimal" className="h-8 text-right font-mono" value={d.unit_price} aria-invalid={!!err('unit_price') || undefined} onChange={(e) => patch(l.id, { unit_price: e.target.value })} />
+                        <Input aria-label={t('procurement.quote.unitPriceAria', { product })} inputMode="decimal" className="h-8 text-right font-mono" value={d.unit_price} aria-invalid={!!err('unit_price') || undefined} onChange={(e) => patch(l.id, { unit_price: e.target.value })} />
                         {err('unit_price') && <p className="mt-1 text-xs text-destructive">{err('unit_price')}</p>}
                       </TableCell>
                       <TableCell>
-                        <Input aria-label={`Quantity offered of ${product}`} inputMode="decimal" className="h-8 text-right font-mono" value={d.quantity_offered} aria-invalid={!!err('quantity_offered') || undefined} onChange={(e) => patch(l.id, { quantity_offered: e.target.value })} />
+                        <Input aria-label={t('procurement.quote.offeredAria', { product })} inputMode="decimal" className="h-8 text-right font-mono" value={d.quantity_offered} aria-invalid={!!err('quantity_offered') || undefined} onChange={(e) => patch(l.id, { quantity_offered: e.target.value })} />
                         {err('quantity_offered') && <p className="mt-1 text-xs text-destructive">{err('quantity_offered')}</p>}
                       </TableCell>
                       <TableCell>
-                        <Input aria-label={`Lead time of ${product}`} inputMode="numeric" className="h-8 text-right font-mono" value={d.lead_time_days} aria-invalid={!!err('lead_time_days') || undefined} onChange={(e) => patch(l.id, { lead_time_days: e.target.value })} />
+                        <Input aria-label={t('procurement.quote.leadAria', { product })} inputMode="numeric" className="h-8 text-right font-mono" value={d.lead_time_days} aria-invalid={!!err('lead_time_days') || undefined} onChange={(e) => patch(l.id, { lead_time_days: e.target.value })} />
                         {err('lead_time_days') && <p className="mt-1 text-xs text-destructive">{err('lead_time_days')}</p>}
                       </TableCell>
                       <TableCell className="hidden md:table-cell">
-                        <Input aria-label={`Notes of ${product}`} className="h-8" value={d.notes} onChange={(e) => patch(l.id, { notes: e.target.value })} />
+                        <Input aria-label={t('procurement.quote.notesAria', { product })} className="h-8" value={d.notes} onChange={(e) => patch(l.id, { notes: e.target.value })} />
                       </TableCell>
                     </TableRow>
                   )
@@ -154,24 +157,24 @@ export function QuoteDialog({ rfq, invite, onClose }: { rfq: Rfq; invite: RfqSup
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="quote-valid-until">Valid until</Label>
+              <Label htmlFor="quote-valid-until">{t('procurement.field.validUntil')}</Label>
               <Input id="quote-valid-until" type="date" value={validUntil} aria-invalid={!!errors.valid_until || undefined} onChange={(e) => setValidUntil(e.target.value)} />
               {errors.valid_until && <p className="text-xs text-destructive">{errors.valid_until}</p>}
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="quote-notes">Notes</Label>
+              <Label htmlFor="quote-notes">{t('procurement.field.notes')}</Label>
               <Textarea id="quote-notes" rows={2} value={notes} maxLength={1000} onChange={(e) => setNotes(e.target.value)} />
             </div>
           </div>
           <p className="text-sm">
-            {quoted.length} of {lines.length} lines quoted · estimate <span className="font-mono font-semibold">{formatMoney(total, rfq.currency)}</span>
+            {t('procurement.quote.summary', { quoted: String(quoted.length), total: String(lines.length) })} <span className="font-mono font-semibold">{money(total, rfq.currency)}</span>
           </p>
           {(errors.form || errors.lines) && <p role="alert" className="text-sm text-destructive">{errors.form ?? errors.lines}</p>}
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
             <Button type="submit" disabled={record.isPending}>
               {record.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-              Save quote
+              {t('procurement.quote.save')}
             </Button>
           </DialogFooter>
         </form>

@@ -32,16 +32,25 @@ import { useIdempotencyKey } from '@/features/returns/api'
 import { ApiError } from '@/lib/api/client'
 import { INVENTORY_TABS } from '@/features/inventory/sections'
 import { handleLinesError, linesSchema, toApiLine, toCountApiLine } from '@/features/inventory/lines'
-import { formatMoney, trimDecimal } from '@/lib/money'
+import { errorMessage } from '@/i18n/api-errors'
+import { enumLabel } from '@/i18n/labels'
+import type { AdminTranslate } from '@/i18n/types'
+import { useI18n, useT } from '@/i18n/use-i18n'
+import { trimDecimal } from '@/lib/money'
 
-const STATUS_FILTERS = [{ value: 'all', label: 'All statuses' }, ...(Object.keys(ADJUSTMENT_STATUS) as AdjustmentStatus[]).map((s) => ({ value: s, label: ADJUSTMENT_STATUS[s].label }))]
+const STATUS_FILTERS: (AdjustmentStatus | 'all')[] = ['all', ...(Object.keys(ADJUSTMENT_STATUS) as AdjustmentStatus[])]
+
+const statusLabel = (t: AdminTranslate, status: AdjustmentStatus) => enumLabel(t, 'inventory.adjustments.status', status, ADJUSTMENT_STATUS[status].label)
+const reasonLabel = (t: AdminTranslate, reason: AdjustmentReason) => enumLabel(t, 'inventory.reason', reason, REASON_LABELS[reason])
 
 function StatusBadge({ status }: { status: AdjustmentStatus | undefined }) {
+  const t = useT()
   const s = ADJUSTMENT_STATUS[status ?? 'posted']
-  return <Badge variant={s.variant}>{s.label}</Badge>
+  return <Badge variant={s.variant}>{statusLabel(t, status ?? 'posted')}</Badge>
 }
 
 export function AdjustmentsPage() {
+  const { t, dateTime } = useI18n()
   const can = useCan()
   const [page, setPage] = useState(1)
   const [status, setStatus] = useState('all')
@@ -54,49 +63,49 @@ export function AdjustmentsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Inventory"
-        description="Stock adjustments: opening stock, counts, damage and other corrections."
+        title={t('inventory.title')}
+        description={t('inventory.adjustments.description')}
         actions={
           <>
-            <ExportMenu list="adjustments" query={filters} disabled={!data?.items.length} />
-            {can('inventory.adjust') && <Button asChild><Link to="/inventory/adjustments/new"><PlusIcon data-icon="inline-start" /> New adjustment</Link></Button>}
+            <ExportMenu list="adjustments" title={t('inventory.export.adjustments')} query={filters} disabled={!data?.items.length} />
+            {can('inventory.adjust') && <Button asChild><Link to="/inventory/adjustments/new"><PlusIcon data-icon="inline-start" /> {t('inventory.newAdjustment')}</Link></Button>}
           </>
         }
       />
-      <SectionTabs tabs={INVENTORY_TABS} label="Inventory sections" />
+      <SectionTabs tabs={INVENTORY_TABS} label={t('inventory.sections')} />
       <div className="flex flex-wrap items-center gap-3">
         <div className="w-56">
           <Select value={status} onValueChange={(v) => { setStatus(v); setPage(1) }}>
-            <SelectTrigger className="w-full" aria-label="Status"><SelectValue /></SelectTrigger>
-            <SelectContent>{STATUS_FILTERS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
+            <SelectTrigger className="w-full" aria-label={t('inventory.col.status')}><SelectValue /></SelectTrigger>
+            <SelectContent>{STATUS_FILTERS.map((o) => <SelectItem key={o} value={o}>{o === 'all' ? t('inventory.adjustments.allStatuses') : statusLabel(t, o)}</SelectItem>)}</SelectContent>
           </Select>
         </div>
         {mayApprove && pending > 0 && status !== 'pending_approval' && (
           <Button variant="outline" size="sm" onClick={() => { setStatus('pending_approval'); setPage(1) }}>
-            {pending} {pending === 1 ? 'write-off is' : 'write-offs are'} waiting for your approval
+            {t('inventory.adjustments.waiting', { count: pending })}
           </Button>
         )}
       </div>
       {isPending ? (
-        <LoadingState rows={5} label="Loading adjustments" />
+        <LoadingState rows={5} label={t('inventory.adjustments.loading')} />
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
         status === 'all'
-          ? <EmptyState title="No adjustments yet" description="Start by posting your opening stock." />
-          : <EmptyState title="No adjustments with this status" />
+          ? <EmptyState title={t('inventory.adjustments.empty')} description={t('inventory.adjustments.emptyHint')} />
+          : <EmptyState title={t('inventory.adjustments.emptyStatus')} />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Number</TableHead>
-                  <TableHead>Reason</TableHead>
-                  <TableHead>Store</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Lines</TableHead>
-                  <TableHead className="hidden md:table-cell">Posted</TableHead>
+                  <TableHead>{t('inventory.col.number')}</TableHead>
+                  <TableHead>{t('inventory.col.reason')}</TableHead>
+                  <TableHead>{t('inventory.col.store')}</TableHead>
+                  <TableHead>{t('inventory.col.status')}</TableHead>
+                  <TableHead className="text-right">{t('inventory.col.lines')}</TableHead>
+                  <TableHead className="hidden md:table-cell">{t('inventory.col.posted')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -105,11 +114,11 @@ export function AdjustmentsPage() {
                     <TableCell className="font-mono text-sm">
                       <Link to={`/inventory/adjustments/${a.id}`} className="underline-offset-4 hover:underline">{a.number}</Link>
                     </TableCell>
-                    <TableCell><Badge variant="outline">{REASON_LABELS[a.reason]}</Badge></TableCell>
+                    <TableCell><Badge variant="outline">{reasonLabel(t, a.reason)}</Badge></TableCell>
                     <TableCell className="text-sm">{a.store?.name}</TableCell>
                     <TableCell><StatusBadge status={a.status} /></TableCell>
                     <TableCell className="text-right">{a.lines_count}</TableCell>
-                    <TableCell className="hidden text-sm text-muted-foreground md:table-cell">{new Date(a.created_at).toLocaleString()}</TableCell>
+                    <TableCell className="hidden text-sm text-muted-foreground md:table-cell">{dateTime(a.created_at)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -122,15 +131,13 @@ export function AdjustmentsPage() {
   )
 }
 
-const PENDING_NOTICE = "Waiting for a manager's approval — stock is not changed yet."
-
 const REASONS = Object.keys(REASON_LABELS) as AdjustmentReason[]
 const LINE_OPTIONS = { signed: true, cost: 'optional', batch: 'signed', serials: 'signed' } as const
 /** Reason "Stock count" (Q1 §1): lines carry the counted quantity; the server posts the difference. */
 const COUNT_OPTIONS = { count: true, cost: 'optional', batch: 'out' } as const
 
 const header = {
-  store_id: z.string({ error: 'Choose a store.' }).min(1, 'Choose a store.'),
+  store_id: z.string({ error: 'inventory.validation.store' }).min(1, 'inventory.validation.store'),
   reason: z.enum(REASONS as [AdjustmentReason, ...AdjustmentReason[]]),
   note: z.string().max(1000),
 }
@@ -141,11 +148,11 @@ type Values = z.infer<typeof schema>
 const signedResolver = zodResolver(schema)
 const countResolver = zodResolver(countSchema)
 
-function reasonHint(reason: AdjustmentReason): string {
-  if (reason === 'count') return 'Enter what you counted on the shelf. The system works out the difference and checks the stock again when you post.'
-  if (reason === 'opening') return 'Opening stock lines must be positive.'
-  if (['damage', 'expiry', 'theft'].includes(reason)) return 'This reason only removes stock: use negative quantities.'
-  return 'Positive adds stock, negative removes it.'
+function reasonHint(t: AdminTranslate, reason: AdjustmentReason): string {
+  if (reason === 'count') return t('inventory.adjustments.hint.count')
+  if (reason === 'opening') return t('inventory.adjustments.hint.opening')
+  if (['damage', 'expiry', 'theft'].includes(reason)) return t('inventory.adjustments.hint.removes')
+  return t('inventory.adjustments.hint.signed')
 }
 
 /** SC6: a write-off from the near-expiry list arrives with its store, batch and quantity (reason Expiry). */
@@ -156,6 +163,7 @@ function defaultsFrom(state: unknown): Values {
 }
 
 export function NewAdjustmentPage() {
+  const t = useT()
   const navigate = useNavigate()
   const location = useLocation()
   const post = usePostAdjustmentMutation()
@@ -173,11 +181,11 @@ export function NewAdjustmentPage() {
       {
         onSuccess: (adjustment) => {
           if (adjustment.status === 'pending_approval') {
-            toast.info(`Adjustment ${adjustment.number}: ${PENDING_NOTICE}`)
+            toast.info(t('inventory.adjustments.pendingToast', { number: adjustment.number, notice: t('inventory.adjustments.pendingNotice') }))
             navigate(`/inventory/adjustments/${adjustment.id}`)
             return
           }
-          toast.success(`Adjustment ${adjustment.number} posted.`)
+          toast.success(t('inventory.adjustments.posted', { number: adjustment.number }))
           navigate(values.reason === 'count' ? `/inventory/adjustments/${adjustment.id}` : '/inventory/adjustments')
         },
         onError: (error) => handleLinesError(error, form.setError, ['store_id', 'reason', 'note', 'lines'], values.lines),
@@ -188,45 +196,45 @@ export function NewAdjustmentPage() {
   return (
     <form onSubmit={onSubmit} noValidate className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <div className="flex items-center gap-2">
-        <Button asChild variant="ghost" size="icon" aria-label="Back to adjustments"><Link to="/inventory/adjustments"><ArrowLeftIcon /></Link></Button>
-        <h1 className="font-heading text-2xl font-semibold tracking-tight">New stock adjustment</h1>
+        <Button asChild variant="ghost" size="icon" aria-label={t('inventory.adjustments.back')}><Link to="/inventory/adjustments"><ArrowLeftIcon /></Link></Button>
+        <h1 className="font-heading text-2xl font-semibold tracking-tight">{t('inventory.adjustments.newTitle')}</h1>
       </div>
 
       <Card>
-        <CardHeader><CardTitle>Details</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{t('inventory.details')}</CardTitle></CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
-          <FormField label="Store" error={errors.store_id?.message}>
+          <FormField label={t('inventory.col.store')} error={errors.store_id?.message}>
             <Controller control={form.control} name="store_id" render={({ field }) => <StoreSelect value={field.value || null} onChange={field.onChange} invalid={!!errors.store_id} />} />
           </FormField>
-          <FormField label="Reason" error={errors.reason?.message} hint={reasonHint(reason)}>
+          <FormField label={t('inventory.col.reason')} error={errors.reason?.message} hint={reasonHint(t, reason)}>
             <Controller control={form.control} name="reason" render={({ field }) => (
               <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger className="w-full" aria-label="Reason"><SelectValue /></SelectTrigger>
-                <SelectContent>{REASONS.map((r) => <SelectItem key={r} value={r}>{REASON_LABELS[r]}</SelectItem>)}</SelectContent>
+                <SelectTrigger className="w-full" aria-label={t('inventory.col.reason')}><SelectValue /></SelectTrigger>
+                <SelectContent>{REASONS.map((r) => <SelectItem key={r} value={r}>{reasonLabel(t, r)}</SelectItem>)}</SelectContent>
               </Select>
             )} />
           </FormField>
-          <FormField label="Note" error={errors.note?.message} className="sm:col-span-2"><Textarea rows={2} {...form.register('note')} /></FormField>
+          <FormField label={t('inventory.note')} error={errors.note?.message} className="sm:col-span-2"><Textarea rows={2} {...form.register('note')} /></FormField>
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader><CardTitle>Lines</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{t('inventory.col.lines')}</CardTitle></CardHeader>
         <CardContent>
           <LinesEditor control={form.control} register={form.register} setValue={form.setValue} errors={errors} config={{ ...(counting ? COUNT_OPTIONS : LINE_OPTIONS), storeId, stockedOnly: true }} />
           <p className="mt-2 text-xs text-muted-foreground">
             {counting
-              ? 'Lines that match the stock are skipped. The unit cost is used only when the count is higher than the stock; leave it empty to use the purchase price.'
-              : "Leave unit cost empty to use the product's purchase price. Removals always leave at the current average cost."}
+              ? t('inventory.adjustments.countCostHint')
+              : t('inventory.adjustments.costHint')}
           </p>
         </CardContent>
       </Card>
 
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={() => navigate('/inventory/adjustments')}>Cancel</Button>
+        <Button type="button" variant="outline" onClick={() => navigate('/inventory/adjustments')}>{t('common.cancel')}</Button>
         <Button type="submit" disabled={post.isPending}>
           {post.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-          Post adjustment
+          {t('inventory.adjustments.post')}
         </Button>
       </div>
     </form>
@@ -235,10 +243,11 @@ export function NewAdjustmentPage() {
 
 /** /inventory/adjustments/:adjustmentId — the posted lines; stock counts show counted vs system. */
 export function AdjustmentPage() {
+  const t = useT()
   const { adjustmentId } = useParams()
   const { data, error, isPending, refetch } = useAdjustmentQuery(adjustmentId)
 
-  if (isPending) return <LoadingState rows={5} label="Loading adjustment" />
+  if (isPending) return <LoadingState rows={5} label={t('inventory.adjustments.loadingOne')} />
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />
 
   return <AdjustmentView adjustment={data} />
@@ -248,6 +257,7 @@ const personName = (ref: UserRef | undefined): string | null => (ref && typeof r
 
 /** SC6: approve (posts it now, re-checking stock) or reject a write-off waiting for approval. */
 function ApprovalActions({ adjustment }: { adjustment: Adjustment }) {
+  const t = useT()
   const me = useAuth()
   const decide = useAdjustmentDecisionMutation()
   const key = useIdempotencyKey()
@@ -262,14 +272,14 @@ function ApprovalActions({ adjustment }: { adjustment: Adjustment }) {
     decide.mutate({ ...payload, idempotencyKey: key.keyFor(payload) }, {
       onSuccess: () => {
         key.settle()
-        toast.success(action === 'approve' ? `Adjustment ${adjustment.number} approved and posted.` : `Adjustment ${adjustment.number} rejected.`)
+        toast.success(action === 'approve' ? t('inventory.adjustments.approved', { number: adjustment.number }) : t('inventory.adjustments.rejected', { number: adjustment.number }))
         setRejecting(false)
       },
       onError: (error) => {
         key.settle(error)
-        const message = error instanceof ApiError ? error.message : 'Please try again.'
+        const message = error instanceof ApiError ? errorMessage(error) : t('inventory.tryAgain')
         if (action === 'reject') setRejectError(message)
-        else toast.error(`Not approved: ${message}`)
+        else toast.error(t('inventory.adjustments.notApproved', { message }))
       },
     })
   }
@@ -277,12 +287,12 @@ function ApprovalActions({ adjustment }: { adjustment: Adjustment }) {
   return (
     <>
       {own ? (
-        <p className="text-sm text-muted-foreground">You saved this write-off: another manager must approve it.</p>
+        <p className="text-sm text-muted-foreground">{t('inventory.adjustments.own')}</p>
       ) : (
         <div className="flex gap-2">
-          <Button variant="outline" disabled={decide.isPending} onClick={() => setRejecting(true)}><BanIcon data-icon="inline-start" /> Reject</Button>
+          <Button variant="outline" disabled={decide.isPending} onClick={() => setRejecting(true)}><BanIcon data-icon="inline-start" /> {t('inventory.reject')}</Button>
           <Button disabled={decide.isPending} onClick={() => run('approve')}>
-            {decide.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <CheckIcon data-icon="inline-start" />} Approve
+            {decide.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <CheckIcon data-icon="inline-start" />} {t('inventory.approve')}
           </Button>
         </div>
       )}
@@ -290,9 +300,9 @@ function ApprovalActions({ adjustment }: { adjustment: Adjustment }) {
         key={rejecting ? 'reject' : 'closed'}
         open={rejecting}
         onOpenChange={(open) => !open && setRejecting(false)}
-        title={`Reject ${adjustment.number}`}
-        description="Nothing is posted; the person who saved it sees your reason."
-        confirmLabel="Reject"
+        title={t('inventory.adjustments.rejectTitle', { number: adjustment.number })}
+        description={t('inventory.adjustments.rejectDescription')}
+        confirmLabel={t('inventory.reject')}
         pending={decide.isPending}
         error={rejectError}
         onConfirm={(reason) => run('reject', reason)}
@@ -302,6 +312,7 @@ function ApprovalActions({ adjustment }: { adjustment: Adjustment }) {
 }
 
 function AdjustmentView({ adjustment }: { adjustment: Adjustment }) {
+  const { t, money, dateTime } = useI18n()
   const can = useCan()
   const lines = adjustment.lines ?? []
   const counted = lines.some((l) => l.counted_quantity != null)
@@ -312,39 +323,39 @@ function AdjustmentView({ adjustment }: { adjustment: Adjustment }) {
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <Button asChild variant="ghost" size="icon" aria-label="Back to adjustments"><Link to="/inventory/adjustments"><ArrowLeftIcon /></Link></Button>
-          <h1 className="font-heading text-2xl font-semibold tracking-tight">Adjustment {adjustment.number}</h1>
-          <Badge variant="outline">{REASON_LABELS[adjustment.reason]}</Badge>
+          <Button asChild variant="ghost" size="icon" aria-label={t('inventory.adjustments.back')}><Link to="/inventory/adjustments"><ArrowLeftIcon /></Link></Button>
+          <h1 className="font-heading text-2xl font-semibold tracking-tight">{t('inventory.adjustments.heading', { number: adjustment.number })}</h1>
+          <Badge variant="outline">{reasonLabel(t, adjustment.reason)}</Badge>
           <StatusBadge status={adjustment.status} />
         </div>
         {status === 'pending_approval' && can(APPROVE_WRITE_OFF_PERMISSION) && <ApprovalActions adjustment={adjustment} />}
       </div>
-      {status === 'pending_approval' && <p role="status" className="rounded-md bg-warning/18 p-3 text-sm text-warning-soft-foreground">{PENDING_NOTICE}</p>}
+      {status === 'pending_approval' && <p role="status" className="rounded-md bg-warning/18 p-3 text-sm text-warning-soft-foreground">{t('inventory.adjustments.pendingNotice')}</p>}
       {status === 'rejected' && (
         <p className="rounded-md bg-destructive/15 p-3 text-sm text-destructive-soft-foreground">
-          Rejected{personName(adjustment.rejected_by) && ` by ${personName(adjustment.rejected_by)}`}: {adjustment.rejection_reason ?? '—'}. Nothing was posted.
+          {personName(adjustment.rejected_by) ? t('inventory.adjustments.rejectedBy', { name: personName(adjustment.rejected_by) ?? '', reason: adjustment.rejection_reason ?? '—' }) : t('inventory.adjustments.rejectedNote', { reason: adjustment.rejection_reason ?? '—' })}
         </p>
       )}
       <Card>
         <CardContent className="pt-6">
           <dl className="grid gap-3 text-sm sm:grid-cols-3">
-            <div><dt className="text-muted-foreground">Store</dt><dd>{adjustment.store?.name ?? '—'}</dd></div>
-            <div><dt className="text-muted-foreground">{status === 'posted' ? 'Posted' : 'Saved'}</dt><dd>{new Date(adjustment.created_at).toLocaleString()}{personName(adjustment.created_by) && ` · ${personName(adjustment.created_by)}`}</dd></div>
-            {adjustment.value != null && <div><dt className="text-muted-foreground">Value at cost</dt><dd className="font-mono">{formatMoney(adjustment.value)}</dd></div>}
-            {adjustment.note && <div className="sm:col-span-3"><dt className="text-muted-foreground">Note</dt><dd className="whitespace-pre-line">{adjustment.note}</dd></div>}
+            <div><dt className="text-muted-foreground">{t('inventory.col.store')}</dt><dd>{adjustment.store?.name ?? '—'}</dd></div>
+            <div><dt className="text-muted-foreground">{status === 'posted' ? t('inventory.col.posted') : t('inventory.saved')}</dt><dd>{dateTime(adjustment.created_at)}{personName(adjustment.created_by) && ` · ${personName(adjustment.created_by)}`}</dd></div>
+            {adjustment.value != null && <div><dt className="text-muted-foreground">{t('inventory.col.valueAtCost')}</dt><dd className="font-mono">{money(adjustment.value)}</dd></div>}
+            {adjustment.note && <div className="sm:col-span-3"><dt className="text-muted-foreground">{t('inventory.note')}</dt><dd className="whitespace-pre-line">{adjustment.note}</dd></div>}
           </dl>
         </CardContent>
       </Card>
       <div className="overflow-x-auto rounded-md border">
-        <Table aria-label="Adjustment lines">
+        <Table aria-label={t('inventory.adjustments.lines')}>
           <TableHeader>
             <TableRow>
-              <TableHead>Product</TableHead>
-              <TableHead className="hidden sm:table-cell">Batch</TableHead>
-              {counted && <TableHead className="text-right">Counted</TableHead>}
-              {counted && <TableHead className="text-right">System</TableHead>}
-              <TableHead className="text-right">{counted ? 'Difference' : 'Change'}</TableHead>
-              {withCost && <TableHead className="hidden text-right md:table-cell">Unit cost</TableHead>}
+              <TableHead>{t('inventory.col.product')}</TableHead>
+              <TableHead className="hidden sm:table-cell">{t('inventory.col.batch')}</TableHead>
+              {counted && <TableHead className="text-right">{t('inventory.adjustments.counted')}</TableHead>}
+              {counted && <TableHead className="text-right">{t('inventory.adjustments.system')}</TableHead>}
+              <TableHead className="text-right">{counted ? t('inventory.lines.difference') : t('inventory.col.change')}</TableHead>
+              {withCost && <TableHead className="hidden text-right md:table-cell">{t('inventory.lines.unitCost')}</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -356,20 +367,20 @@ function AdjustmentView({ adjustment }: { adjustment: Adjustment }) {
                     <div className="font-medium">{variantLabel(l.variant)}</div>
                     <div className="font-mono text-xs text-muted-foreground">{l.variant?.sku}</div>
                   </TableCell>
-                  <TableCell className="hidden text-sm sm:table-cell">{l.batch ? <><BatchLink id={l.batch.id}>{l.batch.batch_number}</BatchLink>{l.batch.expires_on ? ` · exp ${l.batch.expires_on}` : ''}</> : '—'}</TableCell>
+                  <TableCell className="hidden text-sm sm:table-cell">{l.batch ? <><BatchLink id={l.batch.id}>{l.batch.batch_number}</BatchLink>{l.batch.expires_on ? ` · ${t('inventory.lines.exp', { date: l.batch.expires_on })}` : ''}</> : '—'}</TableCell>
                   {counted && <TableCell className="text-right font-mono">{l.counted_quantity != null ? trimDecimal(l.counted_quantity) : '—'}</TableCell>}
                   {counted && <TableCell className="text-right font-mono">{l.system_quantity != null ? trimDecimal(l.system_quantity) : '—'}</TableCell>}
                   <TableCell className={negative ? 'text-right font-mono text-destructive-soft-foreground' : 'text-right font-mono text-success-soft-foreground'}>
                     {negative ? '−' : '+'}{trimDecimal(l.quantity.replace('-', ''))} {l.variant?.unit_code}
                   </TableCell>
-                  {withCost && <TableCell className="hidden text-right font-mono md:table-cell">{l.unit_cost !== null ? formatMoney(l.unit_cost, undefined, 4) : '—'}</TableCell>}
+                  {withCost && <TableCell className="hidden text-right font-mono md:table-cell">{l.unit_cost !== null ? money(l.unit_cost, undefined, 4) : '—'}</TableCell>}
                 </TableRow>
               )
             })}
           </TableBody>
         </Table>
       </div>
-      {counted && <p className="text-xs text-muted-foreground">System = the stock the count was compared with when it was posted. Lines that matched the stock were skipped.</p>}
+      {counted && <p className="text-xs text-muted-foreground">{t('inventory.adjustments.systemHint')}</p>}
     </div>
   )
 }

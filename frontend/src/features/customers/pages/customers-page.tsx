@@ -31,7 +31,9 @@ import { CustomerAccountSheet } from '@/features/customers/components/customer-a
 import { CustomerDialog } from '@/features/customers/components/customer-dialog'
 import { useLoyaltyBalancesQuery, useLoyaltySettingsQuery } from '@/features/loyalty/api'
 import { useCustomerBalancesQuery } from '@/features/sales/api'
-import { decimalPattern, formatMoney, isZeroDecimal } from '@/lib/money'
+import { errorMessage } from '@/i18n/api-errors'
+import { useI18n } from '@/i18n/use-i18n'
+import { decimalPattern, isZeroDecimal } from '@/lib/money'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 
 const ALL = 'all'
@@ -39,6 +41,7 @@ const ALL = 'all'
 type GroupValues = { name: string; description: string | null; discount_percent: string; price_level: 'wholesale' | null }
 
 function GroupsTab({ canManage }: { canManage: boolean }) {
+  const { t, money } = useI18n()
   const groups = useCustomerGroupsQuery()
   const save = useSaveCustomerGroupMutation()
   const remove = useDeleteCustomerGroupMutation()
@@ -53,36 +56,36 @@ function GroupsTab({ canManage }: { canManage: boolean }) {
 
   return (
     <div className="flex flex-col gap-4">
-      {canManage && <Button variant="outline" className="self-start" onClick={() => open(null)}><PlusIcon data-icon="inline-start" /> New group</Button>}
+      {canManage && <Button variant="outline" className="self-start" onClick={() => open(null)}><PlusIcon data-icon="inline-start" /> {t('customers.groups.new')}</Button>}
       {groups.isPending ? (
-        <LoadingState rows={3} label="Loading groups" />
+        <LoadingState rows={3} label={t('customers.groups.loading')} />
       ) : groups.error ? (
         <ErrorState error={groups.error} onRetry={() => groups.refetch()} />
       ) : groups.data.length === 0 ? (
-        <EmptyState title="No customer groups" description="Groups give members a default discount, e.g. Wholesale 5 %." />
+        <EmptyState title={t('customers.groups.empty')} description={t('customers.groups.emptyHint')} />
       ) : (
         <div className="overflow-x-auto rounded-md border">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Discount</TableHead>
-                <TableHead>Price level</TableHead>
-                <TableHead>Customers</TableHead>
-                {canManage && <TableHead className="w-24"><span className="sr-only">Actions</span></TableHead>}
+                <TableHead>{t('customers.groups.col.name')}</TableHead>
+                <TableHead>{t('customers.groups.col.discount')}</TableHead>
+                <TableHead>{t('customers.groups.col.priceLevel')}</TableHead>
+                <TableHead>{t('customers.groups.col.customers')}</TableHead>
+                {canManage && <TableHead className="w-24"><span className="sr-only">{t('customers.col.actions')}</span></TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
               {groups.data.map((g) => (
                 <TableRow key={g.id}>
                   <TableCell className="font-medium">{g.name}<div className="text-xs text-muted-foreground">{g.description}</div></TableCell>
-                  <TableCell>{formatMoney(g.discount_percent)} %</TableCell>
-                  <TableCell>{g.price_level === 'wholesale' ? <Badge variant="info">Wholesale</Badge> : 'Retail'}</TableCell>
+                  <TableCell>{money(g.discount_percent)} %</TableCell>
+                  <TableCell>{g.price_level === 'wholesale' ? <Badge variant="info">{t('customers.groups.wholesale')}</Badge> : t('customers.groups.retail')}</TableCell>
                   <TableCell>{g.customers_count ?? 0}</TableCell>
                   {canManage && (
                     <TableCell className="text-right">
-                      <Button variant="ghost" size="icon-sm" aria-label={`Edit ${g.name}`} onClick={() => open(g)}><PencilIcon /></Button>
-                      <Button variant="ghost" size="icon-sm" aria-label={`Delete ${g.name}`} onClick={() => setDeleting(g)}><Trash2Icon /></Button>
+                      <Button variant="ghost" size="icon-sm" aria-label={t('customers.groups.edit', { name: g.name })} onClick={() => open(g)}><PencilIcon /></Button>
+                      <Button variant="ghost" size="icon-sm" aria-label={t('customers.groups.delete', { name: g.name })} onClick={() => setDeleting(g)}><Trash2Icon /></Button>
                     </TableCell>
                   )}
                 </TableRow>
@@ -95,26 +98,26 @@ function GroupsTab({ canManage }: { canManage: boolean }) {
       <CatalogRecordDialog<GroupValues>
         open={editing !== undefined}
         onOpenChange={(o) => !o && setEditing(undefined)}
-        title={editing ? `Edit ${editing.name}` : 'New customer group'}
+        title={editing ? t('customers.groups.edit', { name: editing.name }) : t('customers.groups.newTitle')}
         fields={[
-          { name: 'name', label: 'Name', type: 'text', rules: { required: 'Required.' } },
-          { name: 'description', label: 'Description', type: 'text' },
-          { name: 'discount_percent', label: 'Default discount (%)', type: 'text', inputMode: 'decimal', rules: { pattern: { value: decimalPattern(2), message: 'A percentage with up to 2 decimals.' } } },
-          { name: 'price_level', label: 'Price level', type: 'select', noneLabel: 'Retail', options: [{ value: 'wholesale', label: 'Wholesale' }], hint: 'Wholesale members pay the wholesale price at the till where a product has one.' },
+          { name: 'name', label: t('customers.groups.name'), type: 'text', rules: { required: 'customers.validation.required' } },
+          { name: 'description', label: t('customers.groups.description'), type: 'text' },
+          { name: 'discount_percent', label: t('customers.groups.discount'), type: 'text', inputMode: 'decimal', rules: { pattern: { value: decimalPattern(2), message: 'customers.validation.percent' } } },
+          { name: 'price_level', label: t('customers.groups.priceLevel'), type: 'select', noneLabel: t('customers.groups.retail'), options: [{ value: 'wholesale', label: t('customers.groups.wholesale') }], hint: t('customers.groups.wholesaleHint') },
         ]}
         defaultValues={defaults}
-        submitLabel={editing ? 'Save changes' : 'Create group'}
+        submitLabel={editing ? t('customers.groups.saveChanges') : t('customers.groups.create')}
         isPending={save.isPending}
-        onSubmit={(values) => save.mutateAsync({ id: editing?.id, input: { ...values, discount_percent: values.discount_percent || '0', price_level: values.price_level ?? 'retail' } }).then((g) => toast.success(`${g.name} saved.`))}
+        onSubmit={(values) => save.mutateAsync({ id: editing?.id, input: { ...values, discount_percent: values.discount_percent || '0', price_level: values.price_level ?? 'retail' } }).then((g) => toast.success(t('customers.groups.saved', { name: g.name })))}
       />
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(o) => !o && setDeleting(null)}
-        title={`Delete ${deleting?.name}?`}
-        description="Only groups without customers can be deleted."
-        confirmLabel="Delete"
+        title={t('customers.groups.deleteTitle', { name: deleting?.name ?? '' })}
+        description={t('customers.groups.deleteDescription')}
+        confirmLabel={t('customers.groups.deleteConfirm')}
         pending={remove.isPending}
-        onConfirm={() => deleting && remove.mutate(deleting.id, { onSuccess: () => toast.success(`${deleting.name} deleted.`), onError: (e) => toast.error(e.message), onSettled: () => setDeleting(null) })}
+        onConfirm={() => deleting && remove.mutate(deleting.id, { onSuccess: () => toast.success(t('customers.groups.deleted', { name: deleting.name })), onError: (e) => toast.error(errorMessage(e)), onSettled: () => setDeleting(null) })}
       />
     </div>
   )
@@ -122,6 +125,7 @@ function GroupsTab({ canManage }: { canManage: boolean }) {
 
 export function CustomersPage() {
   const me = useAuth()
+  const { t, money } = useI18n()
   const can = useCan()
   const canCreate = can('customers.create')
   const canManage = can('customers.manage')
@@ -148,62 +152,62 @@ export function CustomersPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Customers"
-        description="Registered customers. Sales without a customer are walk-in sales."
+        title={t('customers.title')}
+        description={t('customers.description')}
         actions={
           <>
-            <ExportMenu list="customers" query={customerListQuery(filters)} disabled={!data?.items.length} />
-            <ImportButton type="customers" label="Import customers" />
-            {canCreate && <Button onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> New customer</Button>}
+            <ExportMenu list="customers" title={t('customers.export')} query={customerListQuery(filters)} disabled={!data?.items.length} />
+            <ImportButton type="customers" label={t('customers.import')} />
+            {canCreate && <Button onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> {t('customers.new')}</Button>}
           </>
         }
       />
       <Tabs defaultValue="customers">
         <TabsList>
-          <TabsTrigger value="customers">Customers</TabsTrigger>
-          <TabsTrigger value="groups">Groups</TabsTrigger>
+          <TabsTrigger value="customers">{t('customers.tab.customers')}</TabsTrigger>
+          <TabsTrigger value="groups">{t('customers.tab.groups')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="customers" className="flex flex-col gap-4 pt-4">
           <div className="flex flex-wrap items-center gap-3">
             <div className="relative w-full max-w-sm">
               <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-              <Input aria-label="Search customers" placeholder="Name, phone, code or e-mail" className="pl-8" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
+              <Input aria-label={t('customers.search')} placeholder={t('customers.searchPlaceholder')} className="pl-8" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
             </div>
             <Select value={groupId} onValueChange={(v) => { setGroupId(v); setPage(1) }}>
-              <SelectTrigger aria-label="Filter by group" className="w-44"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label={t('customers.filterGroup')} className="w-44"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value={ALL}>All groups</SelectItem>
+                <SelectItem value={ALL}>{t('customers.allGroups')}</SelectItem>
                 {(groups.data ?? []).map((g) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
               </SelectContent>
             </Select>
             <div className="flex items-center gap-2">
               <Switch id="customers-archived" checked={archived} onCheckedChange={(v) => { setArchived(v); setPage(1) }} />
-              <Label htmlFor="customers-archived" className="font-normal">Archived</Label>
+              <Label htmlFor="customers-archived" className="font-normal">{t('customers.archived')}</Label>
             </div>
           </div>
 
           {isPending ? (
-            <LoadingState rows={5} label="Loading customers" />
+            <LoadingState rows={5} label={t('customers.loading')} />
           ) : error ? (
             <ErrorState error={error} onRetry={() => refetch()} />
           ) : data.items.length === 0 ? (
-            <EmptyState title="No customers found" />
+            <EmptyState title={t('customers.empty')} />
           ) : (
             <>
               <div className="overflow-x-auto rounded-md border">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Customer</TableHead>
-                      <TableHead>Phone</TableHead>
-                      <TableHead className="hidden md:table-cell">Group</TableHead>
-                      <TableHead className="hidden lg:table-cell text-right">Credit limit</TableHead>
-                      {canSeeBalances && <TableHead className="text-right">Balance owed</TableHead>}
-                      {loyaltyOn && <TableHead className="hidden text-right sm:table-cell">Points</TableHead>}
-                      {showStoreCredit && <TableHead className="text-right">Store credit</TableHead>}
-                      <TableHead>Status</TableHead>
-                      <TableHead className="w-28"><span className="sr-only">Actions</span></TableHead>
+                      <TableHead>{t('customers.col.customer')}</TableHead>
+                      <TableHead>{t('customers.col.phone')}</TableHead>
+                      <TableHead className="hidden md:table-cell">{t('customers.col.group')}</TableHead>
+                      <TableHead className="hidden lg:table-cell text-right">{t('customers.col.creditLimit')}</TableHead>
+                      {canSeeBalances && <TableHead className="text-right">{t('customers.col.balance')}</TableHead>}
+                      {loyaltyOn && <TableHead className="hidden text-right sm:table-cell">{t('customers.col.points')}</TableHead>}
+                      {showStoreCredit && <TableHead className="text-right">{t('customers.col.storeCredit')}</TableHead>}
+                      <TableHead>{t('customers.col.status')}</TableHead>
+                      <TableHead className="w-28"><span className="sr-only">{t('customers.col.actions')}</span></TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -211,26 +215,26 @@ export function CustomersPage() {
                       <TableRow key={c.id}>
                         <TableCell><div className="font-medium">{c.name}</div><div className="font-mono text-xs text-muted-foreground">{c.code}</div></TableCell>
                         <TableCell className="font-mono text-sm">{c.phone ?? '—'}</TableCell>
-                        <TableCell className="hidden md:table-cell">{c.group ? `${c.group.name} (${formatMoney(c.group.discount_percent)} %)` : '—'}</TableCell>
-                        <TableCell className="hidden text-right font-mono text-sm lg:table-cell">{c.credit_limit === '0.00' ? 'No credit' : formatMoney(c.credit_limit, currency)}</TableCell>
+                        <TableCell className="hidden md:table-cell">{c.group ? `${c.group.name} (${money(c.group.discount_percent)} %)` : '—'}</TableCell>
+                        <TableCell className="hidden text-right font-mono text-sm lg:table-cell">{c.credit_limit === '0.00' ? t('customers.noCredit') : money(c.credit_limit, currency)}</TableCell>
                         {canSeeBalances && (
-                          <TableCell className="text-right font-mono text-sm">{balances.data?.[c.id] !== undefined ? formatMoney(balances.data[c.id], currency) : '…'}</TableCell>
+                          <TableCell className="text-right font-mono text-sm">{balances.data?.[c.id] !== undefined ? money(balances.data[c.id], currency) : '…'}</TableCell>
                         )}
                         {loyaltyOn && <TableCell className="hidden text-right font-mono text-sm sm:table-cell">{points.data?.[c.id] ?? '…'}</TableCell>}
                         {showStoreCredit && (
-                          <TableCell className="text-right font-mono text-sm">{c.store_credit_balance && !isZeroDecimal(c.store_credit_balance) ? formatMoney(c.store_credit_balance, currency) : '—'}</TableCell>
+                          <TableCell className="text-right font-mono text-sm">{c.store_credit_balance && !isZeroDecimal(c.store_credit_balance) ? money(c.store_credit_balance, currency) : '—'}</TableCell>
                         )}
-                        <TableCell>{c.archived_at ? <Badge variant="outline">Archived</Badge> : <Badge variant={c.is_active ? 'success' : 'outline'}>{c.is_active ? 'Active' : 'Inactive'}</Badge>}</TableCell>
+                        <TableCell>{c.archived_at ? <Badge variant="outline">{t('customers.archived')}</Badge> : <Badge variant={c.is_active ? 'success' : 'outline'}>{c.is_active ? t('customers.active') : t('customers.inactive')}</Badge>}</TableCell>
                         <TableCell className="text-right whitespace-nowrap">
-                          <Button variant="ghost" size="icon-sm" aria-label={`Account of ${c.name}`} onClick={() => setAccount(c)}><FileTextIcon /></Button>
+                          <Button variant="ghost" size="icon-sm" aria-label={t('customers.accountOf', { name: c.name })} onClick={() => setAccount(c)}><FileTextIcon /></Button>
                           {canManage && (c.archived_at ? (
-                              <Button variant="ghost" size="icon-sm" aria-label={`Restore ${c.name}`} onClick={() => archive.mutate({ id: c.id, restore: true }, { onSuccess: () => toast.success(`${c.name} restored.`), onError: (e) => toast.error(e.message) })}>
+                              <Button variant="ghost" size="icon-sm" aria-label={t('customers.restore', { name: c.name })} onClick={() => archive.mutate({ id: c.id, restore: true }, { onSuccess: () => toast.success(t('customers.restored', { name: c.name })), onError: (e) => toast.error(errorMessage(e)) })}>
                                 <ArchiveRestoreIcon />
                               </Button>
                             ) : (
                               <>
-                                <Button variant="ghost" size="icon-sm" aria-label={`Edit ${c.name}`} onClick={() => setEditing(c)}><PencilIcon /></Button>
-                                <Button variant="ghost" size="icon-sm" aria-label={`Archive ${c.name}`} onClick={() => setArchiving(c)}><ArchiveIcon /></Button>
+                                <Button variant="ghost" size="icon-sm" aria-label={t('customers.edit', { name: c.name })} onClick={() => setEditing(c)}><PencilIcon /></Button>
+                                <Button variant="ghost" size="icon-sm" aria-label={t('customers.archive', { name: c.name })} onClick={() => setArchiving(c)}><ArchiveIcon /></Button>
                               </>
                             ))}
                         </TableCell>
@@ -263,11 +267,11 @@ export function CustomersPage() {
       <ConfirmDialog
         open={archiving !== null}
         onOpenChange={(o) => !o && setArchiving(null)}
-        title={`Archive ${archiving?.name}?`}
-        description="Archived customers cannot be selected at the till. Their phone number becomes available again."
-        confirmLabel="Archive"
+        title={t('customers.archiveTitle', { name: archiving?.name ?? '' })}
+        description={t('customers.archiveDescription')}
+        confirmLabel={t('customers.archiveConfirm')}
         pending={archive.isPending}
-        onConfirm={() => archiving && archive.mutate({ id: archiving.id }, { onSuccess: () => toast.success(`${archiving.name} archived.`), onError: (e) => toast.error(e.message), onSettled: () => setArchiving(null) })}
+        onConfirm={() => archiving && archive.mutate({ id: archiving.id }, { onSuccess: () => toast.success(t('customers.archivedDone', { name: archiving.name })), onError: (e) => toast.error(errorMessage(e)), onSettled: () => setArchiving(null) })}
       />
     </div>
   )

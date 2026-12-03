@@ -13,7 +13,8 @@ import { lineEstimate, normalizeQuantity, sumAmounts } from '@/features/supply-c
 import { wants, type EffectiveRow } from '@/features/supply-chain/reorder-lines'
 import { useRequisitionFromSuggestionsMutation, type Requisition, type RequisitionFromSuggestionsInput } from '@/features/procurement/api'
 import { REQUISITION_STATUS, statusBadge } from '@/features/procurement/procurement'
-import { formatMoney } from '@/lib/money'
+import { errorMessage } from '@/i18n/api-errors'
+import { useI18n } from '@/i18n/use-i18n'
 
 type Props = {
   open: boolean
@@ -28,6 +29,7 @@ type Props = {
 
 /** Reorder suggestions → one purchase requisition for approval (for staff who cannot order directly). */
 export function RaiseRequisitionDialog({ open, onOpenChange, storeId, storeName, rows, currency, onCreated }: Props) {
+  const { t, money } = useI18n()
   const lines = rows.filter((r) => wants(r.purchase))
   const [neededBy, setNeededBy] = useState('')
   const [notes, setNotes] = useState('')
@@ -55,7 +57,7 @@ export function RaiseRequisitionDialog({ open, onOpenChange, storeId, storeName,
       },
       onError: (e) => {
         idempotency.settle(e)
-        setError(isRetryable(e) ? `${e.message} You can retry safely.` : e.message)
+        setError(isRetryable(e) ? t('procurement.retrySafely', { message: errorMessage(e) }) : errorMessage(e))
       },
     })
   }
@@ -66,9 +68,9 @@ export function RaiseRequisitionDialog({ open, onOpenChange, storeId, storeName,
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>{created ? 'Requisition raised' : 'Raise a purchase requisition'}</DialogTitle>
+          <DialogTitle>{created ? t('procurement.raise.titleDone') : t('procurement.raise.title')}</DialogTitle>
           <DialogDescription>
-            {created ? 'Purchasing orders the goods once it is approved.' : `For ${storeName}. It is submitted for approval right away — an approver decides by the estimated amount; purchasing then orders from suppliers.`}
+            {created ? t('procurement.raise.doneDescription') : t('procurement.raise.description', { store: storeName })}
           </DialogDescription>
         </DialogHeader>
         {created ? (
@@ -76,18 +78,18 @@ export function RaiseRequisitionDialog({ open, onOpenChange, storeId, storeName,
             <CheckCircle2Icon className="size-4 text-success" aria-hidden />
             <Link to={`/purchasing/requisitions/${created.id}`} className="font-mono font-medium underline-offset-4 hover:underline">{created.number}</Link>
             {status && <span className="text-muted-foreground">{status.label}</span>}
-            <span className="ml-auto font-mono">{formatMoney(created.estimated_total, created.currency ?? currency)}</span>
+            <span className="ml-auto font-mono">{money(created.estimated_total, created.currency ?? currency)}</span>
           </div>
         ) : (
           <div className="flex flex-col gap-4">
             <div className="overflow-x-auto rounded-md border">
-              <Table aria-label="Requested items">
+              <Table aria-label={t('procurement.requestedItems')}>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Product</TableHead>
-                    <TableHead className="text-right">Qty</TableHead>
-                    <TableHead className="hidden sm:table-cell">Supplier</TableHead>
-                    <TableHead className="text-right">Estimate</TableHead>
+                    <TableHead>{t('procurement.col.product')}</TableHead>
+                    <TableHead className="text-right">{t('procurement.col.qty')}</TableHead>
+                    <TableHead className="hidden sm:table-cell">{t('procurement.col.supplier')}</TableHead>
+                    <TableHead className="text-right">{t('procurement.col.estimate')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -96,25 +98,25 @@ export function RaiseRequisitionDialog({ open, onOpenChange, storeId, storeName,
                       <TableCell className="font-medium">{variantDisplayName(r.row.variant)}</TableCell>
                       <TableCell className="text-right font-mono">{normalizeQuantity(r.purchase)} {variantUnit(r.row.variant)}</TableCell>
                       <TableCell className="hidden text-sm sm:table-cell">{r.supplier?.name ?? '—'}</TableCell>
-                      <TableCell className="text-right font-mono">{r.unitCost ? formatMoney(estimates[i]) : '—'}</TableCell>
+                      <TableCell className="text-right font-mono">{r.unitCost ? money(estimates[i]) : '—'}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
                 <TableFooter>
                   <TableRow>
-                    <TableCell colSpan={3} className="text-right">Estimated total (excl. tax)</TableCell>
-                    <TableCell className="text-right font-mono font-semibold">{formatMoney(sumAmounts(estimates), currency)}</TableCell>
+                    <TableCell colSpan={3} className="text-right">{t('procurement.raise.totalExclTax')}</TableCell>
+                    <TableCell className="text-right font-mono font-semibold">{money(sumAmounts(estimates), currency)}</TableCell>
                   </TableRow>
                 </TableFooter>
               </Table>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="raise-needed-by">Needed by</Label>
+                <Label htmlFor="raise-needed-by">{t('procurement.field.neededBy')}</Label>
                 <Input id="raise-needed-by" type="date" value={neededBy} onChange={(e) => setNeededBy(e.target.value)} />
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="raise-notes">Notes</Label>
+                <Label htmlFor="raise-notes">{t('procurement.field.notes')}</Label>
                 <Textarea id="raise-notes" rows={2} maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} />
               </div>
             </div>
@@ -123,13 +125,13 @@ export function RaiseRequisitionDialog({ open, onOpenChange, storeId, storeName,
         )}
         <DialogFooter>
           {created ? (
-            <Button onClick={() => onOpenChange(false)}>Done</Button>
+            <Button onClick={() => onOpenChange(false)}>{t('common.done')}</Button>
           ) : (
             <>
-              <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+              <Button variant="outline" onClick={() => onOpenChange(false)}>{t('common.cancel')}</Button>
               <Button onClick={submit} disabled={raise.isPending || lines.length === 0}>
                 {raise.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-                Raise requisition
+                {t('procurement.raise.submit')}
               </Button>
             </>
           )}
