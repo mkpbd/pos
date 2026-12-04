@@ -4,6 +4,7 @@
  */
 
 import type { Background, Gradient, GradientStop, Shadow, Sides, Style } from '@/storefront/builder/types'
+import { translate } from '@/i18n/use-i18n'
 import { normalizeLength } from '@/storefront/builder/validate'
 import { resolveColor } from './color-utils'
 
@@ -36,19 +37,19 @@ export function splitLength(value: string | undefined | null): { amount: string;
  * Rounds to two decimals (the format's limit); empty → `undefined` (unset).
  */
 export function buildLength(amount: string, unit: LengthUnit | 'auto', rules: LengthRules = {}): { value: string | undefined } | { error: string } {
-  if (unit === 'auto') return rules.allowAuto ? { value: 'auto' } : { error: 'Auto isn’t available here.' }
+  if (unit === 'auto') return rules.allowAuto ? { value: 'auto' } : { error: translate('builderTools.length.noAuto') }
   const text = amount.trim().replace(',', '.')
   if (text === '') return { value: undefined }
   const number = Number(text)
-  if (!Number.isFinite(number)) return { error: 'Enter a number.' }
+  if (!Number.isFinite(number)) return { error: translate('builderTools.length.number') }
   const rounded = Math.round(number * 100) / 100
   const max = Math.min(UNIT_MAX[unit], rules.max ?? Infinity)
-  if (rounded < 0 && !rules.allowNegative) return { error: 'Use zero or more.' }
-  if (Math.abs(rounded) > max) return { error: `Use ${rules.allowNegative ? `−${max} to ` : '0 to '}${max} ${unit}.` }
-  if (rules.units && !rules.units.includes(unit)) return { error: `${unit} isn’t available here.` }
+  if (rounded < 0 && !rules.allowNegative) return { error: translate('builderTools.length.positive') }
+  if (Math.abs(rounded) > max) return { error: translate(rules.allowNegative ? 'builderTools.length.rangeNegative' : 'builderTools.length.range', { max: String(max), unit }) }
+  if (rules.units && !rules.units.includes(unit)) return { error: translate('builderTools.length.unit', { unit }) }
   const value = `${Object.is(rounded, -0) ? 0 : rounded}${unit}`
   const valid = normalizeLength(value, { auto: rules.allowAuto, nonNegative: !rules.allowNegative, units: rules.units, max: rules.max })
-  return valid === undefined ? { error: 'This size isn’t allowed here.' } : { value: valid }
+  return valid === undefined ? { error: translate('builderTools.length.notAllowed') } : { value: valid }
 }
 
 export const MAX_STOPS = 5
@@ -134,27 +135,27 @@ export function setSide(sides: Sides | undefined, side: (typeof SIDES)[number] |
   return Object.keys(next).length > 0 ? next : undefined
 }
 
-export const FONT_WEIGHTS = [
-  { value: '100', label: 'Thin (100)' },
-  { value: '200', label: 'Extra light (200)' },
-  { value: '300', label: 'Light (300)' },
-  { value: '400', label: 'Regular (400)' },
-  { value: '500', label: 'Medium (500)' },
-  { value: '600', label: 'Semibold (600)' },
-  { value: '700', label: 'Bold (700)' },
-  { value: '800', label: 'Extra bold (800)' },
-  { value: '900', label: 'Black (900)' },
-] as const
+const weight = <V extends '100' | '200' | '300' | '400' | '500' | '600' | '700' | '800' | '900'>(value: V) => ({
+  value,
+  get label(): string {
+    return translate(`builderTools.weight.${value}`)
+  },
+})
+
+/** Font weights; labels in the admin's language (read when drawn). */
+export const FONT_WEIGHTS = [weight('100'), weight('200'), weight('300'), weight('400'), weight('500'), weight('600'), weight('700'), weight('800'), weight('900')] as const
 
 export type Border = NonNullable<Style['border']>
 export type Radius = NonNullable<Border['radius']>
 
-export const CORNERS = [
-  { key: 'tl', label: 'Top left' },
-  { key: 'tr', label: 'Top right' },
-  { key: 'br', label: 'Bottom right' },
-  { key: 'bl', label: 'Bottom left' },
-] as const
+const corner = <K extends 'tl' | 'tr' | 'br' | 'bl'>(key: K) => ({
+  key,
+  get label(): string {
+    return translate(`builderTools.corner.${key}`)
+  },
+})
+
+export const CORNERS = [corner('tl'), corner('tr'), corner('br'), corner('bl')] as const
 
 export function cornersLinked(radius: Radius | undefined): boolean {
   const values = CORNERS.map((c) => radius?.[c.key])

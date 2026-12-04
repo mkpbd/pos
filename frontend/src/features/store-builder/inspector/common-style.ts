@@ -5,6 +5,7 @@
  * device being styled (one undo step for the editor). Pure model; common-style-form.tsx draws it.
  */
 
+import type { AdminMessageKey } from '@/i18n/types'
 import type { Background, Breakpoint, Column, ResponsiveStyle } from '@/storefront/builder/types'
 import { groupsFor, type GroupId } from './style-groups'
 import { getAt, resolveStyleValue, sameJson, styleIsValid, writeStyleValue, type StylePath } from './style-model'
@@ -13,16 +14,17 @@ import type { BuilderNode } from './types'
 /** The parts of the common form, in the order they show. */
 export type CommonPart = 'typography' | 'color' | 'spacing' | 'size' | 'layout' | 'background' | 'border' | 'shadow' | 'opacity'
 
-export const COMMON_PART_TITLES: Record<CommonPart, string> = {
-  typography: 'Text',
-  color: 'Colour',
-  spacing: 'Spacing',
-  size: 'Size',
-  layout: 'Layout',
-  background: 'Background',
-  border: 'Border & corners',
-  shadow: 'Shadow',
-  opacity: 'See-through',
+/** The parts' titles (message keys; translated where they render). */
+export const COMMON_PART_TITLES: Record<CommonPart, AdminMessageKey> = {
+  typography: 'builderInspector.group.typography',
+  color: 'builderInspector.group.color',
+  spacing: 'builderInspector.group.spacing',
+  size: 'builderInspector.group.size',
+  layout: 'builderInspector.group.layout',
+  background: 'builderInspector.group.background',
+  border: 'builderInspector.group.border',
+  shadow: 'builderInspector.group.shadow',
+  opacity: 'builderInspector.multi.seeThrough',
 }
 
 const ORDER: readonly CommonPart[] = ['typography', 'color', 'spacing', 'size', 'layout', 'background', 'border', 'shadow', 'opacity']

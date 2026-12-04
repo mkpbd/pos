@@ -49,6 +49,23 @@ import { platform } from './en/platform'
 import { tills } from './en/tills'
 import { exportTexts } from './en/exports'
 import { notifications } from './en/notifications'
+import { storeAdmin } from './en/store-admin'
+import { storeTheme } from './en/store-theme'
+import { festivals } from './en/festivals'
+import { storeAssistant } from './en/store-assistant'
+import { onlineCatalog } from './en/online-catalog'
+import { aiHelp } from './en/ai-help'
+import { onlinePayments } from './en/online-payments'
+import { shipping } from './en/shipping'
+import { reviews } from './en/reviews'
+import { translations } from './en/translations'
+import { marketing } from './en/marketing'
+import { content } from './en/content'
+import { media } from './en/media'
+import { builderTools } from './en/builder-tools'
+import { builderInspector } from './en/builder-inspector'
+import { builderEditor } from './en/builder-editor'
+import { builderPanels } from './en/builder-panels'
 
 /**
  * The English admin dictionary (BN1): one namespace file per area under ./en, keys prefixed with
@@ -105,4 +122,21 @@ export const en = {
   ...tills,
   ...exportTexts,
   ...notifications,
+  ...storeAdmin,
+  ...storeTheme,
+  ...festivals,
+  ...storeAssistant,
+  ...onlineCatalog,
+  ...aiHelp,
+  ...onlinePayments,
+  ...shipping,
+  ...reviews,
+  ...translations,
+  ...marketing,
+  ...content,
+  ...media,
+  ...builderTools,
+  ...builderInspector,
+  ...builderEditor,
+  ...builderPanels,
 }

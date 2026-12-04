@@ -6,21 +6,22 @@ import { Button } from '@/components/ui/button'
 import { useCurrentUserQuery } from '@/features/auth/api'
 import { useCan } from '@/features/auth/use-auth'
 import type { ScreenLang } from '@/features/store-builder/pages/messages'
-import { LanguageToggle } from '@/features/store-builder/pages/screen-ui'
-import { rememberScreenLang, ScreenLangContext, storedScreenLang } from '@/features/store-builder/pages/screen-language'
+import { ScreenLangContext } from '@/features/store-builder/pages/screen-language'
 import { StorefrontHeader } from '@/features/storefront/components/storefront-header'
 import { useFestivalsQuery, type Festival } from '@/features/storefront/festivals/api'
 import { FestivalDialog, type FestivalDialogRequest } from '@/features/storefront/festivals/festival-dialog'
 import type { FestivalMessageKey } from '@/features/storefront/festivals/messages'
 import { currentSetup, dayWord, festivalStatus, formatDay, formatInstant, todayIn, type FestivalStatus } from '@/features/storefront/festivals/model'
 import { useFestivalText } from '@/features/storefront/festivals/text'
+import { useI18n } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 
 /*
  * Online store → Festivals (B17): the festivals and special days of the next 12 months with their
  * next date ("expected" for moon / panjika dates), what is set up, and one-click setup → review →
  * publish all. Visible with storefront.view; setting up needs storefront.manage, publishing
- * storefront.publish. English / বাংলা like the Page builder screen.
+ * storefront.publish. BN3b: in the admin's language (the shell's language switch); the shared
+ * confirm dialog reads the same language through ScreenLangContext.
  */
 
 const STATUS_VARIANT: Record<FestivalStatus, 'soft' | 'warning' | 'success' | 'info'> = { none: 'soft', drafts_ready: 'warning', live_on_dates: 'success', ended: 'info' }
@@ -29,7 +30,7 @@ const STATUS_KEY: Record<FestivalStatus, FestivalMessageKey> = { none: 'status.n
 function DateTile({ festival, lang }: { festival: Festival; lang: ScreenLang }) {
   const date = new Date(`${festival.next.starts_on}T00:00:00Z`)
   const loc = lang === 'bn' ? 'bn-BD' : 'en-GB'
-  const day = new Intl.DateTimeFormat(loc, { timeZone: 'UTC', day: 'numeric' }).format(date)
+  const day = new Intl.DateTimeFormat(loc, { timeZone: 'UTC', day: 'numeric', ...(lang === 'bn' ? { numberingSystem: 'latn' } : {}) }).format(date)
   const month = new Intl.DateTimeFormat(loc, { timeZone: 'UTC', month: 'short' }).format(date)
   return (
     <div aria-hidden className="flex w-16 shrink-0 flex-col items-center justify-center rounded-lg border bg-primary/5 py-2 text-center">
@@ -140,7 +141,6 @@ function FestivalsScreen() {
           </h2>
           <p className="text-sm text-muted-foreground">{t('page.intro')}</p>
         </div>
-        <LanguageToggle />
       </div>
       {!canManage && <p className="text-sm text-muted-foreground">{t('noManage')}</p>}
       {festivals.isPending ? (
@@ -165,17 +165,8 @@ function FestivalsScreen() {
 }
 
 export function FestivalsPage() {
-  const [lang, setLangState] = useState<ScreenLang>(storedScreenLang)
-  const language = useMemo(
-    () => ({
-      lang,
-      setLang: (next: ScreenLang) => {
-        setLangState(next)
-        rememberScreenLang(next)
-      },
-    }),
-    [lang],
-  )
+  const { locale: lang } = useI18n()
+  const language = useMemo(() => ({ lang, setLang: () => {} }), [lang])
   return (
     <div className="flex flex-col gap-6">
       <StorefrontHeader />

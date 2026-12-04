@@ -31,6 +31,8 @@ import { ApiError } from '@/lib/api/client'
 import { BanglaTranslations } from '@/features/translations/components/bangla-translations'
 import { bnErrors, readBn, toTranslationsInput, validateBn, type BnValues, type TranslationField } from '@/features/translations/translations'
 import { fieldErrorMap } from '@/lib/forms'
+import { errorMessage } from '@/i18n/api-errors'
+import { translate, useT } from '@/i18n/use-i18n'
 
 type Draft = Omit<BannerInput, 'starts_at' | 'ends_at' | 'desktop_media_id' | 'popup_delay_seconds' | 'popup_frequency'> & {
   desktop_media_id: string | null
@@ -91,16 +93,16 @@ function trimmed(d: Draft): Draft {
 /** Client checks mirroring the API, keyed like its validation errors. */
 function validateBanner(d: Draft): Record<string, string> {
   const errors: Record<string, string> = {}
-  if (!d.name.trim()) errors.name = 'Enter a name (only staff see it).'
-  if (!d.desktop_media_id) errors.desktop_media_id = 'Choose an image.'
-  if (d.link_url && !isSafeLink(d.link_url)) errors.link_url = 'Use a site path such as /sale or an http(s) URL.'
-  if (d.button_label && !d.link_url) errors.link_url = 'A button needs a link.'
-  if (d.secondary_link_url && !isSafeLink(d.secondary_link_url)) errors.secondary_link_url = 'Use a site path such as /sale or an http(s) URL.'
-  if (!!d.secondary_button_label !== !!d.secondary_link_url) errors.secondary_link_url = 'The second button needs both a label and a link.'
-  if (d.starts_at && d.ends_at && d.ends_at <= d.starts_at) errors.ends_at = 'The end must be after the start.'
+  if (!d.name.trim()) errors.name = translate('storeAdmin.banner.check.name')
+  if (!d.desktop_media_id) errors.desktop_media_id = translate('storeAdmin.banner.check.image')
+  if (d.link_url && !isSafeLink(d.link_url)) errors.link_url = translate('storeAdmin.check.linkSale')
+  if (d.button_label && !d.link_url) errors.link_url = translate('storeAdmin.banner.check.buttonLink')
+  if (d.secondary_link_url && !isSafeLink(d.secondary_link_url)) errors.secondary_link_url = translate('storeAdmin.check.linkSale')
+  if (!!d.secondary_button_label !== !!d.secondary_link_url) errors.secondary_link_url = translate('storeAdmin.banner.check.second')
+  if (d.starts_at && d.ends_at && d.ends_at <= d.starts_at) errors.ends_at = translate('storeAdmin.check.endAfterStart')
   if (d.placement === 'popup') {
     const delay = d.popup_delay.trim()
-    if (!/^\d{1,2}$/.test(delay) || Number(delay) > POPUP_DELAY.max) errors.popup_delay_seconds = `Whole seconds from ${POPUP_DELAY.min} to ${POPUP_DELAY.max}.`
+    if (!/^\d{1,2}$/.test(delay) || Number(delay) > POPUP_DELAY.max) errors.popup_delay_seconds = translate('storeAdmin.banner.check.delay', { min: POPUP_DELAY.min, max: POPUP_DELAY.max })
   }
   return errors
 }
@@ -126,6 +128,7 @@ export function BannerForm({ banner, placement, onDone, save: saveEdit, LinkInpu
   save?: BannerSave
   LinkInput?: ComponentType<BannerLinkInputProps>
 }) {
+  const t = useT()
   const save = useSaveBannerMutation()
   const queryClient = useQueryClient()
   const custom = useMutation({
@@ -142,11 +145,11 @@ export function BannerForm({ banner, placement, onDone, save: saveEdit, LinkInpu
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }))
   const translatable = bannerTranslations(draft.placement)
   const labels: Record<(typeof BANNER_TRANSLATIONS)[number]['name'], string> = {
-    kicker: 'Small heading',
-    title: 'Headline',
-    subtitle: 'Text',
-    button_label: 'Button label',
-    secondary_button_label: 'Second button label',
+    kicker: t('storeAdmin.banner.smallHeading'),
+    title: t('storeAdmin.banner.headline'),
+    subtitle: t('storeAdmin.form.text'),
+    button_label: t('storeAdmin.form.buttonLabel'),
+    secondary_button_label: t('storeAdmin.banner.secondLabel'),
   }
   const bnFields: TranslationField[] = translatable.map((f) => ({ ...f, label: labels[f.name], base: draft[f.name] }))
 
@@ -165,7 +168,7 @@ export function BannerForm({ banner, placement, onDone, save: saveEdit, LinkInpu
       translations: toTranslationsInput(bn, translatable.map((f) => f.name), banner?.translations),
     }
     if (banner) delete input.placement
-    const onError = (error: Error) => setErrors(error instanceof ApiError && error.code !== 'VALIDATION_FAILED' ? { form: error.message } : fieldErrorMap(error))
+    const onError = (error: Error) => setErrors(error instanceof ApiError && error.code !== 'VALIDATION_FAILED' ? { form: errorMessage(error) } : fieldErrorMap(error))
     if (banner && saveEdit) {
       custom.mutate(
         { id: banner.id, input },
@@ -183,7 +186,7 @@ export function BannerForm({ banner, placement, onDone, save: saveEdit, LinkInpu
       { id: banner?.id, input },
       {
         onSuccess: (saved) => {
-          toast.success(banner ? 'Banner saved.' : 'Banner added.')
+          toast.success(banner ? t('storeAdmin.banner.saved') : t('storeAdmin.banner.added'))
           onDone(saved)
         },
         onError,
@@ -194,65 +197,65 @@ export function BannerForm({ banner, placement, onDone, save: saveEdit, LinkInpu
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-4">
       <DialogHeader>
-        <DialogTitle>{banner ? 'Edit banner' : 'New banner'}</DialogTitle>
+        <DialogTitle>{banner ? t('storeAdmin.banner.editTitle') : t('storeAdmin.banner.newTitle')}</DialogTitle>
         <DialogDescription>{BANNER_PLACEMENT_LABELS[draft.placement]}. {BANNER_PLACEMENT_HINTS[draft.placement]}</DialogDescription>
       </DialogHeader>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField label="Name" error={errors.name} hint="For you; visitors never see it.">
+        <FormField label={t('storeAdmin.form.name')} error={errors.name} hint={t('storeAdmin.banner.nameHint')}>
           <Input maxLength={80} value={draft.name} onChange={(e) => set({ name: e.target.value })} />
         </FormField>
         <div className="flex items-center gap-2 sm:pt-6">
           <Switch id="banner-active" checked={draft.is_active} onCheckedChange={(v) => set({ is_active: v })} />
-          <Label htmlFor="banner-active">Active</Label>
+          <Label htmlFor="banner-active">{t('storeAdmin.banner.active')}</Label>
         </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
-          <Label>Image</Label>
-          <MediaField value={draft.desktop_media_id} onChange={(id) => set({ desktop_media_id: id })} title="Banner image" />
+          <Label>{t('storeAdmin.banner.image')}</Label>
+          <MediaField value={draft.desktop_media_id} onChange={(id) => set({ desktop_media_id: id })} title={t('storeAdmin.banner.imageTitle')} />
           {errors.desktop_media_id && <p className="text-sm text-destructive">{errors.desktop_media_id}</p>}
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label>Mobile image (optional)</Label>
-          <MediaField value={draft.mobile_media_id} onChange={(id) => set({ mobile_media_id: id })} title="Mobile banner image" />
+          <Label>{t('storeAdmin.banner.mobileImage')}</Label>
+          <MediaField value={draft.mobile_media_id} onChange={(id) => set({ mobile_media_id: id })} title={t('storeAdmin.banner.mobileImageTitle')} />
         </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField label="Small heading" hint="Optional line above the headline.">
+        <FormField label={t('storeAdmin.banner.smallHeading')} hint={t('storeAdmin.banner.smallHeadingHint')}>
           <Input maxLength={60} value={text(draft.kicker)} onChange={(e) => set({ kicker: typed(e.target.value) })} />
         </FormField>
-        <FormField label="Headline" error={errors.title}>
+        <FormField label={t('storeAdmin.banner.headline')} error={errors.title}>
           <Input maxLength={120} value={text(draft.title)} onChange={(e) => set({ title: typed(e.target.value) })} />
         </FormField>
       </div>
-      <FormField label="Text" error={errors.subtitle}>
+      <FormField label={t('storeAdmin.form.text')} error={errors.subtitle}>
         <Input maxLength={255} value={text(draft.subtitle)} onChange={(e) => set({ subtitle: typed(e.target.value) })} />
       </FormField>
 
       <div className="grid gap-4 sm:grid-cols-2">
         {LinkInput ? (
-          <LinkInput label="Link" value={draft.link_url} onChange={(url) => set({ link_url: url === null ? null : typed(url) })} error={errors.link_url} hint="Without a button label, the whole banner is the link." />
+          <LinkInput label={t('storeAdmin.banner.link')} value={draft.link_url} onChange={(url) => set({ link_url: url === null ? null : typed(url) })} error={errors.link_url} hint={t('storeAdmin.banner.linkHint')} />
         ) : (
-          <FormField label="Link" error={errors.link_url} hint="Without a button label, the whole banner is the link.">
+          <FormField label={t('storeAdmin.banner.link')} error={errors.link_url} hint={t('storeAdmin.banner.linkHint')}>
             <Input placeholder="/pages/about-us" spellCheck={false} value={text(draft.link_url)} onChange={(e) => set({ link_url: typed(e.target.value) })} />
           </FormField>
         )}
-        <FormField label="Button label" error={errors.button_label}>
+        <FormField label={t('storeAdmin.form.buttonLabel')} error={errors.button_label}>
           <Input maxLength={40} value={text(draft.button_label)} onChange={(e) => set({ button_label: typed(e.target.value) })} />
         </FormField>
         {draft.placement === 'hero_slider' && (
           <>
             {LinkInput ? (
-              <LinkInput label="Second button link" value={draft.secondary_link_url} onChange={(url) => set({ secondary_link_url: url === null ? null : typed(url) })} error={errors.secondary_link_url} />
+              <LinkInput label={t('storeAdmin.banner.secondLink')} value={draft.secondary_link_url} onChange={(url) => set({ secondary_link_url: url === null ? null : typed(url) })} error={errors.secondary_link_url} />
             ) : (
-              <FormField label="Second button link" error={errors.secondary_link_url}>
+              <FormField label={t('storeAdmin.banner.secondLink')} error={errors.secondary_link_url}>
                 <Input spellCheck={false} value={text(draft.secondary_link_url)} onChange={(e) => set({ secondary_link_url: typed(e.target.value) })} />
               </FormField>
             )}
-            <FormField label="Second button label" error={errors.secondary_button_label}>
+            <FormField label={t('storeAdmin.banner.secondLabel')} error={errors.secondary_button_label}>
               <Input maxLength={40} value={text(draft.secondary_button_label)} onChange={(e) => set({ secondary_button_label: typed(e.target.value) })} />
             </FormField>
           </>
@@ -261,42 +264,42 @@ export function BannerForm({ banner, placement, onDone, save: saveEdit, LinkInpu
 
       {draft.placement === 'popup' && (
         <fieldset className="grid gap-4 rounded-md border p-3 sm:grid-cols-2">
-          <legend className="px-1 text-sm font-medium">Popup</legend>
-          <FormField label="Delay (seconds)" error={errors.popup_delay_seconds} hint={`How long after a page opens (${POPUP_DELAY.min}–${POPUP_DELAY.max}).`}>
+          <legend className="px-1 text-sm font-medium">{t('storeAdmin.placement.popup')}</legend>
+          <FormField label={t('storeAdmin.banner.delay')} error={errors.popup_delay_seconds} hint={t('storeAdmin.banner.delayHint', { min: POPUP_DELAY.min, max: POPUP_DELAY.max })}>
             <Input type="number" inputMode="numeric" min={POPUP_DELAY.min} max={POPUP_DELAY.max} step={1} className="w-28" value={draft.popup_delay} onChange={(e) => set({ popup_delay: e.target.value })} />
           </FormField>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="popup-frequency">Show to each visitor</Label>
+            <Label htmlFor="popup-frequency">{t('storeAdmin.banner.frequency')}</Label>
             <Select value={draft.popup_frequency} onValueChange={(v) => set({ popup_frequency: v as PopupFrequency })}>
               <SelectTrigger id="popup-frequency" aria-describedby="popup-frequency-hint" aria-invalid={errors.popup_frequency ? true : undefined}><SelectValue /></SelectTrigger>
               <SelectContent>
                 {POPUP_FREQUENCIES.map((f) => <SelectItem key={f} value={f}>{POPUP_FREQUENCY_LABELS[f]}</SelectItem>)}
               </SelectContent>
             </Select>
-            <p id="popup-frequency-hint" className={errors.popup_frequency ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>{errors.popup_frequency ?? 'Visitors can always close it.'}</p>
+            <p id="popup-frequency-hint" className={errors.popup_frequency ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>{errors.popup_frequency ?? t('storeAdmin.banner.frequencyHint')}</p>
           </div>
         </fieldset>
       )}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <ColorField label="Text colour" value={draft.text_color} onChange={(v) => set({ text_color: v })} error={errors.text_color} />
-        <FormField label="Text position">
+        <ColorField label={t('storeAdmin.form.textColour')} value={draft.text_color} onChange={(v) => set({ text_color: v })} error={errors.text_color} />
+        <FormField label={t('storeAdmin.banner.textPosition')}>
           <Select value={draft.text_position} onValueChange={(v) => set({ text_position: v as TextPosition })}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="left">Left</SelectItem>
-              <SelectItem value="center">Centre</SelectItem>
-              <SelectItem value="right">Right</SelectItem>
+              <SelectItem value="left">{t('storeAdmin.form.left')}</SelectItem>
+              <SelectItem value="center">{t('storeAdmin.banner.centre')}</SelectItem>
+              <SelectItem value="right">{t('storeAdmin.form.right')}</SelectItem>
             </SelectContent>
           </Select>
         </FormField>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField label="Show from" hint="Optional.">
+        <FormField label={t('storeAdmin.form.showFrom')} hint={t('storeAdmin.form.optional')}>
           <Input type="datetime-local" value={draft.starts_at} onChange={(e) => set({ starts_at: e.target.value })} />
         </FormField>
-        <FormField label="Show until" error={errors.ends_at} hint="Optional.">
+        <FormField label={t('storeAdmin.form.showUntil')} error={errors.ends_at} hint={t('storeAdmin.form.optional')}>
           <Input type="datetime-local" value={draft.ends_at} onChange={(e) => set({ ends_at: e.target.value })} />
         </FormField>
       </div>
@@ -305,9 +308,9 @@ export function BannerForm({ banner, placement, onDone, save: saveEdit, LinkInpu
 
       {errors.form && <p role="alert" className="text-sm text-destructive">{errors.form}</p>}
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={() => onDone()}>Cancel</Button>
+        <Button type="button" variant="outline" onClick={() => onDone()}>{t('common.cancel')}</Button>
         <Button type="submit" disabled={pending}>
-          {pending && <Loader2Icon className="animate-spin" data-icon="inline-start" />} {banner ? 'Save banner' : 'Add banner'}
+          {pending && <Loader2Icon className="animate-spin" data-icon="inline-start" />} {banner ? t('storeAdmin.banner.save') : t('storeAdmin.banner.add')}
         </Button>
       </DialogFooter>
     </form>

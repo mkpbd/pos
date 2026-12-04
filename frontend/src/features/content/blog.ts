@@ -2,6 +2,9 @@ import type { BlogPost, BlogPostInput, BlogPostState, BlogPostSummary } from '@/
 import { SLUG_PATTERN } from '@/features/content/slug'
 import { fromZonedInput, toZonedInput } from '@/features/promotions/zoned-time'
 import { readBn, toTranslationsInput, validateBn, type BnValues } from '@/features/translations/translations'
+import { errorMessage } from '@/i18n/api-errors'
+import type { AdminMessageKey } from '@/i18n/types'
+import { translate } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 
 export const BLOG_LIMITS = { title: 160, slug: 100, excerpt: 300, seoTitle: 70, seoDescription: 160, categoryName: 80, categoryDescription: 300 } as const
@@ -21,14 +24,14 @@ export const BLOG_CATEGORY_TRANSLATIONS = [
 ] as const
 export const BLOG_CATEGORY_TRANSLATION_NAMES = BLOG_CATEGORY_TRANSLATIONS.map((f) => f.name)
 
-export const BLOG_STATE_LABELS: Record<BlogPostState, string> = { published: 'Published', scheduled: 'Scheduled', draft: 'Draft' }
+export const BLOG_STATE_LABELS: Record<BlogPostState, AdminMessageKey> = { published: 'content.status.published', scheduled: 'content.status.scheduled', draft: 'content.status.draft' }
 
 export type BlogTab = 'all' | BlogPostState
-export const BLOG_TABS: { value: BlogTab; label: string }[] = [
-  { value: 'all', label: 'All' },
-  { value: 'published', label: 'Published' },
-  { value: 'scheduled', label: 'Scheduled' },
-  { value: 'draft', label: 'Drafts' },
+export const BLOG_TABS: { value: BlogTab; label: AdminMessageKey }[] = [
+  { value: 'all', label: 'content.blog.tab.all' },
+  { value: 'published', label: 'content.status.published' },
+  { value: 'scheduled', label: 'content.status.scheduled' },
+  { value: 'draft', label: 'content.drafts' },
 ]
 
 export function authorName(post: Pick<BlogPostSummary, 'author_name' | 'author'>): string | null {
@@ -79,12 +82,12 @@ export function toBlogDraft(post: BlogPost | undefined, timeZone: string | undef
 /** Client checks before saving, keyed like the API's validation errors. */
 export function validateBlogDraft(d: BlogDraft, timeZone: string | undefined, now: Date = new Date()): Record<string, string> {
   const errors: Record<string, string> = {}
-  if (!d.title.trim()) errors.title = 'Enter a title.'
-  if (!SLUG_PATTERN.test(d.slug)) errors.slug = 'Lower-case letters, digits and single hyphens, e.g. eid-recipes.'
+  if (!d.title.trim()) errors.title = translate('content.titleRequired')
+  if (!SLUG_PATTERN.test(d.slug)) errors.slug = translate('content.blog.slugInvalid')
   if (d.mode === 'schedule') {
     const at = fromZonedInput(d.publishAt, timeZone)
-    if (!at) errors.published_at = 'Choose when the post goes live.'
-    else if (new Date(at).getTime() <= now.getTime()) errors.published_at = 'Choose a time in the future, or publish now.'
+    if (!at) errors.published_at = translate('content.blog.whenRequired')
+    else if (new Date(at).getTime() <= now.getTime()) errors.published_at = translate('content.blog.future')
   }
   Object.assign(errors, validateBn(d.bn, BLOG_POST_TRANSLATIONS))
   return errors
@@ -117,7 +120,7 @@ export function toBlogInput(d: BlogDraft, existing: BlogPost | undefined, timeZo
 /** Message for a refused delete; IN_USE means a menu still links to it. */
 export function blogDeleteError(error: unknown, what: 'post' | 'category'): string {
   if (error instanceof ApiError && error.code === 'IN_USE') {
-    return `A menu links to this ${what}. Remove the link under Online store → Menus first, then delete it.`
+    return translate(what === 'post' ? 'content.blog.inUse.post' : 'content.blog.inUse.category')
   }
-  return error instanceof Error ? error.message : 'Something went wrong.'
+  return errorMessage(error)
 }

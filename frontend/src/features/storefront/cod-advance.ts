@@ -1,5 +1,6 @@
 import type { CodAdvanceAmount, CodReviewMode, StorefrontSettings } from '@/features/storefront/api'
 import { compareDecimal, MONEY_PATTERN } from '@/lib/money'
+import { translate } from '@/i18n/use-i18n'
 
 /** BD1c: the advance delivery charge settings form (pure helpers). */
 
@@ -17,10 +18,10 @@ export function validateCodAdvance(d: CodAdvanceDraft): CodAdvanceErrors {
   const errors: CodAdvanceErrors = {}
   if (d.mode !== 'off' && d.amount === 'fixed') {
     const v = d.fixed.trim()
-    if (!MONEY_PATTERN.test(v) || compareDecimal(v, '0') <= 0) errors.fixed = 'An amount above 0 with at most 2 decimals.'
+    if (!MONEY_PATTERN.test(v) || compareDecimal(v, '0') <= 0) errors.fixed = translate('storeAdmin.check.advanceAmount')
   }
   const h = d.hours.trim()
-  if (!/^\d{1,3}$/.test(h) || Number(h) < 1 || Number(h) > 168) errors.hours = 'Whole hours between 1 and 168.'
+  if (!/^\d{1,3}$/.test(h) || Number(h) < 1 || Number(h) > 168) errors.hours = translate('storeAdmin.check.advanceHours')
   return errors
 }
 

@@ -25,27 +25,26 @@ import { HotDealsSummary } from '@/features/storefront/components/hot-deals-fiel
 import { BlogPostsSummary } from '@/features/storefront/components/blog-posts-fields'
 import { SectionEditor } from '@/features/storefront/components/section-editor'
 import { StorefrontHeader } from '@/features/storefront/components/storefront-header'
+import { enumLabel } from '@/i18n/labels'
+import { errorMessage } from '@/i18n/api-errors'
+import { useT } from '@/i18n/use-i18n'
 
-const STATE: Record<SectionState, { label: string; variant: 'success' | 'soft' | 'info' | 'warning' }> = {
-  live: { label: 'Live', variant: 'success' },
-  disabled: { label: 'Hidden', variant: 'soft' },
-  scheduled: { label: 'Scheduled', variant: 'info' },
-  expired: { label: 'Ended', variant: 'warning' },
-}
+const STATE: Record<SectionState, 'success' | 'soft' | 'info' | 'warning'> = { live: 'success', disabled: 'soft', scheduled: 'info', expired: 'warning' }
 
 function TypePicker({ types, onPick }: { types: SectionTypeInfo[]; onPick: (info: SectionTypeInfo) => void }) {
+  const t = useT()
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Add a section</DialogTitle>
-        <DialogDescription>New sections go to the end of the homepage; move them where you want afterwards.</DialogDescription>
+        <DialogTitle>{t('storeAdmin.homepage.addTitle')}</DialogTitle>
+        <DialogDescription>{t('storeAdmin.homepage.addDescription')}</DialogDescription>
       </DialogHeader>
-      <ul className="grid gap-2 sm:grid-cols-2" aria-label="Section types">
-        {types.map((t) => (
-          <li key={t.type}>
-            <button type="button" onClick={() => onPick(t)} className="flex h-full w-full flex-col items-start gap-1 rounded-md border p-3 text-left transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
-              <span className="font-medium">{t.label}</span>
-              <span className="text-sm text-muted-foreground">{t.description}</span>
+      <ul className="grid gap-2 sm:grid-cols-2" aria-label={t('storeAdmin.homepage.types')}>
+        {types.map((info) => (
+          <li key={info.type}>
+            <button type="button" onClick={() => onPick(info)} className="flex h-full w-full flex-col items-start gap-1 rounded-md border p-3 text-left transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+              <span className="font-medium">{enumLabel(t, 'storeAdmin.sectionType', info.type, info.label)}</span>
+              <span className="text-sm text-muted-foreground">{enumLabel(t, 'storeAdmin.sectionTypeHint', info.type, info.description)}</span>
             </button>
           </li>
         ))}
@@ -63,10 +62,11 @@ function SectionRow({ section, index, count, canManage, onMove, onEdit, onDelete
   onEdit: () => void
   onDelete: () => void
 }) {
+  const t = useT()
   const save = useSaveSectionMutation()
   const duplicate = useDuplicateSectionMutation()
-  const name = section.title ?? section.type_label
-  const state = STATE[section.state]
+  const typeLabel = enumLabel(t, 'storeAdmin.sectionType', section.type, section.type_label)
+  const name = section.title ?? typeLabel
   const itemCount = section.item_ids?.length ?? 0
 
   return (
@@ -75,35 +75,35 @@ function SectionRow({ section, index, count, canManage, onMove, onEdit, onDelete
       <div className="min-w-0 flex-1">
         <p className="font-medium">{name}</p>
         <p className="text-sm text-muted-foreground">
-          {section.type_label}
-          {section.banner_ids.length > 0 && ` · ${section.banner_ids.length} banner${section.banner_ids.length === 1 ? '' : 's'}`}
-          {itemCount > 0 && ` · ${itemCount} hand-picked`}
+          {typeLabel}
+          {section.banner_ids.length > 0 && ` · ${t('storeAdmin.homepage.banners', { count: section.banner_ids.length })}`}
+          {itemCount > 0 && ` · ${t('storeAdmin.homepage.handPicked', { count: itemCount })}`}
           {section.type === 'hot_deals' && <HotDealsSummary config={section.config as SectionConfigs['hot_deals']} />}
           {section.type === 'blog_posts' && <BlogPostsSummary config={section.config as SectionConfigs['blog_posts']} />}
         </p>
       </div>
-      <Badge variant={state.variant}>{state.label}</Badge>
+      <Badge variant={STATE[section.state]}>{t(`storeAdmin.sectionState.${section.state}`)}</Badge>
       {canManage && (
         <div className="flex items-center gap-1">
           <Switch
-            aria-label={`Show ${name}`}
+            aria-label={t('storeAdmin.action.show', { name })}
             checked={section.is_enabled}
             disabled={save.isPending}
-            onCheckedChange={(v) => save.mutate({ id: section.id, input: { is_enabled: v } }, { onError: (e) => toast.error(e.message) })}
+            onCheckedChange={(v) => save.mutate({ id: section.id, input: { is_enabled: v } }, { onError: (e) => toast.error(errorMessage(e)) })}
           />
-          <Button variant="ghost" size="icon-sm" aria-label={`Move ${name} up`} disabled={index === 0} onClick={() => onMove(-1)}><ArrowUpIcon /></Button>
-          <Button variant="ghost" size="icon-sm" aria-label={`Move ${name} down`} disabled={index === count - 1} onClick={() => onMove(1)}><ArrowDownIcon /></Button>
-          <Button variant="ghost" size="icon-sm" aria-label={`Edit ${name}`} onClick={onEdit}><PencilIcon /></Button>
+          <Button variant="ghost" size="icon-sm" aria-label={t('storeAdmin.action.moveUp', { name })} disabled={index === 0} onClick={() => onMove(-1)}><ArrowUpIcon /></Button>
+          <Button variant="ghost" size="icon-sm" aria-label={t('storeAdmin.action.moveDown', { name })} disabled={index === count - 1} onClick={() => onMove(1)}><ArrowDownIcon /></Button>
+          <Button variant="ghost" size="icon-sm" aria-label={t('storeAdmin.action.editName', { name })} onClick={onEdit}><PencilIcon /></Button>
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label={`Duplicate ${name}`}
+            aria-label={t('storeAdmin.action.duplicate', { name })}
             disabled={duplicate.isPending}
-            onClick={() => duplicate.mutate(section.id, { onSuccess: () => toast.success('Copy added below, hidden until you switch it on.'), onError: (e) => toast.error(e.message) })}
+            onClick={() => duplicate.mutate(section.id, { onSuccess: () => toast.success(t('storeAdmin.homepage.copied')), onError: (e) => toast.error(errorMessage(e)) })}
           >
             <CopyIcon />
           </Button>
-          <Button variant="ghost" size="icon-sm" aria-label={`Delete ${name}`} onClick={onDelete}><Trash2Icon /></Button>
+          <Button variant="ghost" size="icon-sm" aria-label={t('storeAdmin.action.delete', { name })} onClick={onDelete}><Trash2Icon /></Button>
         </div>
       )}
     </li>
@@ -111,6 +111,7 @@ function SectionRow({ section, index, count, canManage, onMove, onEdit, onDelete
 }
 
 export function HomepagePage() {
+  const t = useT()
   const can = useCan()
   const canManage = can('storefront.manage')
   const sections = useSectionsQuery()
@@ -126,7 +127,7 @@ export function HomepagePage() {
     const ids = list.map((s) => s.id)
     const [moved] = ids.splice(index, 1)
     if (moved) ids.splice(index + direction, 0, moved)
-    reorder.mutate(ids, { onError: (e) => toast.error(e.message) })
+    reorder.mutate(ids, { onError: (e) => toast.error(errorMessage(e)) })
   }
 
   return (
@@ -135,25 +136,25 @@ export function HomepagePage() {
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
           <div>
-            <CardTitle>Homepage sections</CardTitle>
-            <CardDescription>Shown from top to bottom. Hidden, scheduled and empty sections are skipped; the preview shows them in place.</CardDescription>
+            <CardTitle>{t('storeAdmin.homepage.title')}</CardTitle>
+            <CardDescription>{t('storeAdmin.homepage.description')}</CardDescription>
           </div>
           <div className="flex gap-2">
             <Button asChild variant="outline">
-              <a href="/?preview=1" target="_blank" rel="noreferrer"><ExternalLinkIcon data-icon="inline-start" /> Preview</a>
+              <a href="/?preview=1" target="_blank" rel="noreferrer"><ExternalLinkIcon data-icon="inline-start" /> {t('storeAdmin.homepage.preview')}</a>
             </Button>
-            {canManage && <Button onClick={() => setAdding(true)} disabled={!types.data}><PlusIcon data-icon="inline-start" /> Add section</Button>}
+            {canManage && <Button onClick={() => setAdding(true)} disabled={!types.data}><PlusIcon data-icon="inline-start" /> {t('storeAdmin.section.add')}</Button>}
           </div>
         </CardHeader>
         <CardContent>
           {sections.isPending ? (
-            <LoadingState label="Loading sections" />
+            <LoadingState label={t('storeAdmin.homepage.loading')} />
           ) : sections.error ? (
             <ErrorState error={sections.error} onRetry={() => sections.refetch()} />
           ) : sections.data.length === 0 ? (
-            <EmptyState title="The homepage has no sections yet" description="Add a hero slider, banners, products, flash-sale deals, categories, brands, blog posts, text, features, testimonials or a newsletter sign-up." />
+            <EmptyState title={t('storeAdmin.homepage.empty')} description={t('storeAdmin.homepage.emptyHint')} />
           ) : (
-            <ol className="flex flex-col divide-y" aria-label="Homepage sections">
+            <ol className="flex flex-col divide-y" aria-label={t('storeAdmin.homepage.title')}>
               {sections.data.map((s, i) => (
                 <SectionRow
                   key={s.id}
@@ -197,18 +198,18 @@ export function HomepagePage() {
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}
-        title="Delete this section?"
-        description="Its banners stay in the banner list."
-        confirmLabel="Delete section"
+        title={t('storeAdmin.homepage.deleteTitle')}
+        description={t('storeAdmin.homepage.deleteDescription')}
+        confirmLabel={t('storeAdmin.homepage.delete')}
         pending={remove.isPending}
         onConfirm={() =>
           deleting &&
           remove.mutate(deleting.id, {
             onSuccess: () => {
-              toast.success('Section deleted.')
+              toast.success(t('storeAdmin.homepage.deleted'))
               setDeleting(null)
             },
-            onError: (e) => toast.error(e.message),
+            onError: (e) => toast.error(errorMessage(e)),
           })
         }
       />

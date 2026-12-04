@@ -9,6 +9,8 @@ import { useId } from 'react'
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import type { AdminTranslate } from '@/i18n/types'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import type { TextEffect, TextEffectType } from '@/storefront/builder/types'
 import { B18_ENUMS } from '@/storefront/builder/validate'
@@ -45,6 +47,7 @@ type EffectNode = { id: string; type: string; props: { text_effect?: TextEffect 
 
 /** A tiny still picture of each effect for its tile. */
 function EffectGlyph({ type }: { type: TextEffectType }) {
+  const t = useT()
   const base = 'text-[11px] font-semibold leading-none text-foreground'
   let body
   switch (type) {
@@ -61,8 +64,8 @@ function EffectGlyph({ type }: { type: TextEffectType }) {
     case 'rotate_words':
       body = (
         <span className="flex flex-col items-center leading-none">
-          <span className="text-[9px] text-muted-foreground/70">old</span>
-          <span className={cn(base, 'text-primary')}>new</span>
+          <span className="text-[9px] text-muted-foreground/70">{t('builderForms.b18.glyph.old')}</span>
+          <span className={cn(base, 'text-primary')}>{t('builderForms.b18.glyph.new')}</span>
         </span>
       )
       break
@@ -104,16 +107,17 @@ function EffectGlyph({ type }: { type: TextEffectType }) {
   )
 }
 
-const CYCLE_OPTIONS = (type: TextEffectType) => [
-  { value: 'default', label: type === 'rotate_words' ? 'Until paused (default)' : 'Once (default)' },
-  ...[1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: n === 1 ? 'Once' : `${n} times` })),
-  { value: 'forever', label: 'Until the shopper pauses it' },
+const CYCLE_OPTIONS = (type: TextEffectType, t: AdminTranslate) => [
+  { value: 'default', label: type === 'rotate_words' ? t('builderForms.b18.cycles.untilPausedDefault') : t('builderForms.b18.cycles.onceDefault') },
+  ...[1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: n === 1 ? t('builderForms.b18.cycles.once') : t('builderForms.b18.cycles.times', { n }) })),
+  { value: 'forever', label: t('builderForms.b18.cycles.forever') },
 ]
 
 const fromCycles = (value: string): CyclesChoice => (value === 'default' ? 'default' : value === 'forever' ? null : Number(value))
 const toCyclesValue = (cycles: CyclesChoice) => (cycles === 'default' ? 'default' : cycles === null ? 'forever' : String(cycles))
 
 export function TextEffectForm<N extends EffectNode>({ node, onChange, errors }: { node: N; onChange: (next: N, opts?: InspectorChangeOptions) => void; errors: Errors }) {
+  const t = useT()
   const id = useId()
   const effect = node.props.text_effect
   const state = textEffectState(effect)
@@ -140,17 +144,17 @@ export function TextEffectForm<N extends EffectNode>({ node, onChange, errors }:
   return (
     <fieldset className="flex flex-col gap-3 rounded-md border p-3" data-check-field="text_effect" data-testid="text-effect-form">
       <legend className="flex items-center gap-1.5 px-1 text-sm font-medium">
-        Text effect
-        <HelpTip label="Text effect" text="Make the text move to catch the eye. Shoppers who turned off animations on their device see the whole text at once." />
+        {t('builderForms.b18.textEffect')}
+        <HelpTip label={t('builderForms.b18.textEffect')} text={t('builderForms.b18.textEffect.help')} />
       </legend>
       <TileGroup
-        label="Effect"
+        label={t('builderForms.b18.effect.label')}
         value={state.type}
-        options={TEXT_EFFECT_TYPES.map((t) => ({
-          value: t,
-          label: TEXT_EFFECT_LABELS[t],
-          title: t === 'reveal_letters' && lettersBlocked ? lettersBlocked : TEXT_EFFECT_HINTS[t],
-          disabled: t === 'reveal_letters' && lettersBlocked !== null && state.type !== 'reveal_letters',
+        options={TEXT_EFFECT_TYPES.map((type) => ({
+          value: type,
+          label: TEXT_EFFECT_LABELS[type],
+          title: type === 'reveal_letters' && lettersBlocked ? lettersBlocked : TEXT_EFFECT_HINTS[type],
+          disabled: type === 'reveal_letters' && lettersBlocked !== null && state.type !== 'reveal_letters',
         }))}
         onChange={setType}
         testId="text-effect-tiles"
@@ -162,9 +166,9 @@ export function TextEffectForm<N extends EffectNode>({ node, onChange, errors }:
 
       {state.type === 'rotate_words' && (
         <div className="flex flex-col gap-2" data-testid="rotating-words">
-          <p id={`${id}-words`} className="text-sm font-medium">Rotating words</p>
+          <p id={`${id}-words`} className="text-sm font-medium">{t('builderForms.b18.effect.rotate_words')}</p>
           <p className="text-xs text-muted-foreground">
-            They take turns right after the {node.type === 'text' ? 'text' : node.type === 'cta' ? 'title' : 'heading'} (the space fits the longest word, so nothing jumps). Bangla words go in the Bangla section below.
+            {t('builderForms.b18.words.note', { target: t(`builderForms.b18.words.target.${node.type === 'text' ? 'text' : node.type === 'cta' ? 'title' : 'heading'}`) })}
           </p>
           <ol className="flex flex-col gap-1.5" aria-labelledby={`${id}-words`}>
             {words.map((word, i) => {
@@ -173,26 +177,26 @@ export function TextEffectForm<N extends EffectNode>({ node, onChange, errors }:
                 <li key={i} className="flex flex-col gap-1">
                   <div className="flex items-center gap-1">
                     <Input
-                      aria-label={`Rotating word ${i + 1}`}
+                      aria-label={t('builderForms.b18.words.n', { n: i + 1 })}
                       value={word}
                       maxLength={TEXT_EFFECT_LIMITS.wordMax + 10}
                       aria-invalid={problem ? true : undefined}
                       onChange={(e) => write({ ...state, words: words.map((w, j) => (j === i ? e.target.value : w)) }, node.translations, `text_effect.words.${i}`)}
                       className="h-8"
                     />
-                    <Button type="button" variant="ghost" size="icon-sm" aria-label={`Move word ${i + 1} up`} disabled={i === 0} onClick={() => {
+                    <Button type="button" variant="ghost" size="icon-sm" aria-label={t('builderForms.b18.words.up', { n: i + 1 })} disabled={i === 0} onClick={() => {
                       const next = moveWord(words, node.translations ?? {}, i, -1)
                       write({ ...state, words: next.words }, next.translations)
                     }}>
                       <ArrowUpIcon />
                     </Button>
-                    <Button type="button" variant="ghost" size="icon-sm" aria-label={`Move word ${i + 1} down`} disabled={i === words.length - 1} onClick={() => {
+                    <Button type="button" variant="ghost" size="icon-sm" aria-label={t('builderForms.b18.words.down', { n: i + 1 })} disabled={i === words.length - 1} onClick={() => {
                       const next = moveWord(words, node.translations ?? {}, i, 1)
                       write({ ...state, words: next.words }, next.translations)
                     }}>
                       <ArrowDownIcon />
                     </Button>
-                    <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove word ${i + 1}`} disabled={words.length <= TEXT_EFFECT_LIMITS.words.min} onClick={() => {
+                    <Button type="button" variant="ghost" size="icon-sm" aria-label={t('builderForms.b18.words.remove', { n: i + 1 })} disabled={words.length <= TEXT_EFFECT_LIMITS.words.min} onClick={() => {
                       const next = removeWord(words, node.translations ?? {}, i)
                       write({ ...state, words: next.words }, next.translations)
                     }}>
@@ -201,7 +205,7 @@ export function TextEffectForm<N extends EffectNode>({ node, onChange, errors }:
                   </div>
                   {problem && <p className="text-xs text-destructive">{problem}</p>}
                   {!problem && [...word.trim()].length > TEXT_EFFECT_LIMITS.longWord && (
-                    <p className="text-xs text-amber-700 dark:text-amber-400">Long words are hard to read while they change; try {TEXT_EFFECT_LIMITS.longWord} characters or fewer.</p>
+                    <p className="text-xs text-amber-700 dark:text-amber-400">{t('builderForms.b18.words.long', { max: TEXT_EFFECT_LIMITS.longWord })}</p>
                   )}
                 </li>
               )
@@ -209,19 +213,19 @@ export function TextEffectForm<N extends EffectNode>({ node, onChange, errors }:
           </ol>
           {errors['text_effect.words'] && <p className="text-xs text-destructive">{errors['text_effect.words']}</p>}
           <Button type="button" variant="outline" size="sm" className="w-fit" disabled={words.length >= TEXT_EFFECT_LIMITS.words.max} onClick={() => write({ ...state, words: [...words, ''] })}>
-            <PlusIcon data-icon="inline-start" /> Add a word
+            <PlusIcon data-icon="inline-start" /> {t('builderForms.b18.words.add')}
           </Button>
-          {words.length >= TEXT_EFFECT_LIMITS.words.max && <p className="text-xs text-muted-foreground">At most {TEXT_EFFECT_LIMITS.words.max} words.</p>}
+          {words.length >= TEXT_EFFECT_LIMITS.words.max && <p className="text-xs text-muted-foreground">{t('builderForms.b18.words.max', { max: TEXT_EFFECT_LIMITS.words.max })}</p>}
         </div>
       )}
 
       {state.type !== 'none' && (
-        <Segmented label="Speed" value={state.speed} options={B18_ENUMS.textEffectSpeed.map((s) => ({ value: s, label: SPEED_LABELS[s] }))} onChange={(speed) => write({ ...state, speed })} />
+        <Segmented label={t('builderForms.common.speed')} value={state.speed} options={B18_ENUMS.textEffectSpeed.map((s) => ({ value: s, label: SPEED_LABELS[s] }))} onChange={(speed) => write({ ...state, speed })} />
       )}
       {usesColorRole(state.type) && (
         <Segmented
-          label="Colour"
-          tooltip="From your Site styles, so it changes with your theme."
+          label={t('builderForms.common.colour')}
+          tooltip={t('builderForms.b18.colour.tip')}
           value={state.color_role}
           options={B18_ENUMS.textEffectColorRole.map((r) => ({ value: r, label: COLOR_ROLE_LABELS[r] }))}
           onChange={(color_role) => write({ ...state, color_role })}
@@ -230,12 +234,12 @@ export function TextEffectForm<N extends EffectNode>({ node, onChange, errors }:
       {usesCycles(state.type) && (
         <>
           <SelectControl
-            label={state.type === 'typewriter' ? 'Type it' : 'Change the words'}
+            label={state.type === 'typewriter' ? t('builderForms.b18.cycles.type') : t('builderForms.b18.cycles.change')}
             value={toCyclesValue(state.cycles)}
-            options={CYCLE_OPTIONS(state.type)}
+            options={CYCLE_OPTIONS(state.type, t)}
             onChange={(v) => write({ ...state, cycles: fromCycles(v) })}
           />
-          {cycles === null && <p className="text-xs text-muted-foreground">It keeps going, so shoppers get a “Pause animations” button on the page.</p>}
+          {cycles === null && <p className="text-xs text-muted-foreground">{t('builderForms.b18.cycles.foreverNote')}</p>}
         </>
       )}
     </fieldset>

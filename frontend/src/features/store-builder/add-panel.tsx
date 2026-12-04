@@ -3,10 +3,11 @@ import { useDraggable } from '@dnd-kit/core'
 import { SearchIcon } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import type { ElementsMetadata } from './api'
 import { ELEMENT_HINTS, GROUP_LABELS, GROUP_ORDER } from './catalogue'
-import { CUSTOM_HTML_DENIED, useCommands } from './commands'
+import { customHtmlDenied, useCommands } from './commands'
 import { allowedIn, type ElementContext } from './document-kind'
 import type { Dragged } from './drop-targets'
 import { ElementIcon } from './element-icon'
@@ -18,6 +19,7 @@ type TypeMeta = ElementsMetadata['types'][number]
 
 function CatalogueItem({ meta, disabledReason }: { meta: TypeMeta; disabledReason?: string }) {
   const commands = useCommands()
+  const t = useT()
   const dragged: Dragged = { kind: 'new', type: meta.type }
   const disabled = disabledReason !== undefined
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: `add:${meta.type}`, data: { dragged }, disabled })
@@ -33,8 +35,8 @@ function CatalogueItem({ meta, disabledReason }: { meta: TypeMeta; disabledReaso
             type="button"
             {...attributes}
             {...pointerListeners}
-            aria-roledescription="draggable element"
-            aria-label={`Add ${meta.label}`}
+            aria-roledescription={t('builderEditor.add.roleDescription')}
+            aria-label={t('builderEditor.add.item', { label: meta.label })}
             aria-disabled={disabled || undefined}
             data-testid={`add-${meta.type}`}
             onClick={() => void commands.insert(meta.type)}
@@ -63,6 +65,7 @@ function CatalogueItem({ meta, disabledReason }: { meta: TypeMeta; disabledReaso
  * once it is on the page.
  */
 export function AddPanel({ registry, context = 'page', template = null, canCustomHtml = true }: { registry: ElementsMetadata; context?: ElementContext; template?: StoreTemplateKey | null; canCustomHtml?: boolean }) {
+  const t = useT()
   const [query, setQuery] = useState('')
   const content = useEditor((s) => s.content)
   const groups = useMemo(() => {
@@ -77,11 +80,11 @@ export function AddPanel({ registry, context = 'page', template = null, canCusto
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="relative p-3">
         <SearchIcon className="pointer-events-none absolute top-1/2 left-5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-        <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search elements" aria-label="Search elements" className="pl-8" />
+        <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('builderEditor.add.search')} aria-label={t('builderEditor.add.search')} className="pl-8" />
       </div>
-      <p className="px-3 pb-2 text-xs text-muted-foreground">Drag an element onto the page, or click it to add it after the selection.</p>
+      <p className="px-3 pb-2 text-xs text-muted-foreground">{t('builderEditor.add.help')}</p>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
-        {groups.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">No element matches “{query}”.</p>}
+        {groups.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">{t('builderEditor.add.noMatch', { query })}</p>}
         {groups.map(({ group, items }) => (
           <section key={group} aria-labelledby={`add-group-${group}`} className="mb-4">
             <h3 id={`add-group-${group}`} className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
@@ -89,7 +92,7 @@ export function AddPanel({ registry, context = 'page', template = null, canCusto
             </h3>
             <ul className="grid grid-cols-2 gap-2">
               {items.map((meta) => (
-                <CatalogueItem key={meta.type} meta={meta} disabledReason={meta.type === 'custom_html' && !canCustomHtml ? CUSTOM_HTML_DENIED : (coreInsertRefusal(content, meta.type, template) ?? undefined)} />
+                <CatalogueItem key={meta.type} meta={meta} disabledReason={meta.type === 'custom_html' && !canCustomHtml ? customHtmlDenied() : (coreInsertRefusal(content, meta.type, template) ?? undefined)} />
               ))}
             </ul>
           </section>

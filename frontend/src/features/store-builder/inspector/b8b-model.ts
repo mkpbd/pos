@@ -16,22 +16,38 @@ import {
   TypeIcon,
   type LucideIcon,
 } from 'lucide-react'
+import type { AdminMessageKey } from '@/i18n/types'
+import { translate } from '@/i18n/use-i18n'
 import { FORM_CHOICE_KINDS, formFieldDefaults } from '@/storefront/builder/registry'
 import type { FormField as FormFieldValue, FormFieldKind } from '@/storefront/builder/types'
 import { B8B_LIMITS } from '@/storefront/builder/validate'
 
+/** A field kind with its icon; the label and hint are read in the admin's language. */
+function fieldKind(kind: FormFieldKind, icon: LucideIcon) {
+  return {
+    kind,
+    icon,
+    get label() {
+      return translate(`builderForms.b8b.kind.${kind}` as AdminMessageKey)
+    },
+    get hint() {
+      return translate(`builderForms.b8b.kindHint.${kind}` as AdminMessageKey)
+    },
+  }
+}
+
 /** The field kinds in plain words, with an icon each (the kind picker and the list cards). */
 export const FORM_FIELD_KINDS: { kind: FormFieldKind; label: string; hint: string; icon: LucideIcon }[] = [
-  { kind: 'text', label: 'Short text', hint: 'A name, a city — one line.', icon: TypeIcon },
-  { kind: 'email', label: 'E-mail', hint: 'Checked to look like an e-mail address.', icon: AtSignIcon },
-  { kind: 'phone', label: 'Phone number', hint: 'Opens the number keypad on phones.', icon: PhoneIcon },
-  { kind: 'textarea', label: 'Long text', hint: 'A message or a question — several lines.', icon: TextIcon },
-  { kind: 'number', label: 'Number', hint: 'How many, a size, an age.', icon: HashIcon },
-  { kind: 'select', label: 'Drop-down list', hint: 'Pick one from a list that opens.', icon: SquareChevronDownIcon },
-  { kind: 'radio', label: 'Choose one', hint: 'Pick one; all choices are visible.', icon: CircleDotIcon },
-  { kind: 'checkbox', label: 'Tick box', hint: 'One box: yes or no.', icon: SquareCheckIcon },
-  { kind: 'checkboxes', label: 'Choose several', hint: 'Tick any number of choices.', icon: ListChecksIcon },
-  { kind: 'date', label: 'Date', hint: 'A day from a calendar.', icon: CalendarIcon },
+  fieldKind('text', TypeIcon),
+  fieldKind('email', AtSignIcon),
+  fieldKind('phone', PhoneIcon),
+  fieldKind('textarea', TextIcon),
+  fieldKind('number', HashIcon),
+  fieldKind('select', SquareChevronDownIcon),
+  fieldKind('radio', CircleDotIcon),
+  fieldKind('checkbox', SquareCheckIcon),
+  fieldKind('checkboxes', ListChecksIcon),
+  fieldKind('date', CalendarIcon),
 ]
 
 export const KIND_INFO = Object.fromEntries(FORM_FIELD_KINDS.map((k) => [k.kind, k])) as Record<FormFieldKind, (typeof FORM_FIELD_KINDS)[number]>

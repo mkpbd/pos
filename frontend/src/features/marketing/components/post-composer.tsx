@@ -30,6 +30,7 @@ import {
 } from '@/features/marketing/social'
 import { useSubmitSocialPostMutation, type SocialAccounts, type SocialPost, type SocialTarget } from '@/features/marketing/social-api'
 import { useProductSearchQuery } from '@/features/online-catalog/api'
+import { useT } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { cn } from '@/lib/utils'
@@ -56,6 +57,7 @@ type ProductHit = { id: string; name: string; images: { id?: string; url: string
 
 function ProductChooser({ value, onChange, error }: { value: ChosenProduct | null; onChange: (hit: ProductHit | null) => void; error?: string }) {
   const id = useId()
+  const t = useT()
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
   const term = useDebouncedValue(search.trim(), 250)
@@ -68,7 +70,7 @@ function ProductChooser({ value, onChange, error }: { value: ChosenProduct | nul
 
   return (
     <div role="group" aria-labelledby={`${id}-label`} aria-describedby={`${id}-help`} className="flex flex-col gap-2">
-      <span id={`${id}-label`} className="text-sm leading-none font-medium">Product</span>
+      <span id={`${id}-label`} className="text-sm leading-none font-medium">{t('marketing.composer.product')}</span>
       {value && (
         <div className="flex items-center gap-3 rounded-md border p-2" data-testid="composer-product">
           <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded border bg-muted">
@@ -76,21 +78,21 @@ function ProductChooser({ value, onChange, error }: { value: ChosenProduct | nul
           </span>
           <span className="min-w-0 flex-1 truncate text-sm font-medium">{value.name}</span>
           <Button type="button" variant="ghost" size="sm" onClick={() => onChange(null)}>
-            <XIcon data-icon="inline-start" /> Remove
+            <XIcon data-icon="inline-start" /> {t('marketing.remove')}
           </Button>
         </div>
       )}
       <Popover open={open} onOpenChange={close}>
         <PopoverTrigger asChild>
           <Button type="button" variant="outline" size="sm" className="self-start" aria-invalid={error ? true : undefined}>
-            <PackageIcon data-icon="inline-start" /> {value ? 'Choose another product' : 'Choose a product'}
+            <PackageIcon data-icon="inline-start" /> {value ? t('marketing.composer.chooseAnother') : t('marketing.composer.chooseProduct')}
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-[min(24rem,calc(100vw-2rem))] p-0" align="start">
-          <Command shouldFilter={false} label="Choose a product">
-            <CommandInput value={search} onValueChange={setSearch} placeholder="Search name, SKU or barcode" aria-label="Search products" />
+          <Command shouldFilter={false} label={t('marketing.composer.chooseProduct')}>
+            <CommandInput value={search} onValueChange={setSearch} placeholder={t('marketing.composer.searchPlaceholder')} aria-label={t('marketing.composer.searchProducts')} />
             <CommandList>
-              <CommandEmpty>{results.isFetching ? 'Searching…' : results.isError ? 'Products could not be loaded.' : 'No products found.'}</CommandEmpty>
+              <CommandEmpty>{results.isFetching ? t('marketing.composer.searching') : results.isError ? t('marketing.composer.productsFailed') : t('marketing.composer.noProducts')}</CommandEmpty>
               {hits.length > 0 && (
                 <CommandGroup>
                   {hits.map((p) => (
@@ -118,7 +120,7 @@ function ProductChooser({ value, onChange, error }: { value: ChosenProduct | nul
         </PopoverContent>
       </Popover>
       <p id={`${id}-help`} className={error ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>
-        {error ?? 'Optional. A product gives you its photos, caption ideas and a link to its page.'}
+        {error ?? t('marketing.composer.productHelp')}
       </p>
     </div>
   )
@@ -127,38 +129,41 @@ function ProductChooser({ value, onChange, error }: { value: ChosenProduct | nul
 /** Active campaigns (marketing.view): the post's visits and orders count for the chosen one. */
 function CampaignSelect({ value, onChange, error }: { value: string | null; onChange: (id: string | null) => void; error?: string }) {
   const id = useId()
+  const t = useT()
   const campaigns = useCampaignsQuery({ page: 1, per_page: 100, status: 'active' })
   const options = campaigns.data?.items ?? []
   return (
     <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id}>Campaign (optional)</Label>
+      <Label htmlFor={id}>{t('marketing.composer.campaignOptional')}</Label>
       <Select value={value ?? NONE} onValueChange={(v) => onChange(v === NONE ? null : v)}>
         <SelectTrigger id={id} className="w-full" aria-invalid={error ? true : undefined} aria-describedby={`${id}-help`}>
-          <SelectValue placeholder={campaigns.isPending ? 'Loading campaigns…' : undefined} />
+          <SelectValue placeholder={campaigns.isPending ? t('marketing.composer.loadingCampaigns') : undefined} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={NONE}>No campaign</SelectItem>
+          <SelectItem value={NONE}>{t('marketing.noCampaign')}</SelectItem>
           {options.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-          {value && !options.some((c) => c.id === value) && <SelectItem value={value}>Current campaign</SelectItem>}
+          {value && !options.some((c) => c.id === value) && <SelectItem value={value}>{t('marketing.composer.currentCampaign')}</SelectItem>}
         </SelectContent>
       </Select>
-      <p id={`${id}-help`} className={error ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>{error ?? 'Visits and orders from this post count for the campaign.'}</p>
+      <p id={`${id}-help`} className={error ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>{error ?? t('marketing.composer.campaignHelp')}</p>
     </div>
   )
 }
 
 /** Campaign pages to offer in the link field (marketing.view). */
 function LandingPagesList({ id }: { id: string }) {
+  const t = useT()
   const pages = useLandingPagesQuery()
   return (
     <datalist id={id}>
-      <option value="/">Home page</option>
+      <option value="/">{t('marketing.homePage')}</option>
       {(pages.data ?? []).map((p) => <option key={p.id} value={p.path}>{p.title}</option>)}
     </datalist>
   )
 }
 
 function Rule({ ok, children }: { ok: boolean | null; children: ReactNode }) {
+  const t = useT()
   return (
     <li className="flex items-start gap-2">
       {ok === null ? (
@@ -169,7 +174,7 @@ function Rule({ ok, children }: { ok: boolean | null; children: ReactNode }) {
         <CircleXIcon className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
       )}
       <span>
-        {ok !== null && <span className="sr-only">{ok ? 'Done: ' : 'Not yet: '}</span>}
+        {ok !== null && <span className="sr-only">{ok ? t('marketing.composer.done') : t('marketing.composer.notYet')}</span>}
         {children}
       </span>
     </li>
@@ -189,6 +194,7 @@ type Props = {
 /** New / edit post: product, photos (1–10), caption with counter and suggestions, link and campaign, networks, now or later. */
 export function PostComposer({ post, accounts, timeZone, onClose, onSubmitted }: Props) {
   const id = useId()
+  const t = useT()
   const can = useCan()
   const instagramLinked = !!accounts.instagram
   const [draft, setDraft] = useState<PostDraft>(() => postToDraft(post, instagramLinked, timeZone))
@@ -227,7 +233,7 @@ export function PostComposer({ post, accounts, timeZone, onClose, onSubmitted }:
     setProblems(found)
     setFormError(null)
     if (Object.keys(found).length > 0) {
-      setFormError('Check the highlighted parts of the post.')
+      setFormError(t('marketing.composer.checkHighlighted'))
       return
     }
     setPendingIntent(intent)
@@ -250,9 +256,9 @@ export function PostComposer({ post, accounts, timeZone, onClose, onSubmitted }:
           }
           if (Object.keys(mapped).length > 0) {
             setProblems(mapped)
-            setFormError('Check the highlighted parts of the post.')
+            setFormError(t('marketing.composer.checkHighlighted'))
           } else {
-            setFormError(`${postErrorText(error)}${saved ? ' The post is saved as a draft.' : ''}`)
+            setFormError(`${postErrorText(error)}${saved ? ` ${t('marketing.composer.savedAsDraft')}` : ''}`)
           }
         },
         onSettled: () => setPendingIntent(null),
@@ -266,10 +272,12 @@ export function PostComposer({ post, accounts, timeZone, onClose, onSubmitted }:
     <Dialog open onOpenChange={(open) => { if (!open && !busy) onClose() }}>
       <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{post ? 'Edit post' : 'New post'}</DialogTitle>
+          <DialogTitle>{post ? t('marketing.composer.editPost') : t('marketing.composer.newPost')}</DialogTitle>
           <DialogDescription>
-            For {accounts.page?.name ?? 'your Facebook Page'}
-            {accounts.instagram ? ` and @${accounts.instagram.username} on Instagram` : ''}.{sandbox ? ' Practice mode: nothing is really posted.' : ''}
+            {accounts.instagram
+              ? t('marketing.composer.forWithInstagram', { page: accounts.page?.name ?? t('marketing.composer.yourPage'), username: accounts.instagram.username })
+              : t('marketing.composer.for', { page: accounts.page?.name ?? t('marketing.composer.yourPage') })}
+            {sandbox ? ` ${t('marketing.composer.practice')}` : ''}
           </DialogDescription>
         </DialogHeader>
 
@@ -287,10 +295,10 @@ export function PostComposer({ post, accounts, timeZone, onClose, onSubmitted }:
 
           <div className="flex flex-col gap-1.5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <Label htmlFor={`${id}-caption`}>Caption</Label>
+              <Label htmlFor={`${id}-caption`}>{t('marketing.composer.caption')}</Label>
               <span id={`${id}-counter`} className={cn('text-xs tabular-nums', length > CAPTION_MAX ? 'font-medium text-destructive' : 'text-muted-foreground')} data-testid="caption-counter">
-                {length.toLocaleString('en-US')} / {CAPTION_MAX.toLocaleString('en-US')} characters
-                {hashtags > 0 && ` · ${hashtags} hashtag${hashtags === 1 ? '' : 's'}`}
+                {t('marketing.composer.counter', { length: length.toLocaleString('en-US'), max: CAPTION_MAX.toLocaleString('en-US') })}
+                {hashtags > 0 && ` · ${t('marketing.composer.hashtags', { count: hashtags })}`}
               </span>
             </div>
             <Textarea
@@ -298,13 +306,13 @@ export function PostComposer({ post, accounts, timeZone, onClose, onSubmitted }:
               ref={captionRef}
               rows={6}
               value={draft.caption}
-              placeholder="What would you like to tell your customers?"
+              placeholder={t('marketing.composer.captionPlaceholder')}
               aria-invalid={problems.caption ? true : undefined}
               aria-describedby={`${id}-counter ${id}-caption-help`}
               onChange={(e) => set({ caption: e.target.value })}
             />
             <p id={`${id}-caption-help`} className={problems.caption ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>
-              {describe('caption', 'The link to your store is added at the end when it is posted.')}
+              {describe('caption', t('marketing.composer.captionHelp'))}
             </p>
             <CaptionSuggestions
               key={draft.productId ?? 'none'}
@@ -318,14 +326,14 @@ export function PostComposer({ post, accounts, timeZone, onClose, onSubmitted }:
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor={`${id}-link`}>Link to (optional)</Label>
+              <Label htmlFor={`${id}-link`}>{t('marketing.composer.linkTo')}</Label>
               <Input
                 id={`${id}-link`}
                 list={can('marketing.view') ? `${id}-pages` : undefined}
                 maxLength={255}
                 autoCapitalize="none"
                 spellCheck={false}
-                placeholder={draft.productId ? 'The product’s page' : '/p/eid-sale'}
+                placeholder={draft.productId ? t('marketing.composer.productPage') : '/p/eid-sale'}
                 value={draft.linkUrl}
                 aria-invalid={problems.link ? true : undefined}
                 aria-describedby={`${id}-link-help`}
@@ -335,8 +343,8 @@ export function PostComposer({ post, accounts, timeZone, onClose, onSubmitted }:
                 {describe(
                   'link',
                   draft.productId
-                    ? 'Leave empty to link the product’s page, or type a page of your store. A short link counts its visits and orders.'
-                    : 'A page of your store, e.g. /p/eid-sale. A short link counts its visits and orders.',
+                    ? t('marketing.composer.linkHelpProduct')
+                    : t('marketing.composer.linkHelp'),
                 )}
               </p>
               {can('marketing.view') && <LandingPagesList id={`${id}-pages`} />}
@@ -345,11 +353,11 @@ export function PostComposer({ post, accounts, timeZone, onClose, onSubmitted }:
           </div>
 
           <fieldset className="flex flex-col gap-3" aria-describedby={problems.targets ? `${id}-targets-error` : undefined}>
-            <legend className="mb-1 text-sm font-medium">Post to</legend>
+            <legend className="mb-1 text-sm font-medium">{t('marketing.composer.postTo')}</legend>
             <div className="flex items-center gap-2">
               <Checkbox id={`${id}-facebook`} checked={draft.targets.includes('facebook')} onCheckedChange={(v) => toggleTarget('facebook', v === true)} />
               <Label htmlFor={`${id}-facebook`} className="font-normal">
-                <NetworkIcon target="facebook" /> Facebook Page “{accounts.page?.name ?? 'your Page'}”
+                <NetworkIcon target="facebook" /> {t('marketing.composer.facebookPage', { name: accounts.page?.name ?? t('marketing.composer.yourPageShort') })}
               </Label>
             </div>
             <div className="flex flex-col gap-1">
@@ -366,7 +374,7 @@ export function PostComposer({ post, accounts, timeZone, onClose, onSubmitted }:
                 </Label>
               </div>
               {!instagramLinked && (
-                <p id={`${id}-instagram-help`} className="pl-6 text-sm text-muted-foreground">No Instagram business account is linked to the Facebook Page.</p>
+                <p id={`${id}-instagram-help`} className="pl-6 text-sm text-muted-foreground">{t('marketing.composer.noInstagram')}</p>
               )}
             </div>
             {problems.targets && <p id={`${id}-targets-error`} className="text-sm text-destructive">{problems.targets}</p>}
@@ -374,23 +382,23 @@ export function PostComposer({ post, accounts, timeZone, onClose, onSubmitted }:
 
           {instagram && (
             <div role="note" aria-labelledby={`${id}-ig-rules`} className="rounded-md border bg-muted/40 p-3 text-sm">
-              <p id={`${id}-ig-rules`} className="mb-2 font-medium">Instagram rules</p>
+              <p id={`${id}-ig-rules`} className="mb-2 font-medium">{t('marketing.composer.igRules')}</p>
               <ul className="flex flex-col gap-1.5" data-testid="instagram-rules">
-                <Rule ok={draft.photos.length >= 1 && draft.photos.length <= MAX_PHOTOS}>At least one photo; 2 to 10 make a swipeable carousel</Rule>
-                <Rule ok={length <= CAPTION_MAX}>Caption up to {CAPTION_MAX.toLocaleString('en-US')} characters</Rule>
-                <Rule ok={hashtags <= INSTAGRAM_MAX_HASHTAGS}>Up to {INSTAGRAM_MAX_HASHTAGS} hashtags (now {hashtags})</Rule>
-                <Rule ok={null}>Links in Instagram captions cannot be tapped. Write “link in bio” if your profile links your shop.</Rule>
-                <Rule ok={null}>Square or upright (4:5) photos look best; very wide or very tall photos are refused.</Rule>
+                <Rule ok={draft.photos.length >= 1 && draft.photos.length <= MAX_PHOTOS}>{t('marketing.composer.rule.photos')}</Rule>
+                <Rule ok={length <= CAPTION_MAX}>{t('marketing.composer.rule.caption', { max: CAPTION_MAX.toLocaleString('en-US') })}</Rule>
+                <Rule ok={hashtags <= INSTAGRAM_MAX_HASHTAGS}>{t('marketing.composer.rule.hashtags', { max: String(INSTAGRAM_MAX_HASHTAGS), now: String(hashtags) })}</Rule>
+                <Rule ok={null}>{t('marketing.composer.rule.links')}</Rule>
+                <Rule ok={null}>{t('marketing.composer.rule.shape')}</Rule>
               </ul>
             </div>
           )}
 
           <fieldset className="flex flex-col gap-3">
-            <legend className="mb-1 text-sm font-medium">When</legend>
+            <legend className="mb-1 text-sm font-medium">{t('marketing.composer.when')}</legend>
             {(
               [
-                { value: 'now', label: 'Post now' },
-                { value: 'schedule', label: 'Schedule for later' },
+                { value: 'now', label: 'marketing.composer.postNow' },
+                { value: 'schedule', label: 'marketing.composer.scheduleLater' },
               ] as const
             ).map((m) => (
               <div key={m.value} className="flex items-center gap-2">
@@ -403,12 +411,12 @@ export function PostComposer({ post, accounts, timeZone, onClose, onSubmitted }:
                   onChange={() => set({ when: m.value })}
                   className="size-4 accent-primary"
                 />
-                <Label htmlFor={`${id}-when-${m.value}`} className="font-normal">{m.label}</Label>
+                <Label htmlFor={`${id}-when-${m.value}`} className="font-normal">{t(m.label)}</Label>
               </div>
             ))}
             {draft.when === 'schedule' && (
               <div className="flex flex-col gap-1.5 pl-6">
-                <Label htmlFor={`${id}-at`}>Post on</Label>
+                <Label htmlFor={`${id}-at`}>{t('marketing.composer.postOn')}</Label>
                 <Input
                   id={`${id}-at`}
                   type="datetime-local"
@@ -419,7 +427,7 @@ export function PostComposer({ post, accounts, timeZone, onClose, onSubmitted }:
                   onChange={(e) => set({ scheduledAt: e.target.value })}
                 />
                 <p id={`${id}-at-help`} className={problems.scheduled_at ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>
-                  {describe('scheduled_at', `Time in ${timeZone ?? 'your time zone'}. It is posted within a minute of that time.`)}
+                  {describe('scheduled_at', t('marketing.composer.timeHelp', { zone: timeZone ?? t('marketing.composer.yourZone') }))}
                 </p>
               </div>
             )}
@@ -429,14 +437,14 @@ export function PostComposer({ post, accounts, timeZone, onClose, onSubmitted }:
         </form>
 
         <DialogFooter className="gap-2">
-          <Button type="button" variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button type="button" variant="outline" onClick={onClose} disabled={busy}>{t('marketing.cancel')}</Button>
           <Button type="button" variant="outline" disabled={busy} onClick={() => submitAs('draft')}>
             {pendingIntent === 'draft' && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            Save draft
+            {t('marketing.composer.saveDraft')}
           </Button>
           <Button type="submit" form={`${id}-form`} disabled={busy}>
             {(pendingIntent === 'now' || pendingIntent === 'schedule') && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            {draft.when === 'now' ? 'Post now' : 'Schedule post'}
+            {draft.when === 'now' ? t('marketing.composer.postNow') : t('marketing.composer.schedulePost')}
           </Button>
         </DialogFooter>
       </DialogContent>

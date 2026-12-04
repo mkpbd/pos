@@ -5,6 +5,9 @@ import { makeCurrentUser } from '@/test/fixtures'
 import { fail, mockApi, ok, renderRoutes } from '@/test/utils'
 import type { DocumentSummary } from '../api'
 import { isLandingTemplate, templateNeedsProduct, type BuilderTemplate } from '../templates/api'
+import { resetAdminLocale, setAdminLocale } from '@/i18n/runtime'
+
+afterEach(() => resetAdminLocale())
 
 /*
  * P2a: "New campaign page" from a landing page template — the ready-made pages with their
@@ -143,7 +146,7 @@ describe('new campaign page from a template', () => {
   })
 
   it('shows the built-in templates in Bangla on the Bangla screen', async () => {
-    window.localStorage.setItem('pos.storeBuilder.pagesLang', 'bn')
+    await setAdminLocale('bn')
     const user = userEvent.setup()
     mockScreen(() => fail(500, 'SERVER_ERROR'))
     renderRoutes(routes, '/storefront/pages')

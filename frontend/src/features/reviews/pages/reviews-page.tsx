@@ -20,12 +20,12 @@ import { StarRating } from '@/features/reviews/components/star-rating'
 import {
   RATINGS,
   ratingOptionLabel,
-  REVIEW_TAB_LABELS,
   REVIEW_TABS,
   reviewFiltersFromSearchParams,
   reviewFiltersToSearchParams,
   reviewListParams,
   reviewStatusBadge,
+  reviewTabLabel,
   type ReviewFilters,
   type ReviewTab,
 } from '@/features/reviews/reviews'
@@ -33,25 +33,14 @@ import { formatDateTime } from '@/features/web-orders/orders'
 import { ApiError } from '@/lib/api/client'
 import { fieldErrorMap } from '@/lib/forms'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
+import { errorMessage as apiErrorMessage } from '@/i18n/api-errors'
+import { translate, useT } from '@/i18n/use-i18n'
 
 const ANY = 'any'
 
-const SUCCESS: Record<ModerationInput['action'], string> = {
-  approve: 'Review approved. It is now shown in the store.',
-  reject: 'Review rejected.',
-  delete: 'Review deleted.',
-}
-
-const EMPTY_TITLES: Record<ReviewTab, string> = {
-  pending: 'No reviews waiting for moderation',
-  approved: 'No approved reviews',
-  rejected: 'No rejected reviews',
-  all: 'No reviews yet',
-}
-
 function errorMessage(error: unknown): string {
-  if (error instanceof ApiError && error.status === 404) return 'This review no longer exists; the list was refreshed.'
-  return error instanceof Error ? error.message : 'Something went wrong.'
+  if (error instanceof ApiError && error.status === 404) return translate('reviews.gone')
+  return error instanceof Error ? apiErrorMessage(error) : translate('reviews.genericError')
 }
 
 type CardProps = {
@@ -65,11 +54,12 @@ type CardProps = {
 }
 
 function ReviewCard({ review, timeZone, canModerate, busy, onApprove, onReject, onDelete }: CardProps) {
+  const t = useT()
   const badge = reviewStatusBadge(review.status)
   const moderated = !!review.moderated_at && review.status !== 'pending'
 
   return (
-    <li className="flex flex-col gap-2 rounded-md border p-4" aria-label={`Review of ${review.product.name} by ${review.customer.name}`}>
+    <li className="flex flex-col gap-2 rounded-md border p-4" aria-label={t('reviews.cardLabel', { product: review.product.name, customer: review.customer.name })}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="font-medium break-words">{review.product.name}</p>
@@ -90,35 +80,35 @@ function ReviewCard({ review, timeZone, canModerate, busy, onApprove, onReject, 
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <StarRating rating={review.rating} />
-        <span className="text-xs text-muted-foreground">Verified purchase</span>
+        <span className="text-xs text-muted-foreground">{t('reviews.verified')}</span>
       </div>
       {review.title && <p className="font-medium break-words">{review.title}</p>}
       <p className="text-sm break-words whitespace-pre-line">{review.body}</p>
       {moderated && (
         <p className="text-xs text-muted-foreground" data-testid="review-moderation">
-          {review.status === 'approved' ? 'Approved' : 'Rejected'}
-          {review.moderated_by_name && ` by ${review.moderated_by_name}`} · {formatDateTime(review.moderated_at, timeZone)}
+          {t(review.status === 'approved' ? 'reviews.status.approved' : 'reviews.status.rejected')}
+          {review.moderated_by_name && ` ${t('reviews.moderatedBy', { name: review.moderated_by_name })}`} · {formatDateTime(review.moderated_at, timeZone)}
         </p>
       )}
       {review.status === 'rejected' && review.rejection_reason && (
         <p className="rounded-md border border-destructive/30 bg-destructive/5 p-2 text-sm">
-          <span className="font-medium">Reason:</span> {review.rejection_reason}
+          <span className="font-medium">{t('reviews.reason')}</span> {review.rejection_reason}
         </p>
       )}
       {canModerate && (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Moderation actions">
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t('reviews.actions')}>
           {review.status !== 'approved' && (
             <Button size="sm" disabled={busy} onClick={onApprove}>
-              <CheckIcon data-icon="inline-start" /> Approve
+              <CheckIcon data-icon="inline-start" /> {t('reviews.approve')}
             </Button>
           )}
           {review.status !== 'rejected' && (
             <Button size="sm" variant="outline" disabled={busy} onClick={onReject}>
-              <XIcon data-icon="inline-start" /> Reject
+              <XIcon data-icon="inline-start" /> {t('reviews.reject')}
             </Button>
           )}
           <Button size="sm" variant="ghost" disabled={busy} onClick={onDelete}>
-            <Trash2Icon data-icon="inline-start" /> Delete
+            <Trash2Icon data-icon="inline-start" /> {t('reviews.delete')}
           </Button>
         </div>
       )}
@@ -127,6 +117,7 @@ function ReviewCard({ review, timeZone, canModerate, busy, onApprove, onReject, 
 }
 
 export function ReviewsPage() {
+  const t = useT()
   const me = useAuth()
   const can = useCan()
   const canModerate = can('reviews.moderate')
@@ -163,7 +154,7 @@ export function ReviewsPage() {
   const run = (input: ModerationInput, onDone?: () => void) =>
     moderate.mutate(input, {
       onSuccess: () => {
-        toast.success(SUCCESS[input.action])
+        toast.success(t(`reviews.done.${input.action}`))
         onDone?.()
       },
       onError: (error) => {
@@ -180,24 +171,24 @@ export function ReviewsPage() {
   return (
     <div className="flex flex-col gap-6">
       <ReviewsHeader
-        title="Reviews"
-        description="Product reviews from customers with a delivered order. Only approved reviews are shown in the store."
+        title={t('reviews.title')}
+        description={t('reviews.description')}
         actions={<ExportMenu list="reviews" query={params} disabled={!reviews.data?.items.length} />}
       />
-      {!canModerate && <p className="-mt-3 text-sm text-muted-foreground" data-testid="reviews-read-only">You can read reviews; approving, rejecting and deleting them needs moderation rights.</p>}
+      {!canModerate && <p className="-mt-3 text-sm text-muted-foreground" data-testid="reviews-read-only">{t('reviews.readOnly')}</p>}
 
       <Card>
         <CardContent className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center gap-3">
             <Tabs value={filters.tab} onValueChange={(v) => update({ tab: v as ReviewTab })}>
-              <TabsList aria-label="Review status">
-                {REVIEW_TABS.map((t) => <TabsTrigger key={t} value={t}>{REVIEW_TAB_LABELS[t]}</TabsTrigger>)}
+              <TabsList aria-label={t('reviews.statusLabel')}>
+                {REVIEW_TABS.map((tab) => <TabsTrigger key={tab} value={tab}>{reviewTabLabel(tab)}</TabsTrigger>)}
               </TabsList>
             </Tabs>
             <Select value={filters.rating ? String(filters.rating) : ANY} onValueChange={(v) => update({ rating: v === ANY ? null : Number(v) })}>
-              <SelectTrigger aria-label="Filter by rating" className="w-36"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label={t('reviews.filterRating')} className="w-36"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value={ANY}>Any rating</SelectItem>
+                <SelectItem value={ANY}>{t('reviews.anyRating')}</SelectItem>
                 {RATINGS.map((r) => <SelectItem key={r} value={String(r)}>{ratingOptionLabel(r)}</SelectItem>)}
               </SelectContent>
             </Select>
@@ -205,8 +196,8 @@ export function ReviewsPage() {
               <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 className="pl-8"
-                placeholder="Product, customer or review text"
-                aria-label="Search reviews"
+                placeholder={t('reviews.searchPlaceholder')}
+                aria-label={t('reviews.search')}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
@@ -214,17 +205,17 @@ export function ReviewsPage() {
           </div>
 
           {reviews.isPending ? (
-            <LoadingState label="Loading reviews" />
+            <LoadingState label={t('reviews.loading')} />
           ) : reviews.error ? (
             <ErrorState error={reviews.error} onRetry={() => reviews.refetch()} />
           ) : reviews.data.items.length === 0 ? (
             <EmptyState
-              title={filtered ? 'No matching reviews' : EMPTY_TITLES[filters.tab]}
-              description={filtered ? undefined : 'Customers can review products from their delivered orders.'}
+              title={filtered ? t('reviews.noMatch') : t(`reviews.empty.${filters.tab}`)}
+              description={filtered ? undefined : t('reviews.emptyHint')}
             />
           ) : (
             <>
-              <ul className="flex flex-col gap-3" aria-label="Reviews">
+              <ul className="flex flex-col gap-3" aria-label={t('reviews.listLabel')}>
                 {reviews.data.items.map((r) => (
                   <ReviewCard
                     key={r.id}
@@ -262,9 +253,9 @@ export function ReviewsPage() {
         onOpenChange={(open) => {
           if (!open && !moderate.isPending) setDeleting(null)
         }}
-        title="Delete this review?"
-        description={deleting ? `${deleting.customer.name}'s review of ${deleting.product.name} is removed for good. The customer can then write a new one.` : ''}
-        confirmLabel="Delete review"
+        title={t('reviews.deleteTitle')}
+        description={deleting ? t('reviews.deleteText', { customer: deleting.customer.name, product: deleting.product.name }) : ''}
+        confirmLabel={t('reviews.deleteConfirm')}
         pending={moderate.isPending}
         onConfirm={() => {
           if (deleting) run({ id: deleting.id, action: 'delete' }, () => setDeleting(null))

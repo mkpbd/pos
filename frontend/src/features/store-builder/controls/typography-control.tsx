@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { AlignCenterIcon, AlignJustifyIcon, AlignLeftIcon, AlignRightIcon } from 'lucide-react'
+import { useT } from '@/i18n/use-i18n'
 import type { Typography } from '@/storefront/builder/types'
 import { LengthControl } from './length-control'
 import { FONT_WEIGHTS } from './model'
@@ -19,37 +20,38 @@ export function TypographyControl({ value, onChange, statusFor, fields = ALL }: 
   statusFor?: (key: TypographyKey) => ReactNode
   fields?: readonly TypographyKey[]
 }) {
+  const t = useT()
   const show = (key: TypographyKey) => fields.includes(key)
   return (
     <div className="flex flex-col gap-3" data-control="typography">
       {show('font') && (
         <SelectControl
-          label="Font"
+          label={t('builderTools.type.font')}
           value={value.font}
-          placeholder="Default for this element"
-          tooltip="Uses one of your theme’s two fonts, so it changes with the theme."
-          options={[{ value: 'theme:heading', label: 'Heading font (theme)' }, { value: 'theme:body', label: 'Body font (theme)' }]}
+          placeholder={t('builderTools.type.fontDefault')}
+          tooltip={t('builderTools.type.fontHelp')}
+          options={[{ value: 'theme:heading', label: t('builderTools.type.headingFont') }, { value: 'theme:body', label: t('builderTools.type.bodyFont') }]}
           onChange={(font) => onChange('font', font)}
           status={statusFor?.('font')}
         />
       )}
       {show('size') && (
         <LengthControl
-          label="Text size"
+          label={t('builderTools.type.size')}
           value={value.size}
           units={['px', 'rem', 'em']}
           slider={{ min: 10, max: 96, step: 1 }}
-          placeholder="Default"
+          placeholder={t('builderTools.control.default')}
           onChange={(size) => onChange('size', size)}
           status={statusFor?.('size')}
         />
       )}
       {show('weight') && (
         <SelectControl
-          label="Weight"
+          label={t('builderTools.type.weight')}
           value={value.weight === undefined ? undefined : (String(value.weight) as (typeof FONT_WEIGHTS)[number]['value'])}
-          placeholder="Default"
-          tooltip="How thick the letters are. Not every font has every weight."
+          placeholder={t('builderTools.control.default')}
+          tooltip={t('builderTools.type.weightHelp')}
           options={FONT_WEIGHTS}
           onChange={(weight) => onChange('weight', Number(weight))}
           status={statusFor?.('weight')}
@@ -57,13 +59,13 @@ export function TypographyControl({ value, onChange, statusFor, fields = ALL }: 
       )}
       {show('line_height') && (
         <SliderControl
-          label="Line height"
+          label={t('builderTools.type.lineHeight')}
           value={value.line_height}
           min={0.8}
           max={3}
           step={0.05}
           placeholder={1.5}
-          tooltip="Space between lines, as a multiple of the text size."
+          tooltip={t('builderTools.type.lineHeightHelp')}
           format={(n) => `${Math.round(n * 100) / 100}×`}
           onChange={(n) => onChange('line_height', Math.round(n * 100) / 100)}
           status={statusFor?.('line_height')}
@@ -71,25 +73,25 @@ export function TypographyControl({ value, onChange, statusFor, fields = ALL }: 
       )}
       {show('letter_spacing') && (
         <LengthControl
-          label="Letter spacing"
+          label={t('builderTools.type.letterSpacing')}
           value={value.letter_spacing}
           units={['em', 'px']}
           allowNegative
-          placeholder="Normal"
-          tooltip="Space between letters. Small values like 0.05 em make capitals easier to read."
+          placeholder={t('builderTools.type.normal')}
+          tooltip={t('builderTools.type.letterSpacingHelp')}
           onChange={(spacing) => onChange('letter_spacing', spacing)}
           status={statusFor?.('letter_spacing')}
         />
       )}
       {show('align') && (
         <Segmented
-          label="Alignment"
+          label={t('builderTools.type.alignment')}
           value={value.align}
           options={[
-            { value: 'left', label: 'Align left', icon: <AlignLeftIcon aria-hidden /> },
-            { value: 'center', label: 'Align centre', icon: <AlignCenterIcon aria-hidden /> },
-            { value: 'right', label: 'Align right', icon: <AlignRightIcon aria-hidden /> },
-            { value: 'justify', label: 'Justify', icon: <AlignJustifyIcon aria-hidden /> },
+            { value: 'left', label: t('builderTools.type.alignLeft'), icon: <AlignLeftIcon aria-hidden /> },
+            { value: 'center', label: t('builderTools.type.alignCentre'), icon: <AlignCenterIcon aria-hidden /> },
+            { value: 'right', label: t('builderTools.type.alignRight'), icon: <AlignRightIcon aria-hidden /> },
+            { value: 'justify', label: t('builderTools.type.justify'), icon: <AlignJustifyIcon aria-hidden /> },
           ]}
           onChange={(align) => onChange('align', align)}
           status={statusFor?.('align')}
@@ -97,13 +99,13 @@ export function TypographyControl({ value, onChange, statusFor, fields = ALL }: 
       )}
       {show('transform') && (
         <Segmented
-          label="Capitals"
+          label={t('builderTools.type.capitals')}
           value={value.transform}
           options={[
-            { value: 'none', label: 'As typed', title: 'As typed' },
-            { value: 'uppercase', label: 'AA', title: 'ALL CAPITALS' },
-            { value: 'lowercase', label: 'aa', title: 'all lower case' },
-            { value: 'capitalize', label: 'Aa', title: 'Each Word Capitalised' },
+            { value: 'none', label: t('builderTools.type.asTyped'), title: t('builderTools.type.asTyped') },
+            { value: 'uppercase', label: 'AA', title: t('builderTools.type.upper') },
+            { value: 'lowercase', label: 'aa', title: t('builderTools.type.lower') },
+            { value: 'capitalize', label: 'Aa', title: t('builderTools.type.capitalise') },
           ]}
           onChange={(transform) => onChange('transform', transform)}
           status={statusFor?.('transform')}

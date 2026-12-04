@@ -10,17 +10,11 @@ import { useAuth, useCan } from '@/features/auth/use-auth'
 import { useSaveStorefrontSettingsMutation, type CodAdvanceAmount, type CodReviewMode, type StorefrontSettings } from '@/features/storefront/api'
 import { codAdvanceChanges, toCodAdvanceDraft, validateCodAdvance, type CodAdvanceDraft } from '@/features/storefront/cod-advance'
 import { fieldErrorMap } from '@/lib/forms'
+import { useT } from '@/i18n/use-i18n'
 
-const MODES: { value: CodReviewMode; label: string; hint: string }[] = [
-  { value: 'off', label: 'Off', hint: 'Cash on delivery orders pay everything on delivery.' },
-  { value: 'risky', label: 'Only risky orders', hint: 'Uses the cash on delivery check rules: numbers below the minimum success rate (and new numbers, if switched on).' },
-  { value: 'all', label: 'All orders', hint: 'Every cash on delivery order placed in the shop or on a campaign page.' },
-]
+const MODES: CodReviewMode[] = ['off', 'risky', 'all']
 
-const AMOUNTS: { value: CodAdvanceAmount; label: string }[] = [
-  { value: 'delivery', label: 'The delivery charge (plus the cash on delivery fee)' },
-  { value: 'fixed', label: 'A fixed amount' },
-]
+const AMOUNTS: CodAdvanceAmount[] = ['delivery', 'fixed']
 
 /**
  * BD1c: "Advance delivery charge for cash on delivery". Instead of a confirmation call, the shopper
@@ -29,6 +23,7 @@ const AMOUNTS: { value: CodAdvanceAmount; label: string }[] = [
  */
 export function CodAdvanceCard({ settings, canManage }: { settings: StorefrontSettings; canManage: boolean }) {
   const id = useId()
+  const t = useT()
   const can = useCan()
   const currency = useAuth().organization?.base_currency
   const save = useSaveStorefrontSettingsMutation()
@@ -39,7 +34,6 @@ export function CodAdvanceCard({ settings, canManage }: { settings: StorefrontSe
   const dirty = Object.keys(input).length > 0
   const ready = settings.cod_advance_ready ?? false
   const disabled = !canManage || save.isPending
-  const mode = MODES.find((m) => m.value === draft.mode) ?? MODES[0]!
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -49,7 +43,7 @@ export function CodAdvanceCard({ settings, canManage }: { settings: StorefrontSe
     save.mutate(input, {
       onSuccess: (saved) => {
         setDraft(toCodAdvanceDraft(saved))
-        toast.success(saved.cod_advance === 'off' || !saved.cod_advance ? 'Advance delivery charge turned off.' : 'Advance delivery charge saved.')
+        toast.success(saved.cod_advance === 'off' || !saved.cod_advance ? t('storeAdmin.codAdvance.off') : t('storeAdmin.codAdvance.saved'))
       },
       onError: (error) => {
         const map = fieldErrorMap(error)
@@ -65,67 +59,64 @@ export function CodAdvanceCard({ settings, canManage }: { settings: StorefrontSe
   return (
     <Card data-testid="cod-advance-card">
       <CardHeader>
-        <CardTitle>Advance delivery charge for cash on delivery</CardTitle>
-        <CardDescription>
-          The customer pays the delivery charge by bKash, Nagad or Rocket Send Money after placing the order and the rest in cash on delivery — fewer fake
-          orders and parcels sent back. Orders wait as “Awaiting payment” until you confirm the transaction ID; unpaid ones are cancelled. Orders your staff enter are never asked.
-        </CardDescription>
+        <CardTitle>{t('storeAdmin.codAdvance.title')}</CardTitle>
+        <CardDescription>{t('storeAdmin.codAdvance.description')}</CardDescription>
       </CardHeader>
       <CardContent>
-        <form noValidate onSubmit={submit} className="flex flex-col gap-4" aria-label="Advance delivery charge">
+        <form noValidate onSubmit={submit} className="flex flex-col gap-4" aria-label={t('storeAdmin.codAdvance.form')}>
           {!ready && (
             <p role="note" className="flex gap-2 rounded-md border border-warning/40 bg-warning/10 p-2 text-sm" data-testid="cod-advance-not-ready">
               <AlertTriangleIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
               <span>
-                Turn on bKash, Nagad or Rocket Send Money first
+                {t('storeAdmin.codAdvance.notReady')}
                 {can('payment_gateways.manage') ? (
-                  <> in <Link to="/storefront/payments" className="font-medium underline underline-offset-4">Payment methods</Link></>
+                  <>{t('storeAdmin.codAdvance.notReadyIn')}<Link to="/storefront/payments" className="font-medium underline underline-offset-4">{t('storeAdmin.codAdvance.paymentMethods')}</Link></>
                 ) : null}
-                . Until then no advance is asked.
+                {t('storeAdmin.codAdvance.notReadyEnd')}
               </span>
             </p>
           )}
           <fieldset className="flex flex-col gap-2" disabled={disabled}>
-            <legend className="mb-1.5 text-sm font-medium">Ask for an advance</legend>
+            <legend className="mb-1.5 text-sm font-medium">{t('storeAdmin.codAdvance.ask')}</legend>
             <div className="flex flex-wrap gap-4">
               {MODES.map((m) => (
-                <label key={m.value} className="flex cursor-pointer items-center gap-2 text-sm">
-                  <input type="radio" name={`${id}-mode`} className="size-4 accent-primary" checked={draft.mode === m.value} onChange={() => set({ mode: m.value })} />
-                  {m.label}
+                <label key={m} className="flex cursor-pointer items-center gap-2 text-sm">
+                  <input type="radio" name={`${id}-mode`} className="size-4 accent-primary" checked={draft.mode === m} onChange={() => set({ mode: m })} />
+                  {t(`storeAdmin.codAdvance.mode.${m}`)}
                 </label>
               ))}
             </div>
-            <p className="text-sm text-muted-foreground">{mode.hint}</p>
+            <p className="text-sm text-muted-foreground">{t(`storeAdmin.codAdvance.modeHint.${draft.mode}`)}</p>
           </fieldset>
           {draft.mode !== 'off' && (
             <>
               <fieldset className="flex flex-col gap-2" disabled={disabled}>
-                <legend className="mb-1.5 text-sm font-medium">Amount</legend>
+                <legend className="mb-1.5 text-sm font-medium">{t('storeAdmin.codAdvance.amount')}</legend>
                 {AMOUNTS.map((a) => (
-                  <label key={a.value} className="flex cursor-pointer items-center gap-2 text-sm">
-                    <input type="radio" name={`${id}-amount`} className="size-4 accent-primary" checked={draft.amount === a.value} onChange={() => set({ amount: a.value })} />
-                    {a.label}
+                  <label key={a} className="flex cursor-pointer items-center gap-2 text-sm">
+                    <input type="radio" name={`${id}-amount`} className="size-4 accent-primary" checked={draft.amount === a} onChange={() => set({ amount: a })} />
+                    {t(`storeAdmin.codAdvance.amount.${a}`)}
                   </label>
                 ))}
                 <p className="text-sm text-muted-foreground">
-                  {draft.amount === 'delivery' ? 'Orders with free delivery are not asked for an advance.' : 'Never more than the order total.'}
+                  {draft.amount === 'delivery' ? t('storeAdmin.codAdvance.freeDelivery') : t('storeAdmin.codAdvance.neverMore')}
                 </p>
               </fieldset>
               {draft.amount === 'fixed' && (
-                <FormField label={`Fixed advance${currency ? ` (${currency})` : ''}`} error={errors.fixed}>
+                <FormField label={`${t('storeAdmin.codAdvance.fixed')}${currency ? ` (${currency})` : ''}`} error={errors.fixed}>
                   <Input inputMode="decimal" className="w-40 font-mono" disabled={disabled} value={draft.fixed} onChange={(e) => set({ fixed: e.target.value })} />
                 </FormField>
               )}
             </>
           )}
-          <FormField label="Hours to pay" error={errors.hours} hint="1–168 hours. Orders not paid by then are cancelled and their stock released.">
+          <FormField label={t('storeAdmin.codAdvance.hours')} error={errors.hours} hint={t('storeAdmin.codAdvance.hoursHint')}>
             <Input inputMode="numeric" className="w-32" disabled={disabled} value={draft.hours} onChange={(e) => set({ hours: e.target.value })} />
           </FormField>
           {errors.form && <p role="alert" className="text-sm text-destructive">{errors.form}</p>}
           {canManage && (
             <Button type="submit" variant="outline" className="self-start" disabled={!dirty || save.isPending}>
               {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-              Save advance settings
+              {t('storeAdmin.codAdvance.save')}
             </Button>
           )}
         </form>

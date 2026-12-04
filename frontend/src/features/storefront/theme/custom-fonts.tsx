@@ -7,8 +7,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { FONT_LIMITS, useDeleteFontMutation, useUploadFontMutation, type StoreFont, type StoreFontList } from '@/features/storefront/api'
+import { useT } from '@/i18n/use-i18n'
 import { BANGLA_SAMPLE } from '@/storefront/fonts'
-import { checkFontUpload, FONT_NAME_MAX, FONT_WEIGHTS, fileSize, fontDeleteError, fontUploadError, previewStack, usageText, WEIGHT_NAMES, weightRange, type FontUploadErrors } from './typography-model'
+import { checkFontUpload, FONT_NAME_MAX, FONT_WEIGHTS, fileSize, fontDeleteError, fontUploadError, previewStack, usageText, weightName, weightRange, type FontUploadErrors } from './typography-model'
 
 /*
  * B10 "Your own fonts": upload a WOFF2 font (name, file, lightest and boldest weight; 500 KB, four
@@ -19,6 +20,7 @@ import { checkFontUpload, FONT_NAME_MAX, FONT_WEIGHTS, fileSize, fontDeleteError
 const EMPTY = { name: '', file: null as File | null, weight_min: 400, weight_max: 400 }
 
 export function CustomFonts({ data, loading, disabled }: { data: StoreFontList | undefined; loading: boolean; disabled: boolean }) {
+  const t = useT()
   const fonts = data?.fonts ?? []
   const limit = data?.limit ?? FONT_LIMITS.files
   const maxBytes = data?.max_bytes ?? FONT_LIMITS.maxBytes
@@ -38,7 +40,7 @@ export function CustomFonts({ data, loading, disabled }: { data: StoreFontList |
     if (Object.keys(problems).length > 0 || !form.file) return
     try {
       const font = await upload.mutateAsync({ file: form.file, name: form.name.trim(), weight_min: form.weight_min, weight_max: form.weight_max })
-      toast.success(`“${font.name}” is uploaded. Choose it in a font list above.`)
+      toast.success(t('storeTheme.fonts.uploaded', { name: font.name }))
       setForm(EMPTY)
       if (fileInput.current) fileInput.current.value = ''
     } catch (error) {
@@ -52,9 +54,9 @@ export function CustomFonts({ data, loading, disabled }: { data: StoreFontList |
     setDeleteError(null)
     try {
       await remove.mutateAsync(font.id)
-      toast.success(`“${font.name}” is deleted.`)
+      toast.success(t('storeTheme.fonts.deleted', { name: font.name }))
     } catch (error) {
-      setDeleteError(`“${font.name}” wasn’t deleted. ${fontDeleteError(error)}`)
+      setDeleteError(t('storeTheme.fonts.notDeleted', { name: font.name, reason: fontDeleteError(error) }))
     } finally {
       setDeleting(null)
     }
@@ -70,7 +72,7 @@ export function CustomFonts({ data, loading, disabled }: { data: StoreFontList |
         <SelectContent>
           {FONT_WEIGHTS.map((w) => (
             <SelectItem key={w} value={String(w)}>
-              {w} · {WEIGHT_NAMES[w]}
+              {w} · {weightName(w)}
             </SelectItem>
           ))}
         </SelectContent>
@@ -83,17 +85,17 @@ export function CustomFonts({ data, loading, disabled }: { data: StoreFontList |
     <section className="flex flex-col gap-3 rounded-md border p-3" aria-labelledby={`${id}-title`} data-testid="custom-fonts">
       <div className="flex flex-col gap-1">
         <h4 id={`${id}-title`} className="text-sm font-medium">
-          Your own fonts <span className="font-normal text-muted-foreground tabular-nums">({fonts.length} of {limit})</span>
+          {t('storeTheme.fonts.own')} <span className="font-normal text-muted-foreground tabular-nums">{t('storeTheme.fonts.count', { count: fonts.length, limit })}</span>
         </h4>
-        <p className="text-xs text-muted-foreground">Upload a font you have the right to use, as a WOFF2 file of at most {fileSize(maxBytes)}. It then shows in every font list above.</p>
+        <p className="text-xs text-muted-foreground">{t('storeTheme.fonts.ownHint', { size: fileSize(maxBytes) })}</p>
       </div>
 
       {loading ? (
-        <p className="text-sm text-muted-foreground">Loading your fonts…</p>
+        <p className="text-sm text-muted-foreground">{t('storeTheme.fonts.loading')}</p>
       ) : fonts.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No fonts uploaded yet.</p>
+        <p className="text-sm text-muted-foreground">{t('storeTheme.fonts.none')}</p>
       ) : (
-        <ul className="flex flex-col gap-2" aria-label="Uploaded fonts">
+        <ul className="flex flex-col gap-2" aria-label={t('storeTheme.fonts.list')}>
           {fonts.map((font) => {
             const usage = usageText(font)
             return (
@@ -101,20 +103,20 @@ export function CustomFonts({ data, loading, disabled }: { data: StoreFontList |
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{font.name}</p>
                   <p className="text-xs text-muted-foreground">
-                    Weights {weightRange(font.weight_min, font.weight_max)} · {fileSize(font.size)}
+                    {t('storeTheme.fonts.weights', { range: weightRange(font.weight_min, font.weight_max), size: fileSize(font.size) })}
                   </p>
                   <p className="truncate text-base" style={{ fontFamily: previewStack(font.key, fonts) }} aria-hidden>
                     Welcome to our shop · <span lang="bn">{BANGLA_SAMPLE}</span>
                   </p>
-                  {usage && <p className="text-xs text-muted-foreground" id={`${id}-${font.id}-usage`}>{usage}. Choose another font there to delete it.</p>}
+                  {usage && <p className="text-xs text-muted-foreground" id={`${id}-${font.id}-usage`}>{t('storeTheme.fonts.usedHint', { usage })}</p>}
                 </div>
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon"
-                  aria-label={`Delete ${font.name}`}
+                  aria-label={t('storeTheme.fonts.delete', { name: font.name })}
                   aria-describedby={usage ? `${id}-${font.id}-usage` : undefined}
-                  title={usage ? `${usage}: it can’t be deleted` : `Delete ${font.name}`}
+                  title={usage ? t('storeTheme.fonts.cantDelete', { usage }) : t('storeTheme.fonts.delete', { name: font.name })}
                   disabled={disabled || usage !== null}
                   onClick={() => setDeleting(font)}
                 >
@@ -134,16 +136,16 @@ export function CustomFonts({ data, loading, disabled }: { data: StoreFontList |
 
       {!disabled && (
         // Not a <form>: the Theme page's own form is around it.
-        <div className="flex flex-col gap-3 border-t pt-3" role="group" aria-label="Upload a font">
-          {full && <p className="text-sm text-muted-foreground">You have {limit} fonts, the most a store can have. Delete one to upload another.</p>}
+        <div className="flex flex-col gap-3 border-t pt-3" role="group" aria-label={t('storeTheme.fonts.upload')}>
+          {full && <p className="text-sm text-muted-foreground">{t('storeTheme.fontCheck.limit', { limit })}</p>}
           {errors.form && !full && <p role="alert" className="text-sm text-destructive">{errors.form}</p>}
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor={`${id}-name`}>Font name</Label>
+            <Label htmlFor={`${id}-name`}>{t('storeTheme.fonts.name')}</Label>
             <Input
               id={`${id}-name`}
               value={form.name}
               maxLength={FONT_NAME_MAX}
-              placeholder="e.g. Shonar Bangla"
+              placeholder={t('storeTheme.fonts.namePlaceholder')}
               disabled={full}
               aria-invalid={errors.name ? true : undefined}
               aria-describedby={errors.name ? `${id}-name-error` : undefined}
@@ -159,7 +161,7 @@ export function CustomFonts({ data, loading, disabled }: { data: StoreFontList |
             {errors.name && <p id={`${id}-name-error`} className="text-sm text-destructive">{errors.name}</p>}
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor={`${id}-file`}>Font file (.woff2)</Label>
+            <Label htmlFor={`${id}-file`}>{t('storeTheme.fonts.file')}</Label>
             <Input
               ref={fileInput}
               id={`${id}-file`}
@@ -176,12 +178,12 @@ export function CustomFonts({ data, loading, disabled }: { data: StoreFontList |
             {errors.file && <p id={`${id}-file-error`} className="text-sm text-destructive">{errors.file}</p>}
           </div>
           <div className="grid grid-cols-2 gap-3">
-            {weightSelect('weight_min', 'Lightest weight')}
-            {weightSelect('weight_max', 'Boldest weight')}
+            {weightSelect('weight_min', t('storeTheme.fonts.lightest'))}
+            {weightSelect('weight_max', t('storeTheme.fonts.boldest'))}
           </div>
           <Button type="button" variant="outline" size="sm" className="self-start" disabled={full || upload.isPending} onClick={() => void submit()}>
             {upload.isPending ? <Loader2Icon className="animate-spin" data-icon="inline-start" /> : <UploadIcon data-icon="inline-start" />}
-            Upload font
+            {t('storeTheme.fonts.uploadButton')}
           </Button>
         </div>
       )}
@@ -189,9 +191,9 @@ export function CustomFonts({ data, loading, disabled }: { data: StoreFontList |
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}
-        title={`Delete ${deleting?.name ?? 'this font'}?`}
-        description="The font file is removed from your store. This can’t be undone."
-        confirmLabel="Delete font"
+        title={t('storeTheme.fonts.deleteTitle', { name: deleting?.name ?? t('storeTheme.fonts.thisFont') })}
+        description={t('storeTheme.fonts.deleteText')}
+        confirmLabel={t('storeTheme.fonts.deleteConfirm')}
         pending={remove.isPending}
         onConfirm={() => void confirmDelete()}
       />

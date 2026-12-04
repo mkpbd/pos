@@ -8,6 +8,7 @@
  */
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import type { HoverEffect, MotionEasing, MotionEntrance, MotionLoop } from '@/storefront/builder/types'
 import { ControlLabel } from '../controls'
@@ -245,12 +246,13 @@ export function EasingCurve({ easing, className }: { easing: MotionEasing; class
 }
 
 export function EasingChips({ value, options, onChange, disabled }: { value: MotionEasing; options: readonly MotionEasing[]; onChange: (value: MotionEasing) => void; disabled?: boolean }) {
+  const t = useT()
   return (
     <TileGroup
-      label="Movement style"
-      tooltip="How the movement speeds up and slows down. The drawing shows it: time to the right, movement up."
+      label={t('builderForms.b18.easing.label')}
+      tooltip={t('builderForms.b18.easing.tip')}
       value={value}
-      options={options.map((e) => ({ value: e, label: EASING_LABELS[e], title: `${EASING_LABELS[e]}: ${EASING_HINTS[e]}`, disabled }))}
+      options={options.map((e) => ({ value: e, label: EASING_LABELS[e], title: t('builderForms.b18.easing.title', { label: EASING_LABELS[e], hint: EASING_HINTS[e] }), disabled }))}
       onChange={onChange}
       testId="easing-chips"
       renderTile={(option) => <EasingCurve easing={option.value} className="h-5 w-9" />}

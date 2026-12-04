@@ -17,10 +17,13 @@ import { useSaveTrackingSettingsMutation, useSendTrackingTestMutation, useTracki
 import { CODE_MAX, TEST_EVENT_CODE_MAX, toTrackingDraft, trackingChanges, trackingServerErrors, validateTracking, type TrackingDraft, type TrackingErrors } from '@/features/marketing/tracking'
 import { formatDateTime } from '@/features/web-orders/orders'
 import { ApiError } from '@/lib/api/client'
+import { errorMessage } from '@/i18n/api-errors'
+import { useT } from '@/i18n/use-i18n'
 import { fieldErrorMap } from '@/lib/forms'
 
 /** Meta → Send test event: one PageView server event with the saved test event code (Events Manager → Test events). */
 function TestEventPanel({ settings, canManage, dirty }: { settings: TrackingSettings; canManage: boolean; dirty: boolean }) {
+  const t = useT()
   const send = useSendTrackingTestMutation()
   const [result, setResult] = useState<TrackingTestResult | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -32,9 +35,9 @@ function TestEventPanel({ settings, canManage, dirty }: { settings: TrackingSett
     send.mutate(undefined, {
       onSuccess: setResult,
       onError: (e) => {
-        if (e instanceof ApiError && e.code === 'VALIDATION_FAILED') setError(Object.values(e.fieldErrors)[0]?.[0] ?? e.message)
-        else if (e instanceof ApiError && e.status === 429) setError('Too many test events. Wait a minute and try again.')
-        else setError(e.message)
+        if (e instanceof ApiError && e.code === 'VALIDATION_FAILED') setError(Object.values(e.fieldErrors)[0]?.[0] ?? errorMessage(e))
+        else if (e instanceof ApiError && e.status === 429) setError(t('marketing.tracking.tooManyTests'))
+        else setError(errorMessage(e))
       },
     })
   }
@@ -43,15 +46,15 @@ function TestEventPanel({ settings, canManage, dirty }: { settings: TrackingSett
     <div className="flex flex-col gap-2 rounded-md border p-3" data-testid="capi-test">
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="outline" size="sm" onClick={run} disabled={!canManage || !ready || send.isPending}>
-          {send.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <SendIcon data-icon="inline-start" />} Send test event
+          {send.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <SendIcon data-icon="inline-start" />} {t('marketing.tracking.sendTest')}
         </Button>
         <span className="text-sm text-muted-foreground">
-          {!ready ? 'Save the pixel ID, an access token and a test event code first.' : dirty ? 'Uses the saved settings — save your changes first.' : 'Shows up under Test events in Meta Events Manager.'}
+          {!ready ? t('marketing.tracking.testNotReady') : dirty ? t('marketing.tracking.testDirty') : t('marketing.tracking.testWhere')}
         </span>
       </div>
       {result && (
         <p role="status" className={result.status === 'sent' ? 'text-sm text-success-soft-foreground' : 'text-sm text-destructive'} data-testid="capi-test-result">
-          {result.status === 'sent' ? 'Test event sent. Check Test events in Meta Events Manager.' : `Meta refused the test event: ${result.error ?? 'unknown error'}`}
+          {result.status === 'sent' ? t('marketing.tracking.testSent') : t('marketing.tracking.testRefused', { error: result.error ?? t('marketing.tracking.unknownError') })}
         </p>
       )}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
@@ -60,12 +63,13 @@ function TestEventPanel({ settings, canManage, dirty }: { settings: TrackingSett
 }
 
 function LastSent({ settings }: { settings: TrackingSettings }) {
+  const t = useT()
   const timeZone = useAuth().organization?.timezone
-  if (!settings.capi_last_status) return <p className="text-sm text-muted-foreground" data-testid="capi-last">No server events sent yet.</p>
+  if (!settings.capi_last_status) return <p className="text-sm text-muted-foreground" data-testid="capi-last">{t('marketing.tracking.noEvents')}</p>
   return (
     <p className="flex flex-wrap items-center gap-2 text-sm" data-testid="capi-last">
-      <span className="text-muted-foreground">Last server event:</span>
-      <Badge variant={settings.capi_last_status === 'sent' ? 'success' : 'destructive'}>{settings.capi_last_status === 'sent' ? 'Sent' : 'Failed'}</Badge>
+      <span className="text-muted-foreground">{t('marketing.tracking.lastEvent')}</span>
+      <Badge variant={settings.capi_last_status === 'sent' ? 'success' : 'destructive'}>{settings.capi_last_status === 'sent' ? t('marketing.tracking.sent') : t('marketing.tracking.failed')}</Badge>
       {settings.capi_last_sent_at && <span>{formatDateTime(settings.capi_last_sent_at, timeZone)}</span>}
       {settings.capi_last_status === 'failed' && settings.capi_last_error && <span className="text-destructive">{settings.capi_last_error}</span>}
     </p>
@@ -74,6 +78,7 @@ function LastSent({ settings }: { settings: TrackingSettings }) {
 
 function TrackingForm({ settings, canManage }: { settings: TrackingSettings; canManage: boolean }) {
   const id = useId()
+  const t = useT()
   const save = useSaveTrackingSettingsMutation()
   const [draft, setDraft] = useState<TrackingDraft>(() => toTrackingDraft(settings))
   const [token, setToken] = useState('')
@@ -96,7 +101,7 @@ function TrackingForm({ settings, canManage }: { settings: TrackingSettings; can
       onSuccess: (saved) => {
         setToken('')
         setDraft(toTrackingDraft(saved))
-        toast.success('Tracking settings saved.')
+        toast.success(t('marketing.tracking.saved'))
       },
       onError,
     })
@@ -108,7 +113,7 @@ function TrackingForm({ settings, canManage }: { settings: TrackingSettings; can
       {
         onSuccess: (saved) => {
           set('meta_capi_enabled', saved.meta_capi_enabled)
-          toast.success('Access token removed.')
+          toast.success(t('marketing.tracking.tokenRemoved'))
         },
         onError,
         onSettled: () => setRemoving(false),
@@ -117,34 +122,31 @@ function TrackingForm({ settings, canManage }: { settings: TrackingSettings; can
 
   return (
     <>
-      <form noValidate onSubmit={submit} className="flex flex-col gap-6" aria-label="Tracking settings">
+      <form noValidate onSubmit={submit} className="flex flex-col gap-6" aria-label={t('marketing.tracking.form')}>
         <Card>
           <CardHeader>
-            <CardTitle><h2>Meta (Facebook and Instagram) pixel</h2></CardTitle>
-            <CardDescription>
-              Counts visits, add-to-carts and purchases from your Facebook and Instagram ads. The Conversions API also reports each order from the server, so
-              purchases are counted even when the browser blocks the pixel; both use the order number, so Meta counts each order once.
-            </CardDescription>
+            <CardTitle><h2>{t('marketing.tracking.meta.title')}</h2></CardTitle>
+            <CardDescription>{t('marketing.tracking.meta.description')}</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <FormField label="Pixel ID" error={errors.meta_pixel_id} hint="Events Manager → Data sources → your pixel → Settings.">
+            <FormField label={t('marketing.tracking.pixelId')} error={errors.meta_pixel_id} hint={t('marketing.tracking.pixelIdHint')}>
               <Input inputMode="numeric" spellCheck={false} autoComplete="off" className="w-full font-mono sm:w-72" maxLength={20} disabled={readOnly} value={draft.meta_pixel_id} onChange={(e) => set('meta_pixel_id', e.target.value)} />
             </FormField>
             <div className="flex items-start gap-2">
               <Switch id={`${id}-capi`} checked={draft.meta_capi_enabled} disabled={readOnly} onCheckedChange={(on) => set('meta_capi_enabled', on)} aria-describedby={`${id}-capi-hint`} />
               <div className="flex flex-col gap-0.5">
-                <Label htmlFor={`${id}-capi`}>Send purchases through the Conversions API</Label>
+                <Label htmlFor={`${id}-capi`}>{t('marketing.tracking.capi')}</Label>
                 <p id={`${id}-capi-hint`} className={errors.meta_capi_enabled ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>
-                  {errors.meta_capi_enabled ?? 'Shop and campaign-page orders only; orders your staff enter are not reported.'}
+                  {errors.meta_capi_enabled ?? t('marketing.tracking.capiHint')}
                 </p>
               </div>
             </div>
             <div className="flex flex-col gap-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <Label htmlFor={`${id}-token`}>Conversions API access token</Label>
-                {settings.meta_capi_token_set && <Badge variant="success">Saved</Badge>}
+                <Label htmlFor={`${id}-token`}>{t('marketing.tracking.token')}</Label>
+                {settings.meta_capi_token_set && <Badge variant="success">{t('marketing.saved')}</Badge>}
                 {settings.meta_capi_token_set && canManage && (
-                  <Button type="button" variant="ghost" size="sm" className="ml-auto" onClick={() => setRemoving(true)}>Remove</Button>
+                  <Button type="button" variant="ghost" size="sm" className="ml-auto" onClick={() => setRemoving(true)}>{t('marketing.remove')}</Button>
                 )}
               </div>
               <Input
@@ -153,17 +155,17 @@ function TrackingForm({ settings, canManage }: { settings: TrackingSettings; can
                 autoComplete="new-password"
                 spellCheck={false}
                 disabled={readOnly}
-                placeholder={settings.meta_capi_token_set ? 'Saved — enter a new one to replace' : 'Paste the access token'}
+                placeholder={settings.meta_capi_token_set ? t('marketing.tracking.tokenSavedPlaceholder') : t('marketing.tracking.tokenPlaceholder')}
                 value={token}
                 aria-invalid={errors.meta_capi_token ? true : undefined}
                 aria-describedby={`${id}-token-help`}
                 onChange={(e) => setToken(e.target.value)}
               />
               <p id={`${id}-token-help`} className={errors.meta_capi_token ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>
-                {errors.meta_capi_token ?? 'Events Manager → your pixel → Settings → Generate access token. Kept encrypted and never shown again.'}
+                {errors.meta_capi_token ?? t('marketing.tracking.tokenHelp')}
               </p>
             </div>
-            <FormField label="Test event code (optional)" error={errors.meta_test_event_code} hint="From Events Manager → Test events, e.g. TEST12345. While set, server events show there; remove it when you are done testing.">
+            <FormField label={t('marketing.tracking.testCode')} error={errors.meta_test_event_code} hint={t('marketing.tracking.testCodeHint')}>
               <Input spellCheck={false} autoComplete="off" className="w-full font-mono sm:w-56" maxLength={TEST_EVENT_CODE_MAX} disabled={readOnly} value={draft.meta_test_event_code} onChange={(e) => set('meta_test_event_code', e.target.value)} />
             </FormField>
             <TestEventPanel settings={settings} canManage={canManage} dirty={dirty} />
@@ -175,21 +177,21 @@ function TrackingForm({ settings, canManage }: { settings: TrackingSettings; can
           <Card>
             <CardHeader>
               <CardTitle><h2>Google Analytics 4</h2></CardTitle>
-              <CardDescription>Page views, product views, carts, checkouts and purchases in Google Analytics.</CardDescription>
+              <CardDescription>{t('marketing.tracking.ga4.description')}</CardDescription>
             </CardHeader>
             <CardContent>
-              <FormField label="Measurement ID" error={errors.ga4_measurement_id} hint="Admin → Data streams → your web stream.">
+              <FormField label={t('marketing.tracking.ga4.id')} error={errors.ga4_measurement_id} hint={t('marketing.tracking.ga4.idHint')}>
                 <Input spellCheck={false} autoComplete="off" className="w-full font-mono sm:w-56" maxLength={22} placeholder="G-XXXXXXXXXX" disabled={readOnly} value={draft.ga4_measurement_id} onChange={(e) => set('ga4_measurement_id', e.target.value)} />
               </FormField>
             </CardContent>
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle><h2>TikTok pixel</h2></CardTitle>
-              <CardDescription>Visits, carts and purchases from your TikTok ads.</CardDescription>
+              <CardTitle><h2>{t('marketing.tracking.tiktok.title')}</h2></CardTitle>
+              <CardDescription>{t('marketing.tracking.tiktok.description')}</CardDescription>
             </CardHeader>
             <CardContent>
-              <FormField label="TikTok pixel ID" error={errors.tiktok_pixel_id} hint="TikTok Ads Manager → Assets → Events → your pixel.">
+              <FormField label={t('marketing.tracking.tiktok.id')} error={errors.tiktok_pixel_id} hint={t('marketing.tracking.tiktok.idHint')}>
                 <Input spellCheck={false} autoComplete="off" className="w-full font-mono sm:w-72" maxLength={30} disabled={readOnly} value={draft.tiktok_pixel_id} onChange={(e) => set('tiktok_pixel_id', e.target.value)} />
               </FormField>
             </CardContent>
@@ -198,21 +200,21 @@ function TrackingForm({ settings, canManage }: { settings: TrackingSettings; can
 
         <Card>
           <CardHeader>
-            <CardTitle><h2>Your own tracking code</h2></CardTitle>
-            <CardDescription>For other tools (Microsoft Clarity, Hotjar, a chat widget…). Paste the snippet exactly as the tool gives it.</CardDescription>
+            <CardTitle><h2>{t('marketing.tracking.code.title')}</h2></CardTitle>
+            <CardDescription>{t('marketing.tracking.code.description')}</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <p role="note" className="flex gap-2 rounded-md border border-warning/40 bg-warning/10 p-2 text-sm">
               <AlertTriangleIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
-              <span>Pasted code runs on every page of your shop, for every visitor. Only paste code from tools you trust — wrong code can break the shop or leak your customers' data.</span>
+              <span>{t('marketing.tracking.code.warning')}</span>
             </p>
             {!settings.can_edit_code && (
-              <p className="text-sm text-muted-foreground" data-testid="code-read-only">Only people allowed to add custom HTML to the store can change this code.</p>
+              <p className="text-sm text-muted-foreground" data-testid="code-read-only">{t('marketing.tracking.code.readOnly')}</p>
             )}
-            <FormField label="Code in <head>" error={errors.head_code} hint={`Added at the end of <head> on every shop page. Up to ${CODE_MAX.toLocaleString('en')} characters.`}>
+            <FormField label={t('marketing.tracking.code.head')} error={errors.head_code} hint={t('marketing.tracking.code.headHint', { max: CODE_MAX.toLocaleString('en') })}>
               <Textarea rows={6} spellCheck={false} className="font-mono text-xs" maxLength={CODE_MAX} readOnly={codeReadOnly} value={draft.head_code} onChange={(e) => set('head_code', e.target.value)} />
             </FormField>
-            <FormField label="Code before </body>" error={errors.body_code} hint="Added right before </body> on every shop page.">
+            <FormField label={t('marketing.tracking.code.body')} error={errors.body_code} hint={t('marketing.tracking.code.bodyHint')}>
               <Textarea rows={6} spellCheck={false} className="font-mono text-xs" maxLength={CODE_MAX} readOnly={codeReadOnly} value={draft.body_code} onChange={(e) => set('body_code', e.target.value)} />
             </FormField>
           </CardContent>
@@ -231,11 +233,11 @@ function TrackingForm({ settings, canManage }: { settings: TrackingSettings; can
                 setErrors({})
               }}
             >
-              Discard
+              {t('marketing.discard')}
             </Button>
             <Button type="submit" disabled={!dirty || save.isPending}>
               {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-              Save tracking settings
+              {t('marketing.tracking.save')}
             </Button>
           </div>
         )}
@@ -244,9 +246,9 @@ function TrackingForm({ settings, canManage }: { settings: TrackingSettings; can
       <ConfirmDialog
         open={removing}
         onOpenChange={setRemoving}
-        title="Remove the access token?"
-        description="Purchases are no longer reported through the Conversions API until you save a new token. The browser pixel keeps working."
-        confirmLabel="Remove token"
+        title={t('marketing.tracking.removeToken.title')}
+        description={t('marketing.tracking.removeToken.description')}
+        confirmLabel={t('marketing.tracking.removeToken.confirm')}
         pending={save.isPending}
         onConfirm={removeToken}
       />
@@ -256,6 +258,7 @@ function TrackingForm({ settings, canManage }: { settings: TrackingSettings; can
 
 /** /marketing/tracking — ad pixels (Meta, GA4, TikTok), the Meta Conversions API and pasted tracking code for the shop. */
 export function TrackingPage() {
+  const t = useT()
   const canManage = useCan()('marketing.manage')
   const settings = useTrackingSettingsQuery()
 
@@ -263,11 +266,11 @@ export function TrackingPage() {
     <div className="flex flex-col gap-6">
       <MarketingHeader />
       <p className="-mt-2 max-w-3xl text-sm text-muted-foreground">
-        Measure what your ads bring in. The IDs below are public — they are added to every page of your online store (never the store builder previews).
-        {!canManage && ' You can view these settings; changing them needs the permission to manage marketing.'}
+        {t('marketing.tracking.intro')}
+        {!canManage && ` ${t('marketing.tracking.viewOnly')}`}
       </p>
       {settings.isPending ? (
-        <LoadingState rows={6} label="Loading tracking settings" />
+        <LoadingState rows={6} label={t('marketing.tracking.loading')} />
       ) : settings.error ? (
         <ErrorState error={settings.error} onRetry={() => void settings.refetch()} />
       ) : (

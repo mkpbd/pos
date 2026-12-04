@@ -5,6 +5,9 @@
 
 import { ApiError } from '@/lib/api/client'
 import type { CurrentUser } from '@/features/auth/types'
+import { tones, lengths } from '@/features/online-catalog/ai-writer'
+import { errorMessage } from '@/i18n/api-errors'
+import { currentI18n, translate } from '@/i18n/use-i18n'
 
 export type AiSubject = 'product' | 'category' | 'brand'
 export type AiLanguage = 'en' | 'bn'
@@ -35,11 +38,10 @@ export function aiSwitchedOn(me: CurrentUser | null | undefined): boolean {
   return (me?.ai_enabled ?? me?.organization?.ai_enabled) === true
 }
 
-export const SUBJECT_LABELS: Record<AiSubject, { one: string; many: string }> = {
-  product: { one: 'Product', many: 'Products' },
-  category: { one: 'Category', many: 'Categories' },
-  brand: { one: 'Brand', many: 'Brands' },
-}
+export const SUBJECTS: readonly AiSubject[] = ['product', 'category', 'brand']
+
+/** "Products" / "Product" in the current language. */
+export const subjectLabel = (subject: AiSubject, one = false): string => translate(one ? `aiHelp.subjectOne.${subject}` : `aiHelp.subject.${subject}`)
 
 /** Fields the AI can write for each kind of listing (contract §1). */
 export const SUBJECT_FIELDS: Record<AiSubject, string[]> = {
@@ -48,16 +50,18 @@ export const SUBJECT_FIELDS: Record<AiSubject, string[]> = {
   brand: ['description', 'seo_title', 'seo_description'],
 }
 
-const FIELD_LABELS: Record<string, string> = {
-  short_description: 'Short description',
-  description: 'Description',
-  description_html: 'Description',
-  seo_title: 'Search engine title',
-  seo_description: 'Search engine description',
-}
+const FIELD_KEYS = {
+  short_description: 'aiHelp.field.short_description',
+  description: 'aiHelp.field.description',
+  description_html: 'aiHelp.field.description',
+  seo_title: 'aiHelp.field.seo_title',
+  seo_description: 'aiHelp.field.seo_description',
+} as const
 
+/** A field's name in the current language; a field from a newer server as its words. */
 export function fieldLabel(field: string): string {
-  return FIELD_LABELS[field] ?? field.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())
+  const key = FIELD_KEYS[field as keyof typeof FIELD_KEYS]
+  return key ? translate(key) : field.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())
 }
 
 /** The longest text each field can hold (SaveProductListing / SaveCategoryListing / SaveBrandListing). */
@@ -69,36 +73,34 @@ export function fieldLimit(subject: AiSubject, field: string): number | null {
   return null
 }
 
-export const LANGUAGE_LABELS: Record<AiLanguage, string> = { en: 'English', bn: 'Bangla' }
-export const LANGUAGE_CHOICES: { value: 'en' | 'bn' | 'both'; label: string; languages: AiLanguage[] }[] = [
-  { value: 'en', label: 'English', languages: ['en'] },
-  { value: 'bn', label: 'বাংলা (Bangla)', languages: ['bn'] },
-  { value: 'both', label: 'Both', languages: ['en', 'bn'] },
+/** "English" / "Bangla" in the current language. */
+export const languageLabel = (language: AiLanguage): string => translate(`aiHelp.language.${language}`)
+
+export const LANGUAGE_CHOICES: { value: 'en' | 'bn' | 'both'; languages: AiLanguage[] }[] = [
+  { value: 'en', languages: ['en'] },
+  { value: 'bn', languages: ['bn'] },
+  { value: 'both', languages: ['en', 'bn'] },
 ]
 
-export const TONES: { value: AiTone; label: string }[] = [
-  { value: 'friendly', label: 'Friendly' },
-  { value: 'formal', label: 'Formal' },
-  { value: 'festive', label: 'Festive' },
-  { value: 'simple', label: 'Simple' },
-]
+/** A language choice's words in the current language. */
+export const languageChoiceLabel = (choice: 'en' | 'bn' | 'both'): string =>
+  translate(choice === 'en' ? 'aiHelp.language.en' : choice === 'bn' ? 'aiHelp.language.choiceBn' : 'aiHelp.language.both')
 
-export const LENGTHS: { value: AiLength; label: string }[] = [
-  { value: 'short', label: 'Short' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'long', label: 'Long' },
-]
+/** The tones and lengths of "Write with AI", in the current language. */
+export const toneOptions = (): { value: AiTone; label: string }[] => tones().map(({ value, label }) => ({ value, label }))
+export const lengthOptions = (): { value: AiLength; label: string }[] => lengths()
 
-export const MISSING_CHOICES: { value: MissingCriterion; label: string }[] = [
-  { value: 'description', label: 'No description yet' },
-  { value: 'seo', label: 'No search engine title or description' },
-  { value: 'bangla', label: 'No Bangla texts' },
-]
+export const MISSING_CHOICES: readonly MissingCriterion[] = ['description', 'seo', 'bangla']
 
-export const CONFIDENCE_WORDS: Record<Confidence, { label: string; hint: string }> = {
-  high: { label: 'High', hint: 'A clear match' },
-  medium: { label: 'Medium', hint: 'Probably right — check it' },
-  low: { label: 'Low', hint: 'A guess — check it carefully' },
+/** Confidence as a word and a hint in the current language. */
+export function confidenceWords(confidence: Confidence): { label: string; hint: string } {
+  return { label: translate(`aiHelp.confidence.${confidence}`), hint: translate(`aiHelp.confidence.${confidence}Hint`) }
+}
+
+/** "19 Nov 2026" (Bangla: the month in Bangla, Latin digits); `options` adds to day, month and year. */
+export function formatShortDate(date: Date, options: Intl.DateTimeFormatOptions): string {
+  const bangla = currentI18n().locale === 'bn'
+  return new Intl.DateTimeFormat(bangla ? 'bn-BD' : 'en-GB', { ...options, ...(bangla ? { numberingSystem: 'latn' } : {}) }).format(date)
 }
 
 // ---------------------------------------------------------------- description text
@@ -163,59 +165,69 @@ export type AiHelpError = { title: string; message: string }
 export function aiReasonText(reason: unknown): string {
   switch (reason) {
     case 'disabled':
-      return 'AI is turned off for your shop. An administrator can turn it on under Organization → AI assistant.'
+      return translate('aiHelp.reason.disabled')
     case 'budget_exceeded':
-      return 'Your shop has used this month’s AI allowance. An administrator can raise it under Organization → AI assistant, or it starts again next month.'
+      return translate('aiHelp.reason.budget')
     case 'refused':
-      return 'The AI would not write this. Try different notes.'
+      return translate('aiHelp.reason.refused')
     case 'empty':
     case 'invalid':
-      return 'The AI gave an answer we could not use. Try again.'
+      return translate('aiHelp.reason.invalid')
     default:
-      return 'The AI service did not answer. Try again in a minute. Nothing has changed.'
+      return translate('aiHelp.reason.down')
   }
 }
 
+type ErrorKey = 'batchTooLarge' | 'batchRunning' | 'batchNotRunning' | 'nothing' | 'notPending' | 'stale' | 'noCategories' | 'productNotFound' | 'tooManyPicks' | 'tooManyCategories' | 'rate' | 'forbidden' | 'notFound'
+
+const helpError = (key: ErrorKey, vars?: Record<string, string>): AiHelpError => ({ title: translate(`aiHelp.error.${key}.title`), message: translate(`aiHelp.error.${key}.text`, vars) })
+
+/** Why the AI help could not do it, in plain words in the current language. */
 export function describeAiHelpError(error: unknown): AiHelpError {
   if (error instanceof ApiError) {
     switch (error.code) {
       case 'AI_UNAVAILABLE': {
         const reason = error.details?.reason
-        return { title: reason === 'disabled' ? 'AI is off' : reason === 'budget_exceeded' ? 'AI allowance used up' : 'The AI could not help this time', message: aiReasonText(reason) }
+        return { title: translate(reason === 'disabled' ? 'aiHelp.error.off' : reason === 'budget_exceeded' ? 'aiHelp.error.budget' : 'aiHelp.error.couldNot'), message: aiReasonText(reason) }
       }
       case 'AI_BUDGET_EXCEEDED':
-        return { title: 'AI allowance used up', message: aiReasonText('budget_exceeded') }
+        return { title: translate('aiHelp.error.budget'), message: aiReasonText('budget_exceeded') }
       case 'BATCH_TOO_LARGE':
-        return { title: 'Too many at once', message: `One run can write drafts for up to ${String(error.details?.limit ?? MAX_BATCH_SUBJECTS)} items. Choose fewer, or narrow what is missing.` }
+        return helpError('batchTooLarge', { limit: String(error.details?.limit ?? MAX_BATCH_SUBJECTS) })
       case 'BATCH_RUNNING':
-        return { title: 'Drafts are already being written', message: 'Wait for the current run to finish, or cancel it, then start another.' }
+        return helpError('batchRunning')
       case 'BATCH_NOT_RUNNING':
-        return { title: 'The run has already ended', message: 'There is nothing left to cancel.' }
+        return helpError('batchNotRunning')
       case 'NOTHING_TO_WRITE':
-        return { title: 'Nothing to write', message: 'Nothing is missing — every item already has these texts.' }
+        return helpError('nothing')
       case 'DRAFT_NOT_PENDING':
-        return { title: 'Already reviewed', message: 'Someone has already approved or rejected this draft. Refresh the list.' }
+        return helpError('notPending')
       case 'DRAFT_STALE':
-        return { title: 'The text changed since the draft was written', message: 'Someone edited this listing after the AI wrote the draft. Check the current text, then approve anyway to replace it.' }
+        return helpError('stale')
       case 'NO_CATEGORIES':
-        return { title: 'No categories yet', message: 'Add categories under Catalog first, then ask for suggestions.' }
+        return helpError('noCategories')
       case 'PRODUCT_NOT_FOUND':
-        return { title: 'Product not found', message: 'One of the products no longer exists or was archived. Refresh and try again.' }
-      case 'TOO_MANY_PICKS':
-        return { title: 'Too many picks', message: `A product can have up to ${String(error.details?.limit ?? 12)} “frequently bought together” picks. ${typeof error.details?.room === 'number' ? (error.details.room === 0 ? 'This one is full — remove some on its listing first.' : `There is room for ${String(error.details.room)} more.`) : 'Choose fewer.'}` }
+        return helpError('productNotFound')
+      case 'TOO_MANY_PICKS': {
+        const room = error.details?.room
+        const more = typeof room === 'number' ? (room === 0 ? translate('aiHelp.error.tooManyPicks.full') : translate('aiHelp.error.tooManyPicks.room', { room: String(room) })) : translate('aiHelp.error.tooManyPicks.fewer')
+        const info = helpError('tooManyPicks', { limit: String(error.details?.limit ?? 12) })
+        return { title: info.title, message: `${info.message} ${more}` }
+      }
       case 'TOO_MANY_CATEGORIES':
-        return { title: 'Too many categories', message: `Your shop has more categories than the AI can compare at once (${String(error.details?.limit ?? 400)}).` }
+        return helpError('tooManyCategories', { limit: String(error.details?.limit ?? 400) })
       case 'VALIDATION_FAILED': {
+        // Field messages already come back in the user's language.
         const first = Object.values(error.fieldErrors)[0]?.[0]
-        return { title: 'Check your choices', message: first ?? error.message }
+        return { title: translate('aiHelp.error.validation.title'), message: first ?? error.message }
       }
     }
-    if (error.status === 429) return { title: 'Too many requests', message: 'You asked the AI many times in a short while. Wait a minute and try again.' }
-    if (error.status === 403) return { title: 'Not allowed', message: 'Your role cannot do this. Ask an administrator.' }
-    if (error.status === 404) return { title: 'Not found', message: 'This item no longer exists. Refresh the page.' }
-    return { title: 'Something went wrong', message: error.message || 'Try again.' }
+    if (error.status === 429) return helpError('rate')
+    if (error.status === 403) return helpError('forbidden')
+    if (error.status === 404) return helpError('notFound')
+    return { title: translate('aiHelp.error.other.title'), message: errorMessage(error) || translate('aiHelp.error.other.text') }
   }
-  return { title: 'Something went wrong', message: error instanceof Error ? error.message : 'Try again.' }
+  return { title: translate('aiHelp.error.other.title'), message: error instanceof Error ? error.message : translate('aiHelp.error.other.text') }
 }
 
 /** Why a draft could not be written (draft.error). */
@@ -228,9 +240,9 @@ export function draftErrorText(error: string | null): string {
     case 'invalid':
       return aiReasonText(error)
     case 'not_found':
-      return 'The item no longer exists.'
+      return translate('aiHelp.draftError.notFound')
     default:
-      return 'Something went wrong while writing this draft.'
+      return translate('aiHelp.draftError.other')
   }
 }
 
@@ -238,15 +250,15 @@ export function draftErrorText(error: string | null): string {
 export function approveSkipText(reason: string): string {
   switch (reason) {
     case 'stale':
-      return 'its listing changed since the draft was written — open it to approve anyway'
+      return translate('aiHelp.approveSkip.stale')
     case 'not_pending':
-      return 'it was already reviewed'
+      return translate('aiHelp.approveSkip.notPending')
     case 'failed':
-      return 'it could not be written'
+      return translate('aiHelp.approveSkip.failed')
     case 'not_found':
-      return 'it no longer exists'
+      return translate('aiHelp.approveSkip.notFound')
     default:
-      return 'it could not be approved'
+      return translate('aiHelp.approveSkip.other')
   }
 }
 
@@ -254,17 +266,12 @@ export function approveSkipText(reason: string): string {
 export function skipReasonText(reason: string): string {
   switch (reason) {
     case 'unchanged':
-      return 'it already had that category'
+      return translate('aiHelp.applySkip.unchanged')
     case 'product_not_found':
-      return 'the product no longer exists'
+      return translate('aiHelp.applySkip.productNotFound')
     case 'category_not_found':
-      return 'the category no longer exists'
+      return translate('aiHelp.applySkip.categoryNotFound')
     default:
-      return 'it could not be changed'
+      return translate('aiHelp.applySkip.other')
   }
-}
-
-/** "1 draft" / "3 drafts". */
-export function plural(count: number, one: string, many = `${one}s`): string {
-  return `${count} ${count === 1 ? one : many}`
 }

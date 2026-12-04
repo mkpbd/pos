@@ -1,6 +1,7 @@
 import { RotateCcwIcon } from 'lucide-react'
+import { useT } from '@/i18n/use-i18n'
 import type { Breakpoint } from '@/storefront/builder/types'
-import { DEVICE_LABEL, DEVICE_OF, type Origin } from './style-model'
+import { DEVICE_KEY, DEVICE_OF, type Origin } from './style-model'
 
 /**
  * The per-device indicator of a style value: a filled dot when the value is set for the device
@@ -16,28 +17,29 @@ export function DeviceStatus({ origin, breakpoint, label, inheritsFrom, onReset 
   inheritsFrom: Breakpoint | null
   onReset: () => void
 }) {
-  const device = DEVICE_LABEL[DEVICE_OF[breakpoint]]
+  const t = useT()
+  const device = t(DEVICE_KEY[DEVICE_OF[breakpoint]])
   if (origin.kind === 'default') return null
   if (origin.kind === 'inherited') {
-    const from = DEVICE_LABEL[DEVICE_OF[origin.from]]
+    const from = t(DEVICE_KEY[DEVICE_OF[origin.from]])
     return (
       <span
         role="img"
         data-status="inherited"
-        aria-label={`${label}: inherited from ${from}`}
-        title={`Inherited from ${from}. Change it to set a different value for ${device}.`}
+        aria-label={t('builderInspector.status.inheritedLabel', { label, from })}
+        title={t('builderInspector.status.inheritedTitle', { from, device })}
         className="inline-block size-2 rounded-full border-[1.5px] border-muted-foreground/70"
       />
     )
   }
-  const target = inheritsFrom ? `the ${DEVICE_LABEL[DEVICE_OF[inheritsFrom]]} value` : 'the default'
+  const target = inheritsFrom ? t('builderInspector.status.deviceValue', { device: t(DEVICE_KEY[DEVICE_OF[inheritsFrom]]) }) : t('builderInspector.status.default')
   return (
     <>
-      <span role="img" data-status="here" aria-label={`${label}: set for ${device}`} title={`Set for ${device}`} className="inline-block size-2 rounded-full bg-primary" />
+      <span role="img" data-status="here" aria-label={t('builderInspector.status.setLabel', { label, device })} title={t('builderInspector.status.setTitle', { device })} className="inline-block size-2 rounded-full bg-primary" />
       <button
         type="button"
-        aria-label={`Reset ${label} to ${target}`}
-        title={`Reset to ${target}`}
+        aria-label={t('builderInspector.status.resetLabel', { label, target })}
+        title={t('builderInspector.status.resetTitle', { target })}
         onClick={onReset}
         className="flex size-5 items-center justify-center rounded text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3"
       >

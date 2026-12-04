@@ -8,10 +8,25 @@
 
 import type { Breakpoint, Column, Device, ResponsiveStyle, Style } from '@/storefront/builder/types'
 import { normalizeStyle } from '@/storefront/builder/validate'
+import type { AdminMessageKey } from '@/i18n/types'
+import { translate } from '@/i18n/use-i18n'
 
 export const BREAKPOINT: Record<Device, Breakpoint> = { desktop: 'base', tablet: 'tablet', mobile: 'mobile' }
 export const DEVICE_OF: Record<Breakpoint, Device> = { base: 'desktop', tablet: 'tablet', mobile: 'mobile' }
-export const DEVICE_LABEL: Record<Device, string> = { desktop: 'Desktop', tablet: 'Tablet', mobile: 'Mobile' }
+/** The admin message key of a device's name ("Desktop"). */
+export const DEVICE_KEY: Record<Device, AdminMessageKey> = { desktop: 'builderInspector.device.desktop', tablet: 'builderInspector.device.tablet', mobile: 'builderInspector.device.mobile' }
+/** A device's name in the admin's language (read when shown, never cached). */
+export const DEVICE_LABEL: Readonly<Record<Device, string>> = {
+  get desktop() {
+    return translate(DEVICE_KEY.desktop)
+  },
+  get tablet() {
+    return translate(DEVICE_KEY.tablet)
+  },
+  get mobile() {
+    return translate(DEVICE_KEY.mobile)
+  },
+}
 
 /** The breakpoints that apply on a breakpoint, narrowest first. */
 export const CASCADE: Record<Breakpoint, readonly Breakpoint[]> = { base: ['base'], tablet: ['tablet', 'base'], mobile: ['mobile', 'tablet', 'base'] }

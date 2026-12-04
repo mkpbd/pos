@@ -34,8 +34,8 @@ import {
   type SizeGuideSummary,
 } from '@/features/storefront/size-guides'
 import { BanglaTranslations } from '@/features/translations/components/bangla-translations'
-
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
+import { errorMessage } from '@/i18n/api-errors'
+import { useI18n, useT } from '@/i18n/use-i18n'
 
 type Editing = { kind: 'new' } | { kind: 'edit'; id: string } | null
 
@@ -49,13 +49,14 @@ function CategoryPicker({ categories, value, onChange, takenBy, errors, disabled
   disabled?: boolean
 }) {
   const ids = useId()
+  const t = useT()
   const categoryErrors = Object.entries(errors).filter(([k]) => k.startsWith('category_ids'))
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1 text-sm font-medium">Show on products of these categories</legend>
-      <p className="text-xs text-muted-foreground">Subcategories use the guide of their nearest category. A product can pick another guide on its online store tab.</p>
+      <legend className="mb-1 text-sm font-medium">{t('storeAdmin.sizeGuides.categoriesLegend')}</legend>
+      <p className="text-xs text-muted-foreground">{t('storeAdmin.sizeGuides.categoriesHint')}</p>
       {categories.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No categories yet — create them under Catalog.</p>
+        <p className="text-sm text-muted-foreground">{t('storeAdmin.sizeGuides.noCategories')}</p>
       ) : (
         <ul className="flex max-h-56 flex-col gap-1 overflow-y-auto rounded-md border p-2">
           {categories.map((c) => {
@@ -71,7 +72,7 @@ function CategoryPicker({ categories, value, onChange, takenBy, errors, disabled
                 />
                 <Label htmlFor={`${ids}-${c.id}`} className="font-normal">
                   {c.name}
-                  {other && !checked && <span className="text-xs text-muted-foreground">(uses “{other}”)</span>}
+                  {other && !checked && <span className="text-xs text-muted-foreground">{t('storeAdmin.sizeGuides.usedBy', { name: other })}</span>}
                 </Label>
               </li>
             )
@@ -84,6 +85,7 @@ function CategoryPicker({ categories, value, onChange, takenBy, errors, disabled
 }
 
 function GuideEditor({ id, initial, guides, onClose }: { id?: string; initial: GuideDraft; guides: SizeGuideSummary[]; onClose: () => void }) {
+  const t = useT()
   const can = useCan()
   const save = useSaveSizeGuideMutation()
   const categories = useWebCategoriesQuery()
@@ -103,14 +105,14 @@ function GuideEditor({ id, initial, guides, onClose }: { id?: string; initial: G
     const client = validateDraft(draft)
     setErrors(client)
     if (Object.keys(client).length) {
-      toast.error('Please correct the highlighted fields.')
+      toast.error(t('common.form.fixFields'))
       return
     }
     save.mutate(
       { id, input: toSizeGuideInput(draft) },
       {
         onSuccess: (saved) => {
-          toast.success(`${saved.name} saved.`)
+          toast.success(t('storeAdmin.sizeGuides.saved', { name: saved.name }))
           onClose()
         },
         onError: (error) => {
@@ -122,7 +124,7 @@ function GuideEditor({ id, initial, guides, onClose }: { id?: string; initial: G
             if (category) mapped[key] = `${category.name}: ${mapped[key]}`
           }
           setErrors(mapped)
-          if (!mapped.form) toast.error('Please correct the highlighted fields.')
+          if (!mapped.form) toast.error(t('common.form.fixFields'))
         },
       },
     )
@@ -131,7 +133,7 @@ function GuideEditor({ id, initial, guides, onClose }: { id?: string; initial: G
   return (
     <form
       noValidate
-      aria-label="Size guide"
+      aria-label={t('storeAdmin.sizeGuides.form')}
       className="flex flex-col gap-5"
       onSubmit={(e) => {
         e.preventDefault()
@@ -140,32 +142,32 @@ function GuideEditor({ id, initial, guides, onClose }: { id?: string; initial: G
     >
       <fieldset disabled={disabled} className="flex min-w-0 flex-col gap-5">
         <div className="grid gap-4 sm:grid-cols-2">
-          <FormField label="Name (for you)" error={errors.name} hint="e.g. “Kids clothes” — not shown to shoppers.">
+          <FormField label={t('storeAdmin.sizeGuides.name')} error={errors.name} hint={t('storeAdmin.sizeGuides.nameHint')}>
             <Input maxLength={L.name} value={draft.name} onChange={(e) => set('name', e.target.value)} autoFocus={!id} />
           </FormField>
-          <FormField label="Title" error={errors.title} hint="Shown at the top of the size guide.">
+          <FormField label={t('storeAdmin.form.title')} error={errors.title} hint={t('storeAdmin.sizeGuides.titleHint')}>
             <Input maxLength={L.title} value={draft.title} onChange={(e) => set('title', e.target.value)} />
           </FormField>
-          <FormField label="Introduction" error={errors.intro} hint="Optional, e.g. how to measure." className="sm:col-span-2">
+          <FormField label={t('storeAdmin.sizeGuides.intro')} error={errors.intro} hint={t('storeAdmin.sizeGuides.introHint')} className="sm:col-span-2">
             <Textarea rows={2} maxLength={L.text} value={draft.intro} onChange={(e) => set('intro', e.target.value)} />
           </FormField>
         </div>
-        <section className="flex flex-col gap-2" aria-label="Measurements">
-          <h3 className="text-sm font-semibold">Measurements</h3>
+        <section className="flex flex-col gap-2" aria-label={t('storeAdmin.sizeGuides.measurements')}>
+          <h3 className="text-sm font-semibold">{t('storeAdmin.sizeGuides.measurements')}</h3>
           <SizeGuideTable draft={draft} onChange={setDraft} mode="en" errors={errors} disabled={disabled} />
         </section>
         <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto]">
-          <FormField label="Note" error={errors.note} hint="Optional, shown under the table, e.g. “Measurements may vary by 1 cm.”">
+          <FormField label={t('storeAdmin.sizeGuides.note')} error={errors.note} hint={t('storeAdmin.sizeGuides.noteHint')}>
             <Textarea rows={2} maxLength={L.text} value={draft.note} onChange={(e) => set('note', e.target.value)} />
           </FormField>
           <div className="flex flex-col gap-1.5">
-            <Label>Picture (optional)</Label>
-            <MediaField value={draft.image_media_id} onChange={(v) => set('image_media_id', v)} title="Size guide picture" disabled={disabled} />
+            <Label>{t('storeAdmin.form.pictureOptional')}</Label>
+            <MediaField value={draft.image_media_id} onChange={(v) => set('image_media_id', v)} title={t('storeAdmin.sizeGuides.picture')} disabled={disabled} />
             {errors.image_media_id && <p className="text-sm text-destructive">{errors.image_media_id}</p>}
           </div>
         </div>
         {categories.isPending ? (
-          <LoadingState rows={2} label="Loading categories" />
+          <LoadingState rows={2} label={t('storeAdmin.sizeGuides.loadingCategories')} />
         ) : categories.error ? (
           <ErrorState error={categories.error} onRetry={() => categories.refetch()} />
         ) : (
@@ -173,9 +175,9 @@ function GuideEditor({ id, initial, guides, onClose }: { id?: string; initial: G
         )}
         <BanglaTranslations
           fields={[
-            { name: 'title', label: 'Title', base: draft.title, max: L.title },
-            { name: 'intro', label: 'Introduction', base: draft.intro, kind: 'textarea', max: L.text },
-            { name: 'note', label: 'Note', base: draft.note, kind: 'textarea', max: L.text },
+            { name: 'title', label: t('storeAdmin.form.title'), base: draft.title, max: L.title },
+            { name: 'intro', label: t('storeAdmin.sizeGuides.intro'), base: draft.intro, kind: 'textarea', max: L.text },
+            { name: 'note', label: t('storeAdmin.sizeGuides.note'), base: draft.note, kind: 'textarea', max: L.text },
           ]}
           value={{ title: draft.bn.title, intro: draft.bn.intro, note: draft.bn.note }}
           onChange={(v) => setDraft((d) => ({ ...d, bn: { ...d.bn, title: v.title ?? '', intro: v.intro ?? '', note: v.note ?? '' } }))}
@@ -184,21 +186,21 @@ function GuideEditor({ id, initial, guides, onClose }: { id?: string; initial: G
         />
         <details className="rounded-md border" open={Object.keys(errors).some((k) => k.startsWith('translations.bn.columns') || k.startsWith('translations.bn.cells')) || undefined}>
           <summary className="cursor-pointer p-3 text-sm font-semibold">
-            Table in <span lang="bn">বাংলা</span> (Bangla)
+            {t('storeAdmin.sizeGuides.tableBnStart')}<span lang="bn">বাংলা</span>{t('storeAdmin.sizeGuides.tableBnEnd')}
           </summary>
           <div className="flex flex-col gap-2 border-t p-3">
-            <p className="text-sm text-muted-foreground">Leave a cell empty to show the English text. Numbers usually stay the same.</p>
+            <p className="text-sm text-muted-foreground">{t('storeAdmin.sizeGuides.tableBnHint')}</p>
             <SizeGuideTable draft={draft} onChange={setDraft} mode="bn" errors={errors} disabled={disabled} />
           </div>
         </details>
       </fieldset>
       {formErrors.map(([key, message]) => <p key={key} role="alert" className="text-sm text-destructive">{message}</p>)}
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={onClose}>{disabled ? 'Close' : 'Cancel'}</Button>
+        <Button type="button" variant="outline" onClick={onClose}>{disabled ? t('common.close') : t('common.cancel')}</Button>
         {!disabled && (
           <Button type="submit" disabled={save.isPending}>
             {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            Save size guide
+            {t('storeAdmin.sizeGuides.save')}
           </Button>
         )}
       </DialogFooter>
@@ -207,28 +209,30 @@ function GuideEditor({ id, initial, guides, onClose }: { id?: string; initial: G
 }
 
 function EditGuide({ id, guides, onClose }: { id: string; guides: SizeGuideSummary[]; onClose: () => void }) {
+  const t = useT()
   const query = useSizeGuideQuery(id)
-  if (query.isPending) return <LoadingState rows={4} label="Loading size guide" />
+  if (query.isPending) return <LoadingState rows={4} label={t('storeAdmin.sizeGuides.loadingOne')} />
   if (query.error) return <ErrorState error={query.error} onRetry={() => query.refetch()} />
   return <GuideEditor key={query.data.id} id={id} initial={toDraft(query.data)} guides={guides} onClose={onClose} />
 }
 
 function NewGuide({ guides, onClose }: { guides: SizeGuideSummary[]; onClose: () => void }) {
+  const t = useT()
   const [draft, setDraft] = useState<GuideDraft | null>(null)
   if (draft) return <GuideEditor initial={draft} guides={guides} onClose={onClose} />
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-muted-foreground">Start from a ready table — you can rename, add or remove rows and columns afterwards.</p>
+      <p className="text-sm text-muted-foreground">{t('storeAdmin.sizeGuides.templateHint')}</p>
       <ul className="grid gap-2 sm:grid-cols-2">
-        {GUIDE_TEMPLATES.map((t) => (
-          <li key={t.key}>
+        {GUIDE_TEMPLATES.map((template) => (
+          <li key={template.key}>
             <button
               type="button"
-              onClick={() => setDraft(draftFromTemplate(t))}
+              onClick={() => setDraft(draftFromTemplate(template))}
               className="flex w-full flex-col items-start gap-1 rounded-md border p-3 text-left outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
             >
-              <span className="font-medium">{t.label}</span>
-              <span className="text-xs text-muted-foreground">{t.columns.join(' · ')}</span>
+              <span className="font-medium">{template.label}</span>
+              <span className="text-xs text-muted-foreground">{template.columns.join(' · ')}</span>
             </button>
           </li>
         ))}
@@ -239,6 +243,8 @@ function NewGuide({ guides, onClose }: { guides: SizeGuideSummary[]; onClose: ()
 
 /** Online store → Size guides (P1a §4). */
 export function SizeGuidesPage() {
+  const i18n = useI18n()
+  const t = i18n.t
   const can = useCan()
   const canManage = can('online_catalog.manage')
   const guides = useSizeGuidesQuery()
@@ -255,40 +261,37 @@ export function SizeGuidesPage() {
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
           <div className="flex flex-col gap-1.5">
-            <CardTitle>Size guides</CardTitle>
-            <CardDescription>
-              Measurement tables shoppers open from the product page (“Size guide” next to the size choice). Assign a guide to categories; a
-              product can choose a different one on its online store tab.
-            </CardDescription>
+            <CardTitle>{t('storeAdmin.sizeGuides.title')}</CardTitle>
+            <CardDescription>{t('storeAdmin.sizeGuides.description')}</CardDescription>
           </div>
           {canManage && (
             <Button onClick={() => setEditing({ kind: 'new' })}>
-              <PlusIcon data-icon="inline-start" /> New size guide
+              <PlusIcon data-icon="inline-start" /> {t('storeAdmin.sizeGuides.new')}
             </Button>
           )}
         </CardHeader>
         <CardContent>
           {guides.isPending ? (
-            <LoadingState rows={3} label="Loading size guides" />
+            <LoadingState rows={3} label={t('storeAdmin.sizeGuides.loading')} />
           ) : guides.error ? (
             <ErrorState error={guides.error} onRetry={() => guides.refetch()} />
           ) : list.length === 0 ? (
             <EmptyState
-              title="No size guides yet"
-              description="Add one so shoppers can check their size before buying clothes or shoes."
-              action={canManage ? <Button onClick={() => setEditing({ kind: 'new' })}><RulerIcon data-icon="inline-start" /> Create a size guide</Button> : undefined}
+              title={t('storeAdmin.sizeGuides.empty')}
+              description={t('storeAdmin.sizeGuides.emptyHint')}
+              action={canManage ? <Button onClick={() => setEditing({ kind: 'new' })}><RulerIcon data-icon="inline-start" /> {t('storeAdmin.sizeGuides.create')}</Button> : undefined}
             />
           ) : (
             <div className="overflow-x-auto rounded-md border">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead className="hidden sm:table-cell">Title</TableHead>
-                    <TableHead>Categories</TableHead>
-                    <TableHead className="hidden text-right md:table-cell">Products</TableHead>
-                    <TableHead className="hidden md:table-cell">Updated</TableHead>
-                    <TableHead className="w-20"><span className="sr-only">Actions</span></TableHead>
+                    <TableHead>{t('storeAdmin.sizeGuides.colName')}</TableHead>
+                    <TableHead className="hidden sm:table-cell">{t('storeAdmin.sizeGuides.colTitle')}</TableHead>
+                    <TableHead>{t('storeAdmin.sizeGuides.colCategories')}</TableHead>
+                    <TableHead className="hidden text-right md:table-cell">{t('storeAdmin.sizeGuides.colProducts')}</TableHead>
+                    <TableHead className="hidden md:table-cell">{t('storeAdmin.sizeGuides.colUpdated')}</TableHead>
+                    <TableHead className="w-20"><span className="sr-only">{t('storeAdmin.sizeGuides.colActions')}</span></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -298,16 +301,16 @@ export function SizeGuidesPage() {
                       <TableCell className="hidden sm:table-cell">{g.title}</TableCell>
                       <TableCell>
                         {g.category_ids.length === 0 ? (
-                          <span className="text-sm text-muted-foreground">None</span>
+                          <span className="text-sm text-muted-foreground">{t('storeAdmin.sizeGuides.none')}</span>
                         ) : (
                           <span className="flex flex-wrap gap-1">{g.category_ids.map((id) => <Badge key={id} variant="outline">{categoryName.get(id) ?? '…'}</Badge>)}</span>
                         )}
                       </TableCell>
                       <TableCell className="hidden text-right tabular-nums md:table-cell">{g.products_count}</TableCell>
-                      <TableCell className="hidden text-sm text-muted-foreground md:table-cell">{dateFormat.format(new Date(g.updated_at))}</TableCell>
+                      <TableCell className="hidden text-sm text-muted-foreground md:table-cell">{i18n.date(g.updated_at, { dateStyle: 'medium' })}</TableCell>
                       <TableCell className="text-right whitespace-nowrap">
-                        <Button variant="ghost" size="icon-sm" aria-label={`${canManage ? 'Edit' : 'View'} size guide ${g.name}`} onClick={() => setEditing({ kind: 'edit', id: g.id })}><PencilIcon /></Button>
-                        {canManage && <Button variant="ghost" size="icon-sm" aria-label={`Delete size guide ${g.name}`} onClick={() => setDeleting(g)}><Trash2Icon /></Button>}
+                        <Button variant="ghost" size="icon-sm" aria-label={t(canManage ? 'storeAdmin.sizeGuides.editLabel' : 'storeAdmin.sizeGuides.viewLabel', { name: g.name })} onClick={() => setEditing({ kind: 'edit', id: g.id })}><PencilIcon /></Button>
+                        {canManage && <Button variant="ghost" size="icon-sm" aria-label={t('storeAdmin.sizeGuides.deleteLabel', { name: g.name })} onClick={() => setDeleting(g)}><Trash2Icon /></Button>}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -321,8 +324,8 @@ export function SizeGuidesPage() {
       <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
         <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-4xl">
           <DialogHeader>
-            <DialogTitle>{editing?.kind === 'new' ? 'New size guide' : 'Size guide'}</DialogTitle>
-            <DialogDescription>Shoppers see the title, introduction, table, note and picture — in Bangla when they switch the store language.</DialogDescription>
+            <DialogTitle>{editing?.kind === 'new' ? t('storeAdmin.sizeGuides.new') : t('storeAdmin.sizeGuides.form')}</DialogTitle>
+            <DialogDescription>{t('storeAdmin.sizeGuides.dialogDescription')}</DialogDescription>
           </DialogHeader>
           {editing?.kind === 'new' && <NewGuide guides={list} onClose={() => setEditing(null)} />}
           {editing?.kind === 'edit' && <EditGuide id={editing.id} guides={list} onClose={() => setEditing(null)} />}
@@ -332,18 +335,18 @@ export function SizeGuidesPage() {
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}
-        title={`Delete ${deleting?.name ?? 'size guide'}?`}
-        description="Products using it fall back to their category’s size guide, or show none."
-        confirmLabel="Delete"
+        title={t('storeAdmin.sizeGuides.deleteTitle', { name: deleting?.name ?? t('storeAdmin.sizeGuides.guideLower') })}
+        description={t('storeAdmin.sizeGuides.deleteDescription')}
+        confirmLabel={t('storeAdmin.action.deleteShort')}
         pending={remove.isPending}
         onConfirm={() =>
           deleting &&
           remove.mutate(deleting.id, {
             onSuccess: () => {
-              toast.success(`${deleting.name} deleted.`)
+              toast.success(t('storeAdmin.sizeGuides.deleted', { name: deleting.name }))
               setDeleting(null)
             },
-            onError: (e) => toast.error(e.message),
+            onError: (e) => toast.error(errorMessage(e)),
           })
         }
       />

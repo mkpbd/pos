@@ -14,6 +14,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ProductSearchAdder } from '@/features/online-catalog/components/ordered-picker'
 import { useProductNames } from '@/features/products/api'
+import type { AdminTranslate } from '@/i18n/types'
+import { useT } from '@/i18n/use-i18n'
 import type {
   BeforeAfterElement,
   BeforeAfterImage,
@@ -53,13 +55,14 @@ const limit = (type: string, field: string) => limitIn(TEXT, type, field)
  * when it is one; otherwise the field keeps the text and says what is wrong.
  */
 export function MoneyField({ label, value, onChange, error, hint }: { label: string; value: string | null; onChange: (value: string) => void; error?: string; hint?: string }) {
+  const t = useT()
   const [text, setText] = useState(value ?? '')
   const [seen, setSeen] = useState(value)
   if (seen !== value) {
     setSeen(value)
     if (value !== null && parseMoney(text) !== value) setText(value)
   }
-  const local = text.trim() === '' ? 'Enter a price, e.g. 1250.' : parseMoney(text) === null ? 'Use a price such as 1250 or 99.50 (no minus, at most 2 decimals).' : undefined
+  const local = text.trim() === '' ? t('builderForms.b8a.money.empty') : parseMoney(text) === null ? t('builderForms.b8a.money.invalid') : undefined
   return (
     <FormField label={label} error={local ?? error} hint={hint}>
       <Input
@@ -85,13 +88,14 @@ function ButtonFields({ value, onChange, errors, labelMax, hint, defaultLabel }:
   hint?: string
   defaultLabel: string
 }) {
+  const t = useT()
   return (
     <div className="flex flex-col gap-3">
-      <ToggleField label="Show a button" hint={hint} checked={value !== null} onChange={(on) => onChange(on ? { label: defaultLabel, url: '/shop' } : null)} />
+      <ToggleField label={t('builderForms.b8a.button.show')} hint={hint} checked={value !== null} onChange={(on) => onChange(on ? { label: defaultLabel, url: '/shop' } : null)} />
       {value !== null && (
         <>
-          <TextField label="Button text" value={value.label} max={labelMax} error={errors.label} onChange={(label) => onChange({ ...value, label }, 'label')} />
-          <LinkField label="Button leads to" required value={value.url} error={errors.url} onChange={(url) => onChange({ ...value, url: url ?? '' }, 'url')} />
+          <TextField label={t('builderForms.common.buttonText')} value={value.label} max={labelMax} error={errors.label} onChange={(label) => onChange({ ...value, label }, 'label')} />
+          <LinkField label={t('builderForms.b8a.button.leadsTo')} required value={value.url} error={errors.url} onChange={(url) => onChange({ ...value, url: url ?? '' }, 'url')} />
         </>
       )}
     </div>
@@ -100,6 +104,7 @@ function ButtonFields({ value, onChange, errors, labelMax, hint, defaultLabel }:
 
 /** An optional product (null = none): the chosen product with "Remove", or a search to choose one. */
 export function OptionalProductPicker({ value, onChange, label, hint, error }: { value: string | null; onChange: (id: string | null) => void; label: string; hint?: string; error?: string }) {
+  const t = useT()
   const names = useProductNames(value ? [value] : [])
   const found = value ? names.get(value) : undefined
   return (
@@ -110,13 +115,13 @@ export function OptionalProductPicker({ value, onChange, label, hint, error }: {
           <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded border bg-muted">
             {found?.image_url ? <img src={found.image_url} alt="" className="size-full object-cover" /> : <ImageIcon className="size-4 text-muted-foreground" aria-hidden />}
           </span>
-          <span className="min-w-0 flex-1 truncate text-sm">{found?.name ?? 'Loading…'}</span>
+          <span className="min-w-0 flex-1 truncate text-sm">{found?.name ?? t('builderForms.b8a.product.loading')}</span>
           <Button type="button" variant="ghost" size="sm" onClick={() => onChange(null)}>
-            <XIcon data-icon="inline-start" /> Remove
+            <XIcon data-icon="inline-start" /> {t('builderForms.b8a.product.remove')}
           </Button>
         </div>
       )}
-      <ProductSearchAdder label={value ? 'Change product' : 'Choose product'} exclude={value ? [value] : []} onPick={(item) => onChange(item.id)} />
+      <ProductSearchAdder label={value ? t('builderForms.b8a.product.change') : t('builderForms.b8a.product.choose')} exclude={value ? [value] : []} onPick={(item) => onChange(item.id)} />
       <FieldError message={error} />
       {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
     </div>
@@ -127,20 +132,23 @@ export function OptionalProductPicker({ value, onChange, label, hint, error }: {
  * Pricing table
  * -------------------------------------------------------------------------------------------- */
 
-const PRICE_MODES = [
-  { value: 'amount', label: 'A price' },
-  { value: 'text', label: 'A word instead (Free, Ask us)' },
-] as const
+const priceModes = (t: AdminTranslate) =>
+  [
+    { value: 'amount', label: t('builderForms.b8a.priceMode.amount') },
+    { value: 'text', label: t('builderForms.b8a.priceMode.text') },
+  ] as const
 
 function FeatureLead({ included }: { included: boolean }) {
+  const t = useT()
   return included ? (
-    <CheckIcon role="img" className="size-4 shrink-0 text-emerald-600" aria-label="Included" />
+    <CheckIcon role="img" className="size-4 shrink-0 text-emerald-600" aria-label={t('builderForms.b8a.feature.included')} />
   ) : (
-    <XIcon role="img" className="size-4 shrink-0 text-muted-foreground" aria-label="Not included" />
+    <XIcon role="img" className="size-4 shrink-0 text-muted-foreground" aria-label={t('builderForms.b8a.feature.notIncluded')} />
   )
 }
 
 export function PricingTableForm(props: B8aFormProps<PricingTableElement>) {
+  const t = useT()
   const { node, onChange, errors } = props
   const p = node.props
   const L = (field: string) => limit('pricing_table', `plans.*.${field}`)
@@ -157,8 +165,8 @@ export function PricingTableForm(props: B8aFormProps<PricingTableElement>) {
   return (
     <div className="flex flex-col gap-4">
       <ItemList<PricingPlan>
-        label="Plans"
-        noun="plan"
+        label={t('builderForms.b8a.list.plans')}
+        noun={t('builderForms.noun.plan')}
         items={p.plans}
         min={B8A_LIMITS.plans.min}
         max={B8A_LIMITS.plans.max}
@@ -173,23 +181,23 @@ export function PricingTableForm(props: B8aFormProps<PricingTableElement>) {
           const mode = plan.price === null ? 'text' : 'amount'
           return (
             <>
-              <TextField label="Plan name" value={plan.name} max={L('name')} error={e.name} onChange={(name) => update({ name }, 'name')} />
+              <TextField label={t('builderForms.b8a.plan.name')} value={plan.name} max={L('name')} error={e.name} onChange={(name) => update({ name }, 'name')} />
               <ChoiceField
-                label="Show"
+                label={t('builderForms.b8a.plan.show')}
                 value={mode}
-                options={PRICE_MODES}
+                options={priceModes(t)}
                 onChange={(next) => update(next === 'text' ? { price: null, price_text: plan.price_text || 'Free' } : { price: '0' })}
               />
               {plan.price !== null ? (
-                <MoneyField label="Price" hint="In your store’s currency; shoppers see it formatted, e.g. ৳1,250." value={plan.price} error={e.price} onChange={(price) => update({ price }, 'price')} />
+                <MoneyField label={t('builderForms.b8a.plan.price')} hint={t('builderForms.b8a.plan.priceHint')} value={plan.price} error={e.price} onChange={(price) => update({ price }, 'price')} />
               ) : (
-                <TextField label="Instead of a price" placeholder="Free" value={plan.price_text} max={L('price_text')} error={e.price_text} onChange={(price_text) => update({ price_text }, 'price_text')} />
+                <TextField label={t('builderForms.b8a.plan.priceText')} placeholder={t('builderForms.b8a.plan.priceTextPlaceholder')} value={plan.price_text} max={L('price_text')} error={e.price_text} onChange={(price_text) => update({ price_text }, 'price_text')} />
               )}
-              <TextField label="Period" hint="Optional, e.g. “/month” or “one time”." value={plan.period} max={L('period')} error={e.period} onChange={(period) => update({ period }, 'period')} />
-              <TextField label="Description" multiline hint="Optional: who the plan is for." value={plan.description} max={L('description')} error={e.description} onChange={(description) => update({ description }, 'description')} />
+              <TextField label={t('builderForms.b8a.plan.period')} hint={t('builderForms.b8a.plan.periodHint')} value={plan.period} max={L('period')} error={e.period} onChange={(period) => update({ period }, 'period')} />
+              <TextField label={t('builderForms.b6.chart.description')} multiline hint={t('builderForms.b8a.plan.descriptionHint')} value={plan.description} max={L('description')} error={e.description} onChange={(description) => update({ description }, 'description')} />
               <ItemList<PricingFeature>
-                label="Features"
-                noun="feature"
+                label={t('builderForms.b8a.list.features')}
+                noun={t('builderForms.noun.feature')}
                 items={plan.features}
                 min={B8A_LIMITS.planFeatures.min}
                 max={B8A_LIMITS.planFeatures.max}
@@ -204,14 +212,14 @@ export function PricingTableForm(props: B8aFormProps<PricingTableElement>) {
                   const fe = itemErrors(e, 'features', f)
                   return (
                     <>
-                      <TextField label="Feature" value={feature.text} max={L('features.*.text')} error={fe.text} onChange={(text) => updateFeature({ text }, 'text')} />
+                      <TextField label={t('builderForms.b8a.feature')} value={feature.text} max={L('features.*.text')} error={fe.text} onChange={(text) => updateFeature({ text }, 'text')} />
                       <ToggleField
-                        label={feature.included ? 'Included' : 'Not included'}
-                        hint="Shoppers see a tick or a cross with the words “Included” / “Not included”."
+                        label={feature.included ? t('builderForms.b8a.feature.included') : t('builderForms.b8a.feature.notIncluded')}
+                        hint={t('builderForms.b8a.feature.hint')}
                         checked={feature.included}
                         onChange={(included) => updateFeature({ included })}
                       />
-                      <ItemBangla {...props} list={`plans.${plan.id}.features`} itemId={feature.id} fields={[{ name: 'text', label: 'Feature', base: feature.text }]} />
+                      <ItemBangla {...props} list={`plans.${plan.id}.features`} itemId={feature.id} fields={[{ name: 'text', label: t('builderForms.b8a.feature'), base: feature.text }]} />
                     </>
                   )
                 }}
@@ -223,26 +231,26 @@ export function PricingTableForm(props: B8aFormProps<PricingTableElement>) {
                 errors={{ label: e['button.label'], url: e['button.url'] ?? e.button }}
                 onChange={(button, typing) => update({ button }, typing ? `button.${typing}` : undefined)}
               />
-              <ToggleField label="Highlight this plan" hint="Stands out on computers and comes first on phones." checked={plan.highlighted} onChange={(highlighted) => update({ highlighted })} />
-              <TextField label="Badge" hint="Optional, e.g. “Most popular”." value={plan.badge} max={L('badge')} error={e.badge} onChange={(badge) => update({ badge }, 'badge')} />
+              <ToggleField label={t('builderForms.b8a.plan.highlight')} hint={t('builderForms.b8a.plan.highlightHint')} checked={plan.highlighted} onChange={(highlighted) => update({ highlighted })} />
+              <TextField label={t('builderForms.b4.promo.badge')} hint={t('builderForms.b8a.plan.badgeHint')} value={plan.badge} max={L('badge')} error={e.badge} onChange={(badge) => update({ badge }, 'badge')} />
               <ItemBangla
                 {...props}
                 list="plans"
                 itemId={plan.id}
                 fields={[
-                  { name: 'name', label: 'Plan name', base: plan.name },
-                  ...(plan.price === null ? [{ name: 'price_text', label: 'Instead of a price', base: plan.price_text }] : []),
-                  { name: 'period', label: 'Period', base: plan.period },
-                  { name: 'description', label: 'Description', base: plan.description, kind: 'textarea' as const },
-                  ...(plan.button ? [{ name: 'button.label', label: 'Button text', base: plan.button.label }] : []),
-                  { name: 'badge', label: 'Badge', base: plan.badge },
+                  { name: 'name', label: t('builderForms.b8a.plan.name'), base: plan.name },
+                  ...(plan.price === null ? [{ name: 'price_text', label: t('builderForms.b8a.plan.priceText'), base: plan.price_text }] : []),
+                  { name: 'period', label: t('builderForms.b8a.plan.period'), base: plan.period },
+                  { name: 'description', label: t('builderForms.b6.chart.description'), base: plan.description, kind: 'textarea' as const },
+                  ...(plan.button ? [{ name: 'button.label', label: t('builderForms.common.buttonText'), base: plan.button.label }] : []),
+                  { name: 'badge', label: t('builderForms.b4.promo.badge'), base: plan.badge },
                 ]}
               />
             </>
           )
         }}
       </ItemList>
-      <Note>Prices are shown in your store’s currency. On phones the plans stack, with the highlighted one first.</Note>
+      <Note>{t('builderForms.b8a.pricing.note')}</Note>
     </div>
   )
 }
@@ -259,16 +267,18 @@ function SideFields({ side, value, label, onChange, errors, alt }: {
   onChange: (value: BeforeAfterImage, typing?: string, media?: Parameters<Parameters<typeof ImageChooser>[0]['onChange']>[1]) => void
   errors: Record<string, string>
 }) {
+  const t = useT()
   return (
     <fieldset className="flex flex-col gap-3 rounded-md border p-3" data-testid={`side-${side}`}>
       <legend className="px-1 text-sm font-medium">{label}</legend>
-      <ImageChooser title={`Choose the “${label.toLowerCase()}” photo`} value={value.media_id} error={errors[`${side}.media_id`] ?? errors[side]} onChange={(media_id, ref) => onChange({ ...value, media_id }, undefined, ref)} />
-      <TextField label="Description (alt text)" hint="What the photo shows, for screen readers." value={value.alt} max={alt} error={errors[`${side}.alt`]} onChange={(text) => onChange({ ...value, alt: text }, 'alt')} />
+      <ImageChooser title={t(`builderForms.b8a.side.choose.${side}`)} value={value.media_id} error={errors[`${side}.media_id`] ?? errors[side]} onChange={(media_id, ref) => onChange({ ...value, media_id }, undefined, ref)} />
+      <TextField label={t('builderForms.b6.alt')} hint={t('builderForms.b8a.side.altHint')} value={value.alt} max={alt} error={errors[`${side}.alt`]} onChange={(text) => onChange({ ...value, alt: text }, 'alt')} />
     </fieldset>
   )
 }
 
 export function BeforeAfterForm(props: B8aFormProps<BeforeAfterElement>) {
+  const t = useT()
   const { node, onChange, errors } = props
   const p = node.props
   const id = useId()
@@ -277,14 +287,14 @@ export function BeforeAfterForm(props: B8aFormProps<BeforeAfterElement>) {
     patch(node, onChange, { [key]: value } as Partial<BeforeAfterElement['props']>, typing ? `${key}.${typing}` : undefined, ref ? { [ref.id]: ref as never } : undefined)
   return (
     <div className="flex flex-col gap-4">
-      <SideFields side="before" label="Before" value={p.before} alt={L('before.alt')} errors={errors} onChange={side('before')} />
-      <SideFields side="after" label="After" value={p.after} alt={L('after.alt')} errors={errors} onChange={side('after')} />
+      <SideFields side="before" label={t('builderForms.b6.counter.before')} value={p.before} alt={L('before.alt')} errors={errors} onChange={side('before')} />
+      <SideFields side="after" label={t('builderForms.b6.counter.after')} value={p.after} alt={L('after.alt')} errors={errors} onChange={side('after')} />
       <div className="grid grid-cols-2 gap-2">
-        <TextField label="Before label" value={p.before_label} max={L('before_label')} error={errors.before_label} onChange={(before_label) => patch(node, onChange, { before_label }, 'before_label')} />
-        <TextField label="After label" value={p.after_label} max={L('after_label')} error={errors.after_label} onChange={(after_label) => patch(node, onChange, { after_label }, 'after_label')} />
+        <TextField label={t('builderForms.b8a.ba.beforeLabel')} value={p.before_label} max={L('before_label')} error={errors.before_label} onChange={(before_label) => patch(node, onChange, { before_label }, 'before_label')} />
+        <TextField label={t('builderForms.b8a.ba.afterLabel')} value={p.after_label} max={L('after_label')} error={errors.after_label} onChange={(after_label) => patch(node, onChange, { after_label }, 'after_label')} />
       </div>
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${id}-start`}>Where the handle starts</Label>
+        <Label htmlFor={`${id}-start`}>{t('builderForms.b8a.ba.start')}</Label>
         <div className="flex items-center gap-3">
           <input
             id={`${id}-start`}
@@ -299,31 +309,31 @@ export function BeforeAfterForm(props: B8aFormProps<BeforeAfterElement>) {
           />
           <output htmlFor={`${id}-start`} className="w-12 text-right text-sm tabular-nums">{p.start} %</output>
         </div>
-        <p className="text-sm text-muted-foreground">50 % = the middle. Shoppers drag the handle or use the arrow keys.</p>
+        <p className="text-sm text-muted-foreground">{t('builderForms.b8a.ba.startHint')}</p>
         <FieldError message={errors.start} />
       </div>
       <ChoiceField
-        label="Slide direction"
+        label={t('builderForms.b8a.ba.orientation')}
         value={p.orientation}
         error={errors.orientation}
-        options={[{ value: 'horizontal', label: 'Left and right' }, { value: 'vertical', label: 'Up and down' }]}
+        options={[{ value: 'horizontal', label: t('builderForms.b8a.ba.horizontal') }, { value: 'vertical', label: t('builderForms.b8a.ba.vertical') }]}
         onChange={(orientation) => patch(node, onChange, { orientation })}
       />
       <ChoiceField
-        label="Shape"
+        label={t('builderForms.common.shape')}
         value={p.aspect}
         error={errors.aspect}
-        options={[{ value: '1:1', label: 'Square (1:1)' }, { value: '4:3', label: 'Landscape (4:3)' }, { value: '3:2', label: 'Photo (3:2)' }, { value: '16:9', label: 'Wide (16:9)' }]}
+        options={[{ value: '1:1', label: t('builderForms.b4.video.aspect.square') }, { value: '4:3', label: t('builderForms.b6.aspect.landscape') }, { value: '3:2', label: t('builderForms.b8a.ba.photo') }, { value: '16:9', label: t('builderForms.b4.video.aspect.wide') }]}
         onChange={(aspect) => patch(node, onChange, { aspect })}
       />
-      <Note>Use two photos of the same size taken from the same spot, so the slider lines them up.</Note>
+      <Note>{t('builderForms.b8a.ba.note')}</Note>
       <Bangla
         {...props}
         fields={[
-          { name: 'before.alt', label: 'Before: description', base: p.before.alt },
-          { name: 'after.alt', label: 'After: description', base: p.after.alt },
-          { name: 'before_label', label: 'Before label', base: p.before_label },
-          { name: 'after_label', label: 'After label', base: p.after_label },
+          { name: 'before.alt', label: t('builderForms.b8a.ba.beforeAlt'), base: p.before.alt },
+          { name: 'after.alt', label: t('builderForms.b8a.ba.afterAlt'), base: p.after.alt },
+          { name: 'before_label', label: t('builderForms.b8a.ba.beforeLabel'), base: p.before_label },
+          { name: 'after_label', label: t('builderForms.b8a.ba.afterLabel'), base: p.after_label },
         ]}
       />
     </div>
@@ -335,6 +345,7 @@ export function BeforeAfterForm(props: B8aFormProps<BeforeAfterElement>) {
  * -------------------------------------------------------------------------------------------- */
 
 export function ComparisonTableForm(props: B8aFormProps<ComparisonTableElement>) {
+  const t = useT()
   const { node, onChange, errors } = props
   const p = node.props
   const L = (field: string) => limit('comparison_table', field)
@@ -349,8 +360,8 @@ export function ComparisonTableForm(props: B8aFormProps<ComparisonTableElement>)
   return (
     <div className="flex flex-col gap-4">
       <ItemList<ComparisonColumn>
-        label="Columns"
-        noun="column"
+        label={t('builderForms.b8a.list.columns')}
+        noun={t('builderForms.noun.column')}
         items={p.columns}
         min={B8A_LIMITS.comparisonColumns.min}
         max={B8A_LIMITS.comparisonColumns.max}
@@ -364,16 +375,16 @@ export function ComparisonTableForm(props: B8aFormProps<ComparisonTableElement>)
           const e = itemErrors(errors, 'columns', i)
           return (
             <>
-              <TextField label="Column title" hint="A product, plan or shop name." value={column.title} max={L('columns.*.title')} error={e.title} onChange={(title) => update({ title }, 'title')} />
+              <TextField label={t('builderForms.b8a.column.title')} hint={t('builderForms.b8a.column.titleHint')} value={column.title} max={L('columns.*.title')} error={e.title} onChange={(title) => update({ title }, 'title')} />
               <OptionalProductPicker
-                label="Product (optional)"
-                hint="Adds the product’s price and an Add to cart button under the column. If it stops being sold online, the column keeps its title only."
+                label={t('builderForms.b8a.column.product')}
+                hint={t('builderForms.b8a.column.productHint')}
                 value={column.product_id}
                 error={e.product_id}
                 onChange={(product_id) => update({ product_id })}
               />
-              <ToggleField label="Highlight this column" checked={column.highlighted} onChange={(highlighted) => update({ highlighted })} />
-              <ItemBangla {...props} list="columns" itemId={column.id} fields={[{ name: 'title', label: 'Column title', base: column.title }]} />
+              <ToggleField label={t('builderForms.b8a.column.highlight')} checked={column.highlighted} onChange={(highlighted) => update({ highlighted })} />
+              <ItemBangla {...props} list="columns" itemId={column.id} fields={[{ name: 'title', label: t('builderForms.b8a.column.title'), base: column.title }]} />
             </>
           )
         }}
@@ -387,15 +398,15 @@ export function ComparisonTableForm(props: B8aFormProps<ComparisonTableElement>)
         textLimits={{ label: L('rows.*.label'), cell: L('rows.*.cells.*.text') }}
         onChange={(rows, change) => setList(node, onChange, 'rows', rows, change)}
       />
-      <ToggleField label="Show prices" hint="Under columns linked to a product." checked={p.show_prices} onChange={(show_prices) => patch(node, onChange, { show_prices })} />
-      <ToggleField label="Show Add to cart buttons" hint="Under columns linked to a product." checked={p.show_buttons} onChange={(show_buttons) => patch(node, onChange, { show_buttons })} />
+      <ToggleField label={t('builderForms.b8a.comparison.prices')} hint={t('builderForms.b8a.comparison.linkedHint')} checked={p.show_prices} onChange={(show_prices) => patch(node, onChange, { show_prices })} />
+      <ToggleField label={t('builderForms.b8a.comparison.buttons')} hint={t('builderForms.b8a.comparison.linkedHint')} checked={p.show_buttons} onChange={(show_buttons) => patch(node, onChange, { show_buttons })} />
       <Bangla
         {...props}
         fields={p.rows.flatMap((row, r) => [
-          { name: `rows.${row.id}.label`, label: `Row ${r + 1}: feature`, base: row.label },
+          { name: `rows.${row.id}.label`, label: t('builderForms.b8a.comparison.rowFeature', { n: r + 1 }), base: row.label },
           ...p.columns
             .filter((column) => row.cells[column.id]?.kind === 'text')
-            .map((column) => ({ name: `rows.${row.id}.cells.${column.id}.text`, label: `Row ${r + 1}, ${column.title || 'column'}`, base: row.cells[column.id]!.text })),
+            .map((column) => ({ name: `rows.${row.id}.cells.${column.id}.text`, label: t('builderForms.b8a.comparison.rowCell', { n: r + 1, column: column.title || t('builderForms.b8a.comparison.column') }), base: row.cells[column.id]!.text })),
         ])}
       />
     </div>
@@ -407,6 +418,7 @@ export function ComparisonTableForm(props: B8aFormProps<ComparisonTableElement>)
  * -------------------------------------------------------------------------------------------- */
 
 export function FlashSaleBarForm(props: B8aFormProps<FlashSaleBarElement>) {
+  const t = useT()
   const { node, onChange, errors } = props
   const p = node.props
   const L = (field: string) => limit('flash_sale_bar', field)
@@ -414,32 +426,32 @@ export function FlashSaleBarForm(props: B8aFormProps<FlashSaleBarElement>) {
   return (
     <div className="flex flex-col gap-4">
       <ChoiceField
-        label="Which sale"
+        label={t('builderForms.b8a.flash.which')}
         value={choose ? 'chosen' : 'auto'}
-        hint={choose ? undefined : 'The running flash sale (with a countdown) that ends first. When none is running, the bar hides itself.'}
-        options={[{ value: 'auto', label: 'The sale that ends soonest' }, { value: 'chosen', label: 'A sale I choose' }]}
+        hint={choose ? undefined : t('builderForms.b8a.flash.autoHint')}
+        options={[{ value: 'auto', label: t('builderForms.b8a.flash.auto') }, { value: 'chosen', label: t('builderForms.b8a.flash.chosen') }]}
         onChange={(mode) => {
           setChoose(mode === 'chosen')
           if (mode === 'auto') patch(node, onChange, { promotion_id: null })
         }}
       />
-      {choose && <PromotionPicker kind="countdown" label="Sale" value={p.promotion_id} error={errors.promotion_id} onChange={(promotion_id) => patch(node, onChange, { promotion_id })} />}
+      {choose && <PromotionPicker kind="countdown" label={t('builderForms.b4.countdown.sale')} value={p.promotion_id} error={errors.promotion_id} onChange={(promotion_id) => patch(node, onChange, { promotion_id })} />}
       {!props.setup && <DataStateHint node={node} />}
-      <TextField label="Title" value={p.title} max={L('title')} error={errors.title} onChange={(title) => patch(node, onChange, { title }, 'title')} />
-      <TextField label="Text" multiline hint="Optional, e.g. “Up to 40 % off fresh fruit”." value={p.text} max={L('text')} error={errors.text} onChange={(text) => patch(node, onChange, { text }, 'text')} />
-      <ToggleField label="Show the sale’s products" checked={p.show_products} onChange={(show_products) => patch(node, onChange, { show_products })} />
+      <TextField label={t('builderForms.common.title')} value={p.title} max={L('title')} error={errors.title} onChange={(title) => patch(node, onChange, { title }, 'title')} />
+      <TextField label={t('builderForms.common.text')} multiline hint={t('builderForms.b8a.flash.textHint')} value={p.text} max={L('text')} error={errors.text} onChange={(text) => patch(node, onChange, { text }, 'text')} />
+      <ToggleField label={t('builderForms.b8a.flash.products')} checked={p.show_products} onChange={(show_products) => patch(node, onChange, { show_products })} />
       {p.show_products && (
         <NumberField
-          label="At most this many products"
+          label={t('builderForms.b6.recent.limit')}
           value={p.product_limit}
           min={B8A_LIMITS.flashSaleProducts.min}
           max={B8A_LIMITS.flashSaleProducts.max}
-          hint={`${B8A_LIMITS.flashSaleProducts.min}–${B8A_LIMITS.flashSaleProducts.max}.`}
+          hint={t('builderForms.common.range', { min: B8A_LIMITS.flashSaleProducts.min, max: B8A_LIMITS.flashSaleProducts.max })}
           error={errors.product_limit}
           onChange={(product_limit) => patch(node, onChange, { product_limit }, 'product_limit')}
         />
       )}
-      <ChoiceField label="Look" value={p.style} error={errors.style} options={[{ value: 'bar', label: 'A slim bar' }, { value: 'card', label: 'A card' }]} onChange={(style) => patch(node, onChange, { style })} />
+      <ChoiceField label={t('builderForms.common.look')} value={p.style} error={errors.style} options={[{ value: 'bar', label: t('builderForms.b8a.flash.bar') }, { value: 'card', label: t('builderForms.b8a.flash.card') }]} onChange={(style) => patch(node, onChange, { style })} />
       <ButtonFields
         value={p.button}
         defaultLabel="Shop the sale"
@@ -447,13 +459,13 @@ export function FlashSaleBarForm(props: B8aFormProps<FlashSaleBarElement>) {
         errors={{ label: errors['button.label'], url: errors['button.url'] ?? errors.button }}
         onChange={(button, typing) => patch(node, onChange, { button }, typing ? `button.${typing}` : undefined)}
       />
-      <Note>The countdown and the sale’s products come from Promotions. A “claimed” bar shows only when the promotion has a usage limit; nothing is made up.</Note>
+      <Note>{t('builderForms.b8a.flash.note')}</Note>
       <Bangla
         {...props}
         fields={[
-          { name: 'title', label: 'Title', base: p.title },
-          { name: 'text', label: 'Text', base: p.text, kind: 'textarea' },
-          ...(p.button ? [{ name: 'button.label', label: 'Button text', base: p.button.label }] : []),
+          { name: 'title', label: t('builderForms.common.title'), base: p.title },
+          { name: 'text', label: t('builderForms.common.text'), base: p.text, kind: 'textarea' },
+          ...(p.button ? [{ name: 'button.label', label: t('builderForms.common.buttonText'), base: p.button.label }] : []),
         ]}
       />
     </div>
@@ -465,6 +477,7 @@ export function FlashSaleBarForm(props: B8aFormProps<FlashSaleBarElement>) {
  * -------------------------------------------------------------------------------------------- */
 
 export function BundleForm(props: B8aFormProps<BundleElement>) {
+  const t = useT()
   const { node, onChange, errors } = props
   const p = node.props
   const L = (field: string) => limit('bundle', field)
@@ -472,14 +485,14 @@ export function BundleForm(props: B8aFormProps<BundleElement>) {
   return (
     <div className="flex flex-col gap-4">
       <ItemList<BundleItem>
-        label="Products"
-        noun="product"
+        label={t('builderForms.b8a.list.products')}
+        noun={t('builderForms.noun.product')}
         items={p.items}
         min={B8A_LIMITS.bundleItems.min}
         max={B8A_LIMITS.bundleItems.max}
         errors={errors}
         create={(id) => ({ id, product_id: '' })}
-        summary={(item, i) => (item.product_id ? (names.get(item.product_id)?.name ?? 'Loading…') : `Product ${i + 1}: not chosen yet`)}
+        summary={(item, i) => (item.product_id ? (names.get(item.product_id)?.name ?? t('builderForms.b8a.product.loading')) : t('builderForms.b8a.bundle.notChosen', { n: i + 1 }))}
         lead={(item) => {
           const image = item.product_id ? names.get(item.product_id)?.image_url : null
           return (
@@ -495,18 +508,18 @@ export function BundleForm(props: B8aFormProps<BundleElement>) {
         )}
       </ItemList>
       {!props.setup && <DataStateHint node={node} />}
-      <TextField label="Title" value={p.title} max={L('title')} error={errors.title} onChange={(title) => patch(node, onChange, { title }, 'title')} />
-      <TextField label="Text" multiline hint="Optional, e.g. “Everything you need for a cosy evening”." value={p.text} max={L('text')} error={errors.text} onChange={(text) => patch(node, onChange, { text }, 'text')} />
-      <TextField label="Button text" value={p.button_label} max={L('button_label')} error={errors.button_label} onChange={(button_label) => patch(node, onChange, { button_label }, 'button_label')} />
+      <TextField label={t('builderForms.common.title')} value={p.title} max={L('title')} error={errors.title} onChange={(title) => patch(node, onChange, { title }, 'title')} />
+      <TextField label={t('builderForms.common.text')} multiline hint={t('builderForms.b8a.bundle.textHint')} value={p.text} max={L('text')} error={errors.text} onChange={(text) => patch(node, onChange, { text }, 'text')} />
+      <TextField label={t('builderForms.common.buttonText')} value={p.button_label} max={L('button_label')} error={errors.button_label} onChange={(button_label) => patch(node, onChange, { button_label }, 'button_label')} />
       <Note>
-        Shoppers pick options, untick what they don’t want and add the rest to the cart in one click. The “Total today” adds up the current prices; there is no extra bundle discount. Products that stop being sold online drop out; with fewer than 2 left the block hides itself.
+        {t('builderForms.b8a.bundle.note')}
       </Note>
       <Bangla
         {...props}
         fields={[
-          { name: 'title', label: 'Title', base: p.title },
-          { name: 'text', label: 'Text', base: p.text, kind: 'textarea' },
-          { name: 'button_label', label: 'Button text', base: p.button_label },
+          { name: 'title', label: t('builderForms.common.title'), base: p.title },
+          { name: 'text', label: t('builderForms.common.text'), base: p.text, kind: 'textarea' },
+          { name: 'button_label', label: t('builderForms.common.buttonText'), base: p.button_label },
         ]}
       />
     </div>
@@ -515,6 +528,7 @@ export function BundleForm(props: B8aFormProps<BundleElement>) {
 
 /** The B8a form for a node, or null for other types. */
 export function B8aForm(props: B8aFormProps<Element>) {
+  const t = useT()
   const pass = <N,>() => props as unknown as B8aFormProps<N>
   switch (props.node.type) {
     case 'pricing_table':

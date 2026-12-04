@@ -3,6 +3,8 @@ import { Loader2Icon, UploadIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { MEDIA_ACCEPT, rejectReason, useUploadMediaMutation, type MediaItem } from '@/features/media/api'
+import { errorMessage } from '@/i18n/api-errors'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 
 /**
@@ -10,6 +12,7 @@ import { cn } from '@/lib/utils'
  * the API answers an identical file with the existing item, which is fine here.
  */
 export function UploadZone({ onUploaded, compact = false }: { onUploaded?: (items: MediaItem[]) => void; compact?: boolean }) {
+  const t = useT()
   const upload = useUploadMediaMutation()
   const input = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
@@ -25,11 +28,11 @@ export function UploadZone({ onUploaded, compact = false }: { onUploaded?: (item
       try {
         uploaded.push(await upload.mutateAsync({ file }))
       } catch (e) {
-        toast.error(`${file.name}: ${e instanceof Error ? e.message : 'upload failed.'}`)
+        toast.error(`${file.name}: ${e instanceof Error ? errorMessage(e) : t('media.upload.failed')}`)
       }
     }
     if (uploaded.length > 0) {
-      toast.success(uploaded.length === 1 && uploaded[0] ? `${uploaded[0].original_name} uploaded.` : `${uploaded.length} images uploaded.`)
+      toast.success(uploaded.length === 1 && uploaded[0] ? t('media.upload.doneOne', { name: uploaded[0].original_name }) : t('media.upload.doneMany', { count: uploaded.length }))
       onUploaded?.(uploaded)
     }
   }
@@ -60,16 +63,16 @@ export function UploadZone({ onUploaded, compact = false }: { onUploaded?: (item
         accept={MEDIA_ACCEPT}
         multiple
         className="sr-only"
-        aria-label="Upload images"
+        aria-label={t('media.upload.input')}
         onChange={(e) => {
           if (e.target.files?.length) void handleFiles(e.target.files)
           e.target.value = ''
         }}
       />
-      <span>Drop images here (JPEG, PNG, WebP, GIF · max. 5 MB) or</span>
+      <span>{t('media.upload.drop')}</span>
       <Button type="button" variant="outline" size="sm" disabled={upload.isPending} onClick={() => input.current?.click()}>
         {upload.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <UploadIcon data-icon="inline-start" />}
-        Choose files
+        {t('media.upload.choose')}
       </Button>
     </div>
   )

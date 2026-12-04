@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { isEditable, useMediaLookup, useMediaQuery, type MediaItem } from '@/features/media/api'
 import { ImageEditorDialog } from '@/features/media/components/image-editor-dialog'
 import { UploadZone } from '@/features/media/components/upload-zone'
+import { useT } from '@/i18n/use-i18n'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { cn } from '@/lib/utils'
 
@@ -25,6 +26,7 @@ type PickerProps = {
 
 /** Choose one or several images from the media library, or upload new ones on the spot. */
 export function MediaPicker({ open, onOpenChange, title, multiple = false, selected, max, onConfirm }: PickerProps) {
+  const t = useT()
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const debounced = useDebouncedValue(search, 300)
@@ -65,7 +67,7 @@ export function MediaPicker({ open, onOpenChange, title, multiple = false, selec
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{multiple ? `Select images${max ? ` (up to ${max})` : ''}.` : 'Select one image.'}</DialogDescription>
+          <DialogDescription>{multiple ? (max ? t('media.picker.selectUpTo', { max }) : t('media.picker.selectMany')) : t('media.picker.selectOne')}</DialogDescription>
         </DialogHeader>
 
         <UploadZone compact onUploaded={onUploaded} />
@@ -74,8 +76,8 @@ export function MediaPicker({ open, onOpenChange, title, multiple = false, selec
           <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             className="pl-8"
-            placeholder="Search by file name or alt text"
-            aria-label="Search images"
+            placeholder={t('media.search.placeholder')}
+            aria-label={t('media.search.label')}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value)
@@ -85,14 +87,14 @@ export function MediaPicker({ open, onOpenChange, title, multiple = false, selec
         </div>
 
         {media.isPending ? (
-          <LoadingState rows={2} label="Loading images" />
+          <LoadingState rows={2} label={t('media.loading')} />
         ) : media.error ? (
           <ErrorState error={media.error} onRetry={() => media.refetch()} />
         ) : !media.data.items.length ? (
-          <EmptyState title="No images yet" description="Upload one above." />
+          <EmptyState title={t('media.empty.none')} description={t('media.picker.emptyHint')} />
         ) : (
           <>
-            <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6" aria-label="Images">
+            <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6" aria-label={t('media.images')}>
               {media.data.items.map((m) => {
                 const isChosen = chosen.includes(m.id)
                 return (
@@ -122,10 +124,10 @@ export function MediaPicker({ open, onOpenChange, title, multiple = false, selec
         <DialogFooter>
           {chosenItem && isEditable(chosenItem) && (
             <Button type="button" variant="ghost" className="sm:mr-auto" onClick={() => setEditing(chosenItem)}>
-              <CropIcon data-icon="inline-start" /> Edit picture
+              <CropIcon data-icon="inline-start" /> {t('media.picker.editPicture')}
             </Button>
           )}
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>{t('common.cancel')}</Button>
           <Button
             type="button"
             disabled={!multiple && chosen.length === 0}
@@ -134,7 +136,7 @@ export function MediaPicker({ open, onOpenChange, title, multiple = false, selec
               onOpenChange(false)
             }}
           >
-            {multiple ? `Use ${chosen.length} image${chosen.length === 1 ? '' : 's'}` : 'Use image'}
+            {multiple ? t('media.picker.useMany', { count: chosen.length }) : t('media.picker.useOne')}
           </Button>
         </DialogFooter>
         <ImageEditorDialog item={editing} onClose={() => setEditing(null)} onSaved={onEdited} />
@@ -145,28 +147,30 @@ export function MediaPicker({ open, onOpenChange, title, multiple = false, selec
 
 /** Thumbnail for a media id; ids not among the newest items show a neutral tile. */
 export function MediaThumb({ id, byId, className }: { id: string; byId: Map<string, MediaItem>; className?: string }) {
+  const t = useT()
   const item = byId.get(id)
   return (
     <span className={cn('flex size-16 items-center justify-center overflow-hidden rounded-md border bg-muted', className)}>
-      {item ? <img src={item.url} srcSet={item.srcset} sizes="64px" alt={item.alt ?? item.original_name} className="size-full object-contain" /> : <ImageIcon className="size-5 text-muted-foreground" aria-label="Selected image" />}
+      {item ? <img src={item.url} srcSet={item.srcset} sizes="64px" alt={item.alt ?? item.original_name} className="size-full object-contain" /> : <ImageIcon className="size-5 text-muted-foreground" aria-label={t('media.thumb.selected')} />}
     </span>
   )
 }
 
 /** A single-image setting: preview, "Choose" and "Remove". */
 export function MediaField({ value, onChange, title, disabled }: { value: string | null; onChange: (id: string | null) => void; title: string; disabled?: boolean }) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const { byId } = useMediaLookup(value ? [value] : [])
 
   return (
     <div className="flex items-center gap-3">
-      {value ? <MediaThumb id={value} byId={byId} /> : <span className="flex size-16 items-center justify-center rounded-md border border-dashed text-xs text-muted-foreground">None</span>}
+      {value ? <MediaThumb id={value} byId={byId} /> : <span className="flex size-16 items-center justify-center rounded-md border border-dashed text-xs text-muted-foreground">{t('media.field.none')}</span>}
       {!disabled && (
         <div className="flex gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}>{value ? 'Change' : 'Choose'}</Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}>{value ? t('common.change') : t('media.field.choose')}</Button>
           {value && (
             <Button type="button" variant="ghost" size="sm" onClick={() => onChange(null)}>
-              <XIcon data-icon="inline-start" /> Remove
+              <XIcon data-icon="inline-start" /> {t('common.remove')}
             </Button>
           )}
         </div>

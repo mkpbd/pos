@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import type { ThemeDocument } from '@/features/storefront/api'
+import type { AdminMessageKey } from '@/i18n/types'
+import { translate } from '@/i18n/use-i18n'
 
 /*
  * P1b: how every product page is arranged — the theme's `layout.product`, saved with the theme
@@ -77,20 +79,20 @@ export function withProductLayout(settings: ThemeDocument, product: ProductLayou
   return { ...settings, layout: { ...settings.layout, product } as ThemeDocument['layout'] }
 }
 
-/** The owner's words for each choice. */
+/** The owner's words for each choice (message keys, BN3b). */
 export const PRODUCT_LAYOUT_LABELS = {
-  gallery: { left: 'Photos on the left', right: 'Photos on the right' },
-  thumbnails: { bottom: 'Under the main photo', side: 'Beside the main photo' },
-  details: { tabs: 'Tabs', accordion: 'Fold-out sections', stacked: 'One after another' },
-} as const satisfies { [K in keyof typeof PRODUCT_LAYOUT_OPTIONS]: Record<(typeof PRODUCT_LAYOUT_OPTIONS)[K][number], string> }
+  gallery: { left: 'storeTheme.product.gallery.left', right: 'storeTheme.product.gallery.right' },
+  thumbnails: { bottom: 'storeTheme.product.thumbnails.bottom', side: 'storeTheme.product.thumbnails.side' },
+  details: { tabs: 'storeTheme.product.details.tabs', accordion: 'storeTheme.product.details.accordion', stacked: 'storeTheme.product.details.stacked' },
+} as const satisfies { [K in keyof typeof PRODUCT_LAYOUT_OPTIONS]: Record<(typeof PRODUCT_LAYOUT_OPTIONS)[K][number], AdminMessageKey> }
 
-/** One sentence describing a layout, e.g. for the preview's text alternative. */
+/** One sentence describing a layout, e.g. for the preview's text alternative (in the admin's language). */
 export function describeProductLayout(value: ProductLayout): string {
   const parts = [
-    value.gallery === 'left' ? 'photos on the left' : 'photos on the right',
-    value.thumbnails === 'bottom' ? 'small photos under the main photo' : 'small photos beside the main photo',
-    value.sticky_summary ? 'price and Add to cart stay in view while scrolling' : 'price and Add to cart scroll with the page',
-    value.details === 'tabs' ? 'details in tabs' : value.details === 'accordion' ? 'details in fold-out sections' : 'details one after another',
+    translate(value.gallery === 'left' ? 'storeTheme.product.describe.left' : 'storeTheme.product.describe.right'),
+    translate(value.thumbnails === 'bottom' ? 'storeTheme.product.describe.bottom' : 'storeTheme.product.describe.side'),
+    translate(value.sticky_summary ? 'storeTheme.product.describe.sticky' : 'storeTheme.product.describe.scroll'),
+    translate(value.details === 'tabs' ? 'storeTheme.product.describe.tabs' : value.details === 'accordion' ? 'storeTheme.product.describe.accordion' : 'storeTheme.product.describe.stacked'),
   ]
-  return `Product page: ${parts.join(', ')}.`
+  return translate('storeTheme.product.describe', { parts: parts.join(', ') })
 }

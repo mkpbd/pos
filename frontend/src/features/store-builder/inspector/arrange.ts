@@ -11,6 +11,8 @@
  *   width of the item picked last (else the first one that has a width).
  */
 
+import type { AdminMessageKey } from '@/i18n/types'
+import { translate } from '@/i18n/use-i18n'
 import type { Breakpoint, Column } from '@/storefront/builder/types'
 import { lengthToPx } from '../spacing-drag'
 import { groupsFor } from './style-groups'
@@ -20,7 +22,7 @@ import type { BuilderNode } from './types'
 
 export type TextAlign = 'left' | 'center' | 'right'
 
-export const ALIGN_LABELS: Record<TextAlign, string> = { left: 'Left', center: 'Centre', right: 'Right' }
+export const ALIGN_LABELS: Record<TextAlign, AdminMessageKey> = { left: 'builderInspector.layout.left', center: 'builderInspector.layout.centre', right: 'builderInspector.layout.right' }
 
 const isElement = (n: BuilderNode) => n.type !== 'section' && n.type !== 'column'
 
@@ -100,7 +102,7 @@ const round2 = (n: number) => Math.round(n * 100) / 100
 
 /** What Same width would do (for the button's state and hint). */
 export function sameWidthPlan(nodes: readonly BuilderNode[], breakpoint: Breakpoint, primaryId: string | null): SameWidthPlan {
-  if (nodes.length < 2) return { kind: 'none', reason: 'Pick two or more items.' }
+  if (nodes.length < 2) return { kind: 'none', reason: translate('builderInspector.multi.pickTwo') }
   if (nodes.every((n) => n.type === 'column')) {
     const widths = (nodes as Column[]).map((c) => widthAt(c.width, breakpoint).value ?? 100)
     const total = widths.reduce((sum, w) => sum + w, 0)
@@ -110,11 +112,11 @@ export function sameWidthPlan(nodes: readonly BuilderNode[], breakpoint: Breakpo
     return { kind: 'columns', widths: out }
   }
   const targets = nodes.filter((n) => isElement(n) && n.type !== 'spacer' && sizeFieldsOf(n).includes('width') && groupsFor(n).some((g) => g.id === 'size'))
-  if (targets.length < 2) return { kind: 'none', reason: 'Same width works for columns, or for elements that have a width (pictures, buttons, dividers …).' }
+  if (targets.length < 2) return { kind: 'none', reason: translate('builderInspector.multi.sameWidthKinds') }
   const widthOf = (n: BuilderNode) => resolveStyleValue<string>((n as { style?: Parameters<typeof resolveStyleValue>[0] }).style ?? {}, breakpoint, ['size', 'width']).value
   const primary = targets.find((n) => n.id === primaryId)
   const width = (primary && widthOf(primary)) ?? targets.map(widthOf).find((w) => w !== undefined)
-  if (!width) return { kind: 'none', reason: 'None of them has a width yet: set one in its Style tab, then use Same width.' }
+  if (!width) return { kind: 'none', reason: translate('builderInspector.multi.noWidth') }
   return { kind: 'elements', width, targets }
 }
 

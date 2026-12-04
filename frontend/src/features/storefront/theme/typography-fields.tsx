@@ -3,6 +3,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSepa
 import { ControlLabel } from '@/features/store-builder/controls'
 import type { StoreFont } from '@/features/storefront/api'
 import type { ThemeFormValues } from '@/features/storefront/theme-form'
+import { useT } from '@/i18n/use-i18n'
 import { loadFont } from '@/storefront/font-loader'
 import { BANGLA_SAMPLE, BANGLA_TYPE_DEFAULTS, BANGLA_TYPE_LIMITS, isBuiltInFont } from '@/storefront/fonts'
 import { RangeField } from './range-field'
@@ -54,6 +55,7 @@ function FontPicker({ role, label, tooltip, value, onChange, groups, custom, aut
   error?: string
   sample: { stack: string; english: boolean; lineHeight?: number; scale?: number }
 }) {
+  const t = useT()
   const id = useId()
   const known = groups.some((g) => g.options.some((o) => o.value === value))
   const selectValue = value === null ? AUTO : value
@@ -70,15 +72,15 @@ function FontPicker({ role, label, tooltip, value, onChange, groups, custom, aut
         disabled={disabled}
       >
         <SelectTrigger id={id} className="w-full" aria-label={label} aria-invalid={error ? true : undefined}>
-          <SelectValue>{value === null ? `Automatic (${fontName(automatic, custom)})` : fontName(value, custom)}</SelectValue>
+          <SelectValue>{value === null ? t('storeTheme.font.automatic', { font: fontName(automatic, custom) }) : fontName(value, custom)}</SelectValue>
         </SelectTrigger>
         <SelectContent>
           {automatic !== undefined && (
             <>
               <SelectItem value={AUTO}>
                 <span className="flex flex-col">
-                  <span>Automatic ({fontName(automatic, custom)})</span>
-                  <span className="text-xs text-muted-foreground">Follows the main font when it writes Bangla</span>
+                  <span>{t('storeTheme.font.automatic', { font: fontName(automatic, custom) })}</span>
+                  <span className="text-xs text-muted-foreground">{t('storeTheme.font.automatic.hint')}</span>
                 </span>
               </SelectItem>
               <SelectSeparator />
@@ -124,6 +126,7 @@ export function TypographyFields({ typography, onChange, custom, disabled, error
   disabled: boolean
   errors: Record<string, string | undefined>
 }) {
+  const t = useT()
   const banglaHeading = effectiveBanglaFont('bangla_heading', typography, custom)
   const banglaBody = effectiveBanglaFont('bangla_body', typography, custom)
   useFontFaces(custom)
@@ -143,8 +146,8 @@ export function TypographyFields({ typography, onChange, custom, disabled, error
       <div className="grid gap-4 @lg:grid-cols-2">
         <FontPicker
           role="heading"
-          label="Heading font"
-          tooltip="Titles and headings across the store. Fonts marked বাংলা also write Bangla."
+          label={t('storeTheme.font.heading')}
+          tooltip={t('storeTheme.font.heading.tip')}
           value={typography.heading_font}
           onChange={(v) => v && onChange({ heading_font: v as Typography['heading_font'] })}
           groups={fontGroups('heading', custom)}
@@ -155,8 +158,8 @@ export function TypographyFields({ typography, onChange, custom, disabled, error
         />
         <FontPicker
           role="body"
-          label="Body font"
-          tooltip="Paragraphs, prices, buttons and menus."
+          label={t('storeTheme.font.body')}
+          tooltip={t('storeTheme.font.body.tip')}
           value={typography.body_font}
           onChange={(v) => v && onChange({ body_font: v as Typography['body_font'] })}
           groups={fontGroups('body', custom)}
@@ -169,14 +172,14 @@ export function TypographyFields({ typography, onChange, custom, disabled, error
 
       <fieldset className="flex flex-col gap-4 rounded-md border p-3" data-testid="bangla-typography">
         <legend className="px-1 text-sm font-medium">
-          Bangla text <span lang="bn" className="text-muted-foreground">(বাংলা)</span>
+          {t('storeTheme.font.bangla')} <span lang="bn" className="text-muted-foreground">(বাংলা)</span>
         </legend>
-        <p className="text-xs text-muted-foreground">Bangla letters need a little more room. These fonts and spacing apply only to Bangla text; English keeps the fonts above.</p>
+        <p className="text-xs text-muted-foreground">{t('storeTheme.font.bangla.description')}</p>
         <div className="grid gap-4 @lg:grid-cols-2">
           <FontPicker
             role="bangla_heading"
-            label="Bangla heading font"
-            tooltip="Headings in Bangla. Automatic uses the heading font when it writes Bangla, else Baloo Da 2."
+            label={t('storeTheme.font.banglaHeading')}
+            tooltip={t('storeTheme.font.banglaHeading.tip')}
             value={typography.bangla_heading_font ?? null}
             onChange={(v) => onChange({ bangla_heading_font: v as Typography['bangla_heading_font'] })}
             groups={fontGroups('bangla_heading', custom)}
@@ -188,8 +191,8 @@ export function TypographyFields({ typography, onChange, custom, disabled, error
           />
           <FontPicker
             role="bangla_body"
-            label="Bangla text font"
-            tooltip="Paragraphs and other text in Bangla. Automatic uses the body font when it writes Bangla, else Hind Siliguri."
+            label={t('storeTheme.font.banglaBody')}
+            tooltip={t('storeTheme.font.banglaBody.tip')}
             value={typography.bangla_body_font ?? null}
             onChange={(v) => onChange({ bangla_body_font: v as Typography['bangla_body_font'] })}
             groups={fontGroups('bangla_body', custom)}
@@ -199,11 +202,11 @@ export function TypographyFields({ typography, onChange, custom, disabled, error
             error={errors['typography.bangla_body_font']}
             sample={{ stack: previewStack(banglaBody, custom), english: false, lineHeight, scale }}
           />
-          <RangeField label="Bangla line spacing" tooltip="Space between lines of Bangla text. Bangla letters have marks above and below, so they need more room than English." format={(v) => v.toFixed(2)} hint={`Default ${BANGLA_TYPE_DEFAULTS.bangla_line_height.toFixed(2)}`} {...range('bangla_line_height')} />
-          <RangeField label="Bangla text size" tooltip="Makes Bangla text a little bigger or smaller than English text of the same kind." format={(v) => `${Math.round(v * 100)} %`} hint="Default 100 %" {...range('bangla_scale')} />
+          <RangeField label={t('storeTheme.font.banglaLine')} tooltip={t('storeTheme.font.banglaLine.tip')} format={(v) => v.toFixed(2)} hint={t('storeTheme.sizes.default', { value: BANGLA_TYPE_DEFAULTS.bangla_line_height.toFixed(2) })} {...range('bangla_line_height')} />
+          <RangeField label={t('storeTheme.font.banglaSize')} tooltip={t('storeTheme.font.banglaSize.tip')} format={(v) => `${Math.round(v * 100)} %`} hint={t('storeTheme.sizes.default', { value: '100 %' })} {...range('bangla_scale')} />
         </div>
         <div className="flex flex-col gap-1">
-          <span className="text-xs text-muted-foreground">Preview</span>
+          <span className="text-xs text-muted-foreground">{t('storeTheme.font.preview')}</span>
           <div className="rounded-md border p-3" data-testid="bangla-preview" aria-hidden>
             <p lang="bn" className="text-lg font-bold" style={{ fontFamily: previewStack(banglaHeading, custom), fontSize: `${1.125 * scale}rem`, lineHeight: 1.3 }}>
               {BANGLA_SAMPLE}

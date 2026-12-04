@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { AdminMessageKey } from '@/i18n/types'
 import { api, toPaginated, type ApiMeta, type Paginated } from '@/lib/api/client'
 
 /**
@@ -8,7 +9,7 @@ import { api, toPaginated, type ApiMeta, type Paginated } from '@/lib/api/client
 
 export type FormSubmissionStatus = 'new' | 'read' | 'archived'
 export const FORM_SUBMISSION_STATUSES: FormSubmissionStatus[] = ['new', 'read', 'archived']
-export const FORM_SUBMISSION_STATUS_LABELS: Record<FormSubmissionStatus, string> = { new: 'New', read: 'Read', archived: 'Archived' }
+export const FORM_SUBMISSION_STATUS_LABELS: Record<FormSubmissionStatus, AdminMessageKey> = { new: 'content.forms.status.new', read: 'content.forms.status.read', archived: 'content.forms.status.archived' }
 
 export type FormFieldKind = 'text' | 'email' | 'phone' | 'textarea' | 'number' | 'select' | 'radio' | 'checkbox' | 'checkboxes' | 'date'
 

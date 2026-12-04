@@ -1,4 +1,5 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { translate } from '@/i18n/use-i18n'
 import { API_BASE, api, toPaginated, type Paginated } from '@/lib/api/client'
 
 /*
@@ -223,7 +224,7 @@ export function useSubmitSocialPostMutation() {
         return { saved, published }
       } catch (error) {
         // The post is saved as a draft: say so with the failure.
-        throw Object.assign(error instanceof Error ? error : new Error('Posting failed.'), { savedPost: saved })
+        throw Object.assign(error instanceof Error ? error : new Error(translate('marketing.social.postingFailed')), { savedPost: saved })
       }
     },
     onSuccess: ({ saved, published }) => update(published ?? saved),

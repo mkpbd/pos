@@ -9,6 +9,8 @@
 import { useState, type ReactNode } from 'react'
 import { ChevronRightIcon, MonitorIcon, SmartphoneIcon, TabletIcon } from 'lucide-react'
 import { Switch } from '@/components/ui/switch'
+import type { AdminMessageKey } from '@/i18n/types'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import type { Background, BackgroundFx, BackgroundParallax, BackgroundScroll, BackgroundVideo, Breakpoint, HoverStyle, Column, Device, ResponsiveStyle, ScrollStyle, Section, Shadow, Sides, Typography } from '@/storefront/builder/types'
 import type { MediaRef } from '@/storefront/types'
@@ -40,7 +42,7 @@ import { hasBackgroundPicture, withBackgroundScroll, withoutBackgroundScroll } f
 import { canParallax, canStagger } from './b9-motion'
 import { DeviceStatus } from './device-status'
 import { GROUP_TIPS, GROUP_TITLES, groupsFor, type GroupId } from './style-groups'
-import { BREAKPOINT, CASCADE, DEVICE_LABEL, effectiveGroup, getAt, resolveStyleValue, sameJson, styleIsValid, widthAt, writeStyleValue, type Resolved, type StylePath } from './style-model'
+import { BREAKPOINT, CASCADE, DEVICE_KEY, effectiveGroup, getAt, resolveStyleValue, sameJson, styleIsValid, widthAt, writeStyleValue, type Resolved, type StylePath } from './style-model'
 import type { BuilderNode, InspectorChangeOptions, InspectorCommand } from './types'
 import { useEaseUi } from '../easy/ease-context'
 import { EasyDeviceNote, SpacingPresets } from '../easy/easy-controls'
@@ -54,28 +56,29 @@ const DEVICES: { device: Device; Icon: typeof MonitorIcon }[] = [
   { device: 'mobile', Icon: SmartphoneIcon },
 ]
 
-const BANNER: Record<Device, string> = {
-  desktop: 'Changes apply on every device unless a tablet or mobile value is set.',
-  tablet: 'Changes apply to tablets and phones only. Desktop values show through until you change them.',
-  mobile: 'Changes apply to phones only. Desktop and tablet values show through until you change them.',
+const BANNER: Record<Device, AdminMessageKey> = {
+  desktop: 'builderInspector.banner.desktop',
+  tablet: 'builderInspector.banner.tablet',
+  mobile: 'builderInspector.banner.mobile',
 }
 
 export function DeviceBanner({ device, onDevice }: { device: Device; onDevice?: (device: Device) => void }) {
+  const t = useT()
   const Icon = DEVICES.find((d) => d.device === device)!.Icon
   return (
     <div className="flex flex-col gap-2 rounded-md border border-primary/30 bg-primary/5 p-3" data-testid="style-device-banner">
       <div className="flex items-center gap-2">
         <Icon className="size-4 shrink-0 text-primary" aria-hidden />
-        <p className="text-sm font-medium" role="status">Styling for {DEVICE_LABEL[device]}</p>
+        <p className="text-sm font-medium" role="status">{t('builderInspector.banner.styling', { device: t(DEVICE_KEY[device]) })}</p>
         {onDevice && (
-          <div className="ml-auto flex gap-0.5" role="group" aria-label="Device to style">
+          <div className="ml-auto flex gap-0.5" role="group" aria-label={t('builderInspector.banner.deviceGroup')}>
             {DEVICES.map(({ device: d, Icon: DIcon }) => (
               <button
                 key={d}
                 type="button"
                 aria-pressed={d === device}
-                aria-label={`Style for ${DEVICE_LABEL[d]}`}
-                title={`Style for ${DEVICE_LABEL[d]}`}
+                aria-label={t('builderInspector.banner.styleFor', { device: t(DEVICE_KEY[d]) })}
+                title={t('builderInspector.banner.styleFor', { device: t(DEVICE_KEY[d]) })}
                 onClick={() => onDevice(d)}
                 className="flex size-6 items-center justify-center rounded text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-primary aria-pressed:text-primary-foreground [&_svg]:size-3.5"
               >
@@ -85,14 +88,16 @@ export function DeviceBanner({ device, onDevice }: { device: Device; onDevice?: 
           </div>
         )}
       </div>
-      <p className="text-xs text-muted-foreground">{BANNER[device]}</p>
+      <p className="text-xs text-muted-foreground">{t(BANNER[device])}</p>
     </div>
   )
 }
 
 export function StyleGroup({ id, title, open, setHere, children }: { id: GroupId; title: string; open: boolean; setHere: boolean; children: ReactNode }) {
+  const t = useT()
   const [expanded, setExpanded] = useState(open)
-  const tip = GROUP_TIPS[id]
+  const tipKey = GROUP_TIPS[id]
+  const tip = tipKey ? t(tipKey) : undefined
   return (
     <section className="border-b last:border-b-0" data-testid={`style-group-${id}`} aria-label={title}>
       <h3 className="flex items-center gap-1.5">
@@ -104,7 +109,7 @@ export function StyleGroup({ id, title, open, setHere, children }: { id: GroupId
         >
           <ChevronRightIcon className={cn('size-4 shrink-0 text-muted-foreground transition-transform', expanded && 'rotate-90')} aria-hidden />
           {title}
-          {setHere && <span role="img" className="size-1.5 rounded-full bg-primary" aria-label="(has values for this device)" />}
+          {setHere && <span role="img" className="size-1.5 rounded-full bg-primary" aria-label={t('builderInspector.style.hasValues')} />}
         </button>
         {tip && <HelpTip label={title} text={tip} />}
       </h3>
@@ -143,6 +148,7 @@ const GROUP_PATHS: Record<GroupId, StylePath[]> = {
 
 export function StyleTab({ node, device, onChange, onCommand, theme }: StyleTabProps) {
   // B21: Easy mode styles every device at once (no per-device values) with fewer, simpler controls.
+  const t = useT()
   const { easy } = useEaseUi()
   const bp: Breakpoint = easy ? 'base' : BREAKPOINT[device]
   const style: ResponsiveStyle = node.style ?? {}
@@ -156,7 +162,7 @@ export function StyleTab({ node, device, onChange, onCommand, theme }: StyleTabP
     for (const [path, value] of entries) next = writeStyleValue(next, bp, path, value)
     if (sameJson(next, style)) return
     if (!styleIsValid(next)) {
-      setRefused('That value isn’t allowed here, so it wasn’t saved.')
+      setRefused(t('builderInspector.style.refused'))
       return
     }
     setRefused(null)
@@ -169,7 +175,7 @@ export function StyleTab({ node, device, onChange, onCommand, theme }: StyleTabP
     const next = writeStyleValue(style, 'base', path, value)
     if (sameJson(next, style)) return
     if (!styleIsValid(next)) {
-      setRefused('That value isn’t allowed here, so it wasn’t saved.')
+      setRefused(t('builderInspector.style.refused'))
       return
     }
     setRefused(null)
@@ -248,8 +254,8 @@ export function StyleTab({ node, device, onChange, onCommand, theme }: StyleTabP
           onChange={(bg, media) => setBackground(bg, media)}
           themeColors={themeColors}
           palette={palette}
-          status={status(['background'], 'Background')}
-          tooltip="A colour, gradient or picture behind this part of the page."
+          status={status(['background'], t('builderInspector.group.background'))}
+          tooltip={t('builderInspector.style.backgroundTip')}
         />
         {/* B20: sections and inner rows can have a moving background (desktop style = every device). */}
         {(node.type === 'section' || node.type === 'inner_row') && (!easy || style.base?.background_fx !== undefined) && (
@@ -263,7 +269,7 @@ export function StyleTab({ node, device, onChange, onCommand, theme }: StyleTabP
       return (
         <>
           <ColorControl
-            label="Button colour"
+            label={t('builderInspector.style.buttonColour')}
             value={bg?.type === 'color' ? (bg.color ?? null) : null}
             onChange={(c) => set(['background'], c ? { type: 'color', color: c } : undefined)}
             themeColors={themeColors}
@@ -271,11 +277,11 @@ export function StyleTab({ node, device, onChange, onCommand, theme }: StyleTabP
             allowTokens
             allowAlpha
             allowClear
-            placeholder="From the button look"
-            status={status(['background'], 'Button colour')}
+            placeholder={t('builderInspector.style.fromButtonLook')}
+            status={status(['background'], t('builderInspector.style.buttonColour'))}
           />
           <ColorControl
-            label="Text colour"
+            label={t('builderInspector.style.textColour')}
             value={get<string>(['color']).value ?? null}
             onChange={(c) => set(['color'], c ?? undefined)}
             themeColors={themeColors}
@@ -283,15 +289,15 @@ export function StyleTab({ node, device, onChange, onCommand, theme }: StyleTabP
             allowTokens
             allowAlpha
             allowClear
-            placeholder="From the button look"
+            placeholder={t('builderInspector.style.fromButtonLook')}
             contrastWith={bg?.type === 'color' ? bg.color : undefined}
-            status={status(['color'], 'Text colour')}
+            status={status(['color'], t('builderInspector.style.textColour'))}
           />
           {!easy && <HoverControl
             value={hover}
             parts={['background_color', 'color']}
             onChange={(key, v) => set(['effects', 'hover', key], v)}
-            statusFor={(key) => status(['effects', 'hover', key], key === 'color' ? 'Text colour on hover' : 'Background on hover')}
+            statusFor={(key) => status(['effects', 'hover', key], t(key === 'color' ? 'builderInspector.style.textColourHover' : 'builderInspector.style.backgroundHover'))}
             themeColors={themeColors}
             palette={palette}
           />}
@@ -300,7 +306,7 @@ export function StyleTab({ node, device, onChange, onCommand, theme }: StyleTabP
     },
     color: () => (
       <ColorControl
-        label="Text colour"
+        label={t('builderInspector.style.textColour')}
         value={get<string>(['color']).value ?? null}
         onChange={(c) => set(['color'], c ?? undefined)}
         themeColors={themeColors}
@@ -308,15 +314,15 @@ export function StyleTab({ node, device, onChange, onCommand, theme }: StyleTabP
         allowTokens
         allowAlpha
         allowClear
-        placeholder="Theme default"
-        status={status(['color'], 'Text colour')}
+        placeholder={t('builderInspector.style.themeDefault')}
+        status={status(['color'], t('builderInspector.style.textColour'))}
       />
     ),
     typography: () => (
       <TypographyControl
         value={group<Typography>(['typography'])}
         onChange={(key: TypographyKey, v: unknown) => set(['typography', key], v)}
-        statusFor={(key) => status(['typography', key], TYPOGRAPHY_LABELS[key])}
+        statusFor={(key) => status(['typography', key], t(TYPOGRAPHY_LABELS[key]))}
         fields={easy ? EASY_TYPOGRAPHY : undefined}
       />
     ),
@@ -330,7 +336,7 @@ export function StyleTab({ node, device, onChange, onCommand, theme }: StyleTabP
       <SpacingBox
         value={{ margin: group<Sides>(['spacing', 'margin']), padding: group<Sides>(['spacing', 'padding']) }}
         onChange={(box: SpacingBoxName, sides) => setDiff(['spacing', box], sides, group<Sides>(['spacing', box]))}
-        statusFor={(box) => status(['spacing', box], box === 'margin' ? 'Outer space' : 'Inner space')}
+        statusFor={(box) => status(['spacing', box], t(box === 'margin' ? 'builderInspector.style.outerSpace' : 'builderInspector.style.innerSpace'))}
         placeholder="0"
       />
     ),
@@ -346,29 +352,29 @@ export function StyleTab({ node, device, onChange, onCommand, theme }: StyleTabP
             if (key === 'radius') setDiff(['border', 'radius'], v as Record<string, unknown> | undefined, group(['border', 'radius']))
             else set(['border', key], v)
           }}
-          statusFor={(key) => status(['border', key], BORDER_LABELS[key])}
+          statusFor={(key) => status(['border', key], t(BORDER_LABELS[key]))}
           themeColors={themeColors}
           palette={palette}
         />
       )
     },
     shadow: () => (
-      <ShadowControl label="Shadow" value={get<Shadow[]>(['effects', 'shadow']).value} onChange={(v) => set(['effects', 'shadow'], v)} themeColors={themeColors} palette={palette} status={status(['effects', 'shadow'], 'Shadow')} />
+      <ShadowControl label={t('builderInspector.group.shadow')} value={get<Shadow[]>(['effects', 'shadow']).value} onChange={(v) => set(['effects', 'shadow'], v)} themeColors={themeColors} palette={palette} status={status(['effects', 'shadow'], t('builderInspector.group.shadow'))} />
     ),
     effects: () => (
       <>
         {node.type !== 'image' && (
-          <ShadowControl label="Shadow" value={get<Shadow[]>(['effects', 'shadow']).value} onChange={(v) => set(['effects', 'shadow'], v)} themeColors={themeColors} palette={palette} status={status(['effects', 'shadow'], 'Shadow')} />
+          <ShadowControl label={t('builderInspector.group.shadow')} value={get<Shadow[]>(['effects', 'shadow']).value} onChange={(v) => set(['effects', 'shadow'], v)} themeColors={themeColors} palette={palette} status={status(['effects', 'shadow'], t('builderInspector.group.shadow'))} />
         )}
-        <OpacityControl value={get<number>(['effects', 'opacity']).value} onChange={(v) => set(['effects', 'opacity'], v)} status={status(['effects', 'opacity'], 'Opacity')} />
+        <OpacityControl value={get<number>(['effects', 'opacity']).value} onChange={(v) => set(['effects', 'opacity'], v)} status={status(['effects', 'opacity'], t('builderInspector.style.opacity'))} />
       </>
     ),
     'text-effects': () => (
       <>
-        <ShadowControl text label="Text shadow" value={get<Shadow[]>(['effects', 'text_shadow']).value} onChange={(v) => set(['effects', 'text_shadow'], v)} themeColors={themeColors} palette={palette} status={status(['effects', 'text_shadow'], 'Text shadow')} />
-        <OpacityControl value={get<number>(['effects', 'opacity']).value} onChange={(v) => set(['effects', 'opacity'], v)} status={status(['effects', 'opacity'], 'Opacity')} />
+        <ShadowControl text label={t('builderInspector.style.textShadow')} value={get<Shadow[]>(['effects', 'text_shadow']).value} onChange={(v) => set(['effects', 'text_shadow'], v)} themeColors={themeColors} palette={palette} status={status(['effects', 'text_shadow'], t('builderInspector.style.textShadow'))} />
+        <OpacityControl value={get<number>(['effects', 'opacity']).value} onChange={(v) => set(['effects', 'opacity'], v)} status={status(['effects', 'opacity'], t('builderInspector.style.opacity'))} />
         <ColorControl
-          label="Text colour on hover"
+          label={t('builderInspector.style.textColourHover')}
           value={get<string>(['effects', 'hover', 'color']).value ?? null}
           onChange={(c) => set(['effects', 'hover', 'color'], c ?? undefined)}
           themeColors={themeColors}
@@ -376,8 +382,8 @@ export function StyleTab({ node, device, onChange, onCommand, theme }: StyleTabP
           allowTokens
           allowAlpha
           allowClear
-          placeholder="No change"
-          status={status(['effects', 'hover', 'color'], 'Text colour on hover')}
+          placeholder={t('builderInspector.style.noChange')}
+          status={status(['effects', 'hover', 'color'], t('builderInspector.style.textColourHover'))}
         />
       </>
     ),
@@ -386,7 +392,7 @@ export function StyleTab({ node, device, onChange, onCommand, theme }: StyleTabP
         value={group<Hover>(['effects', 'hover'])}
         parts={['transform', 'shadow']}
         onChange={(key: HoverKey, v: unknown) => set(['effects', 'hover', key], v)}
-        statusFor={(key) => status(['effects', 'hover', key], key === 'transform' ? 'Movement on hover' : 'Shadow on hover')}
+        statusFor={(key) => status(['effects', 'hover', key], t(key === 'transform' ? 'builderInspector.style.movementHover' : 'builderInspector.style.shadowHover'))}
         themeColors={themeColors}
         palette={palette}
       />
@@ -401,7 +407,7 @@ export function StyleTab({ node, device, onChange, onCommand, theme }: StyleTabP
         simple={easy}
         hover={style.base?.hover}
         onHover={easy ? undefined : (hover: HoverStyle | undefined) => setBase(['hover'], hover)}
-        parallax={!easy && canParallax(node.type) ? { value: baseParallax, available: style.base?.background?.type === 'image', onChange: setParallax, replacedBy: (node as Section).props.background_scroll ? 'Background moves while scrolling (in Scroll) is on; choosing one here turns it off.' : undefined } : undefined}
+        parallax={!easy && canParallax(node.type) ? { value: baseParallax, available: style.base?.background?.type === 'image', onChange: setParallax, replacedBy: (node as Section).props.background_scroll ? t('builderInspector.style.parallaxReplaced') : undefined } : undefined}
       />
     ),
     scroll: () => (
@@ -424,7 +430,7 @@ export function StyleTab({ node, device, onChange, onCommand, theme }: StyleTabP
     'background-video': () => (
       <>
         <BackgroundVideoControl value={baseVideo} onChange={setVideo} />
-        {bp !== 'base' && <p className="text-xs text-muted-foreground">The background video is the same on every device (phones show its poster).</p>}
+        {bp !== 'base' && <p className="text-xs text-muted-foreground">{t('builderInspector.style.videoEverywhere')}</p>}
       </>
     ),
   }
@@ -435,12 +441,12 @@ export function StyleTab({ node, device, onChange, onCommand, theme }: StyleTabP
       {easy ? <EasyDeviceNote style={style} device={device} /> : <DeviceBanner device={device} onDevice={(d) => onCommand({ type: 'set-device', device: d })} />}
       {refused && <p role="alert" className="text-sm text-destructive">{refused}</p>}
       {groups.length === 0 ? (
-        <p className="text-sm text-muted-foreground">This element has no style settings.</p>
+        <p className="text-sm text-muted-foreground">{t('builderInspector.style.none')}</p>
       ) : (
         <div>
           {groups.map((g) => (
             // Re-mounted per node so open/closed resets for each selection.
-            <StyleGroup key={`${node.id}:${g.id}`} id={g.id} title={GROUP_TITLES[g.id]} open={g.open === true} setHere={setHere(g.id)}>
+            <StyleGroup key={`${node.id}:${g.id}`} id={g.id} title={t(GROUP_TITLES[g.id])} open={g.open === true} setHere={setHere(g.id)}>
               {sections[g.id]()}
             </StyleGroup>
           ))}
@@ -459,26 +465,27 @@ function withoutVideo(bg: Background | undefined): Background | undefined {
   return rest
 }
 
-const TYPOGRAPHY_LABELS: Record<TypographyKey, string> = {
-  font: 'Font',
-  size: 'Text size',
-  weight: 'Weight',
-  line_height: 'Line height',
-  letter_spacing: 'Letter spacing',
-  align: 'Alignment',
-  transform: 'Capitals',
+const TYPOGRAPHY_LABELS: Record<TypographyKey, AdminMessageKey> = {
+  font: 'builderInspector.type.font',
+  size: 'builderInspector.type.size',
+  weight: 'builderInspector.type.weight',
+  line_height: 'builderInspector.type.lineHeight',
+  letter_spacing: 'builderInspector.type.letterSpacing',
+  align: 'builderInspector.type.align',
+  transform: 'builderInspector.type.transform',
 }
 
 /** B21: Easy mode's text controls (no line height, letter spacing or capitals). */
 const EASY_TYPOGRAPHY: readonly TypographyKey[] = ['font', 'size', 'weight', 'align']
 
-const BORDER_LABELS: Record<BorderKey, string> = { width: 'Line width', style: 'Line', color: 'Line colour', radius: 'Rounded corners' }
+const BORDER_LABELS: Record<BorderKey, AdminMessageKey> = { width: 'builderInspector.border.width', style: 'builderInspector.border.style', color: 'builderInspector.border.color', radius: 'builderInspector.border.radius' }
 
 export function OpacityControl({ value, onChange, status }: { value: number | undefined; onChange: (v: number) => void; status: ReactNode }) {
+  const t = useT()
   return (
     <SliderControl
-      label="Opacity"
-      tooltip="100 % is solid; lower values let what is behind show through."
+      label={t('builderInspector.style.opacity')}
+      tooltip={t('builderInspector.style.opacityTip')}
       value={value === undefined ? undefined : Math.round(value * 100)}
       placeholder={100}
       min={0}
@@ -498,13 +505,14 @@ type Setter = (path: StylePath, value: unknown) => void
 type StatusFn = (path: StylePath, label: string) => ReactNode
 
 const SIZE_FIELDS = [
-  { key: 'width', label: 'Width', units: ['%', 'px', 'rem', 'vw'], tooltip: 'How wide it is. % is a share of the space around it.' },
-  { key: 'max_width', label: 'Maximum width', units: ['px', '%', 'rem', 'vw'], tooltip: 'It never gets wider than this, even on big screens.' },
-  { key: 'height', label: 'Height', units: ['px', 'rem', 'vh', '%'], tooltip: 'A fixed height. Leave empty to fit the content.' },
-  { key: 'min_height', label: 'Minimum height', units: ['px', 'vh', 'rem'], tooltip: 'At least this tall; taller when the content needs it. vh = % of the screen height.' },
+  { key: 'width', label: 'builderInspector.size.width', units: ['%', 'px', 'rem', 'vw'], tooltip: 'builderInspector.size.widthTip' },
+  { key: 'max_width', label: 'builderInspector.size.maxWidth', units: ['px', '%', 'rem', 'vw'], tooltip: 'builderInspector.size.maxWidthTip' },
+  { key: 'height', label: 'builderInspector.size.height', units: ['px', 'rem', 'vh', '%'], tooltip: 'builderInspector.size.heightTip' },
+  { key: 'min_height', label: 'builderInspector.size.minHeight', units: ['px', 'vh', 'rem'], tooltip: 'builderInspector.size.minHeightTip' },
 ] as const
 
 function SizeGroup({ node, bp, device, get, set, status, onCommand, easy = false }: { node: BuilderNode; bp: Breakpoint; device: Device; get: Getter; set: Setter; status: StatusFn; onCommand: (cmd: InspectorCommand) => void; easy?: boolean }) {
+  const t = useT()
   // B21: Easy mode keeps only a button's "Fill the column width" (no size numbers).
   const fields = easy ? [] : node.type === 'spacer' ? SIZE_FIELDS.filter((f) => f.key === 'height') : node.type === 'divider' ? SIZE_FIELDS.filter((f) => f.key === 'width' || f.key === 'max_width') : SIZE_FIELDS
   const widthValue = get<string>(['size', 'width'])
@@ -518,22 +526,22 @@ function SizeGroup({ node, bp, device, get, set, status, onCommand, easy = false
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-2">
             <Switch id={`fill-${node.id}`} checked={widthValue.value === '100%'} onCheckedChange={(on) => set(['size', 'width'], on ? (widerFull ? undefined : '100%') : widerFull ? 'auto' : undefined)} />
-            <label htmlFor={`fill-${node.id}`} className="text-sm">Fill the column width</label>
+            <label htmlFor={`fill-${node.id}`} className="text-sm">{t('builderInspector.size.fill')}</label>
           </div>
-          {widerFull && widthValue.origin.kind === 'inherited' && <p className="text-xs text-muted-foreground">On because a wider device fills the width; turn it off to keep the button’s own width here.</p>}
+          {widerFull && widthValue.origin.kind === 'inherited' && <p className="text-xs text-muted-foreground">{t('builderInspector.size.fillInherited')}</p>}
         </div>
       )}
       {fields.map((f) => (
         <LengthControl
           key={f.key}
-          label={f.label}
-          tooltip={f.tooltip}
+          label={t(f.label)}
+          tooltip={t(f.tooltip)}
           value={get<string>(['size', f.key]).value}
           units={f.units}
-          placeholder={f.key === 'height' && node.type === 'spacer' ? '24' : 'Auto'}
+          placeholder={f.key === 'height' && node.type === 'spacer' ? '24' : t('builderInspector.size.auto')}
           slider={f.key === 'height' || f.key === 'min_height' ? { min: 0, max: 800, step: 8 } : undefined}
           onChange={(v) => set(['size', f.key], v)}
-          status={status(['size', f.key], f.label)}
+          status={status(['size', f.key], t(f.label))}
         />
       ))}
     </>
@@ -542,6 +550,7 @@ function SizeGroup({ node, bp, device, get, set, status, onCommand, easy = false
 
 /** A column's width on the device being styled (the keyboard alternative to the canvas's drag handles). */
 function ColumnWidthField({ column, bp, device, onCommand }: { column: Column; bp: Breakpoint; device: Device; onCommand: (cmd: InspectorCommand) => void }) {
+  const t = useT()
   const resolved = widthAt(column.width, bp)
   const after = CASCADE[bp].slice(1).find((b) => column.width[b] !== undefined) ?? null
   const [text, setText] = useState(String(resolved.value))
@@ -554,21 +563,21 @@ function ColumnWidthField({ column, bp, device, onCommand }: { column: Column; b
   }
   const commit = (raw: string) => {
     const n = Number(raw.replace(',', '.'))
-    if (raw.trim() === '' || !Number.isFinite(n) || n < 5 || n > 100) return setError('Use 5 to 100 %.')
+    if (raw.trim() === '' || !Number.isFinite(n) || n < 5 || n > 100) return setError(t('builderInspector.column.range'))
     setError(null)
     if (Math.round(n * 100) / 100 !== resolved.value) onCommand({ type: 'set-column-width', columnId: column.id, device, width: Math.round(n * 100) / 100 })
   }
-  const label = `Column width on ${DEVICE_LABEL[device].toLowerCase()}`
+  const label = t('builderInspector.column.widthOn', { device: t(DEVICE_KEY[device]).toLowerCase() })
   return (
     <div className="flex flex-col gap-1.5" data-testid="column-width-field">
       <div className="flex min-h-6 items-center gap-1.5">
         <label htmlFor={`width-${column.id}`} className="text-sm leading-none font-medium">{label}</label>
-        <HelpTip label={label} text="A share of the row. Next to another column, that column gets the rest. 100 % puts the column on its own line. You can also drag the handles between columns on the page." />
+        <HelpTip label={label} text={t('builderInspector.column.widthTip')} />
         <span className="ml-auto flex items-center gap-1">
           <DeviceStatus
             origin={bp === 'base' ? { kind: 'default' } : resolved.origin}
             breakpoint={bp}
-            label="Column width"
+            label={t('builderInspector.column.width')}
             inheritsFrom={after}
             onReset={() => onCommand({ type: 'set-column-width', columnId: column.id, device, width: null })}
           />
@@ -602,7 +611,7 @@ function ColumnWidthField({ column, bp, device, onCommand }: { column: Column; b
           onClick={() => onCommand({ type: 'set-column-width', columnId: column.id, device, width: 100 })}
           className="h-8 rounded-md border px-2 text-xs outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
         >
-          Full row
+          {t('builderInspector.column.fullRow')}
         </button>
       </div>
       {error && <p className="text-xs text-destructive">{error}</p>}
@@ -611,61 +620,62 @@ function ColumnWidthField({ column, bp, device, onCommand }: { column: Column; b
 }
 
 function LayoutGroup({ node, get, set, status, easy = false }: { node: BuilderNode; get: Getter; set: Setter; status: StatusFn; easy?: boolean }) {
+  const t = useT()
   const isColumn = node.type === 'column'
   return (
     <>
       {/* B21: Easy mode keeps the line-up choices, not the gap numbers. */}
       {!easy && <LengthControl
-        label={isColumn ? 'Space between elements' : 'Space between columns'}
+        label={t(isColumn ? 'builderInspector.layout.gapElements' : 'builderInspector.layout.gapColumns')}
         value={get<string>(['layout', 'gap']).value}
         units={['px', 'rem']}
         placeholder={isColumn ? '16' : '24'}
         slider={{ min: 0, max: 96, step: 4 }}
         onChange={(v) => set(['layout', 'gap'], v)}
-        status={status(['layout', 'gap'], isColumn ? 'Space between elements' : 'Space between columns')}
+        status={status(['layout', 'gap'], t(isColumn ? 'builderInspector.layout.gapElements' : 'builderInspector.layout.gapColumns'))}
       />}
       {!easy && !isColumn && (
         <LengthControl
-          label="Space between lines"
-          tooltip="When columns wrap onto a new line (on smaller screens), the space between the lines."
+          label={t('builderInspector.layout.rowGap')}
+          tooltip={t('builderInspector.layout.rowGapTip')}
           value={get<string>(['layout', 'row_gap']).value}
           units={['px', 'rem']}
           placeholder="24"
           onChange={(v) => set(['layout', 'row_gap'], v)}
-          status={status(['layout', 'row_gap'], 'Space between lines')}
+          status={status(['layout', 'row_gap'], t('builderInspector.layout.rowGap'))}
         />
       )}
       <Segmented
-        label={isColumn ? 'Line up elements' : 'Line up columns'}
-        tooltip={isColumn ? 'Left, centre or right within the column, or stretched to its full width.' : 'Top, middle or bottom when the columns have different heights.'}
+        label={t(isColumn ? 'builderInspector.layout.alignElements' : 'builderInspector.layout.alignColumns')}
+        tooltip={t(isColumn ? 'builderInspector.layout.alignElementsTip' : 'builderInspector.layout.alignColumnsTip')}
         value={get<'start' | 'center' | 'end' | 'stretch'>(['layout', 'align']).value}
         options={
           isColumn
-            ? [{ value: 'start', label: 'Left' }, { value: 'center', label: 'Centre' }, { value: 'end', label: 'Right' }, { value: 'stretch', label: 'Stretch' }]
-            : [{ value: 'start', label: 'Top' }, { value: 'center', label: 'Middle' }, { value: 'end', label: 'Bottom' }, { value: 'stretch', label: 'Stretch' }]
+            ? [{ value: 'start', label: t('builderInspector.layout.left') }, { value: 'center', label: t('builderInspector.layout.centre') }, { value: 'end', label: t('builderInspector.layout.right') }, { value: 'stretch', label: t('builderInspector.layout.stretch') }]
+            : [{ value: 'start', label: t('builderInspector.layout.top') }, { value: 'center', label: t('builderInspector.layout.middle') }, { value: 'end', label: t('builderInspector.layout.bottom') }, { value: 'stretch', label: t('builderInspector.layout.stretch') }]
         }
         onChange={(v) => set(['layout', 'align'], v)}
-        status={status(['layout', 'align'], isColumn ? 'Line up elements' : 'Line up columns')}
+        status={status(['layout', 'align'], t(isColumn ? 'builderInspector.layout.alignElements' : 'builderInspector.layout.alignColumns'))}
       />
       <Segmented
-        label={isColumn ? 'Spread vertically' : 'Spread across'}
-        tooltip={isColumn ? 'Where the elements sit when the column is taller than they are.' : 'Where the columns sit when they don’t fill the row.'}
+        label={t(isColumn ? 'builderInspector.layout.spreadVertical' : 'builderInspector.layout.spreadAcross')}
+        tooltip={t(isColumn ? 'builderInspector.layout.spreadVerticalTip' : 'builderInspector.layout.spreadAcrossTip')}
         value={get<'start' | 'center' | 'end' | 'between' | 'around'>(['layout', 'justify']).value}
         options={[
-          { value: 'start', label: 'Start', title: isColumn ? 'Top' : 'Left' },
-          { value: 'center', label: 'Centre', title: 'Centre' },
-          { value: 'end', label: 'End', title: isColumn ? 'Bottom' : 'Right' },
-          { value: 'between', label: '↔', title: 'Space between' },
-          { value: 'around', label: '⇹', title: 'Space around' },
+          { value: 'start', label: t('builderInspector.layout.start'), title: t(isColumn ? 'builderInspector.layout.top' : 'builderInspector.layout.left') },
+          { value: 'center', label: t('builderInspector.layout.centre'), title: t('builderInspector.layout.centre') },
+          { value: 'end', label: t('builderInspector.layout.end'), title: t(isColumn ? 'builderInspector.layout.bottom' : 'builderInspector.layout.right') },
+          { value: 'between', label: '↔', title: t('builderInspector.layout.between') },
+          { value: 'around', label: '⇹', title: t('builderInspector.layout.around') },
         ]}
         onChange={(v) => set(['layout', 'justify'], v)}
-        status={status(['layout', 'justify'], isColumn ? 'Spread vertically' : 'Spread across')}
+        status={status(['layout', 'justify'], t(isColumn ? 'builderInspector.layout.spreadVertical' : 'builderInspector.layout.spreadAcross'))}
       />
       {!easy && !isColumn && (
         <div className="flex items-center gap-2">
           <Switch id={`wrap-${node.id}`} checked={get<boolean>(['layout', 'wrap']).value ?? true} onCheckedChange={(wrap) => set(['layout', 'wrap'], wrap)} />
-          <label htmlFor={`wrap-${node.id}`} className="text-sm">Let columns wrap onto a new line</label>
-          <span className="ml-auto flex items-center gap-1">{status(['layout', 'wrap'], 'Wrap columns')}</span>
+          <label htmlFor={`wrap-${node.id}`} className="text-sm">{t('builderInspector.layout.wrap')}</label>
+          <span className="ml-auto flex items-center gap-1">{status(['layout', 'wrap'], t('builderInspector.layout.wrapShort'))}</span>
         </div>
       )}
     </>

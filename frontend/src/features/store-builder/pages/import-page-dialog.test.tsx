@@ -6,6 +6,9 @@ import { fail, mockApi, ok, renderRoutes } from '@/test/utils'
 import type { DocumentSummary } from '../api'
 import { keyKindOf, readExportFile, replaceableDocuments, type ExportPreview } from './import-api'
 import { IMPORT_WORDS } from './import-words'
+import { resetAdminLocale, setAdminLocale } from '@/i18n/runtime'
+
+afterEach(() => resetAdminLocale())
 
 /*
  * B16 §4: "Import a page…" on the Pages list — the file is read first (kind, title, shop), then it
@@ -216,7 +219,7 @@ describe('Import a page…', () => {
 
   it('speaks Bangla with the screen and is not offered without storefront.manage', async () => {
     const user = userEvent.setup()
-    window.localStorage.setItem('pos.storeBuilder.pagesLang', 'bn')
+    await setAdminLocale('bn')
     mockScreen(() => fail(500, 'SERVER_ERROR'))
     const first = renderRoutes(routes, '/storefront/pages')
     await user.click(await screen.findByRole('button', { name: 'একটি পেজ আনুন…' }))
@@ -225,7 +228,7 @@ describe('Import a page…', () => {
     expect(await within(dialog).findByTestId('import-file-summary')).toHaveTextContent('২টি ছবি')
     first.unmount()
 
-    window.localStorage.clear()
+    resetAdminLocale()
     mockApi({ 'GET /auth/me': ok(viewer()), 'GET /storefront/builder/documents': ok(DOCS) })
     renderRoutes(routes, '/storefront/pages')
     await screen.findByRole('heading', { name: 'Page builder' })

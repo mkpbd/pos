@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { onlineCatalogKeys } from '@/features/online-catalog/api'
 import { api, ApiError } from '@/lib/api/client'
+import { errorMessage } from '@/i18n/api-errors'
+import { translate } from '@/i18n/use-i18n'
 
 /** Size guides (P1a §4): a measurement table per category, overridable per product. */
 
@@ -115,10 +117,10 @@ export type GuideTemplate = { key: string; label: string; columns: string[]; fir
 
 /** Starting tables for new guides; the measurements are left for the shop to fill in. */
 export const GUIDE_TEMPLATES: GuideTemplate[] = [
-  { key: 'clothing', label: 'Clothing (S – XXL)', columns: ['Size', 'Chest (inch)', 'Length (inch)', 'Shoulder (inch)'], firstColumn: ['S', 'M', 'L', 'XL', 'XXL'] },
-  { key: 'kids', label: 'Kids by age', columns: ['Size', 'Age', 'Height (cm)', 'Chest (cm)'], firstColumn: ['2', '4', '6', '8', '10'] },
-  { key: 'shoes', label: 'Shoes', columns: ['EU', 'UK', 'US', 'Foot length (cm)'], firstColumn: ['38', '39', '40', '41', '42'] },
-  { key: 'blank', label: 'Blank table', columns: ['Size', 'Measurement'], firstColumn: [''] },
+  { key: 'clothing', get label() { return translate('storeAdmin.sizeGuide.template.clothing') }, columns: ['Size', 'Chest (inch)', 'Length (inch)', 'Shoulder (inch)'], firstColumn: ['S', 'M', 'L', 'XL', 'XXL'] },
+  { key: 'kids', get label() { return translate('storeAdmin.sizeGuide.template.kids') }, columns: ['Size', 'Age', 'Height (cm)', 'Chest (cm)'], firstColumn: ['2', '4', '6', '8', '10'] },
+  { key: 'shoes', get label() { return translate('storeAdmin.sizeGuide.template.shoes') }, columns: ['EU', 'UK', 'US', 'Foot length (cm)'], firstColumn: ['38', '39', '40', '41', '42'] },
+  { key: 'blank', get label() { return translate('storeAdmin.sizeGuide.template.blank') }, columns: ['Size', 'Measurement'], firstColumn: [''] },
 ]
 
 export function draftFromTemplate(template: GuideTemplate): GuideDraft {
@@ -160,20 +162,20 @@ export function validateDraft(draft: GuideDraft): Record<string, string> {
   const L = SIZE_GUIDE_LIMITS
   const errors: Record<string, string> = {}
   const max = (key: string, value: string, limit: number) => {
-    if (value.trim().length > limit) errors[key] = `At most ${limit} characters.`
+    if (value.trim().length > limit) errors[key] = translate('storeAdmin.check.maxChars', { max: limit })
   }
-  if (!draft.name.trim()) errors.name = 'Give the guide a name, e.g. “T-shirts”.'
+  if (!draft.name.trim()) errors.name = translate('storeAdmin.sizeGuide.check.name')
   max('name', draft.name, L.name)
-  if (!draft.title.trim()) errors.title = 'Enter the title shoppers see.'
+  if (!draft.title.trim()) errors.title = translate('storeAdmin.sizeGuide.check.title')
   max('title', draft.title, L.title)
   max('intro', draft.intro, L.text)
   max('note', draft.note, L.text)
-  if (draft.columns.length === 0) errors.columns = 'Add at least one column.'
-  if (draft.columns.length > L.columns) errors.columns = `At most ${L.columns} columns.`
-  if (draft.rows.length === 0) errors.rows = 'Add at least one row.'
-  if (draft.rows.length > L.rows) errors.rows = `At most ${L.rows} rows.`
+  if (draft.columns.length === 0) errors.columns = translate('storeAdmin.sizeGuide.check.oneColumn')
+  if (draft.columns.length > L.columns) errors.columns = translate('storeAdmin.sizeGuide.check.maxColumns', { max: L.columns })
+  if (draft.rows.length === 0) errors.rows = translate('storeAdmin.sizeGuide.check.oneRow')
+  if (draft.rows.length > L.rows) errors.rows = translate('storeAdmin.sizeGuide.check.maxRows', { max: L.rows })
   draft.columns.forEach((c, i) => {
-    if (!c.label.trim()) errors[`columns.${i}.label`] = 'Name the column.'
+    if (!c.label.trim()) errors[`columns.${i}.label`] = translate('storeAdmin.sizeGuide.check.columnName')
     max(`columns.${i}.label`, c.label, L.label)
     max(`translations.bn.columns.${c.id}`, draft.bn.columns[c.id] ?? '', L.label)
   })
@@ -247,5 +249,5 @@ export function sizeGuideErrors(error: unknown): Record<string, string> {
     const entries = Object.entries(error.fieldErrors).map(([k, m]) => [k, m[0] ?? error.message] as const)
     if (entries.length) return Object.fromEntries(entries)
   }
-  return { form: error instanceof Error ? error.message : 'Something went wrong.' }
+  return { form: errorMessage(error) }
 }

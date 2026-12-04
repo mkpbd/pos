@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { storefrontKeys } from '@/features/storefront/api'
 import { api, toPaginated, type Paginated } from '@/lib/api/client'
 import { downloadFile, type DownloadedFile } from '@/lib/api/download'
+import { translate } from '@/i18n/use-i18n'
 
 /*
  * B16 §5: redirects of the online store (Online store → Redirects). When a public address changes
@@ -111,37 +112,37 @@ const PROTECTED = /^\/(admin|api|sanctum|storage|build)(\/|$|\?)/i
 /** What is wrong with the old address (null when fine). */
 export function fromPathProblem(value: string): string | null {
   const raw = value.trim()
-  if (raw === '') return 'Enter the old address, e.g. /p/eid-2025.'
-  if (/\s/.test(raw)) return 'An address cannot contain spaces.'
+  if (raw === '') return translate('storeAdmin.redirect.check.fromEmpty')
+  if (/\s/.test(raw)) return translate('storeAdmin.redirect.check.spaces')
   const path = normalizePath(raw)
-  if (path.length > REDIRECT_LIMITS.path) return `Keep the address under ${REDIRECT_LIMITS.path} characters.`
-  if (path === '/') return 'Your home page cannot be sent elsewhere.'
-  if (PROTECTED.test(path)) return 'This address belongs to the system and cannot be redirected.'
+  if (path.length > REDIRECT_LIMITS.path) return translate('storeAdmin.redirect.check.tooLong', { max: REDIRECT_LIMITS.path })
+  if (path === '/') return translate('storeAdmin.redirect.check.home')
+  if (PROTECTED.test(path)) return translate('storeAdmin.redirect.check.protected')
   return null
 }
 
 /** What is wrong with the new address (null when fine); `from` catches a redirect to itself. */
 export function toPathProblem(value: string, from = ''): string | null {
   const raw = value.trim()
-  if (raw === '') return 'Enter where shoppers should go, e.g. /p/eid-2026.'
-  if (/\s/.test(raw)) return 'An address cannot contain spaces.'
-  if (raw.length > REDIRECT_LIMITS.path) return `Keep the address under ${REDIRECT_LIMITS.path} characters.`
+  if (raw === '') return translate('storeAdmin.redirect.check.toEmpty')
+  if (/\s/.test(raw)) return translate('storeAdmin.redirect.check.spaces')
+  if (raw.length > REDIRECT_LIMITS.path) return translate('storeAdmin.redirect.check.tooLong', { max: REDIRECT_LIMITS.path })
   if (isFullUrl(raw)) {
     try {
       new URL(raw)
     } catch {
-      return 'This web address is not complete.'
+      return translate('storeAdmin.redirect.check.incomplete')
     }
     return null
   }
-  if (!raw.startsWith('/') || raw.startsWith('//')) return 'Start with “/” for a page of your store, or with https:// for another site.'
-  if (from.trim() !== '' && normalizePath(raw) === normalizePath(from)) return 'The new address is the same as the old one.'
+  if (!raw.startsWith('/') || raw.startsWith('//')) return translate('storeAdmin.redirect.check.start')
+  if (from.trim() !== '' && normalizePath(raw) === normalizePath(from)) return translate('storeAdmin.redirect.check.same')
   return null
 }
 
-export const TYPE_LABEL: Record<RedirectType, string> = { 301: 'Moved for good (301)', 302: 'Moved for now (302)' }
+export const TYPE_LABEL: Record<RedirectType, string> = { get 301() { return translate('storeAdmin.redirect.type.301') }, get 302() { return translate('storeAdmin.redirect.type.302') } }
 export const TYPE_HINT: Record<RedirectType, string> = {
-  301: 'Use this in most cases: Google moves the old address’s place in search to the new one.',
-  302: 'For a short while only, e.g. a sale page that comes back. Google keeps the old address.',
+  get 301() { return translate('storeAdmin.redirect.typeHint.301') },
+  get 302() { return translate('storeAdmin.redirect.typeHint.302') },
 }
-export const SOURCE_LABEL: Record<RedirectSource, string> = { auto: 'Automatic', manual: 'Added by you' }
+export const SOURCE_LABEL: Record<RedirectSource, string> = { get auto() { return translate('storeAdmin.redirect.source.auto') }, get manual() { return translate('storeAdmin.redirect.source.manual') } }

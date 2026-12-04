@@ -2,7 +2,10 @@ import { z } from 'zod'
 import type { AreaInput, Courier, CourierInput, District, Division, MethodInput, ShippingArea, ShippingMethod, ShippingZone } from '@/features/shipping/api'
 import { readBn, toTranslationsInput, translationsSchema, type TranslationsMap } from '@/features/translations/translations'
 import { ApiError } from '@/lib/api/client'
-import { formatMoney, MONEY_PATTERN, trimDecimal } from '@/lib/money'
+import { MONEY_PATTERN, trimDecimal } from '@/lib/money'
+import { errorMessage } from '@/i18n/api-errors'
+import { currentI18n, translate } from '@/i18n/use-i18n'
+import { say } from '@/i18n/zod-messages'
 
 export type DivisionGroup = { division: Division; districts: District[] }
 
@@ -35,22 +38,26 @@ export function toggleDivision(selected: number[], group: DivisionGroup, owners:
 
 /** Explains DISTRICT_IN_OTHER_ZONE, naming the districts when the server lists them. */
 export function zoneSaveError(error: unknown, districts: District[]): string {
-  if (!(error instanceof ApiError)) return error instanceof Error ? error.message : 'Something went wrong.'
-  if (error.code !== 'DISTRICT_IN_OTHER_ZONE') return error.message
+  if (!(error instanceof ApiError)) return error instanceof Error ? error.message : translate('shipping.genericError')
+  if (error.code !== 'DISTRICT_IN_OTHER_ZONE') return errorMessage(error)
   const raw = error.details.district_ids ?? error.details.districts
   const ids = Array.isArray(raw) ? raw.map((x) => (typeof x === 'object' && x !== null && 'id' in x ? Number((x as { id: unknown }).id) : Number(x))) : []
   const names = ids.map((id) => districts.find((d) => d.id === id)?.name).filter((n): n is string => !!n)
-  const base = 'Some districts already belong to another zone; the list was refreshed.'
-  return names.length > 0 ? `${base} Remove ${names.join(', ')} or take them out of the other zone first.` : base
+  return names.length > 0 ? translate('shipping.zone.otherZoneNamed', { names: names.join(', ') }) : translate('shipping.zone.otherZone')
 }
 
 export function feeSummary(method: Pick<ShippingMethod, 'fee' | 'free_over'>, currency?: string): string {
-  const fee = /^0+(\.0+)?$/.test(method.fee) ? 'Free' : formatMoney(method.fee, currency)
-  return method.free_over ? `${fee} · free over ${formatMoney(method.free_over, currency)}` : fee
+  const { money } = currentI18n()
+  const fee = /^0+(\.0+)?$/.test(method.fee) ? translate('shipping.fee.free') : money(method.fee, currency)
+  return method.free_over ? translate('shipping.fee.freeOver', { fee, amount: money(method.free_over, currency) }) : fee
 }
 
-const money = (label: string) => z.string().trim().regex(MONEY_PATTERN, `${label}: a non-negative amount with at most 2 decimals.`)
-const days = z.number({ error: 'Whole days, 0–30.' }).int('Whole days, 0–30.').min(0, 'Whole days, 0–30.').max(30, 'Whole days, 0–30.')
+const money = (label: () => string) => z.string().trim().regex(MONEY_PATTERN, { error: () => translate('shipping.error.amount', { label: label() }) })
+const dayMessage = say('shipping.error.days')
+const days = z.number(dayMessage).int(dayMessage).min(0, dayMessage).max(30, dayMessage)
+const wholeNumber = say('shipping.error.wholeNumber')
+const required = say('shipping.error.required')
+const maxChars = (max: number) => say('shipping.error.maxChars', { max: String(max) })
 
 export const METHOD_NAME_MAX = 60
 export const METHOD_DESCRIPTION_MAX = 160
@@ -60,26 +67,26 @@ const METHOD_TRANSLATION_NAMES = METHOD_TRANSLATIONS.map((f) => f.name)
 
 export const methodSchema = z
   .object({
-    name: z.string().trim().min(1, 'Required.').max(60),
+    name: z.string().trim().min(1, required).max(60),
     description: z.string().trim().max(160),
-    fee: money('Fee'),
-    free_over: z.union([z.literal(''), money('Free over')]),
+    fee: money(() => translate('shipping.zones.col.fee')),
+    free_over: z.union([z.literal(''), money(() => translate('shipping.method.freeOver'))]),
     cod_allowed: z.boolean(),
     cod_fee: z.string().trim(),
     eta_min_days: days,
     eta_max_days: days,
     is_active: z.boolean(),
-    sort_order: z.number({ error: 'A whole number.' }).int('A whole number.').min(0, 'A whole number.'),
+    sort_order: z.number(wholeNumber).int(wholeNumber).min(0, wholeNumber),
     /** BD2a: weight pricing on/off, the kg the fee covers and the fee per extra kg. */
     weight_pricing: z.boolean(),
     weight_included_kg: z.string().trim(),
     fee_per_extra_kg: z.string().trim(),
     translations: translationsSchema(METHOD_TRANSLATIONS),
   })
-  .refine((v) => v.eta_min_days <= v.eta_max_days, { path: ['eta_max_days'], message: 'At least the minimum.' })
-  .refine((v) => !v.weight_pricing || KG_PATTERN.test(v.weight_included_kg), { path: ['weight_included_kg'], message: 'Kilograms, up to 3 decimals (0 or more).' })
-  .refine((v) => !v.weight_pricing || MONEY_PATTERN.test(v.fee_per_extra_kg), { path: ['fee_per_extra_kg'], message: 'Per extra kg: a non-negative amount with at most 2 decimals.' })
-  .refine((v) => !v.cod_allowed || MONEY_PATTERN.test(v.cod_fee), { path: ['cod_fee'], message: 'COD fee: a non-negative amount with at most 2 decimals.' })
+  .refine((v) => v.eta_min_days <= v.eta_max_days, { path: ['eta_max_days'], ...say('shipping.error.atLeastMin') })
+  .refine((v) => !v.weight_pricing || KG_PATTERN.test(v.weight_included_kg), { path: ['weight_included_kg'], ...say('shipping.error.kg') })
+  .refine((v) => !v.weight_pricing || MONEY_PATTERN.test(v.fee_per_extra_kg), { path: ['fee_per_extra_kg'], ...say('shipping.error.perKg') })
+  .refine((v) => !v.cod_allowed || MONEY_PATTERN.test(v.cod_fee), { path: ['cod_fee'], ...say('shipping.error.codFee') })
 
 export type MethodValues = z.infer<typeof methodSchema>
 export const METHOD_FIELDS = ['name', 'description', 'fee', 'free_over', 'cod_allowed', 'cod_fee', 'eta_min_days', 'eta_max_days', 'is_active', 'sort_order', 'weight_included_kg', 'fee_per_extra_kg', 'translations'] as const
@@ -128,7 +135,7 @@ export function toMethodInput(v: MethodValues, before?: TranslationsMap): Method
 /** "BDT 60.00 + BDT 20.00 per kg over 1 kg" — the weight part of a method's fee, or null without weight pricing. */
 export function weightSummary(method: Pick<ShippingMethod, 'weight_included_kg' | 'fee_per_extra_kg'>, currency?: string): string | null {
   if (method.weight_included_kg == null) return null
-  return `+ ${formatMoney(method.fee_per_extra_kg ?? '0', currency)} per kg over ${trimDecimal(method.weight_included_kg)} kg`
+  return translate('shipping.fee.perKg', { fee: currentI18n().money(method.fee_per_extra_kg ?? '0', currency), kg: trimDecimal(method.weight_included_kg) })
 }
 
 // ── Delivery areas (BD2a) ────────────────────────────────────────────────────
@@ -139,10 +146,10 @@ export const AREA_NAME_MAX = 80
 const SIGNED_MONEY = /^-?\d{1,16}(\.\d{1,2})?$/
 
 export const areaSchema = z.object({
-  name: z.string().trim().min(1, 'Required.').max(AREA_NAME_MAX, `At most ${AREA_NAME_MAX} characters.`),
-  fee_adjustment: z.string().trim().regex(SIGNED_MONEY, 'An amount like 20 or -10 (at most 2 decimals).'),
+  name: z.string().trim().min(1, required).max(AREA_NAME_MAX, maxChars(AREA_NAME_MAX)),
+  fee_adjustment: z.string().trim().regex(SIGNED_MONEY, say('shipping.error.adjustment')),
   is_active: z.boolean(),
-  sort_order: z.number({ error: 'A whole number.' }).int('A whole number.').min(0, 'A whole number.'),
+  sort_order: z.number(wholeNumber).int(wholeNumber).min(0, wholeNumber),
 })
 
 export type AreaValues = z.infer<typeof areaSchema>
@@ -158,8 +165,9 @@ export function toAreaInput(v: AreaValues, districtId: number): AreaInput {
 
 /** "+ BDT 20.00", "− BDT 10.00" or "No change". */
 export function adjustmentLabel(amount: string, currency?: string): string {
-  if (/^-?0+(\.0+)?$/.test(amount)) return 'No change'
-  return amount.startsWith('-') ? `− ${formatMoney(amount.slice(1), currency)}` : `+ ${formatMoney(amount, currency)}`
+  if (/^-?0+(\.0+)?$/.test(amount)) return translate('shipping.fee.noChange')
+  const { money } = currentI18n()
+  return amount.startsWith('-') ? `− ${money(amount.slice(1), currency)}` : `+ ${money(amount, currency)}`
 }
 
 export function sortAreas(areas: ShippingArea[]): ShippingArea[] {
@@ -173,16 +181,16 @@ export const TRACKING_PLACEHOLDER = '{tracking}'
 const trackingTemplate = z
   .string()
   .trim()
-  .max(500, 'At most 500 characters.')
-  .refine((v) => v === '' || /^https?:\/\/[^\s]+$/i.test(v), 'A web address starting with http:// or https://.')
-  .refine((v) => v === '' || v.includes(TRACKING_PLACEHOLDER), `Must contain ${TRACKING_PLACEHOLDER} where the tracking number goes.`)
+  .max(500, maxChars(500))
+  .refine((v) => v === '' || /^https?:\/\/[^\s]+$/i.test(v), say('shipping.error.url'))
+  .refine((v) => v === '' || v.includes(TRACKING_PLACEHOLDER), say('shipping.error.placeholder', { placeholder: TRACKING_PLACEHOLDER }))
 
 export const courierSchema = z.object({
-  name: z.string().trim().min(1, 'Required.').max(80, 'At most 80 characters.'),
-  phone: z.string().trim().max(20, 'At most 20 characters.'),
+  name: z.string().trim().min(1, required).max(80, maxChars(80)),
+  phone: z.string().trim().max(20, maxChars(20)),
   tracking_url_template: trackingTemplate,
   is_active: z.boolean(),
-  sort_order: z.number({ error: 'A whole number.' }).int('A whole number.').min(0, 'A whole number.'),
+  sort_order: z.number(wholeNumber).int(wholeNumber).min(0, wholeNumber),
 })
 
 export type CourierValues = z.infer<typeof courierSchema>
@@ -220,6 +228,6 @@ export function sortCouriers(couriers: Courier[]): Courier[] {
 
 /** Explains a refused delete: a courier with shipments stays for the record and can only be deactivated. */
 export function courierDeleteError(error: unknown, name: string): string {
-  if (error instanceof ApiError && error.code === 'IN_USE') return `${name} has shipments, so it cannot be deleted. Switch it off instead to hide it from the ship dialog.`
-  return error instanceof Error ? error.message : 'Something went wrong.'
+  if (error instanceof ApiError && error.code === 'IN_USE') return translate('shipping.couriers.inUse', { name })
+  return error instanceof Error ? errorMessage(error) : translate('shipping.genericError')
 }

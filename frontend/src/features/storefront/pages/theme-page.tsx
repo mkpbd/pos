@@ -27,6 +27,7 @@ import {
   MAX_PAYMENT_LOGOS,
   SOCIAL_NETWORKS,
   storefrontKeys,
+  THEME_PRESETS,
   type LayoutVariantKey,
   type SocialNetwork,
   type ThemeDraft,
@@ -54,6 +55,9 @@ import { LogoColours } from '@/features/storefront/theme/logo-colours'
 import { ANNOUNCEMENT_TEXT_MAX, THEME_FIELDS, themeSchema, toDocument, toFormValues, type ThemeFormValues } from '@/features/storefront/theme-form'
 import { BanglaTranslations } from '@/features/translations/components/bangla-translations'
 import { rhfBnErrors, type TranslationsMap } from '@/features/translations/translations'
+import { errorMessage } from '@/i18n/api-errors'
+import { enumLabel } from '@/i18n/labels'
+import { useI18n, useT, type I18n } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 import { themeScheduleOf, useThemePublishing } from '@/features/store-builder/publishing-api'
 import { formatStoreTime } from '@/features/store-builder/publishing/schedule-time'
@@ -62,14 +66,8 @@ import { ScheduleChip } from '@/features/store-builder/publishing/status-chips'
 /** Without a store domain (no `preview_url`): the store's home page on this host, showing the saved draft theme to staff. */
 const DRAFT_PREVIEW_URL = '/?preview=draft'
 
-const LAYOUT_FIELDS: { key: LayoutVariantKey; label: string; hint: string; options: Record<string, string> }[] = [
-  { key: 'top_bar', label: 'Top bar', hint: 'Above the header on wide screens.', options: { none: 'Announcement bar', ticker: 'Scrolling announcement', utility: 'Contact & account links' } },
-  { key: 'header_style', label: 'Header', hint: 'Phones always get the compact header.', options: { standard: 'Standard — search beside the logo', centered: 'Centered brand, search icon', commerce: 'Shop — wide search, cart total' } },
-  { key: 'hero_style', label: 'Hero slider', hint: 'How the hero slider section is shown.', options: { full: 'Full-width slides', tiles: 'Up to three editorial tiles', sale: 'Sale slides — bold uppercase' } },
-  { key: 'card_style', label: 'Product cards', hint: 'Grids and carousels; list view stays standard.', options: { standard: 'Standard', minimal: 'Minimal — image-led, no buttons', commerce: 'Shop — hover actions, ratings', arched: 'Arched — coloured caption, round buttons' } },
-  { key: 'footer_style', label: 'Footer', hint: 'Product lists use your best sellers, newest and top-rated products.', options: { columns: 'Link columns', showcase: 'Brand & product showcase', widgets: 'Widgets — posts, products, newsletter' } },
-  { key: 'heading_case', label: 'Section headings', hint: 'Letter case of section and banner headings.', options: { normal: 'As written', lowercase: 'lowercase', uppercase: 'UPPERCASE' } },
-]
+/** The layout choices, in the order shown; words are `storeTheme.layout.<key>`, `.hint` and `.<option>` (BN3b). */
+const LAYOUT_FIELDS: LayoutVariantKey[] = ['top_bar', 'header_style', 'hero_style', 'card_style', 'footer_style', 'heading_case']
 const SOCIAL_LABELS: Record<SocialNetwork, string> = { facebook: 'Facebook', instagram: 'Instagram', youtube: 'YouTube', tiktok: 'TikTok', x: 'X (Twitter)', linkedin: 'LinkedIn' }
 
 /** The panel's keys of the form: colours, store palette, fonts and type scale, button shape and card radius. */
@@ -88,6 +86,7 @@ function flattenErrors(errors: FieldErrors | undefined, prefix: string, out: Rec
 }
 
 function PaymentLogos({ value, onChange, disabled }: { value: string[]; onChange: (ids: string[]) => void; disabled: boolean }) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const { byId } = useMediaLookup(value)
 
@@ -97,7 +96,7 @@ function PaymentLogos({ value, onChange, disabled }: { value: string[]; onChange
         <span key={id} className="relative">
           <MediaThumb id={id} byId={byId} className="size-12" />
           {!disabled && (
-            <button type="button" aria-label="Remove logo" onClick={() => onChange(value.filter((x) => x !== id))} className="absolute -top-1.5 -right-1.5 rounded-full border bg-background p-0.5">
+            <button type="button" aria-label={t('storeTheme.footer.removeLogo')} onClick={() => onChange(value.filter((x) => x !== id))} className="absolute -top-1.5 -right-1.5 rounded-full border bg-background p-0.5">
               <XIcon className="size-3" />
             </button>
           )}
@@ -105,24 +104,25 @@ function PaymentLogos({ value, onChange, disabled }: { value: string[]; onChange
       ))}
       {!disabled && (
         <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}>
-          {value.length ? 'Change logos' : 'Choose logos'}
+          {t(value.length ? 'storeTheme.footer.changeLogos' : 'storeTheme.footer.chooseLogos')}
         </Button>
       )}
-      <MediaPicker open={open} onOpenChange={setOpen} title="Payment logos" multiple max={MAX_PAYMENT_LOGOS} selected={value} onConfirm={onChange} />
+      <MediaPicker open={open} onOpenChange={setOpen} title={t('storeTheme.footer.paymentLogos')} multiple max={MAX_PAYMENT_LOGOS} selected={value} onConfirm={onChange} />
     </div>
   )
 }
 
 function AnnouncementContrast({ foreground, background }: { foreground: string; background: string }) {
+  const t = useT()
   const ratio = contrastRatio(foreground, background)
   const pass = meetsAA(ratio)
   return (
-    <p className="flex items-center gap-2 text-sm sm:col-span-2" aria-label="Announcement contrast">
+    <p className="flex items-center gap-2 text-sm sm:col-span-2" aria-label={t('storeTheme.announcement.contrast')}>
       <span className="inline-flex size-6 items-center justify-center rounded border text-xs font-semibold" style={{ color: foreground, background }} aria-hidden>
         Aa
       </span>
-      Readability {ratio ? `${ratio.toFixed(1)}:1` : '—'}
-      <Badge variant={pass ? 'success' : 'warning'}>{pass ? 'AA pass' : 'Below AA'}</Badge>
+      {t('storeTheme.readability')} {ratio ? `${ratio.toFixed(1)}:1` : '—'}
+      <Badge variant={pass ? 'success' : 'warning'}>{t(pass ? 'storeTheme.aaPass' : 'storeTheme.belowAa')}</Badge>
     </p>
   )
 }
@@ -134,6 +134,7 @@ type Props = { draft: ThemeDraft; canManage: boolean; canPublish: boolean }
  * changes only on "Publish". A stale save (409) asks whose version to keep.
  */
 function ThemeEditor({ draft, canManage, canPublish }: Props) {
+  const t = useT()
   const form = useForm<ThemeFormValues>({ resolver: zodResolver(themeSchema), defaultValues: toFormValues(draft.settings) })
   const { errors, isDirty } = form.formState
   const { control, register } = form
@@ -164,7 +165,7 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
         mapped = true
       }
     }
-    if (mapped) toast.error('Please correct the highlighted fields.')
+    if (mapped) toast.error(t('storeTheme.toast.fixFields'))
     return mapped
   }
 
@@ -178,7 +179,7 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
       return true
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) setConflict(values)
-      else if (!applyServerErrors(error)) toast.error(error instanceof Error ? error.message : 'Could not save the draft.')
+      else if (!applyServerErrors(error)) toast.error(error instanceof Error ? errorMessage(error) : t('storeTheme.toast.saveFailed'))
       return false
     }
   }
@@ -191,16 +192,16 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
       (v) => {
         values = v
       },
-      () => toast.error('Please correct the highlighted fields.'),
+      () => toast.error(t('storeTheme.toast.fixFields')),
     )()
     return values ? saveValues(values) : false
   }
 
   const onSubmit = form.handleSubmit(
     async (values) => {
-      if (await saveValues(values)) toast.success('Draft saved. Publish to show it on your store.')
+      if (await saveValues(values)) toast.success(t('storeTheme.toast.saved'))
     },
-    () => toast.error('Please correct the highlighted fields.'),
+    () => toast.error(t('storeTheme.toast.fixFields')),
   )
 
   const onConflict = async (choice: 'theirs' | 'mine') => {
@@ -212,13 +213,13 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
         queryClient.setQueryData(storefrontKeys.themeDraft, latest)
         form.reset(toFormValues(latest.settings))
         setConflict(null)
-        toast.success('Loaded the latest draft.')
+        toast.success(t('storeTheme.toast.loadedLatest'))
       } else {
         setConflict(null)
-        if (await saveValues(mine, latest.draft_revision, latest.settings)) toast.success('Draft saved. Publish to show it on your store.')
+        if (await saveValues(mine, latest.draft_revision, latest.settings)) toast.success(t('storeTheme.toast.saved'))
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not load the latest draft.')
+      toast.error(error instanceof Error ? errorMessage(error) : t('storeTheme.toast.loadLatestFailed'))
     } finally {
       setResolving(false)
     }
@@ -241,9 +242,9 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
     try {
       await publish.mutateAsync({ note, ...options })
       setPublishing(false)
-      toast.success('Theme published. Your store shows it now.')
+      toast.success(t('storeTheme.toast.published'))
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not publish the theme.')
+      toast.error(error instanceof Error ? errorMessage(error) : t('storeTheme.toast.publishFailed'))
     }
   }
 
@@ -253,19 +254,19 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
     try {
       const result = await scheduleMutation.mutateAsync({ publish_at: publishAt, note })
       setPublishing(false)
-      toast.success(`Scheduled. The theme goes live on ${formatStoreTime(themeScheduleOf(result)?.publish_at ?? publishAt, timeZone)}, as it is now.`)
+      toast.success(t('storeTheme.toast.scheduled', { when: formatStoreTime(themeScheduleOf(result)?.publish_at ?? publishAt, timeZone) }))
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not schedule the theme.')
+      toast.error(error instanceof Error ? errorMessage(error) : t('storeTheme.toast.scheduleFailed'))
     }
   }
 
   const onCancelSchedule = async () => {
     try {
       await cancelMutation.mutateAsync()
-      toast.success(`Cancelled. The theme won’t go live on ${formatStoreTime(themeSchedule?.publish_at, timeZone)}.`)
+      toast.success(t('storeTheme.toast.cancelled', { when: formatStoreTime(themeSchedule?.publish_at, timeZone) }))
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'NOTHING_SCHEDULED') toast.info('Nothing is planned any more — it may have gone live or been cancelled already.')
-      else toast.error(error instanceof Error ? error.message : 'It couldn’t be cancelled. Try again.')
+      if (error instanceof ApiError && error.code === 'NOTHING_SCHEDULED') toast.info(t('storeTheme.toast.nothingScheduled'))
+      else toast.error(error instanceof Error ? errorMessage(error) : t('storeTheme.toast.cancelFailed'))
     }
   }
 
@@ -279,9 +280,9 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
       const result = await discard.mutateAsync()
       form.reset(toFormValues(result.settings))
       setDiscarding(false)
-      toast.success('Draft discarded. The theme is back to the live version.')
+      toast.success(t('storeTheme.toast.discarded'))
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not discard the draft.')
+      toast.error(error instanceof Error ? errorMessage(error) : t('storeTheme.toast.discardFailed'))
     }
   }
 
@@ -290,9 +291,9 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
       const result = await restore.mutateAsync(version.id)
       form.reset(toFormValues(result.settings))
       setHistory(false)
-      toast.success(`Version ${version.number} restored to your draft. Publish to show it on your store.`)
+      toast.success(t('storeTheme.toast.restored', { number: String(version.number) }))
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not restore the version.')
+      toast.error(error instanceof Error ? errorMessage(error) : t('storeTheme.toast.restoreFailed'))
     }
   }
 
@@ -324,17 +325,17 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
       (v) => {
         values = v
       },
-      () => toast.error('Please correct the highlighted fields.'),
+      () => toast.error(t('storeTheme.toast.fixFields')),
     )()
     if (!values || !(await saveValues(values))) return false
-    toast.success('Your logo’s colours are in your theme draft. Publish to show them on your store.', {
+    toast.success(t('storeTheme.toast.logoColours'), {
       action: {
-        label: 'Undo',
+        label: t('storeTheme.toast.undo'),
         onClick: () => {
           // The latest draft (the save above moved its revision on).
           const latest = queryClient.getQueryData<ThemeDraft>(storefrontKeys.themeDraft) ?? draft
           form.setValue('colors', previous, { shouldDirty: true })
-          void saveValues(form.getValues(), latest.draft_revision, latest.settings).then((ok) => ok && toast.success('The colours are back as they were.'))
+          void saveValues(form.getValues(), latest.draft_revision, latest.settings).then((ok) => ok && toast.success(t('storeTheme.toast.coloursBack')))
         },
       },
     })
@@ -354,13 +355,11 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-muted/40 px-4 py-3 text-sm" role="status" aria-label="Theme status" data-testid="theme-status">
-        {status === 'unsaved' ? <Badge variant="warning">Unsaved changes</Badge> : status === 'draft' ? <Badge variant="secondary">Draft — not live yet</Badge> : <Badge variant="success">Live</Badge>}
+      <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-muted/40 px-4 py-3 text-sm" role="status" aria-label={t('storeTheme.status.label')} data-testid="theme-status">
+        {status === 'unsaved' ? <Badge variant="warning">{t('storeTheme.status.unsaved')}</Badge> : status === 'draft' ? <Badge variant="secondary">{t('storeTheme.status.draft')}</Badge> : <Badge variant="success">{t('storeTheme.status.live')}</Badge>}
         <span className="text-muted-foreground">
-          {status === 'live'
-            ? 'Your store shows this theme.'
-            : 'You are editing a draft. Shoppers keep seeing the live theme until you publish.'}
-          {draft.published && ` Live: version ${draft.published.number}.`}
+          {t(status === 'live' ? 'storeTheme.status.liveText' : 'storeTheme.status.draftText')}
+          {draft.published && ` ${t('storeTheme.status.liveVersion', { number: String(draft.published.number) })}`}
         </span>
         <span className="ml-auto">
           <ScheduleChip schedule={themeSchedule} timeZone={timeZone} canChange={canManage && canPublish} noun="theme" onCancel={onCancelSchedule} onReschedule={() => setPublishing(true)} />
@@ -373,25 +372,25 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
         <div className="grid gap-6 xl:grid-cols-2">
           <Card>
             <CardHeader>
-              <CardTitle>Branding</CardTitle>
-              <CardDescription>Logo in the header and footer; favicon in browser tabs.</CardDescription>
+              <CardTitle>{t('storeTheme.branding.title')}</CardTitle>
+              <CardDescription>{t('storeTheme.branding.description')}</CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
-                <Label>Logo</Label>
-                <Controller control={control} name="logo_media_id" render={({ field }) => <MediaField value={field.value} onChange={field.onChange} title="Choose the logo" disabled={!canManage} />} />
+                <Label>{t('storeTheme.branding.logo')}</Label>
+                <Controller control={control} name="logo_media_id" render={({ field }) => <MediaField value={field.value} onChange={field.onChange} title={t('storeTheme.branding.chooseLogo')} disabled={!canManage} />} />
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label>Favicon</Label>
-                <Controller control={control} name="favicon_media_id" render={({ field }) => <MediaField value={field.value} onChange={field.onChange} title="Choose the favicon" disabled={!canManage} />} />
+                <Label>{t('storeTheme.branding.favicon')}</Label>
+                <Controller control={control} name="favicon_media_id" render={({ field }) => <MediaField value={field.value} onChange={field.onChange} title={t('storeTheme.branding.chooseFavicon')} disabled={!canManage} />} />
               </div>
             </CardContent>
           </Card>
 
           <Card className="xl:col-span-2" data-testid="logo-colours-card">
             <CardHeader>
-              <CardTitle>Colours from your logo</CardTitle>
-              <CardDescription>Get store colours that match your logo, already easy to read. They go into your draft; publish to show them.</CardDescription>
+              <CardTitle>{t('storeTheme.logoCard.title')}</CardTitle>
+              <CardDescription>{t('storeTheme.logoCard.description')}</CardDescription>
             </CardHeader>
             <CardContent>
               <LogoColours
@@ -407,17 +406,17 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
 
           <Card>
             <CardHeader>
-              <CardTitle>Page width</CardTitle>
-              <CardDescription>How wide the content gets on large screens, and whether the header follows while scrolling.</CardDescription>
+              <CardTitle>{t('storeTheme.width.title')}</CardTitle>
+              <CardDescription>{t('storeTheme.width.description')}</CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
-              <FormField label="Content width (px)" error={errors.layout?.container_width?.message} hint="960–1440">
+              <FormField label={t('storeTheme.width.content')} error={errors.layout?.container_width?.message} hint="960–1440">
                 <Input type="number" min={960} max={1440} step={10} {...register('layout.container_width', { valueAsNumber: true })} />
               </FormField>
               <Controller control={control} name="layout.sticky_header" render={({ field }) => (
                 <div className="flex items-center gap-2 self-end pb-2">
                   <Switch id="sticky-header" checked={field.value} onCheckedChange={field.onChange} disabled={!canManage} />
-                  <Label htmlFor="sticky-header">Header stays visible while scrolling</Label>
+                  <Label htmlFor="sticky-header">{t('storeTheme.width.sticky')}</Label>
                 </div>
               )} />
             </CardContent>
@@ -425,19 +424,19 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
 
           <Card className="xl:col-span-2">
             <CardHeader>
-              <CardTitle>Layout</CardTitle>
-              <CardDescription>The page structure of the store. A preset sets these for you; each one can be changed on its own.</CardDescription>
+              <CardTitle>{t('storeTheme.layout.title')}</CardTitle>
+              <CardDescription>{t('storeTheme.layout.description')}</CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {LAYOUT_FIELDS.map(({ key, label, hint, options }) => (
+              {LAYOUT_FIELDS.map((key) => (
                 <Controller key={key} control={control} name={`layout.${key}`} render={({ field }) => (
                   <div className="flex flex-col gap-1.5">
-                    <Label htmlFor={`layout-${key}`}>{label}</Label>
+                    <Label htmlFor={`layout-${key}`}>{t(`storeTheme.layout.${key}`)}</Label>
                     <Select value={field.value} onValueChange={field.onChange} disabled={!canManage}>
                       <SelectTrigger id={`layout-${key}`} className="w-full" aria-describedby={`layout-${key}-hint`}><SelectValue /></SelectTrigger>
-                      <SelectContent>{(LAYOUT_OPTIONS[key] as readonly string[]).map((o) => <SelectItem key={o} value={o}>{options[o]}</SelectItem>)}</SelectContent>
+                      <SelectContent>{(LAYOUT_OPTIONS[key] as readonly string[]).map((o) => <SelectItem key={o} value={o}>{enumLabel(t, `storeTheme.layout.${key}`, o)}</SelectItem>)}</SelectContent>
                     </Select>
-                    <p id={`layout-${key}-hint`} className={errors.layout?.[key] ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>{errors.layout?.[key]?.message ?? hint}</p>
+                    <p id={`layout-${key}-hint`} className={errors.layout?.[key] ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>{errors.layout?.[key]?.message ?? t(`storeTheme.layout.${key}.hint`)}</p>
                   </div>
                 )} />
               ))}
@@ -466,39 +465,39 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
 
           <Card>
             <CardHeader>
-              <CardTitle>Announcement bar</CardTitle>
-              <CardDescription>A one-line message above the header, optionally scheduled.</CardDescription>
+              <CardTitle>{t('storeTheme.announcement.title')}</CardTitle>
+              <CardDescription>{t('storeTheme.announcement.description')}</CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
               <Controller control={control} name="announcement.enabled" render={({ field }) => (
                 <div className="flex items-center gap-2 sm:col-span-2">
                   <Switch id="announcement-enabled" checked={field.value} onCheckedChange={field.onChange} disabled={!canManage} />
-                  <Label htmlFor="announcement-enabled">Show the announcement</Label>
+                  <Label htmlFor="announcement-enabled">{t('storeTheme.announcement.show')}</Label>
                 </div>
               )} />
-              <FormField label="Text" error={errors.announcement?.text?.message} className="sm:col-span-2" hint={announcementEnabled ? undefined : 'Saved but hidden while switched off.'}>
+              <FormField label={t('storeTheme.announcement.text')} error={errors.announcement?.text?.message} className="sm:col-span-2" hint={announcementEnabled ? undefined : t('storeTheme.announcement.hidden')}>
                 <Input maxLength={ANNOUNCEMENT_TEXT_MAX} {...register('announcement.text')} />
               </FormField>
               <Controller control={control} name="announcement.translations.bn" render={({ field }) => (
                 <BanglaTranslations
                   className="sm:col-span-2"
-                  fields={[{ name: 'text', label: 'Announcement text', base: announcementText, max: ANNOUNCEMENT_TEXT_MAX }]}
+                  fields={[{ name: 'text', label: t('storeTheme.announcement.textLabel'), base: announcementText, max: ANNOUNCEMENT_TEXT_MAX }]}
                   value={field.value}
                   onChange={field.onChange}
                   errors={rhfBnErrors(errors.announcement?.translations)}
                   disabled={!canManage}
                 />
               )} />
-              <FormField label="Link (optional)" error={errors.announcement?.link?.message} hint="/sale or https://…" className="sm:col-span-2">
+              <FormField label={t('storeTheme.announcement.link')} error={errors.announcement?.link?.message} hint={t('storeTheme.announcement.linkHint')} className="sm:col-span-2">
                 <Input {...register('announcement.link')} />
               </FormField>
-              <Controller control={control} name="announcement.background" render={({ field }) => <ColorField label="Background" value={field.value} onChange={field.onChange} error={errors.announcement?.background?.message} disabled={!canManage} />} />
-              <Controller control={control} name="announcement.foreground" render={({ field }) => <ColorField label="Text colour" value={field.value} onChange={field.onChange} error={errors.announcement?.foreground?.message} disabled={!canManage} />} />
+              <Controller control={control} name="announcement.background" render={({ field }) => <ColorField label={t('storeTheme.announcement.background')} value={field.value} onChange={field.onChange} error={errors.announcement?.background?.message} disabled={!canManage} />} />
+              <Controller control={control} name="announcement.foreground" render={({ field }) => <ColorField label={t('storeTheme.announcement.foreground')} value={field.value} onChange={field.onChange} error={errors.announcement?.foreground?.message} disabled={!canManage} />} />
               <AnnouncementContrast foreground={announcementForeground} background={announcementBackground} />
-              <FormField label="Show from (your time)" error={errors.announcement?.starts_at?.message}>
+              <FormField label={t('storeTheme.announcement.from')} error={errors.announcement?.starts_at?.message}>
                 <Input type="datetime-local" {...register('announcement.starts_at')} />
               </FormField>
-              <FormField label="Show until (your time)" error={errors.announcement?.ends_at?.message}>
+              <FormField label={t('storeTheme.announcement.until')} error={errors.announcement?.ends_at?.message}>
                 <Input type="datetime-local" {...register('announcement.ends_at')} />
               </FormField>
             </CardContent>
@@ -506,22 +505,22 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
 
           <Card>
             <CardHeader>
-              <CardTitle>Footer</CardTitle>
-              <CardDescription>About text, contact details, social links and accepted payment methods.</CardDescription>
+              <CardTitle>{t('storeTheme.footer.title')}</CardTitle>
+              <CardDescription>{t('storeTheme.footer.description')}</CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
-              <FormField label="About" error={errors.footer?.about?.message} className="sm:col-span-2"><Textarea rows={3} maxLength={500} {...register('footer.about')} /></FormField>
-              <FormField label="Copyright line" error={errors.footer?.copyright?.message} className="sm:col-span-2"><Input maxLength={200} {...register('footer.copyright')} /></FormField>
-              <FormField label="Contact e-mail" error={errors.footer?.contact?.email?.message}><Input type="email" {...register('footer.contact.email')} /></FormField>
-              <FormField label="Contact phone" error={errors.footer?.contact?.phone?.message}><Input type="tel" {...register('footer.contact.phone')} /></FormField>
-              <FormField label="Address" error={errors.footer?.contact?.address?.message} className="sm:col-span-2"><Input {...register('footer.contact.address')} /></FormField>
+              <FormField label={t('storeTheme.footer.about')} error={errors.footer?.about?.message} className="sm:col-span-2"><Textarea rows={3} maxLength={500} {...register('footer.about')} /></FormField>
+              <FormField label={t('storeTheme.footer.copyright')} error={errors.footer?.copyright?.message} className="sm:col-span-2"><Input maxLength={200} {...register('footer.copyright')} /></FormField>
+              <FormField label={t('storeTheme.footer.email')} error={errors.footer?.contact?.email?.message}><Input type="email" {...register('footer.contact.email')} /></FormField>
+              <FormField label={t('storeTheme.footer.phone')} error={errors.footer?.contact?.phone?.message}><Input type="tel" {...register('footer.contact.phone')} /></FormField>
+              <FormField label={t('storeTheme.footer.address')} error={errors.footer?.contact?.address?.message} className="sm:col-span-2"><Input {...register('footer.contact.address')} /></FormField>
               {SOCIAL_NETWORKS.map((n) => (
                 <FormField key={n} label={SOCIAL_LABELS[n]} error={errors.footer?.social?.[n]?.message}>
                   <Input type="url" placeholder="https://" {...register(`footer.social.${n}`)} />
                 </FormField>
               ))}
               <div className="flex flex-col gap-1.5 sm:col-span-2">
-                <Label>Payment logos</Label>
+                <Label>{t('storeTheme.footer.paymentLogos')}</Label>
                 <Controller control={control} name="footer.payment_logo_media_ids" render={({ field }) => <PaymentLogos value={field.value} onChange={field.onChange} disabled={!canManage} />} />
                 {errors.footer?.payment_logo_media_ids?.message && <p className="text-sm text-destructive">{errors.footer.payment_logo_media_ids.message}</p>}
               </div>
@@ -532,28 +531,28 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
 
       <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 border-t bg-background/95 py-3 backdrop-blur" data-testid="theme-actions">
         <span className="mr-auto text-sm text-muted-foreground" aria-live="polite">
-          {isDirty ? 'Unsaved changes' : draft.has_unpublished_changes ? 'Draft saved — not published yet' : 'No unpublished changes'}
+          {t(isDirty ? 'storeTheme.status.unsaved' : draft.has_unpublished_changes ? 'storeTheme.actions.draftSaved' : 'storeTheme.actions.nothing')}
         </span>
         <Button type="button" variant="ghost" onClick={() => setHistory(true)}>
-          <HistoryIcon data-icon="inline-start" /> History
+          <HistoryIcon data-icon="inline-start" /> {t('storeTheme.actions.history')}
         </Button>
         {canManage && (
           <Button type="button" variant="outline" disabled={busy || !(isDirty || draft.has_unpublished_changes)} onClick={() => setDiscarding(true)}>
-            Discard
+            {t('storeTheme.actions.discard')}
           </Button>
         )}
         <Button type="button" variant="outline" disabled={busy} onClick={() => void onPreview()}>
-          <ExternalLinkIcon data-icon="inline-start" /> Preview
+          <ExternalLinkIcon data-icon="inline-start" /> {t('storeTheme.actions.preview')}
         </Button>
         {canManage && (
           <Button type="submit" variant={canPublish ? 'outline' : 'default'} disabled={busy || !isDirty}>
             {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            Save draft
+            {t('storeTheme.actions.save')}
           </Button>
         )}
         {canManage && canPublish && (
           <Button type="button" disabled={busy || !(isDirty || draft.has_unpublished_changes)} onClick={() => setPublishing(true)}>
-            <UploadCloudIcon data-icon="inline-start" /> Publish
+            <UploadCloudIcon data-icon="inline-start" /> {t('storeTheme.actions.publish')}
           </Button>
         )}
       </div>
@@ -571,18 +570,18 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
       <ConfirmDialog
         open={discarding}
         onOpenChange={(open) => !discard.isPending && setDiscarding(open)}
-        title="Discard the draft?"
-        description={draft.has_unpublished_changes ? 'Every change since the last publish is thrown away (including unsaved ones); the theme goes back to what your store shows now.' : 'Your unsaved changes are thrown away.'}
-        confirmLabel="Discard"
+        title={t('storeTheme.discard.title')}
+        description={t(draft.has_unpublished_changes ? 'storeTheme.discard.all' : 'storeTheme.discard.unsaved')}
+        confirmLabel={t('storeTheme.actions.discard')}
         pending={discard.isPending}
         onConfirm={() => void onDiscard()}
       />
       <ConfirmDialog
         open={blocker.state === 'blocked'}
         onOpenChange={(open) => !open && blocker.state === 'blocked' && blocker.reset()}
-        title="Leave without saving?"
-        description="Your theme changes are not saved yet. If you leave now, they are lost."
-        confirmLabel="Leave anyway"
+        title={t('storeTheme.leave.title')}
+        description={t('storeTheme.leave.text')}
+        confirmLabel={t('storeTheme.leave.confirm')}
         onConfirm={() => blocker.state === 'blocked' && blocker.proceed()}
       />
     </form>
@@ -600,7 +599,19 @@ function presetColumns(count: number): string {
 }
 
 /** A preset as a selectable card: a miniature of its colours, heading font and buttons. */
+/**
+ * A built-in preset's name and description: in English as the server sends them; in Bangla by key
+ * (a preset the dictionary doesn't know keeps the server's words).
+ */
+function presetText({ t, locale }: Pick<I18n, 't' | 'locale'>, preset: Pick<ThemePreset, 'key' | 'name' | 'description'>): { name: string; description: string } {
+  if (locale === 'en' || !(THEME_PRESETS as readonly string[]).includes(preset.key)) return { name: preset.name, description: preset.description }
+  return { name: t(`storeTheme.preset.${preset.key}.name`), description: t(`storeTheme.preset.${preset.key}.description`) }
+}
+
 function PresetOption({ preset, checked, current, disabled, onSelect }: { preset: ThemePreset; checked: boolean; current: boolean; disabled: boolean; onSelect: () => void }) {
+  const i18n = useI18n()
+  const { t } = i18n
+  const text = presetText(i18n, preset)
   const { colors, typography, shape } = preset.theme
   const descriptionId = `preset-${preset.key}-description`
   const buttonRadius = shape.button_style === 'pill' ? '9999px' : shape.button_style === 'rounded' ? '0.375rem' : '0'
@@ -615,14 +626,14 @@ function PresetOption({ preset, checked, current, disabled, onSelect }: { preset
       className="group relative flex cursor-pointer flex-col overflow-hidden rounded-lg border bg-card transition hover:border-primary/60 has-[:checked]:border-primary has-[:checked]:ring-2 has-[:checked]:ring-primary/30 has-[:disabled]:cursor-default has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
       data-testid={`preset-${preset.key}`}
     >
-      <input type="radio" name="theme-preset" value={preset.key} checked={checked} onChange={onSelect} disabled={disabled} aria-label={preset.name} aria-describedby={descriptionId} className="sr-only" />
+      <input type="radio" name="theme-preset" value={preset.key} checked={checked} onChange={onSelect} disabled={disabled} aria-label={text.name} aria-describedby={descriptionId} className="sr-only" />
       <div aria-hidden className="flex h-32 flex-col justify-between p-4" style={{ background: colors.canvas, borderBottom: `4px solid ${colors.primary}` }}>
         <div className="flex items-start justify-between gap-2">
           <span className="text-4xl leading-none" style={{ fontFamily: FONT_FAMILIES[typography.heading_font], color: colors.heading, fontWeight: 600 }}>
             Aa
           </span>
           <span className="px-3 py-1 text-[0.65rem] font-semibold" style={{ background: colors.button ?? colors.primary, color: colors.button_foreground ?? colors.primary_foreground, borderRadius: buttonRadius, fontFamily: FONT_FAMILIES[typography.body_font] }}>
-            Shop
+            {t('storeTheme.preset.sample')}
           </span>
         </div>
         <div className="flex gap-1.5">
@@ -633,10 +644,10 @@ function PresetOption({ preset, checked, current, disabled, onSelect }: { preset
       </div>
       <div className="flex flex-1 flex-col gap-1 p-4">
         <span className="flex items-center justify-between gap-2 font-medium">
-          {preset.name}
-          {current && <Badge variant="secondary">Current</Badge>}
+          {text.name}
+          {current && <Badge variant="secondary">{t('storeTheme.preset.current')}</Badge>}
         </span>
-        <span id={descriptionId} className="text-sm text-muted-foreground">{preset.description}</span>
+        <span id={descriptionId} className="text-sm text-muted-foreground">{text.description}</span>
         <span className="mt-1 text-xs text-muted-foreground">
           {FONT_LABELS[typography.heading_font]?.split(' (')[0]} · {FONT_LABELS[typography.body_font]?.split(' (')[0]}
         </span>
@@ -656,23 +667,26 @@ function PresetOption({ preset, checked, current, disabled, onSelect }: { preset
  * content stay. The store changes when the draft is published.
  */
 function PresetCard({ draft, canManage }: { draft: ThemeDraft; canManage: boolean }) {
+  const i18n = useI18n()
+  const { t } = i18n
   const presets = useThemePresetsQuery()
   const apply = useApplyThemePresetMutation()
   const current: ThemePresetKey = draft.settings.preset ?? 'default'
   const [selected, setSelected] = useState<ThemePresetKey>(current)
   const [confirming, setConfirming] = useState(false)
   const chosen = presets.data?.find((p) => p.key === selected)
+  const chosenName = chosen ? presetText(i18n, chosen).name : ''
 
   const onConfirm = () => {
     if (!chosen) return
     apply.mutate(chosen.key, {
       onSuccess: () => {
         setConfirming(false)
-        toast.success(`${chosen.name} preset applied to your draft. Publish to show it on your store.`)
+        toast.success(t('storeTheme.preset.applied', { name: chosenName }))
       },
       onError: (e) => {
         setConfirming(false)
-        toast.error(e.message)
+        toast.error(errorMessage(e))
       },
     })
   }
@@ -681,20 +695,20 @@ function PresetCard({ draft, canManage }: { draft: ThemeDraft; canManage: boolea
     <Card>
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1.5">
-          <CardTitle>Preset</CardTitle>
-          <CardDescription>Start from a complete look: colours, fonts, buttons and layout. It applies to your draft — publish to go live. Everything stays editable below.</CardDescription>
+          <CardTitle>{t('storeTheme.preset.title')}</CardTitle>
+          <CardDescription>{t('storeTheme.preset.description')}</CardDescription>
         </div>
         <Button asChild variant="outline">
-          <a href="/?preview=1" target="_blank" rel="noreferrer"><ExternalLinkIcon data-icon="inline-start" /> View store</a>
+          <a href="/?preview=1" target="_blank" rel="noreferrer"><ExternalLinkIcon data-icon="inline-start" /> {t('storeTheme.preset.viewStore')}</a>
         </Button>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {presets.isPending ? (
-          <LoadingState rows={2} label="Loading presets" />
+          <LoadingState rows={2} label={t('storeTheme.preset.loading')} />
         ) : presets.error ? (
           <ErrorState error={presets.error} onRetry={() => presets.refetch()} />
         ) : (
-          <div role="radiogroup" aria-label="Theme presets" className={cn('grid gap-4', presetColumns(presets.data.length))}>
+          <div role="radiogroup" aria-label={t('storeTheme.preset.list')} className={cn('grid gap-4', presetColumns(presets.data.length))}>
             {presets.data.map((preset) => (
               <PresetOption key={preset.key} preset={preset} checked={selected === preset.key} current={current === preset.key} disabled={!canManage || apply.isPending} onSelect={() => setSelected(preset.key)} />
             ))}
@@ -702,10 +716,10 @@ function PresetCard({ draft, canManage }: { draft: ThemeDraft; canManage: boolea
         )}
         {canManage && presets.data && (
           <div className="flex flex-wrap items-center justify-end gap-3">
-            {apply.isError && <p role="alert" className="text-sm text-destructive">{apply.error.message}</p>}
+            {apply.isError && <p role="alert" className="text-sm text-destructive">{errorMessage(apply.error)}</p>}
             <Button type="button" disabled={!chosen || apply.isPending} onClick={() => setConfirming(true)}>
               {apply.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-              Apply preset
+              {t('storeTheme.preset.apply')}
             </Button>
           </div>
         )}
@@ -713,9 +727,9 @@ function PresetCard({ draft, canManage }: { draft: ThemeDraft; canManage: boolea
       <ConfirmDialog
         open={confirming}
         onOpenChange={(open) => !apply.isPending && setConfirming(open)}
-        title={`Apply the ${chosen?.name ?? ''} preset?`}
-        description="Replaces colours, fonts and layout in your draft; keeps your logo, announcement and footer text. Unsaved changes in the theme form are discarded. Applies to your draft — publish to go live."
-        confirmLabel="Apply preset"
+        title={t('storeTheme.preset.confirmTitle', { name: chosenName })}
+        description={t('storeTheme.preset.confirmText')}
+        confirmLabel={t('storeTheme.preset.apply')}
         destructive={false}
         pending={apply.isPending}
         onConfirm={onConfirm}
@@ -725,6 +739,7 @@ function PresetCard({ draft, canManage }: { draft: ThemeDraft; canManage: boolea
 }
 
 function CustomCssCard({ draft }: { draft: ThemeDraft }) {
+  const t = useT()
   const save = useSaveCustomCssMutation()
   const [css, setCss] = useState(draft.custom_css ?? '')
   const [error, setError] = useState<string | undefined>()
@@ -732,13 +747,11 @@ function CustomCssCard({ draft }: { draft: ThemeDraft }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Custom CSS</CardTitle>
-        <CardDescription>
-          Advanced tweaks added to every storefront page. Saved straight to your live store — not part of the draft. Not allowed: &lt;, @import, expression(), backslash escapes, and url() outside /storage/.
-        </CardDescription>
+        <CardTitle>{t('storeTheme.css.title')}</CardTitle>
+        <CardDescription>{t('storeTheme.css.description')}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        <FormField label="CSS" error={error} hint={`${new TextEncoder().encode(css).length.toLocaleString()} / 20,000 bytes`}>
+        <FormField label="CSS" error={error} hint={t('storeTheme.css.size', { used: new TextEncoder().encode(css).length.toLocaleString() })}>
           <Textarea rows={8} spellCheck={false} className="font-mono text-xs" value={css} onChange={(e) => setCss(e.target.value)} />
         </FormField>
         <Button
@@ -748,13 +761,13 @@ function CustomCssCard({ draft }: { draft: ThemeDraft }) {
           onClick={() => {
             setError(undefined)
             save.mutate(css.trim() ? css : null, {
-              onSuccess: () => toast.success('Custom CSS saved to your live store.'),
-              onError: (e) => setError(e.message),
+              onSuccess: () => toast.success(t('storeTheme.css.saved')),
+              onError: (e) => setError(errorMessage(e)),
             })
           }}
         >
           {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-          Save CSS
+          {t('storeTheme.css.save')}
         </Button>
       </CardContent>
     </Card>
@@ -762,6 +775,7 @@ function CustomCssCard({ draft }: { draft: ThemeDraft }) {
 }
 
 export function ThemePage() {
+  const t = useT()
   const can = useCan()
   const draft = useThemeDraftQuery()
 
@@ -769,7 +783,7 @@ export function ThemePage() {
     <div className="flex flex-col gap-6">
       <StorefrontHeader />
       {draft.isPending ? (
-        <LoadingState rows={6} label="Loading theme" />
+        <LoadingState rows={6} label={t('storeTheme.loading')} />
       ) : draft.error ? (
         <ErrorState error={draft.error} onRetry={() => draft.refetch()} />
       ) : (

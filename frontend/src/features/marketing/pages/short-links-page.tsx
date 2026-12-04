@@ -10,10 +10,12 @@ import { useShortLinksQuery } from '@/features/marketing/api'
 import { MarketingHeader } from '@/features/marketing/components/marketing-header'
 import { ShortLinkDialog } from '@/features/marketing/components/short-link-dialog'
 import { ShortLinksTable } from '@/features/marketing/components/short-links-table'
+import { useT } from '@/i18n/use-i18n'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 
 /** /marketing/short-links — every short link with its clicks; copy, QR code, edit and delete. */
 export function ShortLinksPage() {
+  const t = useT()
   const canManage = useCan()('marketing.manage')
   const [searchParams, setSearchParams] = useSearchParams()
   const page = Math.max(1, Number(searchParams.get('page')) || 1)
@@ -32,14 +34,14 @@ export function ShortLinksPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <MarketingHeader actions={canManage && <Button onClick={() => setCreating(true)}><PlusIcon data-icon="inline-start" /> New short link</Button>} />
+      <MarketingHeader actions={canManage && <Button onClick={() => setCreating(true)}><PlusIcon data-icon="inline-start" /> {t('marketing.newShortLink')}</Button>} />
       <p className="-mt-2 text-sm text-muted-foreground">
-        A short link like <span className="font-mono">yourshop.com/go/eid</span> opens a page of your store and tells you which ad or post the visitor came from.
+        {t('marketing.links.introBefore')} <span className="font-mono">yourshop.com/go/eid</span> {t('marketing.links.introAfter')}
       </p>
 
       <Input
-        aria-label="Search short links"
-        placeholder="Search by code or page"
+        aria-label={t('marketing.links.search')}
+        placeholder={t('marketing.links.searchPlaceholder')}
         className="w-full sm:max-w-xs"
         value={search}
         onChange={(e) => {
@@ -49,14 +51,14 @@ export function ShortLinksPage() {
       />
 
       {links.isPending ? (
-        <LoadingState rows={4} label="Loading short links" />
+        <LoadingState rows={4} label={t('marketing.loadingShortLinks')} />
       ) : links.error ? (
         <ErrorState error={links.error} onRetry={() => void links.refetch()} />
       ) : rows.length === 0 ? (
         <EmptyState
-          title={term ? 'No short links match your search' : 'No short links yet'}
-          description={term ? undefined : 'Make one for each ad or post, then paste it into Facebook, a message or print its QR code.'}
-          action={!term && canManage ? <Button onClick={() => setCreating(true)}><PlusIcon data-icon="inline-start" /> New short link</Button> : undefined}
+          title={term ? t('marketing.links.noMatch') : t('marketing.links.none')}
+          description={term ? undefined : t('marketing.links.emptyHint')}
+          action={!term && canManage ? <Button onClick={() => setCreating(true)}><PlusIcon data-icon="inline-start" /> {t('marketing.newShortLink')}</Button> : undefined}
         />
       ) : (
         <>

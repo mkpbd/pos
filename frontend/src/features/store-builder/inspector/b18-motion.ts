@@ -5,29 +5,32 @@
  * the card hover and the animated divider labels.
  */
 
+import type { AdminMessageKey } from '@/i18n/types'
+import { translate } from '@/i18n/use-i18n'
 import type { CardHover, HoverEffect, MotionEasing, MotionEntrance, MotionLoop, ShapeAnimate } from '@/storefront/builder/types'
+
+/**
+ * A label map whose values are read in the admin's language at the moment they are read (where
+ * they render), so module-level maps stay maps: `LABELS[value]`.
+ */
+export function translatedLabels<K extends string>(prefix: string, keys: readonly K[]): Record<K, string> {
+  const out = {} as Record<K, string>
+  for (const key of keys) Object.defineProperty(out, key, { enumerable: true, get: () => translate(`${prefix}.${key}` as AdminMessageKey) })
+  return out
+}
+
+/** Options (`{ value, … }`) whose `label` is read in the admin's language when it is read: `<prefix>.<item[idKey]>`. */
+export function withLabels<T extends object>(prefix: string, idKey: keyof T, items: readonly T[]): (T & { readonly label: string })[] {
+  return items.map((item) => Object.defineProperty({ ...item }, 'label', { enumerable: true, get: () => translate(`${prefix}.${String(item[idKey])}` as AdminMessageKey) }) as T & { readonly label: string })
+}
 
 /* ----------------------------------------------------------------------------------------------
  * Easing curves
  * -------------------------------------------------------------------------------------------- */
 
-export const EASING_LABELS: Record<MotionEasing, string> = {
-  smooth: 'Smooth',
-  snappy: 'Snappy',
-  gentle: 'Gentle',
-  spring: 'Spring',
-  bounce: 'Bounce',
-  linear: 'Even',
-}
+export const EASING_LABELS: Record<MotionEasing, string> = translatedLabels('builderForms.b18.easing', ['smooth', 'snappy', 'gentle', 'spring', 'bounce', 'linear'])
 
-export const EASING_HINTS: Record<MotionEasing, string> = {
-  smooth: 'Starts quickly and settles softly (the default).',
-  snappy: 'Quick and crisp, for buttons and small things.',
-  gentle: 'Slow at both ends, calm and elegant.',
-  spring: 'Overshoots a little and springs back.',
-  bounce: 'Lands with a small bounce.',
-  linear: 'The same speed from start to end.',
-}
+export const EASING_HINTS: Record<MotionEasing, string> = translatedLabels('builderForms.b18.easingHint', ['smooth', 'snappy', 'gentle', 'spring', 'bounce', 'linear'])
 
 /** A cubic Bézier timing function (x1, y1, x2, y2) as CSS defines it: progress for time t (0–1). */
 export function cubicBezier(x1: number, y1: number, x2: number, y2: number): (t: number) => number {
@@ -199,22 +202,8 @@ export function prefersReducedMotion(): boolean {
  * -------------------------------------------------------------------------------------------- */
 
 /** Short hints of the hover tiles (what a shopper sees). */
-export const HOVER_HINTS: Partial<Record<HoverEffect, string>> = {
-  'tilt-3d': 'Leans towards the pointer, like a card in your hand.',
-  'zoom-image': 'Its picture grows a little inside its frame.',
-  glare: 'A soft light follows the pointer.',
-  pop: 'A quick, playful bounce.',
-  'lift-shadow': 'Rises with a soft shadow below.',
-  shine: 'A light sweeps across once.',
-}
+export const HOVER_HINTS: Partial<Record<HoverEffect, string>> = translatedLabels('builderForms.b18.hoverHint', ['tilt-3d', 'zoom-image', 'glare', 'pop', 'lift-shadow', 'shine'])
 
-export const CARD_HOVER_LABELS: Record<CardHover, string> = {
-  none: 'None',
-  lift: 'Lift up',
-  zoom_image: 'Zoom the picture',
-  tilt_3d: '3D tilt',
-  glare: 'Glare',
-  second_image: 'Show the second picture',
-}
+export const CARD_HOVER_LABELS: Record<CardHover, string> = translatedLabels('builderForms.b18.cardHover', ['none', 'lift', 'zoom_image', 'tilt_3d', 'glare', 'second_image'])
 
-export const SHAPE_ANIMATE_LABELS: Record<ShapeAnimate, string> = { none: 'Still', flow: 'Flow', drift: 'Drift', pulse: 'Pulse' }
+export const SHAPE_ANIMATE_LABELS: Record<ShapeAnimate, string> = translatedLabels('builderForms.b18.shapeAnimate', ['none', 'flow', 'drift', 'pulse'])

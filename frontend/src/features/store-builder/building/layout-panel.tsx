@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { LayoutDashboardIcon, ShuffleIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import type { Section } from '@/storefront/builder/types'
 import { nodeName, useCommands, useEditorUi } from '../commands'
@@ -99,6 +100,7 @@ function Panel({ sectionId, onClose }: { sectionId: string; onClose: () => void 
   const content = useEditor((s) => s.content)
   const readOnly = useEditor((s) => s.readOnly)
   const { registry, globals, canvas } = useEditorUi()
+  const t = useT()
   const titleId = useId()
   const [last, setLast] = useState<string | null>(null)
   const [said, setSaid] = useState('')
@@ -111,7 +113,7 @@ function Panel({ sectionId, onClose }: { sectionId: string; onClose: () => void 
     if (readOnly) return void noteBlocked(store)
     if (store.getState().apply((c) => applyLayoutToContent(c, sectionId, variant.id), { select: sectionId })) {
       setLast(variant.id)
-      setSaid(`${variant.label}. Undo puts the old layout back.`)
+      setSaid(t('builderTools.layout.applied', { label: variant.label }))
       commands.reveal(sectionId)
       canvas.current?.scrollTo(sectionId)
     }
@@ -122,7 +124,8 @@ function Panel({ sectionId, onClose }: { sectionId: string; onClose: () => void 
       <div className="flex items-center gap-2 border-b px-3 py-1.5">
         <LayoutDashboardIcon className="size-4 text-muted-foreground" aria-hidden />
         <h2 id={titleId} className="min-w-0 truncate text-sm font-semibold">
-          Try another layout{name ? <span className="font-normal text-muted-foreground"> · {name}</span> : null}
+          {t('builderTools.layout.try')}
+          {name ? <span className="font-normal text-muted-foreground"> · {name}</span> : null}
         </h2>
         <div className="ml-auto flex items-center gap-1">
           <Button
@@ -136,21 +139,21 @@ function Panel({ sectionId, onClose }: { sectionId: string; onClose: () => void 
             }}
             data-testid="layout-shuffle"
           >
-            <ShuffleIcon data-icon="inline-start" /> Shuffle
+            <ShuffleIcon data-icon="inline-start" /> {t('builderTools.layout.shuffle')}
           </Button>
-          <Button type="button" variant="ghost" size="icon" className="size-8" aria-label="Close Try another layout" onClick={onClose}>
+          <Button type="button" variant="ghost" size="icon" className="size-8" aria-label={t('builderTools.layout.close')} onClick={onClose}>
             <XIcon />
           </Button>
         </div>
       </div>
       {variants.length < 2 ? (
         <p className="px-3 py-3 text-sm text-muted-foreground" data-testid="layout-none">
-          {section ? 'This section has no other layouts to try. Sections with a picture and text, rows of cards, products, galleries and reviews do.' : 'Select a section to try other layouts for it.'}
+          {t(section ? 'builderTools.layout.noneHere' : 'builderTools.layout.selectSection')}
         </p>
       ) : (
         <>
-          <p className="px-3 pt-1.5 text-xs text-muted-foreground">Only the arrangement changes — every text, picture, button and product stays. Each change is one undo step.</p>
-          <ul className="flex gap-2 overflow-x-auto px-3 py-2" aria-label="Layouts">
+          <p className="px-3 pt-1.5 text-xs text-muted-foreground">{t('builderTools.layout.help')}</p>
+          <ul className="flex gap-2 overflow-x-auto px-3 py-2" aria-label={t('builderTools.layout.list')}>
             {variants.map((variant) => (
               <li key={variant.id}>
                 <button
@@ -166,7 +169,7 @@ function Panel({ sectionId, onClose }: { sectionId: string; onClose: () => void 
                 >
                   <MiniPreview preview={variant.preview} />
                   <span>{variant.label}</span>
-                  {variant.current && <span className="sr-only">(now)</span>}
+                  {variant.current && <span className="sr-only">{t('builderTools.layout.now')}</span>}
                 </button>
               </li>
             ))}

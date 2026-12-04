@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { translate } from '@/i18n/use-i18n'
 import { api, toPaginated } from '@/lib/api/client'
 
 export type MediaItem = {
@@ -142,7 +143,7 @@ export function formatBytes(bytes: number): string {
 
 /** Client-side pre-check mirroring the API rules, so obviously wrong files never upload. */
 export function rejectReason(file: File): string | null {
-  if (!MEDIA_ACCEPT.split(',').includes(file.type)) return `${file.name}: only JPEG, PNG, WebP, GIF or AVIF images.`
-  if (file.size > MEDIA_MAX_BYTES) return `${file.name}: larger than 5 MB.`
+  if (!MEDIA_ACCEPT.split(',').includes(file.type)) return translate('media.reject.type', { name: file.name })
+  if (file.size > MEDIA_MAX_BYTES) return translate('media.reject.size', { name: file.name })
   return null
 }

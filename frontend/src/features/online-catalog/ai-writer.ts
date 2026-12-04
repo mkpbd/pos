@@ -7,6 +7,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { ApiError, api } from '@/lib/api/client'
 import type { CurrentUser } from '@/features/auth/types'
+import { translate } from '@/i18n/use-i18n'
 
 export type AiSubject = 'product' | 'category' | 'brand'
 export type AiField = 'short_description' | 'description' | 'seo_title' | 'seo_description'
@@ -26,18 +27,15 @@ export const AI_FIELDS: Record<AiSubject, readonly AiField[]> = {
 
 export const AI_LANGUAGES: Record<AiLanguageChoice, readonly AiLanguage[]> = { en: ['en'], bn: ['bn'], both: ['en', 'bn'] }
 
-export const TONES: readonly { value: AiTone; label: string; hint: string }[] = [
-  { value: 'friendly', label: 'Friendly', hint: 'Warm and welcoming, like a helpful shopkeeper.' },
-  { value: 'formal', label: 'Formal', hint: 'Polite and businesslike.' },
-  { value: 'festive', label: 'Festive', hint: 'Cheerful, for Eid, Puja, Pohela Boishakh and sales.' },
-  { value: 'simple', label: 'Simple', hint: 'Short sentences and everyday words.' },
-]
+const TONE_VALUES: readonly AiTone[] = ['friendly', 'formal', 'festive', 'simple']
+const LENGTH_VALUES: readonly AiLength[] = ['short', 'medium', 'long']
 
-export const LENGTHS: readonly { value: AiLength; label: string }[] = [
-  { value: 'short', label: 'Short' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'long', label: 'Long' },
-]
+/** The tones with their words and hints in the current language. */
+export const tones = (): { value: AiTone; label: string; hint: string }[] =>
+  TONE_VALUES.map((value) => ({ value, label: translate(`onlineCatalog.ai.tone.${value}`), hint: translate(`onlineCatalog.ai.tone.${value}Hint`) }))
+
+/** The lengths in the current language. */
+export const lengths = (): { value: AiLength; label: string }[] => LENGTH_VALUES.map((value) => ({ value, label: translate(`onlineCatalog.ai.length.${value}`) }))
 
 export type AiWriteInput = {
   subject: AiSubject
@@ -102,31 +100,41 @@ export function listingAiOn(me: CurrentUser | null | undefined): boolean {
 export type AiWriteError = { title: string; message: string; /** Trying again won't help (AI off, allowance used). */ final: boolean }
 
 /** Why the AI could not write, in plain words (`reason` of 422 AI_UNAVAILABLE and the other errors). */
+type AiWriteErrorKey = 'off' | 'budget' | 'refused' | 'empty' | 'invalid' | 'down' | 'nothing' | 'notFound' | 'rate' | 'forbidden' | 'validation' | 'other'
+
+const aiWriteError = (key: AiWriteErrorKey, final: boolean, message?: string): AiWriteError => ({
+  title: translate(`onlineCatalog.aiError.${key}.title`),
+  message: message || translate(`onlineCatalog.aiError.${key}.text`),
+  final,
+})
+
+/** Why the AI could not write, in plain words in the current language (`reason` of 422 AI_UNAVAILABLE and the other errors). */
 export function describeAiWriteError(error: unknown): AiWriteError {
   if (error instanceof ApiError) {
     if (error.code === 'AI_UNAVAILABLE') {
       switch (error.details?.reason) {
         case 'disabled':
-          return { title: 'AI writing is off', message: 'AI is turned off for your shop. An administrator can turn it on under Organization → AI.', final: true }
+          return aiWriteError('off', true)
         case 'budget_exceeded':
-          return { title: 'AI allowance used up', message: 'Your shop has used this month’s AI allowance. An administrator can raise it under Organization → AI, or it starts again next month.', final: true }
+          return aiWriteError('budget', true)
         case 'refused':
-          return { title: 'The AI wouldn’t write this', message: 'Try different notes, or write this text yourself.', final: false }
+          return aiWriteError('refused', false)
         case 'empty':
-          return { title: 'The AI sent back nothing', message: 'Try again, perhaps with a few notes about the item.', final: false }
+          return aiWriteError('empty', false)
         case 'invalid':
-          return { title: 'The AI’s answer was not usable', message: 'Try again in a moment.', final: false }
+          return aiWriteError('invalid', false)
         default:
-          return { title: 'The AI service didn’t answer', message: 'Try again in a minute. Nothing in your form has changed.', final: false }
+          return aiWriteError('down', false)
       }
     }
-    if (error.code === 'NOTHING_TO_WRITE') return { title: 'Nothing to write', message: 'Choose at least one text and one language.', final: false }
-    if (error.status === 404) return { title: 'Not found', message: 'This item no longer exists. Reload the page.', final: true }
-    if (error.status === 429) return { title: 'Too many requests', message: 'The AI was asked many times in a short while. Wait a minute and try again.', final: false }
-    if (error.status === 403) return { title: 'Not allowed', message: 'Your role can’t use AI writing. Ask an administrator.', final: true }
-    if (error.code === 'VALIDATION_FAILED') return { title: 'Check your choices', message: error.message || 'Some choices were not accepted. Check them and try again.', final: false }
+    if (error.code === 'NOTHING_TO_WRITE') return aiWriteError('nothing', false)
+    if (error.status === 404) return aiWriteError('notFound', true)
+    if (error.status === 429) return aiWriteError('rate', false)
+    if (error.status === 403) return aiWriteError('forbidden', true)
+    // The server's validation message is already in the user's language.
+    if (error.code === 'VALIDATION_FAILED') return aiWriteError('validation', false, error.message)
   }
-  return { title: 'The AI couldn’t write this', message: 'Something went wrong. Check your connection and try again. Nothing in your form has changed.', final: false }
+  return aiWriteError('other', false)
 }
 
 const escapeHtml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')

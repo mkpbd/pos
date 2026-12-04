@@ -1,10 +1,11 @@
 import { toast } from 'sonner'
+import { translate } from '@/i18n/use-i18n'
 
-export async function copyText(text: string, done = 'Link copied.') {
+export async function copyText(text: string, done?: string) {
   try {
     await navigator.clipboard.writeText(text)
-    toast.success(done)
+    toast.success(done ?? translate('marketing.copy.link'))
   } catch {
-    toast.error('Copying failed. Select the link and copy it by hand.')
+    toast.error(translate('marketing.copy.failed'))
   }
 }

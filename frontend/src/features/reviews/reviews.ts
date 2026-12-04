@@ -1,33 +1,31 @@
 import type { ReviewListParams, ReviewStatus } from '@/features/reviews/api'
+import { translate } from '@/i18n/use-i18n'
 
 type BadgeVariant = 'warning' | 'success' | 'destructive' | 'outline'
 
-export const REVIEW_STATUS: Record<ReviewStatus, { label: string; variant: BadgeVariant }> = {
-  pending: { label: 'Pending', variant: 'warning' },
-  approved: { label: 'Approved', variant: 'success' },
-  rejected: { label: 'Rejected', variant: 'destructive' },
-}
+const REVIEW_STATUS_VARIANT: Record<ReviewStatus, BadgeVariant> = { pending: 'warning', approved: 'success', rejected: 'destructive' }
 
-/** Unknown values from a newer server still render, just unstyled. */
+/** A status in the current language. Unknown values from a newer server still render, just unstyled. */
 export function reviewStatusBadge(status: string): { label: string; variant: BadgeVariant } {
-  return REVIEW_STATUS[status as ReviewStatus] ?? { label: status, variant: 'outline' }
+  const variant = REVIEW_STATUS_VARIANT[status as ReviewStatus]
+  return variant ? { label: translate(`reviews.status.${status as ReviewStatus}`), variant } : { label: status, variant: 'outline' }
 }
 
 /** Status tabs, Pending first (the moderation queue); "all" sends no status filter. */
 export const REVIEW_TABS = ['pending', 'approved', 'rejected', 'all'] as const
 export type ReviewTab = (typeof REVIEW_TABS)[number]
 
-export const REVIEW_TAB_LABELS: Record<ReviewTab, string> = { pending: 'Pending', approved: 'Approved', rejected: 'Rejected', all: 'All' }
+export const reviewTabLabel = (tab: ReviewTab): string => translate(tab === 'all' ? 'reviews.tab.all' : `reviews.status.${tab}`)
 
 export const RATINGS = [5, 4, 3, 2, 1] as const
 
 /** Text alternative for a star display, e.g. "4 out of 5 stars". */
 export function ratingLabel(rating: number): string {
-  return `${rating} out of 5 ${rating === 1 ? 'star' : 'stars'}`
+  return translate('reviews.rating', { count: rating })
 }
 
 export function ratingOptionLabel(rating: number): string {
-  return `${rating} ${rating === 1 ? 'star' : 'stars'}`
+  return translate('reviews.ratingOption', { count: rating })
 }
 
 export type ReviewFilters = { page: number; tab: ReviewTab; rating: number | null; search: string }

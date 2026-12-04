@@ -4,6 +4,8 @@ import { ArrowDownIcon, ArrowUpIcon, BookmarkPlusIcon, CircleAlertIcon, CopyIcon
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import type { AdminTranslate } from '@/i18n/types'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import { DEVICE_ORDER_ROOT, ownDeviceOrder } from '@/storefront/builder/device-order'
 import type { Device, DeviceOrder, OrderDevice } from '@/storefront/builder/types'
@@ -39,19 +41,17 @@ export type LayerIndicator = { rowId: string; position: LayerPosition } | null
 /** B22c: made once (a new object each render made every row's drag context new). */
 const ORDER_POINTER = { activationConstraint: { distance: 5 } }
 
-const DEVICE_WORDS: Record<OrderDevice, { plural: string; badge: string; heading: string }> = {
-  tablet: { plural: 'tablets', badge: 'Own tablet order', heading: 'Order on tablets' },
-  mobile: { plural: 'phones', badge: 'Own phone order', heading: 'Order on phones' },
-}
 
 function OrderBadge({ device, order, containerId }: { device: Device; order: DeviceOrder | undefined; containerId: string }) {
   // On the computer: a hint that tablets or phones show it differently.
   const devices: OrderDevice[] = isOrderDevice(device) ? [device] : (['tablet', 'mobile'] as const).filter((d) => ownDeviceOrder(order, d, containerId) !== null)
   const own = devices.filter((d) => ownDeviceOrder(order, d, containerId) !== null)
+  const t = useT()
   if (own.length === 0) return null
-  const text = own.length === 2 ? 'Own phone & tablet order' : DEVICE_WORDS[own[0]!].badge
+  const which = own.length === 2 ? 'both' : own[0]!
+  const text = t(`builderEditor.layers.badge.${which}`)
   return (
-    <span data-testid={`order-badge-${containerId}`} className="shrink-0 rounded bg-sky-100 px-1 py-0.5 text-[10px] leading-none font-medium text-sky-900 dark:bg-sky-900/40 dark:text-sky-100" title={`${text}: shoppers on ${own.map((d) => DEVICE_WORDS[d].plural).join(' and ')} see these in a different order than on a computer.`}>
+    <span data-testid={`order-badge-${containerId}`} className="shrink-0 rounded bg-sky-100 px-1 py-0.5 text-[10px] leading-none font-medium text-sky-900 dark:bg-sky-900/40 dark:text-sky-100" title={t(`builderEditor.layers.badgeTitle.${which}`)}>
       {text}
     </span>
   )
@@ -115,8 +115,9 @@ function sameLayerItem(a: LayerItemProps, b: LayerItemProps): boolean {
 const LayerItem = memo(function LayerItem({ row, selected, group, tabbable, hasErrors, indicator, ordering, device, order, onSelectRow, onResetOrder, found = false }: LayerItemProps) {
   const { registry, globals } = useEditorUi()
   const commands = useCommands()
+  const t = useT()
   const { node, kind } = row
-  const label = row.kind === 'column' ? `Column ${row.columnNumber} of ${row.count}` : nodeLabel(node, registry)
+  const label = row.kind === 'column' ? columnLabel(t, row) : nodeLabel(node, registry)
   const summary = nodeSummary(node, registry, globals)
   const name = row.kind === 'column' ? label : nodeName(node, registry, globals)
   const hidden = kind !== 'column' && (node as { hidden?: boolean }).hidden === true
@@ -124,7 +125,6 @@ const LayerItem = memo(function LayerItem({ row, selected, group, tabbable, hasE
   const dragged: Dragged | null = kind === 'column' || (ordering && !row.containerId) ? null : { kind: 'node', id: node.id, type: node.type }
   const { attributes, listeners, setNodeRef: setDragRef, isDragging } = useDraggable({ id: `layer-drag:${node.id}`, data: { dragged }, disabled: dragged === null })
   const { setNodeRef: setDropRef } = useDroppable({ id: `layer:${node.id}`, data: { nodeId: node.id, kind } })
-  const words = ordering ? DEVICE_WORDS[ordering] : null
   const ownColumnOrder = ordering && kind === 'column' && ownDeviceOrder(order, ordering, node.id) !== null
 
   return (
@@ -159,8 +159,8 @@ const LayerItem = memo(function LayerItem({ row, selected, group, tabbable, hasE
             {...listeners}
             // Keyboard: Alt+↑ / Alt+↓ on the row (the order drag is pointer only).
             tabIndex={ordering ? -1 : attributes.tabIndex}
-            aria-label={ordering ? `Drag ${name} to change its order on ${words!.plural}` : `Drag ${name}`}
-            title={ordering ? `Drag to change the order on ${words!.plural} (or Alt+↑ / Alt+↓)` : 'Drag to move'}
+            aria-label={ordering ? t(`builderEditor.layers.dragOrder.${ordering}`, { name }) : t('builderEditor.layers.drag', { name })}
+            title={ordering ? t(`builderEditor.layers.dragOrderTitle.${ordering}`) : t('builderEditor.layers.dragTitle')}
             className="flex size-6 shrink-0 cursor-grab items-center justify-center rounded text-muted-foreground hover:bg-muted-foreground/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
             <GripVerticalIcon className="size-3.5" aria-hidden />
@@ -181,15 +181,15 @@ const LayerItem = memo(function LayerItem({ row, selected, group, tabbable, hasE
           {summary && <span className="min-w-0 truncate text-xs text-muted-foreground">{summary}</span>}
           {kind === 'column' && <OrderBadge device={device} order={order} containerId={node.id} />}
           {kind === 'section' && <ArmTag nodeId={node.id} />}
-          {hasErrors && <CircleAlertIcon className="size-3.5 shrink-0 text-destructive" aria-label="Has problems" />}
+          {hasErrors && <CircleAlertIcon className="size-3.5 shrink-0 text-destructive" aria-label={t('builderEditor.layers.hasProblems')} />}
         </button>
         {ownColumnOrder && (
           <Button
             type="button"
             variant="ghost"
             size="icon-xs"
-            aria-label={`${resetLabel(order, ordering, node.id)} for ${name}`}
-            title={`${resetLabel(order, ordering, node.id)}: the elements of this column go back to the ${resetsTo(order, ordering, node.id)} order on ${words!.plural}`}
+            aria-label={t('builderEditor.layers.resetFor', { reset: resetLabel(t, order, ordering, node.id), name })}
+            title={t(resetTitleKey(order, ordering, node.id))}
             onClick={() => onResetOrder(node.id)}
           >
             <RotateCcwIcon />
@@ -200,8 +200,8 @@ const LayerItem = memo(function LayerItem({ row, selected, group, tabbable, hasE
             type="button"
             variant="ghost"
             size="icon-xs"
-            aria-label={hidden ? `Show ${name}` : `Hide ${name}`}
-            title={hidden ? 'Hidden from shoppers — click to show' : 'Hide from shoppers'}
+            aria-label={hidden ? t('builderEditor.layers.show', { name }) : t('builderEditor.layers.hide', { name })}
+            title={hidden ? t('builderEditor.layers.hiddenTitle') : t('builderEditor.layers.hideTitle')}
             aria-pressed={hidden}
             onClick={() => commands.toggleHidden(node.id)}
             className={cn(!hidden && !selected && 'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100')}
@@ -212,26 +212,26 @@ const LayerItem = memo(function LayerItem({ row, selected, group, tabbable, hasE
         {kind !== 'column' && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button type="button" variant="ghost" size="icon-xs" aria-label={`More actions for ${name}`} title="More actions" className={cn(!selected && 'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 aria-expanded:opacity-100')}>
+              <Button type="button" variant="ghost" size="icon-xs" aria-label={t('builderEditor.layers.moreFor', { name })} title={t('builderEditor.layers.more')} className={cn(!selected && 'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 aria-expanded:opacity-100')}>
                 <EllipsisIcon />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              {group && <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{group.length} selected items</DropdownMenuLabel>}
+              {group && <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{t('builderEditor.layers.selectedItems', { count: group.length })}</DropdownMenuLabel>}
               <LayerMoveItems id={node.id} group={group} device={device} first={row.index === 0} last={row.index === row.count - 1} />
               <DropdownMenuItem onSelect={() => (group ? commands.duplicateMany(group) : commands.duplicate(node.id))}>
-                <CopyIcon /> {group ? `Duplicate ${group.length} items` : 'Duplicate'}
+                <CopyIcon /> {group ? t('builderEditor.layers.duplicateMany', { count: group.length }) : t('builderEditor.layers.duplicate')}
               </DropdownMenuItem>
               {kind === 'section' && commands.requestSaveTemplate && (
                 <DropdownMenuItem onSelect={() => commands.requestSaveTemplate?.(node.id)}>
-                  <BookmarkPlusIcon /> Save as template
+                  <BookmarkPlusIcon /> {t('builderEditor.layers.saveTemplate')}
                 </DropdownMenuItem>
               )}
               <DropdownMenuSeparator />
               <NodeClipboardItems id={node.id} kind={kind} />
               <DropdownMenuSeparator />
               <DropdownMenuItem variant="destructive" onSelect={() => (group ? commands.requestDeleteMany(group) : commands.requestDelete(node.id))}>
-                <Trash2Icon /> {group ? `Delete ${group.length} items` : 'Delete'}
+                <Trash2Icon /> {group ? t('builderEditor.delete.manyConfirm', { count: group.length }) : t('builderEditor.delete.delete')}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -265,29 +265,40 @@ function resetsTo(order: DeviceOrder | undefined, device: OrderDevice, container
   return device === 'mobile' && ownDeviceOrder(order, 'tablet', containerId) !== null ? 'tablet' : 'computer'
 }
 
-function resetLabel(order: DeviceOrder | undefined, device: OrderDevice, containerId: string): string {
-  return resetsTo(order, device, containerId) === 'tablet' ? 'Same as tablet' : 'Same as computer'
+function resetLabel(t: AdminTranslate, order: DeviceOrder | undefined, device: OrderDevice, containerId: string): string {
+  return resetsTo(order, device, containerId) === 'tablet' ? t('builderEditor.layers.reset.tablet') : t('builderEditor.layers.reset.computer')
+}
+
+/** The reset button's tooltip: what a column goes back to, on which device. */
+function resetTitleKey(order: DeviceOrder | undefined, device: OrderDevice, containerId: string) {
+  if (resetsTo(order, device, containerId) === 'tablet') return 'builderEditor.layers.resetTitle.tabletOnPhones' as const
+  return device === 'tablet' ? ('builderEditor.layers.resetTitle.computerOnTablets' as const) : ('builderEditor.layers.resetTitle.computerOnPhones' as const)
+}
+
+/** "Column 2 of 3" in Layers (the row's name and the search's). */
+function columnLabel(t: AdminTranslate, row: LayerRow): string {
+  return t('builderEditor.layers.column', { number: String(row.columnNumber), count: String(row.count) })
 }
 
 /** B12: the "Order on phones" note above the list in Tablet / Mobile view. */
 function OrderBanner({ device, order, onReset }: { device: OrderDevice; order: DeviceOrder | undefined; onReset: () => void }) {
-  const words = DEVICE_WORDS[device]
+  const t = useT()
+  const heading = t(`builderEditor.layers.heading.${device}`)
   const Icon = device === 'mobile' ? SmartphoneIcon : TabletIcon
   const own = ownDeviceOrder(order, device, DEVICE_ORDER_ROOT) !== null
   return (
-    <section aria-label={words.heading} className="mx-2 mt-2 flex flex-col gap-1.5 rounded-md border border-primary/30 bg-primary/5 p-2.5" data-testid="device-order-banner">
+    <section aria-label={heading} className="mx-2 mt-2 flex flex-col gap-1.5 rounded-md border border-primary/30 bg-primary/5 p-2.5" data-testid="device-order-banner">
       <div className="flex items-center gap-1.5">
         <Icon className="size-4 shrink-0 text-primary" aria-hidden />
-        <h3 className="text-sm font-medium">{words.heading}</h3>
+        <h3 className="text-sm font-medium">{heading}</h3>
         <OrderBadge device={device} order={order} containerId={DEVICE_ORDER_ROOT} />
       </div>
       <p className="text-xs text-muted-foreground">
-        Shown in the order shoppers see on {words.plural}. Drag the handle or press Alt+↑ / Alt+↓ to change it — only on {words.plural}; the computer order stays as it is.
-        {device === 'tablet' ? ' Phones follow it unless they have their own order.' : ''}
+        {t(`builderEditor.layers.banner.${device}`)}
       </p>
       {own && (
         <Button type="button" variant="outline" size="sm" className="self-start" onClick={onReset}>
-          <RotateCcwIcon data-icon="inline-start" /> {resetLabel(order, device, DEVICE_ORDER_ROOT)} (sections)
+          <RotateCcwIcon data-icon="inline-start" /> {t('builderEditor.layers.resetSections', { reset: resetLabel(t, order, device, DEVICE_ORDER_ROOT) })}
         </Button>
       )}
     </section>
@@ -296,6 +307,7 @@ function OrderBanner({ device, order, onReset }: { device: OrderDevice; order: D
 
 /** B22c: memoized — the editor drawing again (save status, panels) doesn't redraw Layers; its own store slices do. */
 export const LayersPanel = memo(function LayersPanel({ indicator }: { indicator: LayerIndicator }) {
+  const t = useT()
   const store = useEditorStoreApi()
   const content = useEditor((s) => s.content)
   const selection = useEditor((s) => s.selection)
@@ -309,7 +321,7 @@ export const LayersPanel = memo(function LayersPanel({ indicator }: { indicator:
   const [query, setQuery] = useState('')
   const [cursor, setCursor] = useState(-1)
   const searchRef = useRef<HTMLInputElement>(null)
-  const search = useMemo(() => searchLayers(allRows, query, (row) => (row.kind === 'column' ? `Column ${row.columnNumber} of ${row.count}` : nodeName(row.node, registry, globals))), [allRows, query, registry, globals])
+  const search = useMemo(() => searchLayers(allRows, query, (row) => (row.kind === 'column' ? columnLabel(t, row) : nodeName(row.node, registry, globals))), [allRows, query, registry, globals, t])
   const rows = useMemo(() => (search ? allRows.filter((row) => search.shown.has(row.node.id)) : allRows), [allRows, search])
   const found = useMemo(() => new Set(search?.matches ?? []), [search])
   const treeRef = useRef<HTMLUListElement>(null)
@@ -427,7 +439,7 @@ export const LayersPanel = memo(function LayersPanel({ indicator }: { indicator:
   }
 
   if (allRows.length === 0) {
-    return <p className="p-4 text-sm text-muted-foreground">No sections yet. Add an element to start your page.</p>
+    return <p className="p-4 text-sm text-muted-foreground">{t('builderEditor.layers.empty')}</p>
   }
 
   /* B22c: the search box — Enter selects the next match (Shift+Enter the one before), Esc clears. */
@@ -467,8 +479,8 @@ export const LayersPanel = memo(function LayersPanel({ indicator }: { indicator:
             setCursor(-1)
           }}
           onKeyDown={onSearchKey}
-          placeholder={`Find by name or type (${IS_MAC ? '⌘' : 'Ctrl'}+F)`}
-          aria-label="Find in layers"
+          placeholder={t('builderEditor.layers.search', { mod: IS_MAC ? '⌘' : 'Ctrl' })}
+          aria-label={t('builderEditor.layers.searchLabel')}
           aria-keyshortcuts={IS_MAC ? 'Meta+F' : 'Control+F'}
           aria-describedby="layers-search-count"
           className="h-8 pl-7 text-sm"
@@ -476,7 +488,7 @@ export const LayersPanel = memo(function LayersPanel({ indicator }: { indicator:
         />
       </div>
       <p id="layers-search-count" role="status" aria-live="polite" className={cn('text-xs text-muted-foreground', !search && 'sr-only')}>
-        {search ? (search.matches.length === 0 ? 'Nothing found' : `${search.matches.length} found${cursor >= 0 ? ` · ${cursor + 1} of ${search.matches.length}` : ' · Enter selects the next'}`) : ''}
+        {search ? (search.matches.length === 0 ? t('builderEditor.layers.searchNone') : cursor >= 0 ? t('builderEditor.layers.searchAt', { count: search.matches.length, position: cursor + 1 }) : t('builderEditor.layers.searchNext', { count: search.matches.length })) : ''}
       </p>
     </div>
   )
@@ -487,7 +499,7 @@ export const LayersPanel = memo(function LayersPanel({ indicator }: { indicator:
   const selectedSet = new Set(selectedIds)
 
   const tree = (
-    <ul ref={treeRef} role="tree" aria-label={ordering ? `Page layers, ${DEVICE_WORDS[ordering].heading.toLowerCase()}` : 'Page layers'} aria-multiselectable="true" className="flex flex-col" onKeyDown={onKeyDown}>
+    <ul ref={treeRef} role="tree" aria-label={ordering ? t(`builderEditor.layers.treeOrdering.${ordering}`) : t('builderEditor.layers.tree')} aria-multiselectable="true" className="flex flex-col" onKeyDown={onKeyDown}>
       {rows.map((row) => (
         <LayerItem
           key={row.node.id}
@@ -523,7 +535,7 @@ export const LayersPanel = memo(function LayersPanel({ indicator }: { indicator:
       {ordering && <OrderBanner device={ordering} order={content.device_order} onReset={() => resetOrder(DEVICE_ORDER_ROOT)} />}
       {!ordering && (ownDeviceOrder(content.device_order, 'tablet', DEVICE_ORDER_ROOT) || ownDeviceOrder(content.device_order, 'mobile', DEVICE_ORDER_ROOT)) && (
         <p className="mx-2 mt-2 flex items-center gap-1.5 text-xs text-muted-foreground" data-testid="device-order-note">
-          <OrderBadge device={device} order={content.device_order} containerId={DEVICE_ORDER_ROOT} /> Sections show in another order there — switch to Tablet or Mobile view to see or change it.
+          <OrderBadge device={device} order={content.device_order} containerId={DEVICE_ORDER_ROOT} /> {t('builderEditor.layers.otherOrder')}
         </p>
       )}
       <div className="min-h-0 flex-1 overflow-y-auto p-2">{body}</div>

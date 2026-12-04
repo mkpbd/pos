@@ -23,7 +23,6 @@ import { ProductZonesCard } from './product-zones-card'
 import { useReviewsQuery } from '../publishing-api'
 import { ReviewScreen } from '../publishing/review-dialogs'
 import { ReviewsCard } from './reviews-card'
-import type { ScreenLang } from './messages'
 import { NewLandingDialog } from './new-landing-dialog'
 import { lastEdited } from './page-helpers'
 import { EditLink, ListRow, PageStats, SortSelect, StatusBadges, ViewLink } from './page-rows'
@@ -31,8 +30,8 @@ import { PageStatsContext, sortRows, type PageSort } from './page-stats'
 import { useInsightsSummaryQuery } from '../insights/insights-api'
 import { presetPeriod } from '../insights/insights-model'
 import { useCurrentUserQuery } from '@/features/auth/api'
-import { rememberScreenLang, ScreenLangContext, storedScreenLang, useScreenText } from './screen-language'
-import { LanguageToggle, ScreenConfirm } from './screen-ui'
+import { useScreenText } from './screen-language'
+import { ScreenConfirm } from './screen-ui'
 import { StartGuide } from './start-guide'
 import { StorePagesCard } from './store-pages-card'
 import { BuildForMeButton } from '../wizard/wizard-dialog'
@@ -46,7 +45,7 @@ import { BuildForMeButton } from '../wizard/wizard-dialog'
  *    category or one product; B22b, the product page designs (./product-layouts-card.tsx).
  * Status, creating, editing and deleting (back to the classic rendering) for each. B5: above the
  * groups, the demo looks (drafts → review → publish all).
- * B7: English / বাংলা for this screen (remembered in the browser), a state-aware 3-step guide on
+ * B7: a state-aware 3-step guide on (BN3c: in the admin's language)
  * top, the looks with a preview, live demos and "use and publish now", and plain wording.
  * B8b: Popups & bars (list, on / off, new from a template, delete).
  * B9: Global sections (what each is for, where it is used, edit, delete when unused).
@@ -172,17 +171,9 @@ function GroupHeading({ id, title, description }: { id: string; title: string; d
   )
 }
 
+/** BN3c: in the admin's language (the screen's own English / বাংলা switch is gone). */
 export function StoreBuilderPagesPage() {
-  const [lang, setLangState] = useState<ScreenLang>(storedScreenLang)
-  const setLang = (next: ScreenLang) => {
-    setLangState(next)
-    rememberScreenLang(next)
-  }
-  return (
-    <ScreenLangContext value={{ lang, setLang }}>
-      <PagesScreen />
-    </ScreenLangContext>
-  )
+  return <PagesScreen />
 }
 
 function PagesScreen() {
@@ -260,7 +251,6 @@ function PagesScreen() {
                 <FileUpIcon aria-hidden /> {importWord(lang, 'open')}
               </Button>
             )}
-            <LanguageToggle />
           </div>
         </div>
         {documents.isPending ? (

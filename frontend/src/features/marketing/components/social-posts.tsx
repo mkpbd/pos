@@ -22,6 +22,7 @@ import {
   type SocialPostStatus,
 } from '@/features/marketing/social-api'
 import { formatDateTime } from '@/features/web-orders/orders'
+import { translate, useT } from '@/i18n/use-i18n'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { cn } from '@/lib/utils'
 
@@ -30,20 +31,21 @@ const ALL = '__all__'
 function whenText(post: SocialPost, timeZone: string | undefined): string {
   switch (post.status) {
     case 'draft':
-      return 'Draft — not scheduled'
+      return translate('marketing.posts.whenDraft')
     case 'scheduled':
-      return `Posts ${formatDateTime(post.scheduled_at, timeZone)}`
+      return translate('marketing.posts.whenScheduled', { date: formatDateTime(post.scheduled_at, timeZone) })
     case 'publishing':
-      return 'Posting now…'
+      return translate('marketing.posts.whenPosting')
     case 'published':
     case 'partially_published':
-      return `Posted ${formatDateTime(post.published_at ?? post.updated_at, timeZone)}`
+      return translate('marketing.posts.whenPosted', { date: formatDateTime(post.published_at ?? post.updated_at, timeZone) })
     case 'failed':
-      return `Tried ${formatDateTime(post.updated_at, timeZone)}`
+      return translate('marketing.posts.whenTried', { date: formatDateTime(post.updated_at, timeZone) })
   }
 }
 
 function ResultLine({ result, post }: { result: SocialPostResult; post: SocialPost }) {
+  const t = useT()
   const label = resultLabel(result, post.status)
   const network = TARGET_LABELS[result.target]
   return (
@@ -60,12 +62,12 @@ function ResultLine({ result, post }: { result: SocialPostResult; post: SocialPo
         (result.sandbox ? (
           // Practice permalinks (https://sandbox.invalid/…) never open: text, not a link.
           <span className="text-muted-foreground" data-testid={`practice-${result.target}`}>
-            Practice post — not on {network} <span className="font-mono text-xs break-all">({result.permalink})</span>
+            {t('marketing.posts.practicePost', { network })} <span className="font-mono text-xs break-all">({result.permalink})</span>
           </span>
         ) : (
           <a href={result.permalink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary underline-offset-4 hover:underline">
-            View on {network} <ExternalLinkIcon className="size-3.5" aria-hidden />
-            <span className="sr-only">(opens in a new tab)</span>
+            {t('marketing.posts.viewOn', { network })} <ExternalLinkIcon className="size-3.5" aria-hidden />
+            <span className="sr-only">{t('marketing.opensNewTab')}</span>
           </a>
         ))}
       {result.short_link && (
@@ -89,6 +91,7 @@ type Props = {
 
 /** The post list with its status filter and search; actions follow each post's `allowed_actions`. */
 export function SocialPostsList({ canManage, timeZone, onEdit, onTrack }: Props) {
+  const t = useT()
   const [searchParams, setSearchParams] = useSearchParams()
   const statusParam = searchParams.get('status') ?? ''
   const status = (SOCIAL_POST_STATUSES as readonly string[]).includes(statusParam) ? (statusParam as SocialPostStatus) : undefined
@@ -114,7 +117,7 @@ export function SocialPostsList({ canManage, timeZone, onEdit, onTrack }: Props)
       { id: post.id, action: kind },
       {
         onSuccess: (saved) => {
-          if (kind === 'cancel') toast.success('The schedule is cancelled. The post is a draft again.')
+          if (kind === 'cancel') toast.success(t('marketing.posts.cancelled'))
           else onTrack(saved)
         },
         onError: (e) => toast.error(postErrorText(e)),
@@ -127,20 +130,20 @@ export function SocialPostsList({ canManage, timeZone, onEdit, onTrack }: Props)
 
   return (
     <section aria-labelledby="social-posts-title" className="flex flex-col gap-4">
-      <h2 id="social-posts-title" className="font-heading text-lg font-semibold">Posts</h2>
+      <h2 id="social-posts-title" className="font-heading text-lg font-semibold">{t('marketing.posts.title')}</h2>
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="social-post-filter">Show</Label>
+          <Label htmlFor="social-post-filter">{t('marketing.posts.show')}</Label>
           <Select value={status ?? ALL} onValueChange={(v) => update({ status: v === ALL ? null : v, page: null })}>
             <SelectTrigger id="social-post-filter" className="w-48"><SelectValue /></SelectTrigger>
             <SelectContent>
-              {POST_FILTERS.map((f) => <SelectItem key={f.value || ALL} value={f.value || ALL}>{f.label}</SelectItem>)}
+              {POST_FILTERS.map((f) => <SelectItem key={f.value || ALL} value={f.value || ALL}>{t(f.label)}</SelectItem>)}
             </SelectContent>
           </Select>
         </div>
         <Input
-          aria-label="Search posts"
-          placeholder="Search captions"
+          aria-label={t('marketing.posts.search')}
+          placeholder={t('marketing.posts.searchPlaceholder')}
           className="w-full sm:max-w-xs"
           value={search}
           onChange={(e) => {
@@ -151,19 +154,20 @@ export function SocialPostsList({ canManage, timeZone, onEdit, onTrack }: Props)
       </div>
 
       {posts.isPending ? (
-        <LoadingState rows={3} label="Loading posts" />
+        <LoadingState rows={3} label={t('marketing.posts.loading')} />
       ) : posts.error ? (
         <ErrorState error={posts.error} onRetry={() => void posts.refetch()} />
       ) : rows.length === 0 ? (
         <EmptyState
-          title={filtered ? 'No posts match' : 'No posts yet'}
-          description={filtered ? undefined : 'Pick a product, choose photos and a caption, then post now or schedule it for later.'}
+          title={filtered ? t('marketing.posts.noMatch') : t('marketing.posts.none')}
+          description={filtered ? undefined : t('marketing.posts.emptyHint')}
         />
       ) : (
         <>
-          <ul aria-label="Posts" className="flex flex-col gap-3">
+          <ul aria-label={t('marketing.posts.title')} className="flex flex-col gap-3">
             {rows.map((post) => {
-              const badge = POST_STATUS[post.status] ?? { label: post.status, variant: 'outline' as const }
+              const status = POST_STATUS[post.status] as (typeof POST_STATUS)[keyof typeof POST_STATUS] | undefined
+              const badge = status ? { label: t(status.label), variant: status.variant } : { label: post.status, variant: 'outline' as const }
               const allowed = canManage ? post.allowed_actions : []
               const cover = post.media[0]
               const practice = post.results.some((r) => r.sandbox)
@@ -174,25 +178,25 @@ export function SocialPostsList({ canManage, timeZone, onEdit, onTrack }: Props)
                     {post.media.length > 1 && (
                       <span className="absolute right-1 bottom-1 rounded bg-black/70 px-1 text-xs text-white">
                         {post.media.length}
-                        <span className="sr-only"> photos</span>
+                        <span className="sr-only">{t('marketing.posts.photos')}</span>
                       </span>
                     )}
                   </span>
                   <div className="flex min-w-0 flex-1 flex-col gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge variant={badge.variant}>{badge.label}</Badge>
-                      {practice && <Badge variant="outline">Practice</Badge>}
+                      {practice && <Badge variant="outline">{t('marketing.posts.practice')}</Badge>}
                       <span className="text-xs text-muted-foreground">{whenText(post, timeZone)}</span>
                     </div>
                     <p className="line-clamp-3 text-sm break-words whitespace-pre-line">{post.caption}</p>
                     <p className="text-xs text-muted-foreground">
                       {targetList(post.targets)}
-                      {post.product && ` · Product: ${post.product.name}`}
-                      {post.campaign && ` · Campaign: ${post.campaign.name}`}
-                      {post.link_url ? ` · Links to ${post.link_url}` : post.product ? ' · Links to the product’s page' : ''}
+                      {post.product && ` · ${t('marketing.posts.product', { name: post.product.name })}`}
+                      {post.campaign && ` · ${t('marketing.posts.campaign', { name: post.campaign.name })}`}
+                      {post.link_url ? ` · ${t('marketing.posts.linksTo', { url: post.link_url })}` : post.product ? ` · ${t('marketing.posts.linksToProduct')}` : ''}
                     </p>
                     {post.status !== 'draft' && (
-                      <ul aria-label="Result on each network" className="flex flex-col gap-1">
+                      <ul aria-label={t('marketing.posts.results')} className="flex flex-col gap-1">
                         {post.results.map((r) => <ResultLine key={r.target} result={r} post={post} />)}
                       </ul>
                     )}
@@ -200,27 +204,27 @@ export function SocialPostsList({ canManage, timeZone, onEdit, onTrack }: Props)
                       <div className="flex flex-wrap gap-2">
                         {allowed.includes('publish') && (
                           <Button size="sm" variant="outline" disabled={action.isPending} onClick={() => setConfirm({ kind: 'publish', post })}>
-                            <SendIcon data-icon="inline-start" /> Post now
+                            <SendIcon data-icon="inline-start" /> {t('marketing.composer.postNow')}
                           </Button>
                         )}
                         {allowed.includes('retry') && (
                           <Button size="sm" variant="outline" disabled={action.isPending} onClick={() => run(post, 'retry')}>
-                            <RotateCwIcon data-icon="inline-start" /> Retry {targetList(post.results.filter((r) => r.status === 'failed').map((r) => r.target)) || 'failed'}
+                            <RotateCwIcon data-icon="inline-start" /> {t('marketing.posts.retry', { targets: targetList(post.results.filter((r) => r.status === 'failed').map((r) => r.target)) || t('marketing.posts.failedWord') })}
                           </Button>
                         )}
                         {allowed.includes('edit') && (
                           <Button size="sm" variant="ghost" onClick={() => onEdit(post)}>
-                            <PencilIcon data-icon="inline-start" /> Edit
+                            <PencilIcon data-icon="inline-start" /> {t('marketing.edit')}
                           </Button>
                         )}
                         {allowed.includes('cancel') && (
                           <Button size="sm" variant="ghost" disabled={action.isPending} onClick={() => run(post, 'cancel')}>
-                            <CalendarXIcon data-icon="inline-start" /> Cancel schedule
+                            <CalendarXIcon data-icon="inline-start" /> {t('marketing.posts.cancelSchedule')}
                           </Button>
                         )}
                         {allowed.includes('delete') && (
                           <Button size="sm" variant="ghost" onClick={() => setConfirm({ kind: 'delete', post })}>
-                            <Trash2Icon data-icon="inline-start" /> Delete
+                            <Trash2Icon data-icon="inline-start" /> {t('marketing.delete')}
                           </Button>
                         )}
                       </div>
@@ -237,9 +241,9 @@ export function SocialPostsList({ canManage, timeZone, onEdit, onTrack }: Props)
       <ConfirmDialog
         open={confirm?.kind === 'publish'}
         onOpenChange={(open) => !open && setConfirm(null)}
-        title="Post this now?"
-        description={confirm ? `It goes to ${targetList(confirm.post.targets)} right away${confirm.post.status === 'scheduled' ? ' instead of at its scheduled time' : ''}.` : ''}
-        confirmLabel="Post now"
+        title={t('marketing.posts.publish.title')}
+        description={confirm ? t(confirm.post.status === 'scheduled' ? 'marketing.posts.publish.descriptionScheduled' : 'marketing.posts.publish.description', { targets: targetList(confirm.post.targets) }) : ''}
+        confirmLabel={t('marketing.composer.postNow')}
         destructive={false}
         pending={action.isPending}
         onConfirm={() => confirm && run(confirm.post, 'publish')}
@@ -247,14 +251,14 @@ export function SocialPostsList({ canManage, timeZone, onEdit, onTrack }: Props)
       <ConfirmDialog
         open={confirm?.kind === 'delete'}
         onOpenChange={(open) => !open && setConfirm(null)}
-        title="Delete this post?"
-        description={confirm?.post.status === 'scheduled' ? 'It will not be posted, and it is removed from this list.' : 'It is removed from this list. Nothing on Facebook or Instagram changes.'}
-        confirmLabel="Delete"
+        title={t('marketing.posts.delete.title')}
+        description={confirm?.post.status === 'scheduled' ? t('marketing.posts.delete.scheduled') : t('marketing.posts.delete.other')}
+        confirmLabel={t('marketing.delete')}
         pending={remove.isPending}
         onConfirm={() =>
           confirm &&
           remove.mutate(confirm.post.id, {
-            onSuccess: () => toast.success('Post deleted.'),
+            onSuccess: () => toast.success(t('marketing.posts.deleted')),
             onError: (e) => toast.error(postErrorText(e)),
             onSettled: () => setConfirm(null),
           })

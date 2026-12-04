@@ -5,12 +5,12 @@
 
 import { useId, useState } from 'react'
 import { Input } from '@/components/ui/input'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import type { BackgroundVideo, SectionShape, SectionShapeKind } from '@/storefront/builder/types'
 import type { MediaRef } from '@/storefront/types'
 import { SHAPE_PATHS } from '@/storefront/builder/section-layer-utils'
 import { B18_ENUMS, B6_ENUMS, B6_LIMITS, parseVideoUrl } from '@/storefront/builder/validate'
-import { SHAPE_ANIMATE_LABELS } from './b18-motion'
 import { ColorControl, ControlLabel, HelpTip, Segmented, SliderControl, type PaletteColor } from '../controls'
 import { ImageChooser } from './fields'
 
@@ -21,7 +21,6 @@ import { ImageChooser } from './fields'
 const SHAPES = B6_ENUMS.shape
 type ShapeName = SectionShapeKind
 
-const SHAPE_LABELS: Record<ShapeName, string> = { wave: 'Wave', curve: 'Curve', tilt: 'Tilt', triangle: 'Triangle', zigzag: 'Zigzag', layered_waves: 'Layered waves', blob: 'Blob' }
 
 /** A small drawing of the shape as the storefront draws it (SHAPE_PATHS, same flips). */
 function ShapePreview({ shape, flip, edge }: { shape: ShapeName | null; flip?: boolean; edge: 'top' | 'bottom' }) {
@@ -48,18 +47,19 @@ export function SectionShapeControl({ edge, value, onChange, themeColors, palett
   palette?: readonly PaletteColor[]
   error?: string
 }) {
-  const label = edge === 'top' ? 'Top edge' : 'Bottom edge'
+  const t = useT()
+  const label = edge === 'top' ? t('builderForms.b6.shape.top') : t('builderForms.b6.shape.bottom')
   const options: (ShapeName | null)[] = [null, ...SHAPES]
   return (
     <fieldset className="flex flex-col gap-3" data-testid={`shape-${edge}`}>
       <legend className="mb-1.5 flex items-center gap-1.5 text-sm font-medium">
         {label}
-        <HelpTip label={label} text="A decorative shape along the edge of the section, usually in the colour of the section next to it." />
+        <HelpTip label={label} text={t('builderForms.b6.shape.help')} />
       </legend>
-      <div role="radiogroup" aria-label={`${label} shape`} className="grid grid-cols-3 gap-1.5">
+      <div role="radiogroup" aria-label={t('builderForms.b6.shape.group', { edge: label })} className="grid grid-cols-3 gap-1.5">
         {options.map((shape) => {
           const active = (value?.shape ?? null) === shape
-          const name = shape ? SHAPE_LABELS[shape] : 'Straight'
+          const name = t(`builderForms.b6.shape.${shape ?? 'none'}`)
           return (
             <button
               key={shape ?? 'none'}
@@ -83,7 +83,7 @@ export function SectionShapeControl({ edge, value, onChange, themeColors, palett
       {value && (
         <>
           <ColorControl
-            label="Shape colour"
+            label={t('builderForms.b6.shape.colour')}
             value={value.color}
             onChange={(color) => color && onChange({ ...value, color }, `${edge}.color`)}
             themeColors={themeColors}
@@ -91,7 +91,7 @@ export function SectionShapeControl({ edge, value, onChange, themeColors, palett
             allowTokens
           />
           <SliderControl
-            label="Shape height"
+            label={t('builderForms.b6.shape.height')}
             value={value.height}
             min={B6_LIMITS.shapeHeight.min}
             max={B6_LIMITS.shapeHeight.max}
@@ -100,19 +100,19 @@ export function SectionShapeControl({ edge, value, onChange, themeColors, palett
             onChange={(height) => onChange({ ...value, height }, `${edge}.height`)}
           />
           <Segmented
-            label="Direction"
+            label={t('builderForms.b4.menu.direction')}
             value={value.flip ? 'flip' : 'normal'}
             options={[
-              { value: 'normal', label: 'As shown' },
-              { value: 'flip', label: 'Mirrored' },
+              { value: 'normal', label: t('builderForms.b6.shape.asShown') },
+              { value: 'flip', label: t('builderForms.b6.shape.mirrored') },
             ]}
             onChange={(v) => onChange({ ...value, flip: v === 'flip' })}
           />
           <Segmented
-            label="Animate"
-            tooltip="Flow: sideways like water. Drift: slowly back and forth. Pulse: gently grows and shrinks. The shape moves gently. It only moves while shoppers can see it, never for shoppers who turned off animations, and the page’s “Pause animations” button stops it. In the editor it moves while Preview motion is on."
+            label={t('builderForms.b6.shape.animate')}
+            tooltip={t('builderForms.b6.shape.animateTip')}
             value={value.animate ?? 'none'}
-            options={B18_ENUMS.shapeAnimate.map((a) => ({ value: a, label: SHAPE_ANIMATE_LABELS[a] }))}
+            options={B18_ENUMS.shapeAnimate.map((a) => ({ value: a, label: t(`builderForms.b18.shapeAnimate.${a}`) }))}
             onChange={(a) => {
               const { animate: _old, ...rest } = value
               void _old
@@ -136,6 +136,7 @@ export function SectionShapeControl({ edge, value, onChange, themeColors, palett
  * with reduced motion and with data saving.
  */
 export function BackgroundVideoControl({ value, onChange }: { value: BackgroundVideo | undefined; onChange: (value: BackgroundVideo | undefined, media?: Record<string, MediaRef>) => void }) {
+  const t = useT()
   const id = useId()
   const [text, setText] = useState(value?.url ?? '')
   const [seen, setSeen] = useState(value?.url)
@@ -155,7 +156,7 @@ export function BackgroundVideoControl({ value, onChange }: { value: BackgroundV
   return (
     <div className="flex flex-col gap-3" data-testid="background-video">
       <div className="flex flex-col gap-1.5">
-        <ControlLabel label="Video link" htmlFor={id} tooltip="Plays muted and on repeat behind the content, from YouTube’s privacy-enhanced player or Vimeo." />
+        <ControlLabel label={t('builderForms.b4.video.link')} htmlFor={id} tooltip={t('builderForms.b6.video.tip')} />
         <Input
           id={id}
           inputMode="url"
@@ -167,16 +168,16 @@ export function BackgroundVideoControl({ value, onChange }: { value: BackgroundV
           onChange={(e) => setUrl(e.target.value)}
         />
         {invalid ? (
-          <p className="text-sm text-destructive">Use a YouTube link (youtube.com/watch?v=…, youtu.be/…) or a Vimeo link (vimeo.com/123456).</p>
+          <p className="text-sm text-destructive">{t('builderForms.b6.video.invalid')}</p>
         ) : parsed ? (
-          <p className="text-xs text-muted-foreground" role="status">{parsed.provider === 'youtube' ? 'YouTube' : 'Vimeo'} video found.</p>
+          <p className="text-xs text-muted-foreground" role="status">{t('builderForms.b6.video.found', { provider: parsed.provider === 'youtube' ? 'YouTube' : 'Vimeo' })}</p>
         ) : null}
       </div>
       {value && (
         <div className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium">Poster image</span>
+          <span className="text-sm font-medium">{t('builderForms.b6.video.poster')}</span>
           <ImageChooser
-            title="Choose the poster"
+            title={t('builderForms.b6.video.choosePoster')}
             value={value.poster?.media_id ?? null}
             onChange={(mediaId, ref) => {
               const { poster: _poster, ...rest } = value
@@ -184,7 +185,7 @@ export function BackgroundVideoControl({ value, onChange }: { value: BackgroundV
               onChange(mediaId ? { ...rest, poster: { media_id: mediaId } } : rest, ref ? { [ref.id]: ref } : undefined)
             }}
           />
-          <p className="text-xs text-muted-foreground">Shown while the video loads, and instead of it on phones, for shoppers who turned off animations and when data saving is on.</p>
+          <p className="text-xs text-muted-foreground">{t('builderForms.b6.video.posterNote')}</p>
         </div>
       )}
     </div>

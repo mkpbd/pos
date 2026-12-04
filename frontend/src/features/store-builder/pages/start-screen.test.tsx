@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { routes } from '@/app/routes'
 import { makeCurrentUser } from '@/test/fixtures'
@@ -7,8 +7,9 @@ import type { DocumentSummary } from '../api'
 import type { BuilderTemplate } from '../templates/api'
 import { MESSAGES, translate, translateCount, type MessageKey } from './messages'
 import { guideState } from './page-helpers'
+import { resetAdminLocale, setAdminLocale } from '@/i18n/runtime'
 
-/* B7: the start screen's 3-step guide and its English / বাংলা switch. */
+/* B7: the start screen's 3-step guide; BN3c: its language is the admin's. */
 
 const MANAGE = ['storefront.view', 'storefront.manage']
 const PUBLISH = [...MANAGE, 'storefront.publish']
@@ -58,6 +59,7 @@ function mock(permissions: string[], documents: DocumentSummary[], themeDraft = 
 const stateOf = (n: number) => screen.getByTestId(`guide-step-${n}`).getAttribute('data-state')
 
 beforeEach(() => window.localStorage.clear())
+afterEach(() => resetAdminLocale())
 
 describe('page builder start screen: the 3-step guide (B7)', () => {
   it('a new store: step 1 is next, nothing to publish', async () => {
@@ -155,23 +157,21 @@ describe('page builder start screen: the 3-step guide (B7)', () => {
   })
 })
 
-describe('page builder start screen: English / বাংলা (B7)', () => {
-  it('switches the screen to Bangla, remembers it, and the dialogs follow', async () => {
+describe('page builder start screen: in the admin language (B7, BN3c)', () => {
+  it('shows Bangla when the admin is in Bangla, the dialogs follow, and it switches in place', async () => {
     const user = userEvent.setup()
+    await setAdminLocale('bn')
     mock(PUBLISH, [doc({}), header], theme({ draft_revision: 1, has_unpublished_changes: true }))
-    const first = renderRoutes(routes, '/storefront/pages')
+    renderRoutes(routes, '/storefront/pages')
     const root = await screen.findByTestId('pages-screen')
-    expect(root).toHaveAttribute('lang', 'en')
-    expect(within(root).getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true')
-
-    await user.click(within(root).getByRole('button', { name: 'বাংলা' }))
     expect(root).toHaveAttribute('lang', 'bn')
-    expect(within(root).getByRole('button', { name: 'বাংলা' })).toHaveAttribute('aria-pressed', 'true')
-    expect(window.localStorage.getItem('pos.storeBuilder.pagesLang')).toBe('bn')
+    // The builder's own language switch is gone.
+    expect(screen.queryByTestId('screen-language')).toBeNull()
+    expect(within(root).queryByRole('button', { name: 'English' })).toBeNull()
     expect(within(root).getByRole('heading', { name: 'পেজ বিল্ডার' })).toBeInTheDocument()
-    expect(within(root).getByRole('heading', { name: '৩টি ধাপে আপনার দোকান সাজিয়ে ফেলুন' })).toBeInTheDocument()
+    expect(await within(root).findByRole('heading', { name: '৩টি ধাপে আপনার দোকান সাজিয়ে ফেলুন' })).toBeInTheDocument()
     for (const heading of ['আপনার পেজ', 'হেডার ও ফুটার', 'শপ পেজ']) expect(within(root).getByRole('heading', { name: heading, level: 2 })).toBeInTheDocument()
-    // Counts in Bangla digits.
+    // Counts in Bangla digits (the builder's own dictionary).
     await waitFor(() => expect(within(root).getByTestId('guide-pending')).toHaveTextContent('৩টি পরিবর্তন এখনো পাবলিশ হয়নি'))
     expect(within(root).getByTestId('page-row-home')).toHaveTextContent('পাবলিশ হয়নি')
     const kids = await within(root).findByTestId('demo-look-kids')
@@ -184,16 +184,20 @@ describe('page builder start screen: English / বাংলা (B7)', () => {
     expect(within(dialog).getByRole('checkbox', { name: 'রং ও ফন্ট' })).toBeChecked()
     expect(within(dialog).getByRole('button', { name: 'এখনই নিন ও পাবলিশ করুন' })).toBeInTheDocument()
     await user.click(within(dialog).getByRole('button', { name: 'বাতিল' }))
-    first.unmount()
 
-    // The choice is remembered.
+    // The admin switches to English (profile): the screen follows in place.
+    await act(() => setAdminLocale('en'))
+    expect(root).toHaveAttribute('lang', 'en')
+    expect(within(root).getByRole('heading', { name: 'Page builder' })).toBeInTheDocument()
+  })
+
+  it('ignores the old builder-only language choice', async () => {
+    window.localStorage.setItem('pos.storeBuilder.pagesLang', 'bn')
+    mock(MANAGE, [doc({})])
     renderRoutes(routes, '/storefront/pages')
-    const again = await screen.findByTestId('pages-screen')
-    expect(again).toHaveAttribute('lang', 'bn')
-    expect(within(again).getByRole('heading', { name: 'পেজ বিল্ডার' })).toBeInTheDocument()
-    await user.click(within(again).getByRole('button', { name: 'English' }))
-    expect(within(again).getByRole('heading', { name: 'Page builder' })).toBeInTheDocument()
-    expect(window.localStorage.getItem('pos.storeBuilder.pagesLang')).toBe('en')
+    const root = await screen.findByTestId('pages-screen')
+    expect(root).toHaveAttribute('lang', 'en')
+    expect(within(root).getByRole('heading', { name: 'Page builder' })).toBeInTheDocument()
   })
 
   it('every message has a Bangla text with the same placeholders', () => {

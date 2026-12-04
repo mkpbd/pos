@@ -1,14 +1,14 @@
-import { useScreenText } from '@/features/store-builder/pages/screen-language'
-import { festivalText, toBanglaDigits, type FestivalMessageKey } from './messages'
+import { useI18n } from '@/i18n/use-i18n'
+import type { MessageVars } from '@/lib/i18n/types'
+import type { FestivalMessageKey } from './messages'
 
-/** The Festivals screen's words in the screen's language (shared with the Page builder screen). */
+/** The Festivals screen's words in the admin's language (BN3b; Latin digits like the rest of the admin). */
 export function useFestivalText() {
-  const { lang, setLang } = useScreenText()
+  const { t, locale } = useI18n()
   return {
-    lang,
-    setLang,
-    t: (key: FestivalMessageKey, values?: Record<string, string | number>) => festivalText(lang, key, values),
-    num: (value: number | string) => (lang === 'bn' ? toBanglaDigits(String(value)) : String(value)),
+    lang: locale,
+    t: (key: FestivalMessageKey, values?: MessageVars) => t(`festivals.${key}`, values),
+    num: (value: number | string) => String(value),
   }
 }
 

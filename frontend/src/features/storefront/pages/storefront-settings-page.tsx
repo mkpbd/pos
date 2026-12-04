@@ -41,38 +41,42 @@ import { StorefrontHeader } from '@/features/storefront/components/storefront-he
 import { documentPath, useDocumentsQuery } from '@/features/store-builder/api'
 import { ApiError } from '@/lib/api/client'
 import { fieldErrorMap, handleFormError } from '@/lib/forms'
+import { errorMessage } from '@/i18n/api-errors'
+import { useT } from '@/i18n/use-i18n'
+import { say } from '@/i18n/zod-messages'
 
 const schema = z.object({
-  site_name: z.string().trim().min(1, 'Required.').max(120),
+  site_name: z.string().trim().min(1, say('storeAdmin.settings.required')).max(120),
   meta_description: z.string().trim().max(300),
 })
 type Values = z.infer<typeof schema>
 const FIELDS = ['site_name', 'meta_description'] as const
 
 function StatusCard({ settings, primary, canManage }: { settings: StorefrontSettings; primary: StorefrontDomain | undefined; canManage: boolean }) {
+  const t = useT()
   const save = useSaveStorefrontSettingsMutation()
 
   const toggle = (open: boolean) =>
     save.mutate(
       { is_enabled: open },
       {
-        onSuccess: (s) => toast.success(s.is_enabled ? 'The online store is open.' : 'The online store is closed.'),
-        onError: (e) => toast.error(e.message),
+        onSuccess: (s) => toast.success(s.is_enabled ? t('storeAdmin.status.opened') : t('storeAdmin.status.closedToast')),
+        onError: (e) => toast.error(errorMessage(e)),
       },
     )
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Status</CardTitle>
-        <CardDescription>A closed store is only visible to your staff (preview while signed in).</CardDescription>
+        <CardTitle>{t('storeAdmin.status.title')}</CardTitle>
+        <CardDescription>{t('storeAdmin.status.description')}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-wrap items-center gap-4">
         <div className="flex items-center gap-2">
           <Switch id="store-open" checked={settings.is_enabled} disabled={!canManage || save.isPending} onCheckedChange={toggle} />
-          <Label htmlFor="store-open">Store open to customers</Label>
+          <Label htmlFor="store-open">{t('storeAdmin.status.switch')}</Label>
         </div>
-        <Badge variant={settings.is_enabled ? 'success' : 'outline'}>{settings.is_enabled ? 'Open' : 'Closed'}</Badge>
+        <Badge variant={settings.is_enabled ? 'success' : 'outline'}>{settings.is_enabled ? t('storeAdmin.status.open') : t('storeAdmin.status.closed')}</Badge>
         {primary && (
           <a href={`https://${primary.host}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline">
             https://{primary.host} <ExternalLinkIcon className="size-3.5" />
@@ -84,6 +88,7 @@ function StatusCard({ settings, primary, canManage }: { settings: StorefrontSett
 }
 
 function DetailsCard({ settings, canManage }: { settings: StorefrontSettings; canManage: boolean }) {
+  const t = useT()
   const save = useSaveStorefrontSettingsMutation()
   const toValues = (s: StorefrontSettings): Values => ({ site_name: s.site_name, meta_description: s.meta_description ?? '' })
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: toValues(settings) })
@@ -96,28 +101,28 @@ function DetailsCard({ settings, canManage }: { settings: StorefrontSettings; ca
   const onSubmit = form.handleSubmit((v) =>
     save.mutate(
       { site_name: v.site_name, meta_description: v.meta_description || null },
-      { onSuccess: () => toast.success('Store details saved.'), onError: (e) => handleFormError(e, form.setError, FIELDS) },
+      { onSuccess: () => toast.success(t('storeAdmin.details.saved')), onError: (e) => handleFormError(e, form.setError, FIELDS) },
     ),
   )
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Store details</CardTitle>
-        <CardDescription>Shown in browser tabs, search results and link previews.</CardDescription>
+        <CardTitle>{t('storeAdmin.details.title')}</CardTitle>
+        <CardDescription>{t('storeAdmin.details.description')}</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
           <fieldset disabled={!canManage} className="flex flex-col gap-4">
-            <FormField label="Store name" error={errors.site_name?.message}><Input {...form.register('site_name')} /></FormField>
-            <FormField label="Description" error={errors.meta_description?.message} hint="One or two sentences for search engines (max. 300 characters).">
+            <FormField label={t('storeAdmin.details.name')} error={errors.site_name?.message}><Input {...form.register('site_name')} /></FormField>
+            <FormField label={t('storeAdmin.details.meta')} error={errors.meta_description?.message} hint={t('storeAdmin.details.metaHint')}>
               <Textarea rows={3} {...form.register('meta_description')} />
             </FormField>
           </fieldset>
           {canManage && (
             <Button type="submit" className="self-start" disabled={save.isPending || !isDirty}>
               {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-              Save details
+              {t('storeAdmin.details.save')}
             </Button>
           )}
         </form>
@@ -127,6 +132,7 @@ function DetailsCard({ settings, canManage }: { settings: StorefrontSettings; ca
 }
 
 function SearchEnginesCard({ settings, canManage }: { settings: StorefrontSettings; canManage: boolean }) {
+  const t = useT()
   const save = useSaveStorefrontSettingsMutation()
   const allowed = settings.allow_indexing ?? true
 
@@ -134,34 +140,34 @@ function SearchEnginesCard({ settings, canManage }: { settings: StorefrontSettin
     save.mutate(
       { allow_indexing: on },
       {
-        onSuccess: (s) => toast.success((s.allow_indexing ?? on) ? 'Search engines may index the store.' : 'Search engines are asked not to index the store.'),
-        onError: (e) => toast.error(e.message),
+        onSuccess: (s) => toast.success((s.allow_indexing ?? on) ? t('storeAdmin.search.on') : t('storeAdmin.search.off')),
+        onError: (e) => toast.error(errorMessage(e)),
       },
     )
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Search engines</CardTitle>
-        <CardDescription>Whether the store may appear in Google and other search results.</CardDescription>
+        <CardTitle>{t('storeAdmin.search.title')}</CardTitle>
+        <CardDescription>{t('storeAdmin.search.description')}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-2">
         <div className="flex items-center gap-2">
           <Switch id="allow-indexing" checked={allowed} disabled={!canManage || save.isPending} onCheckedChange={toggle} aria-describedby="allow-indexing-help" />
-          <Label htmlFor="allow-indexing">Allow search engines to index the store</Label>
+          <Label htmlFor="allow-indexing">{t('storeAdmin.search.allow')}</Label>
         </div>
         <p id="allow-indexing-help" className="text-sm text-muted-foreground">
-          Turn this off for a staging or test store: robots.txt then disallows everything and every page is marked noindex. Pages already in search results drop out over time.
+          {t('storeAdmin.search.help')}
         </p>
       </CardContent>
     </Card>
   )
 }
 
-const LOCALE_LABELS: Record<StoreLocale, string> = { en: 'English', bn: 'বাংলা (Bangla)' }
 
 /** Store languages (E12b): whether shoppers may switch to Bangla, the first language, and Bengali digits. */
 function LanguagesCard({ settings, canManage }: { settings: StorefrontSettings; canManage: boolean }) {
+  const t = useT()
   const save = useSaveStorefrontSettingsMutation()
   const [error, setError] = useState<string | undefined>()
   const banglaEnabled = settings.bangla_enabled ?? true
@@ -175,7 +181,7 @@ function LanguagesCard({ settings, canManage }: { settings: StorefrontSettings; 
       onSuccess: (s) => toast.success(done(s)),
       onError: (e) => {
         const map = fieldErrorMap(e)
-        const message = map.default_locale ?? map.bangla_enabled ?? map.bangla_digits ?? map.form ?? e.message
+        const message = map.default_locale ?? map.bangla_enabled ?? map.bangla_digits ?? map.form ?? errorMessage(e)
         setError(message)
       },
     })
@@ -184,41 +190,41 @@ function LanguagesCard({ settings, canManage }: { settings: StorefrontSettings; 
   const toggleBangla = (on: boolean) =>
     // Bangla can only be the default language while it is enabled.
     update(on ? { bangla_enabled: true } : { bangla_enabled: false, ...(defaultLocale === 'bn' ? { default_locale: 'en' as const } : {}) }, (s) =>
-      (s.bangla_enabled ?? on) ? 'Shoppers can switch the store to Bangla.' : 'The store is shown in English only.',
+      (s.bangla_enabled ?? on) ? t('storeAdmin.languages.banglaOn') : t('storeAdmin.languages.banglaOff'),
     )
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Languages</CardTitle>
+        <CardTitle>{t('storeAdmin.languages.title')}</CardTitle>
         <CardDescription>
-          The store is available in English and <span lang="bn">বাংলা</span>. Bangla texts come from the “বাংলা (Bangla)” section of each editor; anything not translated is shown in English.
+          {t('storeAdmin.languages.descStart')}<span lang="bn">বাংলা</span>{t('storeAdmin.languages.descEnd')}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-2">
             <Switch id="bangla-enabled" checked={banglaEnabled} disabled={busy} onCheckedChange={toggleBangla} aria-describedby="bangla-enabled-help" />
-            <Label htmlFor="bangla-enabled">Offer the store in Bangla</Label>
+            <Label htmlFor="bangla-enabled">{t('storeAdmin.languages.offer')}</Label>
           </div>
-          <p id="bangla-enabled-help" className="text-sm text-muted-foreground">Shows the English / বাংলা switch in the store header and lists both languages to search engines.</p>
+          <p id="bangla-enabled-help" className="text-sm text-muted-foreground">{t('storeAdmin.languages.offerHelp')}</p>
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="default-locale">Default language</Label>
+          <Label htmlFor="default-locale">{t('storeAdmin.languages.default')}</Label>
           <Select
             value={defaultLocale}
             disabled={busy}
-            onValueChange={(v) => update({ default_locale: v as StoreLocale }, (s) => `Visitors see the store in ${LOCALE_LABELS[s.default_locale ?? (v as StoreLocale)]} first.`)}
+            onValueChange={(v) => update({ default_locale: v as StoreLocale }, (s) => t('storeAdmin.languages.defaultSaved', { language: t(`storeAdmin.languages.${s.default_locale ?? (v as StoreLocale)}`) }))}
           >
             <SelectTrigger id="default-locale" className="w-full sm:w-64" aria-describedby="default-locale-help" aria-invalid={error ? true : undefined}><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="en">{LOCALE_LABELS.en}</SelectItem>
-              <SelectItem value="bn" disabled={!banglaEnabled}>{LOCALE_LABELS.bn}</SelectItem>
+              <SelectItem value="en">{t('storeAdmin.languages.en')}</SelectItem>
+              <SelectItem value="bn" disabled={!banglaEnabled}>{t('storeAdmin.languages.bn')}</SelectItem>
             </SelectContent>
           </Select>
           <p id="default-locale-help" className="text-sm text-muted-foreground">
-            {banglaEnabled ? 'For visitors who have not picked a language yet.' : 'Turn on Bangla to make it the default language.'}
+            {banglaEnabled ? t('storeAdmin.languages.defaultHelp') : t('storeAdmin.languages.defaultNeedsBangla')}
           </p>
         </div>
 
@@ -229,12 +235,12 @@ function LanguagesCard({ settings, canManage }: { settings: StorefrontSettings; 
               checked={banglaDigits}
               disabled={busy || !banglaEnabled}
               aria-describedby="bangla-digits-help"
-              onCheckedChange={(on) => update({ bangla_digits: on }, (s) => ((s.bangla_digits ?? on) ? 'Bangla pages show Bengali digits.' : 'Bangla pages show Latin digits.'))}
+              onCheckedChange={(on) => update({ bangla_digits: on }, (s) => ((s.bangla_digits ?? on) ? t('storeAdmin.languages.digitsOn') : t('storeAdmin.languages.digitsOff')))}
             />
-            <Label htmlFor="bangla-digits">Bengali digits in Bangla</Label>
+            <Label htmlFor="bangla-digits">{t('storeAdmin.languages.digits')}</Label>
           </div>
           <p id="bangla-digits-help" className="text-sm text-muted-foreground">
-            Prices and numbers on Bangla pages as <span lang="bn">৳১,২৫০.০০</span> instead of ৳1,250.00. English pages always use 0–9.
+            {t('storeAdmin.languages.digitsStart')}<span lang="bn">৳১,২৫০.০০</span>{t('storeAdmin.languages.digitsEnd')}
           </p>
         </div>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
@@ -244,6 +250,7 @@ function LanguagesCard({ settings, canManage }: { settings: StorefrontSettings; 
 }
 
 function CheckoutCard({ settings, canManage }: { settings: StorefrontSettings; canManage: boolean }) {
+  const t = useT()
   const save = useSaveStorefrontSettingsMutation()
   const allowed = settings.guest_checkout_enabled ?? true
 
@@ -251,21 +258,21 @@ function CheckoutCard({ settings, canManage }: { settings: StorefrontSettings; c
     save.mutate(
       { guest_checkout_enabled: on },
       {
-        onSuccess: (s) => toast.success((s.guest_checkout_enabled ?? on) ? 'Guests can check out without an account.' : 'Customers must sign in to check out.'),
-        onError: (e) => toast.error(e.message),
+        onSuccess: (s) => toast.success((s.guest_checkout_enabled ?? on) ? t('storeAdmin.checkout.guestOn') : t('storeAdmin.checkout.guestOff')),
+        onError: (e) => toast.error(errorMessage(e)),
       },
     )
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Checkout</CardTitle>
-        <CardDescription>Guests give their contact details at checkout instead of creating an account.</CardDescription>
+        <CardTitle>{t('storeAdmin.checkout.title')}</CardTitle>
+        <CardDescription>{t('storeAdmin.checkout.description')}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div className="flex items-center gap-2">
           <Switch id="guest-checkout" checked={allowed} disabled={!canManage || save.isPending} onCheckedChange={toggle} />
-          <Label htmlFor="guest-checkout">Allow guest checkout</Label>
+          <Label htmlFor="guest-checkout">{t('storeAdmin.checkout.guest')}</Label>
         </div>
         <CheckoutContactFields settings={settings} canManage={canManage} />
         {/* Keyed by the saved value, so the field resets when the setting changes. */}
@@ -275,30 +282,13 @@ function CheckoutCard({ settings, canManage }: { settings: StorefrontSettings; c
   )
 }
 
-const EMAIL_MODES: { value: CheckoutEmailMode; label: string }[] = [
-  { value: 'required', label: 'Required' },
-  { value: 'optional', label: 'Optional' },
-  { value: 'hidden', label: 'Hidden' },
-]
-const EMAIL_HINTS: Record<CheckoutEmailMode, string> = {
-  required: 'Every order needs an e-mail address.',
-  optional: 'Customers may leave it empty; order updates then go by SMS only.',
-  hidden: 'No e-mail field: customers give their name, mobile number and address.',
-}
-const VERIFICATION_MODES: { value: CheckoutPhoneVerification; label: string }[] = [
-  { value: 'off', label: 'Off' },
-  { value: 'cod', label: 'Cash on delivery orders' },
-  { value: 'all', label: 'All orders' },
-]
-const VERIFICATION_HINTS: Record<CheckoutPhoneVerification, string> = {
-  off: 'Orders are placed without checking the mobile number.',
-  cod: 'Cash on delivery customers type a code sent to their mobile before ordering — fewer fake orders.',
-  all: 'Every customer types a code sent to their mobile before ordering.',
-}
+const EMAIL_MODES: CheckoutEmailMode[] = ['required', 'optional', 'hidden']
+const VERIFICATION_MODES: CheckoutPhoneVerification[] = ['off', 'cod', 'all']
 
 /** BD1a: the e-mail field at checkout and checking the mobile number with an SMS code. */
 function CheckoutContactFields({ settings, canManage }: { settings: StorefrontSettings; canManage: boolean }) {
   const id = useId()
+  const t = useT()
   const can = useCan()
   const save = useSaveStorefrontSettingsMutation()
   const [error, setError] = useState<{ smsNotReady: boolean; message: string } | null>(null)
@@ -306,20 +296,20 @@ function CheckoutContactFields({ settings, canManage }: { settings: StorefrontSe
   const verification = settings.checkout_phone_verification ?? 'off'
   const otpReady = settings.otp_ready === true
   const smsLink = can('sms.view') ? (
-    <Link to="/settings/sms" className="text-primary underline-offset-4 hover:underline">Set up SMS</Link>
+    <Link to="/settings/sms" className="text-primary underline-offset-4 hover:underline">{t('storeAdmin.checkout.setUpSms')}</Link>
   ) : (
-    'Ask an administrator to set up SMS.'
+    t('storeAdmin.checkout.askAdmin')
   )
 
   const change = (input: { checkout_email: CheckoutEmailMode } | { checkout_phone_verification: CheckoutPhoneVerification }) => {
     setError(null)
     save.mutate(input, {
-      onSuccess: () => toast.success('Checkout settings saved.'),
+      onSuccess: () => toast.success(t('storeAdmin.checkout.saved')),
       onError: (e) => {
-        if (e instanceof ApiError && e.code === 'SMS_NOT_READY') setError({ smsNotReady: true, message: 'SMS cannot send codes yet, so phone checking stays off.' })
+        if (e instanceof ApiError && e.code === 'SMS_NOT_READY') setError({ smsNotReady: true, message: t('storeAdmin.checkout.smsNotReady') })
         else {
           const map = fieldErrorMap(e)
-          setError({ smsNotReady: false, message: map.checkout_email ?? map.checkout_phone_verification ?? map.form ?? e.message })
+          setError({ smsNotReady: false, message: map.checkout_email ?? map.checkout_phone_verification ?? map.form ?? errorMessage(e) })
         }
       },
     })
@@ -328,17 +318,17 @@ function CheckoutContactFields({ settings, canManage }: { settings: StorefrontSe
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${id}-email`}>Customer e-mail at checkout</Label>
+        <Label htmlFor={`${id}-email`}>{t('storeAdmin.checkout.email')}</Label>
         <Select value={email} onValueChange={(v) => change({ checkout_email: v as CheckoutEmailMode })} disabled={!canManage || save.isPending}>
           <SelectTrigger id={`${id}-email`} className="w-full" aria-describedby={`${id}-email-hint`}><SelectValue /></SelectTrigger>
           <SelectContent>
-            {EMAIL_MODES.map((m) => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}
+            {EMAIL_MODES.map((m) => <SelectItem key={m} value={m}>{t(`storeAdmin.checkout.email.${m}`)}</SelectItem>)}
           </SelectContent>
         </Select>
-        <p id={`${id}-email-hint`} className="text-sm text-muted-foreground">{EMAIL_HINTS[email]}</p>
+        <p id={`${id}-email-hint`} className="text-sm text-muted-foreground">{t(`storeAdmin.checkout.emailHint.${email}`)}</p>
       </div>
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${id}-verify`}>Check the phone with an SMS code</Label>
+        <Label htmlFor={`${id}-verify`}>{t('storeAdmin.checkout.verify')}</Label>
         <Select
           value={verification}
           onValueChange={(v) => change({ checkout_phone_verification: v as CheckoutPhoneVerification })}
@@ -347,11 +337,11 @@ function CheckoutContactFields({ settings, canManage }: { settings: StorefrontSe
         >
           <SelectTrigger id={`${id}-verify`} className="w-full" aria-describedby={`${id}-verify-hint`}><SelectValue /></SelectTrigger>
           <SelectContent>
-            {VERIFICATION_MODES.map((m) => <SelectItem key={m.value} value={m.value} disabled={m.value !== 'off' && !otpReady}>{m.label}</SelectItem>)}
+            {VERIFICATION_MODES.map((m) => <SelectItem key={m} value={m} disabled={m !== 'off' && !otpReady}>{t(`storeAdmin.checkout.verify.${m}`)}</SelectItem>)}
           </SelectContent>
         </Select>
         <p id={`${id}-verify-hint`} className="text-sm text-muted-foreground">
-          {otpReady ? VERIFICATION_HINTS[verification] : <>Needs SMS that can send codes. {smsLink}</>}
+          {otpReady ? t(`storeAdmin.checkout.verifyHint.${verification}`) : <>{t('storeAdmin.checkout.needsSms')} {smsLink}</>}
         </p>
       </div>
       {error && (
@@ -365,6 +355,7 @@ function CheckoutContactFields({ settings, canManage }: { settings: StorefrontSe
 
 /** Days after delivery in which signed-in customers may request a return; 0 turns customer returns off. */
 function ReturnWindowForm({ settings, canManage }: { settings: StorefrontSettings; canManage: boolean }) {
+  const t = useT()
   const save = useSaveStorefrontSettingsMutation()
   const current = String(settings.return_window_days ?? 7)
   const [value, setValue] = useState(current)
@@ -374,27 +365,27 @@ function ReturnWindowForm({ settings, canManage }: { settings: StorefrontSetting
     e.preventDefault()
     const days = Number(value)
     if (!/^\d{1,2}$/.test(value.trim()) || days > 60) {
-      setError('Enter a whole number of days from 0 to 60.')
+      setError(t('storeAdmin.returns.check'))
       return
     }
     setError(null)
     save.mutate(
       { return_window_days: days },
       {
-        onSuccess: (s) => toast.success((s.return_window_days ?? days) === 0 ? 'Customers can no longer request returns online.' : `Customers can request returns for ${s.return_window_days ?? days} days after delivery.`),
-        onError: (err) => setError(fieldErrorMap(err).return_window_days ?? err.message),
+        onSuccess: (s) => toast.success((s.return_window_days ?? days) === 0 ? t('storeAdmin.returns.off') : t('storeAdmin.returns.on', { days: s.return_window_days ?? days })),
+        onError: (err) => setError(fieldErrorMap(err).return_window_days ?? errorMessage(err)),
       },
     )
   }
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-wrap items-end gap-3">
-      <FormField label="Return window (days)" error={error ?? undefined} hint="Counted from delivery; 0 turns customer returns off. Staff can still accept a return later." className="w-56">
+      <FormField label={t('storeAdmin.returns.window')} error={error ?? undefined} hint={t('storeAdmin.returns.windowHint')} className="w-56">
         <Input inputMode="numeric" value={value} disabled={!canManage} onChange={(e) => setValue(e.target.value)} />
       </FormField>
       {canManage && (
         <Button type="submit" variant="outline" disabled={save.isPending || value.trim() === current}>
-          Save return window
+          {t('storeAdmin.returns.save')}
         </Button>
       )}
     </form>
@@ -402,9 +393,9 @@ function ReturnWindowForm({ settings, canManage }: { settings: StorefrontSetting
 }
 
 const NO_STORE = '__none__'
-const FULFILMENT_HELP = 'Stock-tracked products show as out of stock until a fulfilment store is chosen.'
 
 function AvailabilityCard({ settings, canManage }: { settings: StorefrontSettings; canManage: boolean }) {
+  const t = useT()
   const save = useSaveStorefrontSettingsMutation()
   const branches = useBranchesQuery({ page: 1, per_page: 100, is_active: true })
   const [error, setError] = useState<string | undefined>()
@@ -415,7 +406,7 @@ function AvailabilityCard({ settings, canManage }: { settings: StorefrontSetting
     save.mutate(
       { fulfilment_store_id: value === NO_STORE ? null : value },
       {
-        onSuccess: () => toast.success('Fulfilment store saved.'),
+        onSuccess: () => toast.success(t('storeAdmin.fulfilment.saved')),
         onError: (e) => {
           const map = fieldErrorMap(e)
           setError(map.fulfilment_store_id ?? map.form)
@@ -427,15 +418,15 @@ function AvailabilityCard({ settings, canManage }: { settings: StorefrontSetting
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Stock & availability</CardTitle>
-        <CardDescription>The online store shows a product as in stock while this store has it. Exact quantities are never shown.</CardDescription>
+        <CardTitle>{t('storeAdmin.fulfilment.title')}</CardTitle>
+        <CardDescription>{t('storeAdmin.fulfilment.description')}</CardDescription>
       </CardHeader>
       <CardContent>
-        <FormField label="Fulfilment store" error={error} hint={FULFILMENT_HELP}>
+        <FormField label={t('storeAdmin.fulfilment.store')} error={error} hint={t('storeAdmin.fulfilment.help')}>
           <Select value={settings.fulfilment_store_id ?? NO_STORE} onValueChange={change} disabled={!canManage || save.isPending}>
-            <SelectTrigger className="w-full sm:w-80" aria-label="Fulfilment store"><SelectValue placeholder={branches.isPending ? 'Loading stores…' : undefined} /></SelectTrigger>
+            <SelectTrigger className="w-full sm:w-80" aria-label={t('storeAdmin.fulfilment.store')}><SelectValue placeholder={branches.isPending ? t('common.store.loading') : undefined} /></SelectTrigger>
             <SelectContent>
-              <SelectItem value={NO_STORE}>No fulfilment store</SelectItem>
+              <SelectItem value={NO_STORE}>{t('storeAdmin.fulfilment.none')}</SelectItem>
               {groups.map(({ branch, stores }) => (
                 <SelectGroup key={branch.id}>
                   <SelectLabel>{branch.name}</SelectLabel>
@@ -457,10 +448,11 @@ const HOME = '__home__'
  * its own address. The rest of the store keeps working on that domain.
  */
 function EntryPathCell({ domain, canManage, pages }: { domain: StorefrontDomain; canManage: boolean; pages: { path: string; title: string }[] }) {
+  const t = useT()
   const setEntry = useSetDomainEntryPathMutation()
   const current = domain.entry_path ?? null
   const options = current && !pages.some((p) => p.path === current) ? [...pages, { path: current, title: current }] : pages
-  const label = current ? (options.find((p) => p.path === current)?.title ?? current) : 'Home page'
+  const label = current ? (options.find((p) => p.path === current)?.title ?? current) : t('storeAdmin.domains.home')
 
   if (!canManage) {
     return <span className={current ? '' : 'text-muted-foreground'}>{label}{current && <span className="block font-mono text-xs text-muted-foreground">{current}</span>}</span>
@@ -474,15 +466,15 @@ function EntryPathCell({ domain, canManage, pages }: { domain: StorefrontDomain;
         setEntry.mutate(
           { id: domain.id, entryPath },
           {
-            onSuccess: () => toast.success(entryPath ? `${domain.host} now opens on ${entryPath}.` : `${domain.host} now opens on the home page.`),
-            onError: (e) => toast.error(fieldErrorMap(e).entry_path ?? e.message),
+            onSuccess: () => toast.success(entryPath ? t('storeAdmin.domains.opensOnPath', { host: domain.host, path: entryPath }) : t('storeAdmin.domains.opensOnHome', { host: domain.host })),
+            onError: (e) => toast.error(fieldErrorMap(e).entry_path ?? errorMessage(e)),
           },
         )
       }}
     >
-      <SelectTrigger className="w-full min-w-40 sm:w-56" aria-label={`Page ${domain.host} opens on`}><SelectValue /></SelectTrigger>
+      <SelectTrigger className="w-full min-w-40 sm:w-56" aria-label={t('storeAdmin.domains.opensOnLabel', { host: domain.host })}><SelectValue /></SelectTrigger>
       <SelectContent>
-        <SelectItem value={HOME}>Home page</SelectItem>
+        <SelectItem value={HOME}>{t('storeAdmin.domains.home')}</SelectItem>
         {options.map((p) => <SelectItem key={p.path} value={p.path}>{p.title} ({p.path})</SelectItem>)}
       </SelectContent>
     </Select>
@@ -490,6 +482,7 @@ function EntryPathCell({ domain, canManage, pages }: { domain: StorefrontDomain;
 }
 
 function DomainsCard({ domains, canManage }: { domains: StorefrontDomain[]; canManage: boolean }) {
+  const t = useT()
   const add = useAddDomainMutation()
   const makePrimary = useMakeDomainPrimaryMutation()
   const remove = useRemoveDomainMutation()
@@ -502,14 +495,14 @@ function DomainsCard({ domains, canManage }: { domains: StorefrontDomain[]; canM
     .filter((d) => d.kind === 'page' && d.key.startsWith('landing:'))
     .map((d) => ({ path: documentPath(d) ?? '', title: d.title || d.key, published: d.published !== null }))
     .filter((p) => p.path !== '')
-    .map((p) => ({ path: p.path, title: p.published ? p.title : `${p.title} — not published` }))
+    .map((p) => ({ path: p.path, title: p.published ? p.title : t('storeAdmin.domains.notPublished', { title: p.title }) }))
 
   const onAdd = (e: FormEvent) => {
     e.preventDefault()
     setError(undefined)
     add.mutate(host.trim(), {
       onSuccess: (d) => {
-        toast.success(`${d.host} added.`)
+        toast.success(t('storeAdmin.domains.added', { host: d.host }))
         setHost('')
       },
       onError: (err) => {
@@ -522,31 +515,28 @@ function DomainsCard({ domains, canManage }: { domains: StorefrontDomain[]; canM
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Domains</CardTitle>
-        <CardDescription>
-          Host names that open this store. Point their DNS at your server; the primary domain is used in links and search results. “Opens on” picks the page a
-          domain shows first — give a campaign its own address, such as eid-offer.com opening your Eid page. The rest of the store still works there.
-        </CardDescription>
+        <CardTitle>{t('storeAdmin.domains.title')}</CardTitle>
+        <CardDescription>{t('storeAdmin.domains.description')}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {domains.length === 0 ? (
-          <EmptyState title="No domains yet" description="Add one before opening the store." />
+          <EmptyState title={t('storeAdmin.domains.empty')} description={t('storeAdmin.domains.emptyHint')} />
         ) : (
           <div className="overflow-x-auto rounded-md border">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Host</TableHead>
-                  <TableHead>Role</TableHead>
-                  <TableHead>Opens on</TableHead>
-                  {canManage && <TableHead className="w-48"><span className="sr-only">Actions</span></TableHead>}
+                  <TableHead>{t('storeAdmin.domains.host')}</TableHead>
+                  <TableHead>{t('storeAdmin.domains.role')}</TableHead>
+                  <TableHead>{t('storeAdmin.domains.opensOn')}</TableHead>
+                  {canManage && <TableHead className="w-48"><span className="sr-only">{t('storeAdmin.domains.actions')}</span></TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {domains.map((d) => (
                   <TableRow key={d.id}>
                     <TableCell className="font-medium">{d.host}</TableCell>
-                    <TableCell>{d.is_primary ? <Badge variant="soft">Primary</Badge> : <span className="text-muted-foreground">Alias</span>}</TableCell>
+                    <TableCell>{d.is_primary ? <Badge variant="soft">{t('storeAdmin.domains.primary')}</Badge> : <span className="text-muted-foreground">{t('storeAdmin.domains.alias')}</span>}</TableCell>
                     <TableCell><EntryPathCell domain={d} canManage={canManage} pages={campaignPages} /></TableCell>
                     {canManage && (
                       <TableCell className="text-right">
@@ -555,12 +545,12 @@ function DomainsCard({ domains, canManage }: { domains: StorefrontDomain[]; canM
                             variant="ghost"
                             size="sm"
                             disabled={makePrimary.isPending}
-                            onClick={() => makePrimary.mutate(d.id, { onSuccess: () => toast.success(`${d.host} is now primary.`), onError: (e) => toast.error(e.message) })}
+                            onClick={() => makePrimary.mutate(d.id, { onSuccess: () => toast.success(t('storeAdmin.domains.nowPrimary', { host: d.host })), onError: (e) => toast.error(errorMessage(e)) })}
                           >
-                            <StarIcon data-icon="inline-start" /> Make primary
+                            <StarIcon data-icon="inline-start" /> {t('storeAdmin.domains.makePrimary')}
                           </Button>
                         )}
-                        <Button variant="ghost" size="icon-sm" aria-label={`Remove ${d.host}`} onClick={() => setRemoving(d)}><Trash2Icon /></Button>
+                        <Button variant="ghost" size="icon-sm" aria-label={t('storeAdmin.action.remove', { name: d.host })} onClick={() => setRemoving(d)}><Trash2Icon /></Button>
                       </TableCell>
                     )}
                   </TableRow>
@@ -572,12 +562,12 @@ function DomainsCard({ domains, canManage }: { domains: StorefrontDomain[]; canM
 
         {canManage && (
           <form onSubmit={onAdd} noValidate className="flex flex-wrap items-start gap-2">
-            <FormField label="New domain" error={error} hint="Host name only, e.g. shop.example.com" className="min-w-64 flex-1">
+            <FormField label={t('storeAdmin.domains.new')} error={error} hint={t('storeAdmin.domains.newHint')} className="min-w-64 flex-1">
               <Input value={host} onChange={(e) => setHost(e.target.value)} placeholder="shop.example.com" autoCapitalize="none" spellCheck={false} />
             </FormField>
             <Button type="submit" variant="outline" className="mt-6" disabled={add.isPending || !host.trim()}>
               {add.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <PlusIcon data-icon="inline-start" />}
-              Add domain
+              {t('storeAdmin.domains.add')}
             </Button>
           </form>
         )}
@@ -585,15 +575,15 @@ function DomainsCard({ domains, canManage }: { domains: StorefrontDomain[]; canM
         <ConfirmDialog
           open={removing !== null}
           onOpenChange={(open) => !open && setRemoving(null)}
-          title={`Remove ${removing?.host}?`}
-          description="Visitors to this address will no longer reach the store. An open store keeps at least one domain."
-          confirmLabel="Remove"
+          title={t('storeAdmin.domains.removeTitle', { host: removing?.host ?? '' })}
+          description={t('storeAdmin.domains.removeDescription')}
+          confirmLabel={t('common.remove')}
           pending={remove.isPending}
           onConfirm={() =>
             removing &&
             remove.mutate(removing.id, {
-              onSuccess: () => toast.success(`${removing.host} removed.`),
-              onError: (e) => toast.error(e.message),
+              onSuccess: () => toast.success(t('storeAdmin.domains.removed', { host: removing.host })),
+              onError: (e) => toast.error(errorMessage(e)),
               onSettled: () => setRemoving(null),
             })
           }
@@ -604,6 +594,7 @@ function DomainsCard({ domains, canManage }: { domains: StorefrontDomain[]; canM
 }
 
 export function StorefrontSettingsPage() {
+  const t = useT()
   const can = useCan()
   const canManage = can('storefront.manage')
   const settings = useStorefrontSettingsQuery()
@@ -613,7 +604,7 @@ export function StorefrontSettingsPage() {
     <div className="flex flex-col gap-6">
       <StorefrontHeader />
       {settings.isPending || domains.isPending ? (
-        <LoadingState rows={4} label="Loading store settings" />
+        <LoadingState rows={4} label={t('storeAdmin.settings.loading')} />
       ) : settings.error || domains.error ? (
         <ErrorState error={settings.error ?? domains.error} onRetry={() => void Promise.all([settings.refetch(), domains.refetch()])} />
       ) : (

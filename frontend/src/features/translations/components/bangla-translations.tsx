@@ -5,7 +5,9 @@ import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { BANGLA_HELP, bnLabel, countTranslated, plainText, type BnValues, type TranslationField } from '@/features/translations/translations'
+import { banglaHelp, bnLabel, countTranslated, plainText, type BnValues, type TranslationField } from '@/features/translations/translations'
+import { useT } from '@/i18n/use-i18n'
+import { rich } from '@/lib/i18n/rich'
 import { cn } from '@/lib/utils'
 
 /** Loaded on demand: editors without rich-text fields (promotions, shipping, payments) skip TipTap. */
@@ -36,6 +38,7 @@ function counter(value: string, max: number | undefined): string | undefined {
  */
 export function BanglaTranslations({ fields, value, onChange, errors = {}, disabled = false, defaultOpen, className }: Props) {
   const ids = useId()
+  const t = useT()
   const names = fields.map((f) => f.name)
   const translated = countTranslated(value, names)
   const [open, setOpen] = useState(defaultOpen ?? translated > 0)
@@ -47,7 +50,7 @@ export function BanglaTranslations({ fields, value, onChange, errors = {}, disab
   }
   const set = (name: string, text: string) => onChange({ ...value, [name]: text })
   const panelId = `${ids}-panel`
-  const status = translated === 0 ? 'Not translated' : translated === fields.length ? 'Translated' : `${translated} of ${fields.length} translated`
+  const status = translated === 0 ? t('translations.status.none') : translated === fields.length ? t('translations.status.all') : t('translations.status.some', { count: translated, total: fields.length })
 
   return (
     <section aria-labelledby={`${ids}-heading`} className={cn('rounded-md border', errorSignature && 'border-destructive/60', className)}>
@@ -61,7 +64,7 @@ export function BanglaTranslations({ fields, value, onChange, errors = {}, disab
         >
           <LanguagesIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
           <span className="flex-1">
-            <span lang="bn">বাংলা</span> (Bangla)
+            <span lang="bn">বাংলা</span> {t('translations.section')}
           </span>
           <Badge variant={translated === 0 ? 'outline' : 'soft'} className="font-normal">{status}</Badge>
           <ChevronDownIcon className={cn('size-4 shrink-0 transition-transform', open && 'rotate-180')} aria-hidden />
@@ -70,7 +73,7 @@ export function BanglaTranslations({ fields, value, onChange, errors = {}, disab
       {open && (
         <div id={panelId} className="flex flex-col gap-4 border-t p-3">
           <p className="text-sm text-muted-foreground">
-            Shown to shoppers who switch the store to <span lang="bn">বাংলা</span>. {BANGLA_HELP}
+            {rich(t('translations.shownTo'), { bangla: <span lang="bn">বাংলা</span> })} {banglaHelp()}
           </p>
           {fields.map((field) => {
             const id = `${ids}-${field.name}`
@@ -91,13 +94,13 @@ export function BanglaTranslations({ fields, value, onChange, errors = {}, disab
                   {error ? (
                     <p id={hintId} className="text-sm text-destructive">{error}</p>
                   ) : (
-                    <p id={hintId} className="text-sm text-muted-foreground">{english ? <>English: <span className="italic">{english}</span></> : 'No English text yet.'}</p>
+                    <p id={hintId} className="text-sm text-muted-foreground">{english ? <>{t('translations.english')} <span className="italic">{english}</span></> : t('translations.noEnglish')}</p>
                   )}
                 </div>
               )
             }
 
-            const hint = [counter(text, field.max), base ? null : 'No English text yet.'].filter(Boolean).join(' · ') || undefined
+            const hint = [counter(text, field.max), base ? null : t('translations.noEnglish')].filter(Boolean).join(' · ') || undefined
             const common = {
               lang: 'bn',
               value: text,
@@ -138,7 +141,7 @@ export function BanglaInput({ label, base, value, onChange, max, error, disabled
         lang="bn"
         aria-label={label}
         placeholder={base?.trim() ? `বাংলা: ${base}` : 'বাংলা'}
-        title={`${label}. ${BANGLA_HELP}`}
+        title={`${label}. ${banglaHelp()}`}
         value={value}
         maxLength={max}
         disabled={disabled}

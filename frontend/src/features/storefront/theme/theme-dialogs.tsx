@@ -18,22 +18,25 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useThemeVersionsQuery, type ThemeVersion } from '@/features/storefront/api'
+import { useI18n, useT } from '@/i18n/use-i18n'
 import { PublishWhenFields } from '@/features/store-builder/publishing/publish-when'
 import { usePublishWhen, type PublishLater } from '@/features/store-builder/publishing/use-publish-when'
 
-function formatWhen(iso: string | null | undefined): string {
+function formatWhen(iso: string | null | undefined, dateTime: (value: Date, options?: Intl.DateTimeFormatOptions) => string): string {
   if (!iso) return ''
   const date = new Date(iso)
-  return Number.isNaN(date.getTime()) ? '' : date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+  return Number.isNaN(date.getTime()) ? '' : dateTime(date, { dateStyle: 'medium', timeStyle: 'short' })
 }
 
 /**
  * Publish the theme draft with an optional note. B11: with `later` (people who may publish),
  * "Publish now | Publish later" in the store's timezone, and "Cancel it" for a planned publish.
  */
-export function ThemePublishDialog({ open, onOpenChange, pending, unsaved, onPublish, later, title = 'Publish the theme?' }: { open: boolean; onOpenChange: (open: boolean) => void; pending: boolean; unsaved: boolean; onPublish: (note: string | null, options?: { cancelSchedule?: boolean }) => void; later?: PublishLater; title?: string }) {
+export function ThemePublishDialog({ open, onOpenChange, pending, unsaved, onPublish, later, title }: { open: boolean; onOpenChange: (open: boolean) => void; pending: boolean; unsaved: boolean; onPublish: (note: string | null, options?: { cancelSchedule?: boolean }) => void; later?: PublishLater; title?: string }) {
+  const t = useT()
   const [note, setNote] = useState('')
   const when = usePublishWhen(open, later)
+  const unsavedText = unsaved ? t('storeTheme.publish.unsaved') : ''
   return (
     <Dialog
       open={open}
@@ -45,12 +48,8 @@ export function ThemePublishDialog({ open, onOpenChange, pending, unsaved, onPub
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>
-            {when.scheduling
-              ? `The colours, fonts and layout go live at the time you choose, exactly as they are now. ${unsaved ? 'Your unsaved changes are saved first. ' : ''}Changes you make after this stay in your draft.`
-              : `Shoppers see the new colours, fonts and layout right away. ${unsaved ? 'Your unsaved changes are saved first. ' : ''}The current look stays in the version history.`}
-          </DialogDescription>
+          <DialogTitle>{title ?? t('storeTheme.publish.title')}</DialogTitle>
+          <DialogDescription>{t(when.scheduling ? 'storeTheme.publish.later' : 'storeTheme.publish.now', { unsaved: unsavedText })}</DialogDescription>
         </DialogHeader>
         <form
           id="theme-publish-form"
@@ -69,16 +68,16 @@ export function ThemePublishDialog({ open, onOpenChange, pending, unsaved, onPub
           }}
         >
           <PublishWhenFields when={when} noun="theme" />
-          <Label htmlFor="theme-publish-note">Note (optional)</Label>
-          <Textarea id="theme-publish-note" value={note} maxLength={160} rows={2} placeholder="What changed? e.g. Eid colours" onChange={(e) => setNote(e.target.value)} />
+          <Label htmlFor="theme-publish-note">{t('storeTheme.publish.note')}</Label>
+          <Textarea id="theme-publish-note" value={note} maxLength={160} rows={2} placeholder={t('storeTheme.publish.notePlaceholder')} onChange={(e) => setNote(e.target.value)} />
         </form>
         <DialogFooter>
           <Button type="button" variant="outline" disabled={pending} onClick={() => onOpenChange(false)}>
-            Cancel
+            {t('storeTheme.publish.cancel')}
           </Button>
           <Button type="submit" form="theme-publish-form" disabled={pending}>
             {pending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            {when.scheduling ? 'Schedule' : 'Publish'}
+            {t(when.scheduling ? 'storeTheme.publish.schedule' : 'storeTheme.publish.publish')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -88,19 +87,20 @@ export function ThemePublishDialog({ open, onOpenChange, pending, unsaved, onPub
 
 /** A save found that the draft changed elsewhere (409 DRAFT_CONFLICT). */
 export function ThemeConflictDialog({ open, pending, onChoose }: { open: boolean; pending: boolean; onChoose: (choice: 'theirs' | 'mine') => void }) {
+  const t = useT()
   return (
     <AlertDialog open={open}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>The theme draft changed in another tab or by someone else</AlertDialogTitle>
-          <AlertDialogDescription>Your changes were not saved. Load their version (your unsaved changes are lost), or keep yours and save them over theirs.</AlertDialogDescription>
+          <AlertDialogTitle>{t('storeTheme.conflict.title')}</AlertDialogTitle>
+          <AlertDialogDescription>{t('storeTheme.conflict.text')}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending} onClick={() => onChoose('theirs')}>
-            Load their version
+            {t('storeTheme.conflict.theirs')}
           </AlertDialogCancel>
           <AlertDialogAction disabled={pending} onClick={() => onChoose('mine')}>
-            Keep mine
+            {t('storeTheme.conflict.mine')}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -116,6 +116,7 @@ export function ThemeVersionsDialog({ open, onOpenChange, liveNumber, canRestore
   canRestore: boolean
   onRestore: (version: ThemeVersion) => Promise<void>
 }) {
+  const { t, dateTime } = useI18n()
   const versions = useThemeVersionsQuery(open)
   const [restoring, setRestoring] = useState<ThemeVersion | null>(null)
   const [busy, setBusy] = useState(false)
@@ -126,34 +127,34 @@ export function ThemeVersionsDialog({ open, onOpenChange, liveNumber, canRestore
         <DialogContent className="sm:max-w-xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <HistoryIcon className="size-5" aria-hidden /> Theme history
+              <HistoryIcon className="size-5" aria-hidden /> {t('storeTheme.history.title')}
             </DialogTitle>
-            <DialogDescription>Every publish is kept. Restoring copies a version into your draft; the store changes only when you publish.</DialogDescription>
+            <DialogDescription>{t('storeTheme.history.description')}</DialogDescription>
           </DialogHeader>
           {versions.isPending ? (
-            <LoadingState rows={3} label="Loading versions" />
+            <LoadingState rows={3} label={t('storeTheme.history.loading')} />
           ) : versions.error ? (
-            <ErrorState title="Could not load the versions" error={versions.error} onRetry={() => void versions.refetch()} />
+            <ErrorState title={t('storeTheme.history.loadFailed')} error={versions.error} onRetry={() => void versions.refetch()} />
           ) : versions.data.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">Nothing published yet. Your first publish appears here.</p>
+            <p className="py-6 text-center text-sm text-muted-foreground">{t('storeTheme.history.empty')}</p>
           ) : (
-            <ul className="max-h-[60vh] divide-y overflow-y-auto" aria-label="Published theme versions">
+            <ul className="max-h-[60vh] divide-y overflow-y-auto" aria-label={t('storeTheme.history.list')}>
               {versions.data.map((version) => (
                 <li key={version.id} className="flex flex-wrap items-center gap-3 py-3" data-testid={`theme-version-${version.number}`}>
                   <div className="min-w-0 flex-1">
                     <p className="flex items-center gap-2 font-medium">
-                      Version {version.number}
-                      {version.number === liveNumber && <Badge variant="success">Live</Badge>}
+                      {t('storeTheme.history.version', { number: String(version.number) })}
+                      {version.number === liveNumber && <Badge variant="success">{t('storeTheme.history.live')}</Badge>}
                     </p>
                     <p className="text-sm text-muted-foreground">
-                      {formatWhen(version.published_at ?? version.created_at)}
+                      {formatWhen(version.published_at ?? version.created_at, dateTime)}
                       {version.created_by?.name && ` · ${version.created_by.name}`}
                     </p>
                     {version.note && <p className="mt-0.5 text-sm">{version.note}</p>}
                   </div>
                   {canRestore && (
-                    <Button variant="outline" size="sm" onClick={() => setRestoring(version)} aria-label={`Restore version ${version.number} to the draft`}>
-                      Restore to draft
+                    <Button variant="outline" size="sm" onClick={() => setRestoring(version)} aria-label={t('storeTheme.history.restoreLabel', { number: String(version.number) })}>
+                      {t('storeTheme.history.restore')}
                     </Button>
                   )}
                 </li>
@@ -165,9 +166,9 @@ export function ThemeVersionsDialog({ open, onOpenChange, liveNumber, canRestore
       <ConfirmDialog
         open={restoring !== null}
         onOpenChange={(next) => !next && !busy && setRestoring(null)}
-        title={`Restore version ${restoring?.number ?? ''} to your draft?`}
-        description="Your current draft (including unsaved changes) is replaced by this version. Nothing changes on the store until you publish."
-        confirmLabel="Restore"
+        title={t('storeTheme.history.confirmTitle', { number: String(restoring?.number ?? '') })}
+        description={t('storeTheme.history.confirmText')}
+        confirmLabel={t('storeTheme.history.confirm')}
         destructive={false}
         pending={busy}
         onConfirm={() => {

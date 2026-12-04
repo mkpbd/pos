@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Link2Icon, Unlink2Icon } from 'lucide-react'
+import { useT } from '@/i18n/use-i18n'
 import type { Sides } from '@/storefront/builder/types'
 import { HelpTip } from './control-label'
 import { LengthControl } from './length-control'
@@ -9,9 +10,9 @@ export type SpacingBoxName = 'margin' | 'padding'
 export type SpacingValue = { margin?: Sides; padding?: Sides }
 
 
-const BOXES: Record<SpacingBoxName, { label: string; tooltip: string; rules: LengthRules }> = {
-  margin: { label: 'Outer space (margin)', tooltip: 'Space outside the border, pushing neighbours away. Can be negative to pull closer, or auto to centre.', rules: { units: ['px', 'rem', '%', 'em'], allowAuto: true, allowNegative: true } },
-  padding: { label: 'Inner space (padding)', tooltip: 'Space inside the border, between the edge and the content.', rules: { units: ['px', 'rem', '%', 'em'] } },
+const BOXES: Record<SpacingBoxName, { rules: LengthRules }> = {
+  margin: { rules: { units: ['px', 'rem', '%', 'em'], allowAuto: true, allowNegative: true } },
+  padding: { rules: { units: ['px', 'rem', '%', 'em'] } },
 }
 
 /** Margin and padding, each with linked (one value) or separate sides. */
@@ -33,20 +34,22 @@ export function SpacingBox({ value, onChange, statusFor, boxes = ['margin', 'pad
 }
 
 function SidesEditor({ box, sides, onChange, status, placeholder }: { box: SpacingBoxName; sides: Sides | undefined; onChange: (sides: Sides | undefined) => void; status?: ReactNode; placeholder?: string }) {
+  const t = useT()
   const meta = BOXES[box]
+  const label = t(`builderTools.spacing.${box}`)
   const [linked, setLinked] = useState(() => sidesLinked(sides))
   return (
-    <div role="group" aria-label={meta.label} className="flex flex-col gap-2" data-testid={`spacing-${box}`}>
+    <div role="group" aria-label={label} className="flex flex-col gap-2" data-testid={`spacing-${box}`}>
       <div className="flex min-h-6 items-center gap-1.5">
-        <span className="text-sm leading-none font-medium">{meta.label}</span>
-        <HelpTip label={meta.label} text={meta.tooltip} />
+        <span className="text-sm leading-none font-medium">{label}</span>
+        <HelpTip label={label} text={t(`builderTools.spacing.${box}Help`)} />
         <span className="ml-auto flex items-center gap-1">
           {status}
           <button
             type="button"
             aria-pressed={linked}
-            aria-label={`Same ${box} on all sides`}
-            title={linked ? 'Same on all sides — click to set each side' : 'Each side separately — click to link them'}
+            aria-label={t(`builderTools.spacing.${box}Same`)}
+            title={t(linked ? 'builderTools.spacing.linked' : 'builderTools.spacing.unlinked')}
             onClick={() => setLinked(!linked)}
             className="flex size-6 items-center justify-center rounded-md border text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-primary aria-pressed:text-primary [&_svg]:size-3.5"
           >
@@ -57,9 +60,9 @@ function SidesEditor({ box, sides, onChange, status, placeholder }: { box: Spaci
       {linked ? (
         <LengthControl
           compact
-          label={`${box === 'margin' ? 'Margin' : 'Padding'} on all sides`}
+          label={t(`builderTools.spacing.${box}All`)}
           value={sidesLinked(sides) ? sides?.top : undefined}
-          placeholder={sidesLinked(sides) ? placeholder : 'Mixed'}
+          placeholder={sidesLinked(sides) ? placeholder : t('builderTools.control.mixed')}
           onChange={(v) => onChange(setSide(sides, 'all', v))}
           {...meta.rules}
           slider={{ min: 0, max: 120, step: 4 }}
@@ -68,8 +71,8 @@ function SidesEditor({ box, sides, onChange, status, placeholder }: { box: Spaci
         <div className="grid grid-cols-2 gap-2">
           {SIDES.map((side) => (
             <div key={side} className="flex flex-col gap-1 text-xs text-muted-foreground">
-              <span className="capitalize" aria-hidden>{side}</span>
-              <LengthControl compact label={`${box === 'margin' ? 'Margin' : 'Padding'} ${side}`} value={sides?.[side]} placeholder={placeholder} onChange={(v) => onChange(setSide(sides, side, v))} {...meta.rules} />
+              <span className="capitalize" aria-hidden>{t(`builderTools.side.${side}`)}</span>
+              <LengthControl compact label={t(`builderTools.spacing.${box}Side`, { side: t(`builderTools.side.${side}`) })} value={sides?.[side]} placeholder={placeholder} onChange={(v) => onChange(setSide(sides, side, v))} {...meta.rules} />
             </div>
           ))}
         </div>

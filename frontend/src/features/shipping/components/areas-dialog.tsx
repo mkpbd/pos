@@ -16,6 +16,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useDeleteAreaMutation, useSaveAreaMutation, useShippingAreasQuery, type ShippingArea, type ShippingZone } from '@/features/shipping/api'
 import { adjustmentLabel, AREA_FIELDS, AREA_NAME_MAX, areaSchema, sortAreas, toAreaInput, toAreaValues, type AreaValues } from '@/features/shipping/shipping'
 import { handleFormError } from '@/lib/forms'
+import { errorMessage } from '@/i18n/api-errors'
+import { useT } from '@/i18n/use-i18n'
 
 type Props = {
   zone: ShippingZone
@@ -28,6 +30,7 @@ type Props = {
  * its amount; a district with active areas asks shoppers to choose one at checkout.
  */
 export function AreasDialog({ zone, currency, onClose }: Props) {
+  const t = useT()
   const districts = [...zone.districts].sort((a, b) => a.name.localeCompare(b.name))
   const [districtId, setDistrictId] = useState<number | null>(districts[0]?.id ?? null)
   // undefined = adding a new one, otherwise the area being changed.
@@ -40,29 +43,27 @@ export function AreasDialog({ zone, currency, onClose }: Props) {
   const onDelete = (area: ShippingArea) =>
     remove.mutate(area.id, {
       onSuccess: () => {
-        toast.success(`${area.name} deleted.`)
+        toast.success(t('shipping.deleted', { name: area.name }))
         if (editing?.id === area.id) setEditing(undefined)
       },
-      onError: (e) => toast.error(e.message),
+      onError: (e) => toast.error(errorMessage(e)),
     })
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Areas in {zone.name}</DialogTitle>
-          <DialogDescription>
-            Areas or thanas of a district, each with a fee change added to every delivery method. When a district has active areas, customers must choose one.
-          </DialogDescription>
+          <DialogTitle>{t('shipping.areas.title', { zone: zone.name })}</DialogTitle>
+          <DialogDescription>{t('shipping.areas.description')}</DialogDescription>
         </DialogHeader>
         {districts.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Add districts to this zone first.</p>
+          <p className="text-sm text-muted-foreground">{t('shipping.areas.noDistricts')}</p>
         ) : (
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5 sm:max-w-xs">
-              <Label htmlFor="areas-district">District</Label>
+              <Label htmlFor="areas-district">{t('shipping.areas.district')}</Label>
               <Select value={districtId !== null ? String(districtId) : ''} onValueChange={(v) => { setDistrictId(Number(v)); setEditing(undefined) }}>
-                <SelectTrigger id="areas-district" className="w-full"><SelectValue placeholder="Choose a district" /></SelectTrigger>
+                <SelectTrigger id="areas-district" className="w-full"><SelectValue placeholder={t('shipping.areas.chooseDistrict')} /></SelectTrigger>
                 <SelectContent>
                   {districts.map((d) => <SelectItem key={d.id} value={String(d.id)}>{d.name}</SelectItem>)}
                 </SelectContent>
@@ -70,20 +71,20 @@ export function AreasDialog({ zone, currency, onClose }: Props) {
             </div>
 
             {areas.isPending ? (
-              <LoadingState rows={3} label="Loading areas" />
+              <LoadingState rows={3} label={t('shipping.areas.loading')} />
             ) : areas.error ? (
               <ErrorState error={areas.error} onRetry={() => areas.refetch()} />
             ) : list.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No areas in {districtName} yet: customers there type their area, and the methods’ fees apply as they are.</p>
+              <p className="text-sm text-muted-foreground">{t('shipping.areas.empty', { district: districtName })}</p>
             ) : (
               <div className="overflow-x-auto rounded-md border">
-                <Table aria-label={`Areas in ${districtName}`}>
+                <Table aria-label={t('shipping.areas.tableLabel', { district: districtName })}>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Area</TableHead>
-                      <TableHead>Fee change</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead><span className="sr-only">Actions</span></TableHead>
+                      <TableHead>{t('shipping.areas.col.area')}</TableHead>
+                      <TableHead>{t('shipping.areas.col.feeChange')}</TableHead>
+                      <TableHead>{t('shipping.status')}</TableHead>
+                      <TableHead><span className="sr-only">{t('shipping.actions')}</span></TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -91,10 +92,10 @@ export function AreasDialog({ zone, currency, onClose }: Props) {
                       <TableRow key={a.id}>
                         <TableCell className="font-medium">{a.name}</TableCell>
                         <TableCell className="font-mono text-sm">{adjustmentLabel(a.fee_adjustment, currency)}</TableCell>
-                        <TableCell><Badge variant={a.is_active ? 'success' : 'outline'}>{a.is_active ? 'Active' : 'Inactive'}</Badge></TableCell>
+                        <TableCell><Badge variant={a.is_active ? 'success' : 'outline'}>{a.is_active ? t('shipping.active') : t('shipping.inactive')}</Badge></TableCell>
                         <TableCell className="text-right whitespace-nowrap">
-                          <Button variant="ghost" size="icon-sm" aria-label={`Edit area ${a.name}`} onClick={() => setEditing(a)}><PencilIcon /></Button>
-                          <Button variant="ghost" size="icon-sm" aria-label={`Delete area ${a.name}`} disabled={remove.isPending} onClick={() => onDelete(a)}><Trash2Icon /></Button>
+                          <Button variant="ghost" size="icon-sm" aria-label={t('shipping.areas.editArea', { name: a.name })} onClick={() => setEditing(a)}><PencilIcon /></Button>
+                          <Button variant="ghost" size="icon-sm" aria-label={t('shipping.areas.deleteArea', { name: a.name })} disabled={remove.isPending} onClick={() => onDelete(a)}><Trash2Icon /></Button>
                         </TableCell>
                       </TableRow>
                     ))}
@@ -117,7 +118,7 @@ export function AreasDialog({ zone, currency, onClose }: Props) {
           </div>
         )}
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Close</Button>
+          <Button variant="outline" onClick={onClose}>{t('shipping.close')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -132,18 +133,19 @@ function AreaForm({ districtId, districtName, area, nextSortOrder, currency, onD
   currency: string | undefined
   onDone: () => void
 }) {
+  const t = useT()
   const save = useSaveAreaMutation()
   const form = useForm<AreaValues>({ resolver: zodResolver(areaSchema), defaultValues: toAreaValues(area, nextSortOrder) })
   const { errors } = form.formState
   const isActive = useWatch({ control: form.control, name: 'is_active' })
-  const money = currency ? ` (${currency})` : ''
+  const title = area ? t('shipping.areas.change', { name: area.name }) : t('shipping.areas.newIn', { district: districtName })
 
   const onSubmit = form.handleSubmit((values) =>
     save.mutate(
       { id: area?.id, input: toAreaInput(values, districtId) },
       {
         onSuccess: (saved) => {
-          toast.success(`${saved.name} saved.`)
+          toast.success(t('shipping.saved', { name: saved.name }))
           if (area) onDone()
           else form.reset(toAreaValues(null, nextSortOrder + 1))
         },
@@ -153,25 +155,25 @@ function AreaForm({ districtId, districtName, area, nextSortOrder, currency, onD
   )
 
   return (
-    <form noValidate onSubmit={onSubmit} className="grid gap-3 rounded-md border p-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]" aria-label={area ? `Change ${area.name}` : `New area in ${districtName}`}>
-      <p className="text-sm font-medium sm:col-span-3">{area ? `Change ${area.name}` : `New area in ${districtName}`}</p>
-      <FormField label="Area name" error={errors.name?.message}>
-        <Input maxLength={AREA_NAME_MAX} placeholder="e.g. Mirpur" {...form.register('name')} />
+    <form noValidate onSubmit={onSubmit} className="grid gap-3 rounded-md border p-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]" aria-label={title}>
+      <p className="text-sm font-medium sm:col-span-3">{title}</p>
+      <FormField label={t('shipping.areas.name')} error={errors.name?.message}>
+        <Input maxLength={AREA_NAME_MAX} placeholder={t('shipping.areas.namePlaceholder')} {...form.register('name')} />
       </FormField>
-      <FormField label={`Fee change${money}`} error={errors.fee_adjustment?.message} hint="Use a minus for less, e.g. -10.">
+      <FormField label={currency ? t('shipping.areas.feeChangeWithCurrency', { currency }) : t('shipping.areas.feeChange')} error={errors.fee_adjustment?.message} hint={t('shipping.areas.feeChangeHint')}>
         <Input inputMode="decimal" className="font-mono" {...form.register('fee_adjustment')} />
       </FormField>
-      <FormField label="Position" error={errors.sort_order?.message}>
+      <FormField label={t('shipping.areas.position')} error={errors.sort_order?.message}>
         <Input type="number" min={0} {...form.register('sort_order', { valueAsNumber: true })} />
       </FormField>
       <div className="flex flex-wrap items-center gap-2 sm:col-span-3">
         <Switch id="area-offered" checked={isActive} onCheckedChange={(v) => form.setValue('is_active', v, { shouldDirty: true })} />
-        <Label htmlFor="area-offered" className="font-normal">Offered at checkout</Label>
+        <Label htmlFor="area-offered" className="font-normal">{t('shipping.areas.offered')}</Label>
         <span className="flex-1" />
-        {area && <Button type="button" variant="ghost" size="sm" onClick={onDone} disabled={save.isPending}>Cancel</Button>}
+        {area && <Button type="button" variant="ghost" size="sm" onClick={onDone} disabled={save.isPending}>{t('shipping.cancel')}</Button>}
         <Button type="submit" size="sm" disabled={save.isPending}>
           {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-          {area ? 'Save area' : 'Add area'}
+          {area ? t('shipping.areas.save') : t('shipping.areas.add')}
         </Button>
       </div>
     </form>

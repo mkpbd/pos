@@ -4,9 +4,11 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { copyText } from '@/features/marketing/clipboard'
 import { encodeQr, qrPath, qrSvg } from '@/features/marketing/qr'
+import { useT } from '@/i18n/use-i18n'
 
 /** The QR code itself: black on white whatever the theme (scanners need the contrast). */
 export function QrImage({ text, label, className }: { text: string; label: string; className?: string }) {
+  const t = useT()
   const code = useMemo(() => {
     try {
       return encodeQr(text)
@@ -14,7 +16,7 @@ export function QrImage({ text, label, className }: { text: string; label: strin
       return null
     }
   }, [text])
-  if (!code) return <p className="text-sm text-destructive">This link is too long for a QR code.</p>
+  if (!code) return <p className="text-sm text-destructive">{t('marketing.qr.tooLong')}</p>
   const dim = code.size + 8
   return (
     <svg role="img" aria-label={label} viewBox={`0 0 ${dim} ${dim}`} shapeRendering="crispEdges" className={className} data-testid="qr-code">
@@ -26,6 +28,7 @@ export function QrImage({ text, label, className }: { text: string; label: strin
 
 /** QR code of a short link, to print on flyers, packaging or a shop window; downloads as SVG. */
 export function QrDialog({ url, code, onClose }: { url: string; code: string; onClose: () => void }) {
+  const t = useT()
   // A data URL needs no clean-up (the SVG is a few kilobytes).
   const href = useMemo(() => {
     try {
@@ -39,18 +42,18 @@ export function QrDialog({ url, code, onClose }: { url: string; code: string; on
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>QR code</DialogTitle>
-          <DialogDescription>Phones that scan it open your short link. Print it on flyers, packaging or your shop window.</DialogDescription>
+          <DialogTitle>{t('marketing.qr.title')}</DialogTitle>
+          <DialogDescription>{t('marketing.qr.description')}</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col items-center gap-3">
-          <QrImage text={url} label={`QR code for ${url}`} className="w-full max-w-64 rounded-md border" />
+          <QrImage text={url} label={t('marketing.qr.for', { url })} className="w-full max-w-64 rounded-md border" />
           <p className="font-mono text-xs break-all text-muted-foreground">{url}</p>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => void copyText(url)}>Copy link</Button>
+          <Button variant="outline" onClick={() => void copyText(url)}>{t('marketing.copyLink')}</Button>
           {href && (
             <Button asChild>
-              <a href={href} download={`qr-${code}.svg`}><DownloadIcon data-icon="inline-start" /> Download SVG</a>
+              <a href={href} download={`qr-${code}.svg`}><DownloadIcon data-icon="inline-start" /> {t('marketing.qr.download')}</a>
             </Button>
           )}
         </DialogFooter>

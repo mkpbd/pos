@@ -1,13 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { TranslationsInput, TranslationsMap } from '@/features/translations/translations'
+import type { AdminMessageKey } from '@/i18n/types'
 import { api, toPaginated, type ApiMeta, type Paginated } from '@/lib/api/client'
 
 export const PAGE_TEMPLATES = ['default', 'faq', 'contact'] as const
 export type PageTemplate = (typeof PAGE_TEMPLATES)[number]
-export const PAGE_TEMPLATE_LABELS: Record<PageTemplate, string> = {
-  default: 'Standard page',
-  faq: 'FAQ page (text, then the FAQ)',
-  contact: 'Contact page (text, form and contact details)',
+/** Dictionary keys; the short names (lists) are under `content.template.short.*`. */
+export const PAGE_TEMPLATE_LABELS: Record<PageTemplate, AdminMessageKey> = {
+  default: 'content.template.default',
+  faq: 'content.template.faq',
+  contact: 'content.template.contact',
 }
 export type PageStatus = 'draft' | 'published'
 

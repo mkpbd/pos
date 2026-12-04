@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { PageHeader } from '@/components/common/page-header'
 import { SectionTabs } from '@/features/inventory/components/inventory-tabs'
 import type { SectionTab } from '@/features/inventory/sections'
+import { useT } from '@/i18n/use-i18n'
 
 /** Every tab names its permission: form submissions (B8b) are open to `forms.view` without `cms.manage`. */
 const CONTENT_TABS: SectionTab[] = [
@@ -14,10 +15,11 @@ const CONTENT_TABS: SectionTab[] = [
 ]
 
 export function ContentHeader({ actions }: { actions?: ReactNode }) {
+  const t = useT()
   return (
     <>
-      <PageHeader title="Content" description="Pages, blog, FAQ, contact messages, form submissions and newsletter sign-ups of your online store." actions={actions} />
-      <SectionTabs tabs={CONTENT_TABS} label="Content sections" />
+      <PageHeader title={t('content.title')} description={t('content.description')} actions={actions} />
+      <SectionTabs tabs={CONTENT_TABS} label={t('content.sections')} />
     </>
   )
 }

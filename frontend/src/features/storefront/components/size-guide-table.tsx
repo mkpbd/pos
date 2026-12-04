@@ -3,6 +3,7 @@ import { ArrowDownIcon, ArrowLeftIcon, ArrowRightIcon, ArrowUpIcon, PlusIcon, Tr
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { moveItem, newId, pasteIntoDraft, SIZE_GUIDE_LIMITS, type GuideDraft } from '@/features/storefront/size-guides'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 
 type Props = {
@@ -24,10 +25,11 @@ function parseBlock(text: string): string[][] {
  * (adding rows and columns up to 40 × 12). In Bangla mode only the texts change.
  */
 export function SizeGuideTable({ draft, onChange, mode, errors, disabled }: Props) {
+  const t = useT()
   const bn = mode === 'bn'
   const L = SIZE_GUIDE_LIMITS
-  const label = (i: number) => draft.columns[i]?.label.trim() || `column ${i + 1}`
-  const rowName = (r: number) => draft.rows[r]?.cells[draft.columns[0]?.id ?? '']?.trim() || `row ${r + 1}`
+  const label = (i: number) => draft.columns[i]?.label.trim() || t('storeAdmin.sizeTable.column', { n: i + 1 })
+  const rowName = (r: number) => draft.rows[r]?.cells[draft.columns[0]?.id ?? '']?.trim() || t('storeAdmin.sizeTable.row', { n: r + 1 })
 
   const setColumn = (i: number, value: string) => {
     const column = draft.columns[i]
@@ -91,7 +93,7 @@ export function SizeGuideTable({ draft, onChange, mode, errors, disabled }: Prop
   return (
     <div className="flex flex-col gap-2">
       <div className="relative overflow-x-auto rounded-md border" onKeyDown={onKeyDown} onPaste={onPaste}>
-        <table className="text-sm" aria-label={bn ? 'Size table in Bangla' : 'Size table'}>
+        <table className="text-sm" aria-label={bn ? t('storeAdmin.sizeTable.tableBn') : t('storeAdmin.sizeTable.table')}>
           <thead className="bg-muted/50">
             <tr>
               {draft.columns.map((column, c) => {
@@ -102,8 +104,8 @@ export function SizeGuideTable({ draft, onChange, mode, errors, disabled }: Prop
                       data-r={-1}
                       data-c={c}
                       lang={bn ? 'bn' : undefined}
-                      aria-label={bn ? `Column ${c + 1} name in Bangla` : `Column ${c + 1} name`}
-                      placeholder={bn ? column.label : 'Column name'}
+                      aria-label={bn ? t('storeAdmin.sizeTable.columnNameBn', { n: c + 1 }) : t('storeAdmin.sizeTable.columnName', { n: c + 1 })}
+                      placeholder={bn ? column.label : t('storeAdmin.sizeTable.columnPlaceholder')}
                       maxLength={L.label}
                       value={bn ? (draft.bn.columns[column.id] ?? '') : column.label}
                       aria-invalid={error ? true : undefined}
@@ -114,15 +116,15 @@ export function SizeGuideTable({ draft, onChange, mode, errors, disabled }: Prop
                     {error && <p className="mt-0.5 text-xs font-normal text-destructive">{error}</p>}
                     {!bn && !disabled && (
                       <div className="mt-0.5 flex">
-                        <Button type="button" variant="ghost" size="icon-xs" aria-label={`Move ${label(c)} left`} disabled={c === 0} onClick={() => onChange({ ...draft, columns: moveItem(draft.columns, c, -1) })}><ArrowLeftIcon /></Button>
-                        <Button type="button" variant="ghost" size="icon-xs" aria-label={`Move ${label(c)} right`} disabled={c === draft.columns.length - 1} onClick={() => onChange({ ...draft, columns: moveItem(draft.columns, c, 1) })}><ArrowRightIcon /></Button>
-                        <Button type="button" variant="ghost" size="icon-xs" aria-label={`Remove column ${label(c)}`} disabled={draft.columns.length === 1} onClick={() => onChange({ ...draft, columns: draft.columns.filter((_, n) => n !== c) })}><Trash2Icon /></Button>
+                        <Button type="button" variant="ghost" size="icon-xs" aria-label={t('storeAdmin.sizeTable.moveLeft', { name: label(c) })} disabled={c === 0} onClick={() => onChange({ ...draft, columns: moveItem(draft.columns, c, -1) })}><ArrowLeftIcon /></Button>
+                        <Button type="button" variant="ghost" size="icon-xs" aria-label={t('storeAdmin.sizeTable.moveRight', { name: label(c) })} disabled={c === draft.columns.length - 1} onClick={() => onChange({ ...draft, columns: moveItem(draft.columns, c, 1) })}><ArrowRightIcon /></Button>
+                        <Button type="button" variant="ghost" size="icon-xs" aria-label={t('storeAdmin.sizeTable.removeColumn', { name: label(c) })} disabled={draft.columns.length === 1} onClick={() => onChange({ ...draft, columns: draft.columns.filter((_, n) => n !== c) })}><Trash2Icon /></Button>
                       </div>
                     )}
                   </th>
                 )
               })}
-              {!bn && <th className="w-20"><span className="sr-only">Row actions</span></th>}
+              {!bn && <th className="w-20"><span className="sr-only">{t('storeAdmin.sizeTable.rowActions')}</span></th>}
             </tr>
           </thead>
           <tbody>
@@ -136,7 +138,7 @@ export function SizeGuideTable({ draft, onChange, mode, errors, disabled }: Prop
                         data-r={r}
                         data-c={c}
                         lang={bn ? 'bn' : undefined}
-                        aria-label={`${label(c)}, ${rowName(r)}${bn ? ' in Bangla' : ''}`}
+                        aria-label={bn ? t('storeAdmin.sizeTable.cellBn', { column: label(c), row: rowName(r) }) : `${label(c)}, ${rowName(r)}`}
                         placeholder={bn ? (row.cells[column.id] ?? '') : undefined}
                         maxLength={L.cell}
                         value={bn ? (draft.bn.cells[row.id]?.[column.id] ?? '') : (row.cells[column.id] ?? '')}
@@ -153,9 +155,9 @@ export function SizeGuideTable({ draft, onChange, mode, errors, disabled }: Prop
                   <td className="px-1 py-1 align-top whitespace-nowrap">
                     {!disabled && (
                       <>
-                        <Button type="button" variant="ghost" size="icon-xs" aria-label={`Move ${rowName(r)} up`} disabled={r === 0} onClick={() => onChange({ ...draft, rows: moveItem(draft.rows, r, -1) })}><ArrowUpIcon /></Button>
-                        <Button type="button" variant="ghost" size="icon-xs" aria-label={`Move ${rowName(r)} down`} disabled={r === draft.rows.length - 1} onClick={() => onChange({ ...draft, rows: moveItem(draft.rows, r, 1) })}><ArrowDownIcon /></Button>
-                        <Button type="button" variant="ghost" size="icon-xs" aria-label={`Remove row ${rowName(r)}`} disabled={draft.rows.length === 1} onClick={() => onChange({ ...draft, rows: draft.rows.filter((_, n) => n !== r) })}><Trash2Icon /></Button>
+                        <Button type="button" variant="ghost" size="icon-xs" aria-label={t('storeAdmin.action.moveUp', { name: rowName(r) })} disabled={r === 0} onClick={() => onChange({ ...draft, rows: moveItem(draft.rows, r, -1) })}><ArrowUpIcon /></Button>
+                        <Button type="button" variant="ghost" size="icon-xs" aria-label={t('storeAdmin.action.moveDown', { name: rowName(r) })} disabled={r === draft.rows.length - 1} onClick={() => onChange({ ...draft, rows: moveItem(draft.rows, r, 1) })}><ArrowDownIcon /></Button>
+                        <Button type="button" variant="ghost" size="icon-xs" aria-label={t('storeAdmin.sizeTable.removeRow', { name: rowName(r) })} disabled={draft.rows.length === 1} onClick={() => onChange({ ...draft, rows: draft.rows.filter((_, n) => n !== r) })}><Trash2Icon /></Button>
                       </>
                     )}
                   </td>
@@ -168,13 +170,13 @@ export function SizeGuideTable({ draft, onChange, mode, errors, disabled }: Prop
       {!bn && !disabled && (
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" size="sm" disabled={draft.rows.length >= L.rows} onClick={() => onChange({ ...draft, rows: [...draft.rows, { id: newId('r'), cells: {} }] })}>
-            <PlusIcon data-icon="inline-start" /> Add row
+            <PlusIcon data-icon="inline-start" /> {t('storeAdmin.sizeTable.addRow')}
           </Button>
           <Button type="button" variant="outline" size="sm" disabled={draft.columns.length >= L.columns} onClick={() => onChange({ ...draft, columns: [...draft.columns, { id: newId('c'), label: '' }] })}>
-            <PlusIcon data-icon="inline-start" /> Add column
+            <PlusIcon data-icon="inline-start" /> {t('storeAdmin.sizeTable.addColumn')}
           </Button>
           <span className="text-xs text-muted-foreground">
-            {draft.rows.length}/{L.rows} rows · {draft.columns.length}/{L.columns} columns. Tip: copy a table from Excel and paste it into a cell.
+            {t('storeAdmin.sizeTable.counts', { rows: draft.rows.length, maxRows: L.rows, columns: draft.columns.length, maxColumns: L.columns })}
           </span>
         </div>
       )}

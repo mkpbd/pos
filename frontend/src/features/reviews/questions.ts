@@ -1,4 +1,5 @@
 import type { ProductQuestion, QuestionListParams, QuestionStatus } from '@/features/reviews/questions-api'
+import { translate } from '@/i18n/use-i18n'
 
 type BadgeVariant = 'warning' | 'success' | 'destructive' | 'outline' | 'info'
 
@@ -9,11 +10,11 @@ export const ANSWER_MAX = 2000
 export function questionStatusBadge(question: Pick<ProductQuestion, 'status' | 'answer'>): { label: string; variant: BadgeVariant } {
   switch (question.status) {
     case 'pending':
-      return question.answer ? { label: 'Answer not published', variant: 'info' } : { label: 'New question', variant: 'warning' }
+      return question.answer ? { label: translate('reviews.q.status.answerUnpublished'), variant: 'info' } : { label: translate('reviews.q.status.new'), variant: 'warning' }
     case 'published':
-      return { label: 'Published', variant: 'success' }
+      return { label: translate('reviews.q.status.published'), variant: 'success' }
     case 'rejected':
-      return { label: 'Rejected', variant: 'destructive' }
+      return { label: translate('reviews.status.rejected'), variant: 'destructive' }
     default:
       // A status from a newer server still renders, just unstyled.
       return { label: String(question.status), variant: 'outline' }
@@ -24,14 +25,13 @@ export function questionStatusBadge(question: Pick<ProductQuestion, 'status' | '
 export const QUESTION_TABS = ['pending', 'published', 'rejected', 'all'] as const
 export type QuestionTab = (typeof QUESTION_TABS)[number]
 
-export const QUESTION_TAB_LABELS: Record<QuestionTab, string> = { pending: 'To answer', published: 'Published', rejected: 'Rejected', all: 'All' }
+const QUESTION_TAB_KEYS = { pending: 'reviews.q.tab.pending', published: 'reviews.q.status.published', rejected: 'reviews.status.rejected', all: 'reviews.tab.all' } as const
 
-export const EMPTY_QUESTION_TITLES: Record<QuestionTab, string> = {
-  pending: 'No questions waiting for an answer',
-  published: 'No published questions yet',
-  rejected: 'No rejected questions',
-  all: 'No questions yet',
-}
+/** A status tab's name in the current language. */
+export const questionTabLabel = (tab: QuestionTab): string => translate(QUESTION_TAB_KEYS[tab])
+
+/** The empty list's title for a tab, in the current language. */
+export const emptyQuestionTitle = (tab: QuestionTab): string => translate(`reviews.q.empty.${tab}`)
 
 export type QuestionFilters = { page: number; tab: QuestionTab; search: string; product: string | null }
 

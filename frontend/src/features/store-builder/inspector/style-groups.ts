@@ -1,5 +1,6 @@
 /* The Style tab's groups per node type (B3). */
 
+import type { AdminMessageKey } from '@/i18n/types'
 import { isWrappedSectionType } from '@/storefront/builder/registry'
 import type { BuilderNode } from './types'
 import { B6_TYPES, B8A_TYPES, P2A_TYPES } from './validate'
@@ -8,31 +9,32 @@ export type GroupId = 'background' | 'button-colors' | 'color' | 'typography' | 
 
 export type GroupSpec = { id: GroupId; open?: boolean }
 
-export const GROUP_TITLES: Record<GroupId, string> = {
-  background: 'Background',
-  'button-colors': 'Colours',
-  color: 'Colour',
-  typography: 'Text',
-  spacing: 'Spacing',
-  size: 'Size',
-  layout: 'Layout',
-  border: 'Border & corners',
-  shadow: 'Shadow',
-  effects: 'Effects',
-  'text-effects': 'Effects',
-  hover: 'Hover',
-  motion: 'Animation',
-  scroll: 'Scroll',
-  'background-video': 'Background video',
+/** The groups' titles (message keys; translated where they render). */
+export const GROUP_TITLES: Record<GroupId, AdminMessageKey> = {
+  background: 'builderInspector.group.background',
+  'button-colors': 'builderInspector.group.buttonColors',
+  color: 'builderInspector.group.color',
+  typography: 'builderInspector.group.typography',
+  spacing: 'builderInspector.group.spacing',
+  size: 'builderInspector.group.size',
+  layout: 'builderInspector.group.layout',
+  border: 'builderInspector.group.border',
+  shadow: 'builderInspector.group.shadow',
+  effects: 'builderInspector.group.effects',
+  'text-effects': 'builderInspector.group.effects',
+  hover: 'builderInspector.group.hover',
+  motion: 'builderInspector.group.motion',
+  scroll: 'builderInspector.group.scroll',
+  'background-video': 'builderInspector.group.backgroundVideo',
 }
 
-export const GROUP_TIPS: Partial<Record<GroupId, string>> = {
-  spacing: 'Room around (margin) and inside (padding) this part of the page.',
-  layout: 'How the columns or elements inside sit next to each other.',
-  hover: 'What happens when a shopper points at it with the mouse.',
-  effects: 'Shadow and see-through.',
-  motion: 'Movement: how it appears when shoppers scroll to it, a small loop to draw the eye, what it does when pointed at and, for sections, how the background picture scrolls.',
-  scroll: 'Effects linked to scrolling: it changes as the shopper scrolls past it and, for sections, the background picture zooms or moves.',
+export const GROUP_TIPS: Partial<Record<GroupId, AdminMessageKey>> = {
+  spacing: 'builderInspector.groupTip.spacing',
+  layout: 'builderInspector.groupTip.layout',
+  hover: 'builderInspector.groupTip.hover',
+  effects: 'builderInspector.groupTip.effects',
+  motion: 'builderInspector.groupTip.motion',
+  scroll: 'builderInspector.groupTip.scroll',
 }
 
 const B6_MEDIA = new Set(['gallery', 'image_carousel', 'logo_carousel', 'map', 'category_card', 'product_spotlight', 'shop_the_look'])

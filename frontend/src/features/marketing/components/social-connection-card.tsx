@@ -17,16 +17,19 @@ import {
   type SocialMode,
 } from '@/features/marketing/social-api'
 import { formatDateTime } from '@/features/web-orders/orders'
+import { errorMessage } from '@/i18n/api-errors'
+import { useT } from '@/i18n/use-i18n'
 import { fieldErrorMap } from '@/lib/forms'
 
 export function ModeBadge({ mode }: { mode: SocialMode }) {
+  const t = useT()
   return mode === 'sandbox' ? (
     <Badge variant="warning" data-testid="social-mode">
-      <FlaskConicalIcon aria-hidden /> Practice mode (sandbox)
+      <FlaskConicalIcon aria-hidden /> {t('marketing.connection.practiceBadge')}
     </Badge>
   ) : (
     <Badge variant="success" data-testid="social-mode">
-      Live
+      {t('marketing.connection.live')}
     </Badge>
   )
 }
@@ -44,6 +47,7 @@ type Props = {
 
 /** The connected Facebook Page and Instagram account: connect, switch Page, disconnect. */
 export function SocialConnectionCard({ accounts, liveReady, canManage, timeZone, connectError, onDismissError }: Props) {
+  const t = useT()
   const select = useSelectSocialPageMutation()
   const disconnect = useDisconnectSocialMutation()
   const [confirming, setConfirming] = useState(false)
@@ -52,8 +56,8 @@ export function SocialConnectionCard({ accounts, liveReady, canManage, timeZone,
 
   const pickPage = (pageId: string) =>
     select.mutate(pageId, {
-      onSuccess: (saved) => toast.success(`Posts now go to ${saved.page?.name ?? 'the chosen Page'}.`),
-      onError: (e) => toast.error(fieldErrorMap(e).page_id ?? e.message),
+      onSuccess: (saved) => toast.success(t('marketing.connection.postsGoTo', { page: saved.page?.name ?? t('marketing.connection.chosenPage') })),
+      onError: (e) => toast.error(fieldErrorMap(e).page_id ?? errorMessage(e)),
     })
 
   return (
@@ -62,7 +66,7 @@ export function SocialConnectionCard({ accounts, liveReady, canManage, timeZone,
         <CardTitle>
           <h2>Facebook & Instagram</h2>
         </CardTitle>
-        <CardDescription>Post your products to your Facebook Page and Instagram business account from here.</CardDescription>
+        <CardDescription>{t('marketing.connection.description')}</CardDescription>
         <CardAction>
           <ModeBadge mode={accounts.mode} />
         </CardAction>
@@ -71,10 +75,10 @@ export function SocialConnectionCard({ accounts, liveReady, canManage, timeZone,
         {connectError && (
           <div role="alert" className="flex items-start justify-between gap-3 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
             <p>
-              <span className="font-medium">Facebook was not connected. </span>
+              <span className="font-medium">{t('marketing.connection.notConnected')} </span>
               {connectErrorText(connectError)}
             </p>
-            <Button variant="ghost" size="icon-sm" aria-label="Dismiss the message" onClick={onDismissError}>
+            <Button variant="ghost" size="icon-sm" aria-label={t('marketing.connection.dismiss')} onClick={onDismissError}>
               <XIcon />
             </Button>
           </div>
@@ -82,8 +86,7 @@ export function SocialConnectionCard({ accounts, liveReady, canManage, timeZone,
 
         {sandbox && (
           <p role="note" className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
-            Practice mode: nothing is sent to Facebook or Instagram. You get a demo Page and pretend post links, so you can try everything safely. Switch to
-            Live under “Meta app” once you have a Meta app.
+            {t('marketing.connection.practiceNote')}
           </p>
         )}
 
@@ -93,7 +96,7 @@ export function SocialConnectionCard({ accounts, liveReady, canManage, timeZone,
               <div className="flex items-start gap-3 rounded-md border p-3">
                 <NetworkIcon target="facebook" className="mt-0.5" />
                 <div className="min-w-0">
-                  <dt className="text-xs text-muted-foreground">Facebook Page</dt>
+                  <dt className="text-xs text-muted-foreground">{t('marketing.connection.page')}</dt>
                   <dd className="truncate font-medium" data-testid="social-page-name">{accounts.page.name}</dd>
                 </div>
               </div>
@@ -106,7 +109,7 @@ export function SocialConnectionCard({ accounts, liveReady, canManage, timeZone,
                       <span className="truncate">@{accounts.instagram.username}</span>
                     ) : (
                       <span className="text-sm font-normal text-muted-foreground">
-                        No Instagram business account is linked to this Page. Link one in the Page’s settings on Facebook, then connect again.
+                        {t('marketing.connection.noInstagram')}
                       </span>
                     )}
                   </dd>
@@ -115,15 +118,16 @@ export function SocialConnectionCard({ accounts, liveReady, canManage, timeZone,
             </dl>
             {accounts.connected_at && (
               <p className="text-xs text-muted-foreground">
-                Connected {formatDateTime(accounts.connected_at, timeZone)}
-                {accounts.connected_by ? ` by ${accounts.connected_by.name}` : ''}.
+                {accounts.connected_by
+                  ? t('marketing.connection.connectedBy', { date: formatDateTime(accounts.connected_at, timeZone), name: accounts.connected_by.name })
+                  : t('marketing.connection.connectedAt', { date: formatDateTime(accounts.connected_at, timeZone) })}
               </p>
             )}
             {canManage && (
               <div className="flex flex-wrap items-end gap-3">
                 {accounts.pages.length > 1 && (
                   <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="social-page">Post to Page</Label>
+                    <Label htmlFor="social-page">{t('marketing.connection.postToPage')}</Label>
                     <Select value={accounts.page.id} disabled={select.isPending} onValueChange={pickPage}>
                       <SelectTrigger id="social-page" className="w-full sm:w-72">
                         <SelectValue />
@@ -131,7 +135,7 @@ export function SocialConnectionCard({ accounts, liveReady, canManage, timeZone,
                       <SelectContent>
                         {accounts.pages.map((p) => (
                           <SelectItem key={p.id} value={p.id}>
-                            {p.name} {p.instagram ? `(Instagram @${p.instagram.username})` : '(no Instagram)'}
+                            {p.instagram ? t('marketing.connection.pageWithInstagram', { name: p.name, username: p.instagram.username }) : t('marketing.connection.pageNoInstagram', { name: p.name })}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -139,7 +143,7 @@ export function SocialConnectionCard({ accounts, liveReady, canManage, timeZone,
                   </div>
                 )}
                 <Button variant="outline" onClick={() => setConfirming(true)}>
-                  <UnplugIcon data-icon="inline-start" /> Disconnect
+                  <UnplugIcon data-icon="inline-start" /> {t('marketing.connection.disconnect')}
                 </Button>
               </div>
             )}
@@ -147,28 +151,26 @@ export function SocialConnectionCard({ accounts, liveReady, canManage, timeZone,
         ) : (
           <div className="flex flex-col gap-3">
             <p className="text-sm">
-              {sandbox
-                ? 'Nothing is connected yet. Connect the demo Page to try posting.'
-                : 'Nothing is connected yet. Facebook asks you to log in and choose the Page you sell from; its Instagram business account comes with it.'}
+              {sandbox ? t('marketing.connection.nothingSandbox') : t('marketing.connection.nothingLive')}
             </p>
             {canManage &&
               (canConnect ? (
                 <Button asChild className="self-start">
                   <a href={SOCIAL_CONNECT_URL}>
-                    <PlugZapIcon data-icon="inline-start" /> {sandbox ? 'Connect the demo Page' : 'Connect Facebook'}
+                    <PlugZapIcon data-icon="inline-start" /> {sandbox ? t('marketing.connection.connectDemo') : t('marketing.connection.connect')}
                   </a>
                 </Button>
               ) : (
                 <div className="flex flex-col gap-1">
                   <Button className="self-start" disabled aria-describedby="social-connect-help">
-                    <PlugZapIcon data-icon="inline-start" /> Connect Facebook
+                    <PlugZapIcon data-icon="inline-start" /> {t('marketing.connection.connect')}
                   </Button>
                   <p id="social-connect-help" className="text-sm text-muted-foreground">
-                    Enter your Meta app ID and app secret under “Meta app” below first.
+                    {t('marketing.connection.needsApp')}
                   </p>
                 </div>
               ))}
-            {!canManage && <p className="text-sm text-muted-foreground">Ask someone who manages social media to connect Facebook.</p>}
+            {!canManage && <p className="text-sm text-muted-foreground">{t('marketing.connection.askManager')}</p>}
           </div>
         )}
       </CardContent>
@@ -176,14 +178,14 @@ export function SocialConnectionCard({ accounts, liveReady, canManage, timeZone,
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}
-        title="Disconnect Facebook?"
-        description="Nothing can be posted until you connect again, and scheduled posts fail at their time. Posts already on Facebook and Instagram stay there."
-        confirmLabel="Disconnect"
+        title={t('marketing.connection.disconnect.title')}
+        description={t('marketing.connection.disconnect.description')}
+        confirmLabel={t('marketing.connection.disconnect')}
         pending={disconnect.isPending}
         onConfirm={() =>
           disconnect.mutate(undefined, {
-            onSuccess: () => toast.success('Facebook is disconnected.'),
-            onError: (e) => toast.error(e.message),
+            onSuccess: () => toast.success(t('marketing.connection.disconnected')),
+            onError: (e) => toast.error(errorMessage(e)),
             onSettled: () => setConfirming(false),
           })
         }

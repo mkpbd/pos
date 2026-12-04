@@ -16,6 +16,8 @@ import { ContentHeader } from '@/features/content/components/content-header'
 import { RichTextEditor } from '@/features/content/components/rich-text-editor'
 import { BanglaTranslations } from '@/features/translations/components/bangla-translations'
 import { bnErrors, readBn, toTranslationsInput, validateBn, type BnValues } from '@/features/translations/translations'
+import { errorMessage } from '@/i18n/api-errors'
+import { useT } from '@/i18n/use-i18n'
 import { fieldErrorMap } from '@/lib/forms'
 
 /** Translatable FAQ fields (E12b): the API keys them like the base fields. */
@@ -24,6 +26,7 @@ const FAQ_TRANSLATION_NAMES = FAQ_TRANSLATIONS.map((f) => f.name)
 
 /** Mounted inside DialogContent, so each opening starts from the entry (or empty). */
 function FaqForm({ item, onDone }: { item: FaqItem | null; onDone: () => void }) {
+  const t = useT()
   const save = useSaveFaqMutation()
   const [question, setQuestion] = useState(item?.question ?? '')
   const [answer, setAnswer] = useState(item?.answer_html ?? '')
@@ -35,8 +38,8 @@ function FaqForm({ item, onDone }: { item: FaqItem | null; onDone: () => void })
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     const local: Record<string, string> = {}
-    if (!question.trim()) local.question = 'Enter the question.'
-    if (!answer) local.answer_html = 'Enter the answer.'
+    if (!question.trim()) local.question = t('content.faq.questionRequired')
+    if (!answer) local.answer_html = t('content.faq.answerRequired')
     Object.assign(local, validateBn(bn, FAQ_TRANSLATIONS))
     if (Object.keys(local).length > 0) return setErrors(local)
 
@@ -47,7 +50,7 @@ function FaqForm({ item, onDone }: { item: FaqItem | null; onDone: () => void })
       },
       {
         onSuccess: () => {
-          toast.success(item ? 'Entry saved.' : 'Entry added.')
+          toast.success(item ? t('content.faq.saved') : t('content.faq.added'))
           onDone()
         },
         onError: (error) => setErrors(fieldErrorMap(error)),
@@ -58,28 +61,28 @@ function FaqForm({ item, onDone }: { item: FaqItem | null; onDone: () => void })
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-4">
       <DialogHeader>
-        <DialogTitle>{item ? 'Edit FAQ entry' : 'New FAQ entry'}</DialogTitle>
-        <DialogDescription>Shown on pages with the FAQ layout, grouped by topic.</DialogDescription>
+        <DialogTitle>{item ? t('content.faq.editTitle') : t('content.faq.newTitle')}</DialogTitle>
+        <DialogDescription>{t('content.faq.formDescription')}</DialogDescription>
       </DialogHeader>
-      <FormField label="Question" error={errors.question}>
+      <FormField label={t('content.faq.question')} error={errors.question}>
         <Input maxLength={255} value={question} onChange={(e) => setQuestion(e.target.value)} />
       </FormField>
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="faq-answer">Answer</Label>
-        <RichTextEditor id="faq-answer" label="Answer" value={answer} onChange={setAnswer} invalid={!!errors.answer_html} />
+        <Label htmlFor="faq-answer">{t('content.faq.answer')}</Label>
+        <RichTextEditor id="faq-answer" label={t('content.faq.answer')} value={answer} onChange={setAnswer} invalid={!!errors.answer_html} />
         {errors.answer_html && <p className="text-sm text-destructive">{errors.answer_html}</p>}
       </div>
-      <FormField label="Topic" hint="Optional, e.g. Delivery. Entries without a topic come first.">
+      <FormField label={t('content.faq.topic')} hint={t('content.faq.topicHint')}>
         <Input maxLength={80} value={group} onChange={(e) => setGroup(e.target.value)} />
       </FormField>
       <div className="flex items-center gap-2">
         <Switch id="faq-active" checked={active} onCheckedChange={setActive} />
-        <Label htmlFor="faq-active">Shown in the store</Label>
+        <Label htmlFor="faq-active">{t('content.faq.shown')}</Label>
       </div>
       <BanglaTranslations
         fields={[
-          { name: 'question', label: 'Question', base: question, max: 255 },
-          { name: 'answer_html', label: 'Answer', base: answer, kind: 'rich' },
+          { name: 'question', label: t('content.faq.question'), base: question, max: 255 },
+          { name: 'answer_html', label: t('content.faq.answer'), base: answer, kind: 'rich' },
         ]}
         value={bn}
         onChange={setBn}
@@ -87,9 +90,9 @@ function FaqForm({ item, onDone }: { item: FaqItem | null; onDone: () => void })
       />
       {errors.form && <p role="alert" className="text-sm text-destructive">{errors.form}</p>}
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={onDone}>Cancel</Button>
+        <Button type="button" variant="outline" onClick={onDone}>{t('common.cancel')}</Button>
         <Button type="submit" disabled={save.isPending}>
-          {save.isPending && <Loader2Icon className="animate-spin" data-icon="inline-start" />} {item ? 'Save entry' : 'Add entry'}
+          {save.isPending && <Loader2Icon className="animate-spin" data-icon="inline-start" />} {item ? t('content.faq.save') : t('content.faq.add')}
         </Button>
       </DialogFooter>
     </form>
@@ -97,6 +100,7 @@ function FaqForm({ item, onDone }: { item: FaqItem | null; onDone: () => void })
 }
 
 export function FaqPage() {
+  const t = useT()
   const faq = useFaqQuery()
   const reorder = useReorderFaqMutation()
   const remove = useDeleteFaqMutation()
@@ -107,41 +111,41 @@ export function FaqPage() {
     const ids = items.map((i) => i.id)
     const [moved] = ids.splice(index, 1)
     if (moved) ids.splice(index + direction, 0, moved)
-    reorder.mutate(ids, { onError: (e) => toast.error(e.message) })
+    reorder.mutate(ids, { onError: (e) => toast.error(errorMessage(e)) })
   }
 
   return (
     <div className="flex flex-col gap-6">
-      <ContentHeader actions={<Button onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> New entry</Button>} />
+      <ContentHeader actions={<Button onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> {t('content.faq.new')}</Button>} />
 
       <Card>
         <CardHeader>
-          <CardTitle>Frequently asked questions</CardTitle>
-          <CardDescription>Create a page with the FAQ layout to show these entries in the store.</CardDescription>
+          <CardTitle>{t('content.faq.title')}</CardTitle>
+          <CardDescription>{t('content.faq.description')}</CardDescription>
         </CardHeader>
         <CardContent>
           {faq.isPending ? (
-            <LoadingState label="Loading FAQ" />
+            <LoadingState label={t('content.faq.loading')} />
           ) : faq.error ? (
             <ErrorState error={faq.error} onRetry={() => faq.refetch()} />
           ) : faq.data.length === 0 ? (
-            <EmptyState title="No entries yet" description="Answer the questions customers ask most: delivery, payment, returns." />
+            <EmptyState title={t('content.faq.none')} description={t('content.faq.emptyHint')} />
           ) : (
-            <ol className="flex flex-col divide-y" aria-label="FAQ entries">
+            <ol className="flex flex-col divide-y" aria-label={t('content.faq.entries')}>
               {faq.data.map((item, i) => (
                 <li key={item.id} className="flex flex-wrap items-center gap-3 py-3">
                   <div className="min-w-0 flex-1">
                     <p className="font-medium">{item.question}</p>
                     <div className="flex flex-wrap gap-2 pt-1">
                       {item.group && <Badge variant="outline">{item.group}</Badge>}
-                      {!item.is_active && <Badge variant="soft">Hidden</Badge>}
+                      {!item.is_active && <Badge variant="soft">{t('content.faq.hidden')}</Badge>}
                     </div>
                   </div>
                   <div className="flex items-center">
-                    <Button variant="ghost" size="icon-sm" aria-label={`Move "${item.question}" up`} disabled={i === 0 || reorder.isPending} onClick={() => move(faq.data, i, -1)}><ArrowUpIcon /></Button>
-                    <Button variant="ghost" size="icon-sm" aria-label={`Move "${item.question}" down`} disabled={i === faq.data.length - 1 || reorder.isPending} onClick={() => move(faq.data, i, 1)}><ArrowDownIcon /></Button>
-                    <Button variant="ghost" size="icon-sm" aria-label={`Edit "${item.question}"`} onClick={() => setEditing(item)}><PencilIcon /></Button>
-                    <Button variant="ghost" size="icon-sm" aria-label={`Delete "${item.question}"`} onClick={() => setDeleting(item)}><Trash2Icon /></Button>
+                    <Button variant="ghost" size="icon-sm" aria-label={t('content.faq.moveUp', { question: item.question })} disabled={i === 0 || reorder.isPending} onClick={() => move(faq.data, i, -1)}><ArrowUpIcon /></Button>
+                    <Button variant="ghost" size="icon-sm" aria-label={t('content.faq.moveDown', { question: item.question })} disabled={i === faq.data.length - 1 || reorder.isPending} onClick={() => move(faq.data, i, 1)}><ArrowDownIcon /></Button>
+                    <Button variant="ghost" size="icon-sm" aria-label={t('content.faq.edit', { question: item.question })} onClick={() => setEditing(item)}><PencilIcon /></Button>
+                    <Button variant="ghost" size="icon-sm" aria-label={t('content.faq.deleteOf', { question: item.question })} onClick={() => setDeleting(item)}><Trash2Icon /></Button>
                   </div>
                 </li>
               ))}
@@ -159,18 +163,18 @@ export function FaqPage() {
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}
-        title="Delete this entry?"
+        title={t('content.faq.delete.title')}
         description={deleting?.question}
-        confirmLabel="Delete entry"
+        confirmLabel={t('content.faq.delete.confirm')}
         pending={remove.isPending}
         onConfirm={() =>
           deleting &&
           remove.mutate(deleting.id, {
             onSuccess: () => {
-              toast.success('Entry deleted.')
+              toast.success(t('content.faq.deleted'))
               setDeleting(null)
             },
-            onError: (e) => toast.error(e.message),
+            onError: (e) => toast.error(errorMessage(e)),
           })
         }
       />

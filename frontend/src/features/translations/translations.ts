@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { z } from 'zod'
 import { ApiError } from '@/lib/api/client'
 import { handleFormError } from '@/lib/forms'
+import { translate } from '@/i18n/use-i18n'
 
 /**
  * Content translations (ADR-011, E12b). Records keep their English text in the base fields and
@@ -20,10 +21,11 @@ export type BnValues = Record<string, string>
 /** Request body part; "" clears a translation on the server. */
 export type TranslationsInput = { bn: Record<string, string> }
 
-export const BANGLA_HELP = 'Leave a field empty to show the English text.'
+/** "Leave a field empty to show the English text." in the admin's language. */
+export const banglaHelp = () => translate('translations.help')
 
-/** "Title in Bangla": the accessible name of a field's Bangla input. */
-export const bnLabel = (label: string) => `${label} in Bangla`
+/** "Title in Bangla": the accessible name of a field's Bangla input (in the admin's language). */
+export const bnLabel = (label: string) => translate('translations.inBangla', { label })
 
 export type TranslationFieldKind = 'text' | 'textarea' | 'rich'
 
@@ -91,7 +93,7 @@ export function validateBn(values: BnValues, fields: readonly Pick<TranslationFi
   const errors: Record<string, string> = {}
   for (const field of fields) {
     const value = (values[field.name] ?? '').trim()
-    if (field.max !== undefined && value.length > field.max) errors[`${prefix}${field.name}`] = `At most ${field.max} characters.`
+    if (field.max !== undefined && value.length > field.max) errors[`${prefix}${field.name}`] = translate('translations.maxChars', { max: String(field.max) })
   }
   return errors
 }
@@ -99,7 +101,7 @@ export function validateBn(values: BnValues, fields: readonly Pick<TranslationFi
 /** A zod schema for `translations` in react-hook-form editors. */
 export function translationsSchema(fields: readonly Pick<TranslationField, 'name' | 'max'>[]) {
   return z.object({
-    bn: z.object(Object.fromEntries(fields.map((f) => [f.name, f.max === undefined ? z.string() : z.string().trim().max(f.max, `At most ${f.max} characters.`)])) as Record<string, z.ZodString>),
+    bn: z.object(Object.fromEntries(fields.map((f) => [f.name, f.max === undefined ? z.string() : z.string().trim().max(f.max, { error: () => translate('translations.maxChars', { max: String(f.max) }) })])) as Record<string, z.ZodString>),
   })
 }
 
@@ -121,7 +123,7 @@ export function handleTranslatedFormError<T extends FieldValues>(
       for (const [key, messages] of translated) setError(key as Path<T>, { type: 'server', message: messages[0] }, { shouldFocus: false })
       const rest = entries.filter(([key]) => !key.startsWith(prefix))
       if (rest.length === 0) {
-        toast.error('Please correct the highlighted Bangla fields.')
+        toast.error(translate('translations.fixFields'))
         return error.message
       }
       return handleFormError(new ApiError(error.status, error.code, error.message, Object.fromEntries(rest), error.requestId), setError, fields, { nested: options.nested })

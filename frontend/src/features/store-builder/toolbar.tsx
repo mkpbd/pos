@@ -39,6 +39,8 @@ import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import type { AdminMessageKey } from '@/i18n/types'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import type { Device } from '@/storefront/builder/types'
 import { problemCount } from './autosave'
@@ -52,10 +54,10 @@ import { PreviewAsMenu } from './audience/preview-as-menu'
 import { PresenceAvatars } from './collab/presence-ui'
 import type { Viewer } from './collab/collab-api'
 
-const DEVICES: { device: Device; label: string; icon: typeof MonitorIcon }[] = [
-  { device: 'desktop', label: 'Desktop', icon: MonitorIcon },
-  { device: 'tablet', label: 'Tablet', icon: TabletIcon },
-  { device: 'mobile', label: 'Mobile', icon: SmartphoneIcon },
+const DEVICES: { device: Device; label: AdminMessageKey; icon: typeof MonitorIcon }[] = [
+  { device: 'desktop', label: 'builderEditor.device.desktop', icon: MonitorIcon },
+  { device: 'tablet', label: 'builderEditor.device.tablet', icon: TabletIcon },
+  { device: 'mobile', label: 'builderEditor.device.mobile', icon: SmartphoneIcon },
 ]
 
 const MOD = IS_MAC ? '⌘' : 'Ctrl'
@@ -70,6 +72,7 @@ function Hint({ label, children }: { label: string; children: ReactNode }) {
 }
 
 export function SaveStatus({ onShowProblem }: { onShowProblem: () => void }) {
+  const t = useT()
   const saveState: SaveState = useEditor((s) => s.saveState)
   const dirty = useEditor(isDirty)
   const problems = useEditor((s) => problemCount(s.errors))
@@ -80,52 +83,52 @@ export function SaveStatus({ onShowProblem }: { onShowProblem: () => void }) {
     case 'saving':
       body = (
         <>
-          <Loader2Icon className="size-3.5 animate-spin" aria-hidden /> Saving…
+          <Loader2Icon className="size-3.5 animate-spin" aria-hidden /> {t('builderEditor.save.saving')}
         </>
       )
       break
     case 'invalid':
       return (
         <div role="status" aria-live="polite">
-          <Button type="button" variant="ghost" size="sm" className="text-destructive" onClick={onShowProblem} title="Show the first problem">
-            <CircleAlertIcon aria-hidden /> Can’t save — {problems} {problems === 1 ? 'problem' : 'problems'}
+          <Button type="button" variant="ghost" size="sm" className="text-destructive" onClick={onShowProblem} title={t('builderEditor.save.showProblem')}>
+            <CircleAlertIcon aria-hidden /> {t('builderEditor.save.cantSaveProblems', { count: problems })}
           </Button>
         </div>
       )
     case 'offline':
       body = (
         <span className="flex items-center gap-1.5 text-warning-soft-foreground">
-          <CloudOffIcon className="size-3.5" aria-hidden /> Offline — will retry
+          <CloudOffIcon className="size-3.5" aria-hidden /> {t('builderEditor.save.offline')}
         </span>
       )
       break
     case 'conflict':
       body = (
         <span className="flex items-center gap-1.5 text-destructive">
-          <CircleAlertIcon className="size-3.5" aria-hidden /> Not saved — changed elsewhere
+          <CircleAlertIcon className="size-3.5" aria-hidden /> {t('builderEditor.save.conflictShort')}
         </span>
       )
       break
     case 'locked':
       body = (
         <span className="flex items-center gap-1.5 text-destructive">
-          <LockIcon className="size-3.5" aria-hidden /> Not saved — someone else is editing
+          <LockIcon className="size-3.5" aria-hidden /> {t('builderEditor.save.lockedShort')}
         </span>
       )
       break
     case 'error':
       body = (
         <span className="flex items-center gap-1.5 text-destructive" title={saveState.message}>
-          <CircleAlertIcon className="size-3.5" aria-hidden /> Can’t save{saveState.message ? ` — ${saveState.message}` : ''}
+          <CircleAlertIcon className="size-3.5" aria-hidden /> {saveState.message ? t('builderEditor.save.cantSaveMessage', { message: saveState.message }) : t('builderEditor.save.cantSave')}
         </span>
       )
       break
     default:
       body = dirty ? (
-        <>Unsaved changes</>
+        <>{t('builderEditor.save.unsaved')}</>
       ) : (
         <>
-          <CheckIcon className="size-3.5" aria-hidden /> {ago ? `Saved · ${ago}` : 'Saved'}
+          <CheckIcon className="size-3.5" aria-hidden /> {ago ? t('builderEditor.save.savedAgo', { ago }) : t('builderEditor.save.saved')}
         </>
       )
   }
@@ -137,6 +140,7 @@ export function SaveStatus({ onShowProblem }: { onShowProblem: () => void }) {
 }
 
 function TitleField({ title, canEdit, onRename }: { title: string; canEdit: boolean; onRename: (title: string) => Promise<void> }) {
+  const t = useT()
   const [value, setValue] = useState(title)
   const [editing, setEditing] = useState(false)
   if (!editing && value !== title) setValue(title)
@@ -154,8 +158,8 @@ function TitleField({ title, canEdit, onRename }: { title: string; canEdit: bool
   if (!canEdit) return <h1 className="truncate text-sm font-semibold">{title}</h1>
   return (
     <Input
-      aria-label="Page title"
-      title="Rename this page"
+      aria-label={t('builderEditor.title.label')}
+      title={t('builderEditor.title.rename')}
       value={value}
       maxLength={160}
       onFocus={() => setEditing(true)}
@@ -224,30 +228,31 @@ type ToolbarProps = {
  * and moving dividers run on the canvas while ticked; not saved) and "Play page" (every entrance, top to bottom).
  */
 function MotionMenu({ onThemes, onPlayPage }: { onThemes?: () => void; onPlayPage?: () => void }) {
+  const t = useT()
   const on = useEditor((s) => s.previewMotion)
   const setOn = useEditor((s) => s.setPreviewMotion)
   return (
     <DropdownMenu>
-      <Hint label="Animate the page: motion themes, preview the moving parts, play every entrance">
+      <Hint label={t('builderEditor.motion.hint')}>
         <DropdownMenuTrigger asChild>
-          <Button type="button" variant={on ? 'secondary' : 'outline'} aria-label="Motion" data-testid="motion-menu-button" data-tour="motion">
-            <SparklesIcon /> <span className="max-[1599px]:sr-only">Motion</span>
+          <Button type="button" variant={on ? 'secondary' : 'outline'} aria-label={t('builderEditor.motion.label')} data-testid="motion-menu-button" data-tour="motion">
+            <SparklesIcon /> <span className="max-[1599px]:sr-only">{t('builderEditor.motion.label')}</span>
           </Button>
         </DropdownMenuTrigger>
       </Hint>
       <DropdownMenuContent align="end">
         {onThemes && (
           <DropdownMenuItem onSelect={onThemes} data-testid="motion-themes-button">
-            <SparklesIcon /> Motion themes…
+            <SparklesIcon /> {t('builderEditor.motion.themes')}
           </DropdownMenuItem>
         )}
         {onPlayPage && (
           <>
             <DropdownMenuCheckboxItem checked={on} onCheckedChange={(checked) => setOn(checked === true)} data-testid="preview-motion-toggle">
-              <WavesIcon /> Preview motion
+              <WavesIcon /> {t('builderEditor.motion.preview')}
             </DropdownMenuCheckboxItem>
             <DropdownMenuItem onSelect={onPlayPage} data-testid="play-page-button">
-              <PlayIcon /> Play page
+              <PlayIcon /> {t('builderEditor.motion.playPage')}
             </DropdownMenuItem>
           </>
         )}
@@ -258,6 +263,7 @@ function MotionMenu({ onThemes, onPlayPage }: { onThemes?: () => void; onPlayPag
 
 /** B10: "Edit in: English | বাংলা" — the language the canvas shows and edits. */
 function LocaleToggle() {
+  const t = useT()
   const locale = useEditor((s) => s.editLocale)
   const setEditLocale = useEditor((s) => s.setEditLocale)
   const previewAs = useEditor((s) => s.previewAs)
@@ -268,9 +274,9 @@ function LocaleToggle() {
     if (previewAs && previewAs.language !== value) setPreviewAs({ ...previewAs, language: value })
   }
   return (
-    <div role="group" aria-label="Edit in" className="flex items-center gap-1 rounded-md border p-0.5" data-testid="edit-locale">
+    <div role="group" aria-label={t('builderEditor.locale.group')} className="flex items-center gap-1 rounded-md border p-0.5" data-testid="edit-locale">
       <span className="hidden px-1.5 text-xs text-muted-foreground xl:inline" aria-hidden>
-        Edit in
+        {t('builderEditor.locale.group')}
       </span>
       {EDIT_LOCALES.map(({ value, label, lang }) => (
         <Button
@@ -281,7 +287,7 @@ function LocaleToggle() {
           className="h-7 px-2"
           lang={lang}
           aria-pressed={locale === value}
-          title={value === 'bn' ? 'Show and edit the Bangla texts on the page (empty ones show English)' : 'Show and edit the English texts on the page'}
+          title={value === 'bn' ? t('builderEditor.locale.bnTitle') : t('builderEditor.locale.enTitle')}
           onClick={() => setLocale(value)}
         >
           {label}
@@ -293,40 +299,41 @@ function LocaleToggle() {
 
 /** B22c: the width inside Mobile / Tablet view, turned sideways, the device frame and (phones) small tap targets. */
 function PreviewSizeMenu({ device }: { device: 'mobile' | 'tablet' }) {
+  const t = useT()
   const prefs = usePreviewPrefs()
   const phone = device === 'mobile'
   const width = previewWidth(device, prefs)
   const usual = DEVICE_WIDTHS[device]
   return (
     <DropdownMenu>
-      <Hint label={phone ? 'Phone size, frame and tap targets' : 'Tablet size and frame'}>
+      <Hint label={phone ? t('builderEditor.size.phoneHint') : t('builderEditor.size.tabletHint')}>
         <DropdownMenuTrigger asChild>
-          <Button type="button" variant="ghost" size="sm" className="h-8 px-2 tabular-nums" aria-label={`Preview size: ${width} px`} data-testid="preview-size-button">
+          <Button type="button" variant="ghost" size="sm" className="h-8 px-2 tabular-nums" aria-label={t('builderEditor.size.label', { width: String(width) })} data-testid="preview-size-button">
             {width} px <ChevronDownIcon aria-hidden />
           </Button>
         </DropdownMenuTrigger>
       </Hint>
       <DropdownMenuContent align="center">
-        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{phone ? 'Phone width' : 'Tablet width'}</DropdownMenuLabel>
+        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{phone ? t('builderEditor.size.phoneWidth') : t('builderEditor.size.tabletWidth')}</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={String(phone ? prefs.phone : prefs.tablet)} onValueChange={(value) => setPreviewPrefs(phone ? { phone: Number(value) } : { tablet: Number(value) })}>
           {(phone ? PHONE_WIDTHS : TABLET_WIDTHS).map((w) => (
             <DropdownMenuRadioItem key={w} value={String(w)}>
-              {w} px{w === usual ? ' (usual)' : ''}
+              {w === usual ? t('builderEditor.size.widthUsual', { width: String(w) }) : `${w} px`}
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
         {phone && (
           <DropdownMenuCheckboxItem checked={prefs.turned} onCheckedChange={(checked) => setPreviewPrefs({ turned: checked === true })}>
-            Turn sideways ({turnedWidth(prefs.phone)} px)
+            {t('builderEditor.size.turn', { width: String(turnedWidth(prefs.phone)) })}
           </DropdownMenuCheckboxItem>
         )}
         <DropdownMenuCheckboxItem checked={prefs.frame[device]} onCheckedChange={(checked) => setPreviewPrefs({ frame: { ...prefs.frame, [device]: checked === true } })}>
-          {phone ? 'Phone frame' : 'Tablet frame'}
+          {phone ? t('builderEditor.size.phoneFrame') : t('builderEditor.size.tabletFrame')}
         </DropdownMenuCheckboxItem>
         {phone && (
           <DropdownMenuCheckboxItem checked={prefs.touch} onCheckedChange={(checked) => setPreviewPrefs({ touch: checked === true })}>
-            Show small tap targets
+            {t('builderEditor.size.touch')}
           </DropdownMenuCheckboxItem>
         )}
       </DropdownMenuContent>
@@ -336,12 +343,13 @@ function PreviewSizeMenu({ device }: { device: 'mobile' | 'tablet' }) {
 
 /** B22c: "Preview on your phone" — a share link to this draft, with a QR code. */
 function PhonePreviewButton({ documentId, enabled }: { documentId: string; enabled: boolean }) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Hint label={enabled ? 'Open this draft on your phone: scan a QR code, no sign-in' : 'Needs a store address — add a domain under Settings & domains'}>
+      <Hint label={enabled ? t('builderEditor.phone.hint') : t('builderEditor.phone.noAddress')}>
         <span tabIndex={enabled ? undefined : 0}>
-          <Button type="button" variant="outline" size="icon" disabled={!enabled} onClick={() => setOpen(true)} aria-label="Preview on your phone" data-testid="phone-preview-button">
+          <Button type="button" variant="outline" size="icon" disabled={!enabled} onClick={() => setOpen(true)} aria-label={t('builderEditor.phone.label')} data-testid="phone-preview-button">
             <QrCodeIcon />
           </Button>
         </span>
@@ -354,6 +362,7 @@ function PhonePreviewButton({ documentId, enabled }: { documentId: string; enabl
 const PHONE_PREVIEW_KINDS: ReadonlySet<string> = new Set(['page', 'header', 'footer', 'zone', 'product_layout'])
 
 export function Toolbar({ canPublish, canSubmit = false, onSubmitReview, status, onRename, onPreview, onPublish, onDiscard, onHistory, onShowProblem, bangla = false, check, onCommandBox, onShortcuts, insights, abTests, previewAs = true, sample, readOnly = false, people, comments, onDownload, onMotionThemes, onPlayPage, ease }: ToolbarProps) {
+  const t = useT()
   const document = useEditor((s) => s.document)
   const device = useEditor((s) => s.device)
   const setDevice = useEditor((s) => s.setDevice)
@@ -365,10 +374,10 @@ export function Toolbar({ canPublish, canSubmit = false, onSubmitReview, status,
   const previewPrefs = usePreviewPrefs()
 
   return (
-    <header aria-label="Editor toolbar" className="flex h-14 shrink-0 items-center gap-2 overflow-x-auto border-b bg-background px-2 [scrollbar-width:thin]">
-      <Hint label="Back to your pages">
+    <header aria-label={t('builderEditor.toolbar.label')} className="flex h-14 shrink-0 items-center gap-2 overflow-x-auto border-b bg-background px-2 [scrollbar-width:thin]">
+      <Hint label={t('builderEditor.back.hint')}>
         <Button variant="ghost" size="icon" asChild>
-          <Link to="/storefront/pages" aria-label="Back to pages">
+          <Link to="/storefront/pages" aria-label={t('builderEditor.back.label')}>
             <ArrowLeftIcon />
           </Link>
         </Button>
@@ -378,10 +387,10 @@ export function Toolbar({ canPublish, canSubmit = false, onSubmitReview, status,
       </div>
       <span className="hidden truncate text-xs text-muted-foreground min-[1600px]:inline">{document.path}</span>
 
-      <div className="mx-auto flex items-center gap-1" role="group" aria-label="Canvas width">
+      <div className="mx-auto flex items-center gap-1" role="group" aria-label={t('builderEditor.device.group')}>
         {DEVICES.map(({ device: value, label, icon: Icon }) => (
-          <Hint key={value} label={`${label} (${previewWidth(value, previewPrefs)} px)`}>
-            <Button type="button" variant={device === value ? 'secondary' : 'ghost'} size="icon" aria-pressed={device === value} aria-label={`${label} view`} onClick={() => setDevice(value)} data-tour={value === 'mobile' ? 'phone' : undefined}>
+          <Hint key={value} label={t('builderEditor.device.hint', { label: t(label), width: String(previewWidth(value, previewPrefs)) })}>
+            <Button type="button" variant={device === value ? 'secondary' : 'ghost'} size="icon" aria-pressed={device === value} aria-label={t('builderEditor.device.view', { label: t(label) })} onClick={() => setDevice(value)} data-tour={value === 'mobile' ? 'phone' : undefined}>
               <Icon />
             </Button>
           </Hint>
@@ -396,21 +405,21 @@ export function Toolbar({ canPublish, canSubmit = false, onSubmitReview, status,
       {previewAs && <PreviewAsMenu bangla={bangla} />}
 
       {onCommandBox && (
-        <Hint label={`Find an element, a page or an action (${MOD}+K) · Press ? for every shortcut`}>
-          <Button type="button" variant="ghost" size="icon" aria-label="Find or do anything" aria-keyshortcuts={IS_MAC ? 'Meta+K' : 'Control+K'} onClick={onCommandBox} data-testid="command-box-button">
+        <Hint label={t('builderEditor.cmdBox.hint', { mod: MOD })}>
+          <Button type="button" variant="ghost" size="icon" aria-label={t('builderEditor.cmdBox.label')} aria-keyshortcuts={IS_MAC ? 'Meta+K' : 'Control+K'} onClick={onCommandBox} data-testid="command-box-button">
             <SearchIcon />
           </Button>
         </Hint>
       )}
 
       <div className="flex items-center gap-1">
-        <Hint label={`Undo (${MOD}+Z) · Undo steps are kept when you reload the page`}>
-          <Button type="button" variant="ghost" size="icon" aria-label="Undo" disabled={!canUndo} onClick={undo}>
+        <Hint label={t('builderEditor.undo.hint', { mod: MOD })}>
+          <Button type="button" variant="ghost" size="icon" aria-label={t('builderEditor.cmd.undo')} disabled={!canUndo} onClick={undo}>
             <Undo2Icon />
           </Button>
         </Hint>
-        <Hint label={`Redo (${MOD}+Shift+Z)`}>
-          <Button type="button" variant="ghost" size="icon" aria-label="Redo" disabled={!canRedo} onClick={redo}>
+        <Hint label={t('builderEditor.redo.hint', { mod: MOD })}>
+          <Button type="button" variant="ghost" size="icon" aria-label={t('builderEditor.cmd.redo')} disabled={!canRedo} onClick={redo}>
             <Redo2Icon />
           </Button>
         </Hint>
@@ -421,42 +430,42 @@ export function Toolbar({ canPublish, canSubmit = false, onSubmitReview, status,
 
       {(onMotionThemes || onPlayPage) && <MotionMenu onThemes={onMotionThemes} onPlayPage={onPlayPage} />}
       {insights && (
-        <Hint label="How many people saw this page, where they clicked and what they ordered">
+        <Hint label={t('builderEditor.insights.hint')}>
           <Button type="button" variant={insights.open ? 'secondary' : 'outline'} aria-pressed={insights.open} onClick={insights.onToggle} data-testid="insights-button">
-            <ChartColumnIcon /> <span className="max-[1599px]:sr-only">Insights</span>
+            <ChartColumnIcon /> <span className="max-[1599px]:sr-only">{t('builderEditor.insights.label')}</span>
           </Button>
         </Hint>
       )}
       {comments && (
-        <Hint label="Notes for your team on this page (C adds one on the selected part)">
+        <Hint label={t('builderEditor.comments.hint')}>
           <Button type="button" variant={comments.open ? 'secondary' : 'outline'} aria-pressed={comments.open} onClick={comments.onToggle} data-testid="comments-button">
-            <MessageSquareIcon /> <span className="max-[1599px]:sr-only">Comments</span>
+            <MessageSquareIcon /> <span className="max-[1599px]:sr-only">{t('builderEditor.comments.label')}</span>
             {comments.count > 0 && (
               <span data-testid="comments-count" className="ml-0.5 rounded-full bg-blue-700 px-1.5 text-xs font-semibold text-white tabular-nums">
                 <span aria-hidden>{comments.count}</span>
-                <span className="sr-only">{`${comments.count} open`}</span>
+                <span className="sr-only">{t('builderEditor.comments.open', { count: comments.count })}</span>
               </span>
             )}
           </Button>
         </Hint>
       )}
       {abTests && (
-        <Hint label="Try two versions of a section and see which one gets more orders">
+        <Hint label={t('builderEditor.ab.hint')}>
           <Button type="button" variant={abTests.open ? 'secondary' : 'outline'} aria-pressed={abTests.open} onClick={abTests.onToggle} data-testid="ab-tests-button">
-            <FlaskConicalIcon /> <span className="max-[1599px]:sr-only">A/B tests</span>
+            <FlaskConicalIcon /> <span className="max-[1599px]:sr-only">{t('builderEditor.ab.label')}</span>
             {abTests.count > 0 && (
               <span data-testid="ab-tests-count" className="ml-0.5 rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground tabular-nums">
                 <span aria-hidden>{abTests.count}</span>
-                <span className="sr-only">{`${abTests.count} ${abTests.count === 1 ? 'test' : 'tests'}`}</span>
+                <span className="sr-only">{t('builderEditor.ab.count', { count: abTests.count })}</span>
               </span>
             )}
           </Button>
         </Hint>
       )}
       {check && (
-        <Hint label="Look for missing picture descriptions, hard-to-read text, broken links and more">
+        <Hint label={t('builderEditor.check.hint')}>
           <Button type="button" variant={check.open ? 'secondary' : 'outline'} aria-pressed={check.open} onClick={check.onToggle} data-testid="check-page-button">
-            <ListChecksIcon /> <span className="max-[1599px]:sr-only">Check page</span>
+            <ListChecksIcon /> <span className="max-[1599px]:sr-only">{t('builderEditor.cmd.check')}</span>
             {check.errors + check.warnings > 0 && (
               <span
                 data-testid="check-badge"
@@ -464,66 +473,66 @@ export function Toolbar({ canPublish, canSubmit = false, onSubmitReview, status,
               >
                 <span aria-hidden>{check.errors + check.warnings}</span>
                 <span className="sr-only">
-                  {[check.errors > 0 && `${check.errors} ${check.errors === 1 ? 'error' : 'errors'}`, check.warnings > 0 && `${check.warnings} ${check.warnings === 1 ? 'warning' : 'warnings'}`].filter(Boolean).join(', ')}
+                  {[check.errors > 0 && t('builderEditor.check.errors', { count: check.errors }), check.warnings > 0 && t('builderEditor.check.warnings', { count: check.warnings })].filter(Boolean).join(', ')}
                 </span>
               </span>
             )}
           </Button>
         </Hint>
       )}
-      <Hint label={document.preview_url ? (isPopup ? 'See this popup on your store at once, whatever its trigger (new tab)' : 'See your draft on the store (new tab)') : 'Preview needs a store address — add a domain under Settings & domains'}>
+      <Hint label={document.preview_url ? (isPopup ? t('builderEditor.preview.popupHint') : t('builderEditor.cmd.previewHint')) : t('builderEditor.preview.noAddress')}>
         {/* A span keeps the tooltip working on the disabled button. */}
         <span tabIndex={document.preview_url ? undefined : 0}>
-          <Button type="button" variant="outline" disabled={!document.preview_url} onClick={onPreview} aria-label={isPopup ? 'Preview on store' : 'Preview draft'}>
-            <ExternalLinkIcon /> <span className="max-[1599px]:sr-only">{isPopup ? 'Preview on store' : 'Preview'}</span>
+          <Button type="button" variant="outline" disabled={!document.preview_url} onClick={onPreview} aria-label={isPopup ? t('builderEditor.preview.onStore') : t('builderEditor.preview.draft')}>
+            <ExternalLinkIcon /> <span className="max-[1599px]:sr-only">{isPopup ? t('builderEditor.preview.onStore') : t('builderEditor.cmd.preview')}</span>
           </Button>
         </span>
       </Hint>
       {PHONE_PREVIEW_KINDS.has(document.kind) && <PhonePreviewButton documentId={document.id} enabled={!!document.preview_url} />}
       {!canPublish && canSubmit ? (
-        <Hint label={readOnly ? 'Someone else is editing this page' : 'Send this draft to someone who can publish it'}>
+        <Hint label={readOnly ? t('builderEditor.readOnly') : t('builderEditor.cmd.submitHint')}>
           <Button type="button" onClick={onSubmitReview} disabled={readOnly} data-tour="publish">
-            <SendIcon /> Submit for review
+            <SendIcon /> {t('builderEditor.cmd.submit')}
           </Button>
         </Hint>
       ) : (
-        <Hint label={readOnly ? 'Someone else is editing this page' : canPublish ? 'Make this draft live on your store, now or later' : 'You don’t have permission to publish'}>
+        <Hint label={readOnly ? t('builderEditor.readOnly') : canPublish ? t('builderEditor.publish.hint') : t('builderEditor.publish.noPermission')}>
           <span tabIndex={canPublish && !readOnly ? undefined : 0}>
             <Button type="button" disabled={!canPublish || readOnly} onClick={onPublish} data-tour="publish">
-              <RocketIcon /> Publish
+              <RocketIcon /> {t('builderEditor.cmd.publish')}
             </Button>
           </span>
         </Hint>
       )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button type="button" variant="ghost" size="icon" aria-label="More page actions" title="More page actions">
+          <Button type="button" variant="ghost" size="icon" aria-label={t('builderEditor.more')} title={t('builderEditor.more')}>
             <EllipsisIcon />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={onHistory}>
-            <HistoryIcon /> Version history
+            <HistoryIcon /> {t('builderEditor.cmd.history')}
           </DropdownMenuItem>
           <DropdownMenuItem disabled={!document.published || readOnly} onSelect={onDiscard} className={cn((!document.published || readOnly) && 'opacity-50')}>
-            <UndoDotIcon /> Discard changes
+            <UndoDotIcon /> {t('builderEditor.discard.confirm')}
           </DropdownMenuItem>
           {onDownload && (
             <DropdownMenuItem onSelect={onDownload}>
-              <DownloadIcon /> Download a copy (.json)
+              <DownloadIcon /> {t('builderEditor.download')}
             </DropdownMenuItem>
           )}
           {ease && (
             <>
               <DropdownMenuSeparator />
               <DropdownMenuCheckboxItem checked={ease.easy} onCheckedChange={(checked) => ease.onEasy(checked === true)} data-testid="easy-mode-toggle">
-                <WandSparklesIcon /> Easy mode — fewer controls
+                <WandSparklesIcon /> {t('builderEditor.easyMode')}
               </DropdownMenuCheckboxItem>
               <DropdownMenuItem onSelect={ease.onTour} data-testid="take-tour">
-                <CompassIcon /> Take the tour
+                <CompassIcon /> {t('builderEditor.cmd.tour')}
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={ease.onResetTips} data-testid="reset-tips">
-                <LightbulbIcon /> Reset tips
+                <LightbulbIcon /> {t('builderEditor.cmd.resetTips')}
               </DropdownMenuItem>
             </>
           )}
@@ -531,7 +540,7 @@ export function Toolbar({ canPublish, canSubmit = false, onSubmitReview, status,
             <>
               <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={onShortcuts}>
-                <KeyboardIcon /> Keyboard shortcuts
+                <KeyboardIcon /> {t('builderEditor.cmd.shortcuts')}
                 <DropdownMenuShortcut>?</DropdownMenuShortcut>
               </DropdownMenuItem>
             </>

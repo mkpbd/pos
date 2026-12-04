@@ -2,6 +2,8 @@ import type { SectionTab } from '@/features/inventory/sections'
 import type { Campaign, CampaignStatus } from '@/features/marketing/api'
 import { presetRange, rangeDays, rangeProblem, type DatePreset } from '@/features/reports/params'
 import { shortAxisLabel } from '@/features/reports/format'
+import type { AdminMessageKey } from '@/i18n/types'
+import { translate } from '@/i18n/use-i18n'
 
 /** P2a campaigns and short links (marketing.*), P2b social posts and product feeds (social.*). */
 export const MARKETING_TABS: SectionTab[] = [
@@ -15,9 +17,9 @@ export const MARKETING_TABS: SectionTab[] = [
   { to: '/marketing/newsletter', label: 'nav.tab.newsletter', permission: 'cms.manage' },
 ]
 
-export const CAMPAIGN_STATUS: Record<CampaignStatus, { label: string; variant: 'success' | 'outline' }> = {
-  active: { label: 'Active', variant: 'success' },
-  archived: { label: 'Archived', variant: 'outline' },
+export const CAMPAIGN_STATUS: Record<CampaignStatus, { label: AdminMessageKey; variant: 'success' | 'outline' }> = {
+  active: { label: 'marketing.campaign.status.active', variant: 'success' },
+  archived: { label: 'marketing.campaign.status.archived', variant: 'outline' },
 }
 
 /** Lower-case letters, digits and dashes; 3–32 characters (the server's rule). */
@@ -38,11 +40,11 @@ export function slugify(text: string, max = 32): string {
 /** A store address the short link may open: a path on the store, never another site. */
 export function storePathProblem(path: string): string | null {
   const p = path.trim()
-  if (p === '') return 'Choose the page the link opens.'
-  if (!p.startsWith('/') || p.startsWith('//')) return 'Start with “/”, e.g. /p/eid-sale.'
-  if (/\s/.test(p)) return 'An address cannot contain spaces.'
-  if (p.length > 255) return 'Keep the address under 255 characters.'
-  if (/^\/go\//.test(p)) return 'A short link cannot open another short link.'
+  if (p === '') return translate('marketing.path.required')
+  if (!p.startsWith('/') || p.startsWith('//')) return translate('marketing.path.slash')
+  if (/\s/.test(p)) return translate('marketing.path.spaces')
+  if (p.length > 255) return translate('marketing.path.long')
+  if (/^\/go\//.test(p)) return translate('marketing.path.goLink')
   return null
 }
 
@@ -68,8 +70,8 @@ export function formatPercent(value: string | number | null | undefined): string
 export function sourceLabel(source: string | null | undefined, medium: string | null | undefined): string {
   const s = source?.trim()
   const m = medium?.trim()
-  if (!s && !m) return 'Direct / other'
-  return [s || 'Unknown source', m].filter(Boolean).join(' / ')
+  if (!s && !m) return translate('marketing.source.direct')
+  return [s || translate('marketing.source.unknown'), m].filter(Boolean).join(' / ')
 }
 
 /** The `Y-m-d` part of a date or date-time ("2026-11-01T00:00:00+06:00" → "2026-11-01"). */
@@ -81,18 +83,18 @@ export function dateOnly(value: string | null | undefined): string {
 export function campaignDates(campaign: Pick<Campaign, 'starts_at' | 'ends_at'>): string {
   const from = dateOnly(campaign.starts_at)
   const to = dateOnly(campaign.ends_at)
-  if (from && to) return `${shortAxisLabel(from)} – ${shortAxisLabel(to)} ${to.slice(0, 4)}`
-  if (from) return `From ${shortAxisLabel(from)} ${from.slice(0, 4)}`
-  if (to) return `Until ${shortAxisLabel(to)} ${to.slice(0, 4)}`
-  return 'No end date'
+  if (from && to) return translate('marketing.dates.range', { from: shortAxisLabel(from), to: shortAxisLabel(to), year: to.slice(0, 4) })
+  if (from) return translate('marketing.dates.from', { date: shortAxisLabel(from), year: from.slice(0, 4) })
+  if (to) return translate('marketing.dates.until', { date: shortAxisLabel(to), year: to.slice(0, 4) })
+  return translate('marketing.dates.none')
 }
 
 export type StatsMetric = 'visits' | 'orders' | 'revenue'
 
-export const STATS_METRICS: { key: StatsMetric; label: string }[] = [
-  { key: 'visits', label: 'Visits' },
-  { key: 'orders', label: 'Orders' },
-  { key: 'revenue', label: 'Revenue' },
+export const STATS_METRICS: { key: StatsMetric; label: AdminMessageKey }[] = [
+  { key: 'visits', label: 'marketing.metric.visits' },
+  { key: 'orders', label: 'marketing.metric.orders' },
+  { key: 'revenue', label: 'marketing.metric.revenue' },
 ]
 
 /** The stats range from the address (`from` / `to`), else the last 30 days in the organization's calendar. */

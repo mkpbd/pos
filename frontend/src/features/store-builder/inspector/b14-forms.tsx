@@ -6,6 +6,7 @@
  */
 
 import { useId, useState } from 'react'
+import { rich } from '@/lib/i18n/rich'
 import { EyeIcon } from 'lucide-react'
 import { FormField } from '@/components/common/form-field'
 import { Button } from '@/components/ui/button'
@@ -13,6 +14,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { useT } from '@/i18n/use-i18n'
 import type { BlogPostBodyElement, DynamicTextElement, Element, NotFoundMessageElement, OrderSummaryElement, ProductListingElement } from '@/storefront/builder/types'
 import { formatDynamicText } from '@/storefront/builder/templates/context'
 import type { ProductListingFilters, StoreTemplateKey } from '@/storefront/builder/templates/types'
@@ -52,6 +54,7 @@ export type B14FormProps<N> = ElementFormProps<N> & {
 
 /** "With the sample: <value>" — what the live text shows now (the editor's sample). */
 function LivePreview({ node }: { node: DynamicTextElement }) {
+  const t = useT()
   const sample = useTemplateSample()
   const p = node.props
   if (!sample) return null
@@ -60,24 +63,25 @@ function LivePreview({ node }: { node: DynamicTextElement }) {
   return (
     <div role="status" aria-live="polite" data-testid="dynamic-preview" className="flex flex-col gap-1 rounded-md border bg-muted/40 p-3 text-sm">
       <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <EyeIcon className="size-3.5" aria-hidden /> {what ? `With the sample (${what})` : 'With your store’s details'}
+        <EyeIcon className="size-3.5" aria-hidden /> {what ? t('builderForms.b14.preview.sample', { what }) : t('builderForms.b14.preview.store')}
       </span>
       {sample.context === null ? (
-        <span className="text-muted-foreground">Loading the sample…</span>
+        <span className="text-muted-foreground">{t('builderForms.b14.preview.loading')}</span>
       ) : value !== null ? (
         <span className="font-medium break-words" data-testid="dynamic-preview-value">{value}</span>
       ) : p.fallback.trim() !== '' ? (
         <span>
-          No value here, so shoppers see: <span className="font-medium">{p.fallback}</span>
+          {rich(t('builderForms.b14.preview.fallback'), { value: <span className="font-medium">{p.fallback}</span> })}
         </span>
       ) : (
-        <span>No value here, so nothing shows. Add a text for when it’s empty.</span>
+        <span>{t('builderForms.b14.preview.empty')}</span>
       )}
     </div>
   )
 }
 
 export function DynamicTextForm(props: B14FormProps<DynamicTextElement>) {
+  const t = useT()
   const { node, onChange, errors, template } = props
   const p = node.props
   const set = (values: Partial<DynamicTextElement['props']>, key?: string) => patch(node, onChange, values, key)
@@ -86,11 +90,11 @@ export function DynamicTextForm(props: B14FormProps<DynamicTextElement>) {
   const L = B14_TEXT_LIMITS.dynamic_text
   return (
     <div className="flex flex-col gap-4">
-      <Note>Shows a detail of the page it is on — for example the category’s name on every category page — so one design fits them all.</Note>
-      <FormField label="What to show" error={errors.field} hint={template ? undefined : 'On a normal page: your store’s details. Store pages offer their own, such as the category name.'}>
+      <Note>{t('builderForms.b14.dynamic.note')}</Note>
+      <FormField label={t('builderForms.b14.dynamic.field')} error={errors.field} hint={template ? undefined : t('builderForms.b14.dynamic.fieldHint')}>
         <Select value={known ? p.field : undefined} onValueChange={(field) => set({ field: field as DynamicTextElement['props']['field'] })}>
-          <SelectTrigger className="w-full" aria-label="What to show" data-testid="dynamic-field">
-            <SelectValue placeholder={known ? undefined : `${fieldLabel(p.field)} (not on this page)`} />
+          <SelectTrigger className="w-full" aria-label={t('builderForms.b14.dynamic.field')} data-testid="dynamic-field">
+            <SelectValue placeholder={known ? undefined : t('builderForms.b14.dynamic.notHere', { field: fieldLabel(p.field) })} />
           </SelectTrigger>
           <SelectContent>
             {groups.map((group) => (
@@ -107,24 +111,24 @@ export function DynamicTextForm(props: B14FormProps<DynamicTextElement>) {
         </Select>
       </FormField>
       <LivePreview node={node} />
-      <TextField label="Words before" hint="Optional, e.g. “Shop”." value={p.prefix} max={L.prefix} error={errors.prefix} onChange={(prefix) => set({ prefix }, 'prefix')} />
-      <TextField label="Words after" hint="Optional, e.g. “products”." value={p.suffix} max={L.suffix} error={errors.suffix} onChange={(suffix) => set({ suffix }, 'suffix')} />
+      <TextField label={t('builderForms.b14.name.prefix')} hint={t('builderForms.b14.dynamic.prefixHint')} value={p.prefix} max={L.prefix} error={errors.prefix} onChange={(prefix) => set({ prefix }, 'prefix')} />
+      <TextField label={t('builderForms.b14.name.suffix')} hint={t('builderForms.b14.dynamic.suffixHint')} value={p.suffix} max={L.suffix} error={errors.suffix} onChange={(suffix) => set({ suffix }, 'suffix')} />
       <TextField
-        label="Text when empty"
-        hint="Shown when the page has no value (e.g. a category without a description). Leave empty to hide it then."
+        label={t('builderForms.b14.name.fallback')}
+        hint={t('builderForms.b14.dynamic.fallbackHint')}
         value={p.fallback}
         max={L.fallback}
         error={errors.fallback}
         onChange={(fallback) => set({ fallback }, 'fallback')}
       />
-      <ChoiceField label="Text style" value={p.tag} options={TAG_OPTIONS} error={errors.tag} hint="Search engines read headings as the page outline." onChange={(tag) => set({ tag })} />
-      <ChoiceField label="Show as" value={p.format} options={FORMAT_OPTIONS} error={errors.format} hint="Bangla pages show Bangla digits when your store uses them." onChange={(format) => set({ format })} />
+      <ChoiceField label={t('builderForms.b14.dynamic.tag')} value={p.tag} options={TAG_OPTIONS} error={errors.tag} hint={t('builderForms.b14.dynamic.tagHint')} onChange={(tag) => set({ tag })} />
+      <ChoiceField label={t('builderForms.b14.dynamic.format')} value={p.format} options={FORMAT_OPTIONS} error={errors.format} hint={t('builderForms.b14.dynamic.formatHint')} onChange={(format) => set({ format })} />
       <Bangla
         {...props}
         fields={[
-          { name: 'prefix', label: 'Words before', base: p.prefix },
-          { name: 'suffix', label: 'Words after', base: p.suffix },
-          { name: 'fallback', label: 'Text when empty', base: p.fallback },
+          { name: 'prefix', label: t('builderForms.b14.name.prefix'), base: p.prefix },
+          { name: 'suffix', label: t('builderForms.b14.name.suffix'), base: p.suffix },
+          { name: 'fallback', label: t('builderForms.b14.name.fallback'), base: p.fallback },
         ]}
       />
     </div>
@@ -144,6 +148,7 @@ function IdChecklist({ legend, options, ids, onChange, error, empty, loading }: 
   empty: string
   loading: boolean
 }) {
+  const t = useT()
   const groupId = useId()
   const [filter, setFilter] = useState('')
   const q = filter.trim().toLowerCase()
@@ -154,9 +159,9 @@ function IdChecklist({ legend, options, ids, onChange, error, empty, loading }: 
   return (
     <fieldset className="flex flex-col gap-2" aria-describedby={error ? `${groupId}-error` : undefined}>
       <legend className="mb-1 text-sm font-medium">{legend}</legend>
-      {loading && <p className="text-sm text-muted-foreground">Loading…</p>}
+      {loading && <p className="text-sm text-muted-foreground">{t('builderForms.b8a.product.loading')}</p>}
       {!loading && options.length === 0 && <p className="text-sm text-muted-foreground">{empty}</p>}
-      {options.length > 8 && <Input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={`Find in ${legend.toLowerCase()}`} placeholder="Find…" />}
+      {options.length > 8 && <Input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={t('builderForms.b14.list.find', { list: legend.toLowerCase() })} placeholder={t('builderForms.b14.list.findPlaceholder')} />}
       <div className="flex max-h-56 flex-col gap-2 overflow-y-auto">
         {shown.map((option) => {
           const id = `${groupId}-${option.id}`
@@ -173,13 +178,13 @@ function IdChecklist({ legend, options, ids, onChange, error, empty, loading }: 
       </div>
       {gone.length > 0 && (
         <div className="flex items-center justify-between gap-2 rounded-md border border-amber-300/70 bg-amber-50 p-2 text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">
-          <span>{gone.length === 1 ? 'One ticked item no longer exists.' : `${gone.length} ticked items no longer exist.`}</span>
+          <span>{gone.length === 1 ? t('builderForms.b14.list.goneOne') : t('builderForms.b14.list.goneMany', { count: gone.length })}</span>
           <Button type="button" variant="ghost" size="sm" onClick={() => onChange(ids.filter((id) => known.has(id)))}>
-            Untick
+            {t('builderForms.b14.list.untick')}
           </Button>
         </div>
       )}
-      {atMax && <p className="text-sm text-muted-foreground">At most {B14_LIMITS.scopeIds.max}.</p>}
+      {atMax && <p className="text-sm text-muted-foreground">{t('builderForms.b14.list.max', { max: B14_LIMITS.scopeIds.max })}</p>}
       <span id={`${groupId}-error`}>
         <FieldError message={error} />
       </span>
@@ -188,6 +193,7 @@ function IdChecklist({ legend, options, ids, onChange, error, empty, loading }: 
 }
 
 export function ProductListingForm(props: B14FormProps<ProductListingElement>) {
+  const t = useT()
   const { node, onChange, errors, template } = props
   const p = node.props
   const set = (values: Partial<ProductListingElement['props']>) => patch(node, onChange, values)
@@ -206,16 +212,16 @@ export function ProductListingForm(props: B14FormProps<ProductListingElement>) {
             <>
               <FieldError message={errors.scope} />
               <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => set({ scope: 'current' })}>
-                Show this page’s products
+                {t('builderForms.b14.listing.current')}
               </Button>
             </>
           )}
         </div>
       ) : (
-        <FormField label="Products shown" error={errors.scope}>
+        <FormField label={t('builderForms.b14.listing.scope')} error={errors.scope}>
           <Select value={pageScope} onValueChange={(scope) => set({ scope: scope as ProductListingElement['props']['scope'] })}>
-            <SelectTrigger className="w-full" aria-label="Products shown" data-testid="listing-scope">
-              <SelectValue placeholder="Choose which products to show" />
+            <SelectTrigger className="w-full" aria-label={t('builderForms.b14.listing.scope')} data-testid="listing-scope">
+              <SelectValue placeholder={t('builderForms.b14.listing.scopePlaceholder')} />
             </SelectTrigger>
             <SelectContent>
               {PAGE_SCOPES.map((option) => (
@@ -229,28 +235,28 @@ export function ProductListingForm(props: B14FormProps<ProductListingElement>) {
       )}
       {!listing && p.scope === 'categories' && (
         <IdChecklist
-          legend="Categories"
+          legend={t('builderForms.b14.listing.categories')}
           options={sampleOptions('category', targets.data)}
           ids={p.category_ids}
           loading={targets.isPending}
-          empty="You have no categories yet."
+          empty={t('builderForms.b14.listing.noCategories')}
           error={errors.category_ids}
           onChange={(category_ids) => set({ category_ids })}
         />
       )}
       {!listing && p.scope === 'brands' && (
         <IdChecklist
-          legend="Brands"
+          legend={t('builderForms.b14.listing.brands')}
           options={sampleOptions('brand', targets.data)}
           ids={p.brand_ids}
           loading={targets.isPending}
-          empty="You have no brands yet."
+          empty={t('builderForms.b14.listing.noBrands')}
           error={errors.brand_ids}
           onChange={(brand_ids) => set({ brand_ids })}
         />
       )}
       <fieldset className="flex flex-col gap-2" data-testid="listing-filters">
-        <legend className="mb-1 text-sm font-medium">Filters shoppers can use</legend>
+        <legend className="mb-1 text-sm font-medium">{t('builderForms.b14.listing.filters')}</legend>
         {FILTER_OPTIONS.map(({ key, label }) => {
           const id = `${filtersId}-${key}`
           return (
@@ -264,12 +270,12 @@ export function ProductListingForm(props: B14FormProps<ProductListingElement>) {
         })}
         <FieldError message={errors.filters} />
       </fieldset>
-      <ChoiceField label="Where the filters sit" value={p.filter_layout} options={FILTER_LAYOUTS} error={errors.filter_layout} hint="On phones the filters open from a button." onChange={(filter_layout) => set({ filter_layout })} />
-      <ChoiceField label="Order at first" value={p.sort_default} options={SORT_OPTIONS} error={errors.sort_default} hint="Shoppers can change the order." onChange={(sort_default) => set({ sort_default })} />
-      <ChoiceField label="Products per page" value={String(p.per_page)} options={PER_PAGE_OPTIONS} error={errors.per_page} onChange={(value) => set({ per_page: Number(value) })} />
-      <ChoiceField label="More products" value={p.pagination} options={PAGINATION_OPTIONS} error={errors.pagination} onChange={(pagination) => set({ pagination })} />
+      <ChoiceField label={t('builderForms.b14.listing.filterLayout')} value={p.filter_layout} options={FILTER_LAYOUTS} error={errors.filter_layout} hint={t('builderForms.b14.listing.filterLayoutHint')} onChange={(filter_layout) => set({ filter_layout })} />
+      <ChoiceField label={t('builderForms.b14.listing.sort')} value={p.sort_default} options={SORT_OPTIONS} error={errors.sort_default} hint={t('builderForms.b14.listing.sortHint')} onChange={(sort_default) => set({ sort_default })} />
+      <ChoiceField label={t('builderForms.b14.listing.perPage')} value={String(p.per_page)} options={PER_PAGE_OPTIONS} error={errors.per_page} onChange={(value) => set({ per_page: Number(value) })} />
+      <ChoiceField label={t('builderForms.b14.listing.pagination')} value={p.pagination} options={PAGINATION_OPTIONS} error={errors.pagination} onChange={(pagination) => set({ pagination })} />
       <fieldset className="flex flex-col gap-3" data-testid="listing-columns">
-        <legend className="mb-1 text-sm font-medium">Products in a row</legend>
+        <legend className="mb-1 text-sm font-medium">{t('builderForms.b14.listing.columns')}</legend>
         {COLUMN_DEVICES.map(({ device, label }) => (
           <ChoiceField
             key={device}
@@ -281,8 +287,8 @@ export function ProductListingForm(props: B14FormProps<ProductListingElement>) {
         ))}
         <FieldError message={errors.columns} />
       </fieldset>
-      <ToggleField label="Show how many products there are" checked={p.show_count} onChange={(show_count) => set({ show_count })} />
-      <Note>Product cards use your store’s card style. Filters and the page number stay in the address, so shoppers can share a filtered list and go back.</Note>
+      <ToggleField label={t('builderForms.b14.listing.count')} checked={p.show_count} onChange={(show_count) => set({ show_count })} />
+      <Note>{t('builderForms.b14.listing.note')}</Note>
     </div>
   )
 }
@@ -292,17 +298,18 @@ export function ProductListingForm(props: B14FormProps<ProductListingElement>) {
  * -------------------------------------------------------------------------------------------- */
 
 export function BlogPostBodyForm(props: B14FormProps<BlogPostBodyElement>) {
+  const t = useT()
   const { node, onChange } = props
   const p = node.props
   const set = (values: Partial<BlogPostBodyElement['props']>) => patch(node, onChange, values)
   return (
     <div className="flex flex-col gap-4">
-      <Note>The post’s title, text and tags come from the post itself, so each reader sees the post they opened.</Note>
-      <ToggleField label="Show the cover picture" checked={p.show_cover} onChange={(show_cover) => set({ show_cover })} />
-      <ToggleField label="Show the writer, date, reading time and category" checked={p.show_meta} onChange={(show_meta) => set({ show_meta })} />
-      <ToggleField label="Show the share buttons" checked={p.show_share} onChange={(show_share) => set({ show_share })} />
-      <ToggleField label="Show related posts at the end" checked={p.show_related} onChange={(show_related) => set({ show_related })} />
-      <ManageLink to="/content/blog">Blog posts</ManageLink>
+      <Note>{t('builderForms.b14.blog.note')}</Note>
+      <ToggleField label={t('builderForms.b14.blog.cover')} checked={p.show_cover} onChange={(show_cover) => set({ show_cover })} />
+      <ToggleField label={t('builderForms.b14.blog.meta')} checked={p.show_meta} onChange={(show_meta) => set({ show_meta })} />
+      <ToggleField label={t('builderForms.b14.blog.share')} checked={p.show_share} onChange={(show_share) => set({ show_share })} />
+      <ToggleField label={t('builderForms.b14.blog.related')} checked={p.show_related} onChange={(show_related) => set({ show_related })} />
+      <ManageLink to="/content/blog">{t('builderForms.b14.blog.manage')}</ManageLink>
     </div>
   )
 }
@@ -310,38 +317,40 @@ export function BlogPostBodyForm(props: B14FormProps<BlogPostBodyElement>) {
 type OrderProps = OrderSummaryElement['props'] & { show_items?: boolean }
 
 export function OrderSummaryForm(props: B14FormProps<OrderSummaryElement>) {
+  const t = useT()
   const { node, onChange } = props
   const p = node.props as OrderProps
   const set = (values: Partial<OrderProps>) => patch(node, onChange, values as Partial<OrderSummaryElement['props']>)
   return (
     <div className="flex flex-col gap-4">
-      <Note>Each shopper sees only their own order. Here, the sample hides names, phone numbers and addresses.</Note>
-      <ToggleField label="Show the order’s progress" hint="Placed, confirmed, shipped, delivered." checked={p.show_timeline} onChange={(show_timeline) => set({ show_timeline })} />
-      <ToggleField label="Show the products and totals" checked={p.show_items !== false} onChange={(show_items) => set({ show_items })} />
-      <ToggleField label="Show the delivery address" checked={p.show_address} onChange={(show_address) => set({ show_address })} />
-      <ToggleField label="Show delivery and tracking details" checked={p.show_delivery} onChange={(show_delivery) => set({ show_delivery })} />
-      <Note>How to pay, cash on delivery and the “Pay now” button always show when the order needs them.</Note>
+      <Note>{t('builderForms.b14.order.note')}</Note>
+      <ToggleField label={t('builderForms.b14.order.timeline')} hint={t('builderForms.b14.order.timelineHint')} checked={p.show_timeline} onChange={(show_timeline) => set({ show_timeline })} />
+      <ToggleField label={t('builderForms.b14.order.items')} checked={p.show_items !== false} onChange={(show_items) => set({ show_items })} />
+      <ToggleField label={t('builderForms.b14.order.address')} checked={p.show_address} onChange={(show_address) => set({ show_address })} />
+      <ToggleField label={t('builderForms.b14.order.delivery')} checked={p.show_delivery} onChange={(show_delivery) => set({ show_delivery })} />
+      <Note>{t('builderForms.b14.order.payNote')}</Note>
     </div>
   )
 }
 
 export function NotFoundMessageForm(props: B14FormProps<NotFoundMessageElement>) {
+  const t = useT()
   const { node, onChange, errors } = props
   const p = node.props
   const set = (values: Partial<NotFoundMessageElement['props']>, key?: string) => patch(node, onChange, values, key)
   const L = B14_TEXT_LIMITS.not_found_message
   return (
     <div className="flex flex-col gap-4">
-      <TextField label="Heading" hint="Empty: “Page not found”." value={p.heading} max={L.heading} error={errors.heading} onChange={(heading) => set({ heading }, 'heading')} />
-      <TextField label="Text" multiline hint="Optional, e.g. “The page may have moved. Try searching for it.”" value={p.text} max={L.text} error={errors.text} onChange={(text) => set({ text }, 'text')} />
-      <ToggleField label="Show a search box" checked={p.show_search} onChange={(show_search) => set({ show_search })} />
-      <ToggleField label="Show links to the shop and the home page" checked={p.show_links} onChange={(show_links) => set({ show_links })} />
-      <Note>Search engines are still told the page doesn’t exist, as before.</Note>
+      <TextField label={t('builderForms.b14.name.heading')} hint={t('builderForms.b14.notFound.headingHint')} value={p.heading} max={L.heading} error={errors.heading} onChange={(heading) => set({ heading }, 'heading')} />
+      <TextField label={t('builderForms.common.text')} multiline hint={t('builderForms.b14.notFound.textHint')} value={p.text} max={L.text} error={errors.text} onChange={(text) => set({ text }, 'text')} />
+      <ToggleField label={t('builderForms.b14.notFound.search')} checked={p.show_search} onChange={(show_search) => set({ show_search })} />
+      <ToggleField label={t('builderForms.b14.notFound.links')} checked={p.show_links} onChange={(show_links) => set({ show_links })} />
+      <Note>{t('builderForms.b14.notFound.note')}</Note>
       <Bangla
         {...props}
         fields={[
-          { name: 'heading', label: 'Heading', base: p.heading },
-          { name: 'text', label: 'Text', base: p.text, kind: 'textarea' },
+          { name: 'heading', label: t('builderForms.b14.name.heading'), base: p.heading },
+          { name: 'text', label: t('builderForms.common.text'), base: p.text, kind: 'textarea' },
         ]}
       />
     </div>
@@ -352,6 +361,7 @@ export function NotFoundMessageForm(props: B14FormProps<NotFoundMessageElement>)
 
 /** The B14 form for a node, or null for other types. */
 export function B14Form(props: B14FormProps<Element>) {
+  const t = useT()
   const pass = <N,>() => props as unknown as B14FormProps<N>
   switch (props.node.type as string) {
     case 'dynamic_text':

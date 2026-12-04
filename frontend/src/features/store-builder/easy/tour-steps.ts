@@ -35,7 +35,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
   {
     target: 'motion',
     en: { title: 'Add some movement', body: 'The Motion menu gives the whole page a ready-made animation theme in one click.' },
-    bn: { title: 'নড়াচড়া যোগ করুন', body: 'Motion মেনু থেকে এক ক্লিকে পুরো পাতায় তৈরি একটি অ্যানিমেশন থিম দিন।' },
+    bn: { title: 'নড়াচড়া যোগ করুন', body: 'মোশন মেনু থেকে এক ক্লিকে পুরো পাতায় তৈরি একটি অ্যানিমেশন থিম দিন।' },
   },
   {
     target: 'publish',
@@ -89,8 +89,8 @@ export const TIP_TEXT: Record<TipId, TipText> = {
   picture: { en: 'Tip: drag a picture from your computer onto it.', bn: 'টিপ: কম্পিউটার থেকে একটি ছবি টেনে এনে এর ওপর ছেড়ে দিন।' },
   empty: {
     en: 'Tip: an empty page? “Build it for me” on the page makes a whole page in a minute — or add a section from the Add panel.',
-    bn: 'টিপ: পাতা খালি? পাতার “Build it for me” চাপলে এক মিনিটে পুরো পাতা তৈরি হয় — অথবা Add প্যানেল থেকে একটি অংশ যোগ করুন।',
+    bn: 'টিপ: পাতা খালি? পাতার “আমার জন্য বানিয়ে দিন” চাপলে এক মিনিটে পুরো পাতা তৈরি হয় — অথবা “যোগ” প্যানেল থেকে একটি অংশ যোগ করুন।',
   },
-  publish: { en: 'Tip: Check page looks for problems first.', bn: 'টিপ: আগে Check page দিয়ে সমস্যা খুঁজে দেখুন।' },
+  publish: { en: 'Tip: Check page looks for problems first.', bn: 'টিপ: আগে “পেজ চেক করুন” দিয়ে সমস্যা খুঁজে দেখুন।' },
 }
 

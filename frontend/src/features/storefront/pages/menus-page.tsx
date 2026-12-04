@@ -31,15 +31,21 @@ import { StorefrontHeader } from '@/features/storefront/components/storefront-he
 import { countNodes, fromApi, MAX_MENU_ITEMS, toApi, validateTree, type EditorNode } from '@/features/storefront/menu-tree'
 import { fieldErrorMap } from '@/lib/forms'
 import { cn } from '@/lib/utils'
+import { en } from '@/i18n/en'
+import { enumLabel } from '@/i18n/labels'
+import { errorMessage } from '@/i18n/api-errors'
+import { useT } from '@/i18n/use-i18n'
 
 function CreateMenuDialog({ location, onClose, onCreated }: { location: MenuLocation | null; onClose: () => void; onCreated: (menu: MenuDetail) => void }) {
+  const t = useT()
   const save = useSaveMenuMutation()
   const [name, setName] = useState('')
   const [error, setError] = useState<string | undefined>()
   const [seededFor, setSeededFor] = useState<MenuLocation | null>(null)
   if (location && seededFor !== location) {
     setSeededFor(location)
-    setName(MENU_LOCATION_LABELS[location])
+    // The suggested name is store data (footer menus may show it), so it starts in English.
+    setName(en[`storeAdmin.menuLocation.${location}`])
     setError(undefined)
   }
 
@@ -47,8 +53,8 @@ function CreateMenuDialog({ location, onClose, onCreated }: { location: MenuLoca
     <Dialog open={location !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>New menu</DialogTitle>
-          <DialogDescription>{location && `Shown in: ${MENU_LOCATION_LABELS[location]}.`}</DialogDescription>
+          <DialogTitle>{t('storeAdmin.menus.new')}</DialogTitle>
+          <DialogDescription>{location && t('storeAdmin.menus.shownIn', { location: MENU_LOCATION_LABELS[location] })}</DialogDescription>
         </DialogHeader>
         <form
           id="create-menu-form"
@@ -56,12 +62,12 @@ function CreateMenuDialog({ location, onClose, onCreated }: { location: MenuLoca
           onSubmit={(e) => {
             e.preventDefault()
             if (!location) return
-            if (!name.trim()) return setError('Required.')
+            if (!name.trim()) return setError(t('storeAdmin.settings.required'))
             save.mutate(
               { input: { name: name.trim(), location } },
               {
                 onSuccess: (menu) => {
-                  toast.success(`${menu.name} created.`)
+                  toast.success(t('storeAdmin.menus.created', { name: menu.name }))
                   onCreated(menu)
                 },
                 onError: (err) => {
@@ -72,13 +78,13 @@ function CreateMenuDialog({ location, onClose, onCreated }: { location: MenuLoca
             )
           }}
         >
-          <FormField label="Name" error={error}><Input autoFocus maxLength={80} value={name} onChange={(e) => setName(e.target.value)} /></FormField>
+          <FormField label={t('storeAdmin.form.name')} error={error}><Input autoFocus maxLength={80} value={name} onChange={(e) => setName(e.target.value)} /></FormField>
         </form>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
           <Button type="submit" form="create-menu-form" disabled={save.isPending}>
             {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            Create menu
+            {t('storeAdmin.menus.create')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -87,6 +93,7 @@ function CreateMenuDialog({ location, onClose, onCreated }: { location: MenuLoca
 }
 
 function MenuEditor({ menu, canManage, onDeleted }: { menu: MenuDetail; canManage: boolean; onDeleted: () => void }) {
+  const t = useT()
   const saveMenu = useSaveMenuMutation()
   const linkTargets = useLinkTargetsQuery()
   const replaceItems = useReplaceMenuItemsMutation(menu.id)
@@ -107,19 +114,19 @@ function MenuEditor({ menu, canManage, onDeleted }: { menu: MenuDetail; canManag
   const saveItems = () => {
     const local = validateTree(nodes, allowsMega)
     setErrors(local)
-    if (Object.keys(local).length > 0) return toast.error('Please correct the highlighted items.')
-    if (total > MAX_MENU_ITEMS) return toast.error(`A menu can have at most ${MAX_MENU_ITEMS} items.`)
+    if (Object.keys(local).length > 0) return toast.error(t('storeAdmin.menus.fixItems'))
+    if (total > MAX_MENU_ITEMS) return toast.error(t('storeAdmin.menus.tooMany', { max: MAX_MENU_ITEMS }))
 
     replaceItems.mutate(toApi(nodes), {
       onSuccess: (saved) => {
         setNodes(fromApi(saved.items))
         setDirty(false)
-        toast.success('Menu items saved.')
+        toast.success(t('storeAdmin.menus.itemsSaved'))
       },
       onError: (e) => {
         const map = fieldErrorMap(e)
         setErrors(map)
-        toast.error(map.form ?? 'Please correct the highlighted items.')
+        toast.error(map.form ?? t('storeAdmin.menus.fixItems'))
       },
     })
   }
@@ -128,36 +135,36 @@ function MenuEditor({ menu, canManage, onDeleted }: { menu: MenuDetail; canManag
     <Card>
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2">
-          {menu.name} <Badge variant="outline">{menu.location_label}</Badge>
-          {!menu.is_active && <Badge variant="warning">Hidden</Badge>}
+          {menu.name} <Badge variant="outline">{enumLabel(t, 'storeAdmin.menuLocation', menu.location, menu.location_label)}</Badge>
+          {!menu.is_active && <Badge variant="warning">{t('storeAdmin.menus.hidden')}</Badge>}
         </CardTitle>
-        <CardDescription>Link to a content page, category or brand, or type a site path (/sale) or full web address. Linked items follow renames and appear once their page is on the store. Up to {MAX_MENU_ITEMS} items, three levels deep.</CardDescription>
+        <CardDescription>{t('storeAdmin.menus.description', { max: MAX_MENU_ITEMS })}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
         {canManage && (
           <div className="flex flex-wrap items-end gap-3">
-            <FormField label="Menu name" className="min-w-56 flex-1">
+            <FormField label={t('storeAdmin.menus.name')} className="min-w-56 flex-1">
               <Input maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
             </FormField>
             <Button
               type="button"
               variant="outline"
               disabled={saveMenu.isPending || !name.trim() || name.trim() === menu.name}
-              onClick={() => saveMenu.mutate({ id: menu.id, input: { name: name.trim() } }, { onSuccess: () => toast.success('Menu renamed.'), onError: (e) => toast.error(e.message) })}
+              onClick={() => saveMenu.mutate({ id: menu.id, input: { name: name.trim() } }, { onSuccess: () => toast.success(t('storeAdmin.menus.renamed')), onError: (e) => toast.error(errorMessage(e)) })}
             >
-              Rename
+              {t('storeAdmin.menus.rename')}
             </Button>
             <div className="flex items-center gap-2 pb-2">
               <Switch
                 id="menu-active"
                 checked={menu.is_active}
                 disabled={saveMenu.isPending}
-                onCheckedChange={(v) => saveMenu.mutate({ id: menu.id, input: { is_active: v } }, { onSuccess: () => toast.success(v ? 'Menu shown.' : 'Menu hidden.'), onError: (e) => toast.error(e.message) })}
+                onCheckedChange={(v) => saveMenu.mutate({ id: menu.id, input: { is_active: v } }, { onSuccess: () => toast.success(v ? t('storeAdmin.menus.shownToast') : t('storeAdmin.menus.hiddenToast')), onError: (e) => toast.error(errorMessage(e)) })}
               />
-              <Label htmlFor="menu-active">Shown on the storefront</Label>
+              <Label htmlFor="menu-active">{t('storeAdmin.menus.shown')}</Label>
             </div>
             <Button type="button" variant="ghost" className="text-destructive" onClick={() => setDeleting(true)}>
-              <Trash2Icon data-icon="inline-start" /> Delete menu
+              <Trash2Icon data-icon="inline-start" /> {t('storeAdmin.menus.delete')}
             </Button>
           </div>
         )}
@@ -166,7 +173,7 @@ function MenuEditor({ menu, canManage, onDeleted }: { menu: MenuDetail; canManag
 
         {canManage && (
           <div className="flex items-center justify-end gap-3 border-t pt-4">
-            <span className="text-sm text-muted-foreground">{total} item{total === 1 ? '' : 's'}{dirty ? ' · unsaved changes' : ''}</span>
+            <span className="text-sm text-muted-foreground">{t('storeAdmin.menus.count', { count: total })}{dirty ? t('storeAdmin.menus.unsaved') : ''}</span>
             <Button
               type="button"
               variant="outline"
@@ -177,11 +184,11 @@ function MenuEditor({ menu, canManage, onDeleted }: { menu: MenuDetail; canManag
                 setDirty(false)
               }}
             >
-              Discard
+              {t('storeAdmin.menus.discard')}
             </Button>
             <Button type="button" disabled={!dirty || replaceItems.isPending} onClick={saveItems}>
               {replaceItems.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-              Save items
+              {t('storeAdmin.menus.saveItems')}
             </Button>
           </div>
         )}
@@ -189,17 +196,17 @@ function MenuEditor({ menu, canManage, onDeleted }: { menu: MenuDetail; canManag
         <ConfirmDialog
           open={deleting}
           onOpenChange={setDeleting}
-          title={`Delete ${menu.name}?`}
-          description="The menu and all its items are removed from the storefront."
-          confirmLabel="Delete"
+          title={t('storeAdmin.menus.deleteTitle', { name: menu.name })}
+          description={t('storeAdmin.menus.deleteDescription')}
+          confirmLabel={t('storeAdmin.action.deleteShort')}
           pending={remove.isPending}
           onConfirm={() =>
             remove.mutate(menu.id, {
               onSuccess: () => {
-                toast.success(`${menu.name} deleted.`)
+                toast.success(t('storeAdmin.menus.deleted', { name: menu.name }))
                 onDeleted()
               },
-              onError: (e) => toast.error(e.message),
+              onError: (e) => toast.error(errorMessage(e)),
               onSettled: () => setDeleting(false),
             })
           }
@@ -210,6 +217,7 @@ function MenuEditor({ menu, canManage, onDeleted }: { menu: MenuDetail; canManag
 }
 
 export function MenusPage() {
+  const t = useT()
   const can = useCan()
   const canManage = can('storefront.manage')
   const menus = useMenusQuery()
@@ -225,12 +233,12 @@ export function MenusPage() {
     <div className="flex flex-col gap-6">
       <StorefrontHeader />
       {menus.isPending ? (
-        <LoadingState rows={4} label="Loading menus" />
+        <LoadingState rows={4} label={t('storeAdmin.menus.loadingAll')} />
       ) : menus.error ? (
         <ErrorState error={menus.error} onRetry={() => menus.refetch()} />
       ) : (
         <div className="grid gap-6 lg:grid-cols-[18rem_1fr]">
-          <nav aria-label="Menu locations">
+          <nav aria-label={t('storeAdmin.menus.locations')}>
             <ul className="flex flex-col gap-1">
               {MENU_LOCATIONS.map((location) => {
                 const m = byLocation.get(location)
@@ -244,14 +252,14 @@ export function MenusPage() {
                         className={cn('flex w-full flex-col rounded-md px-3 py-2 text-left text-sm hover:bg-muted', m.id === selectedId && 'bg-muted font-medium')}
                       >
                         <span>{m.name}</span>
-                        <span className="text-xs text-muted-foreground">{MENU_LOCATION_LABELS[location]}{m.is_active ? '' : ' · hidden'}</span>
+                        <span className="text-xs text-muted-foreground">{MENU_LOCATION_LABELS[location]}{m.is_active ? '' : t('storeAdmin.menus.hiddenSuffix')}</span>
                       </button>
                     ) : (
                       <div className="flex w-full items-center justify-between px-3 py-2 text-sm text-muted-foreground">
                         <span>{MENU_LOCATION_LABELS[location]}</span>
                         {canManage && (
-                          <Button type="button" variant="ghost" size="sm" aria-label={`Create ${MENU_LOCATION_LABELS[location]} menu`} onClick={() => setCreating(location)}>
-                            <PlusIcon data-icon="inline-start" /> Create
+                          <Button type="button" variant="ghost" size="sm" aria-label={t('storeAdmin.menus.createFor', { location: MENU_LOCATION_LABELS[location] })} onClick={() => setCreating(location)}>
+                            <PlusIcon data-icon="inline-start" /> {t('storeAdmin.menus.createShort')}
                           </Button>
                         )}
                       </div>
@@ -263,9 +271,9 @@ export function MenusPage() {
           </nav>
 
           {selectedId === null ? (
-            <p className="text-sm text-muted-foreground">No menus yet.{canManage ? ' Create one for a location on the left.' : ''}</p>
+            <p className="text-sm text-muted-foreground">{t('storeAdmin.menus.none')}{canManage ? t('storeAdmin.menus.noneHint') : ''}</p>
           ) : menu.isPending ? (
-            <LoadingState rows={4} label="Loading menu" />
+            <LoadingState rows={4} label={t('storeAdmin.menus.loading')} />
           ) : menu.error ? (
             <ErrorState error={menu.error} onRetry={() => menu.refetch()} />
           ) : (

@@ -5,6 +5,9 @@ import { makeCurrentUser } from '@/test/fixtures'
 import { fail, mockApi, ok, renderRoutes } from '@/test/utils'
 import type { DocumentSummary } from '../api'
 import { categoryRows } from './page-helpers'
+import { resetAdminLocale, setAdminLocale } from '@/i18n/runtime'
+
+afterEach(() => resetAdminLocale())
 
 /*
  * P1b: the product page areas on the Page builder start screen — content for all products and
@@ -227,7 +230,7 @@ describe('page builder: product page areas and their versions (P1b)', () => {
 
   it('speaks Bangla with the rest of the screen', async () => {
     const user = userEvent.setup()
-    window.localStorage.setItem('pos.storeBuilder.pagesLang', 'bn')
+    await setAdminLocale('bn')
     mock(publisher(), [belowAll, belowShoes, belowSneaker])
     renderRoutes(routes, '/storefront/pages')
     const card = await screen.findByTestId('product-zones')

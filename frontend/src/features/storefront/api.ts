@@ -1,10 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { TranslationsInput, TranslationsMap } from '@/features/translations/translations'
 import { api } from '@/lib/api/client'
+import { translate } from '@/i18n/use-i18n'
+import type { AdminMessageKey } from '@/i18n/types'
 import type { AssistantSettingsInput } from '@/features/storefront/assistant/model'
 import { THEME_PRESET_KEYS, type ThemePresetKey } from '@/storefront/demos/presets'
 import { BANGLA_FONTS, BODY_FONT_KEYS, HEADING_FONT_KEYS } from '@/storefront/fonts'
 import type { BanglaRoleFont, BanglaTypography, BodyFont, CustomFontKey, HeadingFont, ThemeEffects, ThemeFonts } from '@/storefront/types'
+
+/** BN3b: labels read in the admin's current language (`<prefix>.<key>`), enumerable like a plain record. */
+export function adminLabels<K extends string>(prefix: string, keys: readonly K[]): Record<K, string> {
+  const out = {} as Record<K, string>
+  for (const key of keys) Object.defineProperty(out, key, { enumerable: true, get: () => translate(`${prefix}.${key}` as AdminMessageKey) })
+  return out
+}
 
 export type StorefrontSettings = {
   is_enabled: boolean
@@ -216,13 +225,7 @@ export type ThemePreset = {
 
 export const MENU_LOCATIONS = ['main', 'mobile', 'footer_1', 'footer_2', 'footer_3'] as const
 export type MenuLocation = (typeof MENU_LOCATIONS)[number]
-export const MENU_LOCATION_LABELS: Record<MenuLocation, string> = {
-  main: 'Main navigation',
-  mobile: 'Mobile menu',
-  footer_1: 'Footer column 1',
-  footer_2: 'Footer column 2',
-  footer_3: 'Footer column 3',
-}
+export const MENU_LOCATION_LABELS: Record<MenuLocation, string> = adminLabels('storeAdmin.menuLocation', MENU_LOCATIONS)
 
 export type MenuSummary = { id: string; name: string; location: MenuLocation; location_label: string; is_active: boolean; updated_at: string | null }
 
@@ -266,25 +269,13 @@ export type LinkTargets = {
 
 export const BANNER_PLACEMENTS = ['hero_slider', 'home_promo', 'popup'] as const
 export type BannerPlacement = (typeof BANNER_PLACEMENTS)[number]
-export const BANNER_PLACEMENT_LABELS: Record<BannerPlacement, string> = {
-  hero_slider: 'Hero slider',
-  home_promo: 'Homepage promo tiles',
-  popup: 'Popup',
-}
+export const BANNER_PLACEMENT_LABELS: Record<BannerPlacement, string> = adminLabels('storeAdmin.placement', BANNER_PLACEMENTS)
 /** Picture size and use of each banner placement, shown on the banner pages. */
-export const BANNER_PLACEMENT_HINTS: Record<BannerPlacement, string> = {
-  hero_slider: 'Wide slides (about 1600×600) for hero slider sections.',
-  home_promo: 'Tiles (about 800×600) for banner grid sections.',
-  popup: 'A window over the store (about 800×800), not on the cart, checkout or account pages. Only the first live popup is shown.',
-}
+export const BANNER_PLACEMENT_HINTS: Record<BannerPlacement, string> = adminLabels('storeAdmin.placementHint', BANNER_PLACEMENTS)
 /** How often a visitor sees the popup banner (E11). */
 export const POPUP_FREQUENCIES = ['once_per_session', 'once_per_day', 'once_per_week'] as const
 export type PopupFrequency = (typeof POPUP_FREQUENCIES)[number]
-export const POPUP_FREQUENCY_LABELS: Record<PopupFrequency, string> = {
-  once_per_session: 'Once per visit',
-  once_per_day: 'Once a day',
-  once_per_week: 'Once a week',
-}
+export const POPUP_FREQUENCY_LABELS: Record<PopupFrequency, string> = adminLabels('storeAdmin.popupFrequency', POPUP_FREQUENCIES)
 export const POPUP_DELAY = { min: 0, max: 60, default: 5 } as const
 export type TextPosition = 'left' | 'center' | 'right'
 

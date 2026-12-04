@@ -13,9 +13,12 @@ import { QrDialog } from '@/features/marketing/components/qr-dialog'
 import { ShortLinkDialog } from '@/features/marketing/components/short-link-dialog'
 import { formatCount, sourceLabel } from '@/features/marketing/marketing'
 import { formatDateTime } from '@/features/web-orders/orders'
+import { errorMessage } from '@/i18n/api-errors'
+import { useT } from '@/i18n/use-i18n'
 
 /** Short links with copy, QR, edit and delete; `showCampaign` off on a campaign's own page. */
 export function ShortLinksTable({ links, showCampaign = true }: { links: ShortLink[]; showCampaign?: boolean }) {
+  const t = useT()
   const me = useAuth()
   const canManage = useCan()('marketing.manage')
   const remove = useDeleteShortLinkMutation()
@@ -27,15 +30,15 @@ export function ShortLinksTable({ links, showCampaign = true }: { links: ShortLi
   return (
     <>
       <div className="overflow-x-auto rounded-md border">
-        <Table aria-label="Short links">
+        <Table aria-label={t('marketing.links.table')}>
           <TableHeader>
             <TableRow>
-              <TableHead>Link</TableHead>
-              <TableHead className="hidden md:table-cell">Opens</TableHead>
-              {showCampaign && <TableHead className="hidden lg:table-cell">Campaign</TableHead>}
-              <TableHead className="hidden sm:table-cell">Shared on</TableHead>
-              <TableHead className="text-right">Clicks</TableHead>
-              <TableHead className="w-0"><span className="sr-only">Actions</span></TableHead>
+              <TableHead>{t('marketing.links.link')}</TableHead>
+              <TableHead className="hidden md:table-cell">{t('marketing.links.opens')}</TableHead>
+              {showCampaign && <TableHead className="hidden lg:table-cell">{t('marketing.campaign')}</TableHead>}
+              <TableHead className="hidden sm:table-cell">{t('marketing.links.sharedOn')}</TableHead>
+              <TableHead className="text-right">{t('marketing.links.clicks')}</TableHead>
+              <TableHead className="w-0"><span className="sr-only">{t('marketing.actions')}</span></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -44,9 +47,9 @@ export function ShortLinksTable({ links, showCampaign = true }: { links: ShortLi
                 <TableCell>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-sm font-medium">/go/{l.code}</span>
-                    {!l.active && <Badge variant="outline">Off</Badge>}
+                    {!l.active && <Badge variant="outline">{t('marketing.links.off')}</Badge>}
                   </div>
-                  {l.url ? <div className="font-mono text-xs break-all text-muted-foreground">{l.url}</div> : <div className="text-xs text-muted-foreground">Add a store domain to share it.</div>}
+                  {l.url ? <div className="font-mono text-xs break-all text-muted-foreground">{l.url}</div> : <div className="text-xs text-muted-foreground">{t('marketing.links.noDomain')}</div>}
                 </TableCell>
                 <TableCell className="hidden font-mono text-xs break-all md:table-cell">{l.target_path}</TableCell>
                 {showCampaign && (
@@ -57,16 +60,16 @@ export function ShortLinksTable({ links, showCampaign = true }: { links: ShortLi
                 <TableCell className="hidden text-sm sm:table-cell">{l.utm.source || l.utm.medium ? sourceLabel(l.utm.source, l.utm.medium) : <span className="text-muted-foreground">—</span>}</TableCell>
                 <TableCell className="text-right">
                   <span className="font-mono">{formatCount(l.clicks)}</span>
-                  {l.last_clicked_at && <div className="text-xs whitespace-nowrap text-muted-foreground">Last {formatDateTime(l.last_clicked_at, timeZone)}</div>}
+                  {l.last_clicked_at && <div className="text-xs whitespace-nowrap text-muted-foreground">{t('marketing.links.last', { date: formatDateTime(l.last_clicked_at, timeZone) })}</div>}
                 </TableCell>
                 <TableCell>
                   <div className="flex justify-end gap-1">
-                    <Button variant="ghost" size="icon-sm" aria-label={`Copy /go/${l.code}`} disabled={!l.url} onClick={() => l.url && void copyText(l.url)}><CopyIcon /></Button>
-                    <Button variant="ghost" size="icon-sm" aria-label={`QR code for /go/${l.code}`} disabled={!l.url} onClick={() => setQr(l)}><QrCodeIcon /></Button>
+                    <Button variant="ghost" size="icon-sm" aria-label={t('marketing.links.copyOf', { code: l.code })} disabled={!l.url} onClick={() => l.url && void copyText(l.url)}><CopyIcon /></Button>
+                    <Button variant="ghost" size="icon-sm" aria-label={t('marketing.links.qrOf', { code: l.code })} disabled={!l.url} onClick={() => setQr(l)}><QrCodeIcon /></Button>
                     {canManage && (
                       <>
-                        <Button variant="ghost" size="icon-sm" aria-label={`Edit /go/${l.code}`} onClick={() => setEditing(l)}><PencilIcon /></Button>
-                        <Button variant="ghost" size="icon-sm" aria-label={`Delete /go/${l.code}`} onClick={() => setRemoving(l)}><Trash2Icon /></Button>
+                        <Button variant="ghost" size="icon-sm" aria-label={t('marketing.links.editOf', { code: l.code })} onClick={() => setEditing(l)}><PencilIcon /></Button>
+                        <Button variant="ghost" size="icon-sm" aria-label={t('marketing.links.deleteOf', { code: l.code })} onClick={() => setRemoving(l)}><Trash2Icon /></Button>
                       </>
                     )}
                   </div>
@@ -82,15 +85,15 @@ export function ShortLinksTable({ links, showCampaign = true }: { links: ShortLi
       <ConfirmDialog
         open={removing !== null}
         onOpenChange={(open) => !open && setRemoving(null)}
-        title={`Delete /go/${removing?.code}?`}
-        description="Anyone who clicks this link afterwards lands on your home page. Orders it already brought keep their campaign. To pause it instead, edit it and switch it off."
-        confirmLabel="Delete"
+        title={t('marketing.links.delete.title', { code: removing?.code ?? '' })}
+        description={t('marketing.links.delete.description')}
+        confirmLabel={t('marketing.delete')}
         pending={remove.isPending}
         onConfirm={() =>
           removing &&
           remove.mutate(removing.id, {
-            onSuccess: () => toast.success(`/go/${removing.code} deleted.`),
-            onError: (e) => toast.error(e.message),
+            onSuccess: () => toast.success(t('marketing.links.deleted', { code: removing.code })),
+            onError: (e) => toast.error(errorMessage(e)),
             onSettled: () => setRemoving(null),
           })
         }

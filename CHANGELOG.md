@@ -21,6 +21,38 @@ The online store can wear four looks — *Default* (unchanged), *Vegan Store*, *
 #### Tests
 - Backend 768 (PostgreSQL: 767 pass, 1 opt-in skip); vitest 900; mocked Playwright `storefront-themes.spec.ts` (each preset, desktop + mobile) and the admin preset mock.
 
+### BN3b — Back office in Bangla, part 3b: online-store admin
+
+Completes BN3: every back-office page except the page-builder editor now works in Bangla. No new packages. English text is unchanged.
+
+#### Added
+- **In Bangla now:**
+  - **Online-store settings:** domains, checkout, cash on delivery, shopper e-mails, sharing / WhatsApp.
+  - **Storefront pages:** homepage sections, banners, menus, size guides, redirects.
+  - **Theme editor** (colours, fonts, layout, announcement bar, footer, publish), festival themes, shop-assistant settings and chats.
+  - **Online catalog:** product listings and SEO, web categories and brands, AI writer and AI help.
+  - **Payments and shipping:** online payment methods, delivery zones / methods / couriers.
+  - **Reviews and questions**, and the shared "বাংলা অনুবাদ" editor section.
+  - **Marketing:** campaigns and short links, social posts, product feeds, tracking pixels, newsletters.
+  - **Content:** pages, blog, FAQ, contact messages, form submissions.
+  - **Media library** and the picture editor.
+- **Built-in presets** (theme presets, section types, festivals) are named in Bangla. Everything your staff typed and everything shoppers see stays as entered.
+- **Errors:** 47 more business-rule codes have Bangla messages.
+- **Server validation:** 316 more field names in Bangla. The "must be a site path…" link message is now whole Bangla for Bangla users (it was half-translated).
+
+#### Changed
+- The festival page no longer has its own English / বাংলা switch: it follows the admin language like every other page.
+
+#### Not yet
+- The page-builder editor stays English. Its parts shared with other pages (banner form, section editor, media and product pickers, theme panels) now follow the admin language inside it.
+- Server-side text (BN4): about 80 custom server messages in these areas, outgoing e-mails, printed documents.
+
+#### Tests
+- Backend full run 2382 tests: 2381 passed, 1 skipped (PostgreSQL); Pint clean.
+- vitest 3792 passed, 3 skipped (full run); typecheck, lint, build clean.
+- 41 new Bangla tests that also fail on leftover English UI words.
+- Browser tests not run (owner's instruction).
+
 ### BN3a — Back office in Bangla, part 3a: dashboard, reports, accounting, settings, users, AI, SMS
 
 No new packages; no behaviour change. English text is unchanged.

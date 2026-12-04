@@ -1,7 +1,8 @@
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { useT } from '@/i18n/use-i18n'
 import { useAssistantSummaryQuery, type SummaryRange } from './api'
-import { plural, toolLabel } from './model'
+import { toolLabel } from './model'
 
 function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
@@ -19,31 +20,32 @@ function Stat({ label, value, note }: { label: string; value: string; note?: str
 
 /** AI2b summary cards for the chosen days: chats, messages, hand-offs, standard replies, most used tools. */
 export function AssistantSummaryCards({ range }: { range: SummaryRange }) {
+  const t = useT()
   const summary = useAssistantSummaryQuery(range)
 
-  if (summary.isPending) return <LoadingState rows={2} label="Loading the summary" />
-  if (summary.isError) return <ErrorState error={summary.error} onRetry={() => summary.refetch()} title="Could not load the summary" />
+  if (summary.isPending) return <LoadingState rows={2} label={t('storeAssistant.summary.loading')} />
+  if (summary.isError) return <ErrorState error={summary.error} onRetry={() => summary.refetch()} title={t('storeAssistant.summary.loadFailed')} />
 
   const s = summary.data
   const fallbacks = s.unavailable + s.limit + s.budget
   const fallbackParts = [
-    s.unavailable > 0 && `${s.unavailable.toLocaleString('en-US')} AI unavailable`,
-    s.limit > 0 && `${s.limit.toLocaleString('en-US')} limit reached`,
-    s.budget > 0 && `${s.budget.toLocaleString('en-US')} allowance used up`,
+    s.unavailable > 0 && t('storeAssistant.summary.unavailable', { count: s.unavailable }),
+    s.limit > 0 && t('storeAssistant.summary.limit', { count: s.limit }),
+    s.budget > 0 && t('storeAssistant.summary.budget', { count: s.budget }),
   ].filter(Boolean)
 
   return (
-    <section aria-label="Summary" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="assistant-summary">
-      <Stat label="Chats" value={s.conversations.toLocaleString('en-US')} note={plural(s.messages, 'message')} />
-      <Stat label="Handed off" value={`${s.handed_off_percent}%`} note={`${plural(s.handed_off, 'chat')} sent to WhatsApp or your contact page`} />
-      <Stat label="Standard replies" value={fallbacks.toLocaleString('en-US')} note={fallbackParts.length > 0 ? fallbackParts.join(' · ') : 'Every message got an AI answer'} />
+    <section aria-label={t('storeAssistant.summary.label')} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="assistant-summary">
+      <Stat label={t('storeAssistant.summary.chats')} value={s.conversations.toLocaleString('en-US')} note={t('storeAssistant.summary.messages', { count: s.messages })} />
+      <Stat label={t('storeAssistant.summary.handedOff')} value={`${s.handed_off_percent}%`} note={t('storeAssistant.summary.handedOffNote', { count: s.handed_off })} />
+      <Stat label={t('storeAssistant.summary.standardReplies')} value={fallbacks.toLocaleString('en-US')} note={fallbackParts.length > 0 ? fallbackParts.join(' · ') : t('storeAssistant.summary.allAnswered')} />
       <Card size="sm">
         <CardHeader>
-          <CardTitle>Most used lookups</CardTitle>
+          <CardTitle>{t('storeAssistant.summary.topTools')}</CardTitle>
         </CardHeader>
         <CardContent>
           {s.top_tools.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No lookups yet</p>
+            <p className="text-sm text-muted-foreground">{t('storeAssistant.summary.noTools')}</p>
           ) : (
             <ol className="flex flex-col gap-0.5 text-sm">
               {s.top_tools.slice(0, 3).map((t) => (

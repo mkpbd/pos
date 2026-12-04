@@ -1,3 +1,6 @@
+import type { AdminMessageKey } from '@/i18n/types'
+import { translate } from '@/i18n/use-i18n'
+
 /*
  * AI2b Online store → Assistant: plain helpers for the shopper support assistant's admin page
  * (settings shape and checks, words for tools / statuses / hand-off, and defensive normalizers for
@@ -101,15 +104,16 @@ export type AssistantField = 'name' | 'greeting' | 'greeting_bn' | 'daily_conver
 export function assistantProblems(values: AssistantSettings, hasWhatsapp: boolean): Partial<Record<AssistantField, string>> {
   const out: Partial<Record<AssistantField, string>> = {}
   const name = values.name.trim()
-  if (name === '') out.name = 'Give the assistant a name.'
-  else if (name.length > ASSISTANT_LIMITS.name) out.name = `Use at most ${ASSISTANT_LIMITS.name} characters.`
-  if (values.greeting.trim().length > ASSISTANT_LIMITS.greeting) out.greeting = `Use at most ${ASSISTANT_LIMITS.greeting} characters.`
-  if (values.greeting_bn.trim().length > ASSISTANT_LIMITS.greeting) out.greeting_bn = `Use at most ${ASSISTANT_LIMITS.greeting} characters.`
+  const tooLong = (max: number) => translate('storeAssistant.problem.tooLong', { max: String(max) })
+  if (name === '') out.name = translate('storeAssistant.problem.nameRequired')
+  else if (name.length > ASSISTANT_LIMITS.name) out.name = tooLong(ASSISTANT_LIMITS.name)
+  if (values.greeting.trim().length > ASSISTANT_LIMITS.greeting) out.greeting = tooLong(ASSISTANT_LIMITS.greeting)
+  if (values.greeting_bn.trim().length > ASSISTANT_LIMITS.greeting) out.greeting_bn = tooLong(ASSISTANT_LIMITS.greeting)
   const limit = values.daily_conversation_limit
   if (!Number.isInteger(limit) || limit < ASSISTANT_LIMITS.dailyMin || limit > ASSISTANT_LIMITS.dailyMax) {
-    out.daily_conversation_limit = `Enter a whole number from ${ASSISTANT_LIMITS.dailyMin} to ${ASSISTANT_LIMITS.dailyMax}.`
+    out.daily_conversation_limit = translate('storeAssistant.problem.daily', { min: String(ASSISTANT_LIMITS.dailyMin), max: String(ASSISTANT_LIMITS.dailyMax) })
   }
-  if (values.handoff === 'whatsapp' && !hasWhatsapp) out.handoff = 'Your store has no WhatsApp number yet. Add one under Settings & domains, or choose another option.'
+  if (values.handoff === 'whatsapp' && !hasWhatsapp) out.handoff = translate('storeAssistant.problem.noWhatsapp')
   return out
 }
 
@@ -126,35 +130,32 @@ export function assistantServerErrors(map: Record<string, string>): Partial<Reco
   return out
 }
 
-export const HANDOFF_CHOICES: { value: AssistantHandoff; label: string; hint: string }[] = [
-  { value: 'whatsapp', label: 'WhatsApp chat', hint: 'The assistant offers a button that opens WhatsApp with the shopper’s question filled in.' },
-  { value: 'contact', label: 'Contact page', hint: 'The assistant offers a link to your store’s contact page. It needs a published page at /pages/contact; without one, no hand-off is shown.' },
-  { value: 'none', label: 'No hand-off', hint: 'The assistant does not point shoppers to a person.' },
+/** Labels and hints are message keys (BN3b). */
+export const HANDOFF_CHOICES: { value: AssistantHandoff; label: AdminMessageKey; hint: AdminMessageKey }[] = [
+  { value: 'whatsapp', label: 'storeAssistant.handoff.whatsapp', hint: 'storeAssistant.handoff.whatsapp.hint' },
+  { value: 'contact', label: 'storeAssistant.handoff.contact', hint: 'storeAssistant.handoff.contact.hint' },
+  { value: 'none', label: 'storeAssistant.handoff.none', hint: 'storeAssistant.handoff.none.hint' },
 ]
 
 // ---------------------------------------------------------------- words
 
-export const LANGUAGE_WORDS: Record<AssistantLanguage, string> = { en: 'English', bn: 'Bangla' }
+/** Message keys (BN3b). */
+export const LANGUAGE_WORDS: Record<AssistantLanguage, AdminMessageKey> = { en: 'storeAssistant.language.en', bn: 'storeAssistant.language.bn' }
 
-const TOOL_WORDS: Record<string, string> = {
-  search_products: 'Searched products',
-  get_product: 'Looked up a product',
-  store_policies: 'Store policies',
-  search_help: 'Help pages and FAQ',
-  current_offers: 'Current offers',
-  my_orders: 'The shopper’s orders',
-  order_status: 'Order status',
-}
+const TOOLS = ['search_products', 'get_product', 'store_policies', 'search_help', 'current_offers', 'my_orders', 'order_status'] as const
 
-/** A tool's name in plain words (unknown tools: "some_tool" → "Some tool"). */
+/** A tool's name in plain words, in the admin's language (unknown tools: "some_tool" → "Some tool"). */
 export function toolLabel(name: string): string {
-  return TOOL_WORDS[name] ?? name.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())
+  return (TOOLS as readonly string[]).includes(name)
+    ? translate(`storeAssistant.tool.${name as (typeof TOOLS)[number]}`)
+    : name.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())
 }
 
-export const REPLY_STATUS_WORDS: Record<Exclude<AssistantReplyStatus, 'ok'>, { label: string; hint: string }> = {
-  unavailable: { label: 'AI unavailable', hint: 'The AI could not answer, so the shopper got the standard reply pointing to your hand-off.' },
-  limit: { label: 'Limit reached', hint: 'A message, conversation or daily limit was reached, so the shopper got the standard reply.' },
-  budget: { label: 'AI allowance used up', hint: 'This month’s AI allowance was used up, so the shopper got the standard reply.' },
+/** Message keys (BN3b). */
+export const REPLY_STATUS_WORDS: Record<Exclude<AssistantReplyStatus, 'ok'>, { label: AdminMessageKey; hint: AdminMessageKey }> = {
+  unavailable: { label: 'storeAssistant.status.unavailable', hint: 'storeAssistant.status.unavailable.hint' },
+  limit: { label: 'storeAssistant.status.limit', hint: 'storeAssistant.status.limit.hint' },
+  budget: { label: 'storeAssistant.status.budget', hint: 'storeAssistant.status.budget.hint' },
 }
 
 // ---------------------------------------------------------------- conversations
@@ -272,13 +273,15 @@ export function normalizeSummary(raw: unknown): AssistantSummary {
   }
 }
 
-/** "20 Nov, 14:05" in the organization's time zone (browser zone when unknown). */
-export function makeDateTime(timeZone: string | undefined) {
+/** "20 Nov, 14:05" in the organization's time zone (browser zone when unknown); Bangla month names with Latin digits in Bangla. */
+export function makeDateTime(timeZone: string | undefined, locale: 'en' | 'bn' = 'en') {
+  const tag = locale === 'bn' ? 'bn-BD' : 'en-GB'
+  const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', ...(locale === 'bn' ? { numberingSystem: 'latn' } : {}) }
   let format: Intl.DateTimeFormat
   try {
-    format = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone })
+    format = new Intl.DateTimeFormat(tag, { ...options, timeZone })
   } catch {
-    format = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+    format = new Intl.DateTimeFormat(tag, options)
   }
   return (iso: string | null) => {
     if (!iso) return '—'

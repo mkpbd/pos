@@ -227,3 +227,36 @@ short button labels, and English loanwords where shops use them.
 | Application error / resolve / ignore / reopen | অ্যাপ্লিকেশন এরর / সমাধান হয়েছে / উপেক্ষা করুন / আবার খুলুন | classes, paths and traces stay as sent |
 | Cache (server) | ক্যাশ মেমরি | not ক্যাশ (cash) |
 | Alerts & reminders / daily summary | অ্যালার্ট ও রিমাইন্ডার / দৈনিক সারসংক্ষেপ | |
+| Theme / preset / publish | থিম / প্রিসেট / পাবলিশ করুন | BN3b (FA2); live: চালু; version: সংস্করণ; built-in preset and palette names by key |
+| Colour / palette / font / weight | রং / প্যালেট / ফন্ট / ভার | font names stay as they are (Hind Siliguri) |
+| Announcement bar | ঘোষণা বার | |
+| Festival (Online store → Festivals) | উৎসব | follows the admin language; Latin digits |
+| Shop assistant / chat / hand-off | শপ অ্যাসিস্ট্যান্ট / চ্যাট / হস্তান্তর | shoppers' messages and the assistant's replies are data |
+| Online store / storefront | অনলাইন স্টোর | BN3b (FA1), as in the nav; "shop" / "store" in running text: দোকান |
+| Homepage section / hero slider | হোমপেজের সেকশন / হিরো স্লাইডার | built-in section types by key; unknown types keep the server's English |
+| Banner / placement / popup | ব্যানার / জায়গা / পপআপ | banner texts are data |
+| Menu / menu item / mega menu | মেনু / আইটেম / মেগা মেনু | menu names and labels are data; a new menu's suggested name stays English |
+| Domain / primary / alias | ডোমেইন / প্রধান / বিকল্প | "Opens on": যে পেজে খোলে |
+| Redirect / moved for good / moved for now | রিডাইরেক্ট / স্থায়ীভাবে সরানো / আপাতত সরানো | addresses stay as typed |
+| Size guide | সাইজ গাইড | table texts are data; ready-table names by key |
+| Fulfilment store | অর্ডার পাঠানোর স্টোর | |
+| Edit (a record) | সম্পাদনা | "{name} সম্পাদনা" |
+| Online listing / published / featured | অনলাইন লিস্টিং / প্রকাশিত / বিশেষ পণ্য | BN3b (FA3); listing states: খসড়া / নির্ধারিত সময়ে / চালু আছে / শেষ হয়েছে |
+| Web address (slug) / SEO title / meta description | ওয়েব ঠিকানা / SEO শিরোনাম / মেটা বিবরণ | addresses stay as typed |
+| Specification / badge / related / frequently bought together | স্পেসিফিকেশন / ব্যাজ / সম্পর্কিত পণ্য / প্রায়ই একসঙ্গে কেনা | badge texts are data |
+| Write with AI / draft / approve anyway | AI দিয়ে লিখুন / খসড়া / তবুও অনুমোদন দিন | AI-written texts are data; tone: বন্ধুসুলভ / আনুষ্ঠানিক / উৎসবমুখর / সহজ |
+| AI help / bundle idea / confidence | AI সহায়তা / বান্ডেলের আইডিয়া / নিশ্চয়তা | high / medium / low: বেশি / মাঝারি / কম |
+| Shipping zone / delivery method / area fee change | ডেলিভারি জোন / ডেলিভারির পদ্ধতি / চার্জের পরিবর্তন | zone, method and courier names are data; district names stay as sent |
+| Receiving number / personal / agent / merchant | টাকা গ্রহণের নম্বর / পার্সোনাল / এজেন্ট / মার্চেন্ট | Send Money wallets: বিকাশ / নগদ / রকেট |
+| Review / question / moderation / publish | রিভিউ / প্রশ্ন / মডারেশন / প্রকাশ করুন | review texts, questions and answers are data; reject: নামঞ্জুর |
+| Bangla translation (content editors) | বাংলা অনুবাদ | "{label} (বাংলায়)" for each field; not translated: অনুবাদ হয়নি |
+| Campaign / short link / link tag | ক্যাম্পেইন / শর্ট লিংক / লিংক ট্যাগ | BN3b (FA4); campaign names, link codes and tags are data |
+| Visits / different visitors / conversion rate / revenue | ভিজিট / আলাদা ভিজিটর / কনভার্সন রেট / আয় | Direct / other: সরাসরি / অন্যান্য; source / medium: উৎস / মাধ্যম |
+| Post / caption / hashtag / practice mode (sandbox) / live | পোস্ট / ক্যাপশন / হ্যাশট্যাগ / প্র্যাকটিস মোড (স্যান্ডবক্স) / লাইভ | Facebook, Instagram, Meta stay Latin; captions are data |
+| Connect / disconnect (an account) | যুক্ত করুন / সংযোগ বিচ্ছিন্ন করুন | |
+| Product feed / pixel / access token | প্রোডাক্ট ফিড / পিক্সেল / অ্যাক্সেস টোকেন | the ad tools' own menu names (Commerce Manager, Events Manager…) stay English |
+| Newsletter / subscriber / confirmed | নিউজলেটার / সাবস্ক্রাইবার / কনফার্মড | e-mail subjects and bodies are data |
+| Blog post / excerpt / cover image / category | ব্লগ পোস্ট / সংক্ষেপ / কভার ছবি / ক্যাটাগরি | uncategorised: ক্যাটাগরি ছাড়া |
+| FAQ entry / contact message / handled | FAQ এন্ট্রি / যোগাযোগের বার্তা / সমাধান হয়েছে | |
+| Form submission | ফর্ম জমা | as in the nav; submitted answers are data |
+| Media library / alt text / focal point / crop | মিডিয়া লাইব্রেরি / Alt টেক্সট / ফোকাল পয়েন্ট / ক্রপ | editing a picture: ছবি এডিট করুন; file names are data |

@@ -24,24 +24,21 @@ import {
 } from '@/features/storefront/api'
 import { BannerForm } from '@/features/storefront/components/banner-form'
 import { StorefrontHeader } from '@/features/storefront/components/storefront-header'
+import { errorMessage } from '@/i18n/api-errors'
+import { translate, useT } from '@/i18n/use-i18n'
 
 /** "After 5 s · once a day" for a popup banner's row. */
 function popupSummary(b: Banner): string {
   const delay = b.popup_delay_seconds ?? POPUP_DELAY.default
   const frequency = POPUP_FREQUENCY_LABELS[b.popup_frequency ?? 'once_per_day'].toLowerCase()
-  return `${delay === 0 ? 'Opens right away' : `After ${delay} s`} · ${frequency}`
+  return `${delay === 0 ? translate('storeAdmin.banners.rightAway') : translate('storeAdmin.banners.after', { seconds: delay })} · ${frequency}`
 }
 
-const BANNER_STATE: Record<Banner['state'], { label: string; variant: 'success' | 'soft' | 'info' | 'warning' }> = {
-  live: { label: 'Live', variant: 'success' },
-  inactive: { label: 'Inactive', variant: 'soft' },
-  scheduled: { label: 'Scheduled', variant: 'info' },
-  ended: { label: 'Ended', variant: 'warning' },
-}
+const BANNER_STATE: Record<Banner['state'], 'success' | 'soft' | 'info' | 'warning'> = { live: 'success', inactive: 'soft', scheduled: 'info', ended: 'warning' }
 
 function BannerStatus({ banner }: { banner: Banner }) {
-  const state = BANNER_STATE[banner.state]
-  return <Badge variant={state.variant}>{state.label}</Badge>
+  const t = useT()
+  return <Badge variant={BANNER_STATE[banner.state]}>{t(`storeAdmin.bannerState.${banner.state}`)}</Badge>
 }
 
 function PlacementCard({ placement, banners, canManage, onEdit, onAdd, onDelete }: {
@@ -52,6 +49,7 @@ function PlacementCard({ placement, banners, canManage, onEdit, onAdd, onDelete 
   onAdd: () => void
   onDelete: (b: Banner) => void
 }) {
+  const t = useT()
   const reorder = useReorderBannersMutation()
   const { byId } = useMediaLookup(banners.map((b) => b.desktop_media_id))
   // The storefront shows a single popup: the first live one in this order.
@@ -61,7 +59,7 @@ function PlacementCard({ placement, banners, canManage, onEdit, onAdd, onDelete 
     const ids = banners.map((b) => b.id)
     const [moved] = ids.splice(index, 1)
     if (moved) ids.splice(index + direction, 0, moved)
-    reorder.mutate({ placement, ids }, { onError: (e) => toast.error(e.message) })
+    reorder.mutate({ placement, ids }, { onError: (e) => toast.error(errorMessage(e)) })
   }
 
   return (
@@ -71,29 +69,29 @@ function PlacementCard({ placement, banners, canManage, onEdit, onAdd, onDelete 
           <CardTitle>{BANNER_PLACEMENT_LABELS[placement]}</CardTitle>
           <CardDescription>{BANNER_PLACEMENT_HINTS[placement]}</CardDescription>
         </div>
-        {canManage && <Button variant="outline" size="sm" onClick={onAdd}><PlusIcon data-icon="inline-start" /> Add banner</Button>}
+        {canManage && <Button variant="outline" size="sm" onClick={onAdd}><PlusIcon data-icon="inline-start" /> {t('storeAdmin.banner.add')}</Button>}
       </CardHeader>
       <CardContent>
         {banners.length === 0 ? (
-          <EmptyState title="No banners yet" />
+          <EmptyState title={t('storeAdmin.banners.empty')} />
         ) : (
-          <ol className="flex flex-col divide-y" aria-label={`${BANNER_PLACEMENT_LABELS[placement]} banners`}>
+          <ol className="flex flex-col divide-y" aria-label={t('storeAdmin.banners.list', { placement: BANNER_PLACEMENT_LABELS[placement] })}>
             {banners.map((b, i) => (
               <li key={b.id} className="flex flex-wrap items-center gap-3 py-3">
                 <MediaThumb id={b.desktop_media_id} byId={byId} className="h-14 w-24" />
                 <div className="min-w-0 flex-1">
                   <p className="font-medium">{b.name}</p>
-                  <p className="truncate text-sm text-muted-foreground">{b.title ?? 'No headline'}</p>
+                  <p className="truncate text-sm text-muted-foreground">{b.title ?? t('storeAdmin.banners.noHeadline')}</p>
                   {placement === 'popup' && <p className="text-sm text-muted-foreground">{popupSummary(b)}</p>}
                 </div>
-                {placement === 'popup' && b.is_live && b.id !== shownPopupId && <Badge variant="outline">Not shown (another popup comes first)</Badge>}
+                {placement === 'popup' && b.is_live && b.id !== shownPopupId && <Badge variant="outline">{t('storeAdmin.banners.popupHidden')}</Badge>}
                 <BannerStatus banner={b} />
                 {canManage && (
                   <div className="flex items-center">
-                    <Button variant="ghost" size="icon-sm" aria-label={`Move ${b.name} up`} disabled={i === 0 || reorder.isPending} onClick={() => move(i, -1)}><ArrowUpIcon /></Button>
-                    <Button variant="ghost" size="icon-sm" aria-label={`Move ${b.name} down`} disabled={i === banners.length - 1 || reorder.isPending} onClick={() => move(i, 1)}><ArrowDownIcon /></Button>
-                    <Button variant="ghost" size="icon-sm" aria-label={`Edit ${b.name}`} onClick={() => onEdit(b)}><PencilIcon /></Button>
-                    <Button variant="ghost" size="icon-sm" aria-label={`Delete ${b.name}`} onClick={() => onDelete(b)}><Trash2Icon /></Button>
+                    <Button variant="ghost" size="icon-sm" aria-label={t('storeAdmin.action.moveUp', { name: b.name })} disabled={i === 0 || reorder.isPending} onClick={() => move(i, -1)}><ArrowUpIcon /></Button>
+                    <Button variant="ghost" size="icon-sm" aria-label={t('storeAdmin.action.moveDown', { name: b.name })} disabled={i === banners.length - 1 || reorder.isPending} onClick={() => move(i, 1)}><ArrowDownIcon /></Button>
+                    <Button variant="ghost" size="icon-sm" aria-label={t('storeAdmin.action.editName', { name: b.name })} onClick={() => onEdit(b)}><PencilIcon /></Button>
+                    <Button variant="ghost" size="icon-sm" aria-label={t('storeAdmin.action.delete', { name: b.name })} onClick={() => onDelete(b)}><Trash2Icon /></Button>
                   </div>
                 )}
               </li>
@@ -106,6 +104,7 @@ function PlacementCard({ placement, banners, canManage, onEdit, onAdd, onDelete 
 }
 
 export function BannersPage() {
+  const t = useT()
   const can = useCan()
   const canManage = can('storefront.manage')
   const banners = useBannersQuery()
@@ -117,7 +116,7 @@ export function BannersPage() {
     <div className="flex flex-col gap-6">
       <StorefrontHeader />
       {banners.isPending ? (
-        <LoadingState label="Loading banners" />
+        <LoadingState label={t('storeAdmin.banners.loading')} />
       ) : banners.error ? (
         <ErrorState error={banners.error} onRetry={() => banners.refetch()} />
       ) : (
@@ -143,20 +142,20 @@ export function BannersPage() {
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}
-        title="Delete this banner?"
-        description="A banner shown by a homepage section cannot be deleted; remove it from the section first."
-        confirmLabel="Delete banner"
+        title={t('storeAdmin.banners.deleteTitle')}
+        description={t('storeAdmin.banners.deleteDescription')}
+        confirmLabel={t('storeAdmin.banners.delete')}
         pending={remove.isPending}
         onConfirm={() =>
           deleting &&
           remove.mutate(deleting.id, {
             onSuccess: () => {
-              toast.success('Banner deleted.')
+              toast.success(t('storeAdmin.banners.deleted'))
               setDeleting(null)
             },
             onError: (e) => {
               setDeleting(null)
-              toast.error(e.message)
+              toast.error(errorMessage(e))
             },
           })
         }

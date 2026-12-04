@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useProductSearchQuery } from '@/features/online-catalog/api'
 import { moveItem, type PickedItem } from '@/features/online-catalog/move'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
+import { useT } from '@/i18n/use-i18n'
 
 export type { PickedItem } from '@/features/online-catalog/move'
 
@@ -24,6 +25,7 @@ type ListProps<T extends PickedItem> = {
 
 /** An ordered list of chosen records with move up/down and remove. */
 export function OrderedList<T extends PickedItem>({ label, value, onChange, disabled, adder, hint, error }: ListProps<T>) {
+  const t = useT()
   return (
     <div className="flex flex-col gap-2">
       <span className="text-sm font-medium">{label} <span className="font-normal text-muted-foreground">({value.length})</span></span>
@@ -42,9 +44,9 @@ export function OrderedList<T extends PickedItem>({ label, value, onChange, disa
               </span>
               {!disabled && (
                 <span className="flex shrink-0">
-                  <Button type="button" variant="ghost" size="icon-sm" aria-label={`Move ${item.name} up`} disabled={i === 0} onClick={() => onChange(moveItem(value, i, -1))}><ArrowUpIcon /></Button>
-                  <Button type="button" variant="ghost" size="icon-sm" aria-label={`Move ${item.name} down`} disabled={i === value.length - 1} onClick={() => onChange(moveItem(value, i, 1))}><ArrowDownIcon /></Button>
-                  <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove ${item.name}`} onClick={() => onChange(value.filter((x) => x.id !== item.id))}><XIcon /></Button>
+                  <Button type="button" variant="ghost" size="icon-sm" aria-label={t('onlineCatalog.picker.moveUp', { name: item.name })} disabled={i === 0} onClick={() => onChange(moveItem(value, i, -1))}><ArrowUpIcon /></Button>
+                  <Button type="button" variant="ghost" size="icon-sm" aria-label={t('onlineCatalog.picker.moveDown', { name: item.name })} disabled={i === value.length - 1} onClick={() => onChange(moveItem(value, i, 1))}><ArrowDownIcon /></Button>
+                  <Button type="button" variant="ghost" size="icon-sm" aria-label={t('onlineCatalog.picker.remove', { name: item.name })} onClick={() => onChange(value.filter((x) => x.id !== item.id))}><XIcon /></Button>
                 </span>
               )}
             </li>
@@ -59,6 +61,7 @@ export function OrderedList<T extends PickedItem>({ label, value, onChange, disa
 
 /** Searches products (GET /products?search=) and appends the chosen one. */
 export function ProductSearchAdder({ label, exclude, onPick, disabled }: { label: string; exclude: string[]; onPick: (item: PickedItem) => void; disabled?: boolean }) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
   const term = useDebouncedValue(search.trim(), 250)
@@ -74,9 +77,9 @@ export function ProductSearchAdder({ label, exclude, onPick, disabled }: { label
       </PopoverTrigger>
       <PopoverContent className="w-[min(22rem,calc(100vw-2rem))] p-0" align="start">
         <Command shouldFilter={false} label={label}>
-          <CommandInput placeholder="Search name, SKU or barcode" value={search} onValueChange={setSearch} aria-label="Search products" />
+          <CommandInput placeholder={t('onlineCatalog.picker.searchPlaceholder')} value={search} onValueChange={setSearch} aria-label={t('onlineCatalog.picker.search')} />
           <CommandList>
-            <CommandEmpty>{results.isFetching ? 'Searching…' : 'No products found.'}</CommandEmpty>
+            <CommandEmpty>{results.isFetching ? t('onlineCatalog.picker.searching') : t('onlineCatalog.picker.none')}</CommandEmpty>
             <CommandGroup>
               {hits.map((p) => (
                 <CommandItem
@@ -90,7 +93,7 @@ export function ProductSearchAdder({ label, exclude, onPick, disabled }: { label
                 >
                   <span className="flex min-w-0 flex-col">
                     <span className="truncate">{p.name}</span>
-                    <span className="text-xs text-muted-foreground">{[p.variants[0]?.sku, p.is_active ? null : 'inactive'].filter(Boolean).join(' · ')}</span>
+                    <span className="text-xs text-muted-foreground">{[p.variants[0]?.sku, p.is_active ? null : t('onlineCatalog.picker.inactive')].filter(Boolean).join(' · ')}</span>
                   </span>
                 </CommandItem>
               ))}
@@ -114,13 +117,14 @@ export function ProductPicker({ label, addLabel, value, onChange, max, excludeId
   hint?: ReactNode
   error?: string
 }) {
+  const t = useT()
   return (
     <OrderedList
       label={label}
       value={value}
       onChange={onChange}
       disabled={disabled}
-      hint={hint ?? `Up to ${max}.`}
+      hint={hint ?? t('onlineCatalog.picker.upTo', { max })}
       error={error}
       adder={value.length < max && <ProductSearchAdder label={addLabel} exclude={[...excludeIds, ...value.map((v) => v.id)]} onPick={(item) => onChange([...value, item])} />}
     />
@@ -139,6 +143,7 @@ export function OptionPicker({ label, addLabel, value, onChange, options, max, d
   hint?: ReactNode
   error?: string
 }) {
+  const t = useT()
   const rest = options.filter((o) => !value.some((v) => v.id === o.id))
 
   return (
@@ -147,7 +152,7 @@ export function OptionPicker({ label, addLabel, value, onChange, options, max, d
       value={value}
       onChange={onChange}
       disabled={disabled}
-      hint={hint ?? `Up to ${max}.`}
+      hint={hint ?? t('onlineCatalog.picker.upTo', { max })}
       error={error}
       adder={
         value.length < max &&

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { storedScreenLang } from '../pages/screen-language'
+import { translate, useI18n } from '@/i18n/use-i18n'
 import { initialEase, writeEase, type EaseRecord, type TipId } from './ease-store'
 
 /*
@@ -37,10 +37,10 @@ export const EaseContext = createContext<EaseUi>({
 
 export const useEaseUi = () => useContext(EaseContext)
 
-/** The tour's and tips' language: Bangla while the canvas edits Bangla, else the Page builder screen's language. */
-export function easeLang(editLocale: string, bangla: boolean): EaseLang {
+/** The tour's and tips' language: Bangla while the canvas edits Bangla, else the admin's language (BN3c). */
+export function easeLang(editLocale: string, bangla: boolean, adminLocale: string): EaseLang {
   if (bangla && editLocale === 'bn') return 'bn'
-  return storedScreenLang() === 'bn' ? 'bn' : 'en'
+  return adminLocale === 'bn' ? 'bn' : 'en'
 }
 
 /** How long after opening the editor the tour starts by itself on a first visit (the toolbar and panels are drawn first). */
@@ -62,7 +62,7 @@ export function useEase({ userId, editLocale, bangla }: { userId: string | null;
   const seeTip = useCallback((id: TipId) => update((r) => (r.tips.includes(id) ? r : { ...r, tips: [...r.tips, id] })), [update])
   const resetTips = useCallback(() => {
     update((r) => ({ ...r, tips: [] }))
-    toast.success('Tips will show again as you work.')
+    toast.success(translate('builderTools.easy.tipsReset'))
   }, [update])
   const startTour = useCallback(() => {
     update((r) => (r.tourSeen ? r : { ...r, tourSeen: true }))
@@ -92,7 +92,8 @@ export function useEase({ userId, editLocale, bangla }: { userId: string | null;
     }
   }, [autoTour, startTour])
 
-  const lang = easeLang(editLocale, bangla)
+  const { locale } = useI18n()
+  const lang = easeLang(editLocale, bangla, locale)
   const tips = record.tips
   const ui = useMemo<EaseUi>(
     () => ({ easy: record.easy, setEasy, available: true, tipSeen: (id) => tips.includes(id), seeTip, lang, bangla }),

@@ -16,15 +16,16 @@ import { ZoneDialog } from '@/features/shipping/components/zone-dialog'
 import { feeSummary, weightSummary } from '@/features/shipping/shipping'
 import { etaLabel } from '@/features/web-orders/orders'
 import { StorefrontHeader } from '@/features/storefront/components/storefront-header'
-import { formatMoney } from '@/lib/money'
+import { errorMessage } from '@/i18n/api-errors'
+import { translate, useI18n } from '@/i18n/use-i18n'
 
 const MAX_LISTED_DISTRICTS = 8
 
 function districtSummary(zone: ShippingZone): string {
-  if (zone.districts.length === 0) return 'No districts yet — customers cannot choose this zone.'
+  if (zone.districts.length === 0) return translate('shipping.zones.noDistricts')
   const names = zone.districts.map((d) => d.name).sort((a, b) => a.localeCompare(b))
   const shown = names.slice(0, MAX_LISTED_DISTRICTS).join(', ')
-  return names.length > MAX_LISTED_DISTRICTS ? `${shown} and ${names.length - MAX_LISTED_DISTRICTS} more` : shown
+  return names.length > MAX_LISTED_DISTRICTS ? translate('shipping.zones.andMore', { names: shown, count: names.length - MAX_LISTED_DISTRICTS }) : shown
 }
 
 type Deleting = { kind: 'zone'; zone: ShippingZone } | { kind: 'method'; method: ShippingMethod }
@@ -38,6 +39,7 @@ function ZoneCard({ zone, currency, onEdit, onAreas, onAddMethod, onEditMethod, 
   onEditMethod: (m: ShippingMethod) => void
   onDelete: (d: Deleting) => void
 }) {
+  const { t, money } = useI18n()
   const methods = [...zone.methods].sort((a, b) => a.sort_order - b.sort_order)
   return (
     <Card>
@@ -45,34 +47,34 @@ function ZoneCard({ zone, currency, onEdit, onAreas, onAddMethod, onEditMethod, 
         <div className="flex min-w-0 flex-col gap-1">
           <CardTitle className="flex items-center gap-2">
             {zone.name}
-            <Badge variant={zone.is_active ? 'success' : 'outline'}>{zone.is_active ? 'Active' : 'Inactive'}</Badge>
+            <Badge variant={zone.is_active ? 'success' : 'outline'}>{zone.is_active ? t('shipping.active') : t('shipping.inactive')}</Badge>
           </CardTitle>
           <CardDescription>
-            <span className="font-medium">{zone.districts.length} {zone.districts.length === 1 ? 'district' : 'districts'}</span>
+            <span className="font-medium">{t('shipping.zones.districtCount', { count: zone.districts.length })}</span>
             {zone.districts.length > 0 && ': '}
             {districtSummary(zone)}
           </CardDescription>
         </div>
         <div className="flex gap-1">
-          <Button variant="outline" size="sm" onClick={onEdit}><PencilIcon data-icon="inline-start" /> Edit zone</Button>
-          <Button variant="outline" size="sm" aria-label={`Areas of ${zone.name}`} onClick={onAreas}><MapPinIcon data-icon="inline-start" /> Areas</Button>
-          <Button variant="ghost" size="icon-sm" aria-label={`Delete ${zone.name}`} onClick={() => onDelete({ kind: 'zone', zone })}><Trash2Icon /></Button>
+          <Button variant="outline" size="sm" onClick={onEdit}><PencilIcon data-icon="inline-start" /> {t('shipping.zones.edit')}</Button>
+          <Button variant="outline" size="sm" aria-label={t('shipping.zones.areasOf', { name: zone.name })} onClick={onAreas}><MapPinIcon data-icon="inline-start" /> {t('shipping.zones.areas')}</Button>
+          <Button variant="ghost" size="icon-sm" aria-label={t('shipping.deleteName', { name: zone.name })} onClick={() => onDelete({ kind: 'zone', zone })}><Trash2Icon /></Button>
         </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         {methods.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No delivery methods yet. Add one so customers in this zone can check out.</p>
+          <p className="text-sm text-muted-foreground">{t('shipping.zones.noMethods')}</p>
         ) : (
           <div className="overflow-x-auto rounded-md border">
-            <Table aria-label={`Delivery methods in ${zone.name}`}>
+            <Table aria-label={t('shipping.zones.methodsIn', { name: zone.name })}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Method</TableHead>
-                  <TableHead>Fee</TableHead>
-                  <TableHead className="hidden sm:table-cell">Cash on delivery</TableHead>
-                  <TableHead className="hidden md:table-cell">Delivery time</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead><span className="sr-only">Actions</span></TableHead>
+                  <TableHead>{t('shipping.zones.col.method')}</TableHead>
+                  <TableHead>{t('shipping.zones.col.fee')}</TableHead>
+                  <TableHead className="hidden sm:table-cell">{t('shipping.zones.col.cod')}</TableHead>
+                  <TableHead className="hidden md:table-cell">{t('shipping.zones.col.eta')}</TableHead>
+                  <TableHead>{t('shipping.status')}</TableHead>
+                  <TableHead><span className="sr-only">{t('shipping.actions')}</span></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -86,12 +88,12 @@ function ZoneCard({ zone, currency, onEdit, onAreas, onAddMethod, onEditMethod, 
                       {feeSummary(m, currency)}
                       {weightSummary(m, currency) && <div className="text-xs text-muted-foreground">{weightSummary(m, currency)}</div>}
                     </TableCell>
-                    <TableCell className="hidden text-sm sm:table-cell">{m.cod_allowed ? (/^0+(\.0+)?$/.test(m.cod_fee) ? 'Yes' : `Yes, fee ${formatMoney(m.cod_fee)}`) : 'No'}</TableCell>
+                    <TableCell className="hidden text-sm sm:table-cell">{m.cod_allowed ? (/^0+(\.0+)?$/.test(m.cod_fee) ? t('shipping.yes') : t('shipping.zones.codFee', { fee: money(m.cod_fee) })) : t('shipping.no')}</TableCell>
                     <TableCell className="hidden text-sm md:table-cell">{etaLabel(m.eta_min_days, m.eta_max_days)}</TableCell>
-                    <TableCell><Badge variant={m.is_active ? 'success' : 'outline'}>{m.is_active ? 'Active' : 'Inactive'}</Badge></TableCell>
+                    <TableCell><Badge variant={m.is_active ? 'success' : 'outline'}>{m.is_active ? t('shipping.active') : t('shipping.inactive')}</Badge></TableCell>
                     <TableCell className="text-right whitespace-nowrap">
-                      <Button variant="ghost" size="icon-sm" aria-label={`Edit ${m.name}`} onClick={() => onEditMethod(m)}><PencilIcon /></Button>
-                      <Button variant="ghost" size="icon-sm" aria-label={`Delete ${m.name}`} onClick={() => onDelete({ kind: 'method', method: m })}><Trash2Icon /></Button>
+                      <Button variant="ghost" size="icon-sm" aria-label={t('shipping.edit', { name: m.name })} onClick={() => onEditMethod(m)}><PencilIcon /></Button>
+                      <Button variant="ghost" size="icon-sm" aria-label={t('shipping.deleteName', { name: m.name })} onClick={() => onDelete({ kind: 'method', method: m })}><Trash2Icon /></Button>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -99,13 +101,14 @@ function ZoneCard({ zone, currency, onEdit, onAreas, onAddMethod, onEditMethod, 
             </Table>
           </div>
         )}
-        <Button variant="outline" size="sm" className="self-start" onClick={onAddMethod}><PlusIcon data-icon="inline-start" /> Add method</Button>
+        <Button variant="outline" size="sm" className="self-start" onClick={onAddMethod}><PlusIcon data-icon="inline-start" /> {t('shipping.zones.addMethod')}</Button>
       </CardContent>
     </Card>
   )
 }
 
 export function ShippingPage() {
+  const { t } = useI18n()
   const me = useAuth()
   const currency = me.organization?.base_currency
   const zones = useShippingZonesQuery()
@@ -122,7 +125,7 @@ export function ShippingPage() {
 
   const confirmDelete = () => {
     if (!deleting) return
-    const done = { onSuccess: () => toast.success(`${deletingName} deleted.`), onError: (e: Error) => toast.error(e.message), onSettled: () => setDeleting(null) }
+    const done = { onSuccess: () => toast.success(t('shipping.deleted', { name: deletingName })), onError: (e: Error) => toast.error(errorMessage(e)), onSettled: () => setDeleting(null) }
     if (deleting.kind === 'zone') deleteZone.mutate(deleting.zone.id, done)
     else deleteMethod.mutate(deleting.method.id, done)
   }
@@ -132,18 +135,16 @@ export function ShippingPage() {
       <StorefrontHeader />
       <ShippingTabs />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Group districts into zones and give each zone its delivery methods. Customers in a district without an active zone and method cannot check out.
-        </p>
-        <Button onClick={() => setEditingZone(null)}><PlusIcon data-icon="inline-start" /> New zone</Button>
+        <p className="max-w-2xl text-sm text-muted-foreground">{t('shipping.zones.intro')}</p>
+        <Button onClick={() => setEditingZone(null)}><PlusIcon data-icon="inline-start" /> {t('shipping.zones.new')}</Button>
       </div>
 
       {zones.isPending ? (
-        <LoadingState rows={4} label="Loading shipping zones" />
+        <LoadingState rows={4} label={t('shipping.zones.loading')} />
       ) : zones.error ? (
         <ErrorState error={zones.error} onRetry={() => zones.refetch()} />
       ) : list.length === 0 ? (
-        <EmptyState title="No shipping zones yet" description="Create a zone such as “Inside Dhaka” and add a delivery method to it." />
+        <EmptyState title={t('shipping.zones.empty')} description={t('shipping.zones.emptyHint')} />
       ) : (
         <div className="flex flex-col gap-4">
           {list.map((zone) => (
@@ -175,13 +176,13 @@ export function ShippingPage() {
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}
-        title={`Delete ${deletingName}?`}
+        title={t('shipping.deleteTitle', { name: deletingName })}
         description={
           deleting?.kind === 'zone'
-            ? 'Its delivery methods are deleted too, and its districts can no longer check out until another zone covers them. Past orders keep their delivery details.'
-            : 'Customers can no longer choose it. Past orders keep their delivery details.'
+            ? t('shipping.zones.deleteZoneText')
+            : t('shipping.zones.deleteMethodText')
         }
-        confirmLabel="Delete"
+        confirmLabel={t('shipping.delete')}
         pending={deleteZone.isPending || deleteMethod.isPending}
         onConfirm={confirmDelete}
       />

@@ -1,5 +1,6 @@
 import type { ThemeColor, ThemeRoleColor } from '@/features/storefront/api'
 import { effectiveColor, type ThemeFormValues } from '@/features/storefront/theme-form'
+import type { AdminMessageKey } from '@/i18n/types'
 import { FONT_INFO, type BuiltInFontKey } from '@/storefront/fonts'
 import { FONT_HINTS } from './typography-model'
 
@@ -14,23 +15,33 @@ export const FONT_LABELS: Record<string, string> = Object.fromEntries(
 /** The typefaces as the storefront stacks them (storefront/fonts.ts), for the previews. */
 export const FONT_FAMILIES: Record<string, string> = Object.fromEntries((Object.keys(FONT_INFO) as BuiltInFontKey[]).map((key) => [key, FONT_INFO[key].stack]))
 
-export const BUTTON_LABELS: Record<string, string> = { pill: 'Pill', rounded: 'Rounded', square: 'Square' }
+/** Message keys (BN3b). */
+export const BUTTON_LABELS: Record<string, AdminMessageKey> = { pill: 'storeTheme.buttons.pill', rounded: 'storeTheme.buttons.rounded', square: 'storeTheme.buttons.square' }
 
 /** The button corner radius of each style, as the storefront draws it. */
 export const BUTTON_RADII: Record<string, string> = { pill: '9999px', rounded: '0.5rem', square: '0px' }
 
-export const HEADING_WEIGHTS: { value: number; label: string }[] = [
-  { value: 400, label: 'Regular' },
-  { value: 500, label: 'Medium' },
-  { value: 600, label: 'Semibold' },
-  { value: 700, label: 'Bold (as designed)' },
-  { value: 800, label: 'Extra bold' },
-  { value: 900, label: 'Black' },
+/** Labels are message keys (BN3b). */
+export const HEADING_WEIGHTS: { value: number; label: AdminMessageKey }[] = [
+  { value: 400, label: 'storeTheme.headingWeight.400' },
+  { value: 500, label: 'storeTheme.headingWeight.500' },
+  { value: 600, label: 'storeTheme.headingWeight.600' },
+  { value: 700, label: 'storeTheme.headingWeight.700' },
+  { value: 800, label: 'storeTheme.headingWeight.800' },
+  { value: 900, label: 'storeTheme.headingWeight.900' },
 ]
 
 export type PaletteColors = Record<ThemeColor, string> & Record<Exclude<ThemeRoleColor, 'button_hover'>, string>
 
 export type PredefinedPalette = { key: string; name: string; description: string; colors: PaletteColors }
+
+/** A ready-made palette's name and description in the admin's language (the English ones below when unknown). */
+export function paletteText(t: (key: AdminMessageKey) => string, palette: Pick<PredefinedPalette, 'key' | 'name' | 'description'>): { name: string; description: string } {
+  const known = PREDEFINED_PALETTES.some((p) => p.key === palette.key)
+  return known
+    ? { name: t(`storeTheme.palette.${palette.key}.name` as AdminMessageKey), description: t(`storeTheme.palette.${palette.key}.description` as AdminMessageKey) }
+    : { name: palette.name, description: palette.description }
+}
 
 /** Buttons in the primary pair and links in the secondary colour, as before B3; the hover stays automatic. */
 function withRoles(colors: Record<ThemeColor, string>): PaletteColors {

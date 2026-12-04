@@ -11,16 +11,16 @@ import { useCan } from '@/features/auth/use-auth'
 import { copyText } from '@/features/marketing/clipboard'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { useApplyBundleMutation, useBundleIdeasQuery, useDescribeBundleMutation, type BundleIdea } from './api'
-import { AI_HELP_PERMISSIONS, describeAiHelpError, LANGUAGE_LABELS, plural } from './model'
+import { AI_HELP_PERMISSIONS, describeAiHelpError, formatShortDate, languageLabel } from './model'
 import { AiHelpErrorAlert, Thumb } from './parts'
+import { useI18n, useT } from '@/i18n/use-i18n'
 
 /** A product can have up to 12 hand-picked "frequently bought together" products. */
 const MAX_PICKS = 12
 
-const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 const formatDay = (day: string) => {
   const date = new Date(`${day.slice(0, 10)}T00:00:00Z`)
-  return Number.isNaN(date.getTime()) ? day : dateFormat.format(date)
+  return Number.isNaN(date.getTime()) ? day : formatShortDate(date, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 }
 
 /*
@@ -29,6 +29,7 @@ const formatDay = (day: string) => {
  * copy (nothing saved); "Add to frequently bought together" adds the chosen ones to the product.
  */
 export function BundleIdeasPanel() {
+  const t = useT()
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const term = useDebouncedValue(search.trim())
@@ -37,24 +38,24 @@ export function BundleIdeasPanel() {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">
-        Products your shoppers often buy in the same order, which are not yet in the product’s “Frequently bought together” list.
-        {ideas.data?.last_run && <> Based on orders up to {formatDay(ideas.data.last_run)}.</>}
+        {t('aiHelp.bundles.intro')}
+        {ideas.data?.last_run && <> {t('aiHelp.bundles.basedOn', { date: formatDay(ideas.data.last_run) })}</>}
       </p>
       <div className="relative w-full max-w-sm">
         <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-        <Input aria-label="Search bundle ideas by product" placeholder="Search by product name" className="pl-8" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
+        <Input aria-label={t('aiHelp.bundles.searchLabel')} placeholder={t('aiHelp.bundles.searchPlaceholder')} className="pl-8" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
       </div>
       {ideas.isPending ? (
-        <LoadingState rows={4} label="Loading bundle ideas" />
+        <LoadingState rows={4} label={t('aiHelp.bundles.loading')} />
       ) : ideas.isError ? (
         <ErrorState error={ideas.error} onRetry={() => ideas.refetch()} />
       ) : ideas.data.last_run === null ? (
-        <EmptyState title="No bundle ideas yet" description="Ideas come from orders where products were bought together. They appear after the nightly check of your orders has run." />
+        <EmptyState title={t('aiHelp.bundles.noneYet')} description={t('aiHelp.bundles.noneYetText')} />
       ) : ideas.data.items.length === 0 ? (
-        <EmptyState title={term ? 'No bundle ideas match your search' : 'No new bundle ideas'} description={term ? 'Try another product name.' : 'Every product bought together often is already hand-picked.'} />
+        <EmptyState title={term ? t('aiHelp.bundles.noMatch') : t('aiHelp.bundles.noNew')} description={term ? t('aiHelp.bundles.tryAnother') : t('aiHelp.bundles.allPicked')} />
       ) : (
         <>
-          <ul className="flex flex-col gap-4" aria-label="Bundle ideas">
+          <ul className="flex flex-col gap-4" aria-label={t('aiHelp.bundles.listLabel')}>
             {ideas.data.items.map((idea) => <BundleCard key={`${idea.anchor.id}:${idea.products.map((p) => p.id).join(',')}`} idea={idea} />)}
           </ul>
           <PaginationBar pagination={ideas.data.pagination} onPageChange={setPage} />
@@ -65,6 +66,7 @@ export function BundleIdeasPanel() {
 }
 
 function BundleCard({ idea }: { idea: BundleIdea }) {
+  const { t, locale } = useI18n()
   const id = useId()
   const can = useCan()
   const canManage = can(AI_HELP_PERMISSIONS.manage)
@@ -80,7 +82,7 @@ function BundleCard({ idea }: { idea: BundleIdea }) {
       { anchor_id: idea.anchor.id, product_ids: chosen.map((p) => p.id) },
       {
         onSuccess: (result) =>
-          toast.success(result.added === 0 ? `${idea.anchor.name} already had these picks.` : `Added ${plural(result.added, 'product')} to “Frequently bought together” for ${idea.anchor.name}.`),
+          toast.success(result.added === 0 ? t('aiHelp.bundles.alreadyHad', { name: idea.anchor.name }) : t('aiHelp.bundles.added', { count: result.added, name: idea.anchor.name })),
         onError: (error) => toast.error(describeAiHelpError(error).message),
       },
     )
@@ -92,12 +94,12 @@ function BundleCard({ idea }: { idea: BundleIdea }) {
         <div className="min-w-0">
           <h3 id={titleId} className="truncate font-semibold">{idea.anchor.name}</h3>
           <p className="text-xs text-muted-foreground">
-            {idea.frequently_bought_count === 0 ? 'No hand-picked products yet' : `${plural(idea.frequently_bought_count, 'hand-picked product')} (up to ${MAX_PICKS})`}
+            {idea.frequently_bought_count === 0 ? t('aiHelp.bundles.noPicks') : t('aiHelp.bundles.picks', { count: idea.frequently_bought_count, max: MAX_PICKS })}
           </p>
         </div>
       </div>
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-sm font-medium">Often bought with it</legend>
+        <legend className="mb-1 text-sm font-medium">{t('aiHelp.bundles.boughtWith')}</legend>
         {idea.products.map((p) => (
           <div key={p.id} className="flex items-center gap-3">
             {canManage && (
@@ -110,7 +112,7 @@ function BundleCard({ idea }: { idea: BundleIdea }) {
             <Thumb url={p.image_url} />
             <Label htmlFor={canManage ? `${id}-${p.id}` : undefined} className="flex min-w-0 flex-col items-start gap-0 font-normal">
               <span className="truncate">{p.name}</span>
-              <span className="text-xs text-muted-foreground">Bought together in {plural(p.orders_together, 'order')}</span>
+              <span className="text-xs text-muted-foreground">{t('aiHelp.bundles.together', { count: p.orders_together })}</span>
             </Label>
           </div>
         ))}
@@ -120,15 +122,15 @@ function BundleCard({ idea }: { idea: BundleIdea }) {
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" size="sm" disabled={chosen.length === 0 || describe.isPending} onClick={() => describe.mutate({ anchor_id: idea.anchor.id, product_ids: chosen.map((p) => p.id) })}>
             {describe.isPending ? <Loader2Icon className="animate-spin" data-icon="inline-start" /> : <SparklesIcon data-icon="inline-start" />}
-            {describe.isPending ? 'Writing…' : 'Describe with AI'}
+            {describe.isPending ? t('aiHelp.bundles.writing') : t('aiHelp.bundles.describe')}
           </Button>
           <Button type="button" size="sm" disabled={chosen.length === 0 || chosen.length > room || apply.isPending} onClick={add}>
-            <PlusIcon data-icon="inline-start" /> Add to frequently bought together
+            <PlusIcon data-icon="inline-start" /> {t('aiHelp.bundles.add')}
           </Button>
         </div>
       )}
       {canManage && chosen.length > room && (
-        <p className="text-sm text-muted-foreground">{room === 0 ? `${idea.anchor.name} already has ${MAX_PICKS} hand-picked products. Remove some on its listing first.` : `There is room for ${plural(room, 'more product')}. Untick some.`}</p>
+        <p className="text-sm text-muted-foreground">{room === 0 ? t('aiHelp.bundles.full', { name: idea.anchor.name, max: MAX_PICKS }) : t('aiHelp.bundles.room', { count: room })}</p>
       )}
 
       <div aria-live="polite" aria-busy={describe.isPending}>
@@ -138,7 +140,7 @@ function BundleCard({ idea }: { idea: BundleIdea }) {
           <div className="flex flex-col gap-3 rounded-md bg-muted/50 p-3" data-testid="bundle-text">
             {describe.data.map((text) => (
               <div key={text.language} lang={text.language} className="flex flex-col gap-1">
-                {describe.data.length > 1 && <p className="text-xs font-medium text-muted-foreground" lang="en">{LANGUAGE_LABELS[text.language]}</p>}
+                {describe.data.length > 1 && <p className="text-xs font-medium text-muted-foreground" lang={locale}>{languageLabel(text.language)}</p>}
                 <p className="font-medium">{text.title}</p>
                 <p className="text-sm">{text.pitch}</p>
                 <Button
@@ -146,15 +148,15 @@ function BundleCard({ idea }: { idea: BundleIdea }) {
                   variant="ghost"
                   size="sm"
                   className="self-start"
-                  lang="en"
-                  aria-label={`Copy the ${text.language === 'bn' ? 'Bangla' : 'English'} title and pitch`}
-                  onClick={() => void copyText(`${text.title}\n${text.pitch}`, 'Title and pitch copied.')}
+                  lang={locale}
+                  aria-label={t(text.language === 'bn' ? 'aiHelp.bundles.copyLabel.bn' : 'aiHelp.bundles.copyLabel.en')}
+                  onClick={() => void copyText(`${text.title}\n${text.pitch}`, t('aiHelp.bundles.copied'))}
                 >
-                  <CopyIcon data-icon="inline-start" /> Copy
+                  <CopyIcon data-icon="inline-start" /> {t('aiHelp.bundles.copy')}
                 </Button>
               </div>
             ))}
-            <p className="text-xs text-muted-foreground">Written by AI from the product names. Nothing is saved — copy it into a banner, post or page.</p>
+            <p className="text-xs text-muted-foreground">{t('aiHelp.bundles.byAi')}</p>
           </div>
         ) : null}
       </div>

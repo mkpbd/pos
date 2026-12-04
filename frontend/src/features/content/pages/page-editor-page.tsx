@@ -29,6 +29,8 @@ import { slugify, SLUG_PATTERN } from '@/features/content/slug'
 import { fromLocalInput, toLocalInput } from '@/features/storefront/schedule'
 import { BanglaTranslations } from '@/features/translations/components/bangla-translations'
 import { bnErrors, readBn, toTranslationsInput, validateBn, type BnValues } from '@/features/translations/translations'
+import { errorMessage } from '@/i18n/api-errors'
+import { useT } from '@/i18n/use-i18n'
 import { fieldErrorMap } from '@/lib/forms'
 
 /** Translatable page fields (E12b) with the base fields' limits. */
@@ -55,6 +57,7 @@ const toDraft = (p?: CmsPage): Draft => ({
 })
 
 function Editor({ page }: { page?: CmsPage }) {
+  const t = useT()
   const navigate = useNavigate()
   const save = useSavePageMutation()
   const remove = useDeletePageMutation()
@@ -67,8 +70,8 @@ function Editor({ page }: { page?: CmsPage }) {
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     const local: Record<string, string> = {}
-    if (!draft.title.trim()) local.title = 'Enter a title.'
-    if (!SLUG_PATTERN.test(draft.slug)) local.slug = 'Lower-case letters, digits and single hyphens, e.g. about-us.'
+    if (!draft.title.trim()) local.title = t('content.titleRequired')
+    if (!SLUG_PATTERN.test(draft.slug)) local.slug = t('content.pages.slugInvalid')
     Object.assign(local, validateBn(draft.bn, PAGE_TRANSLATIONS))
     if (Object.keys(local).length > 0) return setErrors(local)
     setErrors({})
@@ -88,7 +91,7 @@ function Editor({ page }: { page?: CmsPage }) {
       { id: page?.id, input },
       {
         onSuccess: (saved) => {
-          toast.success(page ? 'Page saved.' : 'Page created.')
+          toast.success(page ? t('content.pages.saved') : t('content.pages.created'))
           setDraft(toDraft(saved))
           if (!page) void navigate(`/content/pages/${saved.id}`, { replace: true })
         },
@@ -104,22 +107,22 @@ function Editor({ page }: { page?: CmsPage }) {
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-6">
       <PageHeader
-        title={page ? page.title : 'New page'}
-        description={page ? `/pages/${page.slug}` : 'A text page of your online store.'}
+        title={page ? page.title : t('content.pages.new')}
+        description={page ? `/pages/${page.slug}` : t('content.pages.newDescription')}
         actions={
           <>
             <Button asChild variant="ghost">
-              <Link to="/content/pages"><ArrowLeftIcon data-icon="inline-start" /> All pages</Link>
+              <Link to="/content/pages"><ArrowLeftIcon data-icon="inline-start" /> {t('content.pages.all')}</Link>
             </Button>
             {page?.is_visible && (
               <Button asChild variant="outline">
                 <a href={`/pages/${page.slug}`} target="_blank" rel="noreferrer">
-                  <ExternalLinkIcon data-icon="inline-start" /> View in store
+                  <ExternalLinkIcon data-icon="inline-start" /> {t('content.viewInStore')}
                 </a>
               </Button>
             )}
             <Button type="submit" disabled={save.isPending}>
-              {save.isPending && <Loader2Icon className="animate-spin" data-icon="inline-start" />} {page ? 'Save page' : 'Create page'}
+              {save.isPending && <Loader2Icon className="animate-spin" data-icon="inline-start" />} {page ? t('content.pages.save') : t('content.pages.create')}
             </Button>
           </>
         }
@@ -128,14 +131,14 @@ function Editor({ page }: { page?: CmsPage }) {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <Card>
           <CardContent className="flex flex-col gap-4">
-            <FormField label="Title" error={errors.title}>
+            <FormField label={t('content.titleLabel')} error={errors.title}>
               <Input
                 maxLength={160}
                 value={draft.title}
                 onChange={(e) => set(slugTouched ? { title: e.target.value } : { title: e.target.value, slug: slugify(e.target.value) })}
               />
             </FormField>
-            <FormField label="Address" error={errors.slug} hint={`Shown at /pages/${draft.slug || 'your-address'}`}>
+            <FormField label={t('content.address')} error={errors.slug} hint={t('content.addressShownAt', { path: `/pages/${draft.slug || 'your-address'}` })}>
               <Input
                 maxLength={100}
                 spellCheck={false}
@@ -147,16 +150,16 @@ function Editor({ page }: { page?: CmsPage }) {
               />
             </FormField>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="page-body">Text</Label>
-              <RichTextEditor id="page-body" label="Page text" value={draft.body} onChange={(body) => set({ body })} invalid={!!errors.body_html} />
+              <Label htmlFor="page-body">{t('content.text')}</Label>
+              <RichTextEditor id="page-body" label={t('content.pages.bodyLabel')} value={draft.body} onChange={(body) => set({ body })} invalid={!!errors.body_html} />
               {errors.body_html && <p className="text-sm text-destructive">{errors.body_html}</p>}
             </div>
             <BanglaTranslations
               fields={[
-                { name: 'title', label: 'Title', base: draft.title, max: 160 },
-                { name: 'body_html', label: 'Page text', base: draft.body, kind: 'rich' },
-                { name: 'seo_title', label: 'SEO title', base: draft.seoTitle, max: 160 },
-                { name: 'seo_description', label: 'Meta description', base: draft.seoDescription, kind: 'textarea', rows: 3, max: 300 },
+                { name: 'title', label: t('content.titleLabel'), base: draft.title, max: 160 },
+                { name: 'body_html', label: t('content.pages.bodyLabel'), base: draft.body, kind: 'rich' },
+                { name: 'seo_title', label: t('content.seoTitle'), base: draft.seoTitle, max: 160 },
+                { name: 'seo_description', label: t('content.metaDescription'), base: draft.seoDescription, kind: 'textarea', rows: 3, max: 300 },
               ]}
               value={draft.bn}
               onChange={(bn) => set({ bn })}
@@ -168,28 +171,28 @@ function Editor({ page }: { page?: CmsPage }) {
         <div className="flex flex-col gap-6">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center justify-between gap-2">Publishing {page && <PageStatusBadge page={page} />}</CardTitle>
+              <CardTitle className="flex items-center justify-between gap-2">{t('content.publishing')} {page && <PageStatusBadge page={page} />}</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
-              <FormField label="Status">
+              <FormField label={t('content.status')}>
                 <Select value={draft.status} onValueChange={(v) => set({ status: v as PageStatus })}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="draft">Draft (hidden)</SelectItem>
-                    <SelectItem value="published">Published</SelectItem>
+                    <SelectItem value="draft">{t('content.pages.draftHidden')}</SelectItem>
+                    <SelectItem value="published">{t('content.status.published')}</SelectItem>
                   </SelectContent>
                 </Select>
               </FormField>
               {draft.status === 'published' && (
-                <FormField label="Publish at" error={errors.published_at} hint="Empty: right away. A future time schedules the page.">
+                <FormField label={t('content.publishAt')} error={errors.published_at} hint={t('content.pages.publishAtHint')}>
                   <Input type="datetime-local" value={draft.publishAt} onChange={(e) => set({ publishAt: e.target.value })} />
                 </FormField>
               )}
-              <FormField label="Layout">
+              <FormField label={t('content.pages.layout')}>
                 <Select value={draft.template} onValueChange={(v) => set({ template: v as PageTemplate })}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {PAGE_TEMPLATES.map((t) => <SelectItem key={t} value={t}>{PAGE_TEMPLATE_LABELS[t]}</SelectItem>)}
+                    {PAGE_TEMPLATES.map((key) => <SelectItem key={key} value={key}>{t(PAGE_TEMPLATE_LABELS[key])}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </FormField>
@@ -198,14 +201,14 @@ function Editor({ page }: { page?: CmsPage }) {
 
           <Card>
             <CardHeader>
-              <CardTitle>Search engines</CardTitle>
-              <CardDescription>Optional. Defaults to the page title and the store description.</CardDescription>
+              <CardTitle>{t('content.searchEngines')}</CardTitle>
+              <CardDescription>{t('content.pages.seoHint')}</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
-              <FormField label="SEO title" error={errors.seo_title}>
+              <FormField label={t('content.seoTitle')} error={errors.seo_title}>
                 <Input maxLength={160} value={draft.seoTitle} onChange={(e) => set({ seoTitle: e.target.value })} />
               </FormField>
-              <FormField label="Meta description" error={errors.seo_description} hint={`${draft.seoDescription.length}/300`}>
+              <FormField label={t('content.metaDescription')} error={errors.seo_description} hint={`${draft.seoDescription.length}/300`}>
                 <Textarea maxLength={300} rows={3} value={draft.seoDescription} onChange={(e) => set({ seoDescription: e.target.value })} />
               </FormField>
             </CardContent>
@@ -213,7 +216,7 @@ function Editor({ page }: { page?: CmsPage }) {
 
           {page && (
             <Button type="button" variant="ghost" className="self-start text-destructive" onClick={() => setDeleting(true)}>
-              <Trash2Icon data-icon="inline-start" /> Delete page
+              <Trash2Icon data-icon="inline-start" /> {t('content.pages.delete')}
             </Button>
           )}
         </div>
@@ -223,19 +226,19 @@ function Editor({ page }: { page?: CmsPage }) {
         <ConfirmDialog
           open={deleting}
           onOpenChange={setDeleting}
-          title="Delete this page?"
-          description="Visitors will no longer find it. If the page has a design made in the page builder, the design is deleted with it. A page that a menu links to cannot be deleted; remove the link first."
-          confirmLabel="Delete page"
+          title={t('content.pages.delete.title')}
+          description={t('content.pages.delete.description')}
+          confirmLabel={t('content.pages.delete')}
           pending={remove.isPending}
           onConfirm={() =>
             remove.mutate(page.id, {
               onSuccess: ({ designRemoved }) => {
-                toast.success(designRemoved ? 'Page deleted. Its page design was deleted too.' : 'Page deleted.')
+                toast.success(designRemoved ? t('content.pages.deletedWithDesign') : t('content.pages.deleted'))
                 void navigate('/content/pages')
               },
               onError: (error) => {
                 setDeleting(false)
-                toast.error(error.message)
+                toast.error(errorMessage(error))
               },
             })
           }
@@ -248,9 +251,10 @@ function Editor({ page }: { page?: CmsPage }) {
 export function PageEditorPage() {
   const { pageId } = useParams()
   const query = usePageQuery(pageId)
+  const t = useT()
 
   if (!pageId) return <Editor />
-  if (query.isPending) return <LoadingState label="Loading page" />
+  if (query.isPending) return <LoadingState label={t('content.pages.loadingOne')} />
   if (query.error) return <ErrorState error={query.error} onRetry={() => query.refetch()} />
   return <Editor key={query.data.id} page={query.data} />
 }

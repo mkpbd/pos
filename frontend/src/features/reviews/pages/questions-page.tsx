@@ -19,13 +19,13 @@ import { useAnswerQuestionMutation, useModerateQuestionMutation, useQuestionsQue
 import {
   ANSWER_MAX,
   askedInBangla,
-  EMPTY_QUESTION_TITLES,
-  QUESTION_TAB_LABELS,
+  emptyQuestionTitle,
   QUESTION_TABS,
   questionFiltersFromSearchParams,
   questionFiltersToSearchParams,
   questionListParams,
   questionStatusBadge,
+  questionTabLabel,
   type QuestionFilters,
   type QuestionTab,
 } from '@/features/reviews/questions'
@@ -33,10 +33,13 @@ import { formatDateTime } from '@/features/web-orders/orders'
 import { ApiError } from '@/lib/api/client'
 import { fieldErrorMap } from '@/lib/forms'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
+import { errorMessage as apiErrorMessage } from '@/i18n/api-errors'
+import { translate, useT } from '@/i18n/use-i18n'
+import { rich } from '@/lib/i18n/rich'
 
 function errorMessage(error: unknown): string {
-  if (error instanceof ApiError && error.status === 404) return 'This question no longer exists; the list was refreshed.'
-  return error instanceof Error ? error.message : 'Something went wrong.'
+  if (error instanceof ApiError && error.status === 404) return translate('reviews.q.gone')
+  return error instanceof Error ? apiErrorMessage(error) : translate('reviews.genericError')
 }
 
 type AnswerFormProps = {
@@ -50,11 +53,12 @@ type AnswerFormProps = {
 
 /** Write or edit the answer; publishing shows it under the question on the product page. */
 function AnswerForm({ question, pending, error, onSubmit, onCancel }: AnswerFormProps) {
+  const t = useT()
   const id = useId()
   const [text, setText] = useState(question.answer ?? '')
   const [empty, setEmpty] = useState(false)
   const published = question.status === 'published'
-  const message = empty ? 'Write an answer first.' : error
+  const message = empty ? t('reviews.q.writeFirst') : error
 
   const send = (publish: boolean) => {
     if (pending) return
@@ -68,8 +72,8 @@ function AnswerForm({ question, pending, error, onSubmit, onCancel }: AnswerForm
   }
 
   return (
-    <form noValidate onSubmit={submit} className="flex flex-col gap-2 rounded-md border bg-muted/30 p-3" aria-label={`Answer to ${question.name}`}>
-      <Label htmlFor={`${id}-answer`}>Your answer</Label>
+    <form noValidate onSubmit={submit} className="flex flex-col gap-2 rounded-md border bg-muted/30 p-3" aria-label={t('reviews.q.answerTo', { name: question.name })}>
+      <Label htmlFor={`${id}-answer`}>{t('reviews.q.yourAnswer')}</Label>
       <Textarea
         id={`${id}-answer`}
         autoFocus
@@ -85,20 +89,20 @@ function AnswerForm({ question, pending, error, onSubmit, onCancel }: AnswerForm
       />
       <p id={`${id}-hint`} className={message ? 'text-sm text-destructive' : 'text-xs text-muted-foreground'}>
         {message ??
-          `${text.length}/${ANSWER_MAX} · ${published ? 'Changes show on the product page right away.' : `Shown under the question on the product page once published. ${question.name} gets an e-mail then.`}`}
+          `${text.length}/${ANSWER_MAX} · ${published ? t('reviews.q.changesLive') : t('reviews.q.shownOnce', { name: question.name })}`}
       </p>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" size="sm" disabled={pending}>
           {pending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <CheckIcon data-icon="inline-start" />}
-          {published ? 'Save answer' : 'Publish answer'}
+          {published ? t('reviews.q.saveAnswer') : t('reviews.q.publishAnswer')}
         </Button>
         {!published && (
           <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => send(false)}>
-            Save without publishing
+            {t('reviews.q.saveDraft')}
           </Button>
         )}
         <Button type="button" size="sm" variant="ghost" disabled={pending} onClick={onCancel}>
-          Cancel
+          {t('reviews.q.cancel')}
         </Button>
       </div>
     </form>
@@ -124,24 +128,25 @@ type CardProps = {
 }
 
 function QuestionCard({ question: q, timeZone, canModerate, busy, answering, answerError, canFilterProduct, onStartAnswer, onCancelAnswer, onAnswer, onPublish, onReject, onDelete, onOnlyProduct }: CardProps) {
+  const t = useT()
   const badge = questionStatusBadge(q)
   const bangla = askedInBangla(q)
 
   return (
-    <li className="flex flex-col gap-3 rounded-md border p-4" aria-label={`Question about ${q.product.name} from ${q.name}`}>
+    <li className="flex flex-col gap-3 rounded-md border p-4" aria-label={t('reviews.q.cardLabel', { product: q.product.name, name: q.name })}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex min-w-0 flex-col gap-0.5">
           <p className="font-medium wrap-break-word">{q.product.name}</p>
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
             {q.product.slug && (
               <a href={`/product/${q.product.slug}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-muted-foreground underline underline-offset-2 hover:text-foreground">
-                View in store <ExternalLinkIcon className="size-3" aria-hidden />
-                <span className="sr-only">(opens in a new tab)</span>
+                {t('reviews.q.viewInStore')} <ExternalLinkIcon className="size-3" aria-hidden />
+                <span className="sr-only">{t('reviews.q.newTab')}</span>
               </a>
             )}
             {canFilterProduct && (
-              <button type="button" className="text-muted-foreground underline underline-offset-2 hover:text-foreground" aria-label={`Show only questions about ${q.product.name}`} onClick={onOnlyProduct}>
-                Only this product
+              <button type="button" className="text-muted-foreground underline underline-offset-2 hover:text-foreground" aria-label={t('reviews.q.onlyProductLabel', { product: q.product.name })} onClick={onOnlyProduct}>
+                {t('reviews.q.onlyProduct')}
               </button>
             )}
           </p>
@@ -158,8 +163,8 @@ function QuestionCard({ question: q, timeZone, canModerate, busy, answering, ans
             {q.name} · <a className="underline" href={`mailto:${q.email}`}>{q.email}</a>
           </span>
           {bangla && (
-            <Badge variant="outline" title="Asked on the Bangla store">
-              Asked in <span lang="bn">বাংলা</span>
+            <Badge variant="outline" title={t('reviews.q.askedOnBangla')}>
+              {rich(t('reviews.q.askedIn'), { bangla: <span lang="bn">বাংলা</span> })}
             </Badge>
           )}
         </p>
@@ -168,11 +173,11 @@ function QuestionCard({ question: q, timeZone, canModerate, busy, answering, ans
 
       {q.answer && !answering && (
         <div className="rounded-md border-l-4 border-primary/50 bg-muted/40 p-3" data-testid="question-answer">
-          <p className="text-xs font-medium text-muted-foreground">{q.status === 'published' ? 'Answer on the product page' : 'Saved answer — not shown in the store'}</p>
+          <p className="text-xs font-medium text-muted-foreground">{q.status === 'published' ? t('reviews.q.answerOnPage') : t('reviews.q.answerSaved')}</p>
           <p className="mt-1 text-sm wrap-break-word whitespace-pre-line">{q.answer}</p>
           {q.answered_at && (
             <p className="mt-1 text-xs text-muted-foreground">
-              Answered{q.answered_by_name && ` by ${q.answered_by_name}`} · {formatDateTime(q.answered_at, timeZone)}
+              {t('reviews.q.answered')}{q.answered_by_name && ` ${t('reviews.moderatedBy', { name: q.answered_by_name })}`} · {formatDateTime(q.answered_at, timeZone)}
             </p>
           )}
         </div>
@@ -181,24 +186,24 @@ function QuestionCard({ question: q, timeZone, canModerate, busy, answering, ans
       {answering && <AnswerForm question={q} pending={busy} error={answerError} onSubmit={onAnswer} onCancel={onCancelAnswer} />}
 
       {canModerate && !answering && (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Question actions">
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t('reviews.q.actions')}>
           {q.status !== 'published' && q.answer && (
             <Button size="sm" disabled={busy} onClick={onPublish}>
-              <CheckIcon data-icon="inline-start" /> Publish answer
+              <CheckIcon data-icon="inline-start" /> {t('reviews.q.publishAnswer')}
             </Button>
           )}
           <Button size="sm" variant={q.answer ? 'outline' : 'default'} disabled={busy} onClick={onStartAnswer}>
             {q.answer ? <PencilIcon data-icon="inline-start" /> : <MessageSquareReplyIcon data-icon="inline-start" />}
-            {q.answer ? 'Edit answer' : 'Answer'}
+            {q.answer ? t('reviews.q.editAnswer') : t('reviews.q.answer')}
           </Button>
           {q.status !== 'rejected' && (
             <Button size="sm" variant="outline" disabled={busy} onClick={onReject}>
               {q.status === 'published' ? <EyeOffIcon data-icon="inline-start" /> : <XIcon data-icon="inline-start" />}
-              {q.status === 'published' ? 'Unpublish' : 'Reject'}
+              {q.status === 'published' ? t('reviews.q.unpublish') : t('reviews.reject')}
             </Button>
           )}
           <Button size="sm" variant="ghost" disabled={busy} onClick={onDelete}>
-            <Trash2Icon data-icon="inline-start" /> Delete
+            <Trash2Icon data-icon="inline-start" /> {t('reviews.delete')}
           </Button>
         </div>
       )}
@@ -212,6 +217,7 @@ function QuestionCard({ question: q, timeZone, canModerate, busy, answering, ans
  * reads them.
  */
 export function QuestionsPage() {
+  const t = useT()
   const me = useAuth()
   const can = useCan()
   const canModerate = can('reviews.moderate')
@@ -254,7 +260,7 @@ export function QuestionsPage() {
       { id: q.id, answer: text, publish },
       {
         onSuccess: () => {
-          toast.success(!publish ? 'Answer saved. It is not shown in the store until you publish it.' : q.status === 'published' ? 'Answer updated on the product page.' : 'Answer published. It is now shown on the product page.')
+          toast.success(t(!publish ? 'reviews.q.done.saved' : q.status === 'published' ? 'reviews.q.done.updated' : 'reviews.q.done.published'))
           setAnsweringId(null)
         },
         onError: (error) => {
@@ -273,7 +279,7 @@ export function QuestionsPage() {
   const run = (input: QuestionModeration, question: ProductQuestion, onDone?: () => void) =>
     moderate.mutate(input, {
       onSuccess: () => {
-        toast.success(input.action === 'delete' ? 'Question deleted.' : question.status === 'published' ? 'Question unpublished. It is no longer shown in the store.' : 'Question rejected. It is not shown in the store.')
+        toast.success(t(input.action === 'delete' ? 'reviews.q.done.deleted' : question.status === 'published' ? 'reviews.q.done.unpublished' : 'reviews.q.done.rejected'))
         onDone?.()
       },
       onError: (error) => {
@@ -284,19 +290,19 @@ export function QuestionsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <ReviewsHeader title="Questions" description="Shoppers’ questions from your product pages. Answer and publish them so every shopper sees the answer under the question." />
-      {!canModerate && <p className="-mt-3 text-sm text-muted-foreground" data-testid="questions-read-only">You can read questions; answering, rejecting and deleting them needs moderation rights.</p>}
+      <ReviewsHeader title={t('reviews.q.title')} description={t('reviews.q.description')} />
+      {!canModerate && <p className="-mt-3 text-sm text-muted-foreground" data-testid="questions-read-only">{t('reviews.q.readOnly')}</p>}
 
       <Card>
         <CardContent className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center gap-3">
             <Tabs value={filters.tab} onValueChange={(v) => update({ tab: v as QuestionTab })}>
-              <TabsList aria-label="Question status">
-                {QUESTION_TABS.map((t) => {
-                  const count = t === 'pending' && pendingCount !== null && pendingCount > 0 ? pendingCount : null
+              <TabsList aria-label={t('reviews.q.statusLabel')}>
+                {QUESTION_TABS.map((tab) => {
+                  const count = tab === 'pending' && pendingCount !== null && pendingCount > 0 ? pendingCount : null
                   return (
-                    <TabsTrigger key={t} value={t} aria-label={count ? `${QUESTION_TAB_LABELS[t]} (${count} waiting)` : undefined}>
-                      {QUESTION_TAB_LABELS[t]}
+                    <TabsTrigger key={tab} value={tab} aria-label={count ? t('reviews.q.waiting', { tab: questionTabLabel(tab), count: String(count) }) : undefined}>
+                      {questionTabLabel(tab)}
                       {count && (
                         <Badge variant="warning" className="ml-1" data-testid="pending-count">
                           {count}
@@ -318,22 +324,22 @@ export function QuestionsPage() {
             />
             <div className="relative min-w-56 flex-1">
               <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input className="pl-8" placeholder="Question, name, e-mail or product" aria-label="Search questions" value={search} onChange={(e) => setSearch(e.target.value)} />
+              <Input className="pl-8" placeholder={t('reviews.q.searchPlaceholder')} aria-label={t('reviews.q.search')} value={search} onChange={(e) => setSearch(e.target.value)} />
             </div>
           </div>
 
           {questions.isPending ? (
-            <LoadingState label="Loading questions" />
+            <LoadingState label={t('reviews.q.loading')} />
           ) : questions.error ? (
             <ErrorState error={questions.error} onRetry={() => questions.refetch()} />
           ) : rows.length === 0 ? (
             <EmptyState
-              title={filtered ? 'No matching questions' : EMPTY_QUESTION_TITLES[filters.tab]}
-              description={filtered ? undefined : 'Shoppers ask about a product on its page in your store. New questions show up here and in your notifications.'}
+              title={filtered ? t('reviews.q.noMatch') : emptyQuestionTitle(filters.tab)}
+              description={filtered ? undefined : t('reviews.q.emptyHint')}
             />
           ) : (
             <>
-              <ul className="flex flex-col gap-3" aria-label="Questions">
+              <ul className="flex flex-col gap-3" aria-label={t('reviews.q.listLabel')}>
                 {rows.map((q) => (
                   <QuestionCard
                     key={q.id}
@@ -371,9 +377,9 @@ export function QuestionsPage() {
         onOpenChange={(open) => {
           if (!open && !moderate.isPending) setDeleting(null)
         }}
-        title="Delete this question?"
-        description={deleting ? `${deleting.name}’s question about ${deleting.product.name} is removed for good, together with its answer.` : ''}
-        confirmLabel="Delete question"
+        title={t('reviews.q.deleteTitle')}
+        description={deleting ? t('reviews.q.deleteText', { name: deleting.name, product: deleting.product.name }) : ''}
+        confirmLabel={t('reviews.q.deleteConfirm')}
         pending={moderate.isPending}
         onConfirm={() => {
           if (deleting) run({ id: deleting.id, action: 'delete' }, deleting, () => setDeleting(null))

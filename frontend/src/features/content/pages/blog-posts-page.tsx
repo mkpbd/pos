@@ -15,6 +15,7 @@ import { authorName, BLOG_TABS, type BlogTab } from '@/features/content/blog'
 import { BlogCategoriesDialog } from '@/features/content/components/blog-categories-dialog'
 import { BlogStateBadge } from '@/features/content/components/blog-state-badge'
 import { ContentHeader } from '@/features/content/components/content-header'
+import { currentI18n, useT } from '@/i18n/use-i18n'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 
 const ALL = 'all'
@@ -24,10 +25,11 @@ function formatWhen(iso: string | null, timeZone: string | undefined): string {
   if (!iso) return '—'
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return '—'
+  const { dateTime } = currentI18n()
   try {
-    return date.toLocaleString(undefined, { timeZone, dateStyle: 'medium', timeStyle: 'short' })
+    return dateTime(date, { timeZone, dateStyle: 'medium', timeStyle: 'short' })
   } catch {
-    return date.toLocaleString()
+    return dateTime(date)
   }
 }
 
@@ -41,6 +43,7 @@ function Cover({ post }: { post: BlogPostSummary }) {
 
 /** /content/blog — posts by state and category, with the category manager. */
 export function BlogPostsPage() {
+  const t = useT()
   const me = useAuth()
   const timeZone = me.organization?.timezone
   const [tab, setTab] = useState<BlogTab>('all')
@@ -64,9 +67,9 @@ export function BlogPostsPage() {
       <ContentHeader
         actions={
           <>
-            <Button variant="outline" onClick={() => setManaging(true)}><FolderTreeIcon data-icon="inline-start" /> Categories</Button>
+            <Button variant="outline" onClick={() => setManaging(true)}><FolderTreeIcon data-icon="inline-start" /> {t('content.blog.categories')}</Button>
             <Button asChild>
-              <Link to="/content/blog/new"><PlusIcon data-icon="inline-start" /> New post</Link>
+              <Link to="/content/blog/new"><PlusIcon data-icon="inline-start" /> {t('content.blog.new')}</Link>
             </Button>
           </>
         }
@@ -81,10 +84,10 @@ export function BlogPostsPage() {
               setPage(1)
             }}
           >
-            <TabsList aria-label="Post status" className="max-w-full overflow-x-auto">
-              {BLOG_TABS.map((t) => {
-                const count = counts?.[t.value]
-                return <TabsTrigger key={t.value} value={t.value}>{t.label}{count !== undefined ? ` (${count})` : ''}</TabsTrigger>
+            <TabsList aria-label={t('content.blog.statusTabs')} className="max-w-full overflow-x-auto">
+              {BLOG_TABS.map((tab) => {
+                const count = counts?.[tab.value]
+                return <TabsTrigger key={tab.value} value={tab.value}>{t(tab.label)}{count !== undefined ? ` (${count})` : ''}</TabsTrigger>
               })}
             </TabsList>
           </Tabs>
@@ -93,8 +96,8 @@ export function BlogPostsPage() {
               <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 className="pl-8"
-                placeholder="Search by title or address"
-                aria-label="Search posts"
+                placeholder={t('content.searchTitleAddress')}
+                aria-label={t('content.blog.search')}
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value)
@@ -109,34 +112,34 @@ export function BlogPostsPage() {
                 setPage(1)
               }}
             >
-              <SelectTrigger aria-label="Category" className="w-full sm:w-52"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label={t('content.blog.category')} className="w-full sm:w-52"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value={ALL}>All categories</SelectItem>
+                <SelectItem value={ALL}>{t('content.blog.allCategories')}</SelectItem>
                 {(categories.data ?? []).map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-                <SelectItem value={NONE}>Uncategorised</SelectItem>
+                <SelectItem value={NONE}>{t('content.blog.uncategorised')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
           {posts.isPending ? (
-            <LoadingState label="Loading posts" />
+            <LoadingState label={t('content.blog.loading')} />
           ) : posts.error ? (
             <ErrorState error={posts.error} onRetry={() => posts.refetch()} />
           ) : posts.data.items.length === 0 ? (
             <EmptyState
-              title={filtered ? 'No matching posts' : 'No posts yet'}
-              description="Blog posts appear on /blog, in their category and in the homepage blog section."
+              title={filtered ? t('content.blog.noMatch') : t('content.blog.none')}
+              description={t('content.blog.emptyHint')}
             />
           ) : (
             <>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Post</TableHead>
-                    <TableHead className="hidden md:table-cell">Category</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="hidden lg:table-cell">Author</TableHead>
-                    <TableHead className="hidden md:table-cell">Publish date</TableHead>
+                    <TableHead>{t('content.blog.post')}</TableHead>
+                    <TableHead className="hidden md:table-cell">{t('content.blog.category')}</TableHead>
+                    <TableHead>{t('content.status')}</TableHead>
+                    <TableHead className="hidden lg:table-cell">{t('content.blog.author')}</TableHead>
+                    <TableHead className="hidden md:table-cell">{t('content.blog.publishDate')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -151,7 +154,7 @@ export function BlogPostsPage() {
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell className="hidden text-sm md:table-cell">{p.category?.name ?? <span className="text-muted-foreground">Uncategorised</span>}</TableCell>
+                      <TableCell className="hidden text-sm md:table-cell">{p.category?.name ?? <span className="text-muted-foreground">{t('content.blog.uncategorised')}</span>}</TableCell>
                       <TableCell><BlogStateBadge state={p.state} /></TableCell>
                       <TableCell className="hidden text-sm text-muted-foreground lg:table-cell">{authorName(p) ?? '—'}</TableCell>
                       <TableCell className="hidden text-sm whitespace-nowrap text-muted-foreground md:table-cell">{p.state === 'draft' ? '—' : formatWhen(p.published_at, timeZone)}</TableCell>

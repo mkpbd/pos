@@ -1,12 +1,14 @@
 import { useId } from 'react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { useT } from '@/i18n/use-i18n'
 
 const HEX = /^#[0-9a-f]{6}$/i
 
 /** Native colour picker plus the hex value as text (either can be edited). */
 export function ColorField({ label, value, onChange, error, disabled }: { label: string; value: string; onChange: (value: string) => void; error?: string; disabled?: boolean }) {
   const id = useId()
+  const t = useT()
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -14,7 +16,7 @@ export function ColorField({ label, value, onChange, error, disabled }: { label:
       <div className="flex items-center gap-2">
         <input
           type="color"
-          aria-label={`${label} picker`}
+          aria-label={t('storeAdmin.color.picker', { label })}
           value={HEX.test(value) ? value.toLowerCase() : '#000000'}
           disabled={disabled}
           onChange={(e) => onChange(e.target.value)}

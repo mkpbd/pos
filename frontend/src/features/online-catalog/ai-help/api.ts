@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type Paginated, type Pagination } from '@/lib/api/client'
 import type { AiLanguage, AiLength, AiSubject, AiTone, Confidence, MissingCriterion } from './model'
+import { translate } from '@/i18n/use-i18n'
 
 /*
  * AI2a Online store → AI help endpoints (contract §2 drafts, §3 category suggestions, §4 bundle
@@ -172,7 +173,7 @@ export function normalizeDraft(raw: unknown): AiDraft {
     batch_id: str(r.batch_id),
     subject: subjectOf(subjectObj ? (r.subject_type ?? subjectObj.type) : r.subject),
     subject_id: str(r.subject_id ?? subjectObj?.id) ?? '',
-    subject_name: str(r.subject_name ?? r.name ?? subjectObj?.name) ?? 'Untitled',
+    subject_name: str(r.subject_name ?? r.name ?? subjectObj?.name) ?? translate('aiHelp.untitled'),
     language: language === 'bn' ? 'bn' : 'en',
     fields,
     missing_info: strings(r.missing_info),
@@ -266,7 +267,7 @@ export function normalizeSuggestions(raw: unknown): CategorySuggestions {
     const confidence = str(s.confidence)
     const categoryId = category ? str(category.id) : null
     return {
-      product: { id: str(product.id ?? s.product_id) ?? '', name: str(product.name) ?? 'Untitled product' },
+      product: { id: str(product.id ?? s.product_id) ?? '', name: str(product.name) ?? translate('aiHelp.untitledProduct') },
       category: category && categoryId ? { id: categoryId, path: str(category.path ?? category.name) ?? '' } : null,
       confidence: confidence === 'high' || confidence === 'medium' ? confidence : 'low',
       reason: str(s.reason) ?? '',
@@ -325,14 +326,14 @@ export function normalizeBundleIdea(raw: unknown): BundleIdea {
     const product = isObj(p.product) ? p.product : p
     return {
       id: str(product.id ?? p.product_id) ?? '',
-      name: str(product.name) ?? 'Untitled product',
+      name: str(product.name) ?? translate('aiHelp.untitledProduct'),
       image_url: imageOf(product),
       score: str(p.score),
       orders_together: num(p.orders_together ?? p.orders ?? p.together),
     }
   })
   return {
-    anchor: { id: str(anchor.id ?? r.anchor_id) ?? '', name: str(anchor.name) ?? 'Untitled product', image_url: imageOf(anchor) },
+    anchor: { id: str(anchor.id ?? r.anchor_id) ?? '', name: str(anchor.name) ?? translate('aiHelp.untitledProduct'), image_url: imageOf(anchor) },
     frequently_bought_count: num(r.frequently_bought_count),
     products: partners.filter((p) => p.id !== ''),
   }

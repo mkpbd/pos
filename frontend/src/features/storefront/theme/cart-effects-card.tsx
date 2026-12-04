@@ -12,16 +12,19 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
+import type { AdminMessageKey } from '@/i18n/types'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import { TileGroup } from '@/features/store-builder/inspector/b18-motion-tiles'
 import { prefersReducedMotion } from '@/features/store-builder/inspector/b18-motion'
 import type { AddToCartEffect, ThemeEffects } from '@/storefront/types'
 import { ADD_TO_CART_EFFECTS } from '../theme-form'
 
-const ADD_TO_CART_LABELS: Record<AddToCartEffect, { label: string; hint: string }> = {
-  fly: { label: 'Fly to cart', hint: 'A small copy of the product picture flies into the cart, then the cart count bumps.' },
-  bump: { label: 'Bump the cart', hint: 'Only the cart count bumps.' },
-  none: { label: 'None', hint: 'The cart count changes without any movement.' },
+/** Message keys (BN3b). */
+const ADD_TO_CART_LABELS: Record<AddToCartEffect, { label: AdminMessageKey; hint: AdminMessageKey }> = {
+  fly: { label: 'storeTheme.cart.fly', hint: 'storeTheme.cart.fly.hint' },
+  bump: { label: 'storeTheme.cart.bump', hint: 'storeTheme.cart.bump.hint' },
+  none: { label: 'storeTheme.cart.none', hint: 'storeTheme.cart.none.hint' },
 }
 
 const canAnimate = (el: Element | null): el is HTMLElement => !!el && typeof (el as HTMLElement).animate === 'function'
@@ -65,6 +68,7 @@ function playEffect(effect: AddToCartEffect, parts: { button: HTMLElement | null
 
 /** The preview: a product card's button and the header cart. */
 function EffectPreview({ effects, playToken }: { effects: ThemeEffects; playToken: number }) {
+  const t = useT()
   const button = useRef<HTMLButtonElement>(null)
   const flyer = useRef<HTMLSpanElement>(null)
   const cart = useRef<HTMLSpanElement>(null)
@@ -101,9 +105,9 @@ function EffectPreview({ effects, playToken }: { effects: ThemeEffects; playToke
         </span>
         {/* Both labels share one cell, so the button keeps its size when "Added" shows. */}
         <span ref={button} className="grid rounded-sm bg-primary px-2 py-1 text-center text-xs font-medium text-primary-foreground">
-          <span className={cn('col-start-1 row-start-1', added && 'invisible')}>Add to cart</span>
+          <span className={cn('col-start-1 row-start-1', added && 'invisible')}>{t('storeTheme.cart.addToCart')}</span>
           <span className={cn('col-start-1 row-start-1 inline-flex items-center justify-center gap-1', !added && 'invisible')} data-testid="cart-effect-added">
-            <CheckIcon className="size-3" /> Added
+            <CheckIcon className="size-3" /> {t('storeTheme.cart.added')}
           </span>
         </span>
       </div>
@@ -132,23 +136,24 @@ function EffectTile({ effect }: { effect: AddToCartEffect }) {
 }
 
 export function CartEffectsCard({ value, onChange, disabled, className }: { value: ThemeEffects; onChange: (value: ThemeEffects) => void; disabled?: boolean; className?: string }) {
+  const t = useT()
   const [playToken, setPlayToken] = useState(0)
-  const play = () => setPlayToken((t) => t + 1)
+  const play = () => setPlayToken((n) => n + 1)
   return (
     <Card data-testid="cart-effects-card" className={className}>
       <CardHeader>
-        <CardTitle>Add to cart</CardTitle>
-        <CardDescription>What shoppers see when they add a product to the cart, on every page of your store.</CardDescription>
+        <CardTitle>{t('storeTheme.cart.title')}</CardTitle>
+        <CardDescription>{t('storeTheme.cart.description')}</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4 lg:grid-cols-2">
         <div className="flex flex-col gap-4">
           <TileGroup<AddToCartEffect>
-            label="Add to cart animation"
-            tooltip="Shoppers who ask their device for less motion see the cart count change without movement."
+            label={t('storeTheme.cart.animation')}
+            tooltip={t('storeTheme.cart.animation.tip')}
             value={value.add_to_cart}
             columns={3}
             testId="add-to-cart-effect"
-            options={ADD_TO_CART_EFFECTS.map((effect) => ({ value: effect, label: ADD_TO_CART_LABELS[effect].label, title: ADD_TO_CART_LABELS[effect].hint, disabled }))}
+            options={ADD_TO_CART_EFFECTS.map((effect) => ({ value: effect, label: t(ADD_TO_CART_LABELS[effect].label), title: t(ADD_TO_CART_LABELS[effect].hint), disabled }))}
             onChange={(add_to_cart) => {
               onChange({ ...value, add_to_cart })
               play()
@@ -156,20 +161,20 @@ export function CartEffectsCard({ value, onChange, disabled, className }: { valu
             renderTile={(option) => <EffectTile effect={option.value} />}
           />
           <p className="text-sm text-muted-foreground" data-testid="add-to-cart-hint">
-            {ADD_TO_CART_LABELS[value.add_to_cart].hint}
+            {t(ADD_TO_CART_LABELS[value.add_to_cart].hint)}
           </p>
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-2">
               <Switch id="button-feedback" checked={value.button_feedback} onCheckedChange={(button_feedback) => onChange({ ...value, button_feedback })} disabled={disabled} />
-              <Label htmlFor="button-feedback">Button feedback</Label>
+              <Label htmlFor="button-feedback">{t('storeTheme.cart.feedback')}</Label>
             </div>
-            <p className="pl-11 text-sm text-muted-foreground">The button shows “Added” with a tick for a moment, without changing its size.</p>
+            <p className="pl-11 text-sm text-muted-foreground">{t('storeTheme.cart.feedback.hint')}</p>
           </div>
         </div>
         <div className="flex flex-col gap-2">
           <EffectPreview effects={value} playToken={playToken} />
           <Button type="button" variant="outline" size="sm" className="self-start" onClick={play}>
-            <PlayIcon aria-hidden /> Play preview
+            <PlayIcon aria-hidden /> {t('storeTheme.cart.play')}
           </Button>
         </div>
       </CardContent>

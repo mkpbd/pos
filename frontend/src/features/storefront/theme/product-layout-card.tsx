@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import {
   DEFAULT_PRODUCT_LAYOUT,
@@ -29,21 +30,21 @@ export type ProductLayoutFieldsProps = {
   variant?: 'page' | 'drawer'
 }
 
-const TITLE = 'Product page'
-const DESCRIPTION = 'How every product page is arranged on computers and tablets. Phones always show the photos first, then the details.'
-
 /**
  * P1b: the product page layout (theme `layout.product`) — photos left or right, small photos under
  * or beside the main photo, a buy box that stays in view, and how the details are shown. Value in,
  * value out: the Theme page saves it with the theme draft; the Site styles panel autosaves it.
  */
 export function ProductLayoutFields({ value, onChange, disabled = false, errors = {}, variant = 'page' }: ProductLayoutFieldsProps) {
+  const t = useT()
+  const TITLE = t('storeTheme.product.title')
+  const DESCRIPTION = t('storeTheme.product.description')
   const layout = normalizeProductLayout(value)
   const ids = useId()
   const set = (patch: Partial<ProductLayout>) => onChange({ ...layout, ...patch })
   const reset = !disabled && !isDefaultProductLayout(layout) && (
     <Button type="button" variant="ghost" size="sm" onClick={() => onChange({ ...DEFAULT_PRODUCT_LAYOUT })}>
-      <RotateCcwIcon data-icon="inline-start" /> Use the standard layout
+      <RotateCcwIcon data-icon="inline-start" /> {t('storeTheme.product.reset')}
     </Button>
   )
 
@@ -52,10 +53,10 @@ export function ProductLayoutFields({ value, onChange, disabled = false, errors 
       <div className="flex flex-col gap-5">
         <ChoiceGroup
           name={`${ids}-gallery`}
-          legend="Photos"
+          legend={t('storeTheme.product.photos')}
           value={layout.gallery}
           options={PRODUCT_LAYOUT_OPTIONS.gallery}
-          label={(o) => PRODUCT_LAYOUT_LABELS.gallery[o]}
+          label={(o) => t(PRODUCT_LAYOUT_LABELS.gallery[o])}
           diagram={(o) => <GalleryDiagram side={o} />}
           onChange={(gallery) => set({ gallery })}
           disabled={disabled}
@@ -63,11 +64,11 @@ export function ProductLayoutFields({ value, onChange, disabled = false, errors 
         />
         <ChoiceGroup
           name={`${ids}-thumbnails`}
-          legend="Small photos"
-          hint="Phones always show them under the photo."
+          legend={t('storeTheme.product.small')}
+          hint={t('storeTheme.product.small.hint')}
           value={layout.thumbnails}
           options={PRODUCT_LAYOUT_OPTIONS.thumbnails}
-          label={(o) => PRODUCT_LAYOUT_LABELS.thumbnails[o]}
+          label={(o) => t(PRODUCT_LAYOUT_LABELS.thumbnails[o])}
           diagram={(o) => <ThumbnailsDiagram place={o} />}
           onChange={(thumbnails) => set({ thumbnails })}
           disabled={disabled}
@@ -77,18 +78,18 @@ export function ProductLayoutFields({ value, onChange, disabled = false, errors 
           <div className="flex items-start gap-3 rounded-md border p-3">
             <Switch id={`${ids}-sticky`} checked={layout.sticky_summary} onCheckedChange={(sticky_summary) => set({ sticky_summary })} disabled={disabled} aria-describedby={`${ids}-sticky-hint`} aria-invalid={errors.sticky_summary ? true : undefined} />
             <div className="flex flex-col gap-0.5">
-              <Label htmlFor={`${ids}-sticky`}>Keep the price and Add to cart in view</Label>
-              <p id={`${ids}-sticky-hint`} className="text-xs text-muted-foreground">While shoppers scroll through the photos on a computer, the name, price and Add to cart button stay on screen.</p>
+              <Label htmlFor={`${ids}-sticky`}>{t('storeTheme.product.sticky')}</Label>
+              <p id={`${ids}-sticky-hint`} className="text-xs text-muted-foreground">{t('storeTheme.product.sticky.hint')}</p>
             </div>
           </div>
           {errors.sticky_summary && <p className="text-sm text-destructive">{errors.sticky_summary}</p>}
         </div>
         <ChoiceGroup
           name={`${ids}-details`}
-          legend="Description, specifications and reviews"
+          legend={t('storeTheme.product.details')}
           value={layout.details}
           options={PRODUCT_LAYOUT_OPTIONS.details}
-          label={(o) => PRODUCT_LAYOUT_LABELS.details[o]}
+          label={(o) => t(PRODUCT_LAYOUT_LABELS.details[o])}
           diagram={(o) => <DetailsDiagram style={o} />}
           onChange={(details) => set({ details })}
           disabled={disabled}
@@ -97,7 +98,7 @@ export function ProductLayoutFields({ value, onChange, disabled = false, errors 
       </div>
       <figure className="flex flex-col gap-2 self-start">
         <LayoutPreview layout={layout} />
-        <figcaption className="text-xs text-muted-foreground">Preview of a product page with these choices.</figcaption>
+        <figcaption className="text-xs text-muted-foreground">{t('storeTheme.product.preview')}</figcaption>
       </figure>
     </div>
   )
@@ -143,6 +144,7 @@ function ChoiceGroup<T extends string>({ name, legend, hint, value, options, lab
   disabled: boolean
   error?: string
 }) {
+  const t = useT()
   return (
     <fieldset className="flex min-w-0 flex-col gap-2" aria-describedby={hint || error ? `${name}-message` : undefined}>
       <legend className="mb-2 text-sm font-medium">{legend}</legend>
@@ -169,7 +171,7 @@ function ChoiceGroup<T extends string>({ name, legend, hint, value, options, lab
             <span className="shrink-0 text-muted-foreground">{diagram(option)}</span>
             <span className="flex flex-col">
               <span className="font-medium">{label(option)}</span>
-              {index === 0 && <span id={`${name}-standard`} className="text-xs text-muted-foreground">Standard</span>}
+              {index === 0 && <span id={`${name}-standard`} className="text-xs text-muted-foreground">{t('storeTheme.product.standard')}</span>}
             </span>
           </label>
         ))}

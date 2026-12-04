@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useT } from '@/i18n/use-i18n'
 import type { Style } from '@/storefront/builder/types'
 import { ColorControl } from './color-control'
 import type { PaletteColor } from './color-utils'
@@ -20,30 +21,31 @@ export function HoverControl({ value, onChange, statusFor, parts = ['transform',
   themeColors?: Record<string, string>
   palette?: readonly PaletteColor[]
 }) {
+  const t = useT()
   const show = (key: HoverKey) => parts.includes(key)
   return (
     <div className="flex flex-col gap-3" data-control="hover">
       {show('transform') && (
         <Segmented
-          label="Movement on hover"
-          tooltip="A small lift or grow when pointed at. Visitors who turn off animations don’t see it."
+          label={t('builderTools.hover.movement')}
+          tooltip={t('builderTools.hover.movementHelp')}
           value={value.transform}
           options={[
-            { value: 'none', label: 'None' },
-            { value: 'lift', label: 'Lift' },
-            { value: 'grow', label: 'Grow' },
+            { value: 'none', label: t('builderTools.control.none') },
+            { value: 'lift', label: t('builderTools.hover.lift') },
+            { value: 'grow', label: t('builderTools.hover.grow') },
           ]}
           onChange={(transform) => onChange('transform', transform)}
           status={statusFor?.('transform')}
         />
       )}
       {show('color') && (
-        <ColorControl label="Text colour on hover" value={value.color ?? null} onChange={(c) => onChange('color', c ?? undefined)} themeColors={themeColors} palette={palette} allowTokens allowAlpha placeholder="No change" status={statusFor?.('color')} />
+        <ColorControl label={t('builderTools.hover.text')} value={value.color ?? null} onChange={(c) => onChange('color', c ?? undefined)} themeColors={themeColors} palette={palette} allowTokens allowAlpha placeholder={t('builderTools.hover.noChange')} status={statusFor?.('color')} />
       )}
       {show('background_color') && (
-        <ColorControl label="Background on hover" value={value.background_color ?? null} onChange={(c) => onChange('background_color', c ?? undefined)} themeColors={themeColors} palette={palette} allowTokens allowAlpha placeholder="No change" status={statusFor?.('background_color')} />
+        <ColorControl label={t('builderTools.hover.background')} value={value.background_color ?? null} onChange={(c) => onChange('background_color', c ?? undefined)} themeColors={themeColors} palette={palette} allowTokens allowAlpha placeholder={t('builderTools.hover.noChange')} status={statusFor?.('background_color')} />
       )}
-      {show('shadow') && <ShadowControl label="Shadow on hover" value={value.shadow} onChange={(s) => onChange('shadow', s)} themeColors={themeColors} palette={palette} status={statusFor?.('shadow')} />}
+      {show('shadow') && <ShadowControl label={t('builderTools.hover.shadow')} value={value.shadow} onChange={(s) => onChange('shadow', s)} themeColors={themeColors} palette={palette} status={statusFor?.('shadow')} />}
     </div>
   )
 }

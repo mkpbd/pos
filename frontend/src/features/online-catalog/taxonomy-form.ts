@@ -2,6 +2,8 @@ import { z } from 'zod'
 import type { BrandListingInput, BrandListingResponse, CategoryListingInput, CategoryListingResponse, WebBrandRow, WebCategoryRow } from '@/features/online-catalog/api'
 import { optionalSlug, SEO_DESCRIPTION_MAX, SEO_TITLE_MAX } from '@/features/online-catalog/listing-form'
 import { readBn, toTranslationsInput, translationsSchema, type TranslationsMap } from '@/features/translations/translations'
+import { translate } from '@/i18n/use-i18n'
+import { say } from '@/i18n/zod-messages'
 
 export const BRAND_DESCRIPTION_MAX = 1000
 /** Catalog limits of category and brand names. */
@@ -24,8 +26,8 @@ const CATEGORY_NAMES = CATEGORY_TRANSLATIONS.map((f) => f.name)
 const BRAND_NAMES = BRAND_TRANSLATIONS.map((f) => f.name)
 
 const seo = {
-  seo_title: z.string().max(SEO_TITLE_MAX, `At most ${SEO_TITLE_MAX} characters.`),
-  seo_description: z.string().max(SEO_DESCRIPTION_MAX, `At most ${SEO_DESCRIPTION_MAX} characters.`),
+  seo_title: z.string().max(SEO_TITLE_MAX, say('onlineCatalog.maxChars', { max: String(SEO_TITLE_MAX) })),
+  seo_description: z.string().max(SEO_DESCRIPTION_MAX, say('onlineCatalog.maxChars', { max: String(SEO_DESCRIPTION_MAX) })),
 }
 
 export const categoryListingSchema = z.object({
@@ -43,7 +45,7 @@ export const brandListingSchema = z.object({
   is_visible: z.boolean(),
   slug: optionalSlug,
   logo_media_id: z.string().nullable(),
-  description: z.string().max(BRAND_DESCRIPTION_MAX, `At most ${BRAND_DESCRIPTION_MAX} characters.`),
+  description: z.string().max(BRAND_DESCRIPTION_MAX, say('onlineCatalog.maxChars', { max: String(BRAND_DESCRIPTION_MAX) })),
   ...seo,
   translations: translationsSchema(BRAND_TRANSLATIONS),
 })
@@ -99,12 +101,12 @@ export function toBrandInput(v: BrandListingValues, before?: TranslationsMap): B
   }
 }
 
-export type WebStatus = { label: string; variant: 'success' | 'soft' | 'outline' | 'warning' }
+export type WebStatus = { label: string; variant: 'success' | 'soft' | 'outline' | 'warning'; visible: boolean }
 
-/** What a visitor sees: a page only exists for an active record with a visible listing. */
+/** What a visitor sees: a page only exists for an active record with a visible listing (label in the current language). */
 export function webStatus(row: Pick<WebCategoryRow | WebBrandRow, 'is_active' | 'listing'>): WebStatus {
-  if (!row.listing) return { label: 'Not listed', variant: 'outline' }
-  if (!row.listing.is_visible) return { label: 'Hidden', variant: 'soft' }
-  if (!row.is_active) return { label: 'Inactive', variant: 'warning' }
-  return { label: 'Visible', variant: 'success' }
+  if (!row.listing) return { label: translate('onlineCatalog.web.notListed'), variant: 'outline', visible: false }
+  if (!row.listing.is_visible) return { label: translate('onlineCatalog.web.hidden'), variant: 'soft', visible: false }
+  if (!row.is_active) return { label: translate('onlineCatalog.web.inactive'), variant: 'warning', visible: false }
+  return { label: translate('onlineCatalog.web.visible'), variant: 'success', visible: true }
 }

@@ -2,6 +2,8 @@ import { z } from 'zod'
 import type { PaymentGateway, PaymentGatewayInput } from '@/features/online-payments/api'
 import { readBn, toTranslationsInput, translationsSchema } from '@/features/translations/translations'
 import { ApiError } from '@/lib/api/client'
+import { say } from '@/i18n/zod-messages'
+import { translate } from '@/i18n/use-i18n'
 import { MONEY_PATTERN } from '@/lib/money'
 import { BD_MOBILE, normalizeBdPhone } from '@/storefront/account/schemas'
 
@@ -25,28 +27,30 @@ export function isSendMoneyCode(code: string): code is SendMoneyCode {
 
 export const ACCOUNT_TYPES = ['personal', 'agent', 'merchant'] as const
 export type AccountType = (typeof ACCOUNT_TYPES)[number]
-export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = { personal: 'Personal', agent: 'Agent', merchant: 'Merchant' }
+/** An account type's word in the current language. */
+export const accountTypeLabel = (type: AccountType) => translate(`onlinePayments.accountType.${type}`)
 
-const sendMoneyCopy = (wallet: string) => ({
-  title: `${wallet} (Send Money)`,
-  description: `The customer sends the money to your ${wallet} number from their phone and types the transaction ID (TrxID). You check it in your ${wallet} app and confirm it on the order. Unpaid orders are cancelled after the hold time.`,
-  instructionsHint: `Optional extra steps shown with the number, e.g. “Use Send Money, not Cash Out. Write the order number as the reference.”`,
-})
+export type GatewayCopy = { title: string; name: string; description: string; instructionsHint: string }
 
-export const GATEWAY_COPY: Record<ConfiguredCode, { title: string; description: string; instructionsHint: string }> = {
-  cod: {
-    title: 'Cash on delivery',
-    description: 'The customer pays the courier when the parcel arrives. Orders are confirmed at once.',
-    instructionsHint: 'Optional note shown with the order, e.g. “Please keep the exact amount ready.”',
-  },
-  bank_transfer: {
-    title: 'Bank transfer',
-    description: 'The customer transfers the money first; you confirm the payment on the order. Unpaid orders are cancelled after the hold time.',
-    instructionsHint: 'Bank, account name and number, and what to write as the reference. Shown after the order is placed and in the confirmation e-mail.',
-  },
-  bkash_manual: sendMoneyCopy('bKash'),
-  nagad_manual: sendMoneyCopy('Nagad'),
-  rocket_manual: sendMoneyCopy('Rocket'),
+const WALLETS = { bkash_manual: 'onlinePayments.wallet.bkash', nagad_manual: 'onlinePayments.wallet.nagad', rocket_manual: 'onlinePayments.wallet.rocket' } as const
+
+/**
+ * A method's texts in the current language: its title, its name inside a sentence ("Offer cash on
+ * delivery at checkout"; "bKash (Send Money)" keeps its capitals), description and instructions hint.
+ */
+export function gatewayCopy(code: ConfiguredCode): GatewayCopy {
+  if (isSendMoneyCode(code)) {
+    const wallet = translate(WALLETS[code])
+    const title = translate('onlinePayments.wallet.title', { wallet })
+    return { title, name: title, description: translate('onlinePayments.wallet.description', { wallet }), instructionsHint: translate('onlinePayments.wallet.instructionsHint') }
+  }
+  const key = code === 'cod' ? 'cod' : 'bank'
+  return {
+    title: translate(`onlinePayments.${key}.title`),
+    name: translate(`onlinePayments.${key}.name`),
+    description: translate(`onlinePayments.${key}.description`),
+    instructionsHint: translate(`onlinePayments.${key}.instructionsHint`),
+  }
 }
 
 const holdsOrders = (code: string) => code === 'bank_transfer' || isSendMoneyCode(code)
@@ -55,7 +59,7 @@ export const gatewaySchema = z
   .object({
     code: z.string(),
     is_enabled: z.boolean(),
-    display_name: z.string().trim().min(1, 'Required.').max(60),
+    display_name: z.string().trim().min(1, say('onlinePayments.error.required')).max(60),
     instructions: z.string().trim().max(2000),
     hold_hours: z.string().trim(),
     max_order_total: z.string().trim(),
@@ -66,16 +70,16 @@ export const gatewaySchema = z
   .superRefine((v, ctx) => {
     if (holdsOrders(v.code)) {
       const hours = Number(v.hold_hours)
-      if (!/^\d+$/.test(v.hold_hours) || hours < 1 || hours > 168) ctx.addIssue({ code: 'custom', path: ['hold_hours'], message: 'Whole hours between 1 and 168.' })
+      if (!/^\d+$/.test(v.hold_hours) || hours < 1 || hours > 168) ctx.addIssue({ code: 'custom', path: ['hold_hours'], message: translate('onlinePayments.error.holdHours') })
     }
-    if (v.code === 'bank_transfer' && v.is_enabled && !v.instructions) ctx.addIssue({ code: 'custom', path: ['instructions'], message: 'Tell customers where to send the money.' })
+    if (v.code === 'bank_transfer' && v.is_enabled && !v.instructions) ctx.addIssue({ code: 'custom', path: ['instructions'], message: translate('onlinePayments.error.bankInstructions') })
     if (isSendMoneyCode(v.code)) {
       const number = normalizeBdPhone(v.account_number)
-      if (number !== '' && !BD_MOBILE.test(number)) ctx.addIssue({ code: 'custom', path: ['account_number'], message: 'Enter a Bangladeshi mobile number, e.g. 01712345678.' })
-      else if (number === '' && v.is_enabled) ctx.addIssue({ code: 'custom', path: ['account_number'], message: 'Enter the number customers send the money to.' })
+      if (number !== '' && !BD_MOBILE.test(number)) ctx.addIssue({ code: 'custom', path: ['account_number'], message: translate('onlinePayments.error.mobile') })
+      else if (number === '' && v.is_enabled) ctx.addIssue({ code: 'custom', path: ['account_number'], message: translate('onlinePayments.error.accountNumber') })
     }
     if (v.code === 'cod' && v.max_order_total !== '' && !MONEY_PATTERN.test(v.max_order_total)) {
-      ctx.addIssue({ code: 'custom', path: ['max_order_total'], message: 'A non-negative amount with at most 2 decimals, or empty.' })
+      ctx.addIssue({ code: 'custom', path: ['max_order_total'], message: translate('onlinePayments.error.maxOrderTotal') })
     }
   })
 

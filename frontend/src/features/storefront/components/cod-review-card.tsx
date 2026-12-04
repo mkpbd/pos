@@ -11,18 +11,10 @@ import { Switch } from '@/components/ui/switch'
 import { useCan } from '@/features/auth/use-auth'
 import { useSaveStorefrontSettingsMutation, type CodReviewMode, type StorefrontSettings } from '@/features/storefront/api'
 import { fieldErrorMap } from '@/lib/forms'
+import { errorMessage } from '@/i18n/api-errors'
+import { useT } from '@/i18n/use-i18n'
 
-const MODES: { value: CodReviewMode; label: string }[] = [
-  { value: 'off', label: 'Off' },
-  { value: 'risky', label: 'Only risky orders' },
-  { value: 'all', label: 'All orders' },
-]
-
-const HINTS: Record<CodReviewMode, string> = {
-  off: 'Cash on delivery orders are confirmed straight away.',
-  risky: 'Orders from numbers with a poor delivery record wait as “Awaiting confirmation” until someone calls the customer.',
-  all: 'Every cash on delivery order waits as “Awaiting confirmation” until someone calls the customer.',
-}
+const MODES: CodReviewMode[] = ['off', 'risky', 'all']
 
 /** Whole percent 0–100, or null. */
 function parsePercent(value: string): number | null {
@@ -33,6 +25,7 @@ function parsePercent(value: string): number | null {
 }
 
 function MinRateForm({ settings, canManage }: { settings: StorefrontSettings; canManage: boolean }) {
+  const t = useT()
   const save = useSaveStorefrontSettingsMutation()
   const current = String(settings.cod_review_min_success_rate ?? 70)
   const [value, setValue] = useState(current)
@@ -42,27 +35,27 @@ function MinRateForm({ settings, canManage }: { settings: StorefrontSettings; ca
     e.preventDefault()
     const rate = parsePercent(value)
     if (rate === null) {
-      setError('Enter a whole percentage from 0 to 100.')
+      setError(t('storeAdmin.codReview.rateCheck'))
       return
     }
     setError(null)
     save.mutate(
       { cod_review_min_success_rate: rate },
       {
-        onSuccess: (s) => toast.success(`Numbers below ${s.cod_review_min_success_rate ?? rate}% successful deliveries are held for a call.`),
-        onError: (err) => setError(fieldErrorMap(err).cod_review_min_success_rate ?? err.message),
+        onSuccess: (s) => toast.success(t('storeAdmin.codReview.rateSaved', { rate: s.cod_review_min_success_rate ?? rate })),
+        onError: (err) => setError(fieldErrorMap(err).cod_review_min_success_rate ?? errorMessage(err)),
       },
     )
   }
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-wrap items-end gap-3">
-      <FormField label="Minimum success rate (%)" error={error ?? undefined} hint="Delivered ÷ (delivered + returned) of earlier orders with the number." className="w-64">
+      <FormField label={t('storeAdmin.codReview.rate')} error={error ?? undefined} hint={t('storeAdmin.codReview.rateHint')} className="w-64">
         <Input inputMode="numeric" value={value} disabled={!canManage} onChange={(e) => setValue(e.target.value)} />
       </FormField>
       {canManage && (
         <Button type="submit" variant="outline" disabled={save.isPending || value.trim() === current}>
-          Save rate
+          {t('storeAdmin.codReview.saveRate')}
         </Button>
       )}
     </form>
@@ -72,6 +65,7 @@ function MinRateForm({ settings, canManage }: { settings: StorefrontSettings; ca
 /** BD1b: which cash-on-delivery orders wait for a confirmation call before they can be processed. */
 export function CodReviewCard({ settings, canManage }: { settings: StorefrontSettings; canManage: boolean }) {
   const id = useId()
+  const t = useT()
   const can = useCan()
   const save = useSaveStorefrontSettingsMutation()
   const [error, setError] = useState<string | null>(null)
@@ -81,10 +75,10 @@ export function CodReviewCard({ settings, canManage }: { settings: StorefrontSet
   const change = (input: { cod_review: CodReviewMode } | { cod_review_new_numbers: boolean }) => {
     setError(null)
     save.mutate(input, {
-      onSuccess: () => toast.success('Cash on delivery check saved.'),
+      onSuccess: () => toast.success(t('storeAdmin.codReview.saved')),
       onError: (e) => {
         const map = fieldErrorMap(e)
-        setError(map.cod_review ?? map.cod_review_new_numbers ?? map.form ?? e.message)
+        setError(map.cod_review ?? map.cod_review_new_numbers ?? map.form ?? errorMessage(e))
       },
     })
   }
@@ -92,22 +86,23 @@ export function CodReviewCard({ settings, canManage }: { settings: StorefrontSet
   return (
     <Card data-testid="cod-review-card">
       <CardHeader>
-        <CardTitle>Cash on delivery check</CardTitle>
+        <CardTitle>{t('storeAdmin.codReview.title')}</CardTitle>
         <CardDescription>
-          Hold cash on delivery orders until you have called the customer — fewer parcels sent back. Held orders show as “Awaiting confirmation” in{' '}
-          {can('web_orders.view') ? <Link to="/web-orders?status=pending_confirmation" className="text-primary underline-offset-4 hover:underline">Web orders</Link> : 'Web orders'}; orders your staff enter are never held.
+          {t('storeAdmin.codReview.description')}{' '}
+          {can('web_orders.view') ? <Link to="/web-orders?status=pending_confirmation" className="text-primary underline-offset-4 hover:underline">{t('storeAdmin.codReview.webOrders')}</Link> : t('storeAdmin.codReview.webOrders')}
+          {t('storeAdmin.codReview.descriptionEnd')}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${id}-mode`}>Hold for a call</Label>
+          <Label htmlFor={`${id}-mode`}>{t('storeAdmin.codReview.hold')}</Label>
           <Select value={mode} onValueChange={(v) => change({ cod_review: v as CodReviewMode })} disabled={!canManage || save.isPending}>
             <SelectTrigger id={`${id}-mode`} className="w-full sm:w-64" aria-describedby={`${id}-mode-hint`}><SelectValue /></SelectTrigger>
             <SelectContent>
-              {MODES.map((m) => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}
+              {MODES.map((m) => <SelectItem key={m} value={m}>{t(`storeAdmin.codAdvance.mode.${m}`)}</SelectItem>)}
             </SelectContent>
           </Select>
-          <p id={`${id}-mode-hint`} className="text-sm text-muted-foreground">{HINTS[mode]}</p>
+          <p id={`${id}-mode-hint`} className="text-sm text-muted-foreground">{t(`storeAdmin.codReview.modeHint.${mode}`)}</p>
         </div>
         {mode === 'risky' && (
           <>
@@ -116,8 +111,8 @@ export function CodReviewCard({ settings, canManage }: { settings: StorefrontSet
             <div className="flex items-start gap-2">
               <Switch id={`${id}-new`} checked={newNumbers} disabled={!canManage || save.isPending} onCheckedChange={(on) => change({ cod_review_new_numbers: on })} aria-describedby={`${id}-new-hint`} />
               <div className="flex flex-col gap-0.5">
-                <Label htmlFor={`${id}-new`}>Also hold first orders from new numbers</Label>
-                <p id={`${id}-new-hint`} className="text-sm text-muted-foreground">Numbers that have never had an order delivered.</p>
+                <Label htmlFor={`${id}-new`}>{t('storeAdmin.codReview.newNumbers')}</Label>
+                <p id={`${id}-new-hint`} className="text-sm text-muted-foreground">{t('storeAdmin.codReview.newNumbersHint')}</p>
               </div>
             </div>
           </>

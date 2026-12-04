@@ -3,6 +3,8 @@
  * table's cells (and their Bangla texts) when columns change, and team member links.
  */
 
+import { translate } from '@/i18n/use-i18n'
+import { translatedLabels } from './b18-motion'
 import type { ComparisonCell, ComparisonRow, StoreHoursDay, TeamLinkKind, WeekDay } from '@/storefront/builder/types'
 import { teamLinkUrl } from '@/storefront/builder/validate'
 import type { ItemListChange } from './b6-model'
@@ -35,15 +37,7 @@ export function parseMoney(raw: string): string | null {
 /** Week order as stored (Monday first). */
 export const WEEK: readonly WeekDay[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
 
-export const DAY_NAMES: Record<WeekDay, string> = {
-  mon: 'Monday',
-  tue: 'Tuesday',
-  wed: 'Wednesday',
-  thu: 'Thursday',
-  fri: 'Friday',
-  sat: 'Saturday',
-  sun: 'Sunday',
-}
+export const DAY_NAMES: Record<WeekDay, string> = translatedLabels('builderForms.b8a.day', ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'])
 
 /** The days in the order shoppers see them (the week starts on Saturday, Sunday or Monday). */
 export function displayOrder(weekStarts: WeekDay): WeekDay[] {
@@ -128,8 +122,18 @@ export const LINK_KINDS: readonly { value: TeamLinkKind; label: string }[] = [
   { value: 'x', label: 'X (Twitter)' },
   { value: 'youtube', label: 'YouTube' },
   { value: 'tiktok', label: 'TikTok' },
-  { value: 'website', label: 'Website' },
-  { value: 'email', label: 'Email' },
+  {
+    value: 'website',
+    get label() {
+      return translate('builderForms.b8a.link.website')
+    },
+  },
+  {
+    value: 'email',
+    get label() {
+      return translate('builderForms.b8a.link.email')
+    },
+  },
 ]
 
 export const linkKindLabel = (kind: string) => LINK_KINDS.find((k) => k.value === kind)?.label ?? kind
@@ -143,9 +147,9 @@ export const emailUrl = (address: string) => (address.trim() === '' ? '' : `mail
 /** A problem with a team link's address, or null (the storefront's rule: email a valid `mailto:` address, others https only). */
 export function teamLinkProblem(kind: TeamLinkKind, url: string): string | null {
   if (kind === 'email') {
-    if (emailOf(url).trim() === '') return 'Enter an email address.'
-    return teamLinkUrl(kind, url) ? null : 'Enter an email address such as hello@myshop.com.'
+    if (emailOf(url).trim() === '') return translate('builderForms.b8a.link.emailEmpty')
+    return teamLinkUrl(kind, url) ? null : translate('builderForms.b8a.link.emailInvalid')
   }
-  if (url.trim() === '') return 'Paste the page address.'
-  return teamLinkUrl(kind, url) ? null : 'Use a full, secure address starting with https://.'
+  if (url.trim() === '') return translate('builderForms.b8a.link.urlEmpty')
+  return teamLinkUrl(kind, url) ? null : translate('builderForms.b8a.link.urlInvalid')
 }

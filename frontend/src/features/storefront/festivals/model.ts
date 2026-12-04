@@ -7,6 +7,7 @@
 import { fromZonedInput, toZonedInput } from '@/features/promotions/zoned-time'
 import type { ScreenLang } from '@/features/store-builder/pages/messages'
 import { slugProblemKey } from '@/features/store-builder/pages/page-helpers'
+import { errorMessage } from '@/i18n/api-errors'
 import { ApiError } from '@/lib/api/client'
 import type { Festival, FestivalSetupInput, FestivalSetupState } from './api'
 import type { FestivalMessageKey } from './messages'
@@ -42,19 +43,21 @@ export function dayWord(today: string, startsOn: string, endsOn: string): { key:
 }
 
 const locale = (lang: ScreenLang) => (lang === 'bn' ? 'bn-BD' : 'en-GB')
+/** Latin digits in Bangla, like the rest of the admin (BN3b). */
+const digits = (lang: ScreenLang): Intl.DateTimeFormatOptions => (lang === 'bn' ? { numberingSystem: 'latn' } : {})
 
-/** "Fri, 20 March 2026" (Bangla digits and month names in Bangla); a calendar date has no timezone. */
+/** "Fri, 20 March 2026" (month names in Bangla in Bangla, Latin digits); a calendar date has no timezone. */
 export function formatDay(lang: ScreenLang, value: string): string {
   const time = ymd(value)
   if (Number.isNaN(time)) return value
-  return new Intl.DateTimeFormat(locale(lang), { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(time))
+  return new Intl.DateTimeFormat(locale(lang), { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', ...digits(lang) }).format(new Date(time))
 }
 
 /** "20 March, 10:00" in the store's timezone. */
 export function formatInstant(lang: ScreenLang, iso: string, timeZone: string | undefined): string {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return iso
-  const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }
+  const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit', ...digits(lang) }
   try {
     return new Intl.DateTimeFormat(locale(lang), { ...options, timeZone }).format(date)
   } catch {
@@ -160,7 +163,7 @@ const FIELD_OF: Record<string, keyof SetupProblems> = {
   landing_slug: 'slug',
 }
 
-/** A failed setup as field messages (the server's own words for validation errors). */
+/** A failed setup as field messages (the server's own words for validation errors; known codes in the admin's language). */
 export function serverProblems(error: unknown): SetupProblems {
   if (!(error instanceof ApiError)) return error ? { form: 'problem.failed' } : {}
   if (error.code === 'SLUG_TAKEN') return { slug: 'problem.slugTaken' }
@@ -174,7 +177,7 @@ export function serverProblems(error: unknown): SetupProblems {
       const field = FIELD_OF[path] ?? 'form'
       if (text && !problems[field]) problems[field] = { text }
     }
-    return Object.keys(problems).length > 0 ? problems : { form: { text: error.message } }
+    return Object.keys(problems).length > 0 ? problems : { form: { text: errorMessage(error) } }
   }
-  return { form: { text: error.message || '' } }
+  return { form: { text: errorMessage(error) || '' } }
 }

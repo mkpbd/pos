@@ -4,6 +4,9 @@ import { routes } from '@/app/routes'
 import { makeCurrentUser } from '@/test/fixtures'
 import { fail, mockApi, ok, renderRoutes } from '@/test/utils'
 import type { DocumentSummary } from '../api'
+import { resetAdminLocale, setAdminLocale } from '@/i18n/runtime'
+
+afterEach(() => resetAdminLocale())
 
 /*
  * B22b: the product page design on the Page builder start screen — the design for all products
@@ -159,7 +162,7 @@ describe('page builder: the product page design (B22b)', () => {
   })
 
   it('speaks Bangla with the rest of the screen', async () => {
-    window.localStorage.setItem('pos.storeBuilder.pagesLang', 'bn')
+    await setAdminLocale('bn')
     mock(publisher(), [])
     renderRoutes(routes, '/storefront/pages')
     const box = await card()

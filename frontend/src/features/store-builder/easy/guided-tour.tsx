@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/use-i18n'
 import { useEaseUi } from './ease-context'
 import { placeCard, TOUR_STEPS, TOUR_WORDS } from './tour-steps'
 
@@ -32,7 +33,7 @@ function measure(target: string): Rect | null {
 /** Where focus goes back to: what had it before, else the toolbar's More menu (a menu item that started the tour is gone). */
 function returnTarget(previous: Element | null): HTMLElement | null {
   if (previous instanceof HTMLElement && previous.isConnected && previous !== document.body && !previous.closest('[role="menu"]')) return previous
-  return document.querySelector<HTMLElement>('[aria-label="More page actions"]')
+  return document.querySelector<HTMLElement>(`[aria-label="${translate('builderEditor.more')}"]`)
 }
 
 export function GuidedTour({ open, onClose }: { open: boolean; onClose: () => void }) {

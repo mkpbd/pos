@@ -11,19 +11,21 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useLandingPagesQuery, useSaveCampaignMutation, type Campaign, type CampaignInput } from '@/features/marketing/api'
 import { dateOnly, slugify } from '@/features/marketing/marketing'
+import { useT } from '@/i18n/use-i18n'
+import { say } from '@/i18n/zod-messages'
 import { handleFormError } from '@/lib/forms'
 
 const NONE = '__none__'
 
 const schema = z
   .object({
-    name: z.string().trim().min(1, 'Give the campaign a name.').max(120),
-    utm_campaign: z.string().trim().toLowerCase().max(100).refine((v) => v === '' || /^[a-z0-9._-]+$/.test(v), 'Small letters, digits, dots, dashes or underscores only.'),
+    name: z.string().trim().min(1, say('marketing.campaign.nameRequired')).max(120),
+    utm_campaign: z.string().trim().toLowerCase().max(100).refine((v) => v === '' || /^[a-z0-9._-]+$/.test(v), say('marketing.campaign.tagInvalid')),
     landing_document_id: z.string(),
     starts_at: z.string(),
     ends_at: z.string(),
   })
-  .refine((v) => !v.starts_at || !v.ends_at || v.starts_at <= v.ends_at, { path: ['ends_at'], message: 'The end date must be on or after the start date.' })
+  .refine((v) => !v.starts_at || !v.ends_at || v.starts_at <= v.ends_at, { path: ['ends_at'], ...say('marketing.campaign.endBeforeStart') })
 type Values = z.infer<typeof schema>
 const FIELDS = ['name', 'utm_campaign', 'landing_document_id', 'starts_at', 'ends_at'] as const
 
@@ -43,6 +45,7 @@ type Props = {
 }
 
 export function CampaignDialog({ campaign, onClose, onSaved }: Props) {
+  const t = useT()
   const save = useSaveCampaignMutation()
   const pages = useLandingPagesQuery()
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: toValues(campaign) })
@@ -64,7 +67,7 @@ export function CampaignDialog({ campaign, onClose, onSaved }: Props) {
       { id: campaign?.id, input },
       {
         onSuccess: (saved) => {
-          toast.success(campaign ? 'Campaign saved.' : `Campaign “${saved.name}” created.`)
+          toast.success(campaign ? t('marketing.campaign.saved') : t('marketing.campaign.created', { name: saved.name }))
           onSaved?.(saved)
           onClose()
         },
@@ -77,41 +80,41 @@ export function CampaignDialog({ campaign, onClose, onSaved }: Props) {
     <Dialog open onOpenChange={(open) => { if (!open && !save.isPending) onClose() }}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{campaign ? `Edit ${campaign.name}` : 'New campaign'}</DialogTitle>
-          <DialogDescription>A campaign groups the ads, posts and links of one promotion, so you can see how many visits and orders it brings.</DialogDescription>
+          <DialogTitle>{campaign ? t('marketing.editOf', { name: campaign.name }) : t('marketing.newCampaign')}</DialogTitle>
+          <DialogDescription>{t('marketing.campaign.dialogDescription')}</DialogDescription>
         </DialogHeader>
         <form id="campaign-form" noValidate onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2">
-          <FormField label="Name" error={errors.name?.message} className="sm:col-span-2">
-            <Input autoFocus maxLength={120} placeholder="e.g. Eid sale 2026" {...form.register('name')} />
+          <FormField label={t('marketing.campaign.name')} error={errors.name?.message} className="sm:col-span-2">
+            <Input autoFocus maxLength={120} placeholder={t('marketing.campaign.namePlaceholder')} {...form.register('name')} />
           </FormField>
           <div className="flex flex-col gap-1.5 sm:col-span-2">
-            <Label htmlFor="campaign-page">Campaign page</Label>
+            <Label htmlFor="campaign-page">{t('marketing.campaignPage')}</Label>
             <Select value={pageId} onValueChange={(v) => form.setValue('landing_document_id', v, { shouldDirty: true })}>
-              <SelectTrigger id="campaign-page" className="w-full" aria-describedby="campaign-page-help"><SelectValue placeholder={pages.isPending ? 'Loading pages…' : undefined} /></SelectTrigger>
+              <SelectTrigger id="campaign-page" className="w-full" aria-describedby="campaign-page-help"><SelectValue placeholder={pages.isPending ? t('marketing.campaign.loadingPages') : undefined} /></SelectTrigger>
               <SelectContent>
-                <SelectItem value={NONE}>No campaign page</SelectItem>
-                {pageOptions.map((p) => <SelectItem key={p.id} value={p.id}>{p.title} ({p.path}){p.published ? '' : ' — not published'}</SelectItem>)}
+                <SelectItem value={NONE}>{t('marketing.campaign.noPage')}</SelectItem>
+                {pageOptions.map((p) => <SelectItem key={p.id} value={p.id}>{t(p.published ? 'marketing.campaign.pageOption' : 'marketing.campaign.pageOptionUnpublished', { title: p.title, path: p.path })}</SelectItem>)}
               </SelectContent>
             </Select>
             <p id="campaign-page-help" className={errors.landing_document_id ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>
-              {errors.landing_document_id?.message ?? 'Visits to this page count for the campaign. Make campaign pages in Online store → Page builder.'}
+              {errors.landing_document_id?.message ?? t('marketing.campaign.pageHelp')}
             </p>
           </div>
-          <FormField label="Starts (optional)" error={errors.starts_at?.message}>
+          <FormField label={t('marketing.campaign.starts')} error={errors.starts_at?.message}>
             <Input type="date" {...form.register('starts_at')} />
           </FormField>
-          <FormField label="Ends (optional)" error={errors.ends_at?.message}>
+          <FormField label={t('marketing.campaign.ends')} error={errors.ends_at?.message}>
             <Input type="date" {...form.register('ends_at')} />
           </FormField>
           <FormField
-            label="Link tag"
+            label={t('marketing.linkTag')}
             error={errors.utm_campaign?.message}
             className="sm:col-span-2"
             hint={
               <>
-                Links with <span className="font-mono">utm_campaign={effectiveTag || '…'}</span> count for this campaign — short links add it for you.
-                {!campaign && ' Leave empty to make one from the name.'}
-                {campaign && ' Changing it stops counting links that use the old tag.'}
+                {t('marketing.campaign.tagBefore')} <span className="font-mono">utm_campaign={effectiveTag || '…'}</span> {t('marketing.campaign.tagAfter')}
+                {!campaign && ` ${t('marketing.campaign.tagNew')}`}
+                {campaign && ` ${t('marketing.campaign.tagChange')}`}
               </>
             }
           >
@@ -119,10 +122,10 @@ export function CampaignDialog({ campaign, onClose, onSaved }: Props) {
           </FormField>
         </form>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
+          <Button variant="outline" onClick={onClose} disabled={save.isPending}>{t('marketing.cancel')}</Button>
           <Button type="submit" form="campaign-form" disabled={save.isPending}>
             {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            {campaign ? 'Save campaign' : 'Create campaign'}
+            {campaign ? t('marketing.campaign.save') : t('marketing.campaign.create')}
           </Button>
         </DialogFooter>
       </DialogContent>

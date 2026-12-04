@@ -9,6 +9,7 @@ import { validateBlogPosts } from '@/features/storefront/blog-posts-section'
 import { isCatalogSection, validateCatalogSection } from '@/features/storefront/catalog-sections'
 import { validateHotDeals } from '@/features/storefront/hot-deals'
 import { validateBn, type BnValues, type TranslationField } from '@/features/translations/translations'
+import { translate } from '@/i18n/use-i18n'
 
 type Errors = Record<string, string>
 
@@ -25,13 +26,13 @@ export const SECTION_TRANSLATION_NAMES = ['title', 'subtitle', 'body_html', 'tex
 export function sectionTranslations(type: SectionTypeInfo['type'], d: Pick<SectionDraft, 'title' | 'subtitle' | 'config'>): TranslationField[] {
   if (type === 'hero_slider') return []
   const fields: TranslationField[] = [
-    { name: 'title', label: 'Title', base: d.title, max: 120 },
-    { name: 'subtitle', label: 'Subtitle', base: d.subtitle, max: 255 },
+    { name: 'title', label: translate('storeAdmin.translation.title'), base: d.title, max: 120 },
+    { name: 'subtitle', label: translate('storeAdmin.translation.subtitle'), base: d.subtitle, max: 255 },
   ]
-  if (type === 'rich_text') fields.push({ name: 'body_html', label: 'Section text', base: (d.config as SectionConfigs['rich_text']).body_html, kind: 'rich' })
+  if (type === 'rich_text') fields.push({ name: 'body_html', label: translate('storeAdmin.translation.sectionText'), base: (d.config as SectionConfigs['rich_text']).body_html, kind: 'rich' })
   if (type === 'newsletter') {
     const c = d.config as SectionConfigs['newsletter']
-    fields.push({ name: 'text', label: 'Newsletter text', base: c.text, max: 255 }, { name: 'button_label', label: 'Button label', base: c.button_label, max: 30 })
+    fields.push({ name: 'text', label: translate('storeAdmin.translation.newsletterText'), base: c.text, max: 255 }, { name: 'button_label', label: translate('storeAdmin.translation.buttonLabel'), base: c.button_label, max: 30 })
   }
   return fields
 }
@@ -46,21 +47,21 @@ export function validateSectionDraft(info: SectionTypeInfo, d: SectionDraft): Er
       min = { '2-col': 2, '3-col': 3, '3-col-split': 4, '4-col': 4 }[layout]
       if (layout === '3-col-split') max = 4
     }
-    if (d.bannerIds.length < min || d.bannerIds.length > max) errors.banner_ids = min === max ? `Choose exactly ${min} banners.` : `Choose ${min} to ${max} banners.`
+    if (d.bannerIds.length < min || d.bannerIds.length > max) errors.banner_ids = min === max ? translate('storeAdmin.check.bannersExactly', { count: min }) : translate('storeAdmin.check.bannersRange', { min, max })
   }
   if (info.type === 'hot_deals') Object.assign(errors, validateHotDeals(d.config as SectionConfigs['hot_deals']))
   if (info.type === 'blog_posts') Object.assign(errors, validateBlogPosts(d.config as SectionConfigs['blog_posts']))
-  if (info.type === 'rich_text' && !(d.config as SectionConfigs['rich_text']).body_html) errors['config.body_html'] = 'Write some text.'
+  if (info.type === 'rich_text' && !(d.config as SectionConfigs['rich_text']).body_html) errors['config.body_html'] = translate('storeAdmin.check.writeText')
   if (info.type === 'features_strip' || info.type === 'testimonials') {
     const items = (d.config as SectionConfigs['features_strip'] | SectionConfigs['testimonials']).items
-    if (items.length === 0) errors['config.items'] = 'Add at least one.'
+    if (items.length === 0) errors['config.items'] = translate('storeAdmin.check.addOne')
     items.forEach((item, i) => {
-      if ('title' in item && !item.title.trim()) errors[`config.items.${i}.title`] = 'Enter a title.'
-      if ('quote' in item && !item.quote.trim()) errors[`config.items.${i}.quote`] = 'Enter the quote.'
-      if ('name' in item && !item.name.trim()) errors[`config.items.${i}.name`] = 'Enter a name.'
+      if ('title' in item && !item.title.trim()) errors[`config.items.${i}.title`] = translate('storeAdmin.check.title')
+      if ('quote' in item && !item.quote.trim()) errors[`config.items.${i}.quote`] = translate('storeAdmin.check.quote')
+      if ('name' in item && !item.name.trim()) errors[`config.items.${i}.name`] = translate('storeAdmin.check.name')
     })
   }
-  if (d.startsAt && d.endsAt && d.endsAt <= d.startsAt) errors.ends_at = 'The end must be after the start.'
+  if (d.startsAt && d.endsAt && d.endsAt <= d.startsAt) errors.ends_at = translate('storeAdmin.check.endAfterStart')
   Object.assign(errors, validateBn(d.bn, sectionTranslations(info.type, d)))
   return errors
 }

@@ -4,6 +4,9 @@ import { routes } from '@/app/routes'
 import { makeCurrentUser } from '@/test/fixtures'
 import { fail, mockApi, ok, renderRoutes } from '@/test/utils'
 import type { DocumentSummary } from '../api'
+import { resetAdminLocale, setAdminLocale } from '@/i18n/runtime'
+
+afterEach(() => resetAdminLocale())
 
 /*
  * B8b: the "Popups & bars" group of the Page builder start screen: the list with layout, status
@@ -166,7 +169,7 @@ describe('page builder: popups & bars', () => {
   })
 
   it('speaks Bangla on the Bangla screen', async () => {
-    window.localStorage.setItem('pos.storeBuilder.pagesLang', 'bn')
+    await setAdminLocale('bn')
     mockApi({ 'GET /auth/me': ok(publisher()), 'GET /storefront/builder/documents': ok([newsletter]) })
     renderRoutes(routes, '/storefront/pages')
     expect(await screen.findByRole('region', { name: 'পপআপ ও বার' })).toBeInTheDocument()

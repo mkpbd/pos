@@ -14,6 +14,9 @@ import { mediaKeys, useMediaLookup, type MediaItem } from '@/features/media/api'
 import { MediaPicker, MediaThumb } from '@/features/media/components/media-picker'
 import { useLinkTargetsQuery, useThemeQuery } from '@/features/storefront/api'
 import { BanglaTranslations } from '@/features/translations/components/bangla-translations'
+import { enumLabel } from '@/i18n/labels'
+import type { AdminMessageKey } from '@/i18n/types'
+import { useT } from '@/i18n/use-i18n'
 import { readBn, type TranslationField } from '@/features/translations/translations'
 import { withBangla, type Translations } from './bangla'
 import { api, toPaginated } from '@/lib/api/client'
@@ -38,15 +41,16 @@ type LinkOption = { key: string; label: string; url: string }
 
 /** Store pages, categories, brands and blog targets as `{key, label, url}`, grouped. */
 function useLinkOptions(): { group: string; options: LinkOption[] }[] {
+  const t = useT()
   const targets = useLinkTargetsQuery()
   const data = targets.data
   const groups: { group: string; options: LinkOption[] }[] = [
     {
-      group: 'Store',
+      group: t('builderInspector.link.group.store'),
       options: [
-        { key: 'store:home', label: 'Home page', url: '/' },
-        { key: 'store:shop', label: 'All products', url: '/shop' },
-        { key: 'store:blog', label: 'Blog (all posts)', url: '/blog' },
+        { key: 'store:home', label: t('builderInspector.link.home'), url: '/' },
+        { key: 'store:shop', label: t('builderInspector.link.shop'), url: '/shop' },
+        { key: 'store:blog', label: t('builderInspector.link.blog'), url: '/blog' },
       ],
     },
   ]
@@ -54,11 +58,11 @@ function useLinkOptions(): { group: string; options: LinkOption[] }[] {
   const add = (group: string, options: LinkOption[]) => {
     if (options.length > 0) groups.push({ group, options })
   }
-  add('Pages', data.pages.map((p) => ({ key: `page:${p.id}`, label: `${p.title}${p.status === 'draft' ? ' (draft)' : ''}`, url: `/pages/${p.slug}` })))
-  add('Categories', (data.categories ?? []).filter((c) => c.url).map((c) => ({ key: `category:${c.id}`, label: c.name, url: c.url as string })))
-  add('Brands', (data.brands ?? []).filter((b) => b.url).map((b) => ({ key: `brand:${b.id}`, label: b.name, url: b.url as string })))
-  add('Blog categories', (data.blog_categories ?? []).map((c) => ({ key: `blog_category:${c.id}`, label: c.name, url: `/blog/category/${c.slug}` })))
-  add('Blog posts', (data.blog_posts ?? []).map((p) => ({ key: `blog_post:${p.id}`, label: `${p.title}${(p.state ?? p.status) === 'published' ? '' : ` (${p.state ?? p.status})`}`, url: `/blog/${p.slug}` })))
+  add(t('builderInspector.link.group.pages'), data.pages.map((p) => ({ key: `page:${p.id}`, label: `${p.title}${p.status === 'draft' ? t('builderInspector.link.draftSuffix') : ''}`, url: `/pages/${p.slug}` })))
+  add(t('builderInspector.link.group.categories'), (data.categories ?? []).filter((c) => c.url).map((c) => ({ key: `category:${c.id}`, label: c.name, url: c.url as string })))
+  add(t('builderInspector.link.group.brands'), (data.brands ?? []).filter((b) => b.url).map((b) => ({ key: `brand:${b.id}`, label: b.name, url: b.url as string })))
+  add(t('builderInspector.link.group.blogCategories'), (data.blog_categories ?? []).map((c) => ({ key: `blog_category:${c.id}`, label: c.name, url: `/blog/category/${c.slug}` })))
+  add(t('builderInspector.link.group.blogPosts'), (data.blog_posts ?? []).map((p) => ({ key: `blog_post:${p.id}`, label: `${p.title}${(p.state ?? p.status) === 'published' ? '' : ` (${enumLabel(t, 'builderInspector.link.postState', p.state ?? p.status)})`}`, url: `/blog/${p.slug}` })))
   return groups
 }
 
@@ -74,6 +78,7 @@ export function LinkField({ label, value, onChange, required = false, error, hin
   error?: string
   hint?: string
 }) {
+  const t = useT()
   const id = useId()
   const groups = useLinkOptions()
   const all = groups.flatMap((g) => g.options)
@@ -105,8 +110,8 @@ export function LinkField({ label, value, onChange, required = false, error, hin
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {!required && <SelectItem value={NONE}>No link</SelectItem>}
-          <SelectItem value={CUSTOM}>Custom link…</SelectItem>
+          {!required && <SelectItem value={NONE}>{t('builderInspector.link.none')}</SelectItem>}
+          <SelectItem value={CUSTOM}>{t('builderInspector.link.custom')}</SelectItem>
           {groups.map((g) => (
             <SelectGroup key={g.group}>
               <SelectLabel>{g.group}</SelectLabel>
@@ -117,8 +122,8 @@ export function LinkField({ label, value, onChange, required = false, error, hin
       </Select>
       {selected === CUSTOM && (
         <Input
-          aria-label={`${label} address`}
-          placeholder="/sale or https://…"
+          aria-label={t('builderInspector.link.address', { label })}
+          placeholder={t('builderInspector.link.placeholder')}
           spellCheck={false}
           maxLength={2048}
           value={value ?? ''}
@@ -144,6 +149,7 @@ export function ImageChooser({ value, onChange, title, error }: {
   title: string
   error?: string
 }) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const queryClient = useQueryClient()
   const { byId } = useMediaLookup(value ? [value] : [])
@@ -169,12 +175,12 @@ export function ImageChooser({ value, onChange, title, error }: {
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center gap-3">
-        {value ? <MediaThumb id={value} byId={byId} className="size-20" /> : <span className="flex size-20 items-center justify-center rounded-md border border-dashed text-xs text-muted-foreground">No image</span>}
+        {value ? <MediaThumb id={value} byId={byId} className="size-20" /> : <span className="flex size-20 items-center justify-center rounded-md border border-dashed text-xs text-muted-foreground">{t('builderInspector.image.none')}</span>}
         <div className="flex flex-col gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}>{value ? 'Change image' : 'Choose image'}</Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}>{t(value ? 'builderInspector.image.change' : 'builderInspector.image.choose')}</Button>
           {value && (
             <Button type="button" variant="ghost" size="sm" onClick={() => onChange(null)}>
-              <XIcon data-icon="inline-start" /> Remove
+              <XIcon data-icon="inline-start" /> {t('builderInspector.image.remove')}
             </Button>
           )}
         </div>
@@ -189,24 +195,25 @@ export function ImageChooser({ value, onChange, title, error }: {
  * Colour: theme swatches + hex
  * -------------------------------------------------------------------------------------------- */
 
-const ROLE_LABELS: Record<(typeof THEME_COLOR_ROLES)[number], string> = {
-  primary: 'Primary',
-  primary_foreground: 'Text on primary',
-  accent: 'Accent',
-  accent_foreground: 'Text on accent',
-  highlight: 'Highlight',
-  sale: 'Sale',
-  heading: 'Headings',
-  text: 'Body text',
-  canvas: 'Page background',
-  surface: 'Card background',
-  border: 'Borders',
+const ROLE_LABELS: Record<(typeof THEME_COLOR_ROLES)[number], AdminMessageKey> = {
+  primary: 'builderInspector.role.primary',
+  primary_foreground: 'builderInspector.role.primaryForeground',
+  accent: 'builderInspector.role.accent',
+  accent_foreground: 'builderInspector.role.accentForeground',
+  highlight: 'builderInspector.role.highlight',
+  sale: 'builderInspector.role.sale',
+  heading: 'builderInspector.role.heading',
+  text: 'builderInspector.role.text',
+  canvas: 'builderInspector.role.canvas',
+  surface: 'builderInspector.role.surface',
+  border: 'builderInspector.role.border',
 }
 
 const HEX = /^#[0-9a-f]{6}$/i
 
 /** A theme colour (`theme:<role>`, follows the theme) or a fixed `#rrggbb`. */
 export function ThemeColorField({ label, value, onChange, error }: { label: string; value: string; onChange: (value: string) => void; error?: string }) {
+  const t = useT()
   const id = useId()
   const theme = useThemeQuery()
   const colors = theme.data?.settings.colors as Record<string, string> | undefined
@@ -221,15 +228,15 @@ export function ThemeColorField({ label, value, onChange, error }: { label: stri
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-1.5 text-sm font-medium">{label}</legend>
-      <div role="group" aria-label="Theme colours" className="flex flex-wrap gap-1.5">
+      <div role="group" aria-label={t('builderInspector.color.themeColours')} className="flex flex-wrap gap-1.5">
         {THEME_COLOR_ROLES.map((role) => {
           const active = value === `theme:${role}`
           return (
             <button
               key={role}
               type="button"
-              title={`${ROLE_LABELS[role]} (follows the theme)`}
-              aria-label={`Theme colour: ${ROLE_LABELS[role]}`}
+              title={t('builderInspector.color.follows', { role: t(ROLE_LABELS[role]) })}
+              aria-label={t('builderInspector.color.themeColour', { role: t(ROLE_LABELS[role]) })}
               aria-pressed={active}
               onClick={() => onChange(`theme:${role}`)}
               className={cn('flex size-7 items-center justify-center rounded-full border shadow-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50', active && 'ring-2 ring-primary ring-offset-2')}
@@ -243,7 +250,7 @@ export function ThemeColorField({ label, value, onChange, error }: { label: stri
       <div className="flex items-center gap-2">
         <input
           type="color"
-          aria-label={`${label} picker`}
+          aria-label={t('builderInspector.color.picker', { label })}
           value={HEX.test(hex) ? hex.toLowerCase() : '#000000'}
           onChange={(e) => {
             setHex(e.target.value)
@@ -253,8 +260,8 @@ export function ThemeColorField({ label, value, onChange, error }: { label: stri
         />
         <Input
           id={id}
-          aria-label={`${label} hex value`}
-          placeholder={isTheme ? `${ROLE_LABELS[value.slice(6) as keyof typeof ROLE_LABELS] ?? 'Theme'} (theme)` : '#rrggbb'}
+          aria-label={t('builderInspector.color.hex', { label })}
+          placeholder={isTheme ? t('builderInspector.color.fromTheme', { role: t(ROLE_LABELS[value.slice(6) as keyof typeof ROLE_LABELS] ?? 'builderInspector.color.theme') }) : '#rrggbb'}
           value={hex}
           maxLength={9}
           spellCheck={false}

@@ -1,4 +1,5 @@
 import type { TrackingSettings, TrackingSettingsInput } from '@/features/marketing/tracking-api'
+import { translate } from '@/i18n/use-i18n'
 
 /** BD1c: the Tracking & pixels form (pure helpers; the server's rules). */
 
@@ -59,16 +60,16 @@ export function trackingChanges(d: TrackingDraft, s: TrackingSettings, token: st
 export function validateTracking(d: TrackingDraft, s: TrackingSettings, token: string): TrackingErrors {
   const errors: TrackingErrors = {}
   const pixel = d.meta_pixel_id.trim()
-  if (pixel !== '' && !META_PIXEL_ID.test(pixel)) errors.meta_pixel_id = 'The pixel ID is 10 to 20 digits, e.g. 1234567890123456.'
+  if (pixel !== '' && !META_PIXEL_ID.test(pixel)) errors.meta_pixel_id = translate('marketing.tracking.pixelInvalid')
   const ga4 = d.ga4_measurement_id.trim().toUpperCase()
-  if (ga4 !== '' && !GA4_MEASUREMENT_ID.test(ga4)) errors.ga4_measurement_id = 'Starts with G-, e.g. G-AB12CD34EF.'
+  if (ga4 !== '' && !GA4_MEASUREMENT_ID.test(ga4)) errors.ga4_measurement_id = translate('marketing.tracking.ga4Invalid')
   const tiktok = d.tiktok_pixel_id.trim().toUpperCase()
-  if (tiktok !== '' && !TIKTOK_PIXEL_ID.test(tiktok)) errors.tiktok_pixel_id = '10 to 30 letters and digits, e.g. C4ABCDEFGHIJ1234KLMN.'
-  if (d.meta_test_event_code.trim().length > TEST_EVENT_CODE_MAX) errors.meta_test_event_code = `Up to ${TEST_EVENT_CODE_MAX} characters.`
-  if (d.head_code.length > CODE_MAX) errors.head_code = `Up to ${CODE_MAX.toLocaleString('en')} characters.`
-  if (d.body_code.length > CODE_MAX) errors.body_code = `Up to ${CODE_MAX.toLocaleString('en')} characters.`
+  if (tiktok !== '' && !TIKTOK_PIXEL_ID.test(tiktok)) errors.tiktok_pixel_id = translate('marketing.tracking.tiktokInvalid')
+  if (d.meta_test_event_code.trim().length > TEST_EVENT_CODE_MAX) errors.meta_test_event_code = translate('marketing.tracking.upTo', { max: String(TEST_EVENT_CODE_MAX) })
+  if (d.head_code.length > CODE_MAX) errors.head_code = translate('marketing.tracking.upTo', { max: CODE_MAX.toLocaleString('en') })
+  if (d.body_code.length > CODE_MAX) errors.body_code = translate('marketing.tracking.upTo', { max: CODE_MAX.toLocaleString('en') })
   if (d.meta_capi_enabled && (pixel === '' || (!s.meta_capi_token_set && token.trim() === ''))) {
-    errors.meta_capi_enabled = 'Add the pixel ID and an access token to use the Conversions API.'
+    errors.meta_capi_enabled = translate('marketing.tracking.capiNeeds')
   }
   return errors
 }

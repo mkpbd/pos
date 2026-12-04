@@ -25,6 +25,9 @@ import { isSafeLink } from '@/features/storefront/menu-tree'
 import { fromLocalInput, toLocalInput } from '@/features/storefront/schedule'
 import { normalizeProductLayout, productLayoutSchema } from '@/features/storefront/theme/product-layout'
 import { readBn, toTranslationsInput, translationsSchema, type TranslationsMap } from '@/features/translations/translations'
+import type { AdminMessageKey } from '@/i18n/types'
+import { translate } from '@/i18n/use-i18n'
+import { say } from '@/i18n/zod-messages'
 import { resolveTypeScale, TYPE_LIMITS } from '@/storefront/type-scale'
 
 export const ANNOUNCEMENT_TEXT_MAX = 200
@@ -36,13 +39,13 @@ const ANNOUNCEMENT_TRANSLATION_NAMES = ANNOUNCEMENT_TRANSLATIONS.map((f) => f.na
  * The theme editor works on form values (empty strings for "not set", local datetimes)
  * and converts to and from the API's document at the edges.
  */
-const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a hex colour such as #f59e0b.')
+const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, say('storeTheme.check.hex'))
 const optional = (max: number) => z.string().trim().max(max)
-const socialLink = z.union([z.url({ protocol: /^https$/, error: 'Use an https:// link.' }), z.literal('')])
+const socialLink = z.union([z.url({ protocol: /^https$/, ...say('storeTheme.check.https') }), z.literal('')])
 /** B10: a built-in font of the list, or an uploaded one (`custom:<uuid>`). */
-const fontKey = <T extends string>(keys: readonly string[]) => z.custom<T>((v) => (typeof v === 'string' && keys.includes(v)) || isCustomFontKey(v), 'Choose a font from the list.')
-const banglaRanged = (key: keyof typeof BANGLA_TYPE_LIMITS) => z.number({ error: 'Enter a number.' }).min(BANGLA_TYPE_LIMITS[key].min).max(BANGLA_TYPE_LIMITS[key].max)
-const ranged = (key: keyof ThemeTypeScale) => z.number({ error: 'Enter a number.' }).min(TYPE_LIMITS[key].min).max(TYPE_LIMITS[key].max)
+const fontKey = <T extends string>(keys: readonly string[]) => z.custom<T>((v) => (typeof v === 'string' && keys.includes(v)) || isCustomFontKey(v), say('storeTheme.check.font'))
+const banglaRanged = (key: keyof typeof BANGLA_TYPE_LIMITS) => z.number(say('storeTheme.check.number')).min(BANGLA_TYPE_LIMITS[key].min).max(BANGLA_TYPE_LIMITS[key].max)
+const ranged = (key: keyof ThemeTypeScale) => z.number(say('storeTheme.check.number')).min(TYPE_LIMITS[key].min).max(TYPE_LIMITS[key].max)
 
 export const PALETTE_NAME_MAX = 40
 
@@ -62,8 +65,8 @@ export const themeSchema = z
       ...(Object.fromEntries(THEME_ROLE_COLORS.map((c) => [c, hex.nullable()])) as Record<ThemeRoleColor, z.ZodNullable<typeof hex>>),
     }),
     palette: z
-      .array(z.object({ name: z.string().trim().min(1, 'Name the colour.').max(PALETTE_NAME_MAX), hex: z.string().regex(/^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/, 'Use a hex colour such as #f59e0b.') }))
-      .max(MAX_PALETTE_COLORS, `Up to ${MAX_PALETTE_COLORS} colours.`),
+      .array(z.object({ name: z.string().trim().min(1, say('storeTheme.check.colourName')).max(PALETTE_NAME_MAX), hex: z.string().regex(/^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/, say('storeTheme.check.hex')) }))
+      .max(MAX_PALETTE_COLORS, say('storeTheme.check.paletteMax', { max: MAX_PALETTE_COLORS })),
     preset: z.enum(THEME_PRESETS),
     typography: z.object({
       heading_font: fontKey<HeadingFont>(HEADING_FONTS),
@@ -80,9 +83,9 @@ export const themeSchema = z
       mobile_scale: ranged('mobile_scale'),
       letter_spacing: ranged('letter_spacing'),
     }),
-    shape: z.object({ button_style: z.enum(BUTTON_STYLES), card_radius: z.number({ error: 'Enter a number.' }).int().min(0).max(24) }),
+    shape: z.object({ button_style: z.enum(BUTTON_STYLES), card_radius: z.number(say('storeTheme.check.number')).int().min(0).max(24) }),
     layout: z.object({
-      container_width: z.number({ error: 'Enter a number.' }).int().min(960).max(1440),
+      container_width: z.number(say('storeTheme.check.number')).int().min(960).max(1440),
       sticky_header: z.boolean(),
       header_style: z.enum(LAYOUT_OPTIONS.header_style),
       footer_style: z.enum(LAYOUT_OPTIONS.footer_style),
@@ -98,7 +101,7 @@ export const themeSchema = z
     announcement: z.object({
       enabled: z.boolean(),
       text: optional(ANNOUNCEMENT_TEXT_MAX),
-      link: z.string().trim().refine((v) => v === '' || isSafeLink(v), 'Use a site path such as /sale or an http(s) URL.'),
+      link: z.string().trim().refine((v) => v === '' || isSafeLink(v), say('storeTheme.check.link')),
       background: hex,
       foreground: hex,
       starts_at: z.string(),
@@ -108,17 +111,17 @@ export const themeSchema = z
     footer: z.object({
       about: optional(500),
       copyright: optional(200),
-      contact: z.object({ email: z.union([z.email('Invalid e-mail.'), z.literal('')]), phone: optional(32), address: optional(255) }),
+      contact: z.object({ email: z.union([z.email(say('storeTheme.check.email')), z.literal('')]), phone: optional(32), address: optional(255) }),
       social: z.object({ facebook: socialLink, instagram: socialLink, youtube: socialLink, tiktok: socialLink, x: socialLink, linkedin: socialLink }),
       payment_logo_media_ids: z.array(z.string()).max(10),
     }),
     /** B20: add-to-cart animation and the button's brief "Added" check. */
-    effects: z.object({ add_to_cart: z.enum(ADD_TO_CART_EFFECTS, 'Choose an animation.'), button_feedback: z.boolean() }),
+    effects: z.object({ add_to_cart: z.enum(ADD_TO_CART_EFFECTS, say('storeTheme.check.animation')), button_feedback: z.boolean() }),
   })
   .superRefine((v, ctx) => {
-    if (v.announcement.enabled && !v.announcement.text) ctx.addIssue({ code: 'custom', path: ['announcement', 'text'], message: 'Enter the announcement text.' })
+    if (v.announcement.enabled && !v.announcement.text) ctx.addIssue({ code: 'custom', path: ['announcement', 'text'], message: translate('storeTheme.check.announcementText') })
     if (v.announcement.starts_at && v.announcement.ends_at && v.announcement.ends_at <= v.announcement.starts_at) {
-      ctx.addIssue({ code: 'custom', path: ['announcement', 'ends_at'], message: 'Must be after the start.' })
+      ctx.addIssue({ code: 'custom', path: ['announcement', 'ends_at'], message: translate('storeTheme.check.afterStart') })
     }
   })
 
@@ -260,23 +263,23 @@ function sameEffects(a: ThemeEffects, b: ThemeEffects): boolean {
   return a.add_to_cart === b.add_to_cart && a.button_feedback === b.button_feedback
 }
 
-/** The colour roles as the owner reads them (the API keeps `accent` / `canvas` / `surface`). */
-export const COLOR_LABELS: Record<ThemeColor | ThemeRoleColor, string> = {
-  primary: 'Primary',
-  primary_foreground: 'Text on primary',
-  accent: 'Secondary',
-  accent_foreground: 'Text on secondary',
-  highlight: 'Highlight',
-  sale: 'Sale badge',
-  heading: 'Heading',
-  text: 'Text',
-  canvas: 'Background',
-  surface: 'Surface',
-  border: 'Border',
-  button: 'Button',
-  button_foreground: 'Button text',
-  button_hover: 'Button hover',
-  link: 'Link',
+/** The colour roles as the owner reads them (the API keeps `accent` / `canvas` / `surface`); message keys (BN3b). */
+export const COLOR_LABELS: Record<ThemeColor | ThemeRoleColor, AdminMessageKey> = {
+  primary: 'storeTheme.color.primary',
+  primary_foreground: 'storeTheme.color.primary_foreground',
+  accent: 'storeTheme.color.accent',
+  accent_foreground: 'storeTheme.color.accent_foreground',
+  highlight: 'storeTheme.color.highlight',
+  sale: 'storeTheme.color.sale',
+  heading: 'storeTheme.color.heading',
+  text: 'storeTheme.color.text',
+  canvas: 'storeTheme.color.canvas',
+  surface: 'storeTheme.color.surface',
+  border: 'storeTheme.color.border',
+  button: 'storeTheme.color.button',
+  button_foreground: 'storeTheme.color.button_foreground',
+  button_hover: 'storeTheme.color.button_hover',
+  link: 'storeTheme.color.link',
 }
 
 /** The colour a B3 role shows when it is not set. */
@@ -297,18 +300,18 @@ export function effectiveColor(colors: ThemeFormValues['colors'], role: ThemeCol
 
 type ContrastInput = { colors: ThemeFormValues['colors']; announcement?: { foreground: string; background: string } }
 
-/** Text/background pairs checked against WCAG AA in the editor. */
+/** Text/background pairs checked against WCAG AA in the editor (labels in the admin's language). */
 export function contrastPairs(v: ContrastInput): { label: string; foreground: string; background: string }[] {
   const c = v.colors
   const pairs = [
-    { label: 'Text on primary', foreground: c.primary_foreground, background: c.primary },
-    { label: 'Text on secondary', foreground: c.accent_foreground, background: c.accent },
-    { label: 'Button text on button', foreground: effectiveColor(c, 'button_foreground'), background: effectiveColor(c, 'button') },
-    { label: 'Body text on surface', foreground: c.text, background: c.surface },
-    { label: 'Headings on surface', foreground: c.heading, background: c.surface },
-    { label: 'Links on background', foreground: effectiveColor(c, 'link'), background: c.canvas },
+    { label: translate('storeTheme.pair.primary'), foreground: c.primary_foreground, background: c.primary },
+    { label: translate('storeTheme.pair.secondary'), foreground: c.accent_foreground, background: c.accent },
+    { label: translate('storeTheme.pair.button'), foreground: effectiveColor(c, 'button_foreground'), background: effectiveColor(c, 'button') },
+    { label: translate('storeTheme.pair.body'), foreground: c.text, background: c.surface },
+    { label: translate('storeTheme.pair.headings'), foreground: c.heading, background: c.surface },
+    { label: translate('storeTheme.pair.links'), foreground: effectiveColor(c, 'link'), background: c.canvas },
   ]
-  if (c.button_hover) pairs.splice(3, 0, { label: 'Button text on hover', foreground: effectiveColor(c, 'button_foreground'), background: c.button_hover })
-  if (v.announcement) pairs.push({ label: 'Announcement bar', foreground: v.announcement.foreground, background: v.announcement.background })
+  if (c.button_hover) pairs.splice(3, 0, { label: translate('storeTheme.pair.hover'), foreground: effectiveColor(c, 'button_foreground'), background: c.button_hover })
+  if (v.announcement) pairs.push({ label: translate('storeTheme.pair.announcement'), foreground: v.announcement.foreground, background: v.announcement.background })
   return pairs
 }

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, type RefObject } from 'react'
 import { toast } from 'sonner'
+import { translate } from '@/i18n/use-i18n'
 import { elementMeta } from '@/storefront/builder/registry'
 import type { BuilderContent, BuilderNode, Column, DocumentContext, Element, InnerRowElement, Section } from '@/storefront/builder/types'
 import type { StoreTemplateKey } from '@/storefront/builder/templates/types'
@@ -62,9 +63,9 @@ export function useEditorUi(): EditorUi {
 
 /** A node's name for people: its type label, plus a heading's or button's text. */
 export function nodeLabel(node: BuilderNode, registry?: ElementsMetadata): string {
-  if (isGlobalRef(node)) return 'Global section'
-  if (node.type === 'section') return 'Section'
-  if (node.type === 'column') return 'Column'
+  if (isGlobalRef(node)) return translate('builderEditor.type.global')
+  if (node.type === 'section') return translate('builderEditor.type.section')
+  if (node.type === 'column') return translate('builderEditor.type.column')
   return registry?.types.find((t) => t.type === node.type)?.label ?? elementMeta(node.type)?.label ?? node.type
 }
 
@@ -124,7 +125,7 @@ export function nodeName(node: BuilderNode, registry?: ElementsMetadata, globals
   const label = nodeLabel(node, registry)
   const summary = nodeSummary(node, registry, globals)
   if (isGlobalRef(node)) return summary ? `${label} · ${summary}` : label
-  if (!summary) return node.type === 'section' ? 'Section · empty' : label
+  if (!summary) return node.type === 'section' ? translate('builderEditor.node.emptySection') : label
   return node.type === 'section' ? `${label} · ${summary}` : `${label}: ${summary}`
 }
 
@@ -150,7 +151,10 @@ export function containsCustomHtml(node: BuilderNode): boolean {
   return Array.isArray(elements) && elements.some(containsCustomHtml)
 }
 
+/** English, for callers that still read the constant; shown text comes from `customHtmlDenied()` (the admin's language). */
 export const CUSTOM_HTML_DENIED = 'Only people allowed to use custom HTML can add or copy it. You can still move, hide or delete it.'
+
+export const customHtmlDenied = () => translate('builderEditor.customHtmlDenied')
 
 /** B9: in a global's own document new things go into its one section, never into a new section. */
 export function singleSectionTarget(content: BuilderContent, target: DropTarget): DropTarget {
@@ -161,7 +165,7 @@ export function singleSectionTarget(content: BuilderContent, target: DropTarget)
   return last ? { kind: 'column', columnId: last.id, index: target.index === 0 ? 0 : last.elements.length } : target
 }
 
-export const SINGLE_SECTION_NOTE = 'A global section always has exactly one section. Change what is inside it, or delete the whole global section from the Page builder list.'
+const singleSectionNote = () => translate('builderEditor.singleSectionNote')
 
 export function useCommands() {
   const store = useEditorStoreApi()
@@ -180,7 +184,7 @@ export function useCommands() {
   const insert = useCallback(
     async (type: string, target?: DropTarget): Promise<boolean> => {
       if (type === 'custom_html' && !canCustomHtml) {
-        toast.error(CUSTOM_HTML_DENIED)
+        toast.error(customHtmlDenied())
         return false
       }
       const state = store.getState()
@@ -231,11 +235,11 @@ export function useCommands() {
       const state = store.getState()
       const info = findNode(state.content, id)
       if (info && !canCustomHtml && containsCustomHtml(info.node)) {
-        toast.error(CUSTOM_HTML_DENIED)
+        toast.error(customHtmlDenied())
         return false
       }
       if (single && info?.kind === 'section') {
-        toast.info(SINGLE_SECTION_NOTE)
+        toast.info(singleSectionNote())
         return false
       }
       const result = duplicateNode(state.content, id)
@@ -250,7 +254,7 @@ export function useCommands() {
   const requestDelete = useCallback(
     (id: string) => {
       if (single && findNode(store.getState().content, id)?.kind === 'section') {
-        toast.info(SINGLE_SECTION_NOTE)
+        toast.info(singleSectionNote())
         return
       }
       askDelete(id)
@@ -295,14 +299,14 @@ export function useCommands() {
       const state = store.getState()
       const info = findNode(state.content, id)
       if (info && !canCustomHtml && containsCustomHtml(info.node)) {
-        toast.error(CUSTOM_HTML_DENIED)
+        toast.error(customHtmlDenied())
         return null
       }
       const clip = copyNode(state.content, id, org, (ref) => globals?.get(ref)?.context ?? null)
       if (!clip || !info) return null
       const text = rememberClip(clip)
       if (options.system !== false) writeSystemClipboard(text)
-      if (!options.quiet) toast.success(`${nodeLabel(info.node, registry)} copied. Paste it on any page with Ctrl+V.`)
+      if (!options.quiet) toast.success(translate('builderEditor.copy.one', { label: nodeLabel(info.node, registry) }))
       return text
     },
     [store, org, globals, registry, canCustomHtml],
@@ -314,7 +318,7 @@ export function useCommands() {
       const fromText = parseClip(text)
       const clip: NodesClip | null = fromText && fromText.kind !== 'style' ? fromText : readNodesClip(org)
       if (!clip) {
-        toast.info('Nothing to paste yet. Copy a section or an element first.')
+        toast.info(translate('builderEditor.paste.nothing'))
         return false
       }
       const state = store.getState()
@@ -337,7 +341,7 @@ export function useCommands() {
       const info = findNode(state.content, id)
       if (!clip || !info) return false
       rememberClip(clip)
-      toast.success(`Style of the ${nodeLabel(info.node, registry).toLowerCase()} copied. Select another one and choose Paste style.`)
+      toast.success(translate('builderEditor.style.copied', { label: nodeLabel(info.node, registry).toLowerCase() }))
       return true
     },
     [store, org, registry],
@@ -359,15 +363,15 @@ export function useCommands() {
       const state = store.getState()
       const info = findNode(state.content, id)
       if (!clip || !info) {
-        toast.info('Copy the style of something first.')
+        toast.info(translate('builderEditor.style.nothing'))
         return false
       }
       if (isGlobalRef(info.node) || !stylesCompatible(clip.node_type, info.node.type)) {
-        toast.error(`The copied style is from a ${typeLabel(clip.node_type, registry).toLowerCase()}, so it can’t go on a ${nodeLabel(info.node, registry).toLowerCase()}.`)
+        toast.error(translate('builderEditor.style.mismatch', { from: typeLabel(clip.node_type, registry).toLowerCase(), to: nodeLabel(info.node, registry).toLowerCase() }))
         return false
       }
       const ok = state.apply((content) => pasteStyle(content, id, clip))
-      if (ok) toast.success('Style pasted. Undo puts the old style back.')
+      if (ok) toast.success(translate('builderEditor.style.pasted'))
       return ok
     },
     [store, org, registry],
@@ -394,16 +398,16 @@ export function useCommands() {
       const state = store.getState()
       const nodes = selectedNodes(state.content, ids)
       if (!canCustomHtml && nodes.some((n) => containsCustomHtml(n.node))) {
-        toast.error(CUSTOM_HTML_DENIED)
+        toast.error(customHtmlDenied())
         return false
       }
       if (single && nodes.some((n) => n.kind === 'section')) {
-        toast.info(SINGLE_SECTION_NOTE)
+        toast.info(singleSectionNote())
         return false
       }
       const result = duplicateGroup(state.content, ids)
       if (result.ids.length === 0) {
-        toast.error('There’s no room for that many copies there.')
+        toast.error(translate('builderEditor.copies.noRoom'))
         return false
       }
       const ok = state.apply(() => result.content, { selectMany: result.ids })
@@ -419,7 +423,7 @@ export function useCommands() {
       const nodes = deletableNodes(store.getState().content, ids)
       if (nodes.length === 0) return
       if (single && nodes.some((n) => n.kind === 'section')) {
-        toast.info(SINGLE_SECTION_NOTE)
+        toast.info(singleSectionNote())
         return
       }
       if (nodes.length === 1 || !ui.requestDeleteMany) return requestDelete(nodes[0]!.node.id)
@@ -453,7 +457,7 @@ export function useCommands() {
       const state = store.getState()
       const nodes = selectedNodes(state.content, ids)
       if (!canCustomHtml && nodes.some((n) => containsCustomHtml(n.node))) {
-        toast.error(CUSTOM_HTML_DENIED)
+        toast.error(customHtmlDenied())
         return null
       }
       const clip = copyNodes(state.content, ids, org, (ref) => globals?.get(ref)?.context ?? null)
@@ -461,7 +465,7 @@ export function useCommands() {
       const text = rememberClip(clip)
       if (options.system !== false) writeSystemClipboard(text)
       const count = clipSize(clip)
-      if (!options.quiet) toast.success(count === 1 ? 'Copied. Paste it on any page with Ctrl+V.' : `${count} items copied. Paste them on any page with Ctrl+V.`)
+      if (!options.quiet) toast.success(translate('builderEditor.copy.many', { count }))
       return text
     },
     [store, org, globals, canCustomHtml],
@@ -472,18 +476,18 @@ export function useCommands() {
     (ids: string[]): boolean => {
       const clip = readStyleClip(org)
       if (!clip) {
-        toast.info('Copy the style of something first.')
+        toast.info(translate('builderEditor.style.nothing'))
         return false
       }
       const state = store.getState()
       const fits = selectedNodes(state.content, ids).filter((n) => !isGlobalRef(n.node) && stylesCompatible(clip.node_type, n.node.type))
       if (fits.length === 0) {
-        toast.error(`The copied style is from a ${typeLabel(clip.node_type, registry).toLowerCase()}, so it doesn’t fit any of the selected items.`)
+        toast.error(translate('builderEditor.style.mismatchMany', { from: typeLabel(clip.node_type, registry).toLowerCase() }))
         return false
       }
       const ok = state.apply((c) => editEach(c, fits.map((n) => n.node.id), (acc, id) => pasteStyle(acc, id, clip)))
       const skipped = ids.length - fits.length
-      if (ok) toast.success(`Style pasted on ${fits.length} ${fits.length === 1 ? 'item' : 'items'}${skipped > 0 ? ` (${skipped} didn’t fit)` : ''}. Undo puts the old style back.`)
+      if (ok) toast.success(skipped > 0 ? translate('builderEditor.style.pastedSkipped', { count: fits.length, skipped }) : translate('builderEditor.style.pastedMany', { count: fits.length }))
       return ok
     },
     [store, org, registry],
@@ -548,8 +552,8 @@ export function useCommands() {
 }
 
 function typeLabel(type: string, registry?: ElementsMetadata): string {
-  if (type === 'section') return 'Section'
-  if (type === 'column') return 'Column'
+  if (type === 'section') return translate('builderEditor.type.section')
+  if (type === 'column') return translate('builderEditor.type.column')
   return registry?.types.find((t) => t.type === type)?.label ?? elementMeta(type)?.label ?? type
 }
 

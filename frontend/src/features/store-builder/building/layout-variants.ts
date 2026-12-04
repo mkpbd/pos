@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/use-i18n'
 import type { BuilderContent, Column, Element, InnerRowElement, Section, Style } from '@/storefront/builder/types'
 import { collectIds, newId } from '../tree'
 
@@ -84,11 +85,11 @@ function itemsElement(section: Section): AnyElement | null {
 
 type ItemKind = { options: { id: string; label: string; preview: LayoutPreview }[]; current: (e: AnyElement) => string | null; apply: (e: AnyElement, id: string) => AnyElement }
 
-const perRowLabel = (n: number) => (n === 1 ? 'One per row' : `${n} per row`)
+const perRowLabel = (n: number) => (n === 1 ? translate('builderTools.layout.onePerRow') : translate('builderTools.layout.perRow', { n }))
 
 function columnsKind(type: string, counts: number[]): ItemKind {
   return {
-    options: counts.map((n) => ({ id: `${type}-cols-${n}`, label: perRowLabel(n), preview: { kind: 'cards', perRow: n, count: Math.max(n, 3) } })),
+    options: counts.map((n) => ({ id: `${type}-cols-${n}`, get label() { return perRowLabel(n) }, preview: { kind: 'cards', perRow: n, count: Math.max(n, 3) } })),
     current: (e) => {
       const base = Number((e.props.columns as { base?: number } | undefined)?.base)
       return counts.includes(base) ? `${type}-cols-${base}` : null
@@ -105,7 +106,7 @@ function columnsKind(type: string, counts: number[]): ItemKind {
 
 function layoutKind(values: { value: string; id: string; label: string; preview: LayoutPreview }[]): ItemKind {
   return {
-    options: values.map((v) => ({ id: v.id, label: v.label, preview: v.preview })),
+    options: values.map((v) => ({ id: v.id, get label() { return v.label }, preview: v.preview })),
     current: (e) => values.find((v) => v.value === e.props.layout)?.id ?? null,
     apply: (e, id) => ({ ...e, props: { ...e.props, layout: values.find((v) => v.id === id)?.value ?? e.props.layout } }) as AnyElement,
   }
@@ -116,25 +117,25 @@ const ITEM_KINDS: Record<string, ItemKind> = {
   team: columnsKind('team', [2, 3, 4]),
   photo_grid: columnsKind('photo_grid', [3, 4, 6]),
   review_wall: layoutKind([
-    { value: 'grid', id: 'reviews-grid', label: 'Grid', preview: { kind: 'cards', perRow: 3, count: 3 } },
-    { value: 'carousel', id: 'reviews-carousel', label: 'Sliding row', preview: { kind: 'carousel' } },
+    { value: 'grid', id: 'reviews-grid', get label() { return translate('builderTools.layout.grid') }, preview: { kind: 'cards', perRow: 3, count: 3 } },
+    { value: 'carousel', id: 'reviews-carousel', get label() { return translate('builderTools.layout.slidingRow') }, preview: { kind: 'carousel' } },
   ]),
   icon_list: layoutKind([
-    { value: 'vertical', id: 'icons-list', label: 'List', preview: { kind: 'list', count: 3 } },
-    { value: 'inline', id: 'icons-row', label: 'In a row', preview: { kind: 'cards', perRow: 3, count: 3 } },
+    { value: 'vertical', id: 'icons-list', get label() { return translate('builderTools.layout.listed') }, preview: { kind: 'list', count: 3 } },
+    { value: 'inline', id: 'icons-row', get label() { return translate('builderTools.layout.inARow') }, preview: { kind: 'cards', perRow: 3, count: 3 } },
   ]),
   steps: layoutKind([
-    { value: 'horizontal', id: 'steps-row', label: 'In a row', preview: { kind: 'cards', perRow: 3, count: 3 } },
-    { value: 'vertical', id: 'steps-list', label: 'List', preview: { kind: 'list', count: 3 } },
+    { value: 'horizontal', id: 'steps-row', get label() { return translate('builderTools.layout.inARow') }, preview: { kind: 'cards', perRow: 3, count: 3 } },
+    { value: 'vertical', id: 'steps-list', get label() { return translate('builderTools.layout.listed') }, preview: { kind: 'list', count: 3 } },
   ]),
 }
 
 const PRODUCT_KIND: ItemKind = {
   options: [
-    { id: 'products-grid-3', label: 'Grid, 3 per row', preview: { kind: 'cards', perRow: 3, count: 6 } },
-    { id: 'products-grid-4', label: 'Grid, 4 per row', preview: { kind: 'cards', perRow: 4, count: 8 } },
-    { id: 'products-grid-5', label: 'Grid, 5 per row', preview: { kind: 'cards', perRow: 5, count: 10 } },
-    { id: 'products-carousel', label: 'Sliding row', preview: { kind: 'carousel' } },
+    { id: 'products-grid-3', get label() { return translate('builderTools.layout.gridPerRow', { n: 3 }) }, preview: { kind: 'cards', perRow: 3, count: 6 } },
+    { id: 'products-grid-4', get label() { return translate('builderTools.layout.gridPerRow', { n: 4 }) }, preview: { kind: 'cards', perRow: 4, count: 8 } },
+    { id: 'products-grid-5', get label() { return translate('builderTools.layout.gridPerRow', { n: 5 }) }, preview: { kind: 'cards', perRow: 5, count: 10 } },
+    { id: 'products-carousel', get label() { return translate('builderTools.layout.slidingRow') }, preview: { kind: 'carousel' } },
   ],
   current: (e) => {
     if (e.type === 'product_carousel') return 'products-carousel'
@@ -164,10 +165,10 @@ function shapeOf(section: Section): LayoutShape {
 /* --------------------------------------------------------------------------------- variants --- */
 
 const MEDIA_OPTIONS = [
-  { id: 'media-left', label: 'Picture on the left', media: 'left' },
-  { id: 'media-right', label: 'Picture on the right', media: 'right' },
-  { id: 'media-top', label: 'Picture above the text', media: 'top' },
-  { id: 'media-behind', label: 'Picture behind the text', media: 'behind' },
+  { id: 'media-left', get label() { return translate('builderTools.layout.mediaLeft') }, media: 'left' },
+  { id: 'media-right', get label() { return translate('builderTools.layout.mediaRight') }, media: 'right' },
+  { id: 'media-top', get label() { return translate('builderTools.layout.mediaTop') }, media: 'top' },
+  { id: 'media-behind', get label() { return translate('builderTools.layout.mediaBehind') }, media: 'behind' },
 ] as const
 
 function mediaCurrent(section: Section, mt: MediaText): string {
@@ -182,8 +183,8 @@ function alignOf(section: Section): 'left' | 'center' {
 }
 
 const ALIGN_OPTIONS = [
-  { id: 'align-left', label: 'Text on the left', align: 'left' },
-  { id: 'align-center', label: 'Text in the middle', align: 'center' },
+  { id: 'align-left', get label() { return translate('builderTools.layout.alignLeft') }, align: 'left' },
+  { id: 'align-center', get label() { return translate('builderTools.layout.alignCenter') }, align: 'center' },
 ] as const
 
 /**
@@ -209,7 +210,7 @@ export function layoutVariants(section: Section): LayoutVariant[] {
     const element = itemsElement(section)!
     const kind = shape === 'products' ? PRODUCT_KIND : ITEM_KINDS[element.type]!
     const current = kind.current(element)
-    for (const option of kind.options) out.push({ ...option, current: option.id === current })
+    for (const option of kind.options) out.push({ id: option.id, label: option.label, preview: option.preview, current: option.id === current })
     if (shape === 'products') return out
   } else if (shape === 'columns') {
     const { row } = cardRow(section)!
@@ -220,7 +221,7 @@ export function layoutVariants(section: Section): LayoutVariant[] {
       if (k > n) continue
       out.push({ id: `cols-${k}`, label: perRowLabel(k), preview: { kind: 'cards', perRow: k, count: n }, current: perRow === k && widths.every((w) => Math.abs(w - widths[0]!) < 1) })
     }
-    out.push({ id: 'cols-list', label: 'One under another', preview: { kind: 'list', count: Math.min(n, 4) }, current: perRow === 1 })
+    out.push({ id: 'cols-list', label: translate('builderTools.layout.oneUnder'), preview: { kind: 'list', count: Math.min(n, 4) }, current: perRow === 1 })
   }
   if (!hasText(section)) return out
   const align = alignOf(section)

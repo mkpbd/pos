@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '@/lib/api/client'
 import type { Festival } from './api'
-import { festivalText } from './messages'
+import { bn } from '@/i18n/bn'
 import { checkSetup, dayWord, defaultSlug, festivalStatus, formatDay, prefill, serverProblems, setupInput, todayIn } from './model'
 
 const TZ = 'Asia/Dhaka'
@@ -26,10 +26,11 @@ describe('festival dates', () => {
     expect(dayWord('2027-03-13', '2027-03-10', '2027-03-12')).toEqual({ key: 'day.past' })
   })
 
-  it('writes dates in English or Bangla with Bangla digits', () => {
+  it('writes dates in English or Bangla, with Latin digits like the rest of the admin (BN3b)', () => {
     expect(formatDay('en', '2027-03-10')).toMatch(/10 March 2027/)
-    expect(formatDay('bn', '2027-03-10')).toMatch(/১০/)
-    expect(festivalText('bn', 'day.in', { count: 12 })).toBe('১২ দিন পর')
+    expect(formatDay('bn', '2027-03-10')).toMatch(/10 মার্চ,? 2027/)
+    expect(formatDay('bn', '2027-03-10')).not.toMatch(/[০-৯]/)
+    expect(bn['festivals.day.in']).toBe('{count} দিন পর')
   })
 })
 

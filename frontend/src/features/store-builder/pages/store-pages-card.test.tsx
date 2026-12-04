@@ -4,6 +4,9 @@ import { routes } from '@/app/routes'
 import { makeCurrentUser } from '@/test/fixtures'
 import { mockApi, ok, renderRoutes } from '@/test/utils'
 import type { DocumentSummary } from '../api'
+import { resetAdminLocale, setAdminLocale } from '@/i18n/runtime'
+
+afterEach(() => resetAdminLocale())
 
 const publisher = () => makeCurrentUser({ permissions: ['storefront.view', 'storefront.manage', 'storefront.publish'] })
 const manager = () => makeCurrentUser({ permissions: ['storefront.view', 'storefront.manage'] })
@@ -115,12 +118,10 @@ describe('page builder: store pages (B14)', () => {
     expect(within(screen.getByTestId('store-page-row-category')).queryByRole('button', { name: /Use the standard page/ })).toBeNull()
   })
 
-  it('switches to Bangla', async () => {
-    const user = userEvent.setup()
+  it('speaks Bangla when the admin does', async () => {
+    await setAdminLocale('bn')
     mockApi({ 'GET /auth/me': ok(manager()), 'GET /storefront/builder/documents': ok([]) })
     renderRoutes(routes, '/storefront/pages')
-    await screen.findByRole('region', { name: 'Store pages' })
-    await user.click(screen.getByRole('button', { name: 'বাংলা' }))
     expect(await screen.findByRole('region', { name: 'দোকানের পেজ' })).toBeInTheDocument()
     expect(within(screen.getByTestId('store-page-row-order')).getByText('অর্ডার / ধন্যবাদ')).toBeInTheDocument()
   })

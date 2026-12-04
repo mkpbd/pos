@@ -13,6 +13,7 @@ import { useDistrictsQuery, useDivisionsQuery, useSaveZoneMutation, type Shippin
 import { districtOwners, groupDistricts, toggleDivision, zoneSaveError } from '@/features/shipping/shipping'
 import { ApiError } from '@/lib/api/client'
 import { fieldErrorMap } from '@/lib/forms'
+import { useT } from '@/i18n/use-i18n'
 
 type Props = {
   /** null = new zone. Render with a `key` per zone so each opening starts fresh. */
@@ -23,6 +24,7 @@ type Props = {
 
 /** Zone name, status and its districts, picked per division; districts another zone covers are locked. */
 export function ZoneDialog({ zone, zones, onClose }: Props) {
+  const t = useT()
   const save = useSaveZoneMutation()
   const divisions = useDivisionsQuery()
   const districts = useDistrictsQuery()
@@ -52,7 +54,7 @@ export function ZoneDialog({ zone, zones, onClose }: Props) {
       { id: zone?.id, input },
       {
         onSuccess: (saved) => {
-          toast.success(`${saved.name} saved.`)
+          toast.success(t('shipping.saved', { name: saved.name }))
           onClose()
         },
         onError: (error) => {
@@ -70,35 +72,35 @@ export function ZoneDialog({ zone, zones, onClose }: Props) {
     <Dialog open onOpenChange={(open) => { if (!open && !save.isPending) onClose() }}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{zone ? `Edit ${zone.name}` : 'New shipping zone'}</DialogTitle>
-          <DialogDescription>Customers in the chosen districts see this zone's delivery methods at checkout. A district belongs to one zone only.</DialogDescription>
+          <DialogTitle>{zone ? t('shipping.edit', { name: zone.name }) : t('shipping.zone.new')}</DialogTitle>
+          <DialogDescription>{t('shipping.zone.description')}</DialogDescription>
         </DialogHeader>
         <form id="zone-form" noValidate onSubmit={submit} className="flex flex-col gap-4">
           <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
-            <FormField label="Zone name" error={errors.name}>
-              <Input autoFocus maxLength={60} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Inside Dhaka" />
+            <FormField label={t('shipping.zone.name')} error={errors.name}>
+              <Input autoFocus maxLength={60} value={name} onChange={(e) => setName(e.target.value)} placeholder={t('shipping.zone.namePlaceholder')} />
             </FormField>
-            <FormField label="Sort order" error={errors.sort_order ?? (sortInvalid ? 'A whole number.' : undefined)}>
+            <FormField label={t('shipping.sortOrder')} error={errors.sort_order ?? (sortInvalid ? t('shipping.error.wholeNumber') : undefined)}>
               <Input inputMode="numeric" value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} />
             </FormField>
           </div>
           <div className="flex items-center gap-2">
             <Switch id="zone-active" checked={active} onCheckedChange={setActive} />
-            <Label htmlFor="zone-active" className="font-normal">Active</Label>
+            <Label htmlFor="zone-active" className="font-normal">{t('shipping.active')}</Label>
           </div>
 
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-2 flex w-full flex-wrap items-center justify-between gap-2 text-sm font-medium">
-              <span>Districts <span className="font-normal text-muted-foreground">({selected.length} selected)</span></span>
+              <span>{t('shipping.zone.districts')} <span className="font-normal text-muted-foreground">{t('shipping.zone.selected', { count: selected.length })}</span></span>
             </legend>
-            <Input aria-label="Find a district" placeholder="Find a district or division" value={find} onChange={(e) => setFind(e.target.value)} />
+            <Input aria-label={t('shipping.zone.find')} placeholder={t('shipping.zone.findPlaceholder')} value={find} onChange={(e) => setFind(e.target.value)} />
             {divisions.isPending || districts.isPending ? (
-              <LoadingState rows={3} label="Loading districts" />
+              <LoadingState rows={3} label={t('shipping.zone.loadingDistricts')} />
             ) : divisions.error || districts.error ? (
               <ErrorState error={divisions.error ?? districts.error} onRetry={() => void Promise.all([divisions.refetch(), districts.refetch()])} />
             ) : (
-              <div className="max-h-80 overflow-y-auto rounded-md border p-3" role="group" aria-label="Districts">
-                {visibleGroups.length === 0 && <p className="text-sm text-muted-foreground">No district matches.</p>}
+              <div className="max-h-80 overflow-y-auto rounded-md border p-3" role="group" aria-label={t('shipping.zone.districts')}>
+                {visibleGroups.length === 0 && <p className="text-sm text-muted-foreground">{t('shipping.zone.noMatch')}</p>}
                 {visibleGroups.map((g) => {
                   const free = g.districts.filter((d) => !owners.has(d.id))
                   const chosen = free.filter((d) => selected.includes(d.id)).length
@@ -108,7 +110,7 @@ export function ZoneDialog({ zone, zones, onClose }: Props) {
                       <div className="mb-1 flex items-center gap-2 border-b pb-1">
                         <Checkbox
                           id={`division-${g.division.id}`}
-                          aria-label={`All of ${g.division.name} division`}
+                          aria-label={t('shipping.zone.allOfDivision', { name: g.division.name })}
                           checked={groupState}
                           disabled={free.length === 0}
                           onCheckedChange={(v) => setSelected((s) => toggleDivision(s, g, owners, v === true))}
@@ -132,7 +134,7 @@ export function ZoneDialog({ zone, zones, onClose }: Props) {
                               />
                               <Label htmlFor={id} className={owner ? 'flex flex-col items-start gap-0 font-normal text-muted-foreground' : 'font-normal'}>
                                 {d.name}
-                                {owner && <span id={`${id}-owner`} className="text-xs">in {owner}</span>}
+                                {owner && <span id={`${id}-owner`} className="text-xs">{t('shipping.zone.inZone', { name: owner })}</span>}
                               </Label>
                             </div>
                           )
@@ -148,10 +150,10 @@ export function ZoneDialog({ zone, zones, onClose }: Props) {
           {errors.form && <p role="alert" className="text-sm text-destructive">{errors.form}</p>}
         </form>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
+          <Button variant="outline" onClick={onClose} disabled={save.isPending}>{t('shipping.cancel')}</Button>
           <Button type="submit" form="zone-form" disabled={save.isPending || !name.trim() || sortInvalid}>
             {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            {zone ? 'Save zone' : 'Create zone'}
+            {zone ? t('shipping.zone.save') : t('shipping.zone.create')}
           </Button>
         </DialogFooter>
       </DialogContent>

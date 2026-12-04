@@ -1,5 +1,6 @@
 import type { MenuItemNode, MenuItemType } from '@/features/storefront/api'
 import type { TranslationsMap } from '@/features/translations/translations'
+import { translate } from '@/i18n/use-i18n'
 
 /**
  * Pure operations for the menu tree editor. Nodes are addressed by their index path
@@ -145,13 +146,13 @@ export function validateTree(nodes: EditorNode[], allowsMega: boolean): Record<s
     level.forEach((n, i) => {
       const path = [...parent, i]
       const key = errorKey(path)
-      if (!n.label.trim()) errors[`${key}.label`] = 'Enter a label.'
-      else if (n.label.trim().length > MENU_LABEL_MAX) errors[`${key}.label`] = `At most ${MENU_LABEL_MAX} characters.`
-      if (n.bn_label.trim().length > MENU_LABEL_MAX) errors[`${key}.translations.bn.label`] = `At most ${MENU_LABEL_MAX} characters.`
+      if (!n.label.trim()) errors[`${key}.label`] = translate('storeAdmin.check.label')
+      else if (n.label.trim().length > MENU_LABEL_MAX) errors[`${key}.label`] = translate('storeAdmin.check.maxChars', { max: MENU_LABEL_MAX })
+      if (n.bn_label.trim().length > MENU_LABEL_MAX) errors[`${key}.translations.bn.label`] = translate('storeAdmin.check.maxChars', { max: MENU_LABEL_MAX })
       if (hasTarget(n.type)) {
-        if (!n.target_id) errors[`${key}.target_id`] = `Choose a ${TARGET_NAMES[n.type]}.`
-      } else if (n.type === 'custom' && !isSafeLink(n.url)) errors[`${key}.url`] = 'Use a site path such as /sale or an http(s) URL.'
-      if (n.is_mega && (path.length > 1 || !allowsMega)) errors[`${key}.is_mega`] = 'Only top-level items of the main navigation can open a mega menu.'
+        if (!n.target_id) errors[`${key}.target_id`] = translate(`storeAdmin.menuTree.check.${n.type}`)
+      } else if (n.type === 'custom' && !isSafeLink(n.url)) errors[`${key}.url`] = translate('storeAdmin.check.linkSale')
+      if (n.is_mega && (path.length > 1 || !allowsMega)) errors[`${key}.is_mega`] = translate('storeAdmin.menuTree.check.mega')
       walk(n.children, path)
     })
   walk(nodes, [])
@@ -161,14 +162,8 @@ export function validateTree(nodes: EditorNode[], allowsMega: boolean): Record<s
 const TARGET_TYPES = ['page', 'category', 'brand', 'blog_category', 'blog_post'] as const
 export type TargetType = (typeof TARGET_TYPES)[number]
 
-/** How a missing target is named in "Choose a …". */
-export const TARGET_NAMES: Record<TargetType, string> = {
-  page: 'page',
-  category: 'category',
-  brand: 'brand',
-  blog_category: 'blog category',
-  blog_post: 'blog post',
-}
+/** "Choose a page" (a target type's picker placeholder) in the admin's language. */
+export const chooseTarget = (type: TargetType) => translate(`storeAdmin.menuTree.choose.${type}`)
 
 /** Link-type select value of the blog index item, which links no record. */
 export const BLOG_INDEX = 'blog'

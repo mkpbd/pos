@@ -5,6 +5,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useProductSearchQuery } from '@/features/online-catalog/api'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
+import { useT } from '@/i18n/use-i18n'
 
 type Props = {
   /** The chosen product's id, or null for every product. */
@@ -18,6 +19,7 @@ type Props = {
 
 /** "All products" or one product, chosen with a product search (GET /products?search=). */
 export function ProductFilter({ value, name, onChange, canSearch }: Props) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
   const term = useDebouncedValue(search.trim(), 250)
@@ -28,9 +30,9 @@ export function ProductFilter({ value, name, onChange, canSearch }: Props) {
     return (
       <span className="inline-flex max-w-full items-center gap-1 rounded-md border bg-muted/50 py-1 pr-1 pl-2.5 text-sm" data-testid="product-filter">
         <span className="truncate">
-          Product: <span className="font-medium">{name ?? 'the chosen product'}</span>
+          {t('reviews.product.label')} <span className="font-medium">{name ?? t('reviews.product.chosen')}</span>
         </span>
-        <Button type="button" variant="ghost" size="icon-sm" aria-label="Show questions about all products" onClick={() => onChange(null)}>
+        <Button type="button" variant="ghost" size="icon-sm" aria-label={t('reviews.product.clear')} onClick={() => onChange(null)}>
           <XIcon />
         </Button>
       </span>
@@ -42,16 +44,16 @@ export function ProductFilter({ value, name, onChange, canSearch }: Props) {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         {/* The name keeps the visible words ("All products") for speech input users. */}
-        <Button type="button" variant="outline" className="justify-between gap-2" aria-label="Filter by product: All products">
-          All products
+        <Button type="button" variant="outline" className="justify-between gap-2" aria-label={t('reviews.product.filterAll')}>
+          {t('reviews.product.all')}
           <ChevronsUpDownIcon data-icon="inline-end" className="opacity-60" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[min(22rem,calc(100vw-2rem))] p-0" align="start">
-        <Command shouldFilter={false} label="Filter by product">
-          <CommandInput placeholder="Search name, SKU or barcode" value={search} onValueChange={setSearch} aria-label="Search products" />
+        <Command shouldFilter={false} label={t('reviews.product.filter')}>
+          <CommandInput placeholder={t('reviews.product.searchPlaceholder')} value={search} onValueChange={setSearch} aria-label={t('reviews.product.search')} />
           <CommandList>
-            <CommandEmpty>{results.isFetching ? 'Searching…' : 'No products found.'}</CommandEmpty>
+            <CommandEmpty>{results.isFetching ? t('reviews.product.searching') : t('reviews.product.none')}</CommandEmpty>
             <CommandGroup>
               {hits.map((p) => (
                 <CommandItem

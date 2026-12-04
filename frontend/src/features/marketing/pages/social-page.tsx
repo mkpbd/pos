@@ -22,6 +22,7 @@ import {
   type SocialPost,
 } from '@/features/marketing/social-api'
 import { formatDateTime } from '@/features/web-orders/orders'
+import { translate, useT } from '@/i18n/use-i18n'
 
 function announce(post: SocialPost) {
   const outcome = outcomeMessage(post)
@@ -36,6 +37,7 @@ function announce(post: SocialPost) {
  * composer, and the Meta app settings. `?connected=1` / `?error=<code>` come back from the connection.
  */
 export function SocialPage() {
+  const t = useT()
   const me = useAuth()
   const canManage = useCan()(SOCIAL_MANAGE)
   const timeZone = me.organization?.timezone
@@ -57,7 +59,7 @@ export function SocialPage() {
     const error = searchParams.get('error')
     if (!connected && !error) return
     handled.current = true
-    if (connected) toast.success('Facebook is connected. You can post now.')
+    if (connected) toast.success(translate('marketing.social.connected'))
     const next = new URLSearchParams(searchParams)
     next.delete('connected')
     next.delete('error')
@@ -78,15 +80,15 @@ export function SocialPage() {
 
   const track = (post: SocialPost) => {
     if (isPublishing(post)) {
-      toast.message(`Posting to ${targetList(post.targets)}…`)
+      toast.message(t('marketing.social.postingTo', { targets: targetList(post.targets) }))
       announced.current.delete(post.id)
       setWatching((ids) => (ids.includes(post.id) ? ids : [...ids, post.id]))
     } else announce(post)
   }
 
   const onSubmitted = (post: SocialPost, intent: SubmitIntent) => {
-    if (intent === 'draft') toast.success('Draft saved.')
-    else if (intent === 'schedule') toast.success(`Scheduled for ${formatDateTime(post.scheduled_at, timeZone)}.`)
+    if (intent === 'draft') toast.success(t('marketing.social.draftSaved'))
+    else if (intent === 'schedule') toast.success(t('marketing.social.scheduledFor', { date: formatDateTime(post.scheduled_at, timeZone) }))
     else track(post)
   }
 
@@ -99,14 +101,14 @@ export function SocialPage() {
           canManage &&
           connected && (
             <Button onClick={() => setComposing('new')}>
-              <PlusIcon data-icon="inline-start" /> New post
+              <PlusIcon data-icon="inline-start" /> {t('marketing.composer.newPost')}
             </Button>
           )
         }
       />
 
       {accounts.isPending || settings.isPending ? (
-        <LoadingState rows={3} label="Loading Facebook and Instagram" />
+        <LoadingState rows={3} label={t('marketing.social.loading')} />
       ) : accounts.error || settings.error ? (
         <ErrorState error={accounts.error ?? settings.error} onRetry={() => void Promise.all([accounts.refetch(), settings.refetch()])} />
       ) : (

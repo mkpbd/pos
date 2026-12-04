@@ -9,6 +9,8 @@ import { Switch } from '@/components/ui/switch'
 import { useSaveStorefrontSettingsMutation, type StorefrontSettings } from '@/features/storefront/api'
 import { cleanPhone, whatsappDigits, whatsappNumberProblem } from '@/features/storefront/whatsapp'
 import { fieldErrorMap } from '@/lib/forms'
+import { errorMessage } from '@/i18n/api-errors'
+import { useT } from '@/i18n/use-i18n'
 
 type Toggle = 'share_buttons' | 'whatsapp_order_button' | 'whatsapp_chat_button'
 
@@ -18,6 +20,7 @@ type Toggle = 'share_buttons' | 'whatsapp_order_button' | 'whatsapp_chat_button'
  */
 export function SharingCard({ settings, canManage }: { settings: StorefrontSettings; canManage: boolean }) {
   const id = useId()
+  const t = useT()
   const save = useSaveStorefrontSettingsMutation()
   const saved = settings.whatsapp_number ?? null
   const [number, setNumber] = useState(saved ? `+${saved}` : '')
@@ -34,7 +37,7 @@ export function SharingCard({ settings, canManage }: { settings: StorefrontSetti
 
   const toggle = (field: Toggle, on: boolean, done: string) => {
     setToggleError(null)
-    save.mutate({ [field]: on }, { onSuccess: () => toast.success(done), onError: (e) => setToggleError(fieldErrorMap(e)[field] ?? fieldErrorMap(e).form ?? e.message) })
+    save.mutate({ [field]: on }, { onSuccess: () => toast.success(done), onError: (e) => setToggleError(fieldErrorMap(e)[field] ?? fieldErrorMap(e).form ?? errorMessage(e)) })
   }
 
   const saveNumber = (e: FormEvent) => {
@@ -46,22 +49,22 @@ export function SharingCard({ settings, canManage }: { settings: StorefrontSetti
     save.mutate(
       { whatsapp_number: value === '' ? null : value },
       {
-        onSuccess: (s) => toast.success(s.whatsapp_number ? `WhatsApp number saved: +${s.whatsapp_number}.` : 'WhatsApp number removed. The WhatsApp buttons are hidden.'),
+        onSuccess: (s) => toast.success(s.whatsapp_number ? t('storeAdmin.sharing.numberSaved', { number: s.whatsapp_number }) : t('storeAdmin.sharing.numberRemoved')),
         onError: (err) => {
           const map = fieldErrorMap(err)
-          setError(map.whatsapp_number ?? map.form ?? err.message)
+          setError(map.whatsapp_number ?? map.form ?? errorMessage(err))
         },
       },
     )
   }
 
-  const needsNumber = saved ? undefined : 'Shown once a WhatsApp number is saved.'
+  const needsNumber = saved ? undefined : t('storeAdmin.sharing.needsNumber')
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Sharing & WhatsApp</CardTitle>
-        <CardDescription>Let shoppers share your products and reach you on WhatsApp.</CardDescription>
+        <CardTitle>{t('storeAdmin.sharing.title')}</CardTitle>
+        <CardDescription>{t('storeAdmin.sharing.description')}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
         <div className="flex flex-col gap-1">
@@ -71,17 +74,17 @@ export function SharingCard({ settings, canManage }: { settings: StorefrontSetti
               checked={values.share_buttons}
               disabled={busy}
               aria-describedby={`${id}-share-help`}
-              onCheckedChange={(on) => toggle('share_buttons', on, on ? 'Share buttons are shown.' : 'Share buttons are hidden.')}
+              onCheckedChange={(on) => toggle('share_buttons', on, on ? t('storeAdmin.sharing.shareOn') : t('storeAdmin.sharing.shareOff'))}
             />
-            <Label htmlFor={`${id}-share`}>Show share buttons</Label>
+            <Label htmlFor={`${id}-share`}>{t('storeAdmin.sharing.showShare')}</Label>
           </div>
           <p id={`${id}-share-help`} className="text-sm text-muted-foreground">
-            Facebook, Messenger, WhatsApp, X, Pinterest and “Copy link” on product pages, campaign pages and blog posts. On phones, the phone’s own share menu opens.
+            {t('storeAdmin.sharing.shareHelp')}
           </p>
         </div>
 
         <form onSubmit={saveNumber} noValidate className="flex flex-col gap-1.5">
-          <Label htmlFor={`${id}-number`}>WhatsApp number</Label>
+          <Label htmlFor={`${id}-number`}>{t('storeAdmin.sharing.number')}</Label>
           <div className="flex flex-wrap items-start gap-2">
             <Input
               id={`${id}-number`}
@@ -102,17 +105,17 @@ export function SharingCard({ settings, canManage }: { settings: StorefrontSetti
             {canManage && (
               <Button type="submit" variant="outline" disabled={save.isPending || !dirty}>
                 {save.isPending && dirty && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-                Save number
+                {t('storeAdmin.sharing.saveNumber')}
               </Button>
             )}
           </div>
           <p id={`${id}-number-help`} className={error ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>
-            {error ?? 'The number your shop answers WhatsApp on, e.g. 01712345678 or +8801712345678. Leave empty to hide the WhatsApp buttons.'}
+            {error ?? t('storeAdmin.sharing.numberHelp')}
           </p>
           {saved && (
             <a href={`https://wa.me/${saved}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 self-start text-sm text-primary underline-offset-4 hover:underline">
-              Try the chat link (wa.me/{saved}) <ExternalLinkIcon className="size-3.5" aria-hidden />
-              <span className="sr-only">(opens in a new tab)</span>
+              {t('storeAdmin.sharing.tryLink', { number: saved })} <ExternalLinkIcon className="size-3.5" aria-hidden />
+              <span className="sr-only">{t('storeAdmin.sharing.newTab')}</span>
             </a>
           )}
         </form>
@@ -124,12 +127,12 @@ export function SharingCard({ settings, canManage }: { settings: StorefrontSetti
               checked={values.whatsapp_order_button}
               disabled={busy}
               aria-describedby={`${id}-order-help`}
-              onCheckedChange={(on) => toggle('whatsapp_order_button', on, on ? 'Product pages show “Order on WhatsApp”.' : '“Order on WhatsApp” is hidden.')}
+              onCheckedChange={(on) => toggle('whatsapp_order_button', on, on ? t('storeAdmin.sharing.orderOn') : t('storeAdmin.sharing.orderOff'))}
             />
-            <Label htmlFor={`${id}-order`}>“Order on WhatsApp” button on product pages</Label>
+            <Label htmlFor={`${id}-order`}>{t('storeAdmin.sharing.orderLabel')}</Label>
           </div>
           <p id={`${id}-order-help`} className="text-sm text-muted-foreground">
-            Next to Buy now. It opens WhatsApp with a ready message: the product, the chosen size or colour, quantity, price and link. {needsNumber}
+            {t('storeAdmin.sharing.orderHelp')} {needsNumber}
           </p>
         </div>
 
@@ -140,11 +143,11 @@ export function SharingCard({ settings, canManage }: { settings: StorefrontSetti
               checked={values.whatsapp_chat_button}
               disabled={busy}
               aria-describedby={`${id}-chat-help`}
-              onCheckedChange={(on) => toggle('whatsapp_chat_button', on, on ? 'The WhatsApp chat button is shown on every page.' : 'The WhatsApp chat button is hidden.')}
+              onCheckedChange={(on) => toggle('whatsapp_chat_button', on, on ? t('storeAdmin.sharing.chatOn') : t('storeAdmin.sharing.chatOff'))}
             />
-            <Label htmlFor={`${id}-chat`}>Floating WhatsApp chat button</Label>
+            <Label htmlFor={`${id}-chat`}>{t('storeAdmin.sharing.chatLabel')}</Label>
           </div>
-          <p id={`${id}-chat-help`} className="text-sm text-muted-foreground">A round button in the bottom corner of every store page. {needsNumber}</p>
+          <p id={`${id}-chat-help`} className="text-sm text-muted-foreground">{t('storeAdmin.sharing.chatHelp')} {needsNumber}</p>
         </div>
         {toggleError && <p role="alert" className="text-sm text-destructive">{toggleError}</p>}
       </CardContent>

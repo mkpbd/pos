@@ -3,6 +3,7 @@
  * does when a shopper points at it. "Show the second picture" only where the cards have one.
  */
 
+import { useT } from '@/i18n/use-i18n'
 import type { CardHover } from '@/storefront/builder/types'
 import { HoverPreview, TileGroup } from './b18-motion-tiles'
 import { CARD_HOVER_LABELS } from './b18-motion'
@@ -22,6 +23,7 @@ const PREVIEW: Record<CardHover, Parameters<typeof HoverPreview>[0]['effect']> =
 type CardNode = BuilderNode & { props: { card_hover?: CardHover } }
 
 export function CardHoverPicker({ node, onChange, error }: { node: BuilderNode; onChange: (next: BuilderNode, opts?: InspectorChangeOptions) => void; error?: string }) {
+  const t = useT()
   const n = node as CardNode
   const value = n.props.card_hover ?? 'none'
   const set = (hover: CardHover) => {
@@ -32,8 +34,8 @@ export function CardHoverPicker({ node, onChange, error }: { node: BuilderNode; 
   return (
     <div className="mt-4 flex flex-col gap-1.5 border-t pt-4" data-check-field="card_hover" data-testid="card-hover-picker">
       <TileGroup
-        label="Card hover"
-        tooltip="What each card does when a shopper points at it with a mouse (phones and tablets don’t show it; shoppers who turned off animations see no movement)."
+        label={t('builderForms.b18.cardHover.label')}
+        tooltip={t('builderForms.b18.cardHover.tip')}
         value={value}
         options={cardHoverOptions(node.type).map((h) => ({ value: h, label: CARD_HOVER_LABELS[h] }))}
         onChange={set}

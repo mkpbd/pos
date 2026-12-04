@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/use-i18n'
 import type { Column, Element, InnerRowElement, Section } from '@/storefront/builder/types'
 
 /*
@@ -28,22 +29,31 @@ export type PageType = 'home' | 'sale' | 'festival' | 'launch' | 'about' | 'cont
 
 export type NextSuggestion = { role: SectionRole; templateId: string; label: string; hint: string }
 
-/** The words of each suggestion (the editor is English). */
+const words = (role: SectionRole): { label: string; hint: string } => ({
+  get label() {
+    return translate(`builderTools.role.${role}.label`)
+  },
+  get hint() {
+    return translate(`builderTools.role.${role}.hint`)
+  },
+})
+
+/** The words of each suggestion, in the admin's language (read when a suggestion is made). */
 export const ROLE_WORDS: Record<SectionRole, { label: string; hint: string }> = {
-  hero: { label: 'Big picture with a headline', hint: 'The first thing shoppers see: a picture, a headline and a button.' },
-  products: { label: 'Products', hint: 'A grid of your products with a link to the shop.' },
-  categories: { label: 'Categories', hint: 'Your categories as picture tiles.' },
-  trust: { label: 'Trust badges', hint: 'Delivery, cash on delivery, returns and support in one row.' },
-  testimonials: { label: 'Customer reviews', hint: 'What your customers say about you.' },
-  faq: { label: 'Questions and answers', hint: 'Answers to the questions shoppers ask most.' },
-  cta: { label: 'Call to action', hint: 'A band with one clear button: order, shop or call.' },
-  countdown: { label: 'Countdown', hint: 'The time left in your sale.' },
-  newsletter: { label: 'Newsletter sign-up', hint: 'Collect email addresses for your offers.' },
-  contact: { label: 'Contact form', hint: 'Shoppers send you a message or their phone number.' },
-  story: { label: 'Picture and text', hint: 'Tell your story beside a picture.' },
-  brands: { label: 'Brand logos', hint: 'The brands you sell.' },
-  gallery: { label: 'Photo gallery', hint: 'Several pictures in a grid.' },
-  order_form: { label: 'Order form', hint: 'Shoppers order with cash on delivery.' },
+  hero: words('hero'),
+  products: words('products'),
+  categories: words('categories'),
+  trust: words('trust'),
+  testimonials: words('testimonials'),
+  faq: words('faq'),
+  cta: words('cta'),
+  countdown: words('countdown'),
+  newsletter: words('newsletter'),
+  contact: words('contact'),
+  story: words('story'),
+  brands: words('brands'),
+  gallery: words('gallery'),
+  order_form: words('order_form'),
 }
 
 /** The built-in templates of each role, best first (the first one this store can use wins). */
@@ -219,7 +229,7 @@ export function suggestNextSections(input: NextInput): NextSuggestion[] {
     if (role === 'hero' && sections.length > 0) continue
     const templateId = ROLE_TEMPLATES[role].find((id) => (!available || available.has(id)) && !out.some((s) => s.templateId === id))
     if (!templateId) continue
-    out.push({ role, templateId, ...ROLE_WORDS[role] })
+    out.push({ role, templateId, label: ROLE_WORDS[role].label, hint: ROLE_WORDS[role].hint })
   }
   return out
 }

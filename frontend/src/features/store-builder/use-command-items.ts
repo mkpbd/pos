@@ -1,12 +1,12 @@
 import { useMemo } from 'react'
 import { coreInsertRefusal } from './store-page-core'
 import { useNavigate } from 'react-router'
-import type { Device } from '@/storefront/builder/types'
+import { translate, useT } from '@/i18n/use-i18n'
 import { useDocumentsQuery, type DocumentSummary } from './api'
 import { ELEMENT_HINTS } from './catalogue'
 import { ACTION_WORDS, ELEMENT_WORDS } from './command-words'
 import type { CommandItem } from './command-model'
-import { CUSTOM_HTML_DENIED, nodeName, useCommands, useEditorUi } from './commands'
+import { customHtmlDenied, nodeName, useCommands, useEditorUi } from './commands'
 import { allowedIn, kindInfo } from './document-kind'
 import { useGlobalsQuery } from './global-api'
 import { flattenLayers } from './layers'
@@ -37,16 +37,15 @@ export type CommandActions = {
   resetTips?: (() => void) | null
 }
 
-const DEVICE_NAMES: Record<Device, string> = { desktop: 'Computer view', tablet: 'Tablet view', mobile: 'Phone view' }
-
 export function documentHint(doc: Pick<DocumentSummary, 'kind' | 'key' | 'path' | 'target'>): string {
-  if (doc.kind === 'page') return doc.key.startsWith('template:') ? 'Store page' : doc.path ? `Page · ${doc.path}` : 'Page'
-  if (doc.kind === 'popup') return 'Popup'
-  if (doc.kind === 'global') return 'Global section'
+  if (doc.kind === 'page') return doc.key.startsWith('template:') ? translate('builderEditor.cmd.doc.storePage') : doc.path ? translate('builderEditor.cmd.doc.pageAt', { path: doc.path }) : translate('builderEditor.cmd.doc.page')
+  if (doc.kind === 'popup') return translate('builderEditor.cmd.doc.popup')
+  if (doc.kind === 'global') return translate('builderEditor.type.global')
   return kindInfo({ kind: doc.kind, key: doc.key, target: doc.target ?? null }).noun.replace(/^./, (c) => c.toUpperCase())
 }
 
 export function useCommandItems(open: boolean, actions: CommandActions, inserter: TemplateInserter | null): CommandItem[] {
+  const t = useT()
   const store = useEditorStoreApi()
   const commands = useCommands()
   const { registry, context = 'page', template = null, canCustomHtml = true, globals } = useEditorUi()
@@ -66,29 +65,29 @@ export function useCommandItems(open: boolean, actions: CommandActions, inserter
     const items: CommandItem[] = []
     const action = (id: string, label: string, run: () => void, extra: Partial<CommandItem> = {}) => items.push({ id: `action:${id}`, group: 'action', label, run, words: ACTION_WORDS[id] ?? '', ...extra })
 
-    if (actions.publish) action('publish', 'Publish', actions.publish, { hint: 'Make this draft live on your store' })
-    if (actions.submit) action('publish', 'Submit for review', actions.submit, { hint: 'Send this draft to someone who can publish it' })
-    if (actions.preview) action('preview', 'Preview', actions.preview, { hint: 'See your draft on the store (new tab)' })
-    action('check', 'Check page', actions.check, { hint: 'Missing picture descriptions, hard-to-read text, broken links …' })
-    action('history', 'Version history', actions.history, { hint: 'Published versions and named copies' })
-    action('save-copy', 'Save a named copy…', actions.history, { hint: 'Keep the draft as it is now, without publishing it', words: ACTION_WORDS['save-copy'] })
-    action('styles', 'Site styles', actions.styles, { hint: 'Colours, fonts and buttons of the whole store' })
-    if (actions.motion) action('motion', 'Apply motion theme', actions.motion, { hint: 'Calm, Lively, Festive, Premium or Minimal animation for the whole page — or remove all motion' })
+    if (actions.publish) action('publish', t('builderEditor.cmd.publish'), actions.publish, { hint: t('builderEditor.cmd.publishHint') })
+    if (actions.submit) action('publish', t('builderEditor.cmd.submit'), actions.submit, { hint: t('builderEditor.cmd.submitHint') })
+    if (actions.preview) action('preview', t('builderEditor.cmd.preview'), actions.preview, { hint: t('builderEditor.cmd.previewHint') })
+    action('check', t('builderEditor.cmd.check'), actions.check, { hint: t('builderEditor.cmd.checkHint') })
+    action('history', t('builderEditor.cmd.history'), actions.history, { hint: t('builderEditor.cmd.historyHint') })
+    action('save-copy', t('builderEditor.cmd.saveCopy'), actions.history, { hint: t('builderEditor.cmd.saveCopyHint'), words: ACTION_WORDS['save-copy'] })
+    action('styles', t('builderEditor.cmd.styles'), actions.styles, { hint: t('builderEditor.cmd.stylesHint') })
+    if (actions.motion) action('motion', t('builderEditor.cmd.motion'), actions.motion, { hint: t('builderEditor.cmd.motionHint') })
     for (const value of ['desktop', 'tablet', 'mobile'] as const) {
-      if (value !== device) items.push({ id: `action:device-${value}`, group: 'action', label: `Switch to ${DEVICE_NAMES[value].toLowerCase()}`, words: ACTION_WORDS.device, run: () => store.getState().setDevice(value) })
+      if (value !== device) items.push({ id: `action:device-${value}`, group: 'action', label: t(`builderEditor.cmd.device.${value}`), words: ACTION_WORDS.device, run: () => store.getState().setDevice(value) })
     }
-    action('undo', 'Undo', () => store.getState().undo(), { disabled: canUndo ? null : 'Nothing to undo yet.' })
-    action('redo', 'Redo', () => store.getState().redo(), { disabled: canRedo ? null : 'Nothing to redo.' })
-    action('shortcuts', 'Keyboard shortcuts', actions.shortcuts)
-    if (actions.tour) action('tour', 'Take the tour', actions.tour, { hint: 'Six short steps around the editor', words: 'guide help start tutorial walkthrough how' })
+    action('undo', t('builderEditor.cmd.undo'), () => store.getState().undo(), { disabled: canUndo ? null : t('builderEditor.cmd.undoNone') })
+    action('redo', t('builderEditor.cmd.redo'), () => store.getState().redo(), { disabled: canRedo ? null : t('builderEditor.cmd.redoNone') })
+    action('shortcuts', t('builderEditor.cmd.shortcuts'), actions.shortcuts)
+    if (actions.tour) action('tour', t('builderEditor.cmd.tour'), actions.tour, { hint: t('builderEditor.cmd.tourHint'), words: 'guide help start tutorial walkthrough how' })
     const easy = actions.easy
     if (easy) {
-      action('easy', easy.on ? 'Turn off Easy mode' : 'Turn on Easy mode', () => easy.set(!easy.on), {
-        hint: easy.on ? 'Show every control (per-device styles, hover, scroll, A/B tests …)' : 'Fewer controls: just the main ones',
+      action('easy', easy.on ? t('builderEditor.cmd.easyOff') : t('builderEditor.cmd.easyOn'), () => easy.set(!easy.on), {
+        hint: easy.on ? t('builderEditor.cmd.easyOffHint') : t('builderEditor.cmd.easyOnHint'),
         words: 'simple beginner basic advanced full more options fewer controls',
       })
     }
-    if (actions.resetTips) action('reset-tips', 'Reset tips', actions.resetTips, { hint: 'Show the one-line tips again', words: 'hints help' })
+    if (actions.resetTips) action('reset-tips', t('builderEditor.cmd.resetTips'), actions.resetTips, { hint: t('builderEditor.cmd.resetTipsHint'), words: 'hints help' })
 
     for (const meta of registry.types) {
       if (!allowedIn(meta, context, template)) continue
@@ -98,7 +97,7 @@ export function useCommandItems(open: boolean, actions: CommandActions, inserter
         label: meta.label,
         hint: ELEMENT_HINTS[meta.type],
         words: `${meta.type.replace(/_/g, ' ')} ${ELEMENT_WORDS[meta.type] ?? ''}`,
-        disabled: meta.type === 'custom_html' && !canCustomHtml ? CUSTOM_HTML_DENIED : coreInsertRefusal(content, meta.type, template),
+        disabled: meta.type === 'custom_html' && !canCustomHtml ? customHtmlDenied() : coreInsertRefusal(content, meta.type, template),
         run: () => void commands.insert(meta.type),
       })
     }
@@ -132,5 +131,5 @@ export function useCommandItems(open: boolean, actions: CommandActions, inserter
       items.push({ id: `page:${doc.id}`, group: 'page', label: doc.title, hint: documentHint(doc), words: doc.key, run: () => void navigate(`/storefront/builder/${doc.id}`, back) })
     }
     return items
-  }, [open, actions, inserter, registry, context, template, canCustomHtml, globals, content, documentId, documentTitle, device, canUndo, canRedo, documents.data, globalsList.data, templates.data, store, commands, navigate])
+  }, [t, open, actions, inserter, registry, context, template, canCustomHtml, globals, content, documentId, documentTitle, device, canUndo, canRedo, documents.data, globalsList.data, templates.data, store, commands, navigate])
 }

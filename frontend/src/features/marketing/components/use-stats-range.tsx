@@ -4,9 +4,11 @@ import { useAuth } from '@/features/auth/use-auth'
 import { MAX_RANGE_DAYS, STATS_PRESETS, statsRange } from '@/features/marketing/marketing'
 import { DateRangeFilter } from '@/features/reports/components/date-range-filter'
 import { rangeDays } from '@/features/reports/params'
+import { useT } from '@/i18n/use-i18n'
 
 /** The period in the address (`?from=&to=`), defaulting to the last 30 days. */
 export function useStatsRange() {
+  const t = useT()
   const me = useAuth()
   const timeZone = me.organization?.timezone
   const [searchParams, setSearchParams] = useSearchParams()
@@ -32,7 +34,7 @@ export function useStatsRange() {
           setSearchParams(next, { replace: true })
         }}
       />
-      {tooLong && <p role="alert" className="text-sm text-destructive">Choose a period of at most one year.</p>}
+      {tooLong && <p role="alert" className="text-sm text-destructive">{t('marketing.range.tooLong')}</p>}
     </div>
   )
   return { range, filter }

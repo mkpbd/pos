@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useI18n } from '@/i18n/use-i18n'
 import type { CommandItem } from '../command-model'
 import { useEditorUi } from '../commands'
 import { useEditor } from '../store'
@@ -32,6 +33,8 @@ export function useNextSections(inserter: TemplateInserter | null, enabled: bool
   const key = useEditor((s) => s.document.key)
   const title = useEditor((s) => s.document.title)
   const selection = useEditor((s) => s.selection)
+  // The suggestions' words follow the admin's language.
+  const { locale } = useI18n()
   const on = enabled && inserter !== null && !single && template === null && (context === 'page' || context === 'cms')
   const templates = useTemplatesQuery(context, on)
   const afterId = findNode(content, selection)?.sectionId ?? null
@@ -54,5 +57,5 @@ export function useNextSections(inserter: TemplateInserter | null, enabled: bool
       run: () => insert(suggestion, 'selection'),
     }))
     return { atEnd, commandItems, insert, pendingId: inserter.pendingId, available: true }
-  }, [on, inserter, templates.data, context, key, title, content.sections, afterId])
+  }, [on, inserter, templates.data, context, key, title, content.sections, afterId, locale])
 }

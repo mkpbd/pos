@@ -3,6 +3,7 @@ import { XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import { THEME_COLOR_ROLES } from '@/storefront/builder/validate'
 import { contrast, CURATED_COLORS, describeColor, isThemeToken, parseColor, resolveColor, roleLabel, toHex, toRgbString, type PaletteColor } from './color-utils'
@@ -46,6 +47,7 @@ export type ColorControlProps = {
 export function ColorControl(props: ColorControlProps) {
   const { label, value, onChange, themeColors, allowClear = false, description, tooltip, contrastWith, placeholder, status, disabled } = props
   const id = useId()
+  const t = useT()
   const [open, setOpen] = useState(false)
   const shown = resolveColor(value, themeColors)
   const ratio = contrastWith !== undefined && contrastWith !== null ? contrast(shown, resolveColor(contrastWith, themeColors)) : null
@@ -59,7 +61,7 @@ export function ColorControl(props: ColorControlProps) {
             <button
               type="button"
               disabled={disabled}
-              aria-label={`${label}: ${describeColor(value, placeholder)}. Change colour`}
+              aria-label={t('builderTools.color.change', { label, value: describeColor(value, placeholder) })}
               aria-describedby={description ? `${id}-desc` : undefined}
               className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md border bg-transparent px-2.5 text-left text-sm shadow-xs outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
             >
@@ -67,12 +69,12 @@ export function ColorControl(props: ColorControlProps) {
               <span className={cn('min-w-0 truncate', !value && 'text-muted-foreground', value && !isThemeToken(value) && 'font-mono')}>{describeColor(value, placeholder)}</span>
             </button>
           </PopoverTrigger>
-          <PopoverContent align="start" className="w-72" aria-label={`${label} colour`}>
+          <PopoverContent align="start" className="w-72" aria-label={t('builderTools.control.colourOf', { label })}>
             <ColorEditor {...props} />
           </PopoverContent>
         </Popover>
         {allowClear && value !== null && (
-          <Button type="button" variant="ghost" size="icon-sm" disabled={disabled} aria-label={`Clear ${label}`} title="Clear" onClick={() => onChange(null)}>
+          <Button type="button" variant="ghost" size="icon-sm" disabled={disabled} aria-label={t('builderTools.color.clearOf', { label })} title={t('builderTools.color.clear')} onClick={() => onChange(null)}>
             <XIcon />
           </Button>
         )}
@@ -84,11 +86,13 @@ export function ColorControl(props: ColorControlProps) {
 }
 
 export function ContrastHint({ ratio }: { ratio: number }) {
+  const t = useT()
   const good = ratio >= 4.5
   const large = ratio >= 3
+  const text = t(good ? 'builderTools.color.contrastGood' : large ? 'builderTools.color.contrastLarge' : 'builderTools.color.contrastPoor', { ratio: ratio.toFixed(1) })
   return (
     <p className={cn('text-xs', good ? 'text-muted-foreground' : 'text-amber-700 dark:text-amber-400')} data-testid="contrast-hint">
-      Contrast {ratio.toFixed(1)}:1 — {good ? 'easy to read.' : large ? 'fine for large text only.' : 'hard to read; pick a darker or lighter colour.'}
+      {text}
     </p>
   )
 }
@@ -96,6 +100,7 @@ export function ContrastHint({ ratio }: { ratio: number }) {
 /** The editor inside the popover (also usable inline, e.g. for gradient stops). */
 export function ColorEditor({ label, value, onChange, themeColors, allowTokens = false, tokenRoles = THEME_COLOR_ROLES, allowAlpha = false, palette = [], disabled }: ColorControlProps) {
   const id = useId()
+  const t = useT()
   const parsed = isThemeToken(value) ? null : parseColor(value)
   const resolved = resolveColor(value, themeColors)
   const alpha = parsed?.a ?? 1
@@ -123,8 +128,8 @@ export function ColorEditor({ label, value, onChange, themeColors, allowTokens =
     const setError = kind === 'hex' ? setHexError : setRgbError
     if (text.trim() === '') return setError(null)
     const c = parseColor(text)
-    if (!c) return setError(kind === 'hex' ? 'Use 6 hex digits, like #1d4ed8.' : 'Use rgb(29, 78, 216) or rgba(29, 78, 216, 0.5).')
-    if (c.a < 1 && !allowAlpha) return setError('See-through colours aren’t available here.')
+    if (!c) return setError(t(kind === 'hex' ? 'builderTools.color.hexError' : 'builderTools.color.rgbError'))
+    if (c.a < 1 && !allowAlpha) return setError(t('builderTools.color.noAlpha'))
     setError(null)
     write(toHex(c, allowAlpha))
   }
@@ -135,13 +140,13 @@ export function ColorEditor({ label, value, onChange, themeColors, allowTokens =
     <div className="flex flex-col gap-3" data-testid="color-editor">
       {tokens.length > 0 && (
         <div className="flex flex-col gap-1.5">
-          <span className="text-xs font-medium text-muted-foreground">Theme colours (change with the theme)</span>
-          <div role="group" aria-label="Theme colours" className="flex flex-wrap gap-1.5">
+          <span className="text-xs font-medium text-muted-foreground">{t('builderTools.color.themeColoursTitle')}</span>
+          <div role="group" aria-label={t('builderTools.color.themeColours')} className="flex flex-wrap gap-1.5">
             {tokens.map((role) => (
               <SwatchButton
                 key={role}
-                name={`Theme colour: ${roleLabel(role)}`}
-                title={`${roleLabel(role)} — follows the theme`}
+                name={t('builderTools.color.themeColour', { role: roleLabel(role) })}
+                title={t('builderTools.color.followsTheme', { role: roleLabel(role) })}
                 color={themeColors?.[role]}
                 active={value === `theme:${role}`}
                 disabled={disabled}
@@ -151,13 +156,13 @@ export function ColorEditor({ label, value, onChange, themeColors, allowTokens =
           </div>
         </div>
       )}
-      <PaletteSwatches label="Store palette" colors={palette} value={value} disabled={disabled} onSelect={(hex) => write(hex)} />
-      <PaletteSwatches label="Colours" colors={CURATED_COLORS} value={value} disabled={disabled} onSelect={(hex) => write(hex)} />
+      <PaletteSwatches label={t('builderTools.color.storePalette')} colors={palette} value={value} disabled={disabled} onSelect={(hex) => write(hex)} />
+      <PaletteSwatches label={t('builderTools.color.colours')} colors={CURATED_COLORS} value={value} disabled={disabled} onSelect={(hex) => write(hex)} />
 
       <div className="grid grid-cols-[auto_1fr] items-center gap-2">
         <input
           type="color"
-          aria-label={`${label} picker`}
+          aria-label={t('builderTools.color.picker', { label })}
           disabled={disabled}
           value={resolved ? resolved.slice(0, 7) : '#000000'}
           onChange={(e) => {
@@ -168,8 +173,8 @@ export function ColorEditor({ label, value, onChange, themeColors, allowTokens =
         />
         <Input
           id={`${id}-hex`}
-          aria-label={`${label} hex value`}
-          placeholder={isThemeToken(value) ? `${roleLabel(value.slice(6))} (theme)` : allowAlpha ? '#rrggbb or #rrggbbaa' : '#rrggbb'}
+          aria-label={t('builderTools.color.hexValue', { label })}
+          placeholder={isThemeToken(value) ? t('builderTools.color.theme', { role: roleLabel(value.slice(6)) }) : allowAlpha ? t('builderTools.color.hexPlaceholderAlpha') : '#rrggbb'}
           value={hexText}
           maxLength={9}
           spellCheck={false}
@@ -191,7 +196,7 @@ export function ColorEditor({ label, value, onChange, themeColors, allowTokens =
       {hexError && <p id={`${id}-hex-error`} className="-mt-1 text-xs text-destructive">{hexError}</p>}
 
       <Input
-        aria-label={`${label} RGB value`}
+        aria-label={t('builderTools.color.rgbValue', { label })}
         placeholder={allowAlpha ? 'rgba(29, 78, 216, 0.5)' : 'rgb(29, 78, 216)'}
         value={rgbText}
         spellCheck={false}
@@ -211,7 +216,7 @@ export function ColorEditor({ label, value, onChange, themeColors, allowTokens =
       {allowAlpha && (
         <div className="flex flex-col gap-1">
           <div className="flex items-center justify-between text-xs">
-            <label htmlFor={`${id}-alpha`} className="font-medium">Opacity</label>
+            <label htmlFor={`${id}-alpha`} className="font-medium">{t('builderTools.color.opacity')}</label>
             <span className="text-muted-foreground tabular-nums">{Math.round(alpha * 100)} %</span>
           </div>
           <input
@@ -220,7 +225,7 @@ export function ColorEditor({ label, value, onChange, themeColors, allowTokens =
             min={0}
             max={100}
             step={1}
-            aria-label={`${label} opacity`}
+            aria-label={t('builderTools.color.opacityOf', { label })}
             disabled={disabled || !parsed}
             value={Math.round(alpha * 100)}
             onChange={(e) => {
@@ -229,7 +234,7 @@ export function ColorEditor({ label, value, onChange, themeColors, allowTokens =
             }}
             className="w-full accent-primary disabled:opacity-50"
           />
-          {isThemeToken(value) && <p className="text-xs text-muted-foreground">Theme colours are always solid. Pick a fixed colour to make it see-through.</p>}
+          {isThemeToken(value) && <p className="text-xs text-muted-foreground">{t('builderTools.color.themeSolid')}</p>}
         </div>
       )}
     </div>

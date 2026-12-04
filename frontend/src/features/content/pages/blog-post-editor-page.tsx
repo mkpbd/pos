@@ -21,14 +21,16 @@ import { slugify } from '@/features/content/slug'
 import { MediaField } from '@/features/media/components/media-picker'
 import { BanglaTranslations } from '@/features/translations/components/bangla-translations'
 import { bnErrors } from '@/features/translations/translations'
+import type { AdminMessageKey } from '@/i18n/types'
+import { useI18n } from '@/i18n/use-i18n'
 import { fieldErrorMap } from '@/lib/forms'
 
 const NONE = 'none'
 
-const MODES: { value: PublishMode; label: string; hint: string }[] = [
-  { value: 'draft', label: 'Draft', hint: 'Hidden from visitors.' },
-  { value: 'now', label: 'Publish now', hint: 'Visible on the blog right after saving.' },
-  { value: 'schedule', label: 'Schedule', hint: 'Goes live by itself at the chosen time.' },
+const MODES: { value: PublishMode; label: AdminMessageKey; hint: AdminMessageKey }[] = [
+  { value: 'draft', label: 'content.blog.mode.draft', hint: 'content.blog.mode.draft.hint' },
+  { value: 'now', label: 'content.blog.mode.now', hint: 'content.blog.mode.now.hint' },
+  { value: 'schedule', label: 'content.blog.mode.schedule', hint: 'content.blog.mode.schedule.hint' },
 ]
 
 function Counter({ value, max }: { value: string; max: number }) {
@@ -36,6 +38,7 @@ function Counter({ value, max }: { value: string; max: number }) {
 }
 
 function Editor({ post }: { post?: BlogPost }) {
+  const { t, dateTime } = useI18n()
   const navigate = useNavigate()
   const me = useAuth()
   const timeZone = me.organization?.timezone
@@ -59,8 +62,7 @@ function Editor({ post }: { post?: BlogPost }) {
       { id: post?.id, input: toBlogInput(draft, post, timeZone) },
       {
         onSuccess: (saved) => {
-          const verb = saved.state === 'scheduled' ? 'scheduled' : saved.state === 'published' ? 'published' : 'saved as a draft'
-          toast.success(`Post ${verb}.`)
+          toast.success(t(saved.state === 'scheduled' ? 'content.blog.toast.scheduled' : saved.state === 'published' ? 'content.blog.toast.published' : 'content.blog.toast.draft'))
           setDraft(toBlogDraft(saved, timeZone))
           if (!post) void navigate(`/content/blog/${saved.id}`, { replace: true })
         },
@@ -73,24 +75,24 @@ function Editor({ post }: { post?: BlogPost }) {
     )
   }
 
-  const submitLabel = draft.mode === 'draft' ? 'Save draft' : draft.mode === 'schedule' ? 'Schedule post' : post?.state === 'published' ? 'Save post' : 'Publish post'
+  const submitLabel = t(draft.mode === 'draft' ? 'content.blog.saveDraft' : draft.mode === 'schedule' ? 'content.blog.schedulePost' : post?.state === 'published' ? 'content.blog.savePost' : 'content.blog.publishPost')
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-6">
       <PageHeader
-        title={post ? post.title : 'New blog post'}
-        description={post ? blogPostPath(post.slug) : 'A post for the blog of your online store.'}
+        title={post ? post.title : t('content.blog.newTitle')}
+        description={post ? blogPostPath(post.slug) : t('content.blog.newDescription')}
         actions={
           <>
             <Button asChild variant="ghost">
-              <Link to="/content/blog"><ArrowLeftIcon data-icon="inline-start" /> All posts</Link>
+              <Link to="/content/blog"><ArrowLeftIcon data-icon="inline-start" /> {t('content.blog.allPosts')}</Link>
             </Button>
             {post && (
               <Button asChild variant="outline">
                 {post.state === 'published' ? (
-                  <a href={blogPostPath(post.slug)} target="_blank" rel="noreferrer"><ExternalLinkIcon data-icon="inline-start" /> View in store</a>
+                  <a href={blogPostPath(post.slug)} target="_blank" rel="noreferrer"><ExternalLinkIcon data-icon="inline-start" /> {t('content.viewInStore')}</a>
                 ) : (
-                  <a href={blogPostPath(post.slug, true)} target="_blank" rel="noreferrer"><EyeIcon data-icon="inline-start" /> Preview</a>
+                  <a href={blogPostPath(post.slug, true)} target="_blank" rel="noreferrer"><EyeIcon data-icon="inline-start" /> {t('content.preview')}</a>
                 )}
               </Button>
             )}
@@ -104,14 +106,14 @@ function Editor({ post }: { post?: BlogPost }) {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <Card>
           <CardContent className="flex flex-col gap-4">
-            <FormField label="Title" error={errors.title} hint={<Counter value={draft.title} max={BLOG_LIMITS.title} />}>
+            <FormField label={t('content.titleLabel')} error={errors.title} hint={<Counter value={draft.title} max={BLOG_LIMITS.title} />}>
               <Input
                 maxLength={BLOG_LIMITS.title}
                 value={draft.title}
                 onChange={(e) => set(slugTouched ? { title: e.target.value } : { title: e.target.value, slug: slugify(e.target.value) })}
               />
             </FormField>
-            <FormField label="Address" error={errors.slug} hint={`Shown at ${blogPostPath(draft.slug || 'your-address')}`}>
+            <FormField label={t('content.address')} error={errors.slug} hint={t('content.addressShownAt', { path: blogPostPath(draft.slug || 'your-address') })}>
               <Input
                 maxLength={BLOG_LIMITS.slug}
                 spellCheck={false}
@@ -122,21 +124,21 @@ function Editor({ post }: { post?: BlogPost }) {
                 }}
               />
             </FormField>
-            <FormField label="Excerpt" error={errors.excerpt} hint={<>Shown on the blog cards. Optional. <Counter value={draft.excerpt} max={BLOG_LIMITS.excerpt} /></>}>
+            <FormField label={t('content.blog.excerpt')} error={errors.excerpt} hint={<>{t('content.blog.excerptHint')} <Counter value={draft.excerpt} max={BLOG_LIMITS.excerpt} /></>}>
               <Textarea rows={3} maxLength={BLOG_LIMITS.excerpt} value={draft.excerpt} onChange={(e) => set({ excerpt: e.target.value })} />
             </FormField>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="post-body">Text</Label>
-              <RichTextEditor id="post-body" label="Post text" value={draft.body} onChange={(body) => set({ body })} invalid={!!errors.body_html} />
+              <Label htmlFor="post-body">{t('content.text')}</Label>
+              <RichTextEditor id="post-body" label={t('content.blog.bodyLabel')} value={draft.body} onChange={(body) => set({ body })} invalid={!!errors.body_html} />
               {errors.body_html && <p className="text-sm text-destructive">{errors.body_html}</p>}
             </div>
             <BanglaTranslations
               fields={[
-                { name: 'title', label: 'Title', base: draft.title, max: BLOG_LIMITS.title },
-                { name: 'excerpt', label: 'Excerpt', base: draft.excerpt, kind: 'textarea', rows: 3, max: BLOG_LIMITS.excerpt },
-                { name: 'body_html', label: 'Post text', base: draft.body, kind: 'rich' },
-                { name: 'seo_title', label: 'SEO title', base: draft.seoTitle, max: BLOG_LIMITS.seoTitle },
-                { name: 'seo_description', label: 'Meta description', base: draft.seoDescription, kind: 'textarea', rows: 3, max: BLOG_LIMITS.seoDescription },
+                { name: 'title', label: t('content.titleLabel'), base: draft.title, max: BLOG_LIMITS.title },
+                { name: 'excerpt', label: t('content.blog.excerpt'), base: draft.excerpt, kind: 'textarea', rows: 3, max: BLOG_LIMITS.excerpt },
+                { name: 'body_html', label: t('content.blog.bodyLabel'), base: draft.body, kind: 'rich' },
+                { name: 'seo_title', label: t('content.seoTitle'), base: draft.seoTitle, max: BLOG_LIMITS.seoTitle },
+                { name: 'seo_description', label: t('content.metaDescription'), base: draft.seoDescription, kind: 'textarea', rows: 3, max: BLOG_LIMITS.seoDescription },
               ]}
               value={draft.bn}
               onChange={(bn) => set({ bn })}
@@ -148,11 +150,11 @@ function Editor({ post }: { post?: BlogPost }) {
         <div className="flex flex-col gap-6">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center justify-between gap-2">Publishing {post && <BlogStateBadge state={post.state} />}</CardTitle>
+              <CardTitle className="flex items-center justify-between gap-2">{t('content.publishing')} {post && <BlogStateBadge state={post.state} />}</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               <fieldset className="flex flex-col gap-3">
-                <legend className="sr-only">Publishing</legend>
+                <legend className="sr-only">{t('content.publishing')}</legend>
                 {MODES.map((m) => (
                   <div key={m.value} className="flex items-start gap-2">
                     <input
@@ -166,39 +168,39 @@ function Editor({ post }: { post?: BlogPost }) {
                       className="mt-0.5 size-4 accent-primary"
                     />
                     <div className="flex flex-col">
-                      <Label htmlFor={`publish-${m.value}`}>{m.label}</Label>
-                      <span id={`publish-${m.value}-hint`} className="text-xs text-muted-foreground">{m.hint}</span>
+                      <Label htmlFor={`publish-${m.value}`}>{t(m.label)}</Label>
+                      <span id={`publish-${m.value}-hint`} className="text-xs text-muted-foreground">{t(m.hint)}</span>
                     </div>
                   </div>
                 ))}
               </fieldset>
               {draft.mode === 'schedule' && (
-                <FormField label="Publish at" error={errors.published_at} hint={timeZone ? `Time in ${timeZone}.` : undefined}>
+                <FormField label={t('content.publishAt')} error={errors.published_at} hint={timeZone ? t('content.blog.timeIn', { zone: timeZone }) : undefined}>
                   <Input type="datetime-local" value={draft.publishAt} onChange={(e) => set({ publishAt: e.target.value })} />
                 </FormField>
               )}
               {draft.mode === 'now' && post?.state === 'published' && post.published_at && (
-                <p className="text-xs text-muted-foreground">Published {new Date(post.published_at).toLocaleString(undefined, { timeZone, dateStyle: 'medium', timeStyle: 'short' })}; saving keeps that date.</p>
+                <p className="text-xs text-muted-foreground">{t('content.blog.keepsDate', { date: dateTime(post.published_at, { timeZone, dateStyle: 'medium', timeStyle: 'short' }) })}</p>
               )}
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="post-category">Category</Label>
+                <Label htmlFor="post-category">{t('content.blog.category')}</Label>
                 <Select value={draft.categoryId ?? NONE} onValueChange={(v) => set({ categoryId: v === NONE ? null : v })}>
                   <SelectTrigger id="post-category" aria-invalid={errors.category_id ? true : undefined}><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={NONE}>Uncategorised</SelectItem>
+                    <SelectItem value={NONE}>{t('content.blog.uncategorised')}</SelectItem>
                     {(categories.data ?? []).map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-                    {categoryMissing && draft.categoryId && <SelectItem value={draft.categoryId}>{post?.category?.name ?? 'Current category'}</SelectItem>}
+                    {categoryMissing && draft.categoryId && <SelectItem value={draft.categoryId}>{post?.category?.name ?? t('content.blog.currentCategory')}</SelectItem>}
                   </SelectContent>
                 </Select>
                 {errors.category_id ? (
                   <p className="text-sm text-destructive">{errors.category_id}</p>
                 ) : (
-                  categories.data?.length === 0 && <p className="text-sm text-muted-foreground">No categories yet; add them with “Categories” on the blog list.</p>
+                  categories.data?.length === 0 && <p className="text-sm text-muted-foreground">{t('content.blog.noCategories')}</p>
                 )}
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label>Cover image</Label>
-                <MediaField value={draft.coverId} onChange={(coverId) => set({ coverId })} title="Cover image" />
+                <Label>{t('content.blog.cover')}</Label>
+                <MediaField value={draft.coverId} onChange={(coverId) => set({ coverId })} title={t('content.blog.cover')} />
                 {errors.cover_media_id && <p className="text-sm text-destructive">{errors.cover_media_id}</p>}
               </div>
             </CardContent>
@@ -206,14 +208,14 @@ function Editor({ post }: { post?: BlogPost }) {
 
           <Card>
             <CardHeader>
-              <CardTitle>Search engines</CardTitle>
-              <CardDescription>Optional. Defaults to the title and the excerpt.</CardDescription>
+              <CardTitle>{t('content.searchEngines')}</CardTitle>
+              <CardDescription>{t('content.blog.seoHint')}</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
-              <FormField label="SEO title" error={errors.seo_title} hint={<Counter value={draft.seoTitle} max={BLOG_LIMITS.seoTitle} />}>
+              <FormField label={t('content.seoTitle')} error={errors.seo_title} hint={<Counter value={draft.seoTitle} max={BLOG_LIMITS.seoTitle} />}>
                 <Input maxLength={BLOG_LIMITS.seoTitle} value={draft.seoTitle} onChange={(e) => set({ seoTitle: e.target.value })} />
               </FormField>
-              <FormField label="Meta description" error={errors.seo_description} hint={<Counter value={draft.seoDescription} max={BLOG_LIMITS.seoDescription} />}>
+              <FormField label={t('content.metaDescription')} error={errors.seo_description} hint={<Counter value={draft.seoDescription} max={BLOG_LIMITS.seoDescription} />}>
                 <Textarea maxLength={BLOG_LIMITS.seoDescription} rows={3} value={draft.seoDescription} onChange={(e) => set({ seoDescription: e.target.value })} />
               </FormField>
             </CardContent>
@@ -221,7 +223,7 @@ function Editor({ post }: { post?: BlogPost }) {
 
           {post && (
             <Button type="button" variant="ghost" className="self-start text-destructive" onClick={() => setDeleting(true)}>
-              <Trash2Icon data-icon="inline-start" /> Delete post
+              <Trash2Icon data-icon="inline-start" /> {t('content.blog.delete')}
             </Button>
           )}
         </div>
@@ -231,14 +233,14 @@ function Editor({ post }: { post?: BlogPost }) {
         <ConfirmDialog
           open={deleting}
           onOpenChange={setDeleting}
-          title="Delete this post?"
-          description="Visitors will no longer find it. A post that a menu links to cannot be deleted; remove the link first."
-          confirmLabel="Delete post"
+          title={t('content.blog.delete.title')}
+          description={t('content.blog.delete.description')}
+          confirmLabel={t('content.blog.delete')}
           pending={remove.isPending}
           onConfirm={() =>
             remove.mutate(post.id, {
               onSuccess: () => {
-                toast.success('Post deleted.')
+                toast.success(t('content.blog.deleted'))
                 void navigate('/content/blog')
               },
               onError: (error) => {
@@ -257,9 +259,10 @@ function Editor({ post }: { post?: BlogPost }) {
 export function BlogPostEditorPage() {
   const { postId } = useParams()
   const query = useBlogPostQuery(postId)
+  const { t } = useI18n()
 
   if (!postId) return <Editor />
-  if (query.isPending) return <LoadingState label="Loading post" />
+  if (query.isPending) return <LoadingState label={t('content.blog.loadingOne')} />
   if (query.error) return <ErrorState error={query.error} onRetry={() => query.refetch()} />
   return <Editor key={query.data.id} post={query.data} />
 }

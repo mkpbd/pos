@@ -1,21 +1,15 @@
 /*
  * The words of the Page builder start screen (/admin/storefront/pages, B7) in English and Bangla.
- * Only this screen (pages list, 3-step guide, shop looks and their dialogs) switches language;
- * the editor stays English. `{name}` style placeholders are filled by `translate`; numbers are
+ * BN3c: they follow the admin's language (./screen-language.ts). `{name}` style placeholders are filled by `translate`; numbers are
  * written with Bangla digits in Bangla. Keys ending in `.one` / `.other` are a count's two forms.
  */
 
 export type ScreenLang = 'en' | 'bn'
 
-export const SCREEN_LANGS: readonly ScreenLang[] = ['en', 'bn']
-
 const en = {
-  // Screen and language switch
+  // Screen
   'screen.title': 'Page builder',
   'screen.intro': 'Design how your online shop looks. Customers see nothing new until you publish.',
-  'lang.label': 'Language of this screen',
-  'lang.en': 'English',
-  'lang.bn': 'বাংলা',
   'common.cancel': 'Cancel',
   'common.close': 'Close',
   'common.edit': 'Edit',
@@ -526,9 +520,6 @@ export type MessageKey = keyof typeof en
 const bn: Record<MessageKey, string> = {
   'screen.title': 'পেজ বিল্ডার',
   'screen.intro': 'আপনার অনলাইন দোকান দেখতে কেমন হবে, এখানে সাজান। আপনি পাবলিশ না করা পর্যন্ত ক্রেতারা নতুন কিছু দেখবেন না।',
-  'lang.label': 'এই পাতার ভাষা',
-  'lang.en': 'English',
-  'lang.bn': 'বাংলা',
   'common.cancel': 'বাতিল',
   'common.close': 'বন্ধ করুন',
   'common.edit': 'এডিট',
@@ -1041,10 +1032,6 @@ export type CountKey = MessageKey extends infer K ? (K extends `${infer Base}.on
 export function translateCount(lang: ScreenLang, key: CountKey, count: number, values: MessageValues = {}): string {
   const form = count === 1 ? 'one' : 'other'
   return translate(lang, `${key}.${form}` as MessageKey, { ...values, count })
-}
-
-export function isScreenLang(value: unknown): value is ScreenLang {
-  return value === 'en' || value === 'bn'
 }
 
 /** B11: a date and time in the store's timezone, in the language ("20 Nov, 09:00"). */

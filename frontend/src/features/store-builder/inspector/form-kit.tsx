@@ -16,6 +16,7 @@ import { RichTextEditor } from '@/features/content/components/rich-text-editor'
 import { mediaKeys, useMediaLookup, type MediaItem } from '@/features/media/api'
 import { MediaPicker } from '@/features/media/components/media-picker'
 import type { TranslationFieldKind } from '@/features/translations/translations'
+import { useT } from '@/i18n/use-i18n'
 import { api, toPaginated } from '@/lib/api/client'
 import type { MediaRef } from '@/storefront/types'
 import { newItemId, type ItemListChange } from './b6-model'
@@ -52,11 +53,12 @@ export function Note({ children }: { children: ReactNode }) {
 
 /** A rich text field for a list item (accordion panel, tab). */
 export function RichField({ id, label, value, max, error, onChange }: { id: string; label: string; value: string; max: number; error?: string; onChange: (html: string) => void }) {
+  const t = useT()
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={id}>{label}</Label>
       <RichTextEditor key={id} id={id} label={label} value={value} invalid={!!error} onChange={onChange} />
-      {error ? <FieldError message={error} /> : <p className="text-xs text-muted-foreground">{counter(value, max)} characters of HTML</p>}
+      {error ? <FieldError message={error} /> : <p className="text-xs text-muted-foreground">{t('builderInspector.kit.htmlCount', { count: counter(value, max) })}</p>}
     </div>
   )
 }
@@ -151,6 +153,7 @@ export function ImageListField<T extends ImageItem>(props: {
   reveal?: { itemId: string; token: number } | null
 }) {
   const { label, noun, list, items, range, errors, make, onChange, children, reveal } = props
+  const t = useT()
   const [open, setOpen] = useState(false)
   const lookup = useMediaRefs()
   const { byId } = useMediaLookup(items.map((i) => i.media_id).filter((id): id is string => !!id))
@@ -183,7 +186,7 @@ export function ImageListField<T extends ImageItem>(props: {
         {(item, i, update) => (
           <>
             <ImageChooser
-              title={`Choose the ${noun}`}
+              title={t('builderInspector.kit.chooseThe', { noun })}
               value={item.media_id || null}
               error={itemErrors(errors, list, i).media_id}
               onChange={(media_id, ref) => {
@@ -196,9 +199,9 @@ export function ImageListField<T extends ImageItem>(props: {
         )}
       </ItemList>
       <Button type="button" size="sm" className="self-start" disabled={room <= 0} onClick={() => setOpen(true)}>
-        <ImagePlusIcon data-icon="inline-start" /> {items.length === 0 ? `Choose ${noun}s` : `Add ${noun}s`}
+        <ImagePlusIcon data-icon="inline-start" /> {t(items.length === 0 ? 'builderInspector.kit.chooseMany' : 'builderInspector.kit.addMany', { noun })}
       </Button>
-      <MediaPicker open={open} onOpenChange={setOpen} title={`Add ${noun}s`} multiple max={Math.max(room, 1)} selected={[]} onConfirm={(ids) => void add(ids)} />
+      <MediaPicker open={open} onOpenChange={setOpen} title={t('builderInspector.kit.addMany', { noun })} multiple max={Math.max(room, 1)} selected={[]} onConfirm={(ids) => void add(ids)} />
     </div>
   )
 }
@@ -206,11 +209,12 @@ export function ImageListField<T extends ImageItem>(props: {
 /** The Bangla alt text (and caption) of an image list item. */
 export function ImageListBangla<N extends AnyElement>(props: ElementFormProps<N> & { list: string; item: { id: string; alt: string; caption?: string }; captions?: boolean }) {
   const { item, captions = true } = props
+  const t = useT()
   return (
     <ItemBangla
       {...props}
       itemId={item.id}
-      fields={[{ name: 'alt', label: 'Description (alt text)', base: item.alt }, ...(captions ? [{ name: 'caption', label: 'Caption', base: item.caption ?? '' }] : [])]}
+      fields={[{ name: 'alt', label: t('builderInspector.kit.altText'), base: item.alt }, ...(captions ? [{ name: 'caption', label: t('builderInspector.kit.caption'), base: item.caption ?? '' }] : [])]}
     />
   )
 }
@@ -227,6 +231,7 @@ export function DeviceColumnsField({ label, noun, value, base, onChange, error }
   onChange: (value: { base: number; tablet?: number; mobile?: number }) => void
   error?: string
 }) {
+  const t = useT()
   const set = (device: 'base' | 'tablet' | 'mobile', choice: string) => {
     const next = { ...value }
     if (choice === INHERIT) delete next[device as 'tablet' | 'mobile']
@@ -239,15 +244,15 @@ export function DeviceColumnsField({ label, noun, value, base, onChange, error }
       <legend className="mb-1.5 text-sm font-medium">{label}</legend>
       <div className="grid grid-cols-3 gap-2">
         {(['base', 'tablet', 'mobile'] as const).map((device) => {
-          const name = device === 'base' ? 'Desktop' : device === 'tablet' ? 'Tablet' : 'Mobile'
+          const name = t(device === 'base' ? 'builderInspector.device.desktop' : device === 'tablet' ? 'builderInspector.device.tablet' : 'builderInspector.device.mobile')
           const current = value[device]
           return (
             <div key={device} className="flex flex-col gap-1">
               <span className="text-xs text-muted-foreground">{name}</span>
               <Select value={current === undefined ? INHERIT : String(current)} onValueChange={(v) => set(device, v)}>
-                <SelectTrigger className="w-full" aria-label={`${noun} per row on ${name.toLowerCase()}`}><SelectValue /></SelectTrigger>
+                <SelectTrigger className="w-full" aria-label={t('builderInspector.kit.perRow', { noun, device: name.toLowerCase() })}><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {device !== 'base' && <SelectItem value={INHERIT}>{device === 'tablet' ? 'As desktop' : 'As tablet'}</SelectItem>}
+                  {device !== 'base' && <SelectItem value={INHERIT}>{t(device === 'tablet' ? 'builderInspector.kit.asDesktop' : 'builderInspector.kit.asTablet')}</SelectItem>}
                   {(device === 'base' ? range(base.min) : range(1)).map((n) => <SelectItem key={n} value={String(n)}>{n}</SelectItem>)}
                 </SelectContent>
               </Select>

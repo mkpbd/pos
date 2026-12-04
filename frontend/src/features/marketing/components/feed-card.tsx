@@ -14,12 +14,16 @@ import { useRotateFeedMutation, useToggleFeedMutation, type ProductFeed } from '
 import { FEED_COPY, withQuery } from '@/features/marketing/feeds'
 import { formatCount } from '@/features/marketing/marketing'
 import { formatDateTime } from '@/features/web-orders/orders'
+import { errorMessage } from '@/i18n/api-errors'
+import { useT } from '@/i18n/use-i18n'
 
 /** One shopping channel's feed: on / off, its secret address to copy, facts, a new address, and where to paste it. */
 export function FeedCard({ feed, canManage }: { feed: ProductFeed; canManage: boolean }) {
   const id = useId()
+  const t = useT()
   const me = useAuth()
   const copy = FEED_COPY[feed.channel]
+  const where = t(copy.where)
   const toggle = useToggleFeedMutation()
   const rotate = useRotateFeedMutation()
   const [confirmRotate, setConfirmRotate] = useState(false)
@@ -32,10 +36,12 @@ export function FeedCard({ feed, canManage }: { feed: ProductFeed; canManage: bo
         onSuccess: (saved) =>
           toast.success(
             saved.enabled
-              ? `The ${copy.short} feed is on${saved.item_count === null ? '' : ` with ${formatCount(saved.item_count)} product${saved.item_count === 1 ? '' : 's'}`}.`
-              : `The ${copy.short} feed is off. Its address shows nothing until you turn it on again.`,
+              ? saved.item_count === null
+                ? t('marketing.feed.on', { name: copy.short })
+                : t('marketing.feed.onWith', { name: copy.short, count: saved.item_count })
+              : t('marketing.feed.off', { name: copy.short }),
           ),
-        onError: (e) => toast.error(e.message),
+        onError: (e) => toast.error(errorMessage(e)),
       },
     )
 
@@ -43,11 +49,11 @@ export function FeedCard({ feed, canManage }: { feed: ProductFeed; canManage: bo
     <Card data-testid={`feed-${feed.channel}`}>
       <CardHeader>
         <CardTitle>
-          <h2 id={`${id}-title`}>{copy.title}</h2>
+          <h2 id={`${id}-title`}>{t(copy.title)}</h2>
         </CardTitle>
-        <CardDescription>{copy.description}</CardDescription>
+        <CardDescription>{t(copy.description)}</CardDescription>
         <CardAction>
-          <Badge variant={feed.enabled ? 'success' : 'outline'}>{feed.enabled ? 'On' : 'Off'}</Badge>
+          <Badge variant={feed.enabled ? 'success' : 'outline'}>{feed.enabled ? t('marketing.feed.badgeOn') : t('marketing.feed.badgeOff')}</Badge>
         </CardAction>
       </CardHeader>
       <CardContent className="grid gap-6 lg:grid-cols-2">
@@ -55,37 +61,37 @@ export function FeedCard({ feed, canManage }: { feed: ProductFeed; canManage: bo
           <div className="flex items-start gap-3">
             <Switch id={`${id}-on`} className="mt-0.5" checked={feed.enabled} disabled={!canManage || toggle.isPending} onCheckedChange={onToggle} aria-describedby={`${id}-on-help`} />
             <div className="flex flex-col gap-0.5">
-              <Label htmlFor={`${id}-on`}>Send my products to {copy.short}</Label>
+              <Label htmlFor={`${id}-on`}>{t('marketing.feed.send', { name: copy.short })}</Label>
               <p id={`${id}-on-help`} className="text-sm text-muted-foreground">
-                {feed.enabled ? `${copy.short} collects your products from the address below.` : `Off: the address shows nothing. Turn it on, then paste the address in ${copy.where}.`}
+                {feed.enabled ? t('marketing.feed.onHelp', { name: copy.short }) : t('marketing.feed.offHelp', { where })}
               </p>
             </div>
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor={`${id}-url`}>Feed address</Label>
+            <Label htmlFor={`${id}-url`}>{t('marketing.feed.address')}</Label>
             <div className="flex gap-2">
               <Input id={`${id}-url`} readOnly value={feed.xml_url} className="min-w-0 font-mono text-xs" onFocus={(e) => e.currentTarget.select()} aria-describedby={`${id}-url-help`} />
-              <Button type="button" variant="outline" aria-label={`Copy the ${copy.short} feed address`} onClick={() => void copyText(feed.xml_url, 'Feed address copied.')}>
-                <CopyIcon data-icon="inline-start" /> Copy
+              <Button type="button" variant="outline" aria-label={t('marketing.feed.copyAddress', { name: copy.short })} onClick={() => void copyText(feed.xml_url, t('marketing.feed.addressCopied'))}>
+                <CopyIcon data-icon="inline-start" /> {t('marketing.copy')}
               </Button>
             </div>
-            <p id={`${id}-url-help`} className="text-xs text-muted-foreground">Private to your shop. If it was shared by mistake, make a new one below.</p>
+            <p id={`${id}-url-help`} className="text-xs text-muted-foreground">{t('marketing.feed.private')}</p>
           </div>
 
           <details className="group rounded-md border px-3 py-2 text-sm">
-            <summary className="cursor-pointer font-medium">Other versions of this address</summary>
+            <summary className="cursor-pointer font-medium">{t('marketing.feed.otherVersions')}</summary>
             <ul className="mt-2 flex flex-col gap-2">
               <li className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-muted-foreground">CSV file, for a channel that asks for a spreadsheet</span>
-                <Button type="button" variant="ghost" size="sm" onClick={() => void copyText(feed.csv_url, 'CSV address copied.')}>
-                  <CopyIcon data-icon="inline-start" /> Copy CSV address
+                <span className="text-muted-foreground">{t('marketing.feed.csv')}</span>
+                <Button type="button" variant="ghost" size="sm" onClick={() => void copyText(feed.csv_url, t('marketing.feed.csvCopied'))}>
+                  <CopyIcon data-icon="inline-start" /> {t('marketing.feed.copyCsv')}
                 </Button>
               </li>
               <li className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-muted-foreground">Product names and descriptions in Bangla</span>
-                <Button type="button" variant="ghost" size="sm" onClick={() => void copyText(withQuery(feed.xml_url, 'lang', 'bn'), 'Bangla address copied.')}>
-                  <CopyIcon data-icon="inline-start" /> Copy Bangla address
+                <span className="text-muted-foreground">{t('marketing.feed.bangla')}</span>
+                <Button type="button" variant="ghost" size="sm" onClick={() => void copyText(withQuery(feed.xml_url, 'lang', 'bn'), t('marketing.feed.banglaCopied'))}>
+                  <CopyIcon data-icon="inline-start" /> {t('marketing.feed.copyBangla')}
                 </Button>
               </li>
             </ul>
@@ -93,34 +99,34 @@ export function FeedCard({ feed, canManage }: { feed: ProductFeed; canManage: bo
 
           <dl className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
             <div className="rounded-md border p-3">
-              <dt className="text-xs text-muted-foreground">Products in the feed</dt>
+              <dt className="text-xs text-muted-foreground">{t('marketing.feed.products')}</dt>
               <dd className="font-mono text-lg font-semibold" data-testid={`feed-${feed.channel}-count`}>{feed.item_count === null ? '—' : formatCount(feed.item_count)}</dd>
             </div>
             <div className="rounded-md border p-3">
-              <dt className="text-xs text-muted-foreground">Last updated</dt>
-              <dd className="text-sm font-medium">{feed.last_generated_at ? formatDateTime(feed.last_generated_at, timeZone) : 'Not made yet'}</dd>
+              <dt className="text-xs text-muted-foreground">{t('marketing.feed.lastUpdated')}</dt>
+              <dd className="text-sm font-medium">{feed.last_generated_at ? formatDateTime(feed.last_generated_at, timeZone) : t('marketing.feed.notMade')}</dd>
             </div>
           </dl>
 
           {canManage && (
             <div className="flex flex-col gap-1">
               <Button type="button" variant="outline" className="self-start" disabled={rotate.isPending} onClick={() => setConfirmRotate(true)}>
-                <RefreshCwIcon data-icon="inline-start" /> Make a new address
+                <RefreshCwIcon data-icon="inline-start" /> {t('marketing.feed.newAddress')}
               </Button>
-              <p className="text-xs text-muted-foreground">The old address stops working at once.</p>
+              <p className="text-xs text-muted-foreground">{t('marketing.feed.oldStops')}</p>
             </div>
           )}
         </div>
 
         <section aria-labelledby={`${id}-steps`} className="flex flex-col gap-3 rounded-lg bg-muted/50 p-4">
-          <h3 id={`${id}-steps`} className="text-sm font-semibold">Where to paste this: {copy.where}</h3>
+          <h3 id={`${id}-steps`} className="text-sm font-semibold">{t('marketing.feed.whereToPaste', { where })}</h3>
           <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-sm">
-            {copy.steps.map((step) => <li key={step}>{step}</li>)}
+            {copy.steps.map((step) => <li key={step}>{t(step)}</li>)}
           </ol>
-          <p className="text-sm text-muted-foreground">{copy.after}</p>
+          <p className="text-sm text-muted-foreground">{t(copy.after)}</p>
           <a href={copy.link.href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 self-start text-sm text-primary underline-offset-4 hover:underline">
-            {copy.link.label} <ExternalLinkIcon className="size-3.5" aria-hidden />
-            <span className="sr-only">(opens in a new tab)</span>
+            {t(copy.link.label)} <ExternalLinkIcon className="size-3.5" aria-hidden />
+            <span className="sr-only">{t('marketing.opensNewTab')}</span>
           </a>
         </section>
       </CardContent>
@@ -128,14 +134,14 @@ export function FeedCard({ feed, canManage }: { feed: ProductFeed; canManage: bo
       <ConfirmDialog
         open={confirmRotate}
         onOpenChange={setConfirmRotate}
-        title={`Make a new ${copy.short} feed address?`}
-        description={`The current address stops working at once. Paste the new address into ${copy.where} afterwards, or your products there stop updating.`}
-        confirmLabel="Make new address"
+        title={t('marketing.feed.rotate.title', { name: copy.short })}
+        description={t('marketing.feed.rotate.description', { where })}
+        confirmLabel={t('marketing.feed.rotate.confirm')}
         pending={rotate.isPending}
         onConfirm={() =>
           rotate.mutate(feed.channel, {
-            onSuccess: () => toast.success(`New ${copy.short} feed address made. Copy it into ${copy.where}.`),
-            onError: (e) => toast.error(e.message),
+            onSuccess: () => toast.success(t('marketing.feed.rotated', { name: copy.short, where })),
+            onError: (e) => toast.error(errorMessage(e)),
             onSettled: () => setConfirmRotate(false),
           })
         }

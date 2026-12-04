@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { LightbulbIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useT } from '@/i18n/use-i18n'
 import { dropTargetOf } from '../media-upload'
 import { findNode } from '../tree'
 import { useEditor } from '../store'
@@ -16,6 +17,7 @@ import { TIP_TEXT } from './tour-steps'
 
 /** A one-line tip: lightbulb, the words (Bangla line under English ones for Bangla stores), an optional action, dismiss. */
 export function TipLine({ id, lang, bangla, onDismiss, action, className }: { id: TipId; lang: EaseLang; bangla: boolean; onDismiss: () => void; action?: ReactNode; className?: string }) {
+  const t = useT()
   const text = TIP_TEXT[id]
   return (
     <div role="note" data-testid={`tip-${id}`} className={className ?? 'flex items-center gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950'}>
@@ -29,7 +31,7 @@ export function TipLine({ id, lang, bangla, onDismiss, action, className }: { id
         )}
       </p>
       {action}
-      <Button type="button" variant="ghost" size="icon-sm" aria-label="Dismiss tip" title="Dismiss tip" onClick={onDismiss} className="text-amber-950 hover:bg-amber-100">
+      <Button type="button" variant="ghost" size="icon-sm" aria-label={t('builderTools.easy.dismissTip')} title={t('builderTools.easy.dismissTip')} onClick={onDismiss} className="text-amber-950 hover:bg-amber-100">
         <XIcon />
       </Button>
     </div>
@@ -70,6 +72,7 @@ export function CanvasTips() {
 /** The publish dialog's tip, the first time it opens: Check page first (with a button that opens it). */
 export function FirstPublishTip({ onShowCheck }: { onShowCheck?: () => void }) {
   const { available, tipSeen, seeTip, lang, bangla } = useEaseUi()
+  const t = useT()
   const [shown, setShown] = useState(() => available && !tipSeen('publish'))
   useEffect(() => {
     if (shown) seeTip('publish')
@@ -84,7 +87,7 @@ export function FirstPublishTip({ onShowCheck }: { onShowCheck?: () => void }) {
       action={
         onShowCheck && (
           <Button type="button" variant="outline" size="sm" onClick={onShowCheck}>
-            Check page
+            {t('builderTools.easy.checkPage')}
           </Button>
         )
       }

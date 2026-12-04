@@ -13,6 +13,7 @@ import { KEPT_DAYS } from '@/features/storefront/assistant/model'
 import { AssistantSettingsCard } from '@/features/storefront/assistant/settings-card'
 import { AssistantSummaryCards } from '@/features/storefront/assistant/summary'
 import { StorefrontHeader } from '@/features/storefront/components/storefront-header'
+import { useT } from '@/i18n/use-i18n'
 
 /*
  * Online store → Assistant (AI2b, /storefront/assistant; storefront.manage): the shopper support
@@ -20,6 +21,7 @@ import { StorefrontHeader } from '@/features/storefront/components/storefront-he
  * for the organization (the route is guarded by storefront.manage; the tab also checks AI).
  */
 export function AssistantPage() {
+  const t = useT()
   const me = useAuth()
   const aiOn = aiSwitchedOn(me)
 
@@ -30,8 +32,8 @@ export function AssistantPage() {
         <div role="note" className="flex gap-3 rounded-lg border border-dashed p-4 text-sm">
           <BotOffIcon className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
           <div className="flex flex-col gap-1">
-            <p className="font-medium">The shop assistant needs AI</p>
-            <p className="text-muted-foreground">AI is turned off for your shop. An administrator can turn it on under Organization → AI assistant.</p>
+            <p className="font-medium">{t('storeAssistant.aiOff.title')}</p>
+            <p className="text-muted-foreground">{t('storeAssistant.aiOff.body')}</p>
           </div>
         </div>
       ) : (
@@ -42,6 +44,7 @@ export function AssistantPage() {
 }
 
 function AssistantContent({ timeZone }: { timeZone: string | undefined }) {
+  const t = useT()
   const id = useId()
   const settings = useStorefrontSettingsQuery()
   const [initial] = useState(() => defaultReportRange(timeZone))
@@ -51,14 +54,14 @@ function AssistantContent({ timeZone }: { timeZone: string | undefined }) {
   return (
     <>
       <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold">Shop assistant</h2>
-        <p className="text-sm text-muted-foreground">An AI chat on your store that answers shoppers’ questions from your products, delivery, payment and return rules.</p>
+        <h2 className="text-lg font-semibold">{t('storeAssistant.title')}</h2>
+        <p className="text-sm text-muted-foreground">{t('storeAssistant.intro')}</p>
       </div>
 
       {settings.isPending ? (
-        <LoadingState rows={4} label="Loading the assistant settings" />
+        <LoadingState rows={4} label={t('storeAssistant.settingsLoading')} />
       ) : settings.isError ? (
-        <ErrorState error={settings.error} onRetry={() => settings.refetch()} title="Could not load the assistant settings" />
+        <ErrorState error={settings.error} onRetry={() => settings.refetch()} title={t('storeAssistant.settingsLoadFailed')} />
       ) : (
         <AssistantSettingsCard key={settings.data.updated_at ?? 'new'} settings={settings.data} />
       )}
@@ -66,23 +69,23 @@ function AssistantContent({ timeZone }: { timeZone: string | undefined }) {
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="flex flex-col gap-1">
-            <h2 className="text-lg font-semibold">What shoppers asked</h2>
+            <h2 className="text-lg font-semibold">{t('storeAssistant.asked.title')}</h2>
             <p role="note" className="flex items-center gap-1.5 text-sm text-muted-foreground">
               <ClockIcon className="size-4 shrink-0" aria-hidden />
-              Conversations are kept for {KEPT_DAYS} days.
+              {t('storeAssistant.asked.kept', { days: KEPT_DAYS })}
             </p>
           </div>
           <fieldset className="flex flex-wrap items-end gap-2">
-            <legend className="sr-only">Days to show</legend>
+            <legend className="sr-only">{t('storeAssistant.range.legend')}</legend>
             <div className="flex flex-col gap-1">
-              <Label htmlFor={`${id}-from`}>From</Label>
+              <Label htmlFor={`${id}-from`}>{t('storeAssistant.range.from')}</Label>
               <Input id={`${id}-from`} type="date" className="w-40" value={range.from} max={range.to || undefined} onChange={(e) => setRange((r) => ({ ...r, from: e.target.value }))} />
             </div>
             <div className="flex flex-col gap-1">
-              <Label htmlFor={`${id}-to`}>To</Label>
+              <Label htmlFor={`${id}-to`}>{t('storeAssistant.range.to')}</Label>
               <Input id={`${id}-to`} type="date" className="w-40" value={range.to} min={range.from || undefined} onChange={(e) => setRange((r) => ({ ...r, to: e.target.value }))} />
             </div>
-            {changed && <Button variant="ghost" onClick={() => setRange(initial)}>Last {KEPT_DAYS} days</Button>}
+            {changed && <Button variant="ghost" onClick={() => setRange(initial)}>{t('storeAssistant.range.reset', { days: KEPT_DAYS })}</Button>}
           </fieldset>
         </div>
         <AssistantSummaryCards range={range} />

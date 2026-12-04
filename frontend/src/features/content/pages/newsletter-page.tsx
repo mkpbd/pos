@@ -12,16 +12,19 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { NEWSLETTER_EXPORT_URL, useSubscribersQuery, type SubscriberStatus } from '@/features/content/api'
 import { ContentHeader } from '@/features/content/components/content-header'
+import type { AdminMessageKey } from '@/i18n/types'
+import { useI18n } from '@/i18n/use-i18n'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 
 const ALL = 'all'
-const STATUS: Record<SubscriberStatus, { label: string; variant: 'success' | 'warning' | 'soft' }> = {
-  subscribed: { label: 'Subscribed', variant: 'success' },
-  pending: { label: 'Awaiting confirmation', variant: 'warning' },
-  unsubscribed: { label: 'Unsubscribed', variant: 'soft' },
+const STATUS: Record<SubscriberStatus, { label: AdminMessageKey; variant: 'success' | 'warning' | 'soft' }> = {
+  subscribed: { label: 'content.newsletter.subscribed', variant: 'success' },
+  pending: { label: 'content.newsletter.pending', variant: 'warning' },
+  unsubscribed: { label: 'content.newsletter.unsubscribed', variant: 'soft' },
 }
 
 export function NewsletterPage() {
+  const { t, date } = useI18n()
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState<SubscriberStatus | typeof ALL>(ALL)
@@ -36,12 +39,12 @@ export function NewsletterPage() {
           <>
             {/* BD2b: write and send newsletter e-mails to the confirmed subscribers. */}
             <Button asChild variant="outline">
-              <Link to="/marketing/newsletter"><MailIcon data-icon="inline-start" /> Campaigns</Link>
+              <Link to="/marketing/newsletter"><MailIcon data-icon="inline-start" /> {t('content.newsletter.campaigns')}</Link>
             </Button>
             <ExportMenu list="newsletterSubscribers" query={filters} disabled={!subscribers.data?.items.length} />
             <Button asChild variant="outline">
               <a href={NEWSLETTER_EXPORT_URL} download>
-                <DownloadIcon data-icon="inline-start" /> Export subscribers (CSV)
+                <DownloadIcon data-icon="inline-start" /> {t('content.newsletter.exportCsv')}
               </a>
             </Button>
           </>
@@ -50,10 +53,10 @@ export function NewsletterPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Newsletter sign-ups</CardTitle>
+          <CardTitle>{t('content.newsletter.title')}</CardTitle>
           <CardDescription>
-            Visitors confirm their address through an e-mailed link before they count as subscribed. The export contains confirmed subscribers only, for your mailing tool.
-            {subscribers.data && ` ${subscribers.data.counts.subscribed} subscribed, ${subscribers.data.counts.pending} awaiting confirmation.`}
+            {t('content.newsletter.description')}
+            {subscribers.data && ` ${t('content.newsletter.counts', { subscribed: String(subscribers.data.counts.subscribed), pending: String(subscribers.data.counts.pending) })}`}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
@@ -62,8 +65,8 @@ export function NewsletterPage() {
               <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 className="pl-8"
-                placeholder="Search e-mail"
-                aria-label="Search subscribers"
+                placeholder={t('content.newsletter.searchPlaceholder')}
+                aria-label={t('content.newsletter.search')}
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value)
@@ -78,38 +81,38 @@ export function NewsletterPage() {
                 setPage(1)
               }}
             >
-              <SelectTrigger aria-label="Status" className="w-52"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label={t('content.status')} className="w-52"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value={ALL}>All</SelectItem>
-                {(Object.keys(STATUS) as SubscriberStatus[]).map((s) => <SelectItem key={s} value={s}>{STATUS[s].label}</SelectItem>)}
+                <SelectItem value={ALL}>{t('content.all')}</SelectItem>
+                {(Object.keys(STATUS) as SubscriberStatus[]).map((s) => <SelectItem key={s} value={s}>{t(STATUS[s].label)}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
 
           {subscribers.isPending ? (
-            <LoadingState label="Loading subscribers" />
+            <LoadingState label={t('content.newsletter.loading')} />
           ) : subscribers.error ? (
             <ErrorState error={subscribers.error} onRetry={() => subscribers.refetch()} />
           ) : subscribers.data.items.length === 0 ? (
-            <EmptyState title="No sign-ups yet" description="Add a newsletter section to your homepage to collect them." />
+            <EmptyState title={t('content.newsletter.none')} description={t('content.newsletter.emptyHint')} />
           ) : (
             <>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>E-mail</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="hidden md:table-cell">Signed up</TableHead>
-                    <TableHead className="hidden md:table-cell">Confirmed</TableHead>
+                    <TableHead>{t('content.newsletter.email')}</TableHead>
+                    <TableHead>{t('content.status')}</TableHead>
+                    <TableHead className="hidden md:table-cell">{t('content.newsletter.signedUp')}</TableHead>
+                    <TableHead className="hidden md:table-cell">{t('content.newsletter.confirmed')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {subscribers.data.items.map((s) => (
                     <TableRow key={s.id}>
                       <TableCell>{s.email}</TableCell>
-                      <TableCell><Badge variant={STATUS[s.status].variant}>{STATUS[s.status].label}</Badge></TableCell>
-                      <TableCell className="hidden text-sm whitespace-nowrap text-muted-foreground md:table-cell">{s.created_at ? new Date(s.created_at).toLocaleDateString() : '—'}</TableCell>
-                      <TableCell className="hidden text-sm whitespace-nowrap text-muted-foreground md:table-cell">{s.confirmed_at ? new Date(s.confirmed_at).toLocaleDateString() : '—'}</TableCell>
+                      <TableCell><Badge variant={STATUS[s.status].variant}>{t(STATUS[s.status].label)}</Badge></TableCell>
+                      <TableCell className="hidden text-sm whitespace-nowrap text-muted-foreground md:table-cell">{s.created_at ? date(s.created_at) : '—'}</TableCell>
+                      <TableCell className="hidden text-sm whitespace-nowrap text-muted-foreground md:table-cell">{s.confirmed_at ? date(s.confirmed_at) : '—'}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

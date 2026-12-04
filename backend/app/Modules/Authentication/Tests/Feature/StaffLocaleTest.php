@@ -272,6 +272,81 @@ class StaffLocaleTest extends TestCase
         $this->assertSame('en', App::getLocale());
     }
 
+    /** BN3b: one field name per area of the online-store admin reads in Bangla. */
+    public function test_the_online_store_field_names_are_in_bangla(): void
+    {
+        ['admin' => $admin] = $this->provisionTenant();
+        $admin->forceFill(['locale' => 'bn'])->save();
+        $this->actingAsUser($admin);
+        $key = fn () => ['Idempotency-Key' => (string) Str::uuid()];
+
+        // Store settings: cart reminders and the shop assistant
+        $this->patchJson('/api/v1/storefront/settings', ['cart_reminder_after_hours' => 'soon', 'assistant' => ['daily_conversation_limit' => 'many']])
+            ->assertStatus(422)
+            ->assertJsonPath('error.details.cart_reminder_after_hours.0', 'কত ঘণ্টা পর কার্ট রিমাইন্ডার একটি পূর্ণ সংখ্যা হতে হবে।')
+            ->assertJsonPath('error.details', fn (array $errors) => $errors['assistant.daily_conversation_limit'] === ['দৈনিক কথোপকথনের সীমা একটি পূর্ণ সংখ্যা হতে হবে।']);
+        // Theme (draft settings)
+        $this->putJson('/api/v1/storefront/theme/draft', ['revision' => 0, 'settings' => ['typography' => ['body_size' => 'big']]])->assertStatus(422)
+            ->assertJsonPath('error.details', fn (array $errors) => $errors['settings.typography.body_size'][0] === 'লেখার আকার একটি পূর্ণ সংখ্যা হতে হবে।');
+        // Homepage sections (a config item) and banners
+        $this->postJson('/api/v1/storefront/homepage-sections', ['type' => 'features_strip', 'config' => ['items' => [['icon' => 'truck']]]])->assertStatus(422)
+            ->assertJsonPath('error.details', fn (array $errors) => $errors['config.items.0.title'] === ['শিরোনাম দিতে হবে।']);
+        $this->postJson('/api/v1/storefront/banners', [])->assertStatus(422)
+            ->assertJsonPath('error.details.desktop_media_id.0', 'ডেস্কটপের ছবি দিতে হবে।');
+        // A rule with its own message is translated whole (lang/bn.json), never half-Bangla.
+        $this->postJson('/api/v1/storefront/banners', ['link_url' => 'javascript:alert(1)'])->assertStatus(422)
+            ->assertJsonPath('error.details.link_url.0', fn (string $m) => str_ends_with($m, 'সাইটের একটি পাথ (যেমন /sale) অথবা http(s) লিংক হতে হবে।') && ! str_contains($m, 'must be'));
+        // Menus and redirects
+        $this->postJson('/api/v1/storefront/menus', ['name' => 'Main'])->assertStatus(422)
+            ->assertJsonPath('error.details.location.0', 'মেনুর জায়গা দিতে হবে।');
+        $this->postJson('/api/v1/storefront/redirects', [])->assertStatus(422)
+            ->assertJsonPath('error.details.from_path.0', 'পুরনো ঠিকানা দিতে হবে।');
+        // Festivals
+        $this->postJson('/api/v1/storefront/festivals/eid-ul-fitr/setup', [])->assertStatus(422)
+            ->assertJsonPath('error.details.year.0', 'বছর দিতে হবে।');
+        // Online catalog: size guides and the AI writer
+        $this->postJson('/api/v1/online-catalog/size-guides', ['name' => 'Shirts', 'title' => 'Shirt sizes'])->assertStatus(422)
+            ->assertJsonPath('error.details.columns.0', 'কলাম দিতে হবে।');
+        $this->postJson('/api/v1/online-catalog/ai/write', [])->assertStatus(422)
+            ->assertJsonPath('error.details.subject.0', 'বিষয় দিতে হবে।');
+        // Online payments
+        $this->putJson('/api/v1/payment-gateways/cod', ['display_name' => ''])->assertStatus(422)
+            ->assertJsonPath('error.details.display_name.0', 'দেখানোর নাম দিতে হবে।');
+        // Shipping
+        $this->postJson('/api/v1/shipping/zones', ['name' => 'Dhaka', 'district_ids' => 'all'])->assertStatus(422)
+            ->assertJsonPath('error.details.district_ids.0', 'জেলা একটি তালিকা হতে হবে।');
+        // Reviews
+        $this->getJson('/api/v1/reviews?rating=five')->assertStatus(422)
+            ->assertJsonPath('error.details.rating.0', 'রেটিং একটি পূর্ণ সংখ্যা হতে হবে।');
+        // Bangla translations of store texts
+        $this->postJson('/api/v1/cms/faq', ['question' => 'Delivery time?', 'answer_html' => '<p>2 days</p>', 'translations' => ['bn' => ['answer_html' => ['x']]]])
+            ->assertStatus(422)->assertJsonPath('error.details', fn (array $errors) => $errors['translations.bn.answer_html'] === ['উত্তরের অনুবাদ লেখা (টেক্সট) হতে হবে।']);
+        // Marketing: tracking, social posts, newsletters
+        $this->patchJson('/api/v1/marketing/tracking', ['meta_capi_enabled' => 'maybe'])->assertStatus(422)
+            ->assertJsonPath('error.details.meta_capi_enabled.0', 'Meta Conversions API হ্যাঁ অথবা না হতে হবে।');
+        $this->postJson('/api/v1/social/posts', [], $key())->assertStatus(422)
+            ->assertJsonPath('error.details.caption.0', 'ক্যাপশন দিতে হবে।');
+        $this->postJson('/api/v1/newsletter/campaigns', [])->assertStatus(422)
+            ->assertJsonPath('error.details.body.0', 'মূল লেখা দিতে হবে।');
+        // Content (blog)
+        $this->postJson('/api/v1/cms/blog-posts', ['slug' => 'eid-guide', 'title' => 'Eid guide', 'cover_media_id' => 'nope'])->assertStatus(422)
+            ->assertJsonPath('error.details.cover_media_id.0', 'কভার ছবি একটি সঠিক UUID হতে হবে।');
+        // Media
+        $this->postJson('/api/v1/media', ['alt' => str_repeat('a', 201)])->assertStatus(422)
+            ->assertJsonPath('error.details.alt.0', 'বিকল্প লেখা (alt) 200 অক্ষরের বেশি হতে পারবে না।');
+
+        // An English user still gets Laravel's words.
+        $admin->forceFill(['locale' => 'en'])->save();
+        $this->actingAsUser($admin);
+        $this->postJson('/api/v1/storefront/banners', [])->assertStatus(422)
+            ->assertJsonPath('error.details.desktop_media_id.0', 'The desktop media id field is required.');
+        $this->postJson('/api/v1/storefront/banners', ['link_url' => 'javascript:alert(1)'])->assertStatus(422)
+            ->assertJsonPath('error.details.link_url.0', 'The link url must be a site path such as /sale or an http(s) URL.');
+        $this->getJson('/api/v1/reviews?rating=five')->assertStatus(422)
+            ->assertJsonPath('error.details.rating.0', 'The rating field must be an integer.');
+        $this->assertSame('en', App::getLocale());
+    }
+
     public function test_the_sign_in_routes_take_the_x_locale_header(): void
     {
         $this->postJson('/api/v1/auth/login', [], ['X-Locale' => 'bn'])->assertStatus(422)
@@ -296,6 +371,13 @@ class StaffLocaleTest extends TestCase
         $this->getJson('http://shop.example.test/api/v1/store/geo/districts?division=abc&lang=bn', ['X-Locale' => 'bn'])
             ->assertStatus(422)
             ->assertJsonPath('error.details.division.0', 'The division field must be an integer.');
+        // BN3b: shopper requests whose field names now have a Bangla word for staff stay English.
+        $this->getJson('http://shop.example.test/api/v1/store/products/red-saree/reviews?rating=five', ['X-Locale' => 'bn'])
+            ->assertStatus(422)
+            ->assertJsonPath('error.details.rating.0', 'The rating field must be an integer.');
+        $this->postJson('http://shop.example.test/api/v1/store/newsletter', ['email' => 'not-an-email'], ['X-Locale' => 'bn'])
+            ->assertStatus(422)
+            ->assertJsonPath('error.details.email.0', 'The email field must be a valid email address.');
         $this->assertSame('en', App::getLocale());
     }
 

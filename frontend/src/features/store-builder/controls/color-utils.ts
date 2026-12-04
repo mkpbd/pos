@@ -5,6 +5,8 @@
  * `theme:<role>`.
  */
 
+import { translate } from '@/i18n/use-i18n'
+import type { AdminMessageKey } from '@/i18n/types'
 import { THEME_COLOR_ROLES } from '@/storefront/builder/validate'
 
 export type Rgba = { r: number; g: number; b: number; a: number }
@@ -13,43 +15,39 @@ export type PaletteColor = { name: string; hex: string }
 
 export type ThemeRole = (typeof THEME_COLOR_ROLES)[number]
 
-/** Plain names of the theme colour roles (the theme page calls `accent` "Secondary"). */
-export const ROLE_LABELS: Record<string, string> = {
-  primary: 'Primary',
-  primary_foreground: 'Text on primary',
-  accent: 'Secondary',
-  accent_foreground: 'Text on secondary',
-  highlight: 'Highlight',
-  sale: 'Sale badge',
-  heading: 'Headings',
-  text: 'Body text',
-  canvas: 'Page background',
-  surface: 'Card background',
-  border: 'Borders',
-  button: 'Button',
-  button_foreground: 'Button text',
-  button_hover: 'Button hover',
-  link: 'Links',
-}
+const ROLES = ['primary', 'primary_foreground', 'accent', 'accent_foreground', 'highlight', 'sale', 'heading', 'text', 'canvas', 'surface', 'border', 'button', 'button_foreground', 'button_hover', 'link'] as const
+
+/** Plain names of the theme colour roles (the theme page calls `accent` "Secondary"), in the admin's language. */
+export const ROLE_LABELS: Record<string, string> = Object.defineProperties(
+  {},
+  Object.fromEntries(ROLES.map((role) => [role, { enumerable: true, get: () => translate(`builderTools.role.${role}`) }])),
+)
 
 export function roleLabel(role: string): string {
-  return ROLE_LABELS[role] ?? role.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())
+  return (ROLES as readonly string[]).includes(role) ? translate(`builderTools.role.${role}` as AdminMessageKey) : role.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())
 }
+
+const curated = (key: string, hex: string): PaletteColor => ({
+  hex,
+  get name() {
+    return translate(`builderTools.curated.${key}` as AdminMessageKey)
+  },
+})
 
 /** Twelve hand-picked colours offered in every picker (readable, distinct, not tied to a theme). */
 export const CURATED_COLORS: readonly PaletteColor[] = [
-  { name: 'White', hex: '#ffffff' },
-  { name: 'Snow', hex: '#f5f5f4' },
-  { name: 'Stone', hex: '#a8a29e' },
-  { name: 'Charcoal', hex: '#292524' },
-  { name: 'Black', hex: '#000000' },
-  { name: 'Brick', hex: '#b91c1c' },
-  { name: 'Tangerine', hex: '#ea580c' },
-  { name: 'Mustard', hex: '#ca8a04' },
-  { name: 'Leaf', hex: '#15803d' },
-  { name: 'Teal', hex: '#0f766e' },
-  { name: 'Ocean', hex: '#1d4ed8' },
-  { name: 'Plum', hex: '#7e22ce' },
+  curated('white', '#ffffff'),
+  curated('snow', '#f5f5f4'),
+  curated('stone', '#a8a29e'),
+  curated('charcoal', '#292524'),
+  curated('black', '#000000'),
+  curated('brick', '#b91c1c'),
+  curated('tangerine', '#ea580c'),
+  curated('mustard', '#ca8a04'),
+  curated('leaf', '#15803d'),
+  curated('teal', '#0f766e'),
+  curated('ocean', '#1d4ed8'),
+  curated('plum', '#7e22ce'),
 ]
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
@@ -146,9 +144,9 @@ export function inkOn(value: string | null | undefined): '#000000' | '#ffffff' {
 }
 
 /** How a value reads for people: "Primary (theme)", "#1d4ed8", "#1d4ed8 · 50 %". */
-export function describeColor(value: string | null, placeholder = 'None'): string {
-  if (!value) return placeholder
-  if (isThemeToken(value)) return `${roleLabel(value.slice(6))} (theme)`
+export function describeColor(value: string | null, placeholder?: string): string {
+  if (!value) return placeholder ?? translate('builderTools.control.none')
+  if (isThemeToken(value)) return translate('builderTools.color.theme', { role: roleLabel(value.slice(6)) })
   const c = parseColor(value)
   if (!c) return value
   const hex = toHex({ ...c, a: 1 })

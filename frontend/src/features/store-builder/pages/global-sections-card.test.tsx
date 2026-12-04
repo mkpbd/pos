@@ -4,6 +4,9 @@ import { routes } from '@/app/routes'
 import { makeCurrentUser } from '@/test/fixtures'
 import { fail, mockApi, ok, renderRoutes } from '@/test/utils'
 import type { GlobalSummary } from '../global-api'
+import { resetAdminLocale, setAdminLocale } from '@/i18n/runtime'
+
+afterEach(() => resetAdminLocale())
 
 /*
  * B9: the "Global sections" group of the Page builder start screen: what each is for, where it is
@@ -75,7 +78,7 @@ describe('page builder: global sections', () => {
   })
 
   it('speaks Bangla on the Bangla screen', async () => {
-    window.localStorage.setItem('pos.storeBuilder.pagesLang', 'bn')
+    await setAdminLocale('bn')
     mockApi({ 'GET /auth/me': ok(manager()), 'GET /storefront/builder/documents': ok([]), 'GET /storefront/builder/globals': ok([strip]) })
     renderRoutes(routes, '/storefront/pages')
     expect(await screen.findByRole('heading', { name: 'গ্লোবাল সেকশন' })).toBeInTheDocument()

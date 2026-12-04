@@ -1,3 +1,5 @@
+import { errorMessage } from '@/i18n/api-errors'
+import { translate } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 import type { BuilderContent } from '@/storefront/builder/types'
 import type { DocumentDetail, Problem } from './api'
@@ -37,7 +39,7 @@ export function problemsByNode(error: ApiError): Record<string, Problem[]> {
   const result: Record<string, Problem[]> = {}
   for (const entry of list) {
     const key = typeof entry.node_id === 'string' ? entry.node_id : ''
-    const problem: Problem = { path: entry.path ?? '', message: entry.message ?? 'This value is not valid.' }
+    const problem: Problem = { path: entry.path ?? '', message: entry.message ?? translate('builderEditor.save.invalidValue') }
     if (entry.code) problem.code = entry.code
     ;(result[key] ??= []).push(problem)
   }
@@ -218,7 +220,7 @@ export class Autosave {
         return false
       }
       this.stuck = content
-      current.setSaveState({ status: 'error', savedAt, message: error.message })
+      current.setSaveState({ status: 'error', savedAt, message: errorMessage(error) })
       return false
     }
   }

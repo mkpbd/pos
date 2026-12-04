@@ -39,6 +39,8 @@ import { formatDateTime } from '@/features/web-orders/orders'
 import { ApiError } from '@/lib/api/client'
 import { fieldErrorMap } from '@/lib/forms'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
+import { errorMessage } from '@/i18n/api-errors'
+import { useT } from '@/i18n/use-i18n'
 
 /*
  * Online store → Redirects (B16 §5): old addresses that send shoppers (and search engines) on to a
@@ -55,6 +57,7 @@ type Editing = { kind: 'new' } | { kind: 'edit'; redirect: StoreRedirect } | nul
 const countFormat = new Intl.NumberFormat('en-US')
 
 function RedirectDialog({ editing, onClose }: { editing: Exclude<Editing, null>; onClose: () => void }) {
+  const t = useT()
   const save = useSaveRedirectMutation()
   const current = editing.kind === 'edit' ? editing.redirect : null
   const [from, setFrom] = useState(current?.from_path ?? '')
@@ -79,7 +82,7 @@ function RedirectDialog({ editing, onClose }: { editing: Exclude<Editing, null>;
       { id: current?.id, input: { from_path: normalizePath(from), to_path: isFullUrl(to) ? to.trim() : normalizePath(to), type } },
       {
         onSuccess: (saved) => {
-          toast.success(current ? 'Redirect saved.' : `${saved.from_path} now goes to ${saved.to_path}.`)
+          toast.success(current ? t('storeAdmin.redirects.saved') : t('storeAdmin.redirects.added', { from: saved.from_path, to: saved.to_path }))
           onClose()
         },
         onError: (error) => setErrors(fieldErrorMap(error)),
@@ -91,14 +94,14 @@ function RedirectDialog({ editing, onClose }: { editing: Exclude<Editing, null>;
     <Dialog open onOpenChange={(open) => !open && !save.isPending && onClose()}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{current ? 'Edit redirect' : 'Add a redirect'}</DialogTitle>
-          <DialogDescription>Shoppers who open the old address land on the new one. Old links in posts, ads and Google keep working.</DialogDescription>
+          <DialogTitle>{current ? t('storeAdmin.redirects.editTitle') : t('storeAdmin.redirects.addTitle')}</DialogTitle>
+          <DialogDescription>{t('storeAdmin.redirects.dialogDescription')}</DialogDescription>
         </DialogHeader>
         <form id="redirect-form" noValidate onSubmit={submit} className="flex min-w-0 flex-col gap-4">
           {current?.source === 'auto' && (
-            <p className="rounded-md border border-info/40 bg-info/10 p-3 text-sm">This redirect was added automatically when an address of your shop changed. You can still change or delete it.</p>
+            <p className="rounded-md border border-info/40 bg-info/10 p-3 text-sm">{t('storeAdmin.redirects.autoNote')}</p>
           )}
-          <FormField label="Old address" error={errors.from_path} hint="The address that no longer works, e.g. /p/eid-2025. You can paste a full link too.">
+          <FormField label={t('storeAdmin.redirects.old')} error={errors.from_path} hint={t('storeAdmin.redirects.oldHint')}>
             <Input
               value={from}
               onChange={(e) => setFrom(e.target.value)}
@@ -112,19 +115,19 @@ function RedirectDialog({ editing, onClose }: { editing: Exclude<Editing, null>;
           </FormField>
           {showPreview && (
             <p className="-mt-2 text-xs text-muted-foreground" data-testid="redirect-from-preview">
-              Saved as <span className="font-mono text-foreground">{fromPreview}</span>
+              {t('storeAdmin.redirects.savedAs')} <span className="font-mono text-foreground">{fromPreview}</span>
             </p>
           )}
-          <FormField label="New address" error={errors.to_path} hint="A page of your shop, e.g. /p/eid-2026, or a full link to another site starting with https://.">
+          <FormField label={t('storeAdmin.redirects.new')} error={errors.to_path} hint={t('storeAdmin.redirects.newHint')}>
             <Input value={to} onChange={(e) => setTo(e.target.value)} maxLength={REDIRECT_LIMITS.path} placeholder="/p/eid-2026" autoCapitalize="none" autoComplete="off" spellCheck={false} />
           </FormField>
           {isFullUrl(to) && !toPathProblem(to, from) && (
             <p role="note" data-testid="redirect-external-warning" className="-mt-2 rounded-md border border-warning/50 bg-warning/10 p-3 text-sm">
-              A full web address: if it belongs to another website, shoppers leave your shop. Check that the link is right and that you trust the site.
+              {t('storeAdmin.redirects.external')}
             </p>
           )}
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-sm font-medium">Kind</legend>
+            <legend className="mb-1 text-sm font-medium">{t('storeAdmin.redirects.kind')}</legend>
             {([301, 302] as const).map((value) => (
               <label key={value} className="flex cursor-pointer items-start gap-2 rounded-md border p-3 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50">
                 <input
@@ -157,11 +160,11 @@ function RedirectDialog({ editing, onClose }: { editing: Exclude<Editing, null>;
         </form>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose} disabled={save.isPending}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="redirect-form" disabled={save.isPending}>
             {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            {current ? 'Save redirect' : 'Add redirect'}
+            {current ? t('storeAdmin.redirects.save') : t('storeAdmin.redirects.add')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -173,6 +176,7 @@ type TestState = { status: 'idle' } | { status: 'busy' } | { status: 'done'; res
 
 /** "Test a path": which redirect an address follows, in words. */
 function TestPath() {
+  const t = useT()
   const [value, setValue] = useState('')
   const [state, setState] = useState<TestState>({ status: 'idle' })
   const [problem, setProblem] = useState<string | null>(null)
@@ -186,7 +190,7 @@ function TestPath() {
     event.preventDefault()
     const path = normalizePath(value)
     if (path === '' || /\s/.test(value.trim())) {
-      setProblem(path === '' ? 'Enter an address to test, e.g. /p/eid-2025.' : 'An address cannot contain spaces.')
+      setProblem(path === '' ? t('storeAdmin.redirects.testEmpty') : t('storeAdmin.redirect.check.spaces'))
       return
     }
     setProblem(null)
@@ -199,7 +203,7 @@ function TestPath() {
       if (!abort.signal.aborted) setState({ status: 'done', result })
     } catch (error) {
       if (abort.signal.aborted) return
-      setState({ status: 'error', message: error instanceof ApiError ? error.message : 'The test could not be run. Try again.' })
+      setState({ status: 'error', message: error instanceof ApiError ? errorMessage(error) : t('storeAdmin.redirects.testFailed') })
     }
   }
 
@@ -207,14 +211,14 @@ function TestPath() {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
-          <SearchCheckIcon className="size-4" aria-hidden /> Test an address
+          <SearchCheckIcon className="size-4" aria-hidden /> {t('storeAdmin.redirects.testTitle')}
         </CardTitle>
-        <CardDescription>See where an old link from a post or an ad takes shoppers now.</CardDescription>
+        <CardDescription>{t('storeAdmin.redirects.testDescription')}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <form onSubmit={(e) => void run(e)} noValidate className="flex flex-col gap-2 sm:flex-row sm:items-end">
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-            <Label htmlFor={inputId}>Address to test</Label>
+            <Label htmlFor={inputId}>{t('storeAdmin.redirects.testAddress')}</Label>
             <Input
               id={inputId}
               value={value}
@@ -229,7 +233,7 @@ function TestPath() {
           </div>
           <Button type="submit" variant="outline" disabled={state.status === 'busy'}>
             {state.status === 'busy' && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            Test
+            {t('storeAdmin.redirects.test')}
           </Button>
         </form>
         {problem && (
@@ -243,23 +247,23 @@ function TestPath() {
               <div className="flex flex-col gap-1 rounded-md border p-3">
                 <p className="flex flex-wrap items-center gap-2">
                   <span className="font-mono break-all">{state.result.path}</span>
-                  <ArrowRightIcon className="size-4 shrink-0" aria-label="goes to" />
+                  <ArrowRightIcon className="size-4 shrink-0" aria-label={t('storeAdmin.redirects.goesTo')} />
                   <span className="font-mono break-all">{state.result.redirect.to_path}</span>
                 </p>
-                {state.result.live && <p className="text-muted-foreground">This address is a live page again, so shoppers see the page and the redirect is not used.</p>}
+                {state.result.live && <p className="text-muted-foreground">{t('storeAdmin.redirects.liveAgain')}</p>}
                 <p className="text-muted-foreground">
                   {TYPE_LABEL[state.result.redirect.type]} · {SOURCE_LABEL[state.result.redirect.source]}
-                  {state.result.final_path && state.result.final_path !== state.result.redirect.to_path ? ` · ends at ${state.result.final_path}` : ''}
+                  {state.result.final_path && state.result.final_path !== state.result.redirect.to_path ? t('storeAdmin.redirects.endsAt', { path: state.result.final_path }) : ''}
                 </p>
               </div>
             ) : (
               <p className="rounded-md border p-3">
-                No redirect: <span className="font-mono break-all">{state.result.path}</span>{' '}
+                {t('storeAdmin.redirects.noRedirect')} <span className="font-mono break-all">{state.result.path}</span>{' '}
                 {state.result.live === true
-                  ? 'is a live page of your shop and opens as it is.'
+                  ? t('storeAdmin.redirects.livePage')
                   : state.result.live === false
-                    ? 'shows “Page not found”. Add a redirect to send shoppers somewhere useful.'
-                    : 'opens as it is — or shows “Page not found” if nothing lives there.'}
+                    ? t('storeAdmin.redirects.notFound')
+                    : t('storeAdmin.redirects.unknown')}
               </p>
             ))}
           {state.status === 'error' && <p className="text-destructive">{state.message}</p>}
@@ -271,6 +275,7 @@ function TestPath() {
 
 /** Online store → Redirects (B16 §5). */
 export function RedirectsPage() {
+  const t = useT()
   const me = useAuth()
   const timeZone = me.organization?.timezone
   const [searchParams, setSearchParams] = useSearchParams()
@@ -298,9 +303,9 @@ export function RedirectsPage() {
     setDownloading(true)
     try {
       const file = await downloadRedirectsCsv(filters)
-      toast.success(`Downloaded ${file.filename}`)
+      toast.success(t('common.export.downloaded', { file: file.filename }))
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'The file could not be downloaded.')
+      toast.error(error instanceof Error ? errorMessage(error) : t('storeAdmin.redirects.downloadFailed'))
     } finally {
       setDownloading(false)
     }
@@ -308,7 +313,7 @@ export function RedirectsPage() {
 
   const addButton = (
     <Button onClick={() => setEditing({ kind: 'new' })}>
-      <PlusIcon data-icon="inline-start" /> Add redirect
+      <PlusIcon data-icon="inline-start" /> {t('storeAdmin.redirects.add')}
     </Button>
   )
 
@@ -318,16 +323,13 @@ export function RedirectsPage() {
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
           <div className="flex max-w-3xl flex-col gap-1.5">
-            <CardTitle>Redirects</CardTitle>
-            <CardDescription>
-              When an address of your shop changes, the old address sends shoppers — and Google — on to the new one, so links in old posts and ads keep
-              working. When you change the address of a page, blog post, product, category or brand, the redirect is added for you.
-            </CardDescription>
+            <CardTitle>{t('storeAdmin.redirects.title')}</CardTitle>
+            <CardDescription>{t('storeAdmin.redirects.description')}</CardDescription>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => void download()} disabled={downloading || redirects.isPending || rows.length === 0} aria-busy={downloading}>
               {downloading ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <DownloadIcon data-icon="inline-start" />}
-              {downloading ? 'Downloading…' : 'Download CSV'}
+              {downloading ? t('storeAdmin.redirects.downloading') : t('storeAdmin.redirects.download')}
             </Button>
             {addButton}
           </div>
@@ -336,8 +338,8 @@ export function RedirectsPage() {
           <div className="flex flex-col gap-2 sm:flex-row">
             <Input
               type="search"
-              aria-label="Search redirects"
-              placeholder="Search old or new address"
+              aria-label={t('storeAdmin.redirects.search')}
+              placeholder={t('storeAdmin.redirects.searchPlaceholder')}
               className="w-full sm:max-w-xs"
               value={search}
               onChange={(e) => {
@@ -352,40 +354,40 @@ export function RedirectsPage() {
                 if (page !== 1) setPage(1)
               }}
             >
-              <SelectTrigger aria-label="Show" className="w-full sm:w-52">
+              <SelectTrigger aria-label={t('storeAdmin.redirects.show')} className="w-full sm:w-52">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={ALL}>All redirects</SelectItem>
-                <SelectItem value="auto">Automatic only</SelectItem>
-                <SelectItem value="manual">Added by you only</SelectItem>
+                <SelectItem value={ALL}>{t('storeAdmin.redirects.all')}</SelectItem>
+                <SelectItem value="auto">{t('storeAdmin.redirects.autoOnly')}</SelectItem>
+                <SelectItem value="manual">{t('storeAdmin.redirects.manualOnly')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
           {redirects.isPending ? (
-            <LoadingState rows={4} label="Loading redirects" />
+            <LoadingState rows={4} label={t('storeAdmin.redirects.loading')} />
           ) : redirects.error ? (
             <ErrorState error={redirects.error} onRetry={() => void redirects.refetch()} />
           ) : rows.length === 0 ? (
             <EmptyState
-              title={filtered ? 'No redirects match' : 'No redirects yet'}
-              description={filtered ? 'Try other words or show all redirects.' : 'They appear here when an address of your shop changes. You can add your own too, e.g. for an old campaign page.'}
+              title={filtered ? t('storeAdmin.redirects.noMatch') : t('storeAdmin.redirects.empty')}
+              description={filtered ? t('storeAdmin.redirects.noMatchHint') : t('storeAdmin.redirects.emptyHint')}
               action={filtered ? undefined : addButton}
             />
           ) : (
             <>
               <div className="overflow-x-auto rounded-md border">
-                <Table aria-label="Redirects">
+                <Table aria-label={t('storeAdmin.redirects.title')}>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Old address</TableHead>
-                      <TableHead>New address</TableHead>
-                      <TableHead className="hidden lg:table-cell">Kind</TableHead>
-                      <TableHead className="hidden md:table-cell">Added</TableHead>
-                      <TableHead className="text-right">Used</TableHead>
+                      <TableHead>{t('storeAdmin.redirects.old')}</TableHead>
+                      <TableHead>{t('storeAdmin.redirects.new')}</TableHead>
+                      <TableHead className="hidden lg:table-cell">{t('storeAdmin.redirects.kind')}</TableHead>
+                      <TableHead className="hidden md:table-cell">{t('storeAdmin.redirects.colAdded')}</TableHead>
+                      <TableHead className="text-right">{t('storeAdmin.redirects.colUsed')}</TableHead>
                       <TableHead className="w-0">
-                        <span className="sr-only">Actions</span>
+                        <span className="sr-only">{t('storeAdmin.domains.actions')}</span>
                       </TableHead>
                     </TableRow>
                   </TableHeader>
@@ -403,15 +405,15 @@ export function RedirectsPage() {
                         </TableCell>
                         <TableCell className="text-right">
                           <span className="font-mono tabular-nums">{countFormat.format(r.hits)}</span>
-                          <span className="sr-only"> {r.hits === 1 ? 'time' : 'times'}</span>
-                          <div className="text-xs whitespace-nowrap text-muted-foreground">{r.last_hit_at ? `Last ${formatDateTime(r.last_hit_at, timeZone)}` : 'Not used yet'}</div>
+                          <span className="sr-only"> {t('storeAdmin.redirects.times', { count: r.hits })}</span>
+                          <div className="text-xs whitespace-nowrap text-muted-foreground">{r.last_hit_at ? t('storeAdmin.redirects.lastUsed', { date: formatDateTime(r.last_hit_at, timeZone) }) : t('storeAdmin.redirects.notUsed')}</div>
                         </TableCell>
                         <TableCell>
                           <div className="flex justify-end gap-1">
-                            <Button variant="ghost" size="icon-sm" aria-label={`Edit redirect ${r.from_path}`} onClick={() => setEditing({ kind: 'edit', redirect: r })}>
+                            <Button variant="ghost" size="icon-sm" aria-label={t('storeAdmin.redirects.editLabel', { path: r.from_path })} onClick={() => setEditing({ kind: 'edit', redirect: r })}>
                               <PencilIcon />
                             </Button>
-                            <Button variant="ghost" size="icon-sm" aria-label={`Delete redirect ${r.from_path}`} onClick={() => setDeleting(r)}>
+                            <Button variant="ghost" size="icon-sm" aria-label={t('storeAdmin.redirects.deleteLabel', { path: r.from_path })} onClick={() => setDeleting(r)}>
                               <Trash2Icon />
                             </Button>
                           </div>
@@ -431,8 +433,7 @@ export function RedirectsPage() {
 
       <p className="flex items-start gap-2 text-sm text-muted-foreground">
         <SignpostIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
-        Chains are shortened for you: if A goes to B and B later goes to C, A goes straight to C. A redirect stops on its own when its old address becomes a
-        live page again.
+        {t('storeAdmin.redirects.chains')}
       </p>
 
       {editing && <RedirectDialog key={editing.kind === 'edit' ? editing.redirect.id : 'new'} editing={editing} onClose={() => setEditing(null)} />}
@@ -440,18 +441,18 @@ export function RedirectsPage() {
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}
-        title={`Delete the redirect from ${deleting?.from_path ?? ''}?`}
-        description="Shoppers who open the old address see “Page not found” again."
-        confirmLabel="Delete"
+        title={t('storeAdmin.redirects.deleteTitle', { path: deleting?.from_path ?? '' })}
+        description={t('storeAdmin.redirects.deleteDescription')}
+        confirmLabel={t('storeAdmin.action.deleteShort')}
         pending={remove.isPending}
         onConfirm={() =>
           deleting &&
           remove.mutate(deleting.id, {
             onSuccess: () => {
-              toast.success('Redirect deleted.')
+              toast.success(t('storeAdmin.redirects.deleted'))
               setDeleting(null)
             },
-            onError: (e) => toast.error(e.message),
+            onError: (e) => toast.error(errorMessage(e)),
           })
         }
       />

@@ -38,6 +38,8 @@ import {
   type FormSummary,
 } from '@/features/content/forms-api'
 import { formatDateTime } from '@/features/web-orders/orders'
+import { errorMessage } from '@/i18n/api-errors'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 
@@ -45,12 +47,14 @@ const ALL = 'all'
 const STATUS_BADGE: Record<FormSubmissionStatus, 'info' | 'secondary' | 'outline'> = { new: 'info', read: 'secondary', archived: 'outline' }
 
 function StatusBadge({ status }: { status: FormSubmissionStatus }) {
-  return <Badge variant={STATUS_BADGE[status]}>{FORM_SUBMISSION_STATUS_LABELS[status]}</Badge>
+  const t = useT()
+  return <Badge variant={STATUS_BADGE[status]}>{t(FORM_SUBMISSION_STATUS_LABELS[status])}</Badge>
 }
 
 // ── Forms list ───────────────────────────────────────────────────────────────
 
 function FormsList({ forms, selected, onSelect }: { forms: FormSummary[]; selected: string; onSelect: (key: string) => void }) {
+  const t = useT()
   const totalNew = forms.reduce((sum, f) => sum + f.new, 0)
   const item = (key: string, title: string, sub: string | null, counts: string, active: boolean) => (
     <li key={key || ALL}>
@@ -71,11 +75,11 @@ function FormsList({ forms, selected, onSelect }: { forms: FormSummary[]; select
   )
 
   return (
-    <ul className="flex flex-col gap-1" aria-label="Forms">
-      {item('', 'All forms', null, `${totalNew} new`, selected === '')}
+    <ul className="flex flex-col gap-1" aria-label={t('content.forms.forms')}>
+      {item('', t('content.forms.allForms'), null, t('content.forms.newCount', { count: String(totalNew) }), selected === '')}
       {forms.map((f) => {
         const key = formKey(f)
-        return item(key, f.title, f.document_title ?? null, `${f.new} new · ${f.total} total`, selected === key)
+        return item(key, f.title, f.document_title ?? null, t('content.forms.counts', { new: String(f.new), total: String(f.total) }), selected === key)
       })}
     </ul>
   )
@@ -84,6 +88,7 @@ function FormsList({ forms, selected, onSelect }: { forms: FormSummary[]; select
 // ── Detail ───────────────────────────────────────────────────────────────────
 
 function SubmissionDetail({ id, onDeleted }: { id: string; onDeleted: () => void }) {
+  const t = useT()
   const can = useCan()
   const timeZone = useAuth().organization?.timezone
   const { data, error, isPending, refetch } = useFormSubmissionQuery(id)
@@ -95,11 +100,11 @@ function SubmissionDetail({ id, onDeleted }: { id: string; onDeleted: () => void
     return (
       <>
         <SheetHeader>
-          <SheetTitle>Form submission</SheetTitle>
-          <SheetDescription className="sr-only">Loading the submission</SheetDescription>
+          <SheetTitle>{t('content.forms.submission')}</SheetTitle>
+          <SheetDescription className="sr-only">{t('content.forms.loadingSr')}</SheetDescription>
         </SheetHeader>
         <div className="px-4">
-          <LoadingState rows={4} label="Loading submission" />
+          <LoadingState rows={4} label={t('content.forms.loadingOne')} />
         </div>
       </>
     )
@@ -108,11 +113,11 @@ function SubmissionDetail({ id, onDeleted }: { id: string; onDeleted: () => void
     return (
       <>
         <SheetHeader>
-          <SheetTitle>Form submission</SheetTitle>
-          <SheetDescription className="sr-only">The submission could not be loaded</SheetDescription>
+          <SheetTitle>{t('content.forms.submission')}</SheetTitle>
+          <SheetDescription className="sr-only">{t('content.forms.loadFailedSr')}</SheetDescription>
         </SheetHeader>
         <div className="px-4">
-          <ErrorState error={error} onRetry={() => refetch()} title="Could not open this submission" />
+          <ErrorState error={error} onRetry={() => refetch()} title={t('content.forms.loadFailed')} />
         </div>
       </>
     )
@@ -122,14 +127,14 @@ function SubmissionDetail({ id, onDeleted }: { id: string; onDeleted: () => void
   const mailto = replyMailto(submission)
   const received = formatDateTime(submission.created_at, timeZone)
   const change = (status: FormSubmissionStatus, message: string) =>
-    setStatus.mutate({ id: submission.id, status }, { onSuccess: () => toast.success(message), onError: (e) => toast.error(e.message) })
+    setStatus.mutate({ id: submission.id, status }, { onSuccess: () => toast.success(message), onError: (e) => toast.error(errorMessage(e)) })
 
   return (
     <>
       <SheetHeader>
         <SheetTitle>{submission.form_title}</SheetTitle>
         <SheetDescription>
-          Received {received}
+          {t('content.forms.received', { date: received })}
           {submission.document_title ? ` · ${submission.document_title}` : ''}
         </SheetDescription>
       </SheetHeader>
@@ -138,27 +143,28 @@ function SubmissionDetail({ id, onDeleted }: { id: string; onDeleted: () => void
           <StatusBadge status={submission.status} />
           {submission.read_at && submission.status !== 'new' && (
             <span className="text-xs text-muted-foreground">
-              Read {formatDateTime(submission.read_at, timeZone)}
-              {submission.read_by?.name ? ` by ${submission.read_by.name}` : ''}
+              {submission.read_by?.name
+                ? t('content.forms.readBy', { date: formatDateTime(submission.read_at, timeZone), name: submission.read_by.name })
+                : t('content.forms.readAt', { date: formatDateTime(submission.read_at, timeZone) })}
             </span>
           )}
         </div>
 
         {submission.reply_to && (
           <div className="flex flex-col gap-2 rounded-md border p-3">
-            <span className="text-xs text-muted-foreground">Reply to</span>
+            <span className="text-xs text-muted-foreground">{t('content.forms.replyTo')}</span>
             <span className="text-sm break-all select-all" data-testid="reply-to">{submission.reply_to}</span>
             {mailto && (
               <Button asChild variant="outline" size="sm" className="self-start">
                 <a href={mailto}>
-                  <MailIcon data-icon="inline-start" /> Reply by e-mail
+                  <MailIcon data-icon="inline-start" /> {t('content.replyByEmail')}
                 </a>
               </Button>
             )}
           </div>
         )}
 
-        <dl className="flex flex-col gap-3" aria-label="Answers">
+        <dl className="flex flex-col gap-3" aria-label={t('content.forms.answers')}>
           {submission.fields.map((field) => (
             <div key={field.id} className="flex flex-col gap-0.5">
               <dt className="text-xs font-medium text-muted-foreground">{field.label}</dt>
@@ -170,14 +176,14 @@ function SubmissionDetail({ id, onDeleted }: { id: string; onDeleted: () => void
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-t pt-3 text-xs text-muted-foreground">
           {submission.page_path && (
             <>
-              <dt>Sent from</dt>
+              <dt>{t('content.forms.sentFrom')}</dt>
               <dd className="break-all">{submission.page_path}</dd>
             </>
           )}
           {submission.locale && (
             <>
-              <dt>Language</dt>
-              <dd>{submission.locale === 'bn' ? 'Bangla' : submission.locale === 'en' ? 'English' : submission.locale}</dd>
+              <dt>{t('content.forms.language')}</dt>
+              <dd>{submission.locale === 'bn' ? t('content.forms.language.bn') : submission.locale === 'en' ? t('content.forms.language.en') : submission.locale}</dd>
             </>
           )}
         </dl>
@@ -185,26 +191,26 @@ function SubmissionDetail({ id, onDeleted }: { id: string; onDeleted: () => void
         {can('forms.manage') && (
           <div className="flex flex-wrap gap-2 border-t pt-4">
             {submission.status === 'new' && (
-              <Button variant="outline" size="sm" disabled={setStatus.isPending} onClick={() => change('read', 'Marked as read.')}>
-                <MailOpenIcon data-icon="inline-start" /> Mark as read
+              <Button variant="outline" size="sm" disabled={setStatus.isPending} onClick={() => change('read', t('content.forms.markedRead'))}>
+                <MailOpenIcon data-icon="inline-start" /> {t('content.forms.markRead')}
               </Button>
             )}
             {submission.status === 'read' && (
-              <Button variant="outline" size="sm" disabled={setStatus.isPending} onClick={() => change('new', 'Marked as new.')}>
-                <MailIcon data-icon="inline-start" /> Mark as new
+              <Button variant="outline" size="sm" disabled={setStatus.isPending} onClick={() => change('new', t('content.forms.markedNew'))}>
+                <MailIcon data-icon="inline-start" /> {t('content.forms.markNew')}
               </Button>
             )}
             {submission.status === 'archived' ? (
-              <Button variant="outline" size="sm" disabled={setStatus.isPending} onClick={() => change('read', 'Moved back from the archive.')}>
-                <ArchiveRestoreIcon data-icon="inline-start" /> Unarchive
+              <Button variant="outline" size="sm" disabled={setStatus.isPending} onClick={() => change('read', t('content.forms.unarchived'))}>
+                <ArchiveRestoreIcon data-icon="inline-start" /> {t('content.forms.unarchive')}
               </Button>
             ) : (
-              <Button variant="outline" size="sm" disabled={setStatus.isPending} onClick={() => change('archived', 'Submission archived.')}>
-                <ArchiveIcon data-icon="inline-start" /> Archive
+              <Button variant="outline" size="sm" disabled={setStatus.isPending} onClick={() => change('archived', t('content.forms.archived'))}>
+                <ArchiveIcon data-icon="inline-start" /> {t('content.forms.archive')}
               </Button>
             )}
             <Button variant="destructive" size="sm" onClick={() => setConfirming(true)}>
-              <Trash2Icon data-icon="inline-start" /> Delete
+              <Trash2Icon data-icon="inline-start" /> {t('content.delete')}
             </Button>
           </div>
         )}
@@ -212,18 +218,18 @@ function SubmissionDetail({ id, onDeleted }: { id: string; onDeleted: () => void
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}
-        title="Delete this submission?"
-        description={`The answers sent with "${submission.form_title}" on ${received} are removed for good.`}
-        confirmLabel="Delete submission"
+        title={t('content.forms.delete.title')}
+        description={t('content.forms.delete.description', { form: submission.form_title, date: received })}
+        confirmLabel={t('content.forms.delete.confirm')}
         pending={remove.isPending}
         onConfirm={() =>
           remove.mutate(submission.id, {
             onSuccess: () => {
               setConfirming(false)
-              toast.success('Submission deleted.')
+              toast.success(t('content.forms.deleted'))
               onDeleted()
             },
-            onError: (e) => toast.error(e.message),
+            onError: (e) => toast.error(errorMessage(e)),
           })
         }
       />
@@ -235,6 +241,7 @@ function SubmissionDetail({ id, onDeleted }: { id: string; onDeleted: () => void
 
 /** /content/forms[/:submissionId] — what visitors sent with the forms of the store builder (B8b). */
 export function FormSubmissionsPage() {
+  const t = useT()
   const { submissionId } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
@@ -269,7 +276,7 @@ export function FormSubmissionsPage() {
           <ExportMenu
             list="formSubmissions"
             query={params}
-            title={selectedForm ? `${selectedForm.title} submissions` : undefined}
+            title={selectedForm ? t('content.forms.exportTitle', { form: selectedForm.title }) : undefined}
             disabled={!submissions.data?.items.length}
           />
         }
@@ -277,12 +284,12 @@ export function FormSubmissionsPage() {
       <div className="grid gap-6 lg:grid-cols-[17rem_minmax(0,1fr)]">
         <Card className="self-start">
           <CardHeader>
-            <CardTitle>Forms</CardTitle>
-            <CardDescription>Choose a form to see only its answers. Its export has one column per field.</CardDescription>
+            <CardTitle>{t('content.forms.forms')}</CardTitle>
+            <CardDescription>{t('content.forms.formsDescription')}</CardDescription>
           </CardHeader>
           <CardContent>
             {forms.isPending ? (
-              <LoadingState rows={3} label="Loading forms" />
+              <LoadingState rows={3} label={t('content.forms.loadingForms')} />
             ) : forms.error ? (
               <ErrorState error={forms.error} onRetry={() => forms.refetch()} />
             ) : (
@@ -294,24 +301,24 @@ export function FormSubmissionsPage() {
         <Card className="min-w-0">
           <CardContent className="flex flex-col gap-4">
             <Tabs value={filters.status ?? ALL} onValueChange={(v) => update({ status: v === ALL ? null : (v as FormSubmissionStatus) })}>
-              <TabsList aria-label="Submission status">
-                <TabsTrigger value={ALL}>All</TabsTrigger>
-                <TabsTrigger value="new">New{newCount !== undefined ? ` (${newCount})` : ''}</TabsTrigger>
-                <TabsTrigger value="read">Read</TabsTrigger>
-                <TabsTrigger value="archived">Archived</TabsTrigger>
+              <TabsList aria-label={t('content.forms.statusTabs')}>
+                <TabsTrigger value={ALL}>{t('content.all')}</TabsTrigger>
+                <TabsTrigger value="new">{t('content.forms.status.new')}{newCount !== undefined ? ` (${newCount})` : ''}</TabsTrigger>
+                <TabsTrigger value="read">{t('content.forms.status.read')}</TabsTrigger>
+                <TabsTrigger value="archived">{t('content.forms.status.archived')}</TabsTrigger>
               </TabsList>
             </Tabs>
             <div className="flex flex-wrap items-end gap-3">
               <div className="relative min-w-48 flex-1">
                 <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-                <Input className="pl-8" placeholder="Search the answers" aria-label="Search submissions" value={search} onChange={(e) => setSearch(e.target.value)} />
+                <Input className="pl-8" placeholder={t('content.forms.searchPlaceholder')} aria-label={t('content.forms.search')} value={search} onChange={(e) => setSearch(e.target.value)} />
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="forms-from">Received from</Label>
+                <Label htmlFor="forms-from">{t('content.forms.receivedFrom')}</Label>
                 <Input id="forms-from" type="date" className="w-40" value={filters.from} max={filters.to || undefined} onChange={(e) => update({ from: e.target.value })} />
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="forms-to">To</Label>
+                <Label htmlFor="forms-to">{t('content.forms.to')}</Label>
                 <Input id="forms-to" type="date" className="w-40" value={filters.to} min={filters.from || undefined} onChange={(e) => update({ to: e.target.value })} />
               </div>
               {filtered && (
@@ -322,30 +329,30 @@ export function FormSubmissionsPage() {
                     setSearchParams(filtersToSearchParams({ form: filters.form, status: null, search: '', from: '', to: '', page: 1 }), { replace: true })
                   }}
                 >
-                  <XIcon data-icon="inline-start" /> Clear filters
+                  <XIcon data-icon="inline-start" /> {t('content.forms.clearFilters')}
                 </Button>
               )}
             </div>
 
             {submissions.isPending ? (
-              <LoadingState rows={5} label="Loading submissions" />
+              <LoadingState rows={5} label={t('content.forms.loading')} />
             ) : submissions.error ? (
               <ErrorState error={submissions.error} onRetry={() => submissions.refetch()} />
             ) : submissions.data.items.length === 0 ? (
               <EmptyState
-                title={filtered ? 'No submissions match these filters' : filters.form ? 'No submissions for this form yet' : 'No form submissions yet'}
-                description={filtered || filters.form ? undefined : 'Add a Form element to a page or popup in the Page builder. What visitors send with it appears here.'}
+                title={filtered ? t('content.forms.noMatch') : filters.form ? t('content.forms.noneForForm') : t('content.forms.none')}
+                description={filtered || filters.form ? undefined : t('content.forms.emptyHint')}
               />
             ) : (
               <>
                 <div className="overflow-x-auto rounded-md border">
-                  <Table aria-label="Form submissions">
+                  <Table aria-label={t('content.forms.table')}>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Received</TableHead>
-                        <TableHead className="hidden md:table-cell">Form</TableHead>
-                        <TableHead>Answers</TableHead>
-                        <TableHead>Status</TableHead>
+                        <TableHead>{t('content.forms.receivedCol')}</TableHead>
+                        <TableHead className="hidden md:table-cell">{t('content.forms.form')}</TableHead>
+                        <TableHead>{t('content.forms.answers')}</TableHead>
+                        <TableHead>{t('content.status')}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>

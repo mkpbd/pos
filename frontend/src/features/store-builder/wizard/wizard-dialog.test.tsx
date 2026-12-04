@@ -7,6 +7,9 @@ import { makeCurrentUser } from '@/test/fixtures'
 import { fail, mockApi, ok, renderRoutes } from '@/test/utils'
 import type { DocumentSummary } from '../api'
 import type { WizardResult } from './wizard-api'
+import { resetAdminLocale, setAdminLocale } from '@/i18n/runtime'
+
+afterEach(() => resetAdminLocale())
 
 /*
  * B21 "Build it for me" on the Page builder screen (Editor A): four steps with radio cards, the
@@ -185,7 +188,7 @@ describe('Build it for me (B21 wizard)', () => {
   })
 
   it('speaks Bangla when the screen does', async () => {
-    window.localStorage.setItem('pos.storeBuilder.pagesLang', 'bn')
+    await setAdminLocale('bn')
     const user = userEvent.setup()
     const bodies = mockScreen(() => ({ status: 201, ...ok(result({ ai: { used: false, status: 'not_requested' } })) }))
     const dialog = await openWizard(user)

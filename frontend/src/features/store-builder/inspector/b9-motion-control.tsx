@@ -12,32 +12,22 @@ import { useId } from 'react'
 import { ChartGanttIcon, PlayIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
+import { translate, useT } from '@/i18n/use-i18n'
 import type { BackgroundParallax, HoverEffect, HoverStyle, Motion, MotionEntrance, MotionLoop } from '@/storefront/builder/types'
 import { B18_ENUMS, B6_ENUMS, B6_LIMITS, B9_DEFAULTS, B9_ENUMS, B9_LIMITS } from '@/storefront/builder/validate'
 import { Segmented, SliderControl } from '../controls'
-import { HOVER_HINTS } from './b18-motion'
+import { HOVER_HINTS, translatedLabels } from './b18-motion'
 import { EasingChips, EntrancePreview, HoverPreview, LoopPreview, TileGroup } from './b18-motion-tiles'
 import { canHover, canLoop, canStagger, ENTRANCE_LABELS, HOVER_LABELS, LOOP_LABELS, motionPlays, motionState, PARALLAX_LABELS, REPEAT_LABELS, toHover, toMotion, type MotionState } from './b9-motion'
 
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`
 /** 150 → "0.15 s", 0 → "Off". */
-const fineSeconds = (ms: number) => (ms === 0 ? 'Off' : `${Number((ms / 1000).toFixed(2))} s`)
+const fineSeconds = (ms: number) => (ms === 0 ? translate('builderForms.b9.off') : `${Number((ms / 1000).toFixed(2))} s`)
 
 /** Short tile names (the full label is the tooltip). */
-const SHORT_LOOP: Record<MotionLoop, string> = {
-  none: 'None',
-  pulse: 'Pulse',
-  float: 'Float',
-  shake: 'Shake',
-  glow: 'Glow',
-  wiggle: 'Wiggle',
-  heartbeat: 'Heartbeat',
-  breathe: 'Breathe',
-  shine: 'Shine',
-  'spin-slow': 'Slow spin',
-}
-const SHORT_ENTRANCE: Partial<Record<MotionEntrance, string>> = { 'slide-left': 'From the right', 'slide-right': 'From the left', 'flip-left': 'Flip sideways', 'mask-left': 'Wipe sideways', 'scale-down': 'Shrink in' }
-const SHORT_HOVER: Partial<Record<HoverEffect, string>> = { underline: 'Underline', 'tilt-3d': '3D tilt', 'zoom-image': 'Zoom picture', 'lift-shadow': 'Lift + shadow' }
+const SHORT_LOOP: Record<MotionLoop, string> = translatedLabels('builderForms.b9.shortLoop', ['none', 'pulse', 'float', 'shake', 'glow', 'wiggle', 'heartbeat', 'breathe', 'shine', 'spin-slow'])
+const SHORT_ENTRANCE: Partial<Record<MotionEntrance, string>> = translatedLabels('builderForms.b9.shortEntrance', ['slide-left', 'slide-right', 'flip-left', 'mask-left', 'scale-down'])
+const SHORT_HOVER: Partial<Record<HoverEffect, string>> = translatedLabels('builderForms.b9.shortHover', ['underline', 'tilt-3d', 'zoom-image', 'lift-shadow'])
 
 function ToggleRow({ label, checked, hint, onChange }: { label: string; checked: boolean; hint: string; onChange: (value: boolean) => void }) {
   const id = useId()
@@ -77,6 +67,7 @@ export function MotionControl({ nodeType = 'heading', value, onChange, onPreview
   /** B21 Easy mode: only the entrance and attention loop tiles and ▶ Play (no movement style, timing or "Keep looping"). */
   simple?: boolean
 }) {
+  const t = useT()
   const current = motionState(value)
   const on = current.entrance !== 'none'
   const staggering = canStagger(nodeType) && current.stagger_children > 0
@@ -86,8 +77,8 @@ export function MotionControl({ nodeType = 'heading', value, onChange, onPreview
   return (
     <div className="flex flex-col gap-4" data-testid="motion-control">
       <TileGroup
-        label="Entrance"
-        tooltip="Plays when the shopper scrolls to it. Point at a tile to see it. Shoppers who turned off animations in their device settings see it without movement."
+        label={t('builderForms.b9.entrance.label')}
+        tooltip={t('builderForms.b9.entrance.tip')}
         value={current.entrance}
         options={B6_ENUMS.motionEntrance.map((e) => ({ value: e, label: SHORT_ENTRANCE[e] ?? ENTRANCE_LABELS[e], title: ENTRANCE_LABELS[e] }))}
         onChange={(entrance) => update({ entrance })}
@@ -98,7 +89,7 @@ export function MotionControl({ nodeType = 'heading', value, onChange, onPreview
       {!simple && on && (
         <>
           <SliderControl
-            label="Duration"
+            label={t('builderForms.b9.duration')}
             value={current.duration}
             min={B6_LIMITS.motionDuration.min}
             max={B6_LIMITS.motionDuration.max}
@@ -107,8 +98,8 @@ export function MotionControl({ nodeType = 'heading', value, onChange, onPreview
             onChange={(duration) => update({ duration })}
           />
           <SliderControl
-            label="Delay"
-            tooltip="Wait before it starts, e.g. to let elements appear one after another."
+            label={t('builderForms.b9.delay')}
+            tooltip={t('builderForms.b9.delay.tip')}
             value={current.delay}
             min={B6_LIMITS.motionDelay.min}
             max={B6_LIMITS.motionDelay.max}
@@ -120,8 +111,8 @@ export function MotionControl({ nodeType = 'heading', value, onChange, onPreview
       )}
       {!simple && canStagger(nodeType) && (
         <SliderControl
-          label="Elements inside, one after another"
-          tooltip="Elements inside that have an entrance animation appear one after another, this far apart. Off: they all start together."
+          label={t('builderForms.b9.stagger')}
+          tooltip={t('builderForms.b9.stagger.tip')}
           value={current.stagger_children}
           min={B9_LIMITS.staggerChildren.min}
           max={B9_LIMITS.staggerChildren.max}
@@ -132,8 +123,8 @@ export function MotionControl({ nodeType = 'heading', value, onChange, onPreview
       )}
       {!simple && (on || current.stagger_children > 0) && (
         <Segmented
-          label="Play it"
-          tooltip="Every time: it plays again each time the shopper scrolls back to it."
+          label={t('builderForms.b9.repeat.label')}
+          tooltip={t('builderForms.b9.repeat.tip')}
           value={current.repeat}
           options={B9_ENUMS.motionRepeat.map((r) => ({ value: r, label: REPEAT_LABELS[r] }))}
           onChange={(repeat) => update({ repeat })}
@@ -142,8 +133,8 @@ export function MotionControl({ nodeType = 'heading', value, onChange, onPreview
       {canLoop(nodeType) && (
         <>
           <TileGroup
-            label="Attention loop"
-            tooltip="A small repeating movement that draws the eye, e.g. on an “Order now” button or a sale badge. It pauses while the shopper points at it."
+            label={t('builderForms.b9.loop.label')}
+            tooltip={t('builderForms.b9.loop.tip')}
             value={current.loop}
             options={B9_ENUMS.motionLoop.map((l) => ({ value: l, label: SHORT_LOOP[l], title: LOOP_LABELS[l] }))}
             onChange={(loop) => update({ loop })}
@@ -153,12 +144,12 @@ export function MotionControl({ nodeType = 'heading', value, onChange, onPreview
           />
           {!simple && current.loop !== 'none' && (
             <ToggleRow
-              label="Keep looping"
+              label={t('builderForms.b9.loop.forever')}
               checked={current.loop_forever}
               hint={
                 current.loop_forever
-                  ? 'It keeps moving. Shoppers get a “Pause animations” button on the page, as moving things must be possible to stop.'
-                  : `Off: it plays ${B9_LIMITS.loopCycles} times and stops, which is calmer for shoppers.`
+                  ? t('builderForms.b9.loop.foreverOn')
+                  : t('builderForms.b9.loop.foreverOff', { count: B9_LIMITS.loopCycles })
               }
               onChange={(loop_forever) => update({ loop_forever })}
             />
@@ -166,26 +157,26 @@ export function MotionControl({ nodeType = 'heading', value, onChange, onPreview
         </>
       )}
       <div className="flex items-center gap-2">
-        <Button type="button" variant="outline" size="sm" disabled={!motionPlays(value) || !onPreview} onClick={onPreview} aria-label="Play animation">
-          <PlayIcon data-icon="inline-start" /> Play
+        <Button type="button" variant="outline" size="sm" disabled={!motionPlays(value) || !onPreview} onClick={onPreview} aria-label={t('builderForms.b9.play.aria')}>
+          <PlayIcon data-icon="inline-start" /> {t('builderForms.b9.play')}
         </Button>
         {onTimeline && canStagger(nodeType) && (
           <Button type="button" variant="outline" size="sm" onClick={onTimeline}>
-            <ChartGanttIcon data-icon="inline-start" /> Open timeline
+            <ChartGanttIcon data-icon="inline-start" /> {t('builderForms.b9.timeline')}
           </Button>
         )}
       </div>
       <p className="text-xs text-muted-foreground">
-        The same on every device. Entrances don’t play while you edit; use Play, or Preview motion in the toolbar for loops. Shoppers who turned off animations on their device see everything without movement.
+        {t('builderForms.b9.note')}
       </p>
 
       {onHover && canHover(nodeType) && (
         <div className="flex flex-col gap-4 border-t pt-4" data-testid="hover-effect-control">
           <TileGroup
-            label="Hover effect"
-            tooltip="What it does when a shopper points at it with a mouse. Keyboard users see the same when they move to it. Point at a tile to try it."
+            label={t('builderForms.b9.hover.label')}
+            tooltip={t('builderForms.b9.hover.tip')}
             value={hoverEffect}
-            options={B9_ENUMS.hoverEffect.map((h) => ({ value: h, label: SHORT_HOVER[h] ?? HOVER_LABELS[h], title: HOVER_HINTS[h] ? `${HOVER_LABELS[h]}: ${HOVER_HINTS[h]}` : HOVER_LABELS[h] }))}
+            options={B9_ENUMS.hoverEffect.map((h) => ({ value: h, label: SHORT_HOVER[h] ?? HOVER_LABELS[h], title: HOVER_HINTS[h] ? t('builderForms.b18.easing.title', { label: HOVER_LABELS[h], hint: HOVER_HINTS[h] }) : HOVER_LABELS[h] }))}
             onChange={(effect) => onHover(toHover(effect, hoverDuration))}
             testId="hover-tiles"
             renderTile={(option, state) => <HoverPreview effect={option.value} active={state.active} />}
@@ -193,7 +184,7 @@ export function MotionControl({ nodeType = 'heading', value, onChange, onPreview
           {hoverEffect !== 'none' && (
             <>
               <SliderControl
-                label="Hover speed"
+                label={t('builderForms.b9.hover.speed')}
                 value={hoverDuration}
                 min={B9_LIMITS.hoverDuration.min}
                 max={B9_LIMITS.hoverDuration.max}
@@ -201,7 +192,7 @@ export function MotionControl({ nodeType = 'heading', value, onChange, onPreview
                 format={fineSeconds}
                 onChange={(duration) => onHover(toHover(hoverEffect, duration))}
               />
-              <p className="text-xs text-muted-foreground">Point at it on the page to try it. Phones and tablets don’t show hover effects.</p>
+              <p className="text-xs text-muted-foreground">{t('builderForms.b9.hover.note')}</p>
             </>
           )}
         </div>
@@ -210,14 +201,14 @@ export function MotionControl({ nodeType = 'heading', value, onChange, onPreview
       {parallax && (
         <div className="flex flex-col gap-1.5 border-t pt-4" data-testid="parallax-control">
           <Segmented
-            label="Background picture scrolling"
-            tooltip="The background picture moves slower than the page as shoppers scroll, for a feeling of depth. Off on phones and tablets and for shoppers who turned off animations."
+            label={t('builderForms.b9.parallax.label')}
+            tooltip={t('builderForms.b9.parallax.tip')}
             value={parallax.available ? (parallax.value ?? 'none') : 'none'}
             disabled={!parallax.available}
             options={B9_ENUMS.parallax.map((p) => ({ value: p, label: PARALLAX_LABELS[p] }))}
             onChange={(p) => parallax.onChange(p === 'none' ? undefined : p)}
           />
-          {!parallax.available && <p className="text-xs text-muted-foreground">Choose a background picture for Desktop first (in Background).</p>}
+          {!parallax.available && <p className="text-xs text-muted-foreground">{t('builderForms.b9.parallax.unavailable')}</p>}
           {parallax.available && parallax.replacedBy && <p className="text-xs text-muted-foreground" data-testid="parallax-replaced">{parallax.replacedBy}</p>}
         </div>
       )}

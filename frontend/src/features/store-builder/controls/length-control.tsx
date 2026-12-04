@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode } from 'react'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import { ControlLabel } from './control-label'
 import { buildLength, splitLength, UNIT_MAX, type LengthRules, type LengthUnit } from './model'
@@ -26,6 +27,7 @@ export type LengthControlProps = LengthRules & {
  */
 export function LengthControl({ label, value, onChange, units = ['px', 'rem', '%'], allowAuto, allowNegative, max, placeholder, slider, status, tooltip, disabled, compact = false, className }: LengthControlProps) {
   const id = useId()
+  const t = useT()
   const rules: LengthRules = { units, allowAuto, allowNegative, max }
   const parsed = splitLength(value)
   const [amount, setAmount] = useState(parsed?.amount ?? '')
@@ -61,7 +63,7 @@ export function LengthControl({ label, value, onChange, units = ['px', 'rem', '%
           type="text"
           inputMode="decimal"
           aria-label={compact ? label : undefined}
-          placeholder={unit === 'auto' ? 'Auto' : (placeholder ?? '—')}
+          placeholder={unit === 'auto' ? t('builderTools.control.auto') : (placeholder ?? '—')}
           value={unit === 'auto' ? '' : amount}
           disabled={disabled || unit === 'auto'}
           aria-invalid={error ? true : undefined}
@@ -81,7 +83,7 @@ export function LengthControl({ label, value, onChange, units = ['px', 'rem', '%
           className="h-8 w-full min-w-0 rounded-l-md border bg-transparent px-2 text-sm tabular-nums shadow-xs outline-none focus-visible:z-10 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60 aria-invalid:border-destructive dark:bg-input/30"
         />
         <select
-          aria-label={`${label} unit`}
+          aria-label={t('builderTools.control.unit', { label })}
           value={unit}
           disabled={disabled}
           onChange={(e) => {
@@ -104,7 +106,7 @@ export function LengthControl({ label, value, onChange, units = ['px', 'rem', '%
       {showSlider && (
         <input
           type="range"
-          aria-label={`${label} slider`}
+          aria-label={t('builderTools.control.slider', { label })}
           min={slider.min}
           max={slider.max}
           step={slider.step ?? 1}

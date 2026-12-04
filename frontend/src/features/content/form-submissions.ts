@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/use-i18n'
 import { FORM_SUBMISSION_STATUSES, type FormSubmission, type FormSubmissionListParams, type FormSubmissionStatus, type FormSubmissionValue } from '@/features/content/forms-api'
 
 /** Filters of /content/forms, kept in the address so a reload or a shared link shows the same list. */
@@ -48,7 +49,7 @@ export function toListParams(filters: FormSubmissionFilters, search: string = fi
 export function formatSubmissionValue(value: FormSubmissionValue | undefined): string {
   if (value === null || value === undefined || value === '') return '—'
   if (Array.isArray(value)) return value.length ? value.join(', ') : '—'
-  if (typeof value === 'boolean') return value ? 'Yes' : 'No'
+  if (typeof value === 'boolean') return value ? translate('common.yes') : translate('common.no')
   return String(value)
 }
 
@@ -63,7 +64,7 @@ export function submissionSummary(submission: Pick<FormSubmission, 'fields' | 'v
     parts.push(`${field.label}: ${text}`)
     if (parts.length >= count) break
   }
-  return parts.length ? parts.join(' · ') : 'No answers'
+  return parts.length ? parts.join(' · ') : translate('content.forms.noAnswers')
 }
 
 /** A `mailto:` link for the reply-to address, or null when it does not look like one address. */

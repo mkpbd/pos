@@ -8,7 +8,9 @@
 import type { CardHover, TextEffect, TextEffectColorRole, TextEffectSpeed, TextEffectType } from '@/storefront/builder/types'
 import { B18_ENUMS, B18_LIMITS, plainTextOf, textEffectSource } from '@/storefront/builder/validate'
 import type { TranslationField } from '@/features/translations/translations'
+import { translate } from '@/i18n/use-i18n'
 import type { Translations } from './bangla'
+import { translatedLabels } from './b18-motion'
 
 /** Elements with a text effect (B18_ENUMS.textEffectElements) and the prop it animates. */
 export const TEXT_EFFECT_FIELDS: Readonly<Record<string, string>> = { heading: 'text', text: 'html', cta: 'title' }
@@ -28,30 +30,12 @@ export const TEXT_EFFECT_LIMITS = {
 
 export const TEXT_EFFECT_TYPES: readonly TextEffectType[] = B18_ENUMS.textEffect
 
-export const TEXT_EFFECT_LABELS: Record<TextEffectType, string> = {
-  none: 'None',
-  typewriter: 'Typewriter',
-  rotate_words: 'Rotating words',
-  reveal_words: 'Word by word',
-  reveal_letters: 'Letter by letter',
-  gradient_shimmer: 'Shimmer',
-  highlight_draw: 'Highlight',
-  underline_draw: 'Underline',
-}
+export const TEXT_EFFECT_LABELS: Record<TextEffectType, string> = translatedLabels('builderForms.b18.effect', ['none', 'typewriter', 'rotate_words', 'reveal_words', 'reveal_letters', 'gradient_shimmer', 'highlight_draw', 'underline_draw'])
 
-export const TEXT_EFFECT_HINTS: Record<TextEffectType, string> = {
-  none: 'The text just shows.',
-  typewriter: 'The text is typed out, letter by letter.',
-  rotate_words: 'Words you choose take turns right after the text, e.g. “Fresh mango”, then “Fresh lychee”.',
-  reveal_words: 'The words appear one after another.',
-  reveal_letters: 'The letters appear one after another (short texts only).',
-  gradient_shimmer: 'A band of colour moves across the letters.',
-  highlight_draw: 'A marker colour is drawn behind the text.',
-  underline_draw: 'A line is drawn under the text.',
-}
+export const TEXT_EFFECT_HINTS: Record<TextEffectType, string> = translatedLabels('builderForms.b18.effectHint', ['none', 'typewriter', 'rotate_words', 'reveal_words', 'reveal_letters', 'gradient_shimmer', 'highlight_draw', 'underline_draw'])
 
-export const SPEED_LABELS: Record<TextEffectSpeed, string> = { slow: 'Slow', normal: 'Normal', fast: 'Fast' }
-export const COLOR_ROLE_LABELS: Record<TextEffectColorRole, string> = { primary: 'Main colour', accent: 'Accent colour', secondary: 'Second colour' }
+export const SPEED_LABELS: Record<TextEffectSpeed, string> = translatedLabels('builderForms.common.speed', ['slow', 'normal', 'fast'])
+export const COLOR_ROLE_LABELS: Record<TextEffectColorRole, string> = translatedLabels('builderForms.b18.colorRole', ['primary', 'accent', 'secondary'])
 
 /** Effects that use a theme colour role. */
 export const usesColorRole = (type: TextEffectType) => type === 'gradient_shimmer' || type === 'highlight_draw' || type === 'underline_draw'
@@ -110,8 +94,8 @@ export const charCount = (text: string) => [...text].length
 /** Letter by letter is for short texts: why it can't be chosen now (null = it can). */
 export function revealLettersBlocked(text: string, bangla: string | null): string | null {
   const max = TEXT_EFFECT_LIMITS.revealLettersMax
-  if (charCount(text) > max) return `Letter by letter is for short texts (at most ${max} characters; this one has ${charCount(text)}).`
-  if (bangla && charCount(bangla) > max) return `Letter by letter is for short texts: the Bangla text has ${charCount(bangla)} characters (at most ${max}).`
+  if (charCount(text) > max) return translate('builderForms.b18.letters.tooLong', { max, count: charCount(text) })
+  if (bangla && charCount(bangla) > max) return translate('builderForms.b18.letters.banglaTooLong', { max, count: charCount(bangla) })
   return null
 }
 
@@ -145,7 +129,7 @@ function reorderBangla(translations: Translations, order: number[]): Translation
 /** The Bangla fields of the rotating words (added to the element's Bangla section). */
 export function textEffectBanglaFields(effect: TextEffect | undefined): TranslationField[] {
   if (effect?.type !== 'rotate_words') return []
-  return (effect.words ?? []).map((word, i) => ({ name: wordKey(i), label: `Rotating word ${i + 1}`, base: word, max: TEXT_EFFECT_LIMITS.wordMax }))
+  return (effect.words ?? []).map((word, i) => ({ name: wordKey(i), label: translate('builderForms.b18.words.n', { n: i + 1 }), base: word, max: TEXT_EFFECT_LIMITS.wordMax }))
 }
 
 /** Removes word `index`; the later words' Bangla moves up with them. */
@@ -174,8 +158,8 @@ export function wordProblems(words: readonly string[]): Record<number, string> {
   const out: Record<number, string> = {}
   words.forEach((word, i) => {
     const length = charCount(word.trim())
-    if (length === 0) out[i] = 'Enter a word or remove it.'
-    else if (length > TEXT_EFFECT_LIMITS.wordMax) out[i] = `At most ${TEXT_EFFECT_LIMITS.wordMax} characters.`
+    if (length === 0) out[i] = translate('builderForms.b18.words.empty')
+    else if (length > TEXT_EFFECT_LIMITS.wordMax) out[i] = translate('builderForms.b18.words.tooLong', { max: TEXT_EFFECT_LIMITS.wordMax })
   })
   return out
 }

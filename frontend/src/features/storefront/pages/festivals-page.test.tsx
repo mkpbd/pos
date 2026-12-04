@@ -207,16 +207,12 @@ describe('FestivalsPage', () => {
     expect(within(review).getByText(/allowed to publish/)).toBeInTheDocument()
   })
 
-  it('switches to Bangla; viewers see the calendar without setup buttons', async () => {
-    const user = userEvent.setup()
+  // BN3b: the screen follows the admin's language (no own switch); Bangla is in festivals/festivals-bangla.test.tsx.
+  it('viewers see the calendar without setup buttons', async () => {
     mockApi({ 'GET /auth/me': ok(viewer()), 'GET /storefront/festivals': ok([eid]) })
     renderRoutes(routes, '/storefront/festivals')
     expect(await screen.findByText(/setting up a festival needs permission/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Set up/ })).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'বাংলা' }))
-    expect(screen.getByRole('heading', { name: /উৎসব/ })).toBeInTheDocument()
-    expect(within(screen.getByTestId('festival-eid-ul-fitr')).getByTestId('festival-status')).toHaveTextContent('সেট আপ করা হয়নি')
-    expect(within(screen.getByTestId('festival-eid-ul-fitr')).getByText(/চাঁদ দেখার ওপর নির্ভর করে/)).toBeInTheDocument()
-    expect(window.localStorage.getItem('pos.storeBuilder.pagesLang')).toBe('bn')
+    expect(screen.queryByRole('button', { name: 'বাংলা' })).toBeNull()
   })
 })

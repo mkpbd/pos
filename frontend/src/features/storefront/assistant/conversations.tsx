@@ -8,16 +8,20 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import type { AdminTranslate } from '@/i18n/types'
+import { useI18n } from '@/i18n/use-i18n'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { useAssistantConversationQuery, useAssistantConversationsQuery, type ConversationFilters, type SummaryRange } from './api'
-import { LANGUAGE_WORDS, makeDateTime, plural, REPLY_STATUS_WORDS, toolLabel, type ConversationRow, type TranscriptMessage } from './model'
+import { LANGUAGE_WORDS, makeDateTime, REPLY_STATUS_WORDS, toolLabel, type ConversationRow, type TranscriptMessage } from './model'
 
 type HandedOff = ConversationFilters['handedOff']
 
-const shopperWords = (c: Pick<ConversationRow, 'signed_in' | 'customer_name'>) => c.customer_name ?? (c.signed_in ? 'Signed-in shopper' : 'Guest')
+const shopperWords = (t: AdminTranslate, c: Pick<ConversationRow, 'signed_in' | 'customer_name'>) =>
+  c.customer_name ?? t(c.signed_in ? 'storeAssistant.shopper.signedIn' : 'storeAssistant.shopper.guest')
 
 /** AI2b conversations list: search, hand-off filter (dates come from the page), transcript drawer. */
 export function AssistantConversations({ range, timeZone }: { range: SummaryRange; timeZone: string | undefined }) {
+  const { t, locale } = useI18n()
   const id = useId()
   const [search, setSearch] = useState('')
   const [handedOff, setHandedOff] = useState<HandedOff>('all')
@@ -32,20 +36,20 @@ export function AssistantConversations({ range, timeZone }: { range: SummaryRang
   }
   const filters: ConversationFilters = { ...range, search: term, handedOff, page }
   const conversations = useAssistantConversationsQuery(filters)
-  const when = makeDateTime(timeZone)
+  const when = makeDateTime(timeZone, locale)
   const rows = conversations.data?.items ?? []
   const filtered = term !== '' || handedOff !== 'all'
 
   return (
     <section aria-labelledby={`${id}-title`} className="flex flex-col gap-4">
-      <h2 id={`${id}-title`} className="text-base font-semibold">Chats</h2>
+      <h2 id={`${id}-title`} className="text-base font-semibold">{t('storeAssistant.chats.title')}</h2>
       <div className="flex flex-wrap items-end gap-3">
         <div className="relative w-full max-w-xs">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <Input
             type="search"
-            aria-label="Search chats"
-            placeholder="Search what was said"
+            aria-label={t('storeAssistant.chats.search')}
+            placeholder={t('storeAssistant.chats.searchPlaceholder')}
             className="pl-8"
             value={search}
             onChange={(e) => {
@@ -61,37 +65,37 @@ export function AssistantConversations({ range, timeZone }: { range: SummaryRang
             setPage(1)
           }}
         >
-          <SelectTrigger aria-label="Filter by hand-off" className="w-52"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label={t('storeAssistant.chats.filter')} className="w-52"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All chats</SelectItem>
-            <SelectItem value="yes">Handed off</SelectItem>
-            <SelectItem value="no">Not handed off</SelectItem>
+            <SelectItem value="all">{t('storeAssistant.chats.all')}</SelectItem>
+            <SelectItem value="yes">{t('storeAssistant.chats.handedOff')}</SelectItem>
+            <SelectItem value="no">{t('storeAssistant.chats.notHandedOff')}</SelectItem>
           </SelectContent>
         </Select>
       </div>
 
       {conversations.isPending ? (
-        <LoadingState rows={4} label="Loading chats" />
+        <LoadingState rows={4} label={t('storeAssistant.chats.loading')} />
       ) : conversations.isError ? (
-        <ErrorState error={conversations.error} onRetry={() => conversations.refetch()} title="Could not load the chats" />
+        <ErrorState error={conversations.error} onRetry={() => conversations.refetch()} title={t('storeAssistant.chats.loadFailed')} />
       ) : rows.length === 0 ? (
         <EmptyState
-          title={filtered ? 'No chats match' : 'No chats in these days'}
-          description={filtered ? 'Try other words or show all chats.' : 'Chats appear here once shoppers use the assistant on your store.'}
+          title={t(filtered ? 'storeAssistant.chats.noMatch' : 'storeAssistant.chats.none')}
+          description={t(filtered ? 'storeAssistant.chats.noMatchHint' : 'storeAssistant.chats.noneHint')}
         />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
-            <Table aria-label="Assistant chats">
+            <Table aria-label={t('storeAssistant.chats.table')}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Started</TableHead>
-                  <TableHead>First message</TableHead>
-                  <TableHead className="hidden md:table-cell">Shopper</TableHead>
-                  <TableHead className="hidden sm:table-cell">Language</TableHead>
-                  <TableHead className="hidden sm:table-cell text-right">Messages</TableHead>
-                  <TableHead>Handed off</TableHead>
-                  <TableHead className="text-right"><span className="sr-only">Actions</span></TableHead>
+                  <TableHead>{t('storeAssistant.chats.started')}</TableHead>
+                  <TableHead>{t('storeAssistant.chats.firstMessage')}</TableHead>
+                  <TableHead className="hidden md:table-cell">{t('storeAssistant.chats.shopper')}</TableHead>
+                  <TableHead className="hidden sm:table-cell">{t('storeAssistant.chats.language')}</TableHead>
+                  <TableHead className="hidden sm:table-cell text-right">{t('storeAssistant.chats.messages')}</TableHead>
+                  <TableHead>{t('storeAssistant.chats.handedOff')}</TableHead>
+                  <TableHead className="text-right"><span className="sr-only">{t('storeAssistant.chats.actions')}</span></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -99,15 +103,15 @@ export function AssistantConversations({ range, timeZone }: { range: SummaryRang
                   <TableRow key={c.id} data-testid={`chat-${c.id}`}>
                     <TableCell className="whitespace-nowrap">{when(c.started_at)}</TableCell>
                     <TableCell className="max-w-72">
-                      <span className="line-clamp-2" lang={c.language}>{c.preview || <span className="text-muted-foreground" lang="en">No message</span>}</span>
-                      <span className="block text-xs text-muted-foreground md:hidden">{shopperWords(c)}<span className="sm:hidden"> · {LANGUAGE_WORDS[c.language]} · {plural(c.message_count, 'message')}</span></span>
+                      <span className="line-clamp-2" lang={c.language}>{c.preview || <span className="text-muted-foreground">{t('storeAssistant.chats.noMessage')}</span>}</span>
+                      <span className="block text-xs text-muted-foreground md:hidden">{shopperWords(t, c)}<span className="sm:hidden"> · {t(LANGUAGE_WORDS[c.language])} · {t('storeAssistant.summary.messages', { count: c.message_count })}</span></span>
                     </TableCell>
-                    <TableCell className="hidden md:table-cell">{shopperWords(c)}</TableCell>
-                    <TableCell className="hidden sm:table-cell">{LANGUAGE_WORDS[c.language]}</TableCell>
+                    <TableCell className="hidden md:table-cell">{shopperWords(t, c)}</TableCell>
+                    <TableCell className="hidden sm:table-cell">{t(LANGUAGE_WORDS[c.language])}</TableCell>
                     <TableCell className="hidden sm:table-cell text-right tabular-nums">{c.message_count}</TableCell>
-                    <TableCell>{c.handed_off ? <Badge variant="info"><ArrowRightLeftIcon aria-hidden data-icon="inline-start" />Yes</Badge> : <span className="text-muted-foreground">No</span>}</TableCell>
+                    <TableCell>{c.handed_off ? <Badge variant="info"><ArrowRightLeftIcon aria-hidden data-icon="inline-start" />{t('storeAssistant.chats.yes')}</Badge> : <span className="text-muted-foreground">{t('storeAssistant.chats.no')}</span>}</TableCell>
                     <TableCell className="text-right">
-                      <Button size="sm" variant="outline" aria-label={`Read the chat started ${when(c.started_at)}`} onClick={() => setOpen(c)}>Read</Button>
+                      <Button size="sm" variant="outline" aria-label={t('storeAssistant.chats.readLabel', { when: when(c.started_at) })} onClick={() => setOpen(c)}>{t('storeAssistant.chats.read')}</Button>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -125,8 +129,9 @@ export function AssistantConversations({ range, timeZone }: { range: SummaryRang
 
 /** One chat as it happened: each message with its time; each reply with the lookups it used. */
 export function TranscriptSheet({ row, timeZone, onClose }: { row: ConversationRow; timeZone: string | undefined; onClose: () => void }) {
+  const { t, locale } = useI18n()
   const transcript = useAssistantConversationQuery(row.id)
-  const when = makeDateTime(timeZone)
+  const when = makeDateTime(timeZone, locale)
   const chat = transcript.data ?? row
   const messages = transcript.data?.messages ?? []
 
@@ -134,21 +139,21 @@ export function TranscriptSheet({ row, timeZone, onClose }: { row: ConversationR
     <Sheet open onOpenChange={(o) => { if (!o) onClose() }}>
       <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
         <SheetHeader>
-          <SheetTitle>Chat from {when(chat.started_at)}</SheetTitle>
+          <SheetTitle>{t('storeAssistant.transcript.title', { when: when(chat.started_at) })}</SheetTitle>
           <SheetDescription>
-            {shopperWords(chat)} · {LANGUAGE_WORDS[chat.language]} · {plural(chat.message_count, 'message')}
-            {chat.handed_off ? ' · Handed off' : ''}
+            {shopperWords(t, chat)} · {t(LANGUAGE_WORDS[chat.language])} · {t('storeAssistant.summary.messages', { count: chat.message_count })}
+            {chat.handed_off ? ` · ${t('storeAssistant.chats.handedOff')}` : ''}
           </SheetDescription>
         </SheetHeader>
         <div className="flex flex-col gap-3 px-4 pb-6">
           {transcript.isPending ? (
-            <LoadingState rows={4} label="Loading the chat" />
+            <LoadingState rows={4} label={t('storeAssistant.transcript.loading')} />
           ) : transcript.isError ? (
-            <ErrorState error={transcript.error} onRetry={() => transcript.refetch()} title="Could not load the chat" />
+            <ErrorState error={transcript.error} onRetry={() => transcript.refetch()} title={t('storeAssistant.transcript.loadFailed')} />
           ) : messages.length === 0 ? (
-            <EmptyState title="No messages" description="This chat has no messages left." />
+            <EmptyState title={t('storeAssistant.transcript.empty')} description={t('storeAssistant.transcript.emptyHint')} />
           ) : (
-            <ol aria-label="Messages" className="flex flex-col gap-3">
+            <ol aria-label={t('storeAssistant.transcript.list')} className="flex flex-col gap-3">
               {messages.map((m) => <MessageItem key={m.id} message={m} language={chat.language} when={when} />)}
             </ol>
           )}
@@ -159,6 +164,7 @@ export function TranscriptSheet({ row, timeZone, onClose }: { row: ConversationR
 }
 
 function MessageItem({ message, language, when }: { message: TranscriptMessage; language: string; when: (iso: string | null) => string }) {
+  const { t } = useI18n()
   const fromShopper = message.role === 'user'
   const Icon = fromShopper ? UserIcon : BotIcon
   const status = message.status !== 'ok' ? REPLY_STATUS_WORDS[message.status] : null
@@ -166,20 +172,20 @@ function MessageItem({ message, language, when }: { message: TranscriptMessage; 
     <li className={fromShopper ? 'flex flex-col gap-1 rounded-lg border bg-muted/40 p-3' : 'flex flex-col gap-1 rounded-lg border p-3'} data-testid={`message-${message.id}`}>
       <div className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
         <Icon className="size-3.5" aria-hidden />
-        <span className="font-medium text-foreground">{fromShopper ? 'Shopper' : 'Assistant'}</span>
+        <span className="font-medium text-foreground">{t(fromShopper ? 'storeAssistant.transcript.shopper' : 'storeAssistant.transcript.assistant')}</span>
         <time dateTime={message.created_at ?? undefined}>{when(message.created_at)}</time>
       </div>
       <p className="text-sm break-words whitespace-pre-line" lang={language}>{message.text}</p>
       {status && (
         <p className="text-xs text-muted-foreground">
-          <Badge variant="warning">{status.label}</Badge> {status.hint}
+          <Badge variant="warning">{t(status.label)}</Badge> {t(status.hint)}
         </p>
       )}
       {!fromShopper && message.tools.length > 0 && (
         <div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
           <WrenchIcon className="size-3.5" aria-hidden />
-          <span>Looked up:</span>
-          <ul className="flex flex-wrap gap-1" aria-label="Lookups used for this reply">
+          <span>{t('storeAssistant.transcript.lookedUp')}</span>
+          <ul className="flex flex-wrap gap-1" aria-label={t('storeAssistant.transcript.lookups')}>
             {[...new Set(message.tools)].map((t) => <li key={t}><Badge variant="outline">{toolLabel(t)}</Badge></li>)}
           </ul>
         </div>

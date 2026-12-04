@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { InfoIcon } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 
 /**
@@ -29,11 +30,12 @@ export function ControlLabel({ label, htmlFor, id, tooltip, status, className }:
 
 /** A small (i) with a plain-language tooltip (its own provider, so it works on any page). */
 export function HelpTip({ text, label }: { text: string; label: string }) {
+  const t = useT()
   return (
     <TooltipProvider delayDuration={300}>
     <Tooltip>
       <TooltipTrigger asChild>
-        <button type="button" aria-label={`About ${label}`} className="rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+        <button type="button" aria-label={t('builderTools.control.about', { label })} className="rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
           <InfoIcon className="size-3.5" aria-hidden />
         </button>
       </TooltipTrigger>

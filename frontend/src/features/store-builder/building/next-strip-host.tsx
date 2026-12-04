@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
+import { translate } from '@/i18n/use-i18n'
 import { fetchDocument } from '../api'
 import { useEditor, useEditorStoreApi } from '../store'
 import { WizardDialog } from '../wizard/wizard-dialog'
@@ -38,7 +39,7 @@ export function NextStripHost({ place, next, onMore }: { place: NextStripPlace; 
     try {
       store.getState().load(await fetchDocument(documentId))
     } catch {
-      toast.error('The new page couldn’t be loaded. Open it again from the Page builder screen.')
+      toast.error(translate('builderTools.next.loadFailed'))
     }
   }
 

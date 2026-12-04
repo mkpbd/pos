@@ -20,6 +20,8 @@ import {
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useI18n, useT } from '@/i18n/use-i18n'
+import type { AdminTranslate } from '@/i18n/types'
 import { elementMeta, isWrappedSectionType } from '@/storefront/builder/registry'
 import type { StoreTemplateKey } from '@/storefront/builder/templates/types'
 import type { ButtonElement, DividerElement, Element, HeadingElement, ImageElement, InnerRowElement, Section, SpacerElement, TextElement, WrappedElement } from '@/storefront/builder/types'
@@ -81,9 +83,9 @@ const ADVANCED_KEYS = new Set(['starts_at', 'ends_at', 'anchor', 'visibility', '
 /** B13: the audience's problems (`audience.rules.1.in`) belong to the Advanced tab too. */
 const isAdvancedKey = (key: string) => ADVANCED_KEYS.has(key) || key === 'audience' || key.startsWith('audience.')
 
-function nodeLabel(node: BuilderNode, registry: InspectorProps['registry']): string {
-  if (node.type === 'section') return 'Section'
-  if (node.type === 'column') return 'Column'
+function nodeLabel(t: AdminTranslate, node: BuilderNode, registry: InspectorProps['registry']): string {
+  if (node.type === 'section') return t('builderInspector.node.section')
+  if (node.type === 'column') return t('builderInspector.node.column')
   return registry.types?.find((t) => t.type === node.type)?.label ?? elementMeta(node.type)?.label ?? node.type
 }
 
@@ -102,6 +104,7 @@ function ContentForm({ node, onChange, onCommand, errors, bangla, content, b4, d
   content: InspectorProps['content']
   b4: Pick<B4FormProps<Element>, 'context' | 'theme' | 'icons' | 'canCustomHtml'> & { enums?: Record<string, unknown>; limits?: Record<string, unknown>; template: StoreTemplateKey | null }
 }) {
+  const t = useT()
   const common = { onChange, errors, bangla } as const
   if (B4_TYPES.has(node.type)) return <B4Form key={node.id} node={node as Element} {...common} {...b4} />
   if (B6_TYPES.has(node.type)) return <B6Form key={node.id} node={node as Element} {...common} context={b4.context} icons={b4.icons} />
@@ -150,16 +153,17 @@ function ContentForm({ node, onChange, onCommand, errors, bangla, content, b4, d
       </div>
     )
   }
-  return <p className="text-sm text-muted-foreground">This element has no settings.</p>
+  return <p className="text-sm text-muted-foreground">{t('builderInspector.noSettings')}</p>
 }
 
 function PageSettings({ document, content, locales, onCommand, errors, theme }: Pick<InspectorProps, 'document' | 'content' | 'locales' | 'onCommand' | 'errors' | 'theme'>) {
+  const { t, dateTime } = useI18n()
   const published = document.published
   const sections = content.sections.length
   const kind = document.kind ?? 'page'
   const info = kindInfo({ kind, key: document.key ?? '', target: document.target })
   const template = documentTemplate({ kind, key: document.key })
-  const heading = kind === 'header' ? 'Header' : kind === 'footer' ? 'Footer' : kind === 'zone' ? 'Area' : kind === 'product_layout' ? 'Product page' : template ? 'Store page' : 'Page'
+  const heading = t(kind === 'header' ? 'builderInspector.page.header' : kind === 'footer' ? 'builderInspector.page.footer' : kind === 'zone' ? 'builderInspector.page.area' : kind === 'product_layout' ? 'builderInspector.page.productPage' : template ? 'builderInspector.page.storePage' : 'builderInspector.page.page')
   const cms = (document.key ?? '').startsWith('cms:')
   return (
     <div className="flex flex-col gap-5 p-4">
@@ -168,20 +172,20 @@ function PageSettings({ document, content, locales, onCommand, errors, theme }: 
           <h2 className="min-w-0 flex-1 text-base font-semibold">{heading}</h2>
           <EasyModeSwitch />
         </div>
-        <p className="text-sm text-muted-foreground">Select a section or element on the {info.noun} or in Layers to edit it. Add new ones from the Add panel.</p>
+        <p className="text-sm text-muted-foreground">{t('builderInspector.page.intro', { noun: info.noun })}</p>
       </div>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-        <dt className="text-muted-foreground">Title</dt>
+        <dt className="text-muted-foreground">{t('builderInspector.page.title')}</dt>
         <dd className="min-w-0 break-words">{document.title}</dd>
         {document.path ? (
           <>
-            <dt className="text-muted-foreground">Address</dt>
+            <dt className="text-muted-foreground">{t('builderInspector.page.address')}</dt>
             <dd className="flex min-w-0 flex-col items-start gap-1">
               <span className="font-mono break-all">{document.path}</span>
               {/* B16: a campaign page's address can change; old links forward to the new one. */}
               {(document.key ?? '').startsWith('landing:') && (
                 <Button type="button" variant="link" size="sm" className="h-auto p-0" onClick={() => onCommand({ type: 'change-address' })}>
-                  Change address…
+                  {t('builderInspector.page.changeAddress')}
                 </Button>
               )}
             </dd>
@@ -189,46 +193,46 @@ function PageSettings({ document, content, locales, onCommand, errors, theme }: 
         ) : (
           info.placement && (
             <>
-              <dt className="text-muted-foreground">Shown</dt>
+              <dt className="text-muted-foreground">{t('builderInspector.page.shown')}</dt>
               <dd className="min-w-0">{info.placement}</dd>
             </>
           )
         )}
-        <dt className="text-muted-foreground">Last published</dt>
+        <dt className="text-muted-foreground">{t('builderInspector.page.lastPublished')}</dt>
         <dd>
           {published
-            ? `Version ${published.number} · ${new Date(published.published_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}`
-            : 'Not published yet'}
+            ? t('builderInspector.page.version', { number: String(published.number), date: dateTime(published.published_at, { dateStyle: 'medium', timeStyle: 'short' }) })
+            : t('builderInspector.page.notPublished')}
         </dd>
-        <dt className="text-muted-foreground">Sections</dt>
-        <dd>{sections === 0 ? 'None yet' : sections}</dd>
+        <dt className="text-muted-foreground">{t('builderInspector.page.sections')}</dt>
+        <dd>{sections === 0 ? t('builderInspector.page.noneYet') : sections}</dd>
         {locales.includes('bn') && (
           <>
-            <dt className="text-muted-foreground">Languages</dt>
+            <dt className="text-muted-foreground">{t('builderInspector.page.languages')}</dt>
             <dd>
-              English and <span lang="bn">বাংলা</span>: elements with text have a Bangla section.
+              {t('builderInspector.page.languagesEnglish')} <span lang="bn">বাংলা</span>{t('builderInspector.page.languagesText')}
             </dd>
           </>
         )}
       </dl>
-      <p className="text-sm text-muted-foreground">Changes are saved as a draft automatically. Visitors see them only after you publish.</p>
+      <p className="text-sm text-muted-foreground">{t('builderInspector.page.autosave')}</p>
       {cms && (
         <p className="text-sm text-muted-foreground">
-          The page’s title, address and whether it is published are set on the{' '}
-          <Link to="/content/pages" className="underline underline-offset-2">Content pages</Link> screen; search texts set there are used when Search & sharing below is empty. Deleting this design brings the classic page back.
+          {t('builderInspector.page.cmsBefore')}{' '}
+          <Link to="/content/pages" className="underline underline-offset-2">{t('builderInspector.page.cmsLink')}</Link>{t('builderInspector.page.cmsAfter')}
         </p>
       )}
       {template && (
         <p className="text-sm text-muted-foreground" data-testid="store-page-seo-note">
-          Search titles, descriptions and sharing pictures of this page come from {template === 'blog_post' ? 'each post' : template === 'category' ? 'each category' : template === 'brand' ? 'each brand' : 'your store settings'}, as before.
-          {template === 'order' || template === 'search' ? ' Search engines don’t list this page.' : ''} Choose “Use the standard page” on the Page builder screen to go back to the standard page.
+          {t('builderInspector.page.seoFrom', { source: t(template === 'blog_post' ? 'builderInspector.page.seoFrom.post' : template === 'category' ? 'builderInspector.page.seoFrom.category' : template === 'brand' ? 'builderInspector.page.seoFrom.brand' : 'builderInspector.page.seoFrom.settings') })}
+          {template === 'order' || template === 'search' ? t('builderInspector.page.notListed') : ''}{t('builderInspector.page.standardPage')}
         </p>
       )}
       {(kind === 'header' || kind === 'footer') && (
         <p className="text-sm text-muted-foreground">
-          The logo, menus, contact details, social links and payment logos come from the{' '}
-          <Link to="/storefront/theme" className="underline underline-offset-2">Theme page</Link> and{' '}
-          <Link to="/storefront/menus" className="underline underline-offset-2">Menus</Link>.
+          {t('builderInspector.page.headerFrom')}{' '}
+          <Link to="/storefront/theme" className="underline underline-offset-2">{t('builderInspector.page.themeLink')}</Link>{t('builderInspector.page.and')}{' '}
+          <Link to="/storefront/menus" className="underline underline-offset-2">{t('builderInspector.page.menusLink')}</Link>{t('builderInspector.page.fullStop')}
         </p>
       )}
       {hasSeo({ kind, key: document.key }) && <SeoPanel content={content} document={document} bangla={locales.includes('bn')} problems={errors} onCommand={onCommand} />}
@@ -242,25 +246,25 @@ function PageSettings({ document, content, locales, onCommand, errors, theme }: 
       )}
       {kind === 'product_layout' && (
         <div className="flex flex-col gap-2 rounded-md border p-3" data-testid="quick-buy-bar-setting">
-          <h3 className="text-sm font-semibold">Quick-buy bar</h3>
+          <h3 className="text-sm font-semibold">{t('builderInspector.page.quickBuy')}</h3>
           <ToggleField
-            label="Show the quick-buy bar"
+            label={t('builderInspector.page.quickBuyShow')}
             checked={content.quick_buy_bar !== false}
             onChange={(value) => onCommand({ type: 'set-quick-buy-bar', value })}
-            hint="A bar with the price and Add to cart stays at the bottom of the screen once the Buy block scrolls away. It needs a Buy block on the page."
+            hint={t('builderInspector.page.quickBuyHint')}
           />
         </div>
       )}
       <div className="flex flex-col gap-2 rounded-md border p-3">
-        <h3 className="text-sm font-semibold">Site styles</h3>
+        <h3 className="text-sm font-semibold">{t('builderInspector.page.siteStyles')}</h3>
         <p className="text-sm text-muted-foreground">
           {(kind === 'zone' && (document.key ?? '').startsWith('zone:product.')) || kind === 'product_layout'
-            ? 'Colours, fonts and buttons for the whole store, and the product page layout: photos left or right, small photos, a buy box that stays in view, tabs or sections for the details.'
-            : 'Colours, fonts, text sizes, buttons and the product page layout for the whole store.'}{' '}
-          Changes show here at once and go live when you publish them.
+            ? t('builderInspector.page.siteStylesProduct')
+            : t('builderInspector.page.siteStylesText')}{' '}
+          {t('builderInspector.page.siteStylesLive')}
         </p>
         <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => onCommand({ type: 'open-site-styles' })}>
-          <PaletteIcon data-icon="inline-start" /> Site styles
+          <PaletteIcon data-icon="inline-start" /> {t('builderInspector.page.siteStyles')}
         </Button>
       </div>
     </div>
@@ -288,9 +292,14 @@ export function Inspector(props: InspectorProps) {
  */
 function ReadOnlyFields({ readOnly, children }: { readOnly?: boolean; children: ReactNode }) {
   if (!readOnly) return <>{children}</>
+  return <ReadOnlyFieldset>{children}</ReadOnlyFieldset>
+}
+
+function ReadOnlyFieldset({ children }: { children: ReactNode }) {
+  const t = useT()
   return (
     <fieldset disabled className="m-0 min-w-0 border-0 p-0" data-testid="inspector-read-only">
-      <legend className="sr-only">Read only: someone else is editing this page</legend>
+      <legend className="sr-only">{t('builderInspector.readOnly')}</legend>
       {children}
     </fieldset>
   )
@@ -303,6 +312,7 @@ function registryIcons(registry: InspectorProps['registry']): readonly string[] 
 }
 
 function InspectorPanel(props: InspectorProps) {
+  const t = useT()
   const { nodes, onChangeMany, content, node, registry, device = 'desktop', theme, onCommand, readOnly } = props
   if (nodes && nodes.length > 1 && onChangeMany) {
     return (
@@ -314,7 +324,7 @@ function InspectorPanel(props: InspectorProps) {
         primaryId={node?.id ?? null}
         device={device}
         theme={theme}
-        labelOf={(n) => nodeLabel(n, registry)}
+        labelOf={(n) => nodeLabel(t, n, registry)}
         onChangeMany={onChangeMany}
         onCommand={onCommand}
       />
@@ -325,6 +335,7 @@ function InspectorPanel(props: InspectorProps) {
 }
 
 function SingleInspector({ content, node, document, registry, locales, errors: serverProblems, onChange, onCommand, device = 'desktop', theme, canCustomHtml = false, focus, readOnly }: InspectorProps) {
+  const t = useT()
   const [tab, setTab] = useState<Tab>('content')
   const panel = useRef<HTMLElement | null>(null)
   const nodeId = node?.id ?? null
@@ -350,7 +361,7 @@ function SingleInspector({ content, node, document, registry, locales, errors: s
 
   if (!node) {
     return (
-      <aside ref={panel} aria-label="Inspector" className="flex min-h-0 flex-col overflow-y-auto">
+      <aside ref={panel} aria-label={t('builderInspector.panel')} className="flex min-h-0 flex-col overflow-y-auto">
         <ReadOnlyFields readOnly={readOnly}>
           {document.kind === 'popup' ? (
             <PopupSettingsPanel settings={readPopupSettings(content.popup)} document={document} problems={serverProblems} bangla={locales.includes('bn')} onCommand={onCommand} />
@@ -373,13 +384,13 @@ function SingleInspector({ content, node, document, registry, locales, errors: s
   const hasAdvanced = node.type !== 'column' && (!easy || advancedErrors)
   const activeTab: Tab = hasAdvanced || tab !== 'advanced' ? tab : 'content'
   const contentErrors = Object.keys(errors).some((k) => !isAdvancedKey(k))
-  const label = nodeLabel(node, registry)
+  const label = nodeLabel(t, node, registry)
   // Columns show their own "Select the section" button in the Content tab.
   const parent = node.type === 'section' || node.type === 'column' ? null : findParent(content, node.id)
   const otherProblems = serverProblems.filter((p) => !isInlineProblem(node, p, bangla))
 
   return (
-    <aside ref={panel} aria-label="Inspector" className="flex min-h-0 flex-col overflow-y-auto">
+    <aside ref={panel} aria-label={t('builderInspector.panel')} className="flex min-h-0 flex-col overflow-y-auto">
       <header className="flex items-center gap-2 border-b px-4 py-3">
         <NodeIcon type={node.type} />
         <h2 className="min-w-0 flex-1 truncate text-base font-semibold">{label}</h2>
@@ -390,8 +401,8 @@ function SingleInspector({ content, node, document, registry, locales, errors: s
             type="button"
             variant="ghost"
             size="icon-sm"
-            aria-label={`Select the ${parent.type === 'section' ? 'section' : parent.type === 'column' ? 'column' : 'inner row'}`}
-            title={`Select the ${parent.type === 'section' ? 'section' : parent.type === 'column' ? 'column' : 'inner row'} around it`}
+            aria-label={t(parent.type === 'section' ? 'builderInspector.selectParent.section' : parent.type === 'column' ? 'builderInspector.selectParent.column' : 'builderInspector.selectParent.innerRow')}
+            title={t(parent.type === 'section' ? 'builderInspector.selectParent.sectionTitle' : parent.type === 'column' ? 'builderInspector.selectParent.columnTitle' : 'builderInspector.selectParent.innerRowTitle')}
             onClick={() => onCommand({ type: 'select', nodeId: parent.id })}
           >
             <ArrowUpLeftIcon />
@@ -404,8 +415,8 @@ function SingleInspector({ content, node, document, registry, locales, errors: s
           <CircleAlertIcon className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
           <div className="min-w-0">
             <p className="font-medium">
-              The page can’t be saved until {serverProblems.length === 1 ? 'this problem is' : `these ${serverProblems.length} problems are`} fixed
-              {otherProblems.length < serverProblems.length ? ' (see the highlighted fields)' : ''}.
+              {t('builderInspector.problems.cantSave', { count: serverProblems.length })}
+              {otherProblems.length < serverProblems.length ? t('builderInspector.problems.highlighted') : ''}{t('builderInspector.page.fullStop')}
             </p>
             {otherProblems.length > 0 && (
               <ul className="mt-1 list-disc pl-4">
@@ -419,18 +430,18 @@ function SingleInspector({ content, node, document, registry, locales, errors: s
       <Tabs value={activeTab} onValueChange={(v) => setTab(v as Tab)} className="gap-0 px-4 pt-3 pb-6">
         <TabsList className="w-full">
           <TabsTrigger value="content">
-            Content{contentErrors && <span className="size-1.5 rounded-full bg-destructive" aria-label="has problems" />}
+            {t('builderInspector.tab.content')}{contentErrors && <span className="size-1.5 rounded-full bg-destructive" aria-label={t('builderInspector.tab.hasProblems')} />}
           </TabsTrigger>
-          <TabsTrigger value="style">Style</TabsTrigger>
+          <TabsTrigger value="style">{t('builderInspector.tab.style')}</TabsTrigger>
           {hasAdvanced && (
             <TabsTrigger value="advanced">
-              Advanced{advancedErrors && <span className="size-1.5 rounded-full bg-destructive" aria-label="has problems" />}
+              {t('builderInspector.tab.advanced')}{advancedErrors && <span className="size-1.5 rounded-full bg-destructive" aria-label={t('builderInspector.tab.hasProblems')} />}
             </TabsTrigger>
           )}
         </TabsList>
         <TabsContent value="content" className="pt-4">
           <ReadOnlyFields readOnly={readOnly}>
-          <AiWriterBar key={node.id} node={node} documentId={document.id} bangla={bangla} onChange={onChange} labelOf={(type) => nodeLabel({ type } as BuilderNode, registry)} />
+          <AiWriterBar key={node.id} node={node} documentId={document.id} bangla={bangla} onChange={onChange} labelOf={(type) => nodeLabel(t, { type } as BuilderNode, registry)} />
           <ContentForm
             node={node}
             onChange={onChange}

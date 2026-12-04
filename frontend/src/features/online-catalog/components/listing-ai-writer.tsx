@@ -22,9 +22,9 @@ import {
   describeAiWriteError,
   htmlLines,
   isBlank,
-  LENGTHS,
+  lengths,
   listingAiOn,
-  TONES,
+  tones,
   useListingAiWriteMutation,
   type AiField,
   type AiLanguage,
@@ -36,6 +36,7 @@ import {
   type AiWriteError,
 } from '@/features/online-catalog/ai-writer'
 import { cn } from '@/lib/utils'
+import { useT } from '@/i18n/use-i18n'
 
 /** One text the AI can write and where it lives in the form. */
 export type AiTarget = {
@@ -70,6 +71,7 @@ type Applied = { count: number; previous: { path: string; value: string }[]; see
 
 /** The "Write with AI" button, its dialog and the "not saved yet / Undo" note. Null when AI is off. */
 export function ListingAiWriter<T extends FieldValues>({ subject, id, form, targets, preset, buttonLabel, onApplied, className }: Props<T>) {
+  const t = useT()
   const { data: me } = useCurrentUserQuery()
   const can = useCan()
   const f = form as unknown as UseFormReturn<FieldValues>
@@ -107,7 +109,7 @@ export function ListingAiWriter<T extends FieldValues>({ subject, id, form, targ
     if (!applied) return
     for (const { path, value } of applied.previous) write(path, value)
     setApplied(null)
-    setStatus('Undone. The earlier texts are back.')
+    setStatus(t('onlineCatalog.ai.undone'))
     // The Undo button disappears: keep the keyboard user next to it.
     trigger.current?.focus()
   }
@@ -115,16 +117,16 @@ export function ListingAiWriter<T extends FieldValues>({ subject, id, form, targ
   return (
     <div className={cn('flex flex-col gap-2', className)}>
       <Button ref={trigger} type="button" variant="outline" size="sm" className="self-start" aria-label={buttonLabel} onClick={() => setOpen(true)}>
-        <SparklesIcon data-icon="inline-start" /> Write with AI
+        <SparklesIcon data-icon="inline-start" /> {t('onlineCatalog.ai.button')}
       </Button>
       <div role="status" aria-live="polite" className="text-sm">
         {applied ? (
           <div className="flex flex-wrap items-center gap-2 rounded-md border border-dashed p-2" data-testid="ai-writer-applied">
             <span>
-              AI texts added to {applied.count === 1 ? '1 field' : `${applied.count} fields`}. <strong className="font-medium">Not saved yet:</strong> check them, then save the listing.
+              {t('onlineCatalog.ai.applied', { count: applied.count })} <strong className="font-medium">{t('onlineCatalog.ai.notSaved')}</strong> {t('onlineCatalog.ai.checkThenSave')}
             </span>
             <Button type="button" variant="ghost" size="sm" onClick={undo}>
-              <Undo2Icon data-icon="inline-start" /> Undo
+              <Undo2Icon data-icon="inline-start" /> {t('onlineCatalog.ai.undo')}
             </Button>
           </div>
         ) : (
@@ -144,8 +146,6 @@ type Phase =
 
 type Row = { key: string; lang: AiLanguage; target: AiTarget; current: string; text: string }
 
-const SUBJECT_NOUN: Record<AiSubject, string> = { product: 'product', category: 'category', brand: 'brand' }
-
 function AiWriterDialog({ subject, id, targets, preset, read, trigger, onClose, onApply }: {
   subject: AiSubject
   /** Focus goes back to the button that opened the dialog. */
@@ -157,6 +157,7 @@ function AiWriterDialog({ subject, id, targets, preset, read, trigger, onClose, 
   onClose: () => void
   onApply: (items: { lang: AiLanguage; target: AiTarget; text: string }[]) => void
 }) {
+  const t = useT()
   const ids = useId()
   const write = useListingAiWriteMutation()
   const abort = useRef<AbortController | null>(null)
@@ -207,7 +208,7 @@ function AiWriterDialog({ subject, id, targets, preset, read, trigger, onClose, 
 
   const rows = phase.step === 'review' ? rowsOf(phase.answer, phase.languages) : []
   const selected = rows.filter((r) => chosen.has(r.key))
-  const noun = SUBJECT_NOUN[subject]
+  const toneOptions = tones()
 
   return (
     <Dialog open onOpenChange={(o) => !o && close()}>
@@ -221,17 +222,15 @@ function AiWriterDialog({ subject, id, targets, preset, read, trigger, onClose, 
       >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <SparklesIcon className="size-4 text-primary" aria-hidden /> Write with AI
+            <SparklesIcon className="size-4 text-primary" aria-hidden /> {t('onlineCatalog.ai.button')}
           </DialogTitle>
-          <DialogDescription>
-            The AI writes from this {noun}’s details and your notes. You check every text before it goes into the form, and nothing is saved until you save the listing.
-          </DialogDescription>
+          <DialogDescription>{t(`onlineCatalog.ai.intro.${subject}`)}</DialogDescription>
         </DialogHeader>
 
         {phase.step === 'ask' && (
           <div className="flex flex-col gap-4">
             <fieldset className="flex flex-col gap-2">
-              <legend className="mb-1 text-sm font-medium">Texts to write</legend>
+              <legend className="mb-1 text-sm font-medium">{t('onlineCatalog.ai.texts')}</legend>
               <div className="flex flex-wrap gap-x-5 gap-y-2">
                 {targets.map((t) => {
                   const checkId = `${ids}-field-${t.field}`
@@ -257,30 +256,30 @@ function AiWriterDialog({ subject, id, targets, preset, read, trigger, onClose, 
             </fieldset>
             <Choice
               name={`${ids}-language`}
-              legend="Language"
+              legend={t('onlineCatalog.ai.language')}
               value={languages}
               onChange={setLanguages}
               options={[
-                { value: 'en', label: 'English' },
-                { value: 'bn', label: 'বাংলা', hint: 'Bangla', lang: 'bn' },
-                { value: 'both', label: 'Both' },
+                { value: 'en', label: t('onlineCatalog.ai.english') },
+                { value: 'bn', label: 'বাংলা', hint: t('onlineCatalog.ai.bangla'), lang: 'bn' },
+                { value: 'both', label: t('onlineCatalog.ai.both') },
               ]}
             />
-            <Choice name={`${ids}-tone`} legend="Tone" value={tone} onChange={setTone} options={TONES.map(({ value, label }) => ({ value, label }))} hint={TONES.find((t) => t.value === tone)?.hint} />
-            <Choice name={`${ids}-length`} legend="Length" value={length} onChange={setLength} options={LENGTHS} />
+            <Choice name={`${ids}-tone`} legend={t('onlineCatalog.ai.tone')} value={tone} onChange={setTone} options={toneOptions.map(({ value, label }) => ({ value, label }))} hint={toneOptions.find((o) => o.value === tone)?.hint} />
+            <Choice name={`${ids}-length`} legend={t('onlineCatalog.ai.length')} value={length} onChange={setLength} options={lengths()} />
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor={`${ids}-notes`}>Notes for the AI</Label>
+              <Label htmlFor={`${ids}-notes`}>{t('onlineCatalog.ai.notes')}</Label>
               <Textarea
                 id={`${ids}-notes`}
                 rows={3}
                 maxLength={AI_NOTES_MAX}
                 value={notes}
-                placeholder="What should shoppers know? Material, size, care…"
+                placeholder={t('onlineCatalog.ai.notesPlaceholder')}
                 aria-describedby={`${ids}-notes-hint`}
                 onChange={(e) => setNotes(e.target.value)}
               />
               <p id={`${ids}-notes-hint`} className="text-xs text-muted-foreground">
-                Optional. The AI only uses what it is told; it won’t make up sizes, materials or promises. Prices, stock and customer details are never sent. {notes.length}/{AI_NOTES_MAX}
+                {t('onlineCatalog.ai.notesHint', { count: String(notes.length), max: String(AI_NOTES_MAX) })}
               </p>
             </div>
           </div>
@@ -288,7 +287,7 @@ function AiWriterDialog({ subject, id, targets, preset, read, trigger, onClose, 
 
         {phase.step === 'working' && (
           <p role="status" className="flex items-center gap-2 py-6 text-sm text-muted-foreground" data-testid="listing-ai-working">
-            <Loader2Icon className="size-4 animate-spin motion-reduce:animate-none" aria-hidden /> Writing… This takes a few seconds.
+            <Loader2Icon className="size-4 animate-spin motion-reduce:animate-none" aria-hidden /> {t('onlineCatalog.ai.working')}
           </p>
         )}
 
@@ -302,10 +301,10 @@ function AiWriterDialog({ subject, id, targets, preset, read, trigger, onClose, 
         {phase.step === 'review' && (
           <div className="flex flex-col gap-4" data-testid="listing-ai-review">
             {rows.length === 0 ? (
-              <p role="status" className="text-sm text-muted-foreground">The AI didn’t send back any text to use. Try again, perhaps with a few notes.</p>
+              <p role="status" className="text-sm text-muted-foreground">{t('onlineCatalog.ai.nothingBack')}</p>
             ) : (
               <p role="status" className="text-sm">
-                {rows.length === 1 ? '1 suggestion' : `${rows.length} suggestions`}. Tick the ones to use; empty fields are ticked for you.
+                {t('onlineCatalog.ai.suggestions', { count: rows.length })}
               </p>
             )}
             {phase.languages.map((lang) => {
@@ -314,7 +313,7 @@ function AiWriterDialog({ subject, id, targets, preset, read, trigger, onClose, 
               return (
                 <section key={lang} aria-labelledby={`${ids}-lang-${lang}`} className="flex flex-col gap-2">
                   <h3 id={`${ids}-lang-${lang}`} className="text-sm font-semibold">
-                    {lang === 'bn' ? <><span lang="bn">বাংলা</span> (Bangla)</> : 'English'}
+                    {lang === 'bn' ? <><span lang="bn">বাংলা</span> {t('onlineCatalog.ai.banglaHeading')}</> : t('onlineCatalog.ai.english')}
                   </h3>
                   <ul className="flex flex-col gap-2">
                     {group.map((row) => (
@@ -339,8 +338,8 @@ function AiWriterDialog({ subject, id, targets, preset, read, trigger, onClose, 
             })}
             {phase.answer.missingInfo.length > 0 && (
               <section aria-labelledby={`${ids}-missing`} className="rounded-md border bg-muted/40 p-3 text-sm">
-                <h3 id={`${ids}-missing`} className="font-semibold">Things to add</h3>
-                <p className="text-xs text-muted-foreground">The AI could write better with these details. Add them to the notes or the specifications.</p>
+                <h3 id={`${ids}-missing`} className="font-semibold">{t('onlineCatalog.ai.thingsToAdd')}</h3>
+                <p className="text-xs text-muted-foreground">{t('onlineCatalog.ai.thingsToAddHint')}</p>
                 <ul className="mt-1 list-disc pl-5">
                   {phase.answer.missingInfo.map((m) => <li key={m}>{m}</li>)}
                 </ul>
@@ -350,20 +349,20 @@ function AiWriterDialog({ subject, id, targets, preset, read, trigger, onClose, 
         )}
 
         <DialogFooter>
-          <Button type="button" variant="ghost" onClick={close}>Cancel</Button>
+          <Button type="button" variant="ghost" onClick={close}>{t('onlineCatalog.cancel')}</Button>
           {phase.step === 'ask' && (
             <Button type="button" disabled={fields.size === 0} onClick={run}>
-              <SparklesIcon data-icon="inline-start" /> Write
+              <SparklesIcon data-icon="inline-start" /> {t('onlineCatalog.ai.write')}
             </Button>
           )}
           {(phase.step === 'review' || (phase.step === 'error' && !phase.error.final)) && (
             <Button type="button" variant="outline" onClick={() => setPhase({ step: 'ask' })}>
-              <RotateCwIcon data-icon="inline-start" /> {phase.step === 'error' ? 'Try again' : 'Write again'}
+              <RotateCwIcon data-icon="inline-start" /> {phase.step === 'error' ? t('onlineCatalog.ai.tryAgain') : t('onlineCatalog.ai.writeAgain')}
             </Button>
           )}
           {phase.step === 'review' && rows.length > 0 && (
             <Button type="button" disabled={selected.length === 0} onClick={() => onApply(selected.map((r) => ({ lang: r.lang, target: r.target, text: r.text })))}>
-              Use selected{selected.length > 0 ? ` (${selected.length})` : ''}
+              {selected.length > 0 ? t('onlineCatalog.ai.useSelectedCount', { count: selected.length }) : t('onlineCatalog.ai.useSelected')}
             </Button>
           )}
         </DialogFooter>
@@ -407,15 +406,17 @@ function Text({ value, html, lang }: { value: string; html: boolean; lang?: stri
 }
 
 function Count({ value, max }: { value: string; max: number }) {
+  const t = useT()
   const over = value.length > max
   return (
     <span className={cn('text-xs tabular-nums', over ? 'font-medium text-destructive' : 'text-muted-foreground')}>
-      {value.length}/{max} characters{over ? ' (too long)' : ''}
+      {t('onlineCatalog.ai.characters', { count: String(value.length), max: String(max) })}{over ? t('onlineCatalog.ai.tooLong') : ''}
     </span>
   )
 }
 
 function ReviewRow({ row, checkId, checked, onCheckedChange }: { row: Row; checkId: string; checked: boolean; onCheckedChange: (on: boolean) => void }) {
+  const t = useT()
   const { target, lang } = row
   const html = !!target.html
   const empty = isBlank(row.current, html)
@@ -426,17 +427,17 @@ function ReviewRow({ row, checkId, checked, onCheckedChange }: { row: Row; check
       <Checkbox id={checkId} checked={checked} className="mt-0.5" onCheckedChange={(c) => onCheckedChange(c === true)} />
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <Label htmlFor={checkId}>
-          {`Use for ${target.label} `}
-          <span className="sr-only">({lang === 'bn' ? 'Bangla' : 'English'})</span>
+          {`${t('onlineCatalog.ai.useFor', { field: target.label })} `}
+          <span className="sr-only">({lang === 'bn' ? t('onlineCatalog.ai.bangla') : t('onlineCatalog.ai.english')})</span>
         </Label>
         <div className="grid gap-3 md:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-1">
-            <span className="text-xs font-medium text-muted-foreground">Now</span>
-            {empty ? <p className="text-sm text-muted-foreground italic">Empty</p> : <Text value={row.current} html={html} lang={bnLang} />}
+            <span className="text-xs font-medium text-muted-foreground">{t('onlineCatalog.ai.now')}</span>
+            {empty ? <p className="text-sm text-muted-foreground italic">{t('onlineCatalog.ai.empty')}</p> : <Text value={row.current} html={html} lang={bnLang} />}
             {seo && target.max !== undefined && !empty && <Count value={row.current} max={target.max} />}
           </div>
           <div className="flex min-w-0 flex-col gap-1">
-            <span className="text-xs font-medium text-muted-foreground">Suggested</span>
+            <span className="text-xs font-medium text-muted-foreground">{t('onlineCatalog.ai.suggested')}</span>
             <div data-testid="listing-ai-suggested"><Text value={row.text} html={html} lang={bnLang} /></div>
             {seo && target.max !== undefined && <Count value={row.text} max={target.max} />}
           </div>

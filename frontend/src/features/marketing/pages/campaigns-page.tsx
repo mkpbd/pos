@@ -29,18 +29,20 @@ import { ShortLinkDialog } from '@/features/marketing/components/short-link-dial
 import { ShortLinksTable } from '@/features/marketing/components/short-links-table'
 import { DayChart, LandingPagesCard, SourcesCard, StatTiles } from '@/features/marketing/components/stats-views'
 import { CAMPAIGN_STATUS, campaignDates, formatCount, formatPercent } from '@/features/marketing/marketing'
-import { formatMoney } from '@/lib/money'
+import { errorMessage } from '@/i18n/api-errors'
+import { useI18n, useT } from '@/i18n/use-i18n'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 
 function useArchive() {
+  const t = useT()
   const save = useSaveCampaignMutation()
   const toggle = (c: Campaign) => {
     const status: CampaignStatus = c.status === 'active' ? 'archived' : 'active'
     save.mutate(
       { id: c.id, input: { status } },
       {
-        onSuccess: (saved) => toast.success(saved.status === 'archived' ? `${saved.name} archived. Its links keep working and its figures stay.` : `${saved.name} is active again.`),
-        onError: (e) => toast.error(e.message),
+        onSuccess: (saved) => toast.success(saved.status === 'archived' ? t('marketing.campaigns.archived', { name: saved.name }) : t('marketing.campaigns.activeAgain', { name: saved.name })),
+        onError: (e) => toast.error(errorMessage(e)),
       },
     )
   }
@@ -49,37 +51,36 @@ function useArchive() {
 
 /** Every campaign's results side by side; orders without a campaign show as "Direct / other". */
 function ByCampaignCard({ stats }: { stats: MarketingStats }) {
+  const { t, money: formatMoney } = useI18n()
   const rows = stats.by_campaign
   const money = (v: string | null) => (v === null ? '—' : formatMoney(v))
   const name = (r: CampaignRow) =>
     r.campaign ? (
       <Link to={`/marketing/campaigns/${r.campaign.id}`} className="font-medium underline-offset-4 hover:underline">{r.campaign.name}</Link>
     ) : (
-      <span className="text-muted-foreground">Direct / other</span>
+      <span className="text-muted-foreground">{t('marketing.source.direct')}</span>
     )
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle><h2>Results by campaign</h2></CardTitle>
-        <CardDescription>
-          Revenue in {stats.currency ?? 'your currency'}, cancelled orders left out. “Direct / other” is everything that did not come through a campaign link or page.
-        </CardDescription>
+        <CardTitle><h2>{t('marketing.campaigns.byCampaign')}</h2></CardTitle>
+        <CardDescription>{t('marketing.campaigns.byCampaignDescription', { currency: stats.currency ?? t('marketing.campaigns.yourCurrency') })}</CardDescription>
       </CardHeader>
       <CardContent>
         {rows.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No visits or orders in this period.</p>
+          <p className="text-sm text-muted-foreground">{t('marketing.stats.noVisitsOrders')}</p>
         ) : (
           <div className="overflow-x-auto rounded-md border">
-            <Table aria-label="Results by campaign">
+            <Table aria-label={t('marketing.campaigns.byCampaign')}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Campaign</TableHead>
-                  <TableHead className="text-right">Visits</TableHead>
-                  <TableHead className="text-right">Orders</TableHead>
-                  <TableHead className="text-right">Revenue</TableHead>
-                  <TableHead className="hidden text-right sm:table-cell">Conversion</TableHead>
-                  <TableHead className="hidden text-right md:table-cell">Average order</TableHead>
+                  <TableHead>{t('marketing.campaign')}</TableHead>
+                  <TableHead className="text-right">{t('marketing.metric.visits')}</TableHead>
+                  <TableHead className="text-right">{t('marketing.metric.orders')}</TableHead>
+                  <TableHead className="text-right">{t('marketing.metric.revenue')}</TableHead>
+                  <TableHead className="hidden text-right sm:table-cell">{t('marketing.campaigns.conversion')}</TableHead>
+                  <TableHead className="hidden text-right md:table-cell">{t('marketing.stats.aov')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -87,7 +88,7 @@ function ByCampaignCard({ stats }: { stats: MarketingStats }) {
                   <TableRow key={r.campaign?.id ?? 'direct'}>
                     <TableCell>
                       {name(r)}
-                      {r.campaign?.status === 'archived' && <Badge variant="outline" className="ml-2">Archived</Badge>}
+                      {r.campaign?.status === 'archived' && <Badge variant="outline" className="ml-2">{t('marketing.campaign.status.archived')}</Badge>}
                     </TableCell>
                     <TableCell className="text-right font-mono">{formatCount(r.visits)}</TableCell>
                     <TableCell className="text-right font-mono">{formatCount(r.orders)}</TableCell>
@@ -106,18 +107,19 @@ function ByCampaignCard({ stats }: { stats: MarketingStats }) {
 }
 
 function ResultsSection() {
+  const t = useT()
   const { range, filter } = useStatsRange()
   const stats = useMarketingStatsQuery(range)
 
   return (
     <section aria-labelledby="results-title" className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h2 id="results-title" className="font-heading text-lg font-semibold">Results</h2>
-        <p className="text-sm text-muted-foreground">Visits are counted for campaign links and campaign pages; orders include every web order.</p>
+        <h2 id="results-title" className="font-heading text-lg font-semibold">{t('marketing.campaigns.results')}</h2>
+        <p className="text-sm text-muted-foreground">{t('marketing.campaigns.resultsDescription')}</p>
       </div>
       {filter}
       {stats.isPending ? (
-        <LoadingState rows={3} label="Loading results" />
+        <LoadingState rows={3} label={t('marketing.loadingResults')} />
       ) : stats.error ? (
         <ErrorState error={stats.error} onRetry={() => void stats.refetch()} />
       ) : (
@@ -132,6 +134,7 @@ function ResultsSection() {
 
 /** /marketing/campaigns — results of the period and the list of campaigns. */
 export function CampaignsPage() {
+  const t = useT()
   const canManage = useCan()('marketing.manage')
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -155,22 +158,22 @@ export function CampaignsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <MarketingHeader actions={canManage && <Button onClick={() => setEditing('new')}><PlusIcon data-icon="inline-start" /> New campaign</Button>} />
+      <MarketingHeader actions={canManage && <Button onClick={() => setEditing('new')}><PlusIcon data-icon="inline-start" /> {t('marketing.newCampaign')}</Button>} />
 
       <ResultsSection />
 
       <section aria-labelledby="campaigns-title" className="flex flex-col gap-4">
-        <h2 id="campaigns-title" className="font-heading text-lg font-semibold">Campaigns</h2>
+        <h2 id="campaigns-title" className="font-heading text-lg font-semibold">{t('marketing.campaigns.title')}</h2>
         <div className="flex flex-wrap items-center gap-3">
           <Tabs value={status} onValueChange={(v) => update({ status: v === 'active' ? null : v, page: null })}>
-            <TabsList aria-label="Campaign status">
-              <TabsTrigger value="active">Active</TabsTrigger>
-              <TabsTrigger value="archived">Archived</TabsTrigger>
+            <TabsList aria-label={t('marketing.campaigns.statusTabs')}>
+              <TabsTrigger value="active">{t('marketing.campaign.status.active')}</TabsTrigger>
+              <TabsTrigger value="archived">{t('marketing.campaign.status.archived')}</TabsTrigger>
             </TabsList>
           </Tabs>
           <Input
-            aria-label="Search campaigns"
-            placeholder="Search by name or tag"
+            aria-label={t('marketing.campaigns.search')}
+            placeholder={t('marketing.campaigns.searchPlaceholder')}
             className="w-full sm:max-w-xs"
             value={search}
             onChange={(e) => {
@@ -181,26 +184,26 @@ export function CampaignsPage() {
         </div>
 
         {campaigns.isPending ? (
-          <LoadingState rows={4} label="Loading campaigns" />
+          <LoadingState rows={4} label={t('marketing.loadingCampaigns')} />
         ) : campaigns.error ? (
           <ErrorState error={campaigns.error} onRetry={() => void campaigns.refetch()} />
         ) : rows.length === 0 ? (
           <EmptyState
-            title={term ? 'No campaigns match your search' : status === 'archived' ? 'No archived campaigns' : 'No campaigns yet'}
-            description={term || status === 'archived' ? undefined : 'Make one for each promotion — an Eid sale, a new arrival, a Facebook ad — to see the visits and orders it brings.'}
-            action={!term && status === 'active' && canManage ? <Button onClick={() => setEditing('new')}><PlusIcon data-icon="inline-start" /> New campaign</Button> : undefined}
+            title={term ? t('marketing.campaigns.noMatch') : status === 'archived' ? t('marketing.campaigns.noneArchived') : t('marketing.campaigns.none')}
+            description={term || status === 'archived' ? undefined : t('marketing.campaigns.emptyHint')}
+            action={!term && status === 'active' && canManage ? <Button onClick={() => setEditing('new')}><PlusIcon data-icon="inline-start" /> {t('marketing.newCampaign')}</Button> : undefined}
           />
         ) : (
           <>
             <div className="overflow-x-auto rounded-md border">
-              <Table aria-label="Campaigns">
+              <Table aria-label={t('marketing.campaigns.title')}>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Campaign</TableHead>
-                    <TableHead className="hidden md:table-cell">Campaign page</TableHead>
-                    <TableHead className="hidden sm:table-cell">Dates</TableHead>
-                    <TableHead className="hidden text-right lg:table-cell">Short links</TableHead>
-                    <TableHead className="w-0"><span className="sr-only">Actions</span></TableHead>
+                    <TableHead>{t('marketing.campaign')}</TableHead>
+                    <TableHead className="hidden md:table-cell">{t('marketing.campaignPage')}</TableHead>
+                    <TableHead className="hidden sm:table-cell">{t('marketing.dates')}</TableHead>
+                    <TableHead className="hidden text-right lg:table-cell">{t('marketing.shortLinks')}</TableHead>
+                    <TableHead className="w-0"><span className="sr-only">{t('marketing.actions')}</span></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -214,7 +217,7 @@ export function CampaignsPage() {
                         {c.landing_document ? (
                           <>
                             {c.landing_document.title}
-                            <div className="font-mono text-xs text-muted-foreground">{c.landing_document.path}{!c.landing_document.published && ' · not published'}</div>
+                            <div className="font-mono text-xs text-muted-foreground">{c.landing_document.path}{!c.landing_document.published && t('marketing.campaigns.notPublishedSuffix')}</div>
                           </>
                         ) : (
                           <span className="text-muted-foreground">—</span>
@@ -224,11 +227,11 @@ export function CampaignsPage() {
                       <TableCell className="hidden text-right font-mono lg:table-cell">{formatCount(c.short_links_count ?? 0)}</TableCell>
                       <TableCell>
                         <div className="flex justify-end gap-1">
-                          <Button variant="outline" size="sm" onClick={() => navigate(`/marketing/campaigns/${c.id}`)}>Results</Button>
+                          <Button variant="outline" size="sm" onClick={() => navigate(`/marketing/campaigns/${c.id}`)}>{t('marketing.campaigns.results')}</Button>
                           {canManage && (
                             <>
-                              <Button variant="ghost" size="icon-sm" aria-label={`Edit ${c.name}`} onClick={() => setEditing(c)}><PencilIcon /></Button>
-                              <Button variant="ghost" size="icon-sm" aria-label={c.status === 'active' ? `Archive ${c.name}` : `Restore ${c.name}`} disabled={archive.pending} onClick={() => archive.toggle(c)}>
+                              <Button variant="ghost" size="icon-sm" aria-label={t('marketing.editOf', { name: c.name })} onClick={() => setEditing(c)}><PencilIcon /></Button>
+                              <Button variant="ghost" size="icon-sm" aria-label={c.status === 'active' ? t('marketing.archiveOf', { name: c.name }) : t('marketing.restoreOf', { name: c.name })} disabled={archive.pending} onClick={() => archive.toggle(c)}>
                                 {c.status === 'active' ? <ArchiveIcon /> : <ArchiveRestoreIcon />}
                               </Button>
                             </>
@@ -259,6 +262,7 @@ export function CampaignsPage() {
 
 /** /marketing/campaigns/:campaignId — one campaign's results, by day, source and page, and its short links. */
 export function CampaignPage() {
+  const t = useT()
   const { campaignId } = useParams()
   const canManage = useCan()('marketing.manage')
   const campaign = useCampaignQuery(campaignId)
@@ -269,34 +273,35 @@ export function CampaignPage() {
   const [editing, setEditing] = useState(false)
   const [newLink, setNewLink] = useState(false)
 
-  if (campaign.isPending) return <LoadingState rows={6} label="Loading campaign" />
+  if (campaign.isPending) return <LoadingState rows={6} label={t('marketing.loadingCampaign')} />
   if (campaign.error) return <ErrorState error={campaign.error} onRetry={() => void campaign.refetch()} />
   const c = campaign.data
-  const badge = CAMPAIGN_STATUS[c.status] ?? { label: c.status, variant: 'outline' as const }
+  const status = CAMPAIGN_STATUS[c.status] as (typeof CAMPAIGN_STATUS)[keyof typeof CAMPAIGN_STATUS] | undefined
+  const badge = status ? { label: t(status.label), variant: status.variant } : { label: c.status, variant: 'outline' as const }
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
-            <Button asChild variant="ghost" size="icon" aria-label="Back to campaigns"><Link to="/marketing/campaigns"><ArrowLeftIcon /></Link></Button>
+            <Button asChild variant="ghost" size="icon" aria-label={t('marketing.campaigns.back')}><Link to="/marketing/campaigns"><ArrowLeftIcon /></Link></Button>
             <h1 className="font-heading text-2xl font-semibold tracking-tight">{c.name}</h1>
             <Badge variant={badge.variant}>{badge.label}</Badge>
           </div>
           <dl className="flex flex-wrap gap-x-6 gap-y-1 pl-10 text-sm">
-            <div className="flex gap-1.5"><dt className="text-muted-foreground">Link tag</dt><dd className="font-mono">{c.utm_campaign}</dd></div>
+            <div className="flex gap-1.5"><dt className="text-muted-foreground">{t('marketing.linkTag')}</dt><dd className="font-mono">{c.utm_campaign}</dd></div>
             <div className="flex gap-1.5">
-              <dt className="text-muted-foreground">Campaign page</dt>
-              <dd>{c.landing_document ? <><span className="font-mono">{c.landing_document.path}</span>{!c.landing_document.published && <span className="text-muted-foreground"> (not published)</span>}</> : '—'}</dd>
+              <dt className="text-muted-foreground">{t('marketing.campaignPage')}</dt>
+              <dd>{c.landing_document ? <><span className="font-mono">{c.landing_document.path}</span>{!c.landing_document.published && <span className="text-muted-foreground"> {t('marketing.notPublished')}</span>}</> : '—'}</dd>
             </div>
-            <div className="flex gap-1.5"><dt className="text-muted-foreground">Dates</dt><dd>{campaignDates(c)}</dd></div>
+            <div className="flex gap-1.5"><dt className="text-muted-foreground">{t('marketing.dates')}</dt><dd>{campaignDates(c)}</dd></div>
           </dl>
         </div>
         {canManage && (
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => setEditing(true)}><PencilIcon data-icon="inline-start" /> Edit</Button>
+            <Button variant="outline" onClick={() => setEditing(true)}><PencilIcon data-icon="inline-start" /> {t('marketing.edit')}</Button>
             <Button variant="outline" disabled={archive.pending} onClick={() => archive.toggle(c)}>
-              {c.status === 'active' ? <><ArchiveIcon data-icon="inline-start" /> Archive</> : <><ArchiveRestoreIcon data-icon="inline-start" /> Restore</>}
+              {c.status === 'active' ? <><ArchiveIcon data-icon="inline-start" /> {t('marketing.archive')}</> : <><ArchiveRestoreIcon data-icon="inline-start" /> {t('marketing.restore')}</>}
             </Button>
           </div>
         )}
@@ -305,7 +310,7 @@ export function CampaignPage() {
       {filter}
 
       {stats.isPending ? (
-        <LoadingState rows={4} label="Loading results" />
+        <LoadingState rows={4} label={t('marketing.loadingResults')} />
       ) : stats.error ? (
         <ErrorState error={stats.error} onRetry={() => void stats.refetch()} />
       ) : (
@@ -321,19 +326,19 @@ export function CampaignPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle><h2>Short links</h2></CardTitle>
-          <CardDescription>Put a different link in each ad or post to see which one works best.</CardDescription>
+          <CardTitle><h2>{t('marketing.shortLinks')}</h2></CardTitle>
+          <CardDescription>{t('marketing.campaigns.linksDescription')}</CardDescription>
           {canManage && (
-            <CardAction><Button size="sm" onClick={() => setNewLink(true)}><Link2Icon data-icon="inline-start" /> New short link</Button></CardAction>
+            <CardAction><Button size="sm" onClick={() => setNewLink(true)}><Link2Icon data-icon="inline-start" /> {t('marketing.newShortLink')}</Button></CardAction>
           )}
         </CardHeader>
         <CardContent>
           {links.isPending ? (
-            <LoadingState rows={2} label="Loading short links" />
+            <LoadingState rows={2} label={t('marketing.loadingShortLinks')} />
           ) : links.error ? (
             <ErrorState error={links.error} onRetry={() => void links.refetch()} />
           ) : links.data.items.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No short links for this campaign yet.</p>
+            <p className="text-sm text-muted-foreground">{t('marketing.campaigns.noLinks')}</p>
           ) : (
             <ShortLinksTable links={links.data.items} showCampaign={false} />
           )}

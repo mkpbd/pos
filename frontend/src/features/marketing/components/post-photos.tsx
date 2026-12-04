@@ -5,6 +5,7 @@ import { useMediaLookup } from '@/features/media/api'
 import { MediaPicker } from '@/features/media/components/media-picker'
 import { MAX_PHOTOS, postingOrder, type PickedPhoto } from '@/features/marketing/social'
 import { useProductQuery } from '@/features/products/api'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 
 type Props = {
@@ -24,6 +25,7 @@ type Props = {
  */
 export function PostPhotos({ productId, canSeeProducts, canUseLibrary, photos, onChange, error }: Props) {
   const id = useId()
+  const t = useT()
   const [libraryOpen, setLibraryOpen] = useState(false)
   const product = useProductQuery(canSeeProducts && productId ? productId : undefined)
   const libraryIds = photos.filter((p) => p.kind === 'media').map((p) => p.id)
@@ -49,24 +51,24 @@ export function PostPhotos({ productId, canSeeProducts, canUseLibrary, photos, o
   return (
     <div role="group" aria-labelledby={`${id}-label`} aria-describedby={`${id}-help`} className="flex flex-col gap-2">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <span id={`${id}-label`} className="text-sm leading-none font-medium">Photos</span>
-        <span className="text-xs text-muted-foreground" data-testid="photo-count">{photos.length} of {MAX_PHOTOS} chosen</span>
+        <span id={`${id}-label`} className="text-sm leading-none font-medium">{t('marketing.photos.label')}</span>
+        <span className="text-xs text-muted-foreground" data-testid="photo-count">{t('marketing.photos.count', { count: String(photos.length), max: String(MAX_PHOTOS) })}</span>
       </div>
       <p id={`${id}-help`} className={error ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>
-        {error ?? 'Tap photos to add them. The numbers show the order — the first photo is the cover. Instagram needs at least one.'}
+        {error ?? t('marketing.photos.help')}
       </p>
 
       {tiles.length > 0 ? (
-        <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5" aria-label="Photos to choose from">
+        <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5" aria-label={t('marketing.photos.choose')}>
           {tiles.map((photo, i) => {
             const pos = position(photo)
-            const name = photo.name ?? (photo.kind === 'media' ? 'Library image' : `Product photo ${i + 1}`)
+            const name = photo.name ?? (photo.kind === 'media' ? t('marketing.photos.libraryImage') : t('marketing.photos.productPhoto', { n: String(i + 1) }))
             return (
               <li key={`${photo.kind}-${photo.id}`}>
                 <button
                   type="button"
                   aria-pressed={pos > 0}
-                  aria-label={pos > 0 ? `${name}, photo ${pos} of the post` : name}
+                  aria-label={pos > 0 ? t('marketing.photos.position', { name, position: String(pos) }) : name}
                   disabled={pos === 0 && full}
                   onClick={() => toggle(photo)}
                   className={cn(
@@ -93,21 +95,21 @@ export function PostPhotos({ productId, canSeeProducts, canUseLibrary, photos, o
         <p className="rounded-md border border-dashed p-4 text-center text-sm text-muted-foreground">
           {productId
             ? product.isPending && canSeeProducts
-              ? 'Loading the product’s photos…'
-              : 'This product has no photos yet. Add photos to the product, or pick images from the media library.'
-            : 'Choose a product to pick from its photos.'}
+              ? t('marketing.photos.loading')
+              : t('marketing.photos.none')
+            : t('marketing.photos.chooseProduct')}
         </p>
       )}
 
       {canUseLibrary && (
         <>
           <Button type="button" variant="outline" size="sm" className="self-start" disabled={productCount >= MAX_PHOTOS} onClick={() => setLibraryOpen(true)}>
-            <ImagePlusIcon data-icon="inline-start" /> Add from media library
+            <ImagePlusIcon data-icon="inline-start" /> {t('marketing.photos.fromLibrary')}
           </Button>
           <MediaPicker
             open={libraryOpen}
             onOpenChange={setLibraryOpen}
-            title="Add photos from the media library"
+            title={t('marketing.photos.pickerTitle')}
             multiple
             max={MAX_PHOTOS - productCount}
             selected={libraryIds}

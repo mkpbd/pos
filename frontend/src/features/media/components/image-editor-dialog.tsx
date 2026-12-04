@@ -35,6 +35,9 @@ import {
   type Point,
   type Size,
 } from '@/features/media/editor/geometry'
+import { errorMessage } from '@/i18n/api-errors'
+import type { AdminMessageKey } from '@/i18n/types'
+import { useT } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 import { cn } from '@/lib/utils'
 
@@ -49,10 +52,10 @@ const initialState = (item: MediaItem): EditState => ({
   focal: item.focal ? { x: (item.focal.x / 100) * item.width, y: (item.focal.y / 100) * item.height } : null,
 })
 
-const ADJUST_FIELDS: { key: keyof Adjustments; label: string }[] = [
-  { key: 'brightness', label: 'Brightness' },
-  { key: 'contrast', label: 'Contrast' },
-  { key: 'saturation', label: 'Colour strength' },
+const ADJUST_FIELDS: { key: keyof Adjustments; label: AdminMessageKey }[] = [
+  { key: 'brightness', label: 'media.editor.brightness' },
+  { key: 'contrast', label: 'media.editor.contrast' },
+  { key: 'saturation', label: 'media.editor.saturation' },
 ]
 
 /**
@@ -73,6 +76,7 @@ export function ImageEditorDialog({ item, onClose, onSaved }: { item: MediaItem 
 }
 
 function Editor({ item, onClose, onSaved }: { item: MediaItem; onClose: () => void; onSaved?: (saved: MediaItem, mode: 'copy' | 'replace' | 'focal') => void }) {
+  const t = useT()
   const source: Size = { w: item.width, h: item.height }
   const [tool, setTool] = useState<Tool>('crop')
   const [aspect, setAspect] = useState<AspectKey>('free')
@@ -106,11 +110,11 @@ function Editor({ item, onClose, onSaved }: { item: MediaItem; onClose: () => vo
         { id: item.id, focal: focalNow },
         {
           onSuccess: (saved) => {
-            toast.success(focalNow ? 'Focal point saved.' : 'Focal point reset to the centre.')
+            toast.success(focalNow ? t('media.editor.focalSaved') : t('media.editor.focalWasReset'))
             onSaved?.(saved, 'focal')
             onClose()
           },
-          onError: (e) => toast.error(e.message),
+          onError: (e) => toast.error(errorMessage(e)),
         },
       )
       return
@@ -120,7 +124,7 @@ function Editor({ item, onClose, onSaved }: { item: MediaItem; onClose: () => vo
       { id: item.id, input: { ...editPayload(state, source), mode, ...(needsConfirm && confirmReplace ? { confirm_replace: true } : {}) } },
       {
         onSuccess: (saved) => {
-          toast.success(mode === 'replace' ? 'Picture replaced everywhere it is used.' : `Edited copy saved as ${saved.original_name}.`)
+          toast.success(mode === 'replace' ? t('media.editor.replaced') : t('media.editor.copySaved', { name: saved.original_name }))
           onSaved?.(saved, mode)
           onClose()
         },
@@ -130,7 +134,7 @@ function Editor({ item, onClose, onSaved }: { item: MediaItem; onClose: () => vo
             setConfirmReplace(false)
             return
           }
-          toast.error(e.message)
+          toast.error(errorMessage(e))
         },
       },
     )
@@ -141,9 +145,9 @@ function Editor({ item, onClose, onSaved }: { item: MediaItem; onClose: () => vo
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Edit picture</DialogTitle>
+        <DialogTitle>{t('media.editor.title')}</DialogTitle>
         <DialogDescription>
-          {item.original_name} · {item.width}×{item.height}. Your changes are saved as a new copy unless you choose to replace the original.
+          {t('media.editor.description', { name: item.original_name, width: String(item.width), height: String(item.height) })}
         </DialogDescription>
       </DialogHeader>
 
@@ -151,92 +155,92 @@ function Editor({ item, onClose, onSaved }: { item: MediaItem; onClose: () => vo
         <Stage item={item} source={source} display={display} state={state} setState={setState} tool={tool} ratio={ratio} />
 
         <Tabs value={tool} onValueChange={(v) => setTool(v as Tool)} className="min-w-0">
-          <TabsList className="grid h-auto! w-full grid-cols-4" aria-label="Picture tools">
-            <TabsTrigger value="crop" aria-label="Crop" className="flex-col gap-0.5 py-1 text-xs"><CropIcon />Crop</TabsTrigger>
-            <TabsTrigger value="turn" aria-label="Turn and flip" className="flex-col gap-0.5 py-1 text-xs"><RotateCwIcon />Turn</TabsTrigger>
-            <TabsTrigger value="light" aria-label="Light and colour" className="flex-col gap-0.5 py-1 text-xs"><SunIcon />Light</TabsTrigger>
-            <TabsTrigger value="focal" aria-label="Focal point" className="flex-col gap-0.5 py-1 text-xs"><CrosshairIcon />Focal</TabsTrigger>
+          <TabsList className="grid h-auto! w-full grid-cols-4" aria-label={t('media.editor.tools')}>
+            <TabsTrigger value="crop" aria-label={t('media.editor.crop')} className="flex-col gap-0.5 py-1 text-xs"><CropIcon />{t('media.editor.crop')}</TabsTrigger>
+            <TabsTrigger value="turn" aria-label={t('media.editor.turnFlip')} className="flex-col gap-0.5 py-1 text-xs"><RotateCwIcon />{t('media.editor.turnTab')}</TabsTrigger>
+            <TabsTrigger value="light" aria-label={t('media.editor.lightColour')} className="flex-col gap-0.5 py-1 text-xs"><SunIcon />{t('media.editor.lightTab')}</TabsTrigger>
+            <TabsTrigger value="focal" aria-label={t('media.editor.focal')} className="flex-col gap-0.5 py-1 text-xs"><CrosshairIcon />{t('media.editor.focalTab')}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="crop" className="flex flex-col gap-3 pt-2">
-            <h3 className="text-sm font-medium">Crop</h3>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Crop shape">
+            <h3 className="text-sm font-medium">{t('media.editor.crop')}</h3>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('media.editor.cropShape')}>
               {ASPECTS.map((a) => (
                 <Button key={a.key} type="button" size="sm" variant={aspect === a.key ? 'default' : 'outline'} aria-pressed={aspect === a.key} onClick={() => chooseAspect(a.key)}>
-                  {a.label}
+                  {t(`media.editor.aspect.${a.key}`)}
                 </Button>
               ))}
             </div>
-            <p className="text-xs text-muted-foreground">Drag the box or its corners. With the box selected, arrow keys move it and Shift + arrow keys change its size.</p>
-            <Button type="button" variant="ghost" size="sm" className="self-start" onClick={() => chooseAspect('free')}>Reset crop</Button>
+            <p className="text-xs text-muted-foreground">{t('media.editor.cropHint')}</p>
+            <Button type="button" variant="ghost" size="sm" className="self-start" onClick={() => chooseAspect('free')}>{t('media.editor.resetCrop')}</Button>
           </TabsContent>
 
           <TabsContent value="turn" className="flex flex-col gap-3 pt-2">
-            <h3 className="text-sm font-medium">Turn and flip</h3>
+            <h3 className="text-sm font-medium">{t('media.editor.turnFlip')}</h3>
             <div className="grid grid-cols-2 gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => setOrientation({ ...state.orientation, rotate: turn(state.orientation.rotate, -90) })}><RotateCcwIcon data-icon="inline-start" /> Turn left</Button>
-              <Button type="button" variant="outline" size="sm" onClick={() => setOrientation({ ...state.orientation, rotate: turn(state.orientation.rotate, 90) })}><RotateCwIcon data-icon="inline-start" /> Turn right</Button>
-              <Button type="button" variant="outline" size="sm" aria-pressed={state.orientation.flipH} onClick={() => setOrientation({ ...state.orientation, flipH: !state.orientation.flipH })}><FlipHorizontal2Icon data-icon="inline-start" /> Mirror</Button>
-              <Button type="button" variant="outline" size="sm" aria-pressed={state.orientation.flipV} onClick={() => setOrientation({ ...state.orientation, flipV: !state.orientation.flipV })}><FlipVertical2Icon data-icon="inline-start" /> Upside down</Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => setOrientation({ ...state.orientation, rotate: turn(state.orientation.rotate, -90) })}><RotateCcwIcon data-icon="inline-start" /> {t('media.editor.turnLeft')}</Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => setOrientation({ ...state.orientation, rotate: turn(state.orientation.rotate, 90) })}><RotateCwIcon data-icon="inline-start" /> {t('media.editor.turnRight')}</Button>
+              <Button type="button" variant="outline" size="sm" aria-pressed={state.orientation.flipH} onClick={() => setOrientation({ ...state.orientation, flipH: !state.orientation.flipH })}><FlipHorizontal2Icon data-icon="inline-start" /> {t('media.editor.mirror')}</Button>
+              <Button type="button" variant="outline" size="sm" aria-pressed={state.orientation.flipV} onClick={() => setOrientation({ ...state.orientation, flipV: !state.orientation.flipV })}><FlipVertical2Icon data-icon="inline-start" /> {t('media.editor.upsideDown')}</Button>
             </div>
           </TabsContent>
 
           <TabsContent value="light" className="flex flex-col gap-3 pt-2">
-            <h3 className="text-sm font-medium">Light and colour</h3>
+            <h3 className="text-sm font-medium">{t('media.editor.lightColour')}</h3>
             {ADJUST_FIELDS.map((f) => (
-              <AdjustSlider key={f.key} label={f.label} value={state.adjust[f.key]} onChange={(v) => setState((s) => ({ ...s, adjust: { ...s.adjust, [f.key]: v } }))} />
+              <AdjustSlider key={f.key} label={t(f.label)} value={state.adjust[f.key]} onChange={(v) => setState((s) => ({ ...s, adjust: { ...s.adjust, [f.key]: v } }))} />
             ))}
-            <Button type="button" variant="ghost" size="sm" className="self-start" onClick={() => setState((s) => ({ ...s, adjust: NO_ADJUSTMENTS }))}>Reset light and colour</Button>
+            <Button type="button" variant="ghost" size="sm" className="self-start" onClick={() => setState((s) => ({ ...s, adjust: NO_ADJUSTMENTS }))}>{t('media.editor.resetLight')}</Button>
           </TabsContent>
 
           <TabsContent value="focal" className="flex flex-col gap-3 pt-2">
-            <h3 className="text-sm font-medium">Focal point</h3>
-            <p className="text-xs text-muted-foreground">Click the most important part of the picture. When the shop shows it cut to a square or a wide strip, this part stays in view. With the point selected, arrow keys move it.</p>
-            <p className="text-sm" aria-live="polite">{focalNow ? `${focalNow.x}% across, ${focalNow.y}% down` : 'Centre (not set)'}</p>
+            <h3 className="text-sm font-medium">{t('media.editor.focal')}</h3>
+            <p className="text-xs text-muted-foreground">{t('media.editor.focalHint')}</p>
+            <p className="text-sm" aria-live="polite">{focalNow ? t('media.editor.focalAt', { x: String(focalNow.x), y: String(focalNow.y) }) : t('media.editor.focalNone')}</p>
             {focalNow && !state.orientation.rotate && !state.orientation.flipH && !state.orientation.flipV && pixelChanges === false && <FocalPreviews item={item} focal={focalNow} />}
-            <Button type="button" variant="ghost" size="sm" className="self-start" disabled={!state.focal} onClick={() => setState((s) => ({ ...s, focal: null }))}>Reset to the centre</Button>
+            <Button type="button" variant="ghost" size="sm" className="self-start" disabled={!state.focal} onClick={() => setState((s) => ({ ...s, focal: null }))}>{t('media.editor.focalReset')}</Button>
           </TabsContent>
         </Tabs>
       </div>
 
       {pixelChanges && (
         <fieldset className="flex flex-col gap-2 rounded-md border p-3">
-          <legend className="px-1 text-sm font-medium">Save as</legend>
+          <legend className="px-1 text-sm font-medium">{t('media.editor.saveAs')}</legend>
           <label className="flex items-start gap-2 text-sm">
             <input type="radio" name="edit-mode" className="mt-1" checked={mode === 'copy'} onChange={() => setMode('copy')} />
-            <span>A new copy <span className="text-muted-foreground">— the original stays as it is</span></span>
+            <span>{t('media.editor.newCopy')} <span className="text-muted-foreground">{t('media.editor.newCopyHint')}</span></span>
           </label>
           <label className="flex items-start gap-2 text-sm">
             <input type="radio" name="edit-mode" className="mt-1" checked={mode === 'replace'} onChange={() => setMode('replace')} />
-            <span>Replace the original <span className="text-muted-foreground">— everywhere it is used</span></span>
+            <span>{t('media.editor.replace')} <span className="text-muted-foreground">{t('media.editor.replaceHint')}</span></span>
           </label>
           {mode === 'replace' && (
             <div className="text-sm" aria-live="polite">
               {usage.isPending && !conflictPlaces ? (
-                <span className="text-muted-foreground">Checking where this picture is used…</span>
+                <span className="text-muted-foreground">{t('media.editor.checking')}</span>
               ) : places.length > 0 ? (
                 <div className="flex flex-col gap-2 rounded-md border border-warning/50 bg-warning/10 p-2 text-warning-soft-foreground">
-                  <span>This picture is used in:</span>
+                  <span>{t('media.editor.usedIn')}</span>
                   <ul className="list-disc pl-5">{places.map((p) => <li key={p}>{p}</li>)}</ul>
                   <label className="flex items-center gap-2">
-                    <Checkbox checked={confirmReplace} onCheckedChange={(v) => setConfirmReplace(v === true)} aria-label="Replace it in these places too" />
-                    Replace it in these places too
+                    <Checkbox checked={confirmReplace} onCheckedChange={(v) => setConfirmReplace(v === true)} aria-label={t('media.editor.replaceToo')} />
+                    {t('media.editor.replaceToo')}
                   </label>
                 </div>
               ) : (
-                <span className="text-muted-foreground">This picture is not used anywhere yet.</span>
+                <span className="text-muted-foreground">{t('media.editor.notUsed')}</span>
               )}
             </div>
           )}
-          <p className="text-xs text-muted-foreground">Result: {outputSize.w}×{outputSize.h} px</p>
+          <p className="text-xs text-muted-foreground">{t('media.editor.result', { width: String(outputSize.w), height: String(outputSize.h) })}</p>
         </fieldset>
       )}
 
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+        <Button type="button" variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
         <Button type="button" onClick={save} disabled={pending || (!pixelChanges && !focalChanged) || (pixelChanges && replaceBlocked)}>
           {pending && <Loader2Icon data-icon="inline-start" className="animate-spin motion-reduce:animate-none" />}
-          {pixelChanges ? (mode === 'replace' ? 'Replace picture' : 'Save copy') : focalChanged ? 'Save focal point' : 'Save'}
+          {pixelChanges ? (mode === 'replace' ? t('media.editor.replacePicture') : t('media.editor.saveCopy')) : focalChanged ? t('media.editor.saveFocal') : t('common.save')}
         </Button>
       </DialogFooter>
     </>
@@ -258,10 +262,11 @@ function AdjustSlider({ label, value, onChange }: { label: string; value: number
 
 /** How the focal point keeps the subject in view when the shop crops the picture. */
 function FocalPreviews({ item, focal }: { item: MediaItem; focal: { x: number; y: number } }) {
+  const t = useT()
   const src = previewUrl(item.url, item.srcset, 320)
   const style = { objectPosition: `${focal.x}% ${focal.y}%` }
   return (
-    <div className="flex items-end gap-2" aria-label="How the shop may cut the picture" role="group">
+    <div className="flex items-end gap-2" aria-label={t('media.editor.previews')} role="group">
       <img src={src} alt="" className="size-16 rounded border object-cover" style={style} />
       <img src={src} alt="" className="h-12 w-28 rounded border object-cover" style={style} />
       <img src={src} alt="" className="h-20 w-12 rounded border object-cover" style={style} />
@@ -281,6 +286,7 @@ function Stage({ item, source, display, state, setState, tool, ratio }: {
   tool: Tool
   ratio: number | null
 }) {
+  const t = useT()
   const box = useRef<HTMLDivElement>(null)
   const [available, setAvailable] = useState(560)
   const drag = useRef<{ drag: Drag; x: number; y: number; start: EditState['crop'] } | null>(null)
@@ -376,8 +382,8 @@ function Stage({ item, source, display, state, setState, tool, ratio }: {
         {/* Crop box: everything outside is dimmed. */}
         <div
           role="group"
-          aria-roledescription="crop box"
-          aria-label={`Crop area, ${cropSize.w} × ${cropSize.h} pixels`}
+          aria-roledescription={t('media.editor.cropBox')}
+          aria-label={t('media.editor.cropArea', { width: String(cropSize.w), height: String(cropSize.h) })}
           aria-describedby={hintId}
           tabIndex={tool === 'crop' ? 0 : -1}
           data-testid="crop-box"
@@ -406,12 +412,12 @@ function Stage({ item, source, display, state, setState, tool, ratio }: {
               />
             ))}
         </div>
-        <span id={hintId} className="sr-only">Arrow keys move the box; Shift and arrow keys change its size.</span>
+        <span id={hintId} className="sr-only">{t('media.editor.cropKeys')}</span>
         {focal && focalPct && (
           <div
             role="slider"
-            aria-label="Focal point"
-            aria-valuetext={`${focalPct.x}% across, ${focalPct.y}% down`}
+            aria-label={t('media.editor.focal')}
+            aria-valuetext={t('media.editor.focalAt', { x: String(focalPct.x), y: String(focalPct.y) })}
             aria-valuenow={focalPct.x}
             aria-valuemin={0}
             aria-valuemax={100}

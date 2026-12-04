@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from 'react'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import { ControlLabel } from './control-label'
 
@@ -65,6 +66,7 @@ export function SelectControl<T extends string>({ label, value, options, onChang
   disabled?: boolean
 }) {
   const id = useId()
+  const t = useT()
   return (
     <div className="flex flex-col gap-1.5">
       <ControlLabel label={label} htmlFor={id} tooltip={tooltip} status={status} />
@@ -75,7 +77,7 @@ export function SelectControl<T extends string>({ label, value, options, onChang
         onChange={(e) => e.target.value !== '' && onChange(e.target.value as T)}
         className="h-9 w-full rounded-md border bg-transparent px-2 text-sm shadow-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 dark:bg-input/30"
       >
-        {value === undefined && <option value="">{placeholder ?? 'Default'}</option>}
+        {value === undefined && <option value="">{placeholder ?? t('builderTools.control.default')}</option>}
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
     </div>

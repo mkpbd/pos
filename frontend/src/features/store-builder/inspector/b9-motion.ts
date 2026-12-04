@@ -7,6 +7,7 @@
 import { B9_DEFAULTS } from '@/storefront/builder/validate'
 import type { BackgroundParallax, HoverEffect, HoverStyle, Motion, MotionEntrance, MotionLoop, MotionRepeat } from '@/storefront/builder/types'
 import { MOTION_DEFAULTS } from './b6-model'
+import { translatedLabels } from './b18-motion'
 
 /** Every motion setting with its default filled in. */
 export type MotionState = Required<Motion>
@@ -67,59 +68,13 @@ export const canHover = (type: string) => type !== 'section'
 /** Background parallax: sections only. */
 export const canParallax = (type: string) => type === 'section'
 
-export const ENTRANCE_LABELS: Record<MotionEntrance, string> = {
-  none: 'None',
-  fade: 'Fade in',
-  'slide-up': 'Slide up',
-  'slide-down': 'Slide down',
-  'slide-left': 'Slide in from the right',
-  'slide-right': 'Slide in from the left',
-  zoom: 'Zoom in',
-  'flip-up': 'Flip up',
-  'flip-left': 'Flip in from the side',
-  'bounce-in': 'Bounce in',
-  'blur-in': 'Come into focus',
-  'rotate-in': 'Turn in',
-  // B18
-  'mask-up': 'Wipe up',
-  'mask-left': 'Wipe in from the side',
-  'drop-in': 'Drop in',
-  swing: 'Swing in',
-  'scale-down': 'Shrink into place',
-}
+export const ENTRANCE_LABELS: Record<MotionEntrance, string> = translatedLabels('builderForms.b9.entrance', ['none', 'fade', 'slide-up', 'slide-down', 'slide-left', 'slide-right', 'zoom', 'flip-up', 'flip-left', 'bounce-in', 'blur-in', 'rotate-in', 'mask-up', 'mask-left', 'drop-in', 'swing', 'scale-down'])
 
-export const REPEAT_LABELS: Record<MotionRepeat, string> = { once: 'First time only', every_time: 'Every time' }
+export const REPEAT_LABELS: Record<MotionRepeat, string> = translatedLabels('builderForms.b9.repeat', ['once', 'every_time'])
 
-export const LOOP_LABELS: Record<MotionLoop, string> = {
-  none: 'None',
-  pulse: 'Pulse (gently grows and shrinks)',
-  float: 'Float (gently moves up and down)',
-  shake: 'Shake',
-  glow: 'Glow',
-  // B18
-  wiggle: 'Wiggle',
-  heartbeat: 'Heartbeat',
-  breathe: 'Breathe (slow and soft)',
-  shine: 'Shine (a light sweeps across)',
-  'spin-slow': 'Slow spin',
-}
+export const LOOP_LABELS: Record<MotionLoop, string> = translatedLabels('builderForms.b9.loop', ['none', 'pulse', 'float', 'shake', 'glow', 'wiggle', 'heartbeat', 'breathe', 'shine', 'spin-slow'])
 
-export const HOVER_LABELS: Record<HoverEffect, string> = {
-  none: 'None',
-  lift: 'Lift up',
-  grow: 'Grow',
-  shrink: 'Shrink',
-  tilt: 'Tilt',
-  glow: 'Glow',
-  underline: 'Underline (text and links)',
-  // B18
-  'tilt-3d': '3D tilt (follows the pointer)',
-  'zoom-image': 'Zoom the picture',
-  glare: 'Glare',
-  pop: 'Pop',
-  'lift-shadow': 'Lift with a shadow',
-  shine: 'Shine',
-}
+export const HOVER_LABELS: Record<HoverEffect, string> = translatedLabels('builderForms.b9.hover', ['none', 'lift', 'grow', 'shrink', 'tilt', 'glow', 'underline', 'tilt-3d', 'zoom-image', 'glare', 'pop', 'lift-shadow', 'shine'])
 
 /** The stored hover group: undefined for "None"; the duration only when not the default. */
 export function toHover(effect: HoverEffect, duration: number): HoverStyle | undefined {
@@ -127,4 +82,4 @@ export function toHover(effect: HoverEffect, duration: number): HoverStyle | und
   return duration === B9_DEFAULTS.hoverDuration ? { effect } : { effect, duration }
 }
 
-export const PARALLAX_LABELS: Record<BackgroundParallax, string> = { none: 'Normal', slow: 'Slow', medium: 'Slower' }
+export const PARALLAX_LABELS: Record<BackgroundParallax, string> = translatedLabels('builderForms.b9.parallax', ['none', 'slow', 'medium'])

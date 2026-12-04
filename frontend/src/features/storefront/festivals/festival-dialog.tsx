@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label'
 import { usePromotionsQuery, type PromotionRow } from '@/features/promotions/api'
 import { ScreenConfirm } from '@/features/store-builder/pages/screen-ui'
 import { usePublishAllMutation } from '@/features/store-builder/templates/api'
+import { errorMessage } from '@/i18n/api-errors'
 import { cn } from '@/lib/utils'
 import { festivalKeys, useFestivalSetupMutation, type Festival, type FestivalDocument } from './api'
 import type { FestivalMessageKey } from './messages'
@@ -271,7 +272,7 @@ function ReviewStep({ festival, review, timeZone, canPublish, onPublished, onClo
   const name = displayName(festival, lang)
   const from = formatInstant(lang, review.startsAt, timeZone)
   const to = formatInstant(lang, review.endsAt, timeZone)
-  const failure = publishAll.error ? t('review.failed', { message: publishAll.error instanceof Error ? publishAll.error.message : '' }) : null
+  const failure = publishAll.error ? t('review.failed', { message: publishAll.error instanceof Error ? errorMessage(publishAll.error) : '' }) : null
 
   const publish = () =>
     publishAll.mutate(

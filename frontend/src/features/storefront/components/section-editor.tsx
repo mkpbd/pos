@@ -45,29 +45,12 @@ import { BanglaTranslations } from '@/features/translations/components/bangla-tr
 import { bnErrors, readBn, toTranslationsInput } from '@/features/translations/translations'
 import { SECTION_TRANSLATION_NAMES, sectionTranslations, validateSectionDraft, type SectionDraft } from '@/features/storefront/components/section-draft'
 import { fieldErrorMap } from '@/lib/forms'
+import { errorMessage } from '@/i18n/api-errors'
+import { enumLabel } from '@/i18n/labels'
+import { useT } from '@/i18n/use-i18n'
 
 type Errors = Record<string, string>
 
-const LAYOUT_LABELS: Record<BannerGridLayout, string> = {
-  '2-col': 'Two columns',
-  '3-col': 'Three columns',
-  '3-col-split': 'Three columns, middle split (4 banners)',
-  '4-col': 'Four columns',
-}
-const ICON_LABELS: Record<FeatureIcon, string> = {
-  truck: 'Delivery truck',
-  'shield-check': 'Shield',
-  'credit-card': 'Card',
-  headset: 'Support',
-  gift: 'Gift',
-  'rotate-ccw': 'Returns',
-  'badge-percent': 'Discount',
-  clock: 'Clock',
-  leaf: 'Leaf',
-  heart: 'Heart',
-  star: 'Star',
-  store: 'Store',
-}
 const MAX_FEATURES = 6
 const MAX_TESTIMONIALS = 12
 
@@ -82,6 +65,7 @@ function move<T>(list: T[], index: number, direction: -1 | 1): T[] {
 
 function OptionalColor({ label, value, onChange }: { label: string; value: string | null; onChange: (value: string | null) => void }) {
   const id = useId()
+  const t = useT()
 
   return (
     <div className="flex flex-col gap-2">
@@ -89,7 +73,7 @@ function OptionalColor({ label, value, onChange }: { label: string; value: strin
         <Checkbox id={id} checked={value !== null} onCheckedChange={(v) => onChange(v === true ? '#f3f7fa' : null)} />
         <Label htmlFor={id}>{label}</Label>
       </div>
-      {value !== null && <ColorField label={`${label} value`} value={value} onChange={onChange} />}
+      {value !== null && <ColorField label={t('storeAdmin.color.value', { label })} value={value} onChange={onChange} />}
     </div>
   )
 }
@@ -109,6 +93,7 @@ export function BannerChooser({ placement, value, onChange, limits, error, saveE
   saveEdit?: BannerSave
   linkInput?: ComponentType<BannerLinkInputProps>
 }) {
+  const t = useT()
   const banners = useBannersQuery()
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState<Banner | null>(null)
@@ -120,9 +105,9 @@ export function BannerChooser({ placement, value, onChange, limits, error, saveE
 
   return (
     <div className="flex flex-col gap-2">
-      <Label>Banners ({value.length}, {limits.min === limits.max ? `exactly ${limits.min}` : `${limits.min}–${limits.max}`})</Label>
+      <Label>{t('storeAdmin.chooser.label', { count: value.length, range: limits.min === limits.max ? t('storeAdmin.chooser.exactly', { count: limits.min }) : `${limits.min}–${limits.max}` })}</Label>
       {value.length > 0 && (
-        <ol className="flex flex-col gap-2" aria-label="Chosen banners">
+        <ol className="flex flex-col gap-2" aria-label={t('storeAdmin.chooser.chosen')}>
           {value.map((id, i) => {
             const banner = byId.get(id)
             return (
@@ -131,20 +116,20 @@ export function BannerChooser({ placement, value, onChange, limits, error, saveE
                   // The Edit button is the keyboard path; the picture and name are a bigger mouse target for the same thing.
                   <button type="button" tabIndex={-1} className="flex min-w-0 flex-1 basis-40 cursor-pointer items-center gap-3 rounded-sm text-left hover:underline" onClick={() => setEditing(banner)}>
                     <MediaThumb id={banner.desktop_media_id} byId={media.byId} className="h-10 w-16" />
-                    <span className="min-w-0 flex-1 truncate text-sm">{banner.name}{!banner.is_live && ' (not live)'}</span>
+                    <span className="min-w-0 flex-1 truncate text-sm">{banner.name}{!banner.is_live && t('storeAdmin.chooser.notLive')}</span>
                   </button>
                 ) : (
-                  <span className="min-w-0 flex-1 basis-40 truncate text-sm">Banner</span>
+                  <span className="min-w-0 flex-1 basis-40 truncate text-sm">{t('storeAdmin.chooser.banner')}</span>
                 )}
                 <div className="ml-auto flex items-center">
                   {banner && (
-                    <Button type="button" variant="ghost" size="sm" aria-label={`Edit ${banner.name}`} onClick={() => setEditing(banner)}>
-                      <PencilIcon data-icon="inline-start" /> Edit
+                    <Button type="button" variant="ghost" size="sm" aria-label={t('storeAdmin.action.editName', { name: banner.name })} onClick={() => setEditing(banner)}>
+                      <PencilIcon data-icon="inline-start" /> {t('storeAdmin.action.edit')}
                     </Button>
                   )}
-                  <Button type="button" variant="ghost" size="icon-sm" aria-label={`Move ${banner?.name ?? 'banner'} up`} disabled={i === 0} onClick={() => onChange(move(value, i, -1))}><ArrowUpIcon /></Button>
-                  <Button type="button" variant="ghost" size="icon-sm" aria-label={`Move ${banner?.name ?? 'banner'} down`} disabled={i === value.length - 1} onClick={() => onChange(move(value, i, 1))}><ArrowDownIcon /></Button>
-                  <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove ${banner?.name ?? 'banner'}`} onClick={() => onChange(value.filter((x) => x !== id))}><XIcon /></Button>
+                  <Button type="button" variant="ghost" size="icon-sm" aria-label={t('storeAdmin.action.moveUp', { name: banner?.name ?? t('storeAdmin.chooser.bannerLower') })} disabled={i === 0} onClick={() => onChange(move(value, i, -1))}><ArrowUpIcon /></Button>
+                  <Button type="button" variant="ghost" size="icon-sm" aria-label={t('storeAdmin.action.moveDown', { name: banner?.name ?? t('storeAdmin.chooser.bannerLower') })} disabled={i === value.length - 1} onClick={() => onChange(move(value, i, 1))}><ArrowDownIcon /></Button>
+                  <Button type="button" variant="ghost" size="icon-sm" aria-label={t('storeAdmin.action.remove', { name: banner?.name ?? t('storeAdmin.chooser.bannerLower') })} onClick={() => onChange(value.filter((x) => x !== id))}><XIcon /></Button>
                 </div>
               </li>
             )
@@ -152,20 +137,20 @@ export function BannerChooser({ placement, value, onChange, limits, error, saveE
         </ol>
       )}
       {available.length === 0 && !banners.isPending && (
-        <p className="text-sm text-muted-foreground">No {BANNER_PLACEMENT_LABELS[placement].toLowerCase()} banners yet. Create one here; it is added to this section.</p>
+        <p className="text-sm text-muted-foreground">{t('storeAdmin.chooser.none', { placement: BANNER_PLACEMENT_LABELS[placement].toLowerCase() })}</p>
       )}
       {canAdd && (
         <div className="flex flex-wrap items-center gap-2">
           {rest.length > 0 && (
             <Select value="" onValueChange={(id) => onChange([...value, id])}>
-              <SelectTrigger aria-label="Add a banner" className="w-full sm:w-72"><SelectValue placeholder="Add a banner…" /></SelectTrigger>
+              <SelectTrigger aria-label={t('storeAdmin.chooser.add')} className="w-full sm:w-72"><SelectValue placeholder={t('storeAdmin.chooser.addPlaceholder')} /></SelectTrigger>
               <SelectContent>
                 {rest.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
               </SelectContent>
             </Select>
           )}
           <Button type="button" variant="outline" size="sm" onClick={() => setCreating(true)}>
-            <PlusIcon data-icon="inline-start" /> Create banner
+            <PlusIcon data-icon="inline-start" /> {t('storeAdmin.chooser.create')}
           </Button>
         </div>
       )}
@@ -197,33 +182,34 @@ export function BannerChooser({ placement, value, onChange, limits, error, saveE
 }
 
 function FeaturesEditor({ items, onChange, errors }: { items: FeatureItem[]; onChange: (items: FeatureItem[]) => void; errors: Errors }) {
+  const t = useT()
   const patch = (i: number, p: Partial<FeatureItem>) => onChange(items.map((item, j) => (j === i ? { ...item, ...p } : item)))
 
   return (
     <div className="flex flex-col gap-3">
-      <Label>Features</Label>
+      <Label>{t('storeAdmin.features.label')}</Label>
       {items.map((item, i) => (
         <fieldset key={i} className="grid gap-3 rounded-md border p-3 sm:grid-cols-[10rem_1fr_auto]">
-          <legend className="sr-only">Feature {i + 1}</legend>
+          <legend className="sr-only">{t('storeAdmin.features.item', { n: i + 1 })}</legend>
           <Select value={item.icon} onValueChange={(v) => patch(i, { icon: v as FeatureIcon })}>
-            <SelectTrigger aria-label={`Feature ${i + 1} icon`}><SelectValue /></SelectTrigger>
-            <SelectContent>{FEATURE_ICONS.map((icon) => <SelectItem key={icon} value={icon}>{ICON_LABELS[icon]}</SelectItem>)}</SelectContent>
+            <SelectTrigger aria-label={t('storeAdmin.features.icon', { n: i + 1 })}><SelectValue /></SelectTrigger>
+            <SelectContent>{FEATURE_ICONS.map((icon) => <SelectItem key={icon} value={icon}>{t(`storeAdmin.icon.${icon}`)}</SelectItem>)}</SelectContent>
           </Select>
           <div className="flex flex-col gap-2">
-            <Input aria-label={`Feature ${i + 1} title`} placeholder="Title" maxLength={60} value={item.title} aria-invalid={errors[`config.items.${i}.title`] ? true : undefined} onChange={(e) => patch(i, { title: e.target.value })} />
+            <Input aria-label={t('storeAdmin.features.title', { n: i + 1 })} placeholder={t('storeAdmin.form.title')} maxLength={60} value={item.title} aria-invalid={errors[`config.items.${i}.title`] ? true : undefined} onChange={(e) => patch(i, { title: e.target.value })} />
             {errors[`config.items.${i}.title`] && <p className="text-sm text-destructive">{errors[`config.items.${i}.title`]}</p>}
-            <Input aria-label={`Feature ${i + 1} text`} placeholder="Short text (optional)" maxLength={160} value={item.text ?? ''} onChange={(e) => patch(i, { text: e.target.value || null })} />
+            <Input aria-label={t('storeAdmin.features.text', { n: i + 1 })} placeholder={t('storeAdmin.features.shortText')} maxLength={160} value={item.text ?? ''} onChange={(e) => patch(i, { text: e.target.value || null })} />
           </div>
           <div className="flex items-start">
-            <Button type="button" variant="ghost" size="icon-sm" aria-label={`Move feature ${i + 1} up`} disabled={i === 0} onClick={() => onChange(move(items, i, -1))}><ArrowUpIcon /></Button>
-            <Button type="button" variant="ghost" size="icon-sm" aria-label={`Move feature ${i + 1} down`} disabled={i === items.length - 1} onClick={() => onChange(move(items, i, 1))}><ArrowDownIcon /></Button>
-            <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove feature ${i + 1}`} onClick={() => onChange(items.filter((_, j) => j !== i))}><Trash2Icon /></Button>
+            <Button type="button" variant="ghost" size="icon-sm" aria-label={t('storeAdmin.features.moveUp', { n: i + 1 })} disabled={i === 0} onClick={() => onChange(move(items, i, -1))}><ArrowUpIcon /></Button>
+            <Button type="button" variant="ghost" size="icon-sm" aria-label={t('storeAdmin.features.moveDown', { n: i + 1 })} disabled={i === items.length - 1} onClick={() => onChange(move(items, i, 1))}><ArrowDownIcon /></Button>
+            <Button type="button" variant="ghost" size="icon-sm" aria-label={t('storeAdmin.features.remove', { n: i + 1 })} onClick={() => onChange(items.filter((_, j) => j !== i))}><Trash2Icon /></Button>
           </div>
         </fieldset>
       ))}
       {items.length < MAX_FEATURES && (
         <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => onChange([...items, { icon: 'star', title: '', text: null }])}>
-          <PlusIcon data-icon="inline-start" /> Add feature
+          <PlusIcon data-icon="inline-start" /> {t('storeAdmin.features.add')}
         </Button>
       )}
       {errors['config.items'] && <p className="text-sm text-destructive">{errors['config.items']}</p>}
@@ -232,41 +218,42 @@ function FeaturesEditor({ items, onChange, errors }: { items: FeatureItem[]; onC
 }
 
 function TestimonialsEditor({ items, onChange, errors }: { items: TestimonialItem[]; onChange: (items: TestimonialItem[]) => void; errors: Errors }) {
+  const t = useT()
   const patch = (i: number, p: Partial<TestimonialItem>) => onChange(items.map((item, j) => (j === i ? { ...item, ...p } : item)))
 
   return (
     <div className="flex flex-col gap-3">
-      <Label>Quotes</Label>
+      <Label>{t('storeAdmin.quotes.label')}</Label>
       {items.map((item, i) => (
         <fieldset key={i} className="flex flex-col gap-3 rounded-md border p-3">
-          <legend className="sr-only">Quote {i + 1}</legend>
-          <Textarea aria-label={`Quote ${i + 1} text`} placeholder="What the customer said" maxLength={500} rows={2} value={item.quote} aria-invalid={errors[`config.items.${i}.quote`] ? true : undefined} onChange={(e) => patch(i, { quote: e.target.value })} />
+          <legend className="sr-only">{t('storeAdmin.quotes.item', { n: i + 1 })}</legend>
+          <Textarea aria-label={t('storeAdmin.quotes.text', { n: i + 1 })} placeholder={t('storeAdmin.quotes.textPlaceholder')} maxLength={500} rows={2} value={item.quote} aria-invalid={errors[`config.items.${i}.quote`] ? true : undefined} onChange={(e) => patch(i, { quote: e.target.value })} />
           {errors[`config.items.${i}.quote`] && <p className="text-sm text-destructive">{errors[`config.items.${i}.quote`]}</p>}
           <div className="grid gap-3 sm:grid-cols-3">
-            <Input aria-label={`Quote ${i + 1} name`} placeholder="Name" maxLength={80} value={item.name} aria-invalid={errors[`config.items.${i}.name`] ? true : undefined} onChange={(e) => patch(i, { name: e.target.value })} />
-            <Input aria-label={`Quote ${i + 1} role`} placeholder="Role or area (optional)" maxLength={80} value={item.role ?? ''} onChange={(e) => patch(i, { role: e.target.value || null })} />
+            <Input aria-label={t('storeAdmin.quotes.name', { n: i + 1 })} placeholder={t('storeAdmin.form.name')} maxLength={80} value={item.name} aria-invalid={errors[`config.items.${i}.name`] ? true : undefined} onChange={(e) => patch(i, { name: e.target.value })} />
+            <Input aria-label={t('storeAdmin.quotes.role', { n: i + 1 })} placeholder={t('storeAdmin.quotes.rolePlaceholder')} maxLength={80} value={item.role ?? ''} onChange={(e) => patch(i, { role: e.target.value || null })} />
             <Select value={item.rating === null ? 'none' : String(item.rating)} onValueChange={(v) => patch(i, { rating: v === 'none' ? null : Number(v) })}>
-              <SelectTrigger aria-label={`Quote ${i + 1} rating`}><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label={t('storeAdmin.quotes.rating', { n: i + 1 })}><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">No stars</SelectItem>
-                {[5, 4, 3, 2, 1].map((n) => <SelectItem key={n} value={String(n)}>{n} star{n === 1 ? '' : 's'}</SelectItem>)}
+                <SelectItem value="none">{t('storeAdmin.quotes.noStars')}</SelectItem>
+                {[5, 4, 3, 2, 1].map((n) => <SelectItem key={n} value={String(n)}>{t('storeAdmin.quotes.stars', { count: n })}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
           {errors[`config.items.${i}.name`] && <p className="text-sm text-destructive">{errors[`config.items.${i}.name`]}</p>}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <MediaField value={item.avatar_media_id} onChange={(id) => patch(i, { avatar_media_id: id })} title="Customer photo" />
+            <MediaField value={item.avatar_media_id} onChange={(id) => patch(i, { avatar_media_id: id })} title={t('storeAdmin.quotes.photo')} />
             <div className="flex">
-              <Button type="button" variant="ghost" size="icon-sm" aria-label={`Move quote ${i + 1} up`} disabled={i === 0} onClick={() => onChange(move(items, i, -1))}><ArrowUpIcon /></Button>
-              <Button type="button" variant="ghost" size="icon-sm" aria-label={`Move quote ${i + 1} down`} disabled={i === items.length - 1} onClick={() => onChange(move(items, i, 1))}><ArrowDownIcon /></Button>
-              <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove quote ${i + 1}`} onClick={() => onChange(items.filter((_, j) => j !== i))}><Trash2Icon /></Button>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={t('storeAdmin.quotes.moveUp', { n: i + 1 })} disabled={i === 0} onClick={() => onChange(move(items, i, -1))}><ArrowUpIcon /></Button>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={t('storeAdmin.quotes.moveDown', { n: i + 1 })} disabled={i === items.length - 1} onClick={() => onChange(move(items, i, 1))}><ArrowDownIcon /></Button>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={t('storeAdmin.quotes.remove', { n: i + 1 })} onClick={() => onChange(items.filter((_, j) => j !== i))}><Trash2Icon /></Button>
             </div>
           </div>
         </fieldset>
       ))}
       {items.length < MAX_TESTIMONIALS && (
         <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => onChange([...items, { quote: '', name: '', role: null, rating: 5, avatar_media_id: null }])}>
-          <PlusIcon data-icon="inline-start" /> Add quote
+          <PlusIcon data-icon="inline-start" /> {t('storeAdmin.quotes.add')}
         </Button>
       )}
       {errors['config.items'] && <p className="text-sm text-destructive">{errors['config.items']}</p>}
@@ -276,26 +263,27 @@ function TestimonialsEditor({ items, onChange, errors }: { items: TestimonialIte
 
 /** The type-specific part of the form (catalog sections are handled by CatalogSectionFields). */
 export function ConfigFields({ info, config, onChange, errors }: { info: SectionTypeInfo; config: AnySectionConfig; onChange: (config: AnySectionConfig) => void; errors: Errors }) {
+  const t = useT()
   switch (info.type) {
     case 'hero_slider': {
       const c = config as SectionConfigs['hero_slider']
       return (
         <div className="grid gap-4 sm:grid-cols-2">
-          <FormField label="Change slides">
+          <FormField label={t('storeAdmin.config.changeSlides')}>
             <Select value={String(c.autoplay_seconds)} onValueChange={(v) => onChange({ ...c, autoplay_seconds: Number(v) })}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="0">Only by the visitor</SelectItem>
-                {[4, 6, 8, 10, 15].map((s) => <SelectItem key={s} value={String(s)}>Every {s} seconds</SelectItem>)}
+                <SelectItem value="0">{t('storeAdmin.config.byVisitor')}</SelectItem>
+                {[4, 6, 8, 10, 15].map((s) => <SelectItem key={s} value={String(s)}>{t('storeAdmin.config.everySeconds', { count: s })}</SelectItem>)}
               </SelectContent>
             </Select>
           </FormField>
-          <FormField label="Height">
+          <FormField label={t('storeAdmin.config.height')}>
             <Select value={c.height} onValueChange={(v) => onChange({ ...c, height: v as 'medium' | 'large' })}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="large">Large</SelectItem>
-                <SelectItem value="medium">Medium</SelectItem>
+                <SelectItem value="large">{t('storeAdmin.config.large')}</SelectItem>
+                <SelectItem value="medium">{t('storeAdmin.config.medium')}</SelectItem>
               </SelectContent>
             </Select>
           </FormField>
@@ -305,10 +293,10 @@ export function ConfigFields({ info, config, onChange, errors }: { info: Section
     case 'banner_grid': {
       const c = config as SectionConfigs['banner_grid']
       return (
-        <FormField label="Layout" error={errors['config.layout']}>
+        <FormField label={t('storeAdmin.config.layout')} error={errors['config.layout']}>
           <Select value={c.layout} onValueChange={(v) => onChange({ ...c, layout: v as BannerGridLayout })}>
             <SelectTrigger className="sm:w-80"><SelectValue /></SelectTrigger>
-            <SelectContent>{BANNER_GRID_LAYOUTS.map((l) => <SelectItem key={l} value={l}>{LAYOUT_LABELS[l]}</SelectItem>)}</SelectContent>
+            <SelectContent>{BANNER_GRID_LAYOUTS.map((l) => <SelectItem key={l} value={l}>{t(`storeAdmin.layout.${l}`)}</SelectItem>)}</SelectContent>
           </Select>
         </FormField>
       )
@@ -318,25 +306,25 @@ export function ConfigFields({ info, config, onChange, errors }: { info: Section
       return (
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="section-text">Text</Label>
-            <RichTextEditor id="section-text" label="Section text" value={c.body_html} onChange={(body_html) => onChange({ ...c, body_html })} invalid={!!errors['config.body_html']} />
+            <Label htmlFor="section-text">{t('storeAdmin.form.text')}</Label>
+            <RichTextEditor id="section-text" label={t('storeAdmin.translation.sectionText')} value={c.body_html} onChange={(body_html) => onChange({ ...c, body_html })} invalid={!!errors['config.body_html']} />
             {errors['config.body_html'] && <p className="text-sm text-destructive">{errors['config.body_html']}</p>}
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label="Alignment">
+            <FormField label={t('storeAdmin.config.alignment')}>
               <Select value={c.alignment} onValueChange={(v) => onChange({ ...c, alignment: v as 'left' | 'center' })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent><SelectItem value="left">Left</SelectItem><SelectItem value="center">Centred</SelectItem></SelectContent>
+                <SelectContent><SelectItem value="left">{t('storeAdmin.form.left')}</SelectItem><SelectItem value="center">{t('storeAdmin.config.centred')}</SelectItem></SelectContent>
               </Select>
             </FormField>
-            <FormField label="Width">
+            <FormField label={t('storeAdmin.config.width')}>
               <Select value={c.width} onValueChange={(v) => onChange({ ...c, width: v as 'narrow' | 'wide' })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent><SelectItem value="narrow">Narrow (easy reading)</SelectItem><SelectItem value="wide">Full width</SelectItem></SelectContent>
+                <SelectContent><SelectItem value="narrow">{t('storeAdmin.config.narrow')}</SelectItem><SelectItem value="wide">{t('storeAdmin.config.fullWidth')}</SelectItem></SelectContent>
               </Select>
             </FormField>
           </div>
-          <OptionalColor label="Background colour" value={c.background} onChange={(background) => onChange({ ...c, background })} />
+          <OptionalColor label={t('storeAdmin.form.backgroundColour')} value={c.background} onChange={(background) => onChange({ ...c, background })} />
         </div>
       )
     }
@@ -345,7 +333,7 @@ export function ConfigFields({ info, config, onChange, errors }: { info: Section
       return (
         <div className="flex flex-col gap-4">
           <FeaturesEditor items={c.items} onChange={(items) => onChange({ ...c, items })} errors={errors} />
-          <OptionalColor label="Background colour" value={c.background} onChange={(background) => onChange({ ...c, background })} />
+          <OptionalColor label={t('storeAdmin.form.backgroundColour')} value={c.background} onChange={(background) => onChange({ ...c, background })} />
         </div>
       )
     }
@@ -354,7 +342,7 @@ export function ConfigFields({ info, config, onChange, errors }: { info: Section
       return (
         <div className="flex flex-col gap-4">
           <TestimonialsEditor items={c.items} onChange={(items) => onChange({ ...c, items })} errors={errors} />
-          <OptionalColor label="Background colour" value={c.background} onChange={(background) => onChange({ ...c, background })} />
+          <OptionalColor label={t('storeAdmin.form.backgroundColour')} value={c.background} onChange={(background) => onChange({ ...c, background })} />
         </div>
       )
     }
@@ -366,21 +354,21 @@ export function ConfigFields({ info, config, onChange, errors }: { info: Section
       const c = config as SectionConfigs['newsletter']
       return (
         <div className="flex flex-col gap-4">
-          <FormField label="Text" hint="Optional line under the title.">
+          <FormField label={t('storeAdmin.form.text')} hint={t('storeAdmin.config.newsletterHint')}>
             <Input maxLength={255} value={c.text ?? ''} onChange={(e) => onChange({ ...c, text: e.target.value || null })} />
           </FormField>
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label="Button label" error={errors['config.button_label']}>
+            <FormField label={t('storeAdmin.form.buttonLabel')} error={errors['config.button_label']}>
               <Input maxLength={30} value={c.button_label} onChange={(e) => onChange({ ...c, button_label: e.target.value })} />
             </FormField>
             <div className="flex flex-col gap-1.5">
-              <Label>Picture (optional)</Label>
-              <MediaField value={c.image_media_id} onChange={(image_media_id) => onChange({ ...c, image_media_id })} title="Newsletter picture" />
+              <Label>{t('storeAdmin.form.pictureOptional')}</Label>
+              <MediaField value={c.image_media_id} onChange={(image_media_id) => onChange({ ...c, image_media_id })} title={t('storeAdmin.config.newsletterPicture')} />
             </div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <ColorField label="Background" value={c.background} onChange={(background) => onChange({ ...c, background })} error={errors['config.background']} />
-            <ColorField label="Text colour" value={c.foreground} onChange={(foreground) => onChange({ ...c, foreground })} error={errors['config.foreground']} />
+            <ColorField label={t('storeAdmin.form.background')} value={c.background} onChange={(background) => onChange({ ...c, background })} error={errors['config.background']} />
+            <ColorField label={t('storeAdmin.form.textColour')} value={c.foreground} onChange={(foreground) => onChange({ ...c, foreground })} error={errors['config.foreground']} />
           </div>
         </div>
       )
@@ -390,6 +378,7 @@ export function ConfigFields({ info, config, onChange, errors }: { info: Section
 
 /** Add or edit one homepage section; mounted inside DialogContent. */
 export function SectionEditor({ info, section, onDone }: { info: SectionTypeInfo; section?: HomepageSection; onDone: () => void }) {
+  const t = useT()
   const save = useSaveSectionMutation()
   const [draft, setDraft] = useState<SectionDraft>(() => ({
     title: section?.title ?? '',
@@ -435,10 +424,10 @@ export function SectionEditor({ info, section, onDone }: { info: SectionTypeInfo
       { id: section?.id, input },
       {
         onSuccess: () => {
-          toast.success(section ? 'Section saved.' : 'Section added at the end of the homepage.')
+          toast.success(section ? t('storeAdmin.section.saved') : t('storeAdmin.section.added'))
           onDone()
         },
-        onError: (error) => setErrors(error instanceof ApiError && error.code !== 'VALIDATION_FAILED' ? { form: error.message } : fieldErrorMap(error)),
+        onError: (error) => setErrors(error instanceof ApiError && error.code !== 'VALIDATION_FAILED' ? { form: errorMessage(error) } : fieldErrorMap(error)),
       },
     )
   }
@@ -446,16 +435,16 @@ export function SectionEditor({ info, section, onDone }: { info: SectionTypeInfo
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-5">
       <DialogHeader>
-        <DialogTitle>{section ? `Edit ${info.label.toLowerCase()}` : `New ${info.label.toLowerCase()}`}</DialogTitle>
-        <DialogDescription>{info.description}</DialogDescription>
+        <DialogTitle>{t(section ? 'storeAdmin.section.editTitle' : 'storeAdmin.section.newTitle', { type: enumLabel(t, 'storeAdmin.sectionType', info.type, info.label).toLowerCase() })}</DialogTitle>
+        <DialogDescription>{enumLabel(t, 'storeAdmin.sectionTypeHint', info.type, info.description)}</DialogDescription>
       </DialogHeader>
 
       {info.type !== 'hero_slider' && (
         <div className="grid gap-4 sm:grid-cols-2">
-          <FormField label="Title" error={errors.title} hint="Optional heading above the section.">
+          <FormField label={t('storeAdmin.form.title')} error={errors.title} hint={t('storeAdmin.section.titleHint')}>
             <Input maxLength={120} value={draft.title} onChange={(e) => set({ title: e.target.value })} />
           </FormField>
-          <FormField label="Subtitle" error={errors.subtitle}>
+          <FormField label={t('storeAdmin.form.subtitle')} error={errors.subtitle}>
             <Input maxLength={255} value={draft.subtitle} onChange={(e) => set({ subtitle: e.target.value })} />
           </FormField>
         </div>
@@ -483,21 +472,21 @@ export function SectionEditor({ info, section, onDone }: { info: SectionTypeInfo
       <div className="grid gap-4 rounded-md bg-muted/50 p-3 sm:grid-cols-3">
         <div className="flex items-center gap-2">
           <Switch id="section-enabled" checked={draft.isEnabled} onCheckedChange={(isEnabled) => set({ isEnabled })} />
-          <Label htmlFor="section-enabled">Shown on the homepage</Label>
+          <Label htmlFor="section-enabled">{t('storeAdmin.section.shown')}</Label>
         </div>
-        <FormField label="Show from" hint="Optional.">
+        <FormField label={t('storeAdmin.form.showFrom')} hint={t('storeAdmin.form.optional')}>
           <Input type="datetime-local" value={draft.startsAt} onChange={(e) => set({ startsAt: e.target.value })} />
         </FormField>
-        <FormField label="Show until" error={errors.ends_at} hint="Optional.">
+        <FormField label={t('storeAdmin.form.showUntil')} error={errors.ends_at} hint={t('storeAdmin.form.optional')}>
           <Input type="datetime-local" value={draft.endsAt} onChange={(e) => set({ endsAt: e.target.value })} />
         </FormField>
       </div>
 
       {errors.form && <p role="alert" className="text-sm text-destructive">{errors.form}</p>}
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={onDone}>Cancel</Button>
+        <Button type="button" variant="outline" onClick={onDone}>{t('common.cancel')}</Button>
         <Button type="submit" disabled={save.isPending}>
-          {save.isPending && <Loader2Icon className="animate-spin" data-icon="inline-start" />} {section ? 'Save section' : 'Add section'}
+          {save.isPending && <Loader2Icon className="animate-spin" data-icon="inline-start" />} {section ? t('storeAdmin.section.save') : t('storeAdmin.section.add')}
         </Button>
       </DialogFooter>
     </form>

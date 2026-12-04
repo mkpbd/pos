@@ -23,6 +23,8 @@ import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useCurrentUserQuery } from '@/features/auth/api'
+import { errorMessage } from '@/i18n/api-errors'
+import { translate, useT } from '@/i18n/use-i18n'
 import { MediaPicker } from '@/features/media/components/media-picker'
 import { useStoreFonts } from '@/features/storefront/api'
 import { useCan } from '@/features/auth/use-auth'
@@ -144,6 +146,9 @@ import { CanvasTips } from './easy/tips'
 export const EDITOR_LOCALE = 'en'
 
 const AUTOSCROLL_EDGE = 48
+
+/** Said when something inside a drawn global section is edited here (read when shown: the admin's language). */
+const globalNote = () => translate('builderEditor.global.note')
 
 /** Calls the canvas handle when it is mounted. */
 function onCanvas(canvas: RefObject<CanvasHandle | null>, run: (handle: CanvasHandle) => void) {
@@ -302,6 +307,7 @@ function DeleteConfirm({ ids, onClose }: { ids: string[]; onClose: () => void })
   const content = useEditor((s) => s.content)
   const commands = useCommands()
   const { registry } = useEditorUi()
+  const t = useT()
   const id = ids.length === 1 ? ids[0]! : null
   const info = findNode(content, id)
   const label = info ? nodeLabel(info.node, registry) : ''
@@ -313,9 +319,9 @@ function DeleteConfirm({ ids, onClose }: { ids: string[]; onClose: () => void })
       <ConfirmDialog
         open={many.length > 0}
         onOpenChange={(open) => !open && onClose()}
-        title={`Delete these ${many.length} items?`}
-        description={`${sections > 0 ? `${sections === 1 ? 'A section is' : `${sections} sections are`} removed with everything in ${sections === 1 ? 'it' : 'them'}. ` : ''}You can undo this in one step.`}
-        confirmLabel={`Delete ${many.length} items`}
+        title={t('builderEditor.delete.manyTitle', { count: many.length })}
+        description={`${sections > 0 ? `${t('builderEditor.delete.manySections', { count: sections })} ` : ''}${t('builderEditor.delete.manyUndo')}`}
+        confirmLabel={t('builderEditor.delete.manyConfirm', { count: many.length })}
         onConfirm={() => {
           commands.removeMany(ids)
           onClose()
@@ -327,15 +333,15 @@ function DeleteConfirm({ ids, onClose }: { ids: string[]; onClose: () => void })
     <ConfirmDialog
       open={id !== null && info !== null}
       onOpenChange={(open) => !open && onClose()}
-      title={globalRefOf(info?.node) ? 'Remove this global section from the page?' : `Delete this ${label.toLowerCase()}?`}
+      title={globalRefOf(info?.node) ? t('builderEditor.delete.globalTitle') : t('builderEditor.delete.oneTitle', { label: label.toLowerCase() })}
       description={
         globalRefOf(info?.node)
-          ? 'It is removed from this page only. The global section itself and the other pages that use it stay as they are. You can undo this.'
+          ? t('builderEditor.delete.globalBody')
           : info?.kind === 'section'
-            ? 'The section and everything in it is removed. You can undo this.'
-            : 'It is removed from the page. You can undo this.'
+            ? t('builderEditor.delete.sectionBody')
+            : t('builderEditor.delete.elementBody')
       }
-      confirmLabel={globalRefOf(info?.node) ? 'Remove' : 'Delete'}
+      confirmLabel={globalRefOf(info?.node) ? t('builderEditor.delete.remove') : t('builderEditor.delete.delete')}
       onConfirm={() => {
         if (id) commands.remove(id)
         onClose()
@@ -388,6 +394,7 @@ function livePath(doc: { kind: string; key: string; path: string | null; preview
 }
 
 function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasContext, registry, queryClient }: LayoutProps) {
+  const t = useT()
   const store = useEditorStoreApi()
   const commands = useCommands()
   const content = useEditor((s) => s.content)
@@ -575,7 +582,6 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
 
   /** A node of a drawn global section is edited in the global's own document. */
   const insideGlobal = useCallback((id: string) => ownerOf(id) !== id, [ownerOf])
-  const GLOBAL_NOTE = 'This is part of a global section. Open the global section to change it — every page that uses it changes too.'
 
   const applyPicture = useCallback(
     (id: string, mediaId: string, media?: { url: string; srcset: string; width: number; height: number; alt: string | null; focal?: { x: number; y: number } | null }) => {
@@ -589,16 +595,16 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   const dropPicture = useCallback(
     async (id: string, file: File) => {
       if (store.getState().readOnly) return void noteBlocked(store)
-      if (insideGlobal(id)) return void toast.info(GLOBAL_NOTE)
+      if (insideGlobal(id)) return void toast.info(globalNote())
       const problem = pictureFileProblem(file)
       if (problem) return void toast.error(problem)
       if (!dropTargetOf(findNode(store.getState().content, id)?.node, BREAKPOINT[store.getState().device])) {
-        return void toast.error('Drop the picture on a picture, or on a section that has a background picture.')
+        return void toast.error(translate('builderEditor.picture.dropWrong'))
       }
       setUploads((u) => ({ ...u, [id]: { progress: null, name: file.name } }))
       try {
         const item = await uploadPicture(file, { onProgress: (progress) => setUploads((u) => (u[id] ? { ...u, [id]: { ...u[id]!, progress } } : u)) })
-        if (applyPicture(id, item.id, item)) toast.success(`“${file.name}” is in your media library and on the page. Undo puts the old picture back.`)
+        if (applyPicture(id, item.id, item)) toast.success(translate('builderEditor.picture.dropped', { name: file.name }))
       } catch (error) {
         toast.error(uploadErrorMessage(error, file.name))
       } finally {
@@ -625,7 +631,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
         case 'text-edit-start':
           if (insideGlobal(message.id)) {
             onCanvas(canvas, (c) => c.endTextEdit(false))
-            return void toast.info(GLOBAL_NOTE)
+            return void toast.info(globalNote())
           }
           if (state.selection !== message.id) state.select(message.id)
           return
@@ -634,7 +640,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
           const redraw = () => onCanvas(canvas, (c) => c.rerender())
           if (insideGlobal(message.id)) {
             redraw()
-            return void toast.info(GLOBAL_NOTE)
+            return void toast.info(globalNote())
           }
           const result = applyTextEdit(state.content, message, { context, bangla })
           if (!result.ok) {
@@ -653,10 +659,10 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
         case 'image-drop':
           return void dropPicture(message.id, message.file)
         case 'drop-files':
-          if (insideGlobal(message.target.node_id)) return void toast.info(GLOBAL_NOTE)
+          if (insideGlobal(message.target.node_id)) return void toast.info(globalNote())
           return void dropFiles(message.target, message.files)
         case 'image-replace':
-          if (insideGlobal(message.id)) return void toast.info(GLOBAL_NOTE)
+          if (insideGlobal(message.id)) return void toast.info(globalNote())
           if (state.selection !== message.id) state.select(message.id)
           setReplaceId(message.id)
           return
@@ -689,7 +695,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   const editText = useCallback(
     (id: string) => {
       if (store.getState().readOnly) return void noteBlocked(store)
-      if (insideGlobal(id)) return void toast.info(GLOBAL_NOTE)
+      if (insideGlobal(id)) return void toast.info(globalNote())
       const field = firstInlineField(store.getState().content, id)
       if (field === null) return
       onCanvas(canvas, (c) => c.editText(id))
@@ -785,22 +791,22 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
       // B14: a store page's missing main part, added as from the Add panel.
       if (fix.kind === 'insert') return void commands.insert(fix.type)
       if (fix.kind === 'apply') {
-        if (insideGlobal(fix.node_id)) return void toast.info(GLOBAL_NOTE)
+        if (insideGlobal(fix.node_id)) return void toast.info(globalNote())
         if (state.apply((c) => applyPageCheckFix(c, fix), { select: fix.node_id })) {
           commands.reveal(fix.node_id)
-          toast.success('Fixed. Undo puts it back.')
+          toast.success(translate('builderEditor.check.fixed'))
         }
         return
       }
       const owner = fix.node_id ? ownerOf(fix.node_id) : null
       if (fix.node_id && owner !== fix.node_id) {
         state.select(owner)
-        return void toast.info(GLOBAL_NOTE)
+        return void toast.info(globalNote())
       }
       // B21: a fix that needs a control Easy mode hides switches to full mode first.
       if (easy && easyHidesFix(fix.tab, fix.field)) {
         setEasy(false)
-        toast.info('Showing every option so you can fix this. Turn Easy mode back on in the inspector or the ⋯ menu.')
+        toast.info(translate('builderEditor.check.easyOff'))
       }
       state.select(owner)
       if (owner) commands.reveal(owner)
@@ -1007,7 +1013,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
     setConflictPending(true)
     autosave
       .resolveConflict(choice)
-      .catch((error: unknown) => toast.error(error instanceof Error ? error.message : 'Could not load the page.'))
+      .catch((error: unknown) => toast.error(error instanceof Error ? errorMessage(error) : translate('builderEditor.load.failed')))
       .finally(() => setConflictPending(false))
   }
 
@@ -1023,7 +1029,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
       store.getState().setDocument({ title: updated.title ?? title })
       refreshList()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not rename the page.')
+      toast.error(error instanceof Error ? errorMessage(error) : translate('builderEditor.rename.failed'))
       throw error
     }
   }
@@ -1043,7 +1049,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
     // Opened before the save so the browser does not block it as a pop-up.
     const win = window.open('', '_blank')
     const saved = await autosave.flush()
-    if (!saved) toast.warning('Your latest changes are not saved yet — the preview shows the last saved draft.')
+    if (!saved) toast.warning(translate('builderEditor.preview.unsaved'))
     if (win) {
       win.opener = null
       win.location.href = url
@@ -1057,23 +1063,23 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   })
 
   /** Saves the latest changes first; null when saved, else why not (for the dialog). */
-  const saveFirst = async (verb: string): Promise<string | null> => {
+  const saveFirst = async (verb: 'publish' | 'schedule' | 'submit'): Promise<string | null> => {
     if (await autosave.flush()) return null
     const state = store.getState()
     const count = problemCount(state.errors)
-    if (state.saveState.status === 'invalid') return `Fix the ${count} ${count === 1 ? 'problem' : 'problems'} on this page first (marked in red), then ${verb}.`
-    if (state.saveState.status === 'conflict') return 'This page changed somewhere else. Choose which version to keep first.'
-    if (state.saveState.status === 'locked' || state.readOnly) return 'Someone else is editing this page. Ask to edit or take over first.'
-    return 'Your latest changes could not be saved. Check your connection and try again.'
+    if (state.saveState.status === 'invalid') return translate(`builderEditor.save.invalid.${verb}` as const, { count })
+    if (state.saveState.status === 'conflict') return translate('builderEditor.save.conflict')
+    if (state.saveState.status === 'locked' || state.readOnly) return translate('builderEditor.save.locked')
+    return translate('builderEditor.save.failed')
   }
 
   /** A 422 from publish, schedule or submit: problems go on the page, the message in the dialog. */
   const refusal = (error: unknown, fallback: string): string => {
     if (error instanceof ApiError && error.status === 422) {
       if (error.code === 'DOCUMENT_INVALID') store.getState().setErrors(problemsByNode(error))
-      return error.code === 'DOCUMENT_EMPTY' ? `Add something to the ${info.noun} first.` : error.message
+      return error.code === 'DOCUMENT_EMPTY' ? translate('builderEditor.publish.empty', { noun: info.noun }) : errorMessage(error)
     }
-    return error instanceof Error ? error.message : fallback
+    return error instanceof Error ? errorMessage(error) : fallback
   }
 
   const publish = async (note: string | null, options: { cancelSchedule?: boolean } = {}) => {
@@ -1094,19 +1100,19 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
       })
       setPublishOpen(false)
       const state = store.getState()
-      const version = detail.published ? ` — version ${detail.published.number}` : ''
+      const head = detail.published ? translate('builderEditor.publish.headVersion', { number: String(detail.published.number) }) : translate('builderEditor.publish.head')
       // A popup is live only while it is switched on (B8b).
-      if (state.document.kind === 'popup' && !state.document.active) toast.success(`Published${version}. Switch it on in Popup settings to show it on your shop.`)
+      if (state.document.kind === 'popup' && !state.document.active) toast.success(translate('builderEditor.publish.popupOff', { head }))
       else if (state.document.kind === 'global') {
         const count = state.document.usage?.usage_count ?? 0
-        toast.success(`Published${version}. ${count === 0 ? 'Add it to a page from the Global tab to show it.' : `Every page that uses it (${count}) now shows this version.`}`)
-      } else toast.success(detail.published ? `Published${version} is live.` : 'Published.')
+        toast.success(count === 0 ? translate('builderEditor.publish.globalUnused', { head }) : translate('builderEditor.publish.globalUsed', { head, count }))
+      } else toast.success(detail.published ? translate('builderEditor.publish.live', { head }) : translate('builderEditor.publish.done'))
       // B9: a page shows a global section only once the global itself is published.
       const unpublished = (globalsList.data ?? []).filter((g) => !g.published && referencedGlobals(state.content).includes(g.id))
-      if (unpublished.length > 0) toast.warning(`${unpublished.map((g) => `“${g.title}”`).join(', ')} ${unpublished.length === 1 ? 'isn’t' : 'aren’t'} published yet, so shoppers don’t see ${unpublished.length === 1 ? 'it' : 'them'} on this page.`)
+      if (unpublished.length > 0) toast.warning(translate('builderEditor.publish.globalsUnpublished', { count: unpublished.length, names: unpublished.map((g) => `“${g.title}”`).join(', ') }))
       refreshList()
     } catch (error) {
-      setPublishError(error instanceof ApiError && error.status === 422 && error.code === 'DOCUMENT_EMPTY' ? `Add something to the ${info.noun} before publishing it.` : refusal(error, 'Could not publish.'))
+      setPublishError(error instanceof ApiError && error.status === 422 && error.code === 'DOCUMENT_EMPTY' ? translate('builderEditor.publish.emptyPublish', { noun: info.noun }) : refusal(error, translate('builderEditor.publish.failed')))
     } finally {
       setPublishPending(false)
     }
@@ -1117,7 +1123,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
     setPublishPending(true)
     setPublishError(null)
     try {
-      const unsaved = await saveFirst('schedule it')
+      const unsaved = await saveFirst('schedule')
       if (unsaved) {
         setPublishError(unsaved)
         return
@@ -1126,10 +1132,10 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
       const schedule = detail?.schedule ?? null
       store.getState().setDocument({ schedule, ...('review' in (detail ?? {}) ? { review: detail.review ?? null } : {}) })
       setPublishOpen(false)
-      toast.success(`Scheduled. The ${info.noun} goes live on ${formatStoreTime(schedule?.publish_at ?? publishAt, timeZone)}, as it is now.`)
+      toast.success(translate('builderEditor.schedule.done', { noun: info.noun, time: formatStoreTime(schedule?.publish_at ?? publishAt, timeZone) }))
       refreshList()
     } catch (error) {
-      setPublishError(refusal(error, 'Could not schedule it.'))
+      setPublishError(refusal(error, translate('builderEditor.schedule.failed')))
     } finally {
       setPublishPending(false)
     }
@@ -1140,16 +1146,16 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
     try {
       const detail = await cancelSchedule(documentInfo.id)
       store.getState().setDocument({ schedule: detail?.schedule ?? null })
-      toast.success(`Cancelled. The ${info.noun} won’t go live on ${formatStoreTime(planned?.publish_at, timeZone)}.`)
+      toast.success(translate('builderEditor.schedule.cancelled', { noun: info.noun, time: formatStoreTime(planned?.publish_at, timeZone) }))
       refreshList()
     } catch (error) {
       if (error instanceof ApiError && error.code === 'NOTHING_SCHEDULED') {
         store.getState().setDocument({ schedule: null })
-        toast.info('Nothing is planned any more — it may have gone live or been cancelled already.')
+        toast.info(translate('builderEditor.schedule.nothing'))
         refreshList()
         return
       }
-      toast.error(error instanceof Error ? error.message : 'It couldn’t be cancelled. Try again.')
+      toast.error(error instanceof Error ? errorMessage(error) : translate('builderEditor.schedule.cancelFailed'))
     }
   }
 
@@ -1158,7 +1164,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
     setSubmitPending(true)
     setSubmitError(null)
     try {
-      const unsaved = await saveFirst('submit it')
+      const unsaved = await saveFirst('submit')
       if (unsaved) {
         setSubmitError(unsaved)
         return
@@ -1166,10 +1172,10 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
       const review = await submitForReview(documentInfo.id, note)
       store.getState().setDocument({ review })
       setSubmitOpen(false)
-      toast.success('Submitted for review. You’ll get a notification when it is approved or sent back.')
+      toast.success(translate('builderEditor.review.submitted'))
       refreshList()
     } catch (error) {
-      setSubmitError(refusal(error, 'Could not submit it.'))
+      setSubmitError(refusal(error, translate('builderEditor.review.submitFailed')))
     } finally {
       setSubmitPending(false)
     }
@@ -1182,15 +1188,15 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
     try {
       await withdrawReview(review.id)
       store.getState().setDocument({ review: null })
-      toast.success('Request withdrawn. Your draft stays as it is.')
+      toast.success(translate('builderEditor.review.withdrawn'))
       refreshList()
     } catch (error) {
       if (error instanceof ApiError && error.code === 'REVIEW_NOT_PENDING') {
-        toast.info('Someone already decided on this request.')
+        toast.info(translate('builderEditor.review.decided'))
         void reviewDecided()
         return
       }
-      toast.error(error instanceof Error ? error.message : 'It couldn’t be withdrawn. Try again.')
+      toast.error(error instanceof Error ? errorMessage(error) : translate('builderEditor.review.withdrawFailed'))
     }
   }
 
@@ -1213,7 +1219,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
       toast.success(message)
       refreshList()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Something went wrong.')
+      toast.error(error instanceof Error ? errorMessage(error) : translate('builderEditor.generic.failed'))
     }
   }
 
@@ -1223,10 +1229,10 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
     try {
       const updated = await setPopupActive(documentInfo.id, active)
       store.getState().setDocument({ active: updated?.active ?? active })
-      toast.success(active ? 'Switched on. Shoppers see the published version.' : 'Switched off. Shoppers no longer see it.')
+      toast.success(active ? translate('builderEditor.popup.on') : translate('builderEditor.popup.off'))
       refreshList()
     } catch (error) {
-      toast.error(error instanceof ApiError && error.status === 422 ? error.message : 'It couldn’t be switched. Try again.')
+      toast.error(error instanceof ApiError && error.status === 422 ? errorMessage(error) : translate('builderEditor.popup.switchFailed'))
     } finally {
       setActivePending(false)
     }
@@ -1235,17 +1241,19 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   const restore = (entry: VersionEntry) =>
     replaceDraft(
       () => restoreVersion(documentInfo.id, entry.id),
-      `${entry.kind === 'version' && entry.number !== null && !entry.name ? `Version ${entry.number}` : `“${entryTitle(entry)}”`} is now your draft. Publish to make it live.`,
+      entry.kind === 'version' && entry.number !== null && !entry.name
+        ? translate('builderEditor.restore.version', { number: String(entry.number) })
+        : translate('builderEditor.restore.named', { name: entryTitle(entry) }),
     ).then(() => setHistoryOpen(false))
 
   /** B11: what compare needs (the draft as drawn now, the theme, element names). */
   const compareSupport: CompareSupport = {
     bootstrap: canvasContext.bootstrap,
     surroundings,
-    emptyText: `Nothing on this ${info.noun} yet.`,
+    emptyText: t('builderEditor.compare.empty', { noun: info.noun }),
     theme: themeSettings as CanvasThemeSettings | null,
     draft: () => ({ sections: toRenderTree(expanded.content, { locale: EDITOR_LOCALE, now: Date.now() }), data: preview.data, media: preview.media, popup: popupSettings ?? null }),
-    typeLabel: (type) => registry.types.find((t) => (t.type as string) === type)?.label ?? (type === 'section' ? 'Section' : type === 'column' ? 'Column' : type),
+    typeLabel: (type) => registry.types.find((t) => (t.type as string) === type)?.label ?? (type === 'section' ? t('builderEditor.type.section') : type === 'column' ? t('builderEditor.type.column') : type),
   }
 
   /* ---------------------------------------------------------------- drag & drop ------------ */
@@ -1329,7 +1337,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
       return
     }
     const target = resolved.target
-    if (resolved.movesEverywhere && item.kind === 'node') toast.info(`Moved on all devices (computer, tablet and phone). To change only the ${DEVICE_LABEL[state.device].toLowerCase()} order, move it within its own column or among the sections.`)
+    if (resolved.movesEverywhere && item.kind === 'node') toast.info(translate('builderEditor.drop.allDevices', { device: DEVICE_LABEL[state.device].toLowerCase() }))
     if (item.kind === 'template') {
       if (single) return
       // Templates are whole sections: they only go between sections.
@@ -1453,13 +1461,14 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
       .map((t) => {
         const number = commentNumbers.get(t.id) ?? 0
         const nodeId = t.node_id!
+        const body = t.body.length > 80 ? `${t.body.slice(0, 80)}…` : t.body
         return {
           id: t.id,
           number,
           drawId: drawIds.get(nodeId) ?? nodeId,
           anchor: t.anchor,
           active: t.id === activeThread,
-          label: `Comment ${number}${t.author ? ` by ${t.author.name}` : ''}: ${t.body.length > 80 ? `${t.body.slice(0, 80)}…` : t.body}`,
+          label: t.author ? translate('builderEditor.comment.labelBy', { number: String(number), author: t.author.name, body }) : translate('builderEditor.comment.label', { number: String(number), body }),
         }
       })
     return { pins, onPick: pickThread }
@@ -1472,7 +1481,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
         const found = findNode(expanded.content, id)
         return found !== null && found.kind !== 'column'
       })
-      if (!hit) return void toast.info('Click on a section or an element of the page.')
+      if (!hit) return void toast.info(translate('builderEditor.comment.clickTarget'))
       const owner = ownerOf(hit) ?? hit
       const rect = rects[owner === hit ? hit : (drawIds.get(owner) ?? hit)] ?? rects[hit]!
       store.getState().select(owner)
@@ -1503,7 +1512,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
     setInsightsOpen(false)
     ab?.setOpen(false)
     setCommentsOpen(true)
-    if (!thread) return void toast.info('That comment was deleted.')
+    if (!thread) return void toast.info(translate('builderEditor.comment.deleted'))
     pickThread(thread.id)
   }, [deepComment, commentsLoading, commentThreads, refreshComments, setSearchParams, setInsightsOpen, ab, setCommentsOpen, pickThread])
   const toggleComments = () => {
@@ -1521,14 +1530,14 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
 
   /* ---------------------------------------------------------------- B16 download a copy ---- */
   const downloadCopy = async () => {
-    if (!(await autosave.flush())) toast.warning('Your latest changes are not saved yet — the copy has the last saved draft.')
+    if (!(await autosave.flush())) toast.warning(translate('builderEditor.download.unsaved'))
     try {
       const name = await downloadExport(documentInfo.id, documentInfo.title)
-      toast.success(`“${name}” is downloaded. Import it from the Page builder screen of this store or another one.`)
+      toast.success(translate('builderEditor.download.done', { name }))
     } catch (error) {
       if (error instanceof ApiError && error.code === 'EXPORT_TOO_LARGE') {
-        toast.error('This page is too big to download as one file (over 25 MB, mostly pictures). Use smaller pictures and try again.')
-      } else toast.error(error instanceof Error ? error.message : 'The copy could not be downloaded.')
+        toast.error(translate('builderEditor.download.tooLarge'))
+      } else toast.error(error instanceof Error ? errorMessage(error) : translate('builderEditor.download.failed'))
     }
   }
 
@@ -1613,7 +1622,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
         />
         <PresenceBanner ui={presenceUi} />
         <div className="flex min-h-0 flex-1">
-          <nav aria-label="Add elements, page layers and templates" data-tour="add" className={cn('flex shrink-0 flex-col border-r bg-background', insightsShown || abShown || commentsShown ? 'w-96' : 'w-72')}>
+          <nav aria-label={t('builderEditor.panels.label')} data-tour="add" className={cn('flex shrink-0 flex-col border-r bg-background', insightsShown || abShown || commentsShown ? 'w-96' : 'w-72')}>
             {checkOpen && (
               <CheckPanel
                 check={check}
@@ -1660,10 +1669,10 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
             )}
             <Tabs hidden={checkOpen || insightsShown || abShown || commentsShown} value={tab} onValueChange={(value) => setTab(value as 'add' | 'layers' | 'templates')} className="flex min-h-0 flex-1 flex-col gap-0">
               <TabsList className={cn('m-2 grid w-auto', showGlobalTab && showTemplatesTab ? 'grid-cols-4' : showGlobalTab || showTemplatesTab ? 'grid-cols-3' : 'grid-cols-2')}>
-                <TabsTrigger value="add">Add</TabsTrigger>
-                <TabsTrigger value="layers">Layers</TabsTrigger>
-                {showTemplatesTab && <TabsTrigger value="templates">Templates</TabsTrigger>}
-                {showGlobalTab && <TabsTrigger value="global">Global</TabsTrigger>}
+                <TabsTrigger value="add">{t('builderEditor.tab.add')}</TabsTrigger>
+                <TabsTrigger value="layers">{t('builderEditor.tab.layers')}</TabsTrigger>
+                {showTemplatesTab && <TabsTrigger value="templates">{t('builderEditor.tab.templates')}</TabsTrigger>}
+                {showGlobalTab && <TabsTrigger value="global">{t('builderEditor.tab.global')}</TabsTrigger>}
               </TabsList>
               <TabsContent value="add" className="flex min-h-0 flex-1 flex-col">
                 {/* B16: nothing can be added while someone else edits. */}
@@ -1688,7 +1697,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
               </TabsContent>
             </Tabs>
           </nav>
-          <main aria-label="Page canvas" className="flex min-w-0 flex-1 flex-col" data-canvas-keys data-tour="canvas">
+          <main aria-label={t('builderEditor.canvas.label')} className="flex min-w-0 flex-1 flex-col" data-canvas-keys data-tour="canvas">
             {documentInfo.kind === 'global' ? <GlobalDocBar /> : info.placement && (
               <div className="flex shrink-0 items-center gap-2 border-b bg-muted/40 px-4 py-2">
                 <p role="note" data-testid="document-placement" className="flex min-w-0 flex-1 items-center gap-2 text-sm text-muted-foreground">
@@ -1697,12 +1706,12 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
                     {info.placement}
                     {productLayout && !layoutProduct && (
                       <span className="block text-xs" data-testid="preview-product-note">
-                        No product on your online store yet, so the product blocks show as outlines.
+                        {t('builderEditor.product.noneYet')}
                       </span>
                     )}
                     {productZone && (
                       <span className="block text-xs" data-testid="preview-product-note">
-                        {canvasProduct ? `The canvas shows it on “${canvasProduct.name}”.` : 'No live product matches yet, so the canvas shows grey placeholders.'}
+                        {canvasProduct ? t('builderEditor.product.canvasOn', { name: canvasProduct.name }) : t('builderEditor.product.noMatch')}
                       </span>
                     )}
                   </span>
@@ -1710,7 +1719,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
                 {productLayout && <ProductPreviewPicker value={layoutProduct} onChange={setChosenProduct} />}
                 {isPopup && (
                   <Button type="button" variant="outline" size="sm" onClick={() => select(null)} aria-pressed={selection === null}>
-                    <SlidersHorizontalIcon data-icon="inline-start" /> Popup settings
+                    <SlidersHorizontalIcon data-icon="inline-start" /> {t('builderEditor.popup.settings')}
                   </Button>
                 )}
               </div>
@@ -1907,12 +1916,12 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
       <MediaPicker
         open={replaceId !== null}
         onOpenChange={(open) => !open && setReplaceId(null)}
-        title={findNode(content, replaceId)?.node.type === 'image' ? 'Replace picture' : 'Replace background picture'}
+        title={findNode(content, replaceId)?.node.type === 'image' ? t('builderEditor.picture.replaceTitle') : t('builderEditor.picture.replaceBackground')}
         selected={[]}
         onConfirm={(ids) => {
           const id = replaceId
           setReplaceId(null)
-          if (id && ids[0] && applyPicture(id, ids[0])) toast.success('Picture replaced. Undo puts the old one back.')
+          if (id && ids[0] && applyPicture(id, ids[0])) toast.success(translate('builderEditor.picture.replaced'))
         }}
       />
       <AddressDialog
@@ -1927,7 +1936,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
           const newSlug = result.key.slice('landing:'.length)
           store.getState().setDocument({ key: result.key, path: result.path, preview_url: result.preview_url ?? previous.preview_url?.replace(`/p/${oldSlug}`, `/p/${newSlug}`) ?? null })
           refreshList()
-          toast.success(`The page is now at ${result.path ?? `/p/${newSlug}`}. Old links forward to it.`)
+          toast.success(translate('builderEditor.address.moved', { path: result.path ?? `/p/${newSlug}` }))
         }}
       />
       <ConflictDialog open={saveStatus === 'conflict'} pending={conflictPending} onChoose={chooseConflict} />
@@ -1947,12 +1956,12 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
       <ConfirmDialog
         open={discardOpen}
         onOpenChange={setDiscardOpen}
-        title="Discard your changes?"
-        description="The draft goes back to the live version. Every change since the last publish is lost."
-        confirmLabel="Discard changes"
+        title={t('builderEditor.discard.title')}
+        description={t('builderEditor.discard.body')}
+        confirmLabel={t('builderEditor.discard.confirm')}
         onConfirm={() => {
           setDiscardOpen(false)
-          void replaceDraft(() => discardDraft(documentInfo.id), 'Changes discarded. The draft matches the live page again.')
+          void replaceDraft(() => discardDraft(documentInfo.id), translate('builderEditor.discard.done'))
         }}
       />
       <LeaveDialog

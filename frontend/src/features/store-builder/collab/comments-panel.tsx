@@ -6,6 +6,8 @@ import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { errorMessage } from '@/i18n/api-errors'
+import { translate, useT } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 import { cn } from '@/lib/utils'
 import { formatStoreTime } from '../publishing/schedule-time'
@@ -38,11 +40,11 @@ type Props = {
 
 function errorText(error: unknown, fallback: string): string {
   if (error instanceof ApiError) {
-    if (error.code === 'COMMENT_EDIT_CLOSED') return 'A comment can be changed for 15 minutes after it is posted. Add a reply instead.'
-    if (error.code === 'COMMENT_NOT_YOURS') return 'Only the person who wrote a comment can change it.'
-    if (error.code === 'NODE_NOT_FOUND') return 'That part is no longer on the page. Save the page first, or comment on the whole page.'
+    if (error.code === 'COMMENT_EDIT_CLOSED') return translate('builderPanels.comments.editClosed')
+    if (error.code === 'COMMENT_NOT_YOURS') return translate('builderPanels.comments.notYours')
+    if (error.code === 'NODE_NOT_FOUND') return translate('builderPanels.comments.partGone')
   }
-  return error instanceof Error ? error.message : fallback
+  return error instanceof Error ? errorMessage(error) : fallback
 }
 
 function Avatar({ person }: { person: Person | null }) {
@@ -84,10 +86,11 @@ function Composer({ label, initial = '', submitLabel, onSend, onCancel, autoFocu
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const hintId = useId()
+  const t = useT()
   const send = async () => {
     const body = value.trim()
     if (!body) {
-      setError('Write something first.')
+      setError(t('builderPanels.comments.writeFirst'))
       return
     }
     setBusy(true)
@@ -97,7 +100,7 @@ function Composer({ label, initial = '', submitLabel, onSend, onCancel, autoFocu
       setValue('')
       setPicked([])
     } catch (e) {
-      setError(errorText(e, 'The comment could not be saved.'))
+      setError(errorText(e, t('builderPanels.comments.saveFailed')))
     } finally {
       setBusy(false)
     }
@@ -121,14 +124,14 @@ function Composer({ label, initial = '', submitLabel, onSend, onCancel, autoFocu
         onSubmit={() => void send()}
         onCancel={onCancel}
         label={label}
-        placeholder="Write a comment. Type @ to mention someone."
+        placeholder={t('builderPanels.comments.placeholder')}
         autoFocus={autoFocus}
         describedBy={error ? `${hintId} ${hintId}-error` : hintId}
         invalid={error !== null}
         testId={testId}
       />
       <p id={hintId} className="flex justify-between gap-2 text-xs text-muted-foreground">
-        <span>Ctrl+Enter sends. Only your team sees comments.</span>
+        <span>{t('builderPanels.comments.hint')}</span>
         <span className="tabular-nums" aria-hidden>
           {value.length}/{COMMENT_MAX}
         </span>
@@ -144,7 +147,7 @@ function Composer({ label, initial = '', submitLabel, onSend, onCancel, autoFocu
         </Button>
         {onCancel && (
           <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
-            Cancel
+            {t('common.cancel')}
           </Button>
         )}
       </div>
@@ -161,8 +164,9 @@ function CommentRow({ comment, documentId, timeZone, onChanged, onDelete, reply 
   reply: boolean
 }) {
   const [editing, setEditing] = useState(false)
+  const t = useT()
   const editable = canStillEdit(comment)
-  const name = comment.author?.name ?? 'Someone who left the team'
+  const name = comment.author?.name ?? t('builderPanels.comments.formerMember')
   return (
     <div className={cn('flex gap-2', reply && 'mt-2 border-l-2 pl-2')} data-testid={`comment-${comment.id}`}>
       <Avatar person={comment.author} />
@@ -170,13 +174,13 @@ function CommentRow({ comment, documentId, timeZone, onChanged, onDelete, reply 
         <p className="flex flex-wrap items-baseline gap-x-1.5 text-xs text-muted-foreground">
           <span className="font-semibold text-foreground">{name}</span>
           <span>{formatStoreTime(comment.created_at, timeZone, { short: true })}</span>
-          {comment.edited_at && <span>(edited)</span>}
+          {comment.edited_at && <span>{t('builderPanels.comments.edited')}</span>}
         </p>
         {editing ? (
           <Composer
-            label={`Change your ${reply ? 'reply' : 'comment'}`}
+            label={t(reply ? 'builderPanels.comments.changeReply' : 'builderPanels.comments.changeComment')}
             initial={comment.body}
-            submitLabel="Save"
+            submitLabel={t('common.save')}
             onCancel={() => setEditing(false)}
             onSend={async (body, mentions) => {
               await editComment(documentId, comment.id, body, mentions)
@@ -191,19 +195,19 @@ function CommentRow({ comment, documentId, timeZone, onChanged, onDelete, reply 
       {!editing && (editable || comment.can_delete) && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button type="button" variant="ghost" size="icon-sm" aria-label={`More actions for the ${reply ? 'reply' : 'comment'} by ${name}`}>
+            <Button type="button" variant="ghost" size="icon-sm" aria-label={t(reply ? 'builderPanels.comments.moreReply' : 'builderPanels.comments.moreComment', { name })}>
               <EllipsisIcon />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             {editable && (
               <DropdownMenuItem onSelect={() => setEditing(true)}>
-                <PencilIcon /> Edit
+                <PencilIcon /> {t('builderPanels.comments.edit')}
               </DropdownMenuItem>
             )}
             {comment.can_delete && (
               <DropdownMenuItem variant="destructive" onSelect={() => onDelete(comment)}>
-                <Trash2Icon /> Delete
+                <Trash2Icon /> {t('builderPanels.comments.delete')}
               </DropdownMenuItem>
             )}
           </DropdownMenuContent>
@@ -227,6 +231,7 @@ function Thread({ thread, number, active, documentId, label, timeZone, onActivat
 }) {
   const [replying, setReplying] = useState(false)
   const [busy, setBusy] = useState(false)
+  const t = useT()
   const ref = useRef<HTMLElement>(null)
   const titleId = useId()
   const open = isOpen(thread)
@@ -238,10 +243,10 @@ function Thread({ thread, number, active, documentId, label, timeZone, onActivat
     setBusy(true)
     try {
       await resolveComment(documentId, thread.id, open)
-      toast.success(open ? 'Resolved. Find it under “Resolved”.' : 'Opened again.')
+      toast.success(t(open ? 'builderPanels.comments.resolvedToast' : 'builderPanels.comments.reopenedToast'))
       await onChanged()
     } catch (error) {
-      toast.error(errorText(error, 'That didn’t work. Try again.'))
+      toast.error(errorText(error, t('builderPanels.comments.failed')))
     } finally {
       setBusy(false)
     }
@@ -257,16 +262,16 @@ function Thread({ thread, number, active, documentId, label, timeZone, onActivat
       onClick={onActivate}
     >
       <h3 id={titleId} className="flex flex-wrap items-center gap-2 text-xs">
-        <span className={cn('flex size-5 items-center justify-center rounded-full text-[11px] font-bold', open ? 'bg-blue-700 text-white' : 'bg-muted-foreground/30 text-foreground')} aria-label={`Comment ${number}`}>
+        <span className={cn('flex size-5 items-center justify-center rounded-full text-[11px] font-bold', open ? 'bg-blue-700 text-white' : 'bg-muted-foreground/30 text-foreground')} aria-label={t('builderPanels.comments.number', { number: String(number) })}>
           {number}
         </span>
         {thread.node_id === null ? (
           <span className="flex items-center gap-1 text-muted-foreground">
-            <FileTextIcon className="size-3.5" aria-hidden /> On the whole page
+            <FileTextIcon className="size-3.5" aria-hidden /> {t('builderPanels.comments.onWholePage')}
           </span>
         ) : removed ? (
           <span className="flex items-center gap-1 text-muted-foreground" data-testid="comment-removed-part">
-            <MapPinOffIcon className="size-3.5" aria-hidden /> On a removed part
+            <MapPinOffIcon className="size-3.5" aria-hidden /> {t('builderPanels.comments.onRemovedPart')}
           </span>
         ) : (
           <button
@@ -277,14 +282,14 @@ function Thread({ thread, number, active, documentId, label, timeZone, onActivat
               onActivate()
               if (thread.node_id) onShowNode(thread.node_id)
             }}
-            aria-label={`Show on the page: ${label}`}
+            aria-label={t('builderPanels.comments.showOnPage', { label: String(label) })}
           >
             <MapPinIcon className="size-3.5 shrink-0" aria-hidden /> <span className="truncate">{label}</span>
           </button>
         )}
         {!open && (
           <Badge variant="soft" className="ml-auto">
-            <CheckIcon aria-hidden /> Resolved{thread.resolved_by ? ` by ${thread.resolved_by.name}` : ''}
+            <CheckIcon aria-hidden /> {thread.resolved_by ? t('builderPanels.comments.resolvedBy', { name: thread.resolved_by.name }) : t('builderPanels.comments.resolvedBadge')}
           </Badge>
         )}
       </h3>
@@ -294,8 +299,8 @@ function Thread({ thread, number, active, documentId, label, timeZone, onActivat
       ))}
       {replying ? (
         <Composer
-          label={`Reply to comment ${number}`}
-          submitLabel="Reply"
+          label={t('builderPanels.comments.replyTo', { number: String(number) })}
+          submitLabel={t('builderPanels.comments.reply')}
           onCancel={() => setReplying(false)}
           testId={`reply-box-${thread.id}`}
           onSend={async (body, mentions) => {
@@ -306,11 +311,11 @@ function Thread({ thread, number, active, documentId, label, timeZone, onActivat
         />
       ) : (
         <div className="flex flex-wrap gap-1">
-          <Button type="button" size="sm" variant="ghost" onClick={() => setReplying(true)} aria-label={`Reply to comment ${number}`}>
-            <ReplyIcon data-icon="inline-start" /> Reply
+          <Button type="button" size="sm" variant="ghost" onClick={() => setReplying(true)} aria-label={t('builderPanels.comments.replyTo', { number: String(number) })}>
+            <ReplyIcon data-icon="inline-start" /> {t('builderPanels.comments.reply')}
           </Button>
-          <Button type="button" size="sm" variant="ghost" onClick={() => void toggleResolved()} disabled={busy} aria-label={`${open ? 'Resolve' : 'Reopen'} comment ${number}`}>
-            {busy ? <Loader2Icon className="animate-spin" aria-hidden /> : open ? <CheckIcon data-icon="inline-start" /> : <RotateCcwIcon data-icon="inline-start" />} {open ? 'Resolve' : 'Reopen'}
+          <Button type="button" size="sm" variant="ghost" onClick={() => void toggleResolved()} disabled={busy} aria-label={t(open ? 'builderPanels.comments.resolveAria' : 'builderPanels.comments.reopenAria', { number: String(number) })}>
+            {busy ? <Loader2Icon className="animate-spin" aria-hidden /> : open ? <CheckIcon data-icon="inline-start" /> : <RotateCcwIcon data-icon="inline-start" />} {t(open ? 'builderPanels.comments.resolve' : 'builderPanels.comments.reopen')}
           </Button>
         </div>
       )}
@@ -320,6 +325,7 @@ function Thread({ thread, number, active, documentId, label, timeZone, onActivat
 
 export function CommentsPanel({ ui, documentId, labelOf, onShowNode, selection, timeZone, flush, onClose }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null)
+  const t = useT()
   const [deleting, setDeleting] = useState<BuilderComment | null>(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
   // The heading gets the focus when the panel opens (not when it opens on a thread or a new comment).
@@ -329,47 +335,47 @@ export function CommentsPanel({ ui, documentId, labelOf, onShowNode, selection, 
   }, [focusHeading])
   const shown = ui.threads.filter((t) => (ui.filter === 'open' ? isOpen(t) : !isOpen(t))).sort((a, b) => (ui.numbers.get(a.id) ?? 0) - (ui.numbers.get(b.id) ?? 0))
   const draft = ui.draft
-  const draftLabel = draft?.nodeId ? (labelOf(draft.nodeId) ?? 'a part of the page') : null
+  const draftLabel = draft?.nodeId ? (labelOf(draft.nodeId) ?? t('builderPanels.comments.aPart')) : null
 
   return (
     <section aria-labelledby="comments-title" className="flex min-h-0 flex-1 flex-col" data-testid="comments-panel">
       <div className="flex items-center gap-2 border-b px-3 py-2">
         <h2 id="comments-title" ref={headingRef} tabIndex={-1} className="flex-1 text-sm font-semibold outline-none">
-          Comments
+          {t('builderPanels.comments.title')}
         </h2>
-        <Button type="button" variant="ghost" size="icon-sm" aria-label="Close comments" title="Close" onClick={onClose}>
+        <Button type="button" variant="ghost" size="icon-sm" aria-label={t('builderPanels.comments.close')} title={t('common.close')} onClick={onClose}>
           <XIcon />
         </Button>
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-3">
-        <p className="text-sm text-muted-foreground">Leave notes for your team on any part of the page. Shoppers never see them.</p>
+        <p className="text-sm text-muted-foreground">{t('builderPanels.comments.intro')}</p>
         <div className="flex flex-col gap-2">
           <Button type="button" variant={ui.mode ? 'secondary' : 'outline'} size="sm" aria-pressed={ui.mode} onClick={() => ui.setMode(!ui.mode)} data-testid="comment-mode-button">
-            <MessageSquarePlusIcon data-icon="inline-start" /> {ui.mode ? 'Stop adding comments' : 'Add a comment on the page'}
+            <MessageSquarePlusIcon data-icon="inline-start" /> {t(ui.mode ? 'builderPanels.comments.modeOn' : 'builderPanels.comments.modeOff')}
           </Button>
           {ui.mode && (
             <p role="status" className="rounded-md bg-blue-50 p-2 text-xs text-blue-950 dark:bg-blue-950 dark:text-blue-50">
-              Click the part of the page you want to comment on. Press Esc to stop.
+              {t('builderPanels.comments.modeHint')}
             </p>
           )}
           {selection && !draft && (
             <Button type="button" variant="ghost" size="sm" className="justify-start" onClick={() => ui.startDraft({ nodeId: selection.id, anchor: null })} aria-keyshortcuts="C">
-              <MapPinIcon data-icon="inline-start" /> <span className="truncate">Comment on “{selection.label}”</span>
+              <MapPinIcon data-icon="inline-start" /> <span className="truncate">{t('builderPanels.comments.onSelected', { label: selection.label })}</span>
               <kbd className="ml-auto rounded border px-1 text-[10px] text-muted-foreground">C</kbd>
             </Button>
           )}
           {!draft && (
             <Button type="button" variant="ghost" size="sm" className="justify-start" onClick={() => ui.startDraft({ nodeId: null, anchor: null })}>
-              <FileTextIcon data-icon="inline-start" /> Comment on the whole page
+              <FileTextIcon data-icon="inline-start" /> {t('builderPanels.comments.onPage')}
             </Button>
           )}
         </div>
         {draft && (
           <div className="flex flex-col gap-2 rounded-md border border-blue-600 p-3" data-testid="comment-draft">
-            <p className="text-xs font-medium">{draftLabel ? <>New comment on “{draftLabel}”</> : 'New comment on the whole page'}</p>
+            <p className="text-xs font-medium">{draftLabel ? t('builderPanels.comments.newOn', { label: draftLabel }) : t('builderPanels.comments.newOnPage')}</p>
             <Composer
-              label={draftLabel ? `Comment on ${draftLabel}` : 'Comment on the whole page'}
-              submitLabel="Comment"
+              label={draftLabel ? t('builderPanels.comments.boxOn', { label: draftLabel }) : t('builderPanels.comments.onPage')}
+              submitLabel={t('builderPanels.comments.send')}
               onCancel={ui.cancelDraft}
               testId="new-comment-box"
               onSend={async (body, mentions) => {
@@ -378,28 +384,28 @@ export function CommentsPanel({ ui, documentId, labelOf, onShowNode, selection, 
                 ui.cancelDraft()
                 await ui.refresh()
                 if (created) ui.setActiveId(created.id)
-                toast.success(mentions.length > 0 ? 'Comment added. The people you mentioned get a notification.' : 'Comment added.')
+                toast.success(t(mentions.length > 0 ? 'builderPanels.comments.addedMentions' : 'builderPanels.comments.added'))
               }}
             />
           </div>
         )}
-        <div role="group" aria-label="Show comments" className="grid grid-cols-2 gap-1 rounded-md border p-0.5">
+        <div role="group" aria-label={t('builderPanels.comments.filter')} className="grid grid-cols-2 gap-1 rounded-md border p-0.5">
           {(['open', 'resolved'] as const).map((value) => (
             <Button key={value} type="button" size="sm" variant={ui.filter === value ? 'secondary' : 'ghost'} aria-pressed={ui.filter === value} onClick={() => ui.setFilter(value)} className="h-7">
-              {value === 'open' ? `Open (${ui.openCount})` : `Resolved (${ui.resolvedCount})`}
+              {value === 'open' ? t('builderPanels.comments.filterOpen', { count: String(ui.openCount) }) : t('builderPanels.comments.filterResolved', { count: String(ui.resolvedCount) })}
             </Button>
           ))}
         </div>
         {ui.loading ? (
-          <LoadingState rows={2} label="Loading comments" />
+          <LoadingState rows={2} label={t('builderPanels.comments.loading')} />
         ) : ui.error ? (
-          <ErrorState title="Could not load the comments" error={ui.error} onRetry={ui.retry} />
+          <ErrorState title={t('builderPanels.comments.loadError')} error={ui.error} onRetry={ui.retry} />
         ) : shown.length === 0 ? (
           <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground" data-testid="comments-empty">
-            {ui.filter === 'open' ? 'No open comments. Add one to ask a question or suggest a change.' : 'No resolved comments yet.'}
+            {t(ui.filter === 'open' ? 'builderPanels.comments.emptyOpen' : 'builderPanels.comments.emptyResolved')}
           </p>
         ) : (
-          <ul className="flex flex-col gap-2" aria-label={ui.filter === 'open' ? 'Open comments' : 'Resolved comments'}>
+          <ul className="flex flex-col gap-2" aria-label={t(ui.filter === 'open' ? 'builderPanels.comments.listOpen' : 'builderPanels.comments.listResolved')}>
             {shown.map((thread) => (
               <li key={thread.id}>
                 <Thread
@@ -427,20 +433,20 @@ export function CommentsPanel({ ui, documentId, labelOf, onShowNode, selection, 
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(next) => !next && setDeleting(null)}
-        title={deleting?.parent_id ? 'Delete this reply?' : 'Delete this comment?'}
-        description={deleting?.parent_id ? 'The reply is removed for everyone.' : 'The comment and its replies are removed for everyone.'}
-        confirmLabel="Delete"
+        title={t(deleting?.parent_id ? 'builderPanels.comments.deleteReplyTitle' : 'builderPanels.comments.deleteCommentTitle')}
+        description={t(deleting?.parent_id ? 'builderPanels.comments.deleteReplyBody' : 'builderPanels.comments.deleteCommentBody')}
+        confirmLabel={t('builderPanels.comments.delete')}
         pending={deleteBusy}
         onConfirm={() => {
           if (!deleting) return
           setDeleteBusy(true)
           void deleteComment(documentId, deleting.id)
             .then(() => {
-              toast.success('Deleted.')
+              toast.success(t('builderPanels.comments.deleted'))
               if (ui.activeId === deleting.id) ui.setActiveId(null)
               return ui.refresh()
             })
-            .catch((error: unknown) => toast.error(errorText(error, 'It couldn’t be deleted.')))
+            .catch((error: unknown) => toast.error(errorText(error, t('builderPanels.comments.deleteFailed'))))
             .finally(() => {
               setDeleteBusy(false)
               setDeleting(null)

@@ -8,6 +8,8 @@
 import { fieldsFor, type DynamicTextField, type DynamicTextFormat, type DynamicTextTag, type ProductListingFilters, type ProductListingScope, type StoreTemplateKey } from '@/storefront/builder/templates/types'
 import type { SortKey } from '@/storefront/types'
 import { B14_LIMITS, B14_TEXT_LIMITS, b14PropProblems, dynamicFieldAllowed, type PropProblem } from '@/storefront/builder/validate'
+import { translate } from '@/i18n/use-i18n'
+import { translatedLabels, withLabels } from './b18-motion'
 
 export const B14_TYPES: ReadonlySet<string> = new Set(['dynamic_text', 'product_listing', 'blog_post_body', 'order_summary', 'not_found_message'])
 
@@ -23,42 +25,9 @@ export const isListingTemplate = (template: StoreTemplateKey | null): boolean =>
 type Source = 'category' | 'brand' | 'search' | 'post' | 'order' | 'store'
 
 /** The field picker's groups, in the order they are listed (the page's own source first, the store last). */
-export const FIELD_SOURCES: { source: Source; label: string }[] = [
-  { source: 'category', label: 'This category' },
-  { source: 'brand', label: 'This brand' },
-  { source: 'search', label: 'This search' },
-  { source: 'post', label: 'This blog post' },
-  { source: 'order', label: 'This order' },
-  { source: 'store', label: 'Your store' },
-]
+export const FIELD_SOURCES: { source: Source; label: string }[] = withLabels('builderForms.b14.source', 'source', [{ source: 'category' }, { source: 'brand' }, { source: 'search' }, { source: 'post' }, { source: 'order' }, { source: 'store' }] as const)
 
-export const FIELD_LABELS: Record<DynamicTextField, string> = {
-  'store.name': 'Store name',
-  'store.phone': 'Store phone number',
-  'store.email': 'Store email',
-  'store.address': 'Store address',
-  'category.name': 'Category name',
-  'category.description': 'Category description',
-  'category.product_count': 'Number of products in it',
-  'brand.name': 'Brand name',
-  'brand.description': 'Brand description',
-  'brand.product_count': 'Number of products of the brand',
-  'search.query': 'The words searched for',
-  'search.result_count': 'Number of products found',
-  'post.title': 'Post title',
-  'post.excerpt': 'Short summary',
-  'post.author': 'Writer’s name',
-  'post.published_at': 'Date published',
-  'post.reading_time': 'Reading time',
-  'post.category': 'Post category',
-  'order.number': 'Order number',
-  'order.status': 'Order status',
-  'order.total': 'Order total',
-  'order.placed_at': 'Date ordered',
-  'order.customer_first_name': 'Shopper’s first name',
-  'order.payment_method': 'Payment method',
-  'order.delivery_eta': 'Expected delivery',
-}
+export const FIELD_LABELS: Record<DynamicTextField, string> = translatedLabels('builderForms.b14.field', ['store.name', 'store.phone', 'store.email', 'store.address', 'category.name', 'category.description', 'category.product_count', 'brand.name', 'brand.description', 'brand.product_count', 'search.query', 'search.result_count', 'post.title', 'post.excerpt', 'post.author', 'post.published_at', 'post.reading_time', 'post.category', 'order.number', 'order.status', 'order.total', 'order.placed_at', 'order.customer_first_name', 'order.payment_method', 'order.delivery_eta'])
 
 export const fieldLabel = (field: string): string => FIELD_LABELS[field as DynamicTextField] ?? field
 
@@ -71,84 +40,41 @@ export function fieldGroups(template: StoreTemplateKey | null): { source: Source
   })).filter((group) => group.fields.length > 0)
 }
 
-export const TAG_OPTIONS: { value: DynamicTextTag; label: string }[] = [
-  { value: 'p', label: 'Paragraph' },
-  { value: 'h1', label: 'Heading 1 – largest (once per page)' },
-  { value: 'h2', label: 'Heading 2 – section title' },
-  { value: 'h3', label: 'Heading 3' },
-  { value: 'span', label: 'Text in the line (no new paragraph)' },
-]
+export const TAG_OPTIONS: { value: DynamicTextTag; label: string }[] = withLabels('builderForms.b14.tag', 'value', [{ value: 'p' }, { value: 'h1' }, { value: 'h2' }, { value: 'h3' }, { value: 'span' }] as const)
 
-export const FORMAT_OPTIONS: { value: DynamicTextFormat; label: string }[] = [
-  { value: 'default', label: 'As it fits the field' },
-  { value: 'money', label: 'Money (৳ 1,250)' },
-  { value: 'number', label: 'Number (1,250)' },
-  { value: 'date', label: 'Date (12 Nov 2026)' },
-]
+export const FORMAT_OPTIONS: { value: DynamicTextFormat; label: string }[] = withLabels('builderForms.b14.format', 'value', [{ value: 'default' }, { value: 'money' }, { value: 'number' }, { value: 'date' }] as const)
 
 /* ----------------------------------------------------------------------------------------------
  * Product listing
  * -------------------------------------------------------------------------------------------- */
 
 /** The scopes a normal page chooses from (store page templates show "this page's products"). */
-export const PAGE_SCOPES: { value: Exclude<ProductListingScope, 'current'>; label: string }[] = [
-  { value: 'all', label: 'All products' },
-  { value: 'categories', label: 'Products in the categories I choose' },
-  { value: 'brands', label: 'Products of the brands I choose' },
-  { value: 'on_sale', label: 'Products on sale' },
-  { value: 'new_arrivals', label: 'Newest products' },
-]
+export const PAGE_SCOPES: { value: Exclude<ProductListingScope, 'current'>; label: string }[] = withLabels('builderForms.b14.scope', 'value', [{ value: 'all' }, { value: 'categories' }, { value: 'brands' }, { value: 'on_sale' }, { value: 'new_arrivals' }] as const)
 
 /** What "this page's products" means on each listing template. */
-export const CURRENT_SCOPE_TEXT: Partial<Record<StoreTemplateKey, string>> = {
-  shop: 'Shows all your products, with the filters shoppers choose.',
-  category: 'Shows the products of the category being viewed (and its subcategories).',
-  brand: 'Shows the products of the brand being viewed.',
-  search: 'Shows the products that match what the shopper searched for.',
-}
+export const CURRENT_SCOPE_TEXT: Partial<Record<StoreTemplateKey, string>> = translatedLabels('builderForms.b14.currentScope', ['shop', 'category', 'brand', 'search'])
 
-export const FILTER_OPTIONS: { key: keyof ProductListingFilters; label: string }[] = [
-  { key: 'price', label: 'Price range' },
-  { key: 'category', label: 'Category' },
-  { key: 'brand', label: 'Brand' },
-  { key: 'attributes', label: 'Options such as size and colour' },
-  { key: 'availability', label: 'In stock only' },
-  { key: 'on_sale', label: 'On sale' },
-]
+export const FILTER_OPTIONS: { key: keyof ProductListingFilters; label: string }[] = withLabels('builderForms.b14.filter', 'key', [{ key: 'price' }, { key: 'category' }, { key: 'brand' }, { key: 'attributes' }, { key: 'availability' }, { key: 'on_sale' }] as const)
 
-export const FILTER_LAYOUTS = [
-  { value: 'sidebar', label: 'In a column beside the products' },
-  { value: 'top', label: 'In a bar above the products' },
-  { value: 'drawer', label: 'Behind a “Filters” button' },
-] as const
+export const FILTER_LAYOUTS = withLabels('builderForms.b14.filterLayout', 'value', [{ value: 'sidebar' }, { value: 'top' }, { value: 'drawer' }] as const)
 
-export const SORT_OPTIONS: { value: SortKey; label: string }[] = [
-  { value: 'featured', label: 'Featured first' },
-  { value: 'popularity', label: 'Most popular' },
-  { value: 'latest', label: 'Newest first' },
-  { value: 'price_asc', label: 'Price: low to high' },
-  { value: 'price_desc', label: 'Price: high to low' },
-  { value: 'name', label: 'Name (A to Z)' },
-  { value: 'rating', label: 'Best rated' },
-]
+export const SORT_OPTIONS: { value: SortKey; label: string }[] = withLabels('builderForms.b14.sort', 'value', [{ value: 'featured' }, { value: 'popularity' }, { value: 'latest' }, { value: 'price_asc' }, { value: 'price_desc' }, { value: 'name' }, { value: 'rating' }] as const)
 
-export const PAGINATION_OPTIONS = [
-  { value: 'pages', label: 'Page numbers' },
-  { value: 'load_more', label: 'A “Load more” button' },
-] as const
+export const PAGINATION_OPTIONS = withLabels('builderForms.b14.pagination', 'value', [{ value: 'pages' }, { value: 'load_more' }] as const)
 
-export const PER_PAGE_OPTIONS = B14_LIMITS.perPage.map((n) => ({ value: String(n), label: `${n} products` }))
+export const PER_PAGE_OPTIONS = B14_LIMITS.perPage.map((n) => ({
+  value: String(n),
+  get label() {
+    return translate('builderForms.b14.perPage', { n })
+  },
+}))
 
-export const COLUMN_DEVICES = [
-  { device: 'desktop', label: 'Computers' },
-  { device: 'tablet', label: 'Tablets' },
-  { device: 'mobile', label: 'Phones' },
-] as const
+export const COLUMN_DEVICES = withLabels('builderForms.b14.device', 'device', [{ device: 'desktop' }, { device: 'tablet' }, { device: 'mobile' }] as const)
 
 /** The products-per-row choices of a device (the theme's listing ranges). */
 export function columnOptions(device: 'desktop' | 'tablet' | 'mobile'): { value: string; label: string }[] {
   const { min, max } = B14_LIMITS.columns[device]
-  return Array.from({ length: max - min + 1 }, (_, i) => min + i).map((n) => ({ value: String(n), label: `${n} in a row` }))
+  return Array.from({ length: max - min + 1 }, (_, i) => min + i).map((n) => ({ value: String(n), label: translate('builderForms.b14.perRow', { n }) }))
 }
 
 /** An id ticked or unticked in a scope list (kept in the order chosen, at most 20). */
@@ -161,38 +87,32 @@ export function toggleId(ids: readonly string[], id: string, on: boolean): strin
  * Problems
  * -------------------------------------------------------------------------------------------- */
 
-const NAMES: Record<string, string> = {
-  prefix: 'Words before',
-  suffix: 'Words after',
-  fallback: 'Text when empty',
-  heading: 'Heading',
-  text: 'Text',
-}
+const NAMES: Record<string, string> = translatedLabels('builderForms.b14.name', ['prefix', 'suffix', 'fallback', 'heading', 'text'])
 
 /** A friendly message for a B14 prop problem. */
 export function b14Message(type: string, problem: PropProblem): string {
   const field = problem.path.split('.')[0] ?? ''
   if (problem.code === 'too_long') {
     const max = (B14_TEXT_LIMITS as Record<string, Record<string, number>>)[type]?.[field]
-    return max ? `${NAMES[field] ?? 'This'}: at most ${max} characters.` : 'This is too long.'
+    return max ? translate('builderForms.b14.problem.tooLongField', { name: NAMES[field] ?? translate('builderForms.b14.problem.this'), max }) : translate('builderForms.b14.problem.tooLong')
   }
   switch (`${type}.${field}`) {
     case 'dynamic_text.field':
-      return 'Choose what to show.'
+      return translate('builderForms.b14.problem.chooseField')
     case 'product_listing.category_ids':
-      if (problem.code === 'too_few') return 'Tick at least one category.'
-      if (problem.code === 'too_many') return `Tick at most ${B14_LIMITS.scopeIds.max} categories.`
-      return 'A ticked category no longer exists. Untick it.'
+      if (problem.code === 'too_few') return translate('builderForms.b14.problem.categoryFew')
+      if (problem.code === 'too_many') return translate('builderForms.b14.problem.categoryMany', { max: B14_LIMITS.scopeIds.max })
+      return translate('builderForms.b14.problem.categoryGone')
     case 'product_listing.brand_ids':
-      if (problem.code === 'too_few') return 'Tick at least one brand.'
-      if (problem.code === 'too_many') return `Tick at most ${B14_LIMITS.scopeIds.max} brands.`
-      return 'A ticked brand no longer exists. Untick it.'
+      if (problem.code === 'too_few') return translate('builderForms.b14.problem.brandFew')
+      if (problem.code === 'too_many') return translate('builderForms.b14.problem.brandMany', { max: B14_LIMITS.scopeIds.max })
+      return translate('builderForms.b14.problem.brandGone')
     case 'product_listing.per_page':
-      return 'Choose 12, 24, 36 or 48 products per page.'
+      return translate('builderForms.b14.problem.perPage')
     case 'product_listing.columns':
-      return 'Choose how many products sit in a row on each screen size.'
+      return translate('builderForms.b14.problem.columns')
   }
-  return problem.code === 'invalid' && (field.startsWith('show_') || field === 'filters') ? 'This is on or off.' : 'Choose one of the options.'
+  return problem.code === 'invalid' && (field.startsWith('show_') || field === 'filters') ? translate('builderForms.b14.problem.onOff') : translate('builderForms.b14.problem.option')
 }
 
 /**
@@ -203,12 +123,12 @@ export function b14Problems(type: string, props: unknown, template: StoreTemplat
   const out = b14PropProblems(type, props).map((problem) => ({ path: `props.${problem.path}`, message: b14Message(type, problem) }))
   const p = (props ?? {}) as Record<string, unknown>
   if (type === 'dynamic_text' && !out.some((x) => x.path === 'props.field') && !dynamicFieldAllowed(p.field, template)) {
-    out.push({ path: 'props.field', message: `This page has no “${fieldLabel(String(p.field))}”. Choose something this page knows.` })
+    out.push({ path: 'props.field', message: translate('builderForms.b14.problem.fieldMissing', { field: fieldLabel(String(p.field)) }) })
   }
   if (type === 'product_listing' && !out.some((x) => x.path === 'props.scope')) {
-    if (isListingTemplate(template) && p.scope !== 'current') out.push({ path: 'props.scope', message: 'On this store page the list shows the page’s own products.' })
+    if (isListingTemplate(template) && p.scope !== 'current') out.push({ path: 'props.scope', message: translate('builderForms.b14.problem.listingScope') })
     else if (!isListingTemplate(template) && p.scope === 'current') {
-      out.push({ path: 'props.scope', message: isTemplate ? 'A product list can’t show “this page’s products” here.' : 'Choose which products to show.' })
+      out.push({ path: 'props.scope', message: isTemplate ? translate('builderForms.b14.problem.noCurrent') : translate('builderForms.b14.problem.chooseScope') })
     }
   }
   return out

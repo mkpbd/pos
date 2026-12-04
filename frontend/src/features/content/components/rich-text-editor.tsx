@@ -25,6 +25,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { api, toPaginated } from '@/lib/api/client'
 import type { MediaItem } from '@/features/media/api'
 import { MediaPicker } from '@/features/media/components/media-picker'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 
 type Props = {
@@ -68,6 +69,7 @@ function ToolButton({ label, active, disabled, onClick, children }: { label: str
 }
 
 function LinkButton({ editor, disabled }: { editor: Editor; disabled: boolean }) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const [href, setHref] = useState('')
   const [newTab, setNewTab] = useState(false)
@@ -85,7 +87,7 @@ function LinkButton({ editor, disabled }: { editor: Editor; disabled: boolean })
   }
 
   const apply = () => {
-    if (!isAllowedLink(href)) return setError('Use a site path (/sale), an http(s) address or mailto:.')
+    if (!isAllowedLink(href)) return setError(t('content.editor.linkInvalid'))
     editor.chain().focus().extendMarkRange('link').setLink({ href: href.trim(), target: newTab ? '_blank' : null }).run()
     setOpen(false)
   }
@@ -93,14 +95,14 @@ function LinkButton({ editor, disabled }: { editor: Editor; disabled: boolean })
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>
-        <Button type="button" variant="ghost" size="icon-sm" aria-label="Link" title="Link" aria-pressed={active} disabled={disabled} className={cn(active && 'bg-accent text-accent-foreground')}>
+        <Button type="button" variant="ghost" size="icon-sm" aria-label={t('content.editor.link')} title={t('content.editor.link')} aria-pressed={active} disabled={disabled} className={cn(active && 'bg-accent text-accent-foreground')}>
           <LinkIcon />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="flex w-80 flex-col gap-2">
         <Input
-          aria-label="Link address"
-          placeholder="/pages/about or https://…"
+          aria-label={t('content.editor.linkAddress')}
+          placeholder={t('content.editor.linkPlaceholder')}
           value={href}
           spellCheck={false}
           aria-invalid={error ? true : undefined}
@@ -114,7 +116,7 @@ function LinkButton({ editor, disabled }: { editor: Editor; disabled: boolean })
         />
         {error && <p className="text-sm text-destructive">{error}</p>}
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={newTab} onChange={(e) => setNewTab(e.target.checked)} /> Open in a new tab
+          <input type="checkbox" checked={newTab} onChange={(e) => setNewTab(e.target.checked)} /> {t('content.editor.newTab')}
         </label>
         <div className="flex justify-end gap-2">
           {active && (
@@ -127,10 +129,10 @@ function LinkButton({ editor, disabled }: { editor: Editor; disabled: boolean })
                 setOpen(false)
               }}
             >
-              Remove link
+              {t('content.editor.removeLink')}
             </Button>
           )}
-          <Button type="button" size="sm" onClick={apply}>Apply</Button>
+          <Button type="button" size="sm" onClick={apply}>{t('common.apply')}</Button>
         </div>
       </PopoverContent>
     </Popover>
@@ -138,6 +140,7 @@ function LinkButton({ editor, disabled }: { editor: Editor; disabled: boolean })
 }
 
 function Toolbar({ editor, disabled }: { editor: Editor; disabled: boolean }) {
+  const t = useT()
   const [picking, setPicking] = useState(false)
   // Re-render the toolbar when the selection's formatting changes.
   const state = useEditorState({
@@ -168,26 +171,26 @@ function Toolbar({ editor, disabled }: { editor: Editor; disabled: boolean }) {
   }
 
   return (
-    <div role="toolbar" aria-label="Formatting" className="flex flex-wrap items-center gap-0.5 border-b bg-muted/40 p-1">
-      <ToolButton label="Bold" active={state.bold} disabled={disabled} onClick={() => chain().toggleBold().run()}><BoldIcon /></ToolButton>
-      <ToolButton label="Italic" active={state.italic} disabled={disabled} onClick={() => chain().toggleItalic().run()}><ItalicIcon /></ToolButton>
-      <ToolButton label="Underline" active={state.underline} disabled={disabled} onClick={() => chain().toggleUnderline().run()}><UnderlineIcon /></ToolButton>
-      <ToolButton label="Strikethrough" active={state.strike} disabled={disabled} onClick={() => chain().toggleStrike().run()}><StrikethroughIcon /></ToolButton>
+    <div role="toolbar" aria-label={t('content.editor.formatting')} className="flex flex-wrap items-center gap-0.5 border-b bg-muted/40 p-1">
+      <ToolButton label={t('content.editor.bold')} active={state.bold} disabled={disabled} onClick={() => chain().toggleBold().run()}><BoldIcon /></ToolButton>
+      <ToolButton label={t('content.editor.italic')} active={state.italic} disabled={disabled} onClick={() => chain().toggleItalic().run()}><ItalicIcon /></ToolButton>
+      <ToolButton label={t('content.editor.underline')} active={state.underline} disabled={disabled} onClick={() => chain().toggleUnderline().run()}><UnderlineIcon /></ToolButton>
+      <ToolButton label={t('content.editor.strike')} active={state.strike} disabled={disabled} onClick={() => chain().toggleStrike().run()}><StrikethroughIcon /></ToolButton>
       <span className="mx-1 h-5 w-px bg-border" aria-hidden />
-      <ToolButton label="Heading 2" active={state.h2} disabled={disabled} onClick={() => chain().toggleHeading({ level: 2 }).run()}><Heading2Icon /></ToolButton>
-      <ToolButton label="Heading 3" active={state.h3} disabled={disabled} onClick={() => chain().toggleHeading({ level: 3 }).run()}><Heading3Icon /></ToolButton>
-      <ToolButton label="Heading 4" active={state.h4} disabled={disabled} onClick={() => chain().toggleHeading({ level: 4 }).run()}><Heading4Icon /></ToolButton>
+      <ToolButton label={t('content.editor.heading', { level: '2' })} active={state.h2} disabled={disabled} onClick={() => chain().toggleHeading({ level: 2 }).run()}><Heading2Icon /></ToolButton>
+      <ToolButton label={t('content.editor.heading', { level: '3' })} active={state.h3} disabled={disabled} onClick={() => chain().toggleHeading({ level: 3 }).run()}><Heading3Icon /></ToolButton>
+      <ToolButton label={t('content.editor.heading', { level: '4' })} active={state.h4} disabled={disabled} onClick={() => chain().toggleHeading({ level: 4 }).run()}><Heading4Icon /></ToolButton>
       <span className="mx-1 h-5 w-px bg-border" aria-hidden />
-      <ToolButton label="Bulleted list" active={state.bullet} disabled={disabled} onClick={() => chain().toggleBulletList().run()}><ListIcon /></ToolButton>
-      <ToolButton label="Numbered list" active={state.ordered} disabled={disabled} onClick={() => chain().toggleOrderedList().run()}><ListOrderedIcon /></ToolButton>
-      <ToolButton label="Quote" active={state.quote} disabled={disabled} onClick={() => chain().toggleBlockquote().run()}><QuoteIcon /></ToolButton>
-      <ToolButton label="Divider" disabled={disabled} onClick={() => chain().setHorizontalRule().run()}><MinusIcon /></ToolButton>
+      <ToolButton label={t('content.editor.bulletList')} active={state.bullet} disabled={disabled} onClick={() => chain().toggleBulletList().run()}><ListIcon /></ToolButton>
+      <ToolButton label={t('content.editor.orderedList')} active={state.ordered} disabled={disabled} onClick={() => chain().toggleOrderedList().run()}><ListOrderedIcon /></ToolButton>
+      <ToolButton label={t('content.editor.quote')} active={state.quote} disabled={disabled} onClick={() => chain().toggleBlockquote().run()}><QuoteIcon /></ToolButton>
+      <ToolButton label={t('content.editor.divider')} disabled={disabled} onClick={() => chain().setHorizontalRule().run()}><MinusIcon /></ToolButton>
       <LinkButton editor={editor} disabled={disabled} />
-      <ToolButton label="Image" disabled={disabled} onClick={() => setPicking(true)}><ImageIcon /></ToolButton>
+      <ToolButton label={t('content.editor.image')} disabled={disabled} onClick={() => setPicking(true)}><ImageIcon /></ToolButton>
       <span className="mx-1 h-5 w-px bg-border" aria-hidden />
-      <ToolButton label="Undo" disabled={disabled || !state.canUndo} onClick={() => chain().undo().run()}><Undo2Icon /></ToolButton>
-      <ToolButton label="Redo" disabled={disabled || !state.canRedo} onClick={() => chain().redo().run()}><Redo2Icon /></ToolButton>
-      <MediaPicker open={picking} onOpenChange={setPicking} title="Insert image" selected={[]} onConfirm={(ids) => void insertImage(ids)} />
+      <ToolButton label={t('content.editor.undo')} disabled={disabled || !state.canUndo} onClick={() => chain().undo().run()}><Undo2Icon /></ToolButton>
+      <ToolButton label={t('content.editor.redo')} disabled={disabled || !state.canRedo} onClick={() => chain().redo().run()}><Redo2Icon /></ToolButton>
+      <MediaPicker open={picking} onOpenChange={setPicking} title={t('content.editor.insertImage')} selected={[]} onConfirm={(ids) => void insertImage(ids)} />
     </div>
   )
 }

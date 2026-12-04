@@ -50,6 +50,23 @@ import { platform } from './bn/platform'
 import { tills } from './bn/tills'
 import { exportTexts } from './bn/exports'
 import { notifications } from './bn/notifications'
+import { storeAdmin } from './bn/store-admin'
+import { storeTheme } from './bn/store-theme'
+import { festivals } from './bn/festivals'
+import { storeAssistant } from './bn/store-assistant'
+import { onlineCatalog } from './bn/online-catalog'
+import { aiHelp } from './bn/ai-help'
+import { onlinePayments } from './bn/online-payments'
+import { shipping } from './bn/shipping'
+import { reviews } from './bn/reviews'
+import { translations } from './bn/translations'
+import { marketing } from './bn/marketing'
+import { content } from './bn/content'
+import { media } from './bn/media'
+import { builderTools } from './bn/builder-tools'
+import { builderInspector } from './bn/builder-inspector'
+import { builderEditor } from './bn/builder-editor'
+import { builderPanels } from './bn/builder-panels'
 
 /** The Bangla admin dictionary: every English key (type-checked per namespace and here). */
 export const bn: Translations<typeof en> = {
@@ -103,4 +120,21 @@ export const bn: Translations<typeof en> = {
   ...tills,
   ...exportTexts,
   ...notifications,
+  ...storeAdmin,
+  ...storeTheme,
+  ...festivals,
+  ...storeAssistant,
+  ...onlineCatalog,
+  ...aiHelp,
+  ...onlinePayments,
+  ...shipping,
+  ...reviews,
+  ...translations,
+  ...marketing,
+  ...content,
+  ...media,
+  ...builderTools,
+  ...builderInspector,
+  ...builderEditor,
+  ...builderPanels,
 }

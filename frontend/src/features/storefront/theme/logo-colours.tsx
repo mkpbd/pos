@@ -7,6 +7,8 @@ import { MediaPicker } from '@/features/media/components/media-picker'
 import { useSaveThemeDraftMutation, useThemeDraftQuery } from '@/features/storefront/api'
 import { contrastPairs, colorValues } from '@/features/storefront/theme-form'
 import { contrastRatio, meetsAA } from '@/features/storefront/contrast'
+import type { AdminMessageKey } from '@/i18n/types'
+import { useT } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 import { cn } from '@/lib/utils'
 import { logoSwatches, proposeFromLogo, readLogoPixels, type LogoProposal } from './logo-palette'
@@ -38,7 +40,13 @@ export type LogoColoursProps = {
 
 type State = { status: 'idle' } | { status: 'reading' } | { status: 'error'; message: string } | { status: 'ready'; proposals: LogoProposal[]; from: string }
 
-export function LogoColours({ logoMediaId, onUse, disabled = false, headingFont, bodyFont, buttonRadius = '0.5rem', useLabel = 'Use these colours', className }: LogoColoursProps) {
+/** The proposals' names and descriptions by key (logo-palette.ts words them in English). */
+function proposalText(t: (key: AdminMessageKey) => string, proposal: LogoProposal): { name: string; description: string } {
+  return { name: t(`storeTheme.logo.proposal.${proposal.key}`), description: t(`storeTheme.logo.proposal.${proposal.key}.description`) }
+}
+
+export function LogoColours({ logoMediaId, onUse, disabled = false, headingFont, bodyFont, buttonRadius = '0.5rem', useLabel, className }: LogoColoursProps) {
+  const t = useT()
   const [picked, setPicked] = useState<string | null>(null)
   const [choosing, setChoosing] = useState(false)
   const [state, setState] = useState<State>({ status: 'idle' })
@@ -55,13 +63,13 @@ export function LogoColours({ logoMediaId, onUse, disabled = false, headingFont,
     try {
       const proposals = proposeFromLogo(logoSwatches(await readLogoPixels(url)))
       if (proposals.length === 0) {
-        setState({ status: 'error', message: 'Your logo is only black, white or see-through, so there are no colours to take. Pick a ready-made palette below instead.' })
+        setState({ status: 'error', message: t('storeTheme.logo.onlyGrey') })
         return
       }
       setState({ status: 'ready', proposals, from: url })
       setChosen(proposals[0]!.key)
     } catch {
-      setState({ status: 'error', message: 'We couldn’t read the colours of this picture. Try another file (JPEG, PNG or WebP).' })
+      setState({ status: 'error', message: t('storeTheme.logo.unreadable') })
     }
   }
 
@@ -85,16 +93,16 @@ export function LogoColours({ logoMediaId, onUse, disabled = false, headingFont,
           {logo ? <img src={logo.url} alt="" className="max-h-full max-w-full object-contain" /> : <ImageIcon className="size-5 text-muted-foreground" aria-hidden />}
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm">
-          <span className="font-medium">{logo ? (picked ? 'The picture you chose' : 'Your store’s logo') : mediaId && isPending ? 'Loading your logo…' : 'No logo yet'}</span>
-          <span className="text-muted-foreground">We look at its colours here in your browser and suggest matching store colours. Nothing changes until you choose.</span>
+          <span className="font-medium">{t(logo ? (picked ? 'storeTheme.logo.picked' : 'storeTheme.logo.yours') : mediaId && isPending ? 'storeTheme.logo.loading' : 'storeTheme.logo.none')}</span>
+          <span className="text-muted-foreground">{t('storeTheme.logo.intro')}</span>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button type="button" disabled={disabled || !logo || state.status === 'reading'} onClick={() => logo && read(logo.url)}>
             {state.status === 'reading' ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <PaletteIcon data-icon="inline-start" />}
-            Get colours from my logo
+            {t('storeTheme.logo.get')}
           </Button>
           <Button type="button" variant="outline" disabled={disabled} onClick={() => setChoosing(true)}>
-            {logo ? 'Use another picture' : 'Choose or upload a logo'}
+            {t(logo ? 'storeTheme.logo.another' : 'storeTheme.logo.choose')}
           </Button>
         </div>
       </div>
@@ -107,10 +115,8 @@ export function LogoColours({ logoMediaId, onUse, disabled = false, headingFont,
 
       {ready && (
         <fieldset className="flex flex-col gap-3" aria-describedby={`${groupName}-hint`}>
-          <legend className="text-sm font-medium">Colours from your logo — pick one</legend>
-          <p id={`${groupName}-hint`} className="text-sm text-muted-foreground">
-            Every text colour passes the WCAG AA contrast check (4.5:1). You can still change any colour afterwards.
-          </p>
+          <legend className="text-sm font-medium">{t('storeTheme.logo.pick')}</legend>
+          <p id={`${groupName}-hint`} className="text-sm text-muted-foreground">{t('storeTheme.logo.aa')}</p>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {ready.proposals.map((proposal) => (
               <ProposalCard
@@ -129,9 +135,9 @@ export function LogoColours({ logoMediaId, onUse, disabled = false, headingFont,
           <div className="flex flex-wrap items-center gap-3">
             <Button type="button" disabled={disabled || !selected || using} onClick={use} data-testid="logo-colours-use">
               {using ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <CheckIcon data-icon="inline-start" />}
-              {useLabel}
+              {useLabel ?? t('storeTheme.logo.use')}
             </Button>
-            <span className="text-sm text-muted-foreground">They go into your theme draft — your store changes only when you publish.</span>
+            <span className="text-sm text-muted-foreground">{t('storeTheme.logo.draftNote')}</span>
           </div>
         </fieldset>
       )}
@@ -139,7 +145,7 @@ export function LogoColours({ logoMediaId, onUse, disabled = false, headingFont,
       <MediaPicker
         open={choosing}
         onOpenChange={setChoosing}
-        title="Choose your logo"
+        title={t('storeTheme.logo.pickerTitle')}
         selected={mediaId ? [mediaId] : []}
         onConfirm={(ids) => {
           setChoosing(false)
@@ -165,6 +171,8 @@ function ProposalCard({ proposal, name, checked, onChoose, headingFont, bodyFont
   buttonRadius: string
   disabled: boolean
 }) {
+  const t = useT()
+  const text = proposalText(t, proposal)
   const c = proposal.colors
   const passes = contrastPairs({ colors: colorValues(c) }).every((pair) => meetsAA(contrastRatio(pair.foreground, pair.background)))
   return (
@@ -178,24 +186,24 @@ function ProposalCard({ proposal, name, checked, onChoose, headingFont, bodyFont
     >
       <span className="flex items-center gap-2">
         <input type="radio" name={name} value={proposal.key} checked={checked} onChange={onChoose} disabled={disabled} className="size-4 accent-primary" />
-        <span className="font-medium">{proposal.name}</span>
+        <span className="font-medium">{text.name}</span>
         {checked && <CheckIcon className="ml-auto size-4 text-primary" aria-hidden />}
       </span>
-      <span className="text-xs text-muted-foreground">{proposal.description}</span>
+      <span className="text-xs text-muted-foreground">{text.description}</span>
       <span aria-hidden className="flex flex-col gap-2 rounded-md border p-3" style={{ background: c.canvas, borderColor: c.border, fontFamily: bodyFont }}>
         <span className="text-base leading-tight font-semibold" style={{ color: c.heading, fontFamily: headingFont }}>
-          New this week
+          {t('storeTheme.logo.sampleHeading')}
         </span>
         <span className="flex flex-col gap-1.5 rounded-md border p-2" style={{ background: c.surface, borderColor: c.border }}>
           <span className="text-xs" style={{ color: c.text }}>
-            Fresh picks, packed with care.
+            {t('storeTheme.logo.sampleText')}
           </span>
           <span className="flex items-center justify-between gap-2">
             <span className="px-2.5 py-1 text-xs font-semibold" style={{ background: c.button, color: c.button_foreground, borderRadius: buttonRadius }}>
-              Add to cart
+              {t('storeTheme.logo.sampleButton')}
             </span>
             <span className="text-xs underline" style={{ color: c.link }}>
-              See all
+              {t('storeTheme.logo.sampleLink')}
             </span>
           </span>
         </span>
@@ -205,7 +213,7 @@ function ProposalCard({ proposal, name, checked, onChoose, headingFont, bodyFont
           ))}
         </span>
       </span>
-      {passes && <span className="text-xs text-emerald-700 dark:text-emerald-400">Easy to read (WCAG AA)</span>}
+      {passes && <span className="text-xs text-emerald-700 dark:text-emerald-400">{t('storeTheme.logo.easy')}</span>}
     </label>
   )
 }
@@ -215,10 +223,11 @@ function ProposalCard({ proposal, name, checked, onChoose, headingFont, bodyFont
  * wizard's optional last step). `onDone` runs after a successful save.
  */
 export function LogoColoursStep({ onDone, className }: { onDone?: (colors: PaletteColors) => void; className?: string }) {
+  const t = useT()
   const draft = useThemeDraftQuery()
   const save = useSaveThemeDraftMutation()
-  if (draft.isPending) return <p className="text-sm text-muted-foreground">Loading your theme…</p>
-  if (draft.error || !draft.data) return <p className="text-sm text-muted-foreground">Your theme couldn’t be loaded, so colours can’t be taken from your logo now. You can do it later under Online store → Theme.</p>
+  if (draft.isPending) return <p className="text-sm text-muted-foreground">{t('storeTheme.logo.themeLoading')}</p>
+  if (draft.error || !draft.data) return <p className="text-sm text-muted-foreground">{t('storeTheme.logo.themeFailed')}</p>
   const { settings, draft_revision: revision } = draft.data
   return (
     <LogoColours
@@ -227,11 +236,11 @@ export function LogoColoursStep({ onDone, className }: { onDone?: (colors: Palet
       onUse={async (colors) => {
         try {
           await save.mutateAsync({ revision, settings: { ...settings, colors: { ...settings.colors, ...colors, button_hover: null } } })
-          toast.success('Your logo’s colours are in your theme draft. Publish the theme to show them on your store.')
+          toast.success(t('storeTheme.logo.stepSaved'))
           onDone?.(colors)
           return true
         } catch (error) {
-          toast.error(error instanceof ApiError && error.status === 409 ? 'The theme was changed somewhere else. Open Online store → Theme to use your logo’s colours there.' : 'The colours couldn’t be saved. Try again.')
+          toast.error(t(error instanceof ApiError && error.status === 409 ? 'storeTheme.logo.stepConflict' : 'storeTheme.logo.stepFailed'))
           return false
         }
       }}

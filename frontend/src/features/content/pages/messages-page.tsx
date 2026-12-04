@@ -11,33 +11,36 @@ import { Input } from '@/components/ui/input'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useContactMessagesQuery, useMarkMessageMutation, type ContactMessage } from '@/features/content/api'
 import { ContentHeader } from '@/features/content/components/content-header'
+import { errorMessage } from '@/i18n/api-errors'
+import { useI18n } from '@/i18n/use-i18n'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 
 type Filter = 'open' | 'handled' | 'all'
 
 function MessageCard({ message }: { message: ContactMessage }) {
+  const { t, dateTime } = useI18n()
   const mark = useMarkMessageMutation()
 
   return (
     <li className="flex flex-col gap-2 rounded-md border p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="font-medium">{message.subject ?? 'No subject'}</p>
+          <p className="font-medium">{message.subject ?? t('content.messages.noSubject')}</p>
           <p className="text-sm text-muted-foreground">
             {message.name} · <a className="underline" href={`mailto:${message.email}`}>{message.email}</a>
             {message.phone && <> · {message.phone}</>}
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-sm whitespace-nowrap text-muted-foreground">{message.created_at ? new Date(message.created_at).toLocaleString() : ''}</span>
-          {message.is_handled ? <Badge variant="success">Handled</Badge> : <Badge variant="warning">Open</Badge>}
+          <span className="text-sm whitespace-nowrap text-muted-foreground">{message.created_at ? dateTime(message.created_at) : ''}</span>
+          {message.is_handled ? <Badge variant="success">{t('content.messages.handled')}</Badge> : <Badge variant="warning">{t('content.messages.open')}</Badge>}
         </div>
       </div>
       <p className="text-sm whitespace-pre-line">{message.message}</p>
       <div className="flex gap-2">
         <Button asChild variant="outline" size="sm">
           <a href={`mailto:${message.email}?subject=${encodeURIComponent(`Re: ${message.subject ?? 'Your message'}`)}`}>
-            <MailIcon data-icon="inline-start" /> Reply by e-mail
+            <MailIcon data-icon="inline-start" /> {t('content.replyByEmail')}
           </a>
         </Button>
         <Button
@@ -47,11 +50,11 @@ function MessageCard({ message }: { message: ContactMessage }) {
           onClick={() =>
             mark.mutate(
               { id: message.id, handled: !message.is_handled },
-              { onSuccess: () => toast.success(message.is_handled ? 'Marked as open.' : 'Marked as handled.'), onError: (e) => toast.error(e.message) },
+              { onSuccess: () => toast.success(message.is_handled ? t('content.messages.markedOpen') : t('content.messages.markedHandled')), onError: (e) => toast.error(errorMessage(e)) },
             )
           }
         >
-          {message.is_handled ? 'Mark as open' : 'Mark as handled'}
+          {message.is_handled ? t('content.messages.markOpen') : t('content.messages.markHandled')}
         </Button>
       </div>
     </li>
@@ -59,6 +62,7 @@ function MessageCard({ message }: { message: ContactMessage }) {
 }
 
 export function MessagesPage() {
+  const { t } = useI18n()
   const [filter, setFilter] = useState<Filter>('open')
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
@@ -79,18 +83,18 @@ export function MessagesPage() {
                 setPage(1)
               }}
             >
-              <TabsList aria-label="Message status">
-                <TabsTrigger value="open">Open{messages.data ? ` (${messages.data.open})` : ''}</TabsTrigger>
-                <TabsTrigger value="handled">Handled</TabsTrigger>
-                <TabsTrigger value="all">All</TabsTrigger>
+              <TabsList aria-label={t('content.messages.statusTabs')}>
+                <TabsTrigger value="open">{t('content.messages.open')}{messages.data ? ` (${messages.data.open})` : ''}</TabsTrigger>
+                <TabsTrigger value="handled">{t('content.messages.handled')}</TabsTrigger>
+                <TabsTrigger value="all">{t('content.all')}</TabsTrigger>
               </TabsList>
             </Tabs>
             <div className="relative min-w-56 flex-1">
               <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 className="pl-8"
-                placeholder="Search name, e-mail or subject"
-                aria-label="Search messages"
+                placeholder={t('content.messages.searchPlaceholder')}
+                aria-label={t('content.messages.search')}
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value)
@@ -101,14 +105,14 @@ export function MessagesPage() {
           </div>
 
           {messages.isPending ? (
-            <LoadingState label="Loading messages" />
+            <LoadingState label={t('content.messages.loading')} />
           ) : messages.error ? (
             <ErrorState error={messages.error} onRetry={() => messages.refetch()} />
           ) : messages.data.items.length === 0 ? (
-            <EmptyState title={filter === 'open' ? 'No open messages' : 'No messages'} description="Messages sent with the contact form of your store appear here." />
+            <EmptyState title={filter === 'open' ? t('content.messages.noneOpen') : t('content.messages.none')} description={t('content.messages.emptyHint')} />
           ) : (
             <>
-              <ul className="flex flex-col gap-3" aria-label="Contact messages">
+              <ul className="flex flex-col gap-3" aria-label={t('content.messages.list')}>
                 {messages.data.items.map((m) => <MessageCard key={m.id} message={m} />)}
               </ul>
               <PaginationBar pagination={messages.data.pagination} onPageChange={setPage} />

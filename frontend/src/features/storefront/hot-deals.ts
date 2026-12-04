@@ -2,6 +2,7 @@ import { useCan } from '@/features/auth/use-auth'
 import { usePromotionsQuery, type PromotionListParams, type PromotionRow } from '@/features/promotions/api'
 import type { SectionConfigs } from '@/features/storefront/api'
 import { isSafeLink } from '@/features/storefront/menu-tree'
+import { translate } from '@/i18n/use-i18n'
 
 export type HotDealsConfig = SectionConfigs['hot_deals']
 
@@ -22,8 +23,8 @@ export function isFlashSale(p: PromotionRow): boolean {
 /** Client checks, keyed like the API's validation errors. */
 export function validateHotDeals(c: HotDealsConfig): Record<string, string> {
   const errors: Record<string, string> = {}
-  if (!Number.isInteger(c.limit) || c.limit < HOT_DEALS_LIMIT.min || c.limit > HOT_DEALS_LIMIT.max) errors['config.limit'] = `Between ${HOT_DEALS_LIMIT.min} and ${HOT_DEALS_LIMIT.max}.`
-  if (c.view_all_url && !isSafeLink(c.view_all_url)) errors['config.view_all_url'] = 'Use a site path such as /shop or an http(s) URL.'
+  if (!Number.isInteger(c.limit) || c.limit < HOT_DEALS_LIMIT.min || c.limit > HOT_DEALS_LIMIT.max) errors['config.limit'] = translate('storeAdmin.check.between', { min: HOT_DEALS_LIMIT.min, max: HOT_DEALS_LIMIT.max })
+  if (c.view_all_url && !isSafeLink(c.view_all_url)) errors['config.view_all_url'] = translate('storeAdmin.check.linkShop')
   return errors
 }
 

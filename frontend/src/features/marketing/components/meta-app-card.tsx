@@ -10,11 +10,13 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { copyText } from '@/features/marketing/clipboard'
 import { useSaveSocialSettingsMutation, type SocialMode, type SocialSettings, type SocialSettingsInput } from '@/features/marketing/social-api'
+import type { AdminMessageKey } from '@/i18n/types'
+import { useT } from '@/i18n/use-i18n'
 import { fieldErrorMap } from '@/lib/forms'
 
-const MODES: { value: SocialMode; label: string; hint: string }[] = [
-  { value: 'sandbox', label: 'Practice mode (sandbox)', hint: 'Nothing is sent to Facebook or Instagram. Use it to learn and to test.' },
-  { value: 'live', label: 'Live', hint: 'Posts go to your real Facebook Page and Instagram account. Needs the app ID and secret below.' },
+const MODES: { value: SocialMode; label: AdminMessageKey; hint: AdminMessageKey }[] = [
+  { value: 'sandbox', label: 'marketing.metaApp.mode.sandbox', hint: 'marketing.metaApp.mode.sandbox.hint' },
+  { value: 'live', label: 'marketing.metaApp.mode.live', hint: 'marketing.metaApp.mode.live.hint' },
 ]
 
 type Errors = Partial<Record<'mode' | 'meta_app_id' | 'meta_app_secret' | 'graph_version' | 'form', string>>
@@ -25,6 +27,7 @@ type Errors = Partial<Record<'mode' | 'meta_app_id' | 'meta_app_secret' | 'graph
  */
 export function MetaAppCard({ settings, connectedPage }: { settings: SocialSettings; connectedPage: string | null }) {
   const id = useId()
+  const t = useT()
   const save = useSaveSocialSettingsMutation()
   const [mode, setMode] = useState<SocialMode>(settings.mode)
   const [appId, setAppId] = useState(settings.meta_app_id ?? '')
@@ -39,11 +42,11 @@ export function MetaAppCard({ settings, connectedPage }: { settings: SocialSetti
   const check = (): Errors => {
     const found: Errors = {}
     const app = appId.trim()
-    if (app !== '' && !/^\d{5,20}$/.test(app)) found.meta_app_id = 'The app ID is a number, e.g. 1234567890123456.'
-    if (!/^v\d{1,2}\.\d$/.test(version.trim())) found.graph_version = 'Like v21.0.'
+    if (app !== '' && !/^\d{5,20}$/.test(app)) found.meta_app_id = t('marketing.metaApp.appIdInvalid')
+    if (!/^v\d{1,2}\.\d$/.test(version.trim())) found.graph_version = t('marketing.metaApp.versionInvalid')
     if (mode === 'live') {
-      if (app === '') found.meta_app_id = 'Live mode needs the app ID.'
-      if (secret.trim() === '' && !settings.secret_set) found.meta_app_secret = 'Live mode needs the app secret.'
+      if (app === '') found.meta_app_id = t('marketing.metaApp.liveNeedsId')
+      if (secret.trim() === '' && !settings.secret_set) found.meta_app_secret = t('marketing.metaApp.liveNeedsSecret')
     }
     return found
   }
@@ -59,11 +62,7 @@ export function MetaAppCard({ settings, connectedPage }: { settings: SocialSetti
         setSecret('')
         setErrors({})
         toast.success(
-          !modeChanged
-            ? 'Meta app settings saved.'
-            : saved.mode === 'live'
-              ? 'Live mode is on. Connect your Facebook Page to post for real.'
-              : 'Practice mode is on. Nothing is sent to Facebook or Instagram.',
+          !modeChanged ? t('marketing.metaApp.saved') : saved.mode === 'live' ? t('marketing.metaApp.liveOn') : t('marketing.metaApp.practiceOn'),
         )
       },
       onError: (error) => {
@@ -87,16 +86,16 @@ export function MetaAppCard({ settings, connectedPage }: { settings: SocialSetti
     <Card>
       <CardHeader>
         <CardTitle>
-          <h2>Meta app</h2>
+          <h2>{t('marketing.metaApp.title')}</h2>
         </CardTitle>
         <CardDescription>
-          Facebook and Instagram only take posts from a registered app. Until you have one, keep practice mode: everything works, nothing is posted.
+          {t('marketing.metaApp.description')}
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form noValidate onSubmit={onSubmit} aria-label="Meta app settings" className="flex flex-col gap-5">
+        <form noValidate onSubmit={onSubmit} aria-label={t('marketing.metaApp.form')} className="flex flex-col gap-5">
           <fieldset className="flex flex-col gap-3" aria-describedby={errors.mode ? `${id}-mode-error` : undefined}>
-            <legend className="mb-1 text-sm font-medium">Mode</legend>
+            <legend className="mb-1 text-sm font-medium">{t('marketing.metaApp.mode')}</legend>
             {MODES.map((m) => (
               <div key={m.value} className="flex items-start gap-2">
                 <input
@@ -110,8 +109,8 @@ export function MetaAppCard({ settings, connectedPage }: { settings: SocialSetti
                   className="mt-0.5 size-4 accent-primary"
                 />
                 <div className="flex flex-col">
-                  <Label htmlFor={`${id}-mode-${m.value}`}>{m.label}</Label>
-                  <span id={`${id}-mode-${m.value}-hint`} className="text-sm text-muted-foreground">{m.hint}</span>
+                  <Label htmlFor={`${id}-mode-${m.value}`}>{t(m.label)}</Label>
+                  <span id={`${id}-mode-${m.value}-hint`} className="text-sm text-muted-foreground">{t(m.hint)}</span>
                 </div>
               </div>
             ))}
@@ -119,70 +118,69 @@ export function MetaAppCard({ settings, connectedPage }: { settings: SocialSetti
           </fieldset>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label="App ID" error={errors.meta_app_id} hint="A long number from the app’s Basic settings.">
+            <FormField label={t('marketing.metaApp.appId')} error={errors.meta_app_id} hint={t('marketing.metaApp.appIdHint')}>
               <Input inputMode="numeric" autoComplete="off" spellCheck={false} maxLength={20} value={appId} onChange={(e) => setAppId(e.target.value)} />
             </FormField>
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center gap-2">
-                <Label htmlFor={`${id}-secret`}>App secret</Label>
-                {settings.secret_set && <Badge variant="success">Saved</Badge>}
+                <Label htmlFor={`${id}-secret`}>{t('marketing.metaApp.secret')}</Label>
+                {settings.secret_set && <Badge variant="success">{t('marketing.saved')}</Badge>}
               </div>
               <Input
                 id={`${id}-secret`}
                 type="password"
                 autoComplete="new-password"
                 spellCheck={false}
-                placeholder={settings.secret_set ? 'Type a new secret to replace it' : 'Paste the app secret'}
+                placeholder={settings.secret_set ? t('marketing.metaApp.secretReplace') : t('marketing.metaApp.secretPaste')}
                 value={secret}
                 aria-invalid={errors.meta_app_secret ? true : undefined}
                 aria-describedby={`${id}-secret-help`}
                 onChange={(e) => setSecret(e.target.value)}
               />
               <p id={`${id}-secret-help`} className={errors.meta_app_secret ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>
-                {errors.meta_app_secret ?? 'Kept encrypted and never shown again. Leave empty to keep the saved one.'}
+                {errors.meta_app_secret ?? t('marketing.metaApp.secretHelp')}
               </p>
             </div>
           </div>
 
           <details className="rounded-md border px-3 py-2 text-sm">
-            <summary className="cursor-pointer font-medium">Advanced: Graph API version</summary>
+            <summary className="cursor-pointer font-medium">{t('marketing.metaApp.advanced')}</summary>
             <div className="mt-3 max-w-48">
-              <FormField label="Graph API version" error={errors.graph_version} hint="Leave as it is unless Meta asks you to change it.">
+              <FormField label={t('marketing.metaApp.version')} error={errors.graph_version} hint={t('marketing.metaApp.versionHint')}>
                 <Input spellCheck={false} maxLength={6} value={version} onChange={(e) => setVersion(e.target.value)} />
               </FormField>
             </div>
           </details>
 
           <details className="rounded-md border px-3 py-2 text-sm">
-            <summary className="cursor-pointer font-medium">How do I get an app ID and secret?</summary>
+            <summary className="cursor-pointer font-medium">{t('marketing.metaApp.how')}</summary>
             <ol className="mt-3 flex list-decimal flex-col gap-1.5 pl-5">
               <li>
-                Open{' '}
+                {t('marketing.metaApp.step1Before')}{' '}
                 <a href="https://developers.facebook.com/apps" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary underline-offset-4 hover:underline">
                   Meta for Developers <ExternalLinkIcon className="size-3.5" aria-hidden />
-                  <span className="sr-only">(opens in a new tab)</span>
+                  <span className="sr-only">{t('marketing.opensNewTab')}</span>
                 </a>{' '}
-                and log in with the Facebook account that manages your Page.
+                {t('marketing.metaApp.step1After')}
               </li>
-              <li>Choose “Create app”, pick the “Business” type and give it your shop’s name.</li>
-              <li>Add “Facebook Login for Business” and “Instagram” to the app.</li>
+              <li>{t('marketing.metaApp.step2')}</li>
+              <li>{t('marketing.metaApp.step3')}</li>
               <li>
-                In Facebook Login → Settings, add this address under “Valid OAuth Redirect URIs”:
+                {t('marketing.metaApp.step4')}
                 {settings.redirect_uri ? (
                   <span className="mt-1 flex flex-wrap items-center gap-2">
                     <code className="rounded bg-muted px-1.5 py-0.5 text-xs break-all" data-testid="social-redirect-uri">{settings.redirect_uri}</code>
-                    <Button type="button" variant="ghost" size="sm" onClick={() => void copyText(settings.redirect_uri ?? '', 'Address copied.')}>
-                      <CopyIcon data-icon="inline-start" /> Copy
+                    <Button type="button" variant="ghost" size="sm" onClick={() => void copyText(settings.redirect_uri ?? '', t('marketing.metaApp.addressCopied'))}>
+                      <CopyIcon data-icon="inline-start" /> {t('marketing.copy')}
                     </Button>
                   </span>
                 ) : null}
               </li>
-              <li>In App settings → Basic, copy the App ID and the App secret into the fields above.</li>
-              <li>Choose Live, save, then press “Connect Facebook”.</li>
+              <li>{t('marketing.metaApp.step5')}</li>
+              <li>{t('marketing.metaApp.step6')}</li>
             </ol>
             <p className="mt-2 text-muted-foreground">
-              Instagram copies post photos from your store’s web address, so the store must be online at a public https:// address. While the app is in development,
-              only people with a role in the app can connect.
+              {t('marketing.metaApp.note')}
             </p>
           </details>
 
@@ -200,11 +198,11 @@ export function MetaAppCard({ settings, connectedPage }: { settings: SocialSetti
                 setErrors({})
               }}
             >
-              Discard
+              {t('marketing.discard')}
             </Button>
             <Button type="submit" disabled={!dirty || save.isPending}>
               {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-              Save Meta app settings
+              {t('marketing.metaApp.save')}
             </Button>
           </div>
         </form>
@@ -213,9 +211,9 @@ export function MetaAppCard({ settings, connectedPage }: { settings: SocialSetti
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}
-        title={mode === 'live' ? 'Switch to live mode?' : 'Switch to practice mode?'}
-        description={`Changing the mode disconnects ${connectedPage ?? 'the connected Page'}. Connect ${mode === 'live' ? 'your real Facebook Page' : 'the demo Page'} afterwards; scheduled posts fail while nothing is connected.`}
-        confirmLabel={mode === 'live' ? 'Switch to live' : 'Switch to practice'}
+        title={mode === 'live' ? t('marketing.metaApp.toLive.title') : t('marketing.metaApp.toPractice.title')}
+        description={t(mode === 'live' ? 'marketing.metaApp.toLive.description' : 'marketing.metaApp.toPractice.description', { page: connectedPage ?? t('marketing.metaApp.connectedPage') })}
+        confirmLabel={mode === 'live' ? t('marketing.metaApp.toLive.confirm') : t('marketing.metaApp.toPractice.confirm')}
         destructive={false}
         pending={save.isPending}
         onConfirm={send}

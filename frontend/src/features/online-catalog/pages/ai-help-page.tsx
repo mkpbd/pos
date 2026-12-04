@@ -10,13 +10,14 @@ import { DraftsList } from '@/features/online-catalog/ai-help/drafts'
 import { AI_HELP_PERMISSIONS, aiSwitchedOn } from '@/features/online-catalog/ai-help/model'
 import { BatchProgress, WriteDraftsPanel, type DraftsPrefill } from '@/features/online-catalog/ai-help/write-drafts'
 import { StorefrontHeader } from '@/features/storefront/components/storefront-header'
+import { useT } from '@/i18n/use-i18n'
 
 type TabKey = 'drafts' | 'categories' | 'bundles'
 
-const TABS: { key: TabKey; label: string }[] = [
-  { key: 'drafts', label: 'Drafts' },
-  { key: 'categories', label: 'Categories' },
-  { key: 'bundles', label: 'Bundle ideas' },
+const TABS: { key: TabKey; label: 'aiHelp.tab.drafts' | 'aiHelp.tab.categories' | 'aiHelp.tab.bundles' }[] = [
+  { key: 'drafts', label: 'aiHelp.tab.drafts' },
+  { key: 'categories', label: 'aiHelp.tab.categories' },
+  { key: 'bundles', label: 'aiHelp.tab.bundles' },
 ]
 
 /** Router state from the products list's "Write AI drafts" bulk action. */
@@ -33,6 +34,7 @@ function prefillFrom(state: unknown): DraftsPrefill | null {
  * online_catalog.manage. Shown only when AI is on for the organization. The tab is in the address.
  */
 export function AiHelpPage() {
+  const t = useT()
   const me = useAuth()
   const [search, setSearch] = useSearchParams()
   const location = useLocation()
@@ -53,18 +55,18 @@ export function AiHelpPage() {
         <div role="note" className="flex gap-3 rounded-lg border border-dashed p-4 text-sm">
           <BotOffIcon className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
           <div className="flex flex-col gap-1">
-            <p className="font-medium">AI help is turned off</p>
-            <p className="text-muted-foreground">An administrator can turn on AI under Organization → AI assistant.</p>
+            <p className="font-medium">{t('aiHelp.off.title')}</p>
+            <p className="text-muted-foreground">{t('aiHelp.off.text')}</p>
           </div>
         </div>
       ) : (
         <Tabs value={active} onValueChange={select}>
           <div className="flex flex-col gap-1">
-            <h2 className="text-lg font-semibold">AI help</h2>
-            <p className="text-sm text-muted-foreground">Let AI draft your store texts, sort products into categories and spot bundles. You review everything before it goes on your store.</p>
+            <h2 className="text-lg font-semibold">{t('aiHelp.title')}</h2>
+            <p className="text-sm text-muted-foreground">{t('aiHelp.intro')}</p>
           </div>
-          <TabsList aria-label="AI help sections" className="mt-3 max-w-full overflow-x-auto">
-            {TABS.map((t) => <TabsTrigger key={t.key} value={t.key}>{t.label}</TabsTrigger>)}
+          <TabsList aria-label={t('aiHelp.sections')} className="mt-3 max-w-full overflow-x-auto">
+            {TABS.map((tab) => <TabsTrigger key={tab.key} value={tab.key}>{t(tab.label)}</TabsTrigger>)}
           </TabsList>
           <TabsContent value="drafts" className="pt-3"><DraftsTab prefill={prefill} /></TabsContent>
           <TabsContent value="categories" className="pt-3"><CategorySuggestionsPanel /></TabsContent>

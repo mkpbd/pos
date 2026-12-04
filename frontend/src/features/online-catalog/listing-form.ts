@@ -16,6 +16,9 @@ import { fromLocalInput, toLocalInput } from '@/features/storefront/schedule'
 import { readBn, toTranslationsInput, translationsSchema, type TranslationsMap } from '@/features/translations/translations'
 import { ApiError } from '@/lib/api/client'
 import { handleFormError } from '@/lib/forms'
+import { errorMessage } from '@/i18n/api-errors'
+import { translate } from '@/i18n/use-i18n'
+import { say } from '@/i18n/zod-messages'
 import { compareDecimal, MONEY_PATTERN } from '@/lib/money'
 import { parseVideoUrl, VIDEO_URL_MAX } from '@/storefront/builder/validate'
 
@@ -38,17 +41,18 @@ export const LISTING_TRANSLATIONS = [
 ] as const
 const LISTING_TRANSLATION_NAMES = LISTING_TRANSLATIONS.map((f) => f.name)
 
-export const LISTING_STATE: Record<ListingState, { label: string; variant: 'soft' | 'info' | 'success' | 'warning' }> = {
-  draft: { label: 'Draft', variant: 'soft' },
-  scheduled: { label: 'Scheduled', variant: 'info' },
-  live: { label: 'Live', variant: 'success' },
-  expired: { label: 'Ended', variant: 'warning' },
+const LISTING_STATE_VARIANT: Record<ListingState, 'soft' | 'info' | 'success' | 'warning'> = { draft: 'soft', scheduled: 'info', live: 'success', expired: 'warning' }
+
+/** A listing's state as a badge, in the current language. */
+export function listingState(state: ListingState): { label: string; variant: 'soft' | 'info' | 'success' | 'warning' } {
+  return { label: translate(`onlineCatalog.state.${state}`), variant: LISTING_STATE_VARIANT[state] }
 }
 
-export const SLUG_MESSAGE = 'Lower-case letters, digits and single hyphens, e.g. mango-juice.'
+/** "At most N characters." in the language on screen when the form is checked. */
+const maxChars = (max: number) => say('onlineCatalog.maxChars', { max: String(max) })
 
 /** Optional web address: empty lets the server derive one from the name. */
-export const optionalSlug = z.union([z.literal(''), z.string().max(SLUG_MAX, `At most ${SLUG_MAX} characters.`).regex(SLUG_PATTERN, SLUG_MESSAGE)])
+export const optionalSlug = z.union([z.literal(''), z.string().max(SLUG_MAX, maxChars(SLUG_MAX)).regex(SLUG_PATTERN, say('onlineCatalog.slugInvalid'))])
 
 const pickedProduct = z.object({ id: z.string(), name: z.string(), image_url: z.string().nullable(), sku: z.string().nullable() })
 
@@ -56,13 +60,10 @@ const pickedProduct = z.object({ id: z.string(), name: z.string(), image_url: z.
 export const MAX_BADGES = 2
 export const BADGE_TEXT_MAX = 24
 
-/** The links the product video accepts: the builder video element's (YouTube and Vimeo). */
-export const VIDEO_URL_MESSAGE = 'Use a YouTube link (youtube.com/watch?v=…, youtu.be/…, Shorts) or a Vimeo link (vimeo.com/123456).'
-
 const badgeSchema = z.object({
-  text: z.string().trim().min(1, 'Enter the badge text.').max(BADGE_TEXT_MAX, `At most ${BADGE_TEXT_MAX} characters.`),
+  text: z.string().trim().min(1, say('onlineCatalog.badgeTextRequired')).max(BADGE_TEXT_MAX, maxChars(BADGE_TEXT_MAX)),
   tone: z.enum(BADGE_TONES),
-  translations: z.object({ bn: z.object({ text: z.string().trim().max(BADGE_TEXT_MAX, `At most ${BADGE_TEXT_MAX} characters.`) }) }),
+  translations: z.object({ bn: z.object({ text: z.string().trim().max(BADGE_TEXT_MAX, maxChars(BADGE_TEXT_MAX)) }) }),
 })
 
 export type BadgeFormValues = z.infer<typeof badgeSchema>
@@ -99,25 +100,25 @@ export const listingFormSchema = z
     is_featured: z.boolean(),
     /** yyyy-mm-dd or "". */
     is_new_until: z.string(),
-    short_description: z.string().max(SHORT_DESCRIPTION_MAX, `At most ${SHORT_DESCRIPTION_MAX} characters.`),
+    short_description: z.string().max(SHORT_DESCRIPTION_MAX, maxChars(SHORT_DESCRIPTION_MAX)),
     description_html: z.string(),
     specifications: z
-      .array(z.object({ label: z.string().trim().min(1, 'Enter a label.').max(60, 'At most 60 characters.'), value: z.string().trim().min(1, 'Enter a value.').max(200, 'At most 200 characters.') }))
-      .max(MAX_SPECIFICATIONS, `At most ${MAX_SPECIFICATIONS} rows.`),
-    seo_title: z.string().max(SEO_TITLE_MAX, `At most ${SEO_TITLE_MAX} characters.`),
-    seo_description: z.string().max(SEO_DESCRIPTION_MAX, `At most ${SEO_DESCRIPTION_MAX} characters.`),
-    sort_weight: z.string().trim().regex(/^-?\d{1,6}$/, 'A whole number.'),
+      .array(z.object({ label: z.string().trim().min(1, say('onlineCatalog.specLabelRequired')).max(60, maxChars(60)), value: z.string().trim().min(1, say('onlineCatalog.specValueRequired')).max(200, maxChars(200)) }))
+      .max(MAX_SPECIFICATIONS, say('onlineCatalog.maxRows', { max: MAX_SPECIFICATIONS })),
+    seo_title: z.string().max(SEO_TITLE_MAX, maxChars(SEO_TITLE_MAX)),
+    seo_description: z.string().max(SEO_DESCRIPTION_MAX, maxChars(SEO_DESCRIPTION_MAX)),
+    sort_weight: z.string().trim().regex(/^-?\d{1,6}$/, say('onlineCatalog.wholeNumber')),
     variants: z.array(
       z.object({
         variant_id: z.string(),
         /** Read-only, for the compare-at check. */
         selling_price: z.string(),
-        compare_at_price: z.union([z.literal(''), z.string().trim().regex(MONEY_PATTERN, 'Amount with up to 2 decimals.')]),
+        compare_at_price: z.union([z.literal(''), z.string().trim().regex(MONEY_PATTERN, say('onlineCatalog.amount'))]),
         image_id: z.string().nullable(),
       }),
     ),
-    related: z.array(pickedProduct).max(MAX_RELATED, `At most ${MAX_RELATED} products.`),
-    frequently_bought: z.array(pickedProduct).max(MAX_RELATED, `At most ${MAX_RELATED} products.`),
+    related: z.array(pickedProduct).max(MAX_RELATED, say('onlineCatalog.maxProducts', { max: MAX_RELATED })),
+    frequently_bought: z.array(pickedProduct).max(MAX_RELATED, say('onlineCatalog.maxProducts', { max: MAX_RELATED })),
     translations: translationsSchema(LISTING_TRANSLATIONS),
     /** P1a: own size guide; null = from the category; undefined = not offered by the API. */
     size_guide_id: z.string().nullable().optional(),
@@ -125,20 +126,20 @@ export const listingFormSchema = z
     video_url: z
       .string()
       .trim()
-      .max(VIDEO_URL_MAX, `At most ${VIDEO_URL_MAX} characters.`)
-      .refine((url) => url === '' || parseVideoUrl(url) !== null, VIDEO_URL_MESSAGE)
+      .max(VIDEO_URL_MAX, maxChars(VIDEO_URL_MAX))
+      .refine((url) => url === '' || parseVideoUrl(url) !== null, say('onlineCatalog.videoInvalid'))
       .optional(),
     /** P1b: undefined = not offered by the API. */
-    badges: z.array(badgeSchema).max(MAX_BADGES, `At most ${MAX_BADGES} badges.`).optional(),
+    badges: z.array(badgeSchema).max(MAX_BADGES, say('onlineCatalog.maxBadges', { max: MAX_BADGES })).optional(),
   })
   .superRefine((form, ctx) => {
     if (form.published_at && form.unpublished_at && form.unpublished_at <= form.published_at) {
-      ctx.addIssue({ code: 'custom', path: ['unpublished_at'], message: 'The end must be after the start.' })
+      ctx.addIssue({ code: 'custom', path: ['unpublished_at'], message: translate('onlineCatalog.endAfterStart') })
     }
     form.variants.forEach((v, i) => {
       const compare = v.compare_at_price.trim()
       if (compare && MONEY_PATTERN.test(compare) && compareDecimal(compare, v.selling_price) <= 0) {
-        ctx.addIssue({ code: 'custom', path: ['variants', i, 'compare_at_price'], message: 'Must be higher than the selling price.' })
+        ctx.addIssue({ code: 'custom', path: ['variants', i, 'compare_at_price'], message: translate('onlineCatalog.aboveSellingPrice') })
       }
     })
   })
@@ -222,10 +223,10 @@ export function applyListingError(error: unknown, setError: UseFormSetError<List
     if (error.code === 'COMPARE_AT_NOT_ABOVE_PRICE') {
       const variantId = typeof error.details.variant_id === 'string' ? error.details.variant_id : null
       const index = variantId ? variantIds.indexOf(variantId) : -1
-      if (index >= 0) return setError(`variants.${index}.compare_at_price`, { type: 'server', message: error.message })
+      if (index >= 0) return setError(`variants.${index}.compare_at_price`, { type: 'server', message: errorMessage(error) })
     }
-    if (error.code === 'PRODUCT_NOT_SELLABLE') return setError('is_published', { type: 'server', message: error.message })
-    if (error.code === 'SLUG_TAKEN') return setError('slug', { type: 'server', message: error.message })
+    if (error.code === 'PRODUCT_NOT_SELLABLE') return setError('is_published', { type: 'server', message: errorMessage(error) })
+    if (error.code === 'SLUG_TAKEN') return setError('slug', { type: 'server', message: errorMessage(error) })
   }
   handleFormError(error, setError, LISTING_FIELDS, { nested: true })
 }
