@@ -9,6 +9,7 @@ import { useId, useRef, useState, type KeyboardEvent, type MouseEvent, type Poin
 import { ImageIcon, Trash2Icon } from 'lucide-react'
 import { useMediaLookup } from '@/features/media/api'
 import { useProductNames } from '@/features/products/api'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import type { Hotspot } from '@/storefront/builder/types'
 import { B6_LIMITS } from '@/storefront/builder/validate'
@@ -30,6 +31,7 @@ export type HotspotEditorProps = {
 }
 
 export function HotspotEditor({ mediaId, imageUrl, hotspots, onChange, errors = {} }: HotspotEditorProps) {
+  const t = useT()
   const areaRef = useRef<HTMLDivElement>(null)
   const keysId = useId()
   const drag = useRef<{ id: string } | null>(null)
@@ -99,13 +101,13 @@ export function HotspotEditor({ mediaId, imageUrl, hotspots, onChange, errors = 
     }
   }
 
-  const dotName = (h: Hotspot, i: number) => `Hotspot ${i + 1}: ${h.product_id ? (names.get(h.product_id)?.name ?? 'product') : 'no product yet'}`
+  const dotName = (h: Hotspot, i: number) => t('builderInspector.hotspot.dot', { n: String(i + 1), product: h.product_id ? (names.get(h.product_id)?.name ?? t('builderInspector.hotspot.product')) : t('builderInspector.hotspot.noProduct') })
 
   return (
     <div className="flex flex-col gap-3" data-testid="hotspot-editor">
       <div className="flex items-center gap-2">
-        <h3 className="flex-1 text-sm font-medium">Hotspots</h3>
-        <span className="text-xs text-muted-foreground tabular-nums">{hotspots.length} of {HOTSPOT_LIMITS.max}</span>
+        <h3 className="flex-1 text-sm font-medium">{t('builderInspector.hotspot.title')}</h3>
+        <span className="text-xs text-muted-foreground tabular-nums">{t('builderInspector.list.count', { count: String(hotspots.length), max: String(HOTSPOT_LIMITS.max) })}</span>
       </div>
       {src ? (
         <div
@@ -150,16 +152,16 @@ export function HotspotEditor({ mediaId, imageUrl, hotspots, onChange, errors = 
       ) : (
         <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed text-sm text-muted-foreground">
           <ImageIcon className="size-6" aria-hidden />
-          {mediaId ? 'Loading the picture…' : 'Choose the picture first.'}
+          {t(mediaId ? 'builderInspector.hotspot.loading' : 'builderInspector.hotspot.pictureFirst')}
         </div>
       )}
       <p id={keysId} className="text-xs text-muted-foreground">
-        {full ? `All ${HOTSPOT_LIMITS.max} hotspots are placed.` : 'Click the picture to place a hotspot.'} Drag a hotspot to move it, or select it and use the arrow keys (Shift for bigger steps); Delete removes it.
+        {full ? t('builderInspector.hotspot.full', { max: String(HOTSPOT_LIMITS.max) }) : t('builderInspector.hotspot.click')}{t('builderInspector.hotspot.keys')}
       </p>
       <FieldError message={errors.hotspots} />
 
       {hotspots.length > 0 && (
-        <div role="group" aria-label="Choose a hotspot" className="flex flex-wrap gap-1.5">
+        <div role="group" aria-label={t('builderInspector.hotspot.choose')} className="flex flex-wrap gap-1.5">
           {hotspots.map((h, i) => (
             <button
               key={h.id}
@@ -172,7 +174,7 @@ export function HotspotEditor({ mediaId, imageUrl, hotspots, onChange, errors = 
                 !h.product_id && 'border-destructive/60 text-destructive',
               )}
             >
-              {i + 1}. {h.product_id ? (names.get(h.product_id)?.name ?? 'Product') : 'Choose product'}
+              {i + 1}. {h.product_id ? (names.get(h.product_id)?.name ?? t('builderInspector.product.label')) : t('builderInspector.product.choose')}
             </button>
           ))}
         </div>
@@ -180,15 +182,15 @@ export function HotspotEditor({ mediaId, imageUrl, hotspots, onChange, errors = 
 
       {current && (
         <fieldset className="flex flex-col gap-3 rounded-md border p-3" data-testid="hotspot-detail">
-          <legend className="px-1 text-sm font-medium">Hotspot {currentIndex + 1}</legend>
+          <legend className="px-1 text-sm font-medium">{t('builderInspector.hotspot.n', { n: String(currentIndex + 1) })}</legend>
           <SingleProductPicker
             value={current.product_id || null}
-            error={errors[`hotspots.${currentIndex}.product_id`] ?? (current.product_id ? undefined : 'Choose the product this hotspot shows.')}
+            error={errors[`hotspots.${currentIndex}.product_id`] ?? (current.product_id ? undefined : t('builderInspector.hotspot.productNeeded'))}
             onChange={(product_id) => onChange(hotspots.map((h) => (h.id === current.id ? { ...h, product_id } : h)))}
           />
           <div className="grid grid-cols-2 gap-2">
-            <PercentInput label="Across (%)" value={current.x} onChange={(x) => move(current.id, x, current.y, `hotspot.${current.id}.x`)} />
-            <PercentInput label="Down (%)" value={current.y} onChange={(y) => move(current.id, current.x, y, `hotspot.${current.id}.y`)} />
+            <PercentInput label={t('builderInspector.hotspot.across')} value={current.x} onChange={(x) => move(current.id, x, current.y, `hotspot.${current.id}.x`)} />
+            <PercentInput label={t('builderInspector.hotspot.down')} value={current.y} onChange={(y) => move(current.id, current.x, y, `hotspot.${current.id}.y`)} />
           </div>
           <button
             type="button"
@@ -196,7 +198,7 @@ export function HotspotEditor({ mediaId, imageUrl, hotspots, onChange, errors = 
             onClick={() => remove(current.id)}
             className="flex items-center gap-1.5 self-start rounded text-sm text-destructive outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
           >
-            <Trash2Icon className="size-4" aria-hidden /> Remove hotspot {currentIndex + 1}
+            <Trash2Icon className="size-4" aria-hidden /> {t('builderInspector.hotspot.remove', { n: String(currentIndex + 1) })}
           </button>
         </fieldset>
       )}

@@ -278,9 +278,9 @@ export const builderPanels = {
   'builderPanels.ab.switch.show': 'Show version {arm}',
   'builderPanels.ab.switch.empty': 'Version {arm} has no sections',
   // experiments/results-words.ts, experiment-chart.tsx
-  'builderPanels.ab.sure.high': 'more than 99 %',
-  'builderPanels.ab.sure.low': 'less than 1 %',
-  'builderPanels.ab.sure.value': '{percent} %',
+  'builderPanels.ab.sure.high': 'more than 99\u00a0%',
+  'builderPanels.ab.sure.low': 'less than 1\u00a0%',
+  'builderPanels.ab.sure.value': '{percent}\u00a0%',
   'builderPanels.ab.result.noVisitors': 'No visitors in the test yet. Results appear once shoppers see the published page.',
   'builderPanels.ab.result.earlyNone': 'Too early to tell — neither version has {noun} yet.',
   'builderPanels.ab.result.earlyOnly': 'Too early to tell — so far only version {arm} has {noun}.',

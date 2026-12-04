@@ -311,7 +311,6 @@ export function ProgressBarsForm(props: Props<ProgressBarsElement>) {
 
 /** The B8a trust & people form for a node, or null for other types. */
 export function B8aPeopleForm(props: Props<Element>) {
-  const t = useT()
   const pass = <N,>() => props as unknown as Props<N>
   switch (props.node.type) {
     case 'team':

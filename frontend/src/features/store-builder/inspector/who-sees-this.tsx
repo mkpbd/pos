@@ -11,11 +11,13 @@ import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { useCurrentUserQuery } from '@/features/auth/api'
+import type { AdminMessageKey } from '@/i18n/types'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import { AUDIENCE_RULE_KINDS, MAX_AUDIENCE_RULES, WEEKDAYS, type Audience, type AudienceRule, type Weekday } from '@/storefront/builder/audience/types'
 import type { Device } from '@/storefront/builder/types'
 import { useAudienceData, type AudienceData } from '../audience/lookups'
-import { DAY_LONG, DAY_SHORT, DEVICE_WORDS, MAX_CAMPAIGN_VALUES, MAX_DISTRICTS, RULE_KIND_LABELS, describeAudience, describeRule, freeKinds, newRule, parseValues, toMoneyString } from '../audience/words'
+import { DAY_LONG, DAY_SHORT, MAX_CAMPAIGN_VALUES, MAX_DISTRICTS, RULE_KIND_LABELS, describeAudience, describeRule, freeKinds, newRule, parseValues, toMoneyString } from '../audience/words'
 import { parseMoney } from './b8a-model'
 import { FieldError, type Errors } from './fields'
 import type { InspectorChangeOptions } from './types'
@@ -23,6 +25,7 @@ import type { InspectorChangeOptions } from './types'
 type Change = (audience: Audience | null, opts?: InspectorChangeOptions) => void
 
 const DEVICES: readonly Device[] = ['desktop', 'tablet', 'mobile']
+const DEVICE_PLURAL: Record<Device, AdminMessageKey> = { desktop: 'builderInspector.who.devices.desktop', tablet: 'builderInspector.who.devices.tablet', mobile: 'builderInspector.who.devices.mobile' }
 
 /** "1500.00" → "1500", "99.50" → "99.50" (how a stored amount is shown in its field). */
 function moneyInput(value: string | null | undefined): string {
@@ -48,6 +51,7 @@ export function WhoSeesThis({ nodeId, noun, audience, onChange, errors }: {
   onChange: Change
   errors: Errors
 }) {
+  const t = useT()
   const id = useId()
   const data = useAudienceData()
   const rules = audience?.rules ?? []
@@ -62,16 +66,16 @@ export function WhoSeesThis({ nodeId, noun, audience, onChange, errors }: {
 
   return (
     <fieldset className="flex flex-col gap-3" data-testid="who-sees-this" aria-describedby={`${id}-sentence`}>
-      <legend className="mb-1.5 text-sm font-medium">Who sees this</legend>
+      <legend className="mb-1.5 text-sm font-medium">{t('builderInspector.who.legend')}</legend>
 
       <p id={`${id}-sentence`} data-testid="audience-sentence" className="flex items-start gap-2 rounded-md bg-muted px-3 py-2 text-sm">
         <UsersIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
-        <span>{rules.length === 0 ? `Everyone sees this ${noun}.` : `${sentence}.`}</span>
+        <span>{rules.length === 0 ? t('builderInspector.who.everyone', { noun }) : `${sentence}${t('builderInspector.page.fullStop')}`}</span>
       </p>
 
       {rules.length > 1 && (
-        <div role="radiogroup" aria-label="When to show it" className="flex flex-col gap-1.5">
-          <span className="text-sm text-muted-foreground" aria-hidden>Show it when</span>
+        <div role="radiogroup" aria-label={t('builderInspector.who.whenLabel')} className="flex flex-col gap-1.5">
+          <span className="text-sm text-muted-foreground" aria-hidden>{t('builderInspector.who.showWhen')}</span>
           <div className="grid grid-cols-2 gap-1.5">
             {(['all', 'any'] as const).map((match) => (
               <label
@@ -82,7 +86,7 @@ export function WhoSeesThis({ nodeId, noun, audience, onChange, errors }: {
                 )}
               >
                 <input type="radio" className="accent-primary" name={`${id}-match`} checked={audience?.match === match} onChange={() => audience && onChange({ ...audience, match })} />
-                {match === 'all' ? 'All of these are true' : 'Any one is true'}
+                {t(match === 'all' ? 'builderInspector.who.all' : 'builderInspector.who.any')}
               </label>
             ))}
           </div>
@@ -90,7 +94,7 @@ export function WhoSeesThis({ nodeId, noun, audience, onChange, errors }: {
       )}
 
       {rules.length > 0 && (
-        <ol className="flex flex-col gap-2" aria-label="Rules">
+        <ol className="flex flex-col gap-2" aria-label={t('builderInspector.who.rules')}>
           {rules.map((rule, index) => (
             <RuleCard
               key={rule.kind}
@@ -111,11 +115,11 @@ export function WhoSeesThis({ nodeId, noun, audience, onChange, errors }: {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button type="button" variant="outline" size="sm" disabled={free.length === 0 || rules.length >= MAX_AUDIENCE_RULES} data-testid="audience-add-rule">
-              <PlusIcon data-icon="inline-start" /> {rules.length === 0 ? 'Show only to some shoppers' : 'Add a rule'}
+              <PlusIcon data-icon="inline-start" /> {t(rules.length === 0 ? 'builderInspector.who.showSome' : 'builderInspector.who.addRule')}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
-            <DropdownMenuLabel>Only show it to shoppers by…</DropdownMenuLabel>
+            <DropdownMenuLabel>{t('builderInspector.who.by')}</DropdownMenuLabel>
             {free.map((kind) => (
               <DropdownMenuItem key={kind} onSelect={() => setRules([...rules, newRule(kind)])} data-testid={`audience-add-${kind}`}>
                 {RULE_KIND_LABELS[kind]}
@@ -125,7 +129,7 @@ export function WhoSeesThis({ nodeId, noun, audience, onChange, errors }: {
         </DropdownMenu>
         {rules.length > 0 && (
           <Button type="button" variant="ghost" size="sm" onClick={() => onChange(null)} data-testid="audience-clear">
-            Let everyone see it
+            {t('builderInspector.who.clear')}
           </Button>
         )}
       </div>
@@ -133,8 +137,8 @@ export function WhoSeesThis({ nodeId, noun, audience, onChange, errors }: {
       <p className="flex gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100" data-testid="audience-not-secret">
         <InfoIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />
         <span>
-          This only changes what shoppers see; it is not a lock. Everything is still sent to every browser, so never put secret prices or discount codes here.
-          {rules.length > 0 && ' Shoppers who don’t match don’t see it (nothing shows in its place — for a different version, add a second one with the opposite rule).'}
+          {t('builderInspector.who.notSecret')}
+          {rules.length > 0 && t('builderInspector.who.noMatch')}
         </span>
       </p>
     </fieldset>
@@ -150,18 +154,19 @@ function RuleCard({ rule, index, data, error, errors, onChange, onRemove }: {
   onChange: (rule: AudienceRule, typing?: string) => void
   onRemove: () => void
 }) {
+  const t = useT()
   const headingId = useId()
   const label = RULE_KIND_LABELS[rule.kind]
   return (
     <li className={cn('flex flex-col gap-2 rounded-md border p-2.5', error && 'border-destructive')} aria-labelledby={headingId} data-testid={`audience-rule-${rule.kind}`}>
       <div className="flex items-center gap-2">
         <h4 id={headingId} className="flex-1 text-sm font-medium">{label}</h4>
-        <Button type="button" variant="ghost" size="icon-xs" aria-label={`Remove the ${label.toLowerCase()} rule`} title="Remove this rule" onClick={onRemove}>
+        <Button type="button" variant="ghost" size="icon-xs" aria-label={t('builderInspector.who.removeRule', { rule: label.toLowerCase() })} title={t('builderInspector.who.removeThis')} onClick={onRemove}>
           <Trash2Icon />
         </Button>
       </div>
       <RuleFields rule={rule} index={index} data={data} errors={errors} onChange={onChange} />
-      <p className="text-xs text-muted-foreground">Only {describeRule(rule, data)}.</p>
+      <p className="text-xs text-muted-foreground">{t('builderInspector.who.only', { rule: describeRule(rule, data) })}</p>
       <FieldError message={error} />
     </li>
   )
@@ -217,42 +222,43 @@ function Toggles<V extends string>({ label, values, options, onChange, lang }: {
 }
 
 function RuleFields({ rule, index, data, errors, onChange }: { rule: AudienceRule; index: number; data: AudienceData; errors: Errors; onChange: (rule: AudienceRule, typing?: string) => void }) {
+  const t = useT()
   switch (rule.kind) {
     case 'visitor':
       return (
         <Radios
-          label="New or returning"
+          label={t('builderInspector.who.visitor')}
           value={rule.is}
           onChange={(is) => onChange({ ...rule, is })}
           options={[
-            { value: 'new', label: 'New visitors', hint: 'Their first visit to your store in this browser.' },
-            { value: 'returning', label: 'Returning visitors', hint: 'They have visited your store before (remembered for 2 years).' },
+            { value: 'new', label: t('builderInspector.who.new'), hint: t('builderInspector.who.newHint') },
+            { value: 'returning', label: t('builderInspector.who.returning'), hint: t('builderInspector.who.returningHint') },
           ]}
         />
       )
     case 'account':
       return (
         <Radios
-          label="Signed in or guest"
+          label={t('builderInspector.who.account')}
           value={rule.is}
           onChange={(is) => onChange({ ...rule, is })}
           options={[
-            { value: 'signed_in', label: 'Signed-in shoppers' },
-            { value: 'guest', label: 'Guests (not signed in)' },
+            { value: 'signed_in', label: t('builderInspector.who.signedIn') },
+            { value: 'guest', label: t('builderInspector.who.guest') },
           ]}
         />
       )
     case 'device':
-      return <Toggles label="Devices" values={rule.in} onChange={(next) => onChange({ ...rule, in: next })} options={DEVICES.map((d) => ({ value: d, label: `${DEVICE_WORDS[d].one}s` }))} />
+      return <Toggles label={t('builderInspector.who.devices')} values={rule.in} onChange={(next) => onChange({ ...rule, in: next })} options={DEVICES.map((d) => ({ value: d, label: t(DEVICE_PLURAL[d]) }))} />
     case 'language':
       return (
         <Toggles
-          label="Languages"
+          label={t('builderInspector.page.languages')}
           values={rule.in}
           onChange={(next) => onChange({ ...rule, in: next })}
           options={[
             { value: 'en', label: 'English', lang: 'en' },
-            { value: 'bn', label: 'বাংলা', title: 'Bangla', lang: 'bn' },
+            { value: 'bn', label: 'বাংলা', title: t('builderInspector.who.bangla'), lang: 'bn' },
           ]}
         />
       )
@@ -263,9 +269,9 @@ function RuleFields({ rule, index, data, errors, onChange }: { rule: AudienceRul
     case 'cart':
       return (
         <div className="grid grid-cols-2 gap-2">
-          <MoneyField label="At least" value={rule.min ?? null} error={fieldError(errors, index, 'min')} onChange={(min) => onChange({ ...rule, min }, 'min')} />
-          <MoneyField label="At most" value={rule.max ?? null} error={fieldError(errors, index, 'max')} onChange={(max) => onChange({ ...rule, max }, 'max')} />
-          <p className="col-span-2 text-xs text-muted-foreground">The cart’s total before discounts, in ৳. Leave one empty for no limit.</p>
+          <MoneyField label={t('builderInspector.who.atLeast')} value={rule.min ?? null} error={fieldError(errors, index, 'min')} onChange={(min) => onChange({ ...rule, min }, 'min')} />
+          <MoneyField label={t('builderInspector.who.atMost')} value={rule.max ?? null} error={fieldError(errors, index, 'max')} onChange={(max) => onChange({ ...rule, max }, 'max')} />
+          <p className="col-span-2 text-xs text-muted-foreground">{t('builderInspector.who.cartHint')}</p>
         </div>
       )
     case 'time':
@@ -274,13 +280,14 @@ function RuleFields({ rule, index, data, errors, onChange }: { rule: AudienceRul
 }
 
 function MoneyField({ label, value, error, onChange }: { label: string; value: string | null; error?: string; onChange: (value: string | null) => void }) {
+  const t = useT()
   const id = useId()
   const [text, setText] = useState(moneyInput(value))
   const [bad, setBad] = useState(false)
   // A new value from outside (undo, another rule) replaces what is typed unless it means the same.
   const parsed = text.trim() === '' ? null : parseMoney(text)
   if (!bad && (parsed === null ? null : toMoneyString(parsed)) !== value) setText(moneyInput(value))
-  const message = bad ? 'Type an amount like 1500 or 99.50.' : error
+  const message = bad ? t('builderInspector.who.badAmount') : error
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id} className="text-sm">{label}</label>
@@ -289,7 +296,7 @@ function MoneyField({ label, value, error, onChange }: { label: string; value: s
         <Input
           id={id}
           inputMode="decimal"
-          placeholder="No limit"
+          placeholder={t('builderInspector.who.noLimit')}
           value={text}
           aria-invalid={message ? true : undefined}
           aria-describedby={message ? `${id}-error` : undefined}
@@ -314,6 +321,7 @@ function MoneyField({ label, value, error, onChange }: { label: string; value: s
 }
 
 function TimeFields({ rule, onChange }: { rule: Extract<AudienceRule, { kind: 'time' }>; onChange: (rule: AudienceRule, typing?: string) => void }) {
+  const t = useT()
   const me = useCurrentUserQuery()
   const timeZone = me.data?.organization?.timezone
   const allDay = !rule.from && !rule.to
@@ -323,38 +331,39 @@ function TimeFields({ rule, onChange }: { rule: Extract<AudienceRule, { kind: 't
   return (
     <div className="flex flex-col gap-2">
       <Toggles
-        label="Days"
+        label={t('builderInspector.who.days')}
         values={days}
         onChange={(next) => onChange({ ...rule, days: next as Weekday[] })}
         options={WEEKDAYS.map((d) => ({ value: d, label: DAY_SHORT[d], title: DAY_LONG[d] }))}
       />
-      <p className="text-xs text-muted-foreground">{days.length === 0 ? 'No day picked: every day.' : null}</p>
+      <p className="text-xs text-muted-foreground">{days.length === 0 ? t('builderInspector.who.everyDay') : null}</p>
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" className="accent-primary" checked={allDay} onChange={(e) => onChange(e.target.checked ? { ...rule, from: null, to: null } : { ...rule, from: '18:00', to: '23:00' })} />
-        All day
+        {t('builderInspector.who.allDay')}
       </label>
       {!allDay && (
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5">
-          <input type="time" aria-label="From" className={timeClass} value={rule.from ?? ''} onChange={(e) => onChange({ ...rule, from: e.target.value || null }, 'from')} />
-          <span className="text-xs text-muted-foreground" aria-hidden>to</span>
-          <input type="time" aria-label="Until" className={timeClass} value={rule.to ?? ''} onChange={(e) => onChange({ ...rule, to: e.target.value || null }, 'to')} />
+          <input type="time" aria-label={t('builderInspector.who.from')} className={timeClass} value={rule.from ?? ''} onChange={(e) => onChange({ ...rule, from: e.target.value || null }, 'from')} />
+          <span className="text-xs text-muted-foreground" aria-hidden>{t('builderInspector.who.to')}</span>
+          <input type="time" aria-label={t('builderInspector.who.until')} className={timeClass} value={rule.to ?? ''} onChange={(e) => onChange({ ...rule, to: e.target.value || null }, 'to')} />
         </div>
       )}
       <p className="text-xs text-muted-foreground">
-        Store time{timeZone ? ` (${timeZone})` : ''}.{wraps ? ' Runs past midnight into the next morning.' : ''}
+        {t('builderInspector.who.storeTime')}{timeZone ? ` (${timeZone})` : ''}{t('builderInspector.page.fullStop')}{wraps ? t('builderInspector.who.pastMidnight') : ''}
       </p>
     </div>
   )
 }
 
 function Chips({ items, label, onRemove }: { items: { key: string; text: ReactNode; name: string }[]; label: string; onRemove: (key: string) => void }) {
+  const t = useT()
   if (items.length === 0) return null
   return (
     <ul className="flex flex-wrap gap-1" aria-label={label}>
       {items.map((item) => (
         <li key={item.key} className="flex items-center gap-0.5 rounded-full border bg-muted py-0.5 pr-0.5 pl-2 text-xs">
           {item.text}
-          <button type="button" className="rounded-full p-0.5 outline-none hover:bg-background focus-visible:ring-2 focus-visible:ring-ring" aria-label={`Remove ${item.name}`} onClick={() => onRemove(item.key)}>
+          <button type="button" className="rounded-full p-0.5 outline-none hover:bg-background focus-visible:ring-2 focus-visible:ring-ring" aria-label={t('builderInspector.who.removeItem', { name: item.name })} onClick={() => onRemove(item.key)}>
             <XIcon className="size-3" aria-hidden />
           </button>
         </li>
@@ -364,6 +373,7 @@ function Chips({ items, label, onRemove }: { items: { key: string; text: ReactNo
 }
 
 function DistrictPicker({ value, data, onChange }: { value: number[]; data: AudienceData; onChange: (ids: number[]) => void }) {
+  const t = useT()
   const [search, setSearch] = useState('')
   const listId = useId()
   const term = search.trim().toLowerCase()
@@ -375,19 +385,19 @@ function DistrictPicker({ value, data, onChange }: { value: number[]; data: Audi
   return (
     <div className="flex flex-col gap-1.5">
       <Chips
-        label="Chosen districts"
+        label={t('builderInspector.who.chosenDistricts')}
         items={value.map((id) => {
-          const name = data.districts?.get(String(id)) ?? `District ${id}`
+          const name = data.districts?.get(String(id)) ?? t('builderInspector.who.district', { id: String(id) })
           return { key: String(id), text: name, name }
         })}
         onRemove={(key) => onChange(value.filter((v) => String(v) !== key))}
       />
-      <Input type="search" aria-label="Find a district" placeholder="Find a district" value={search} onChange={(e) => setSearch(e.target.value)} className="h-8" aria-controls={listId} />
+      <Input type="search" aria-label={t('builderInspector.who.findDistrict')} placeholder={t('builderInspector.who.findDistrict')} value={search} onChange={(e) => setSearch(e.target.value)} className="h-8" aria-controls={listId} />
       {data.loadingDistricts ? (
-        <p className="text-xs text-muted-foreground">Loading districts…</p>
+        <p className="text-xs text-muted-foreground">{t('builderInspector.who.loadingDistricts')}</p>
       ) : (
-        <ul id={listId} aria-label="Districts" className="max-h-40 overflow-y-auto rounded-md border p-1">
-          {shown.length === 0 && <li className="px-1 py-0.5 text-xs text-muted-foreground">No district matches “{search}”.</li>}
+        <ul id={listId} aria-label={t('builderInspector.who.districts')} className="max-h-40 overflow-y-auto rounded-md border p-1">
+          {shown.length === 0 && <li className="px-1 py-0.5 text-xs text-muted-foreground">{t('builderInspector.who.noDistrict', { search })}</li>}
           {shown.map((d) => (
             <li key={d.id}>
               <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-0.5 text-sm hover:bg-muted has-focus-visible:ring-2 has-focus-visible:ring-ring">
@@ -399,7 +409,7 @@ function DistrictPicker({ value, data, onChange }: { value: number[]; data: Audi
           ))}
         </ul>
       )}
-      <p className="text-xs text-muted-foreground">From a signed-in shopper’s address, otherwise the district they last chose at checkout. Shoppers we don’t know a district for don’t match.</p>
+      <p className="text-xs text-muted-foreground">{t('builderInspector.who.districtHint')}</p>
     </div>
   )
 }
@@ -428,6 +438,7 @@ function ValuesField({ label, hint, values, onChange }: { label: string; hint: s
 }
 
 function CampaignPicker({ rule, data, onChange }: { rule: Extract<AudienceRule, { kind: 'campaign' }>; data: AudienceData; onChange: (rule: AudienceRule, typing?: string) => void }) {
+  const t = useT()
   const ids = rule.in ?? []
   const known = new Set(data.campaignList.map((c) => c.id))
   const toggle = (id: string) => onChange({ ...rule, in: ids.includes(id) ? ids.filter((v) => v !== id) : [...ids, id].slice(0, MAX_CAMPAIGN_VALUES) })
@@ -435,17 +446,17 @@ function CampaignPicker({ rule, data, onChange }: { rule: Extract<AudienceRule, 
     <div className="flex flex-col gap-2">
       {data.canListCampaigns ? (
         data.loadingCampaigns ? (
-          <p className="text-xs text-muted-foreground">Loading campaigns…</p>
+          <p className="text-xs text-muted-foreground">{t('builderInspector.who.loadingCampaigns')}</p>
         ) : data.campaignList.length === 0 && ids.length === 0 ? (
-          <p className="text-xs text-muted-foreground">No campaigns yet — create them under Marketing, or type the link values below.</p>
+          <p className="text-xs text-muted-foreground">{t('builderInspector.who.noCampaigns')}</p>
         ) : (
-          <ul aria-label="Campaigns" className="max-h-40 overflow-y-auto rounded-md border p-1">
+          <ul aria-label={t('builderInspector.who.campaigns')} className="max-h-40 overflow-y-auto rounded-md border p-1">
             {data.campaignList.map((c) => (
               <li key={c.id}>
                 <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-0.5 text-sm hover:bg-muted has-focus-visible:ring-2 has-focus-visible:ring-ring">
                   <input type="checkbox" className="accent-primary" checked={ids.includes(c.id)} onChange={() => toggle(c.id)} />
                   <span className="flex-1">{c.name}</span>
-                  {c.status === 'archived' && <span className="text-xs text-muted-foreground">archived</span>}
+                  {c.status === 'archived' && <span className="text-xs text-muted-foreground">{t('builderInspector.who.archived')}</span>}
                 </label>
               </li>
             ))}
@@ -453,7 +464,7 @@ function CampaignPicker({ rule, data, onChange }: { rule: Extract<AudienceRule, 
               <li key={id}>
                 <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-0.5 text-sm hover:bg-muted">
                   <input type="checkbox" className="accent-primary" checked onChange={() => toggle(id)} />
-                  <span className="flex-1 text-muted-foreground">A campaign that is gone</span>
+                  <span className="flex-1 text-muted-foreground">{t('builderInspector.who.gone')}</span>
                 </label>
               </li>
             ))}
@@ -461,12 +472,12 @@ function CampaignPicker({ rule, data, onChange }: { rule: Extract<AudienceRule, 
         )
       ) : (
         <p className="text-xs text-muted-foreground">
-          {ids.length > 0 ? `${ids.length} chosen ${ids.length === 1 ? 'campaign' : 'campaigns'}. ` : ''}You can’t see the store’s campaigns; type the link values instead.
+          {ids.length > 0 ? t('builderInspector.who.chosenCampaigns', { count: ids.length }) : ''}{t('builderInspector.who.cantSee')}
         </p>
       )}
-      <ValuesField label="Link source" hint="utm_source, e.g. facebook, sms — separate with commas." values={rule.utm_source ?? []} onChange={(utm_source) => onChange({ ...rule, utm_source }, 'utm_source')} />
-      <ValuesField label="Campaign name in the link" hint="utm_campaign, e.g. eid-sale — separate with commas." values={rule.utm_campaign ?? []} onChange={(utm_campaign) => onChange({ ...rule, utm_campaign }, 'utm_campaign')} />
-      <p className="text-xs text-muted-foreground">Shoppers who came from any of these (their last campaign link within 30 days).</p>
+      <ValuesField label={t('builderInspector.who.source')} hint={t('builderInspector.who.sourceHint')} values={rule.utm_source ?? []} onChange={(utm_source) => onChange({ ...rule, utm_source }, 'utm_source')} />
+      <ValuesField label={t('builderInspector.who.campaignName')} hint={t('builderInspector.who.campaignHint')} values={rule.utm_campaign ?? []} onChange={(utm_campaign) => onChange({ ...rule, utm_campaign }, 'utm_campaign')} />
+      <p className="text-xs text-muted-foreground">{t('builderInspector.who.cameFrom')}</p>
     </div>
   )
 }

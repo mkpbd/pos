@@ -1,6 +1,7 @@
 import { FlaskConicalIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
+import { useT } from '@/i18n/use-i18n'
 import { useCommands, useEditorUi } from '../commands'
 import { useEditor, useEditorStoreApi } from '../store'
 import type { NodeKind } from '../tree'
@@ -20,6 +21,7 @@ export function ExperimentMenuItems({ id, kind }: { id: string; kind: NodeKind }
   const documentKind = useEditor((s) => s.document.kind)
   const { single = false } = useEditorUi()
   const commands = useCommands()
+  const t = useT()
   if (!ui || kind !== 'section') return null
   const content = store.getState().content
   const section = content.sections.find((s) => s.id === id)
@@ -33,8 +35,8 @@ export function ExperimentMenuItems({ id, kind }: { id: string; kind: NodeKind }
         <DropdownMenuItem onSelect={() => ui.openTest(experiment.id)} data-testid="open-ab-test">
           <FlaskConicalIcon />
           <span className="flex flex-col">
-            Open A/B test
-            <span className="text-xs text-muted-foreground">“{experiment.name}”, version {arm.arm}</span>
+            {t('builderPanels.ab.menu.open')}
+            <span className="text-xs text-muted-foreground">{t('builderPanels.ab.menu.openDetail', { name: experiment.name, arm: arm.arm })}</span>
           </span>
         </DropdownMenuItem>
       </>
@@ -50,7 +52,7 @@ export function ExperimentMenuItems({ id, kind }: { id: string; kind: NodeKind }
     ui.pick(result.experimentId, 'B')
     ui.openTest(result.experimentId)
     commands.reveal(result.copyId)
-    toast.success('Version B is a copy of the section, right below it. Change it, then start the test.')
+    toast.success(t('builderPanels.ab.versionB'))
   }
 
   return (
@@ -59,8 +61,8 @@ export function ExperimentMenuItems({ id, kind }: { id: string; kind: NodeKind }
       <DropdownMenuItem disabled={reason !== null} onSelect={start} data-testid="test-different-version">
         <FlaskConicalIcon />
         <span className="flex flex-col">
-          Test a different version
-          <span className="text-xs text-muted-foreground">{reason ?? 'Show half your shoppers a changed copy and see which sells more.'}</span>
+          {t('builderPanels.ab.menu.test')}
+          <span className="text-xs text-muted-foreground">{reason ?? t('builderPanels.ab.menu.testDetail')}</span>
         </span>
       </DropdownMenuItem>
     </>

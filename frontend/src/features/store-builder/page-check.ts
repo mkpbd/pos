@@ -3,7 +3,10 @@ import { documentContext } from '@/storefront/builder/registry'
 import type { Breakpoint, BuilderContent, Column, DocumentContext } from '@/storefront/builder/types'
 import { safeUrl } from '@/storefront/builder/validate'
 import { hasSeo, readSeo } from './inspector/seo-panel-model'
-import { Collector, focus, isObj, label, list, megabytes, pictures, str, visibleAnywhere, type Obj, type Place, type StyledNode } from './page-check-core'
+import { Collector, focus, isObj, label, list, megabytes, pictures, quotedTitle, str, visibleAnywhere, type Obj, type Place, type StyledNode } from './page-check-core'
+import { currentI18n } from '@/i18n/use-i18n'
+import { ct, elementName } from './builder-text'
+import { translatedRecord } from './catalogue'
 import { runSpeedCheck, type CheckFonts } from './page-check-speed'
 import { runMotionCheck } from './page-check-motion'
 import { runScrollCheck } from './page-check-scroll'
@@ -111,14 +114,15 @@ export const CHECK_LIMITS = {
 } as const
 
 const SEVERITY_ORDER: Record<PageCheckSeverity, number> = { error: 0, warning: 1, tip: 2 }
-export const SEVERITY_LABELS: Record<PageCheckSeverity, string> = { error: 'Errors', warning: 'Warnings', tip: 'Tips' }
+export const SEVERITY_LABELS: Record<PageCheckSeverity, string> = translatedRecord(['error', 'warning', 'tip'] as const, (severity) => `severity.${severity}`)
 
 /* ----------------------------------------------------------------------------------------------
  * Small helpers
  * -------------------------------------------------------------------------------------------- */
 
 const BREAKPOINTS: readonly Breakpoint[] = ['base', 'tablet', 'mobile']
-const DEVICE_WORDS: Record<Breakpoint, string> = { base: 'on computers', tablet: 'on tablets', mobile: 'on phones' }
+/** ' on tablets' / ' on phones' (with the leading space) after "on its background"; nothing for computers. */
+const deviceWords = (bp: Breakpoint) => (bp === 'base' ? '' : ct(bp === 'tablet' ? 'where.tablet' : 'where.mobile'))
 
 /** Visible words of a bit of HTML. */
 export function plainText(html: string): string {
@@ -182,14 +186,7 @@ function resolveColor(theme: PageCheckInput['theme'], value: unknown): string | 
 }
 
 /** Colour roles in plain words. */
-const ROLE_WORDS: Record<string, string> = {
-  text: 'text',
-  heading: 'heading',
-  primary_foreground: 'text-on-primary',
-  accent_foreground: 'text-on-secondary',
-  canvas: 'background',
-  surface: 'surface',
-}
+const ROLE_WORDS: Record<string, string> = translatedRecord(['text', 'heading', 'primary_foreground', 'accent_foreground', 'canvas', 'surface'] as const, (role) => `role.${role}`)
 
 /* ----------------------------------------------------------------------------------------------
  * Checks per element
@@ -200,6 +197,9 @@ const ALT_FALLS_BACK = new Set(['image', 'logo_carousel'])
 
 /** The links and labels of an element: `{field, url, text}` (url null: not a link; text null: no text of its own). */
 type LinkRef = { field: string; textField: string | null; url: string | null; text: string | null; what: string }
+
+/** A link's kind in running text ("button", "link", "icon link"). */
+const whatWord = (what: string) => ct(what === 'button' ? 'what.button' : what === 'icon link' ? 'what.iconLink' : 'what.link')
 
 function links(element: StyledNode): LinkRef[] {
   const p = isObj(element.props) ? element.props : {}
@@ -357,17 +357,16 @@ function checkContrast(element: StyledNode, place: Place, theme: PageCheckInput[
       const r = candidate ? contrastRatio(candidate, background) : null
       return r !== null && r >= min
     })
-    const where = bp === 'base' ? '' : ` ${DEVICE_WORDS[bp]}`
     out.add(
       {
         code: 'low_contrast',
         severity: 'warning',
-        message: `This ${label(element.type)}’s text is hard to read on its background${where} (contrast ${ratio.toFixed(1)}:1, needs at least ${min}:1).`,
+        message: ct('issue.lowContrast', { name: label(element.type), where: deviceWords(bp), ratio: ratio.toFixed(1), min: String(min) }),
         node_id: element.id,
         field: 'color',
         fix: better
-          ? { kind: 'apply', label: `Use the theme ${ROLE_WORDS[better] ?? better} colour`, node_id: element.id, action: { type: 'set-color', breakpoint: bp, color: `theme:${better}` } }
-          : focus('Change the text colour', element.id, 'color', 'style'),
+          ? { kind: 'apply', label: ct('fix.useThemeColour', { role: ROLE_WORDS[better] ?? better }), node_id: element.id, action: { type: 'set-color', breakpoint: bp, color: `theme:${better}` } }
+          : focus(ct('fix.changeTextColour'), element.id, 'color', 'style'),
         details: { ratio: Number(ratio.toFixed(2)), required: min, breakpoint: bp, foreground: fg.color, background },
       },
       place,
@@ -384,10 +383,10 @@ function checkPhoneText(element: StyledNode, place: Place, out: Collector): void
     {
       code: 'small_phone_text',
       severity: 'warning',
-      message: `This ${label(element.type)}’s text is ${Math.round(px * 10) / 10} px on phones; text under ${CHECK_LIMITS.phoneText} px is hard to read on a small screen.`,
+      message: ct('issue.smallPhoneText', { name: label(element.type), size: String(Math.round(px * 10) / 10), min: String(CHECK_LIMITS.phoneText) }),
       node_id: element.id,
       field: 'typography.size',
-      fix: { kind: 'apply', label: `Make it ${CHECK_LIMITS.phoneText} px on phones`, node_id: element.id, action: { type: 'set-text-size', breakpoint: 'mobile', size: `${CHECK_LIMITS.phoneText}px` } },
+      fix: { kind: 'apply', label: ct('fix.phoneSize', { size: String(CHECK_LIMITS.phoneText) }), node_id: element.id, action: { type: 'set-text-size', breakpoint: 'mobile', size: `${CHECK_LIMITS.phoneText}px` } },
       details: { size: px },
     },
     place,
@@ -405,12 +404,10 @@ function checkPictures(element: StyledNode, place: Place, input: PageCheckInput,
         {
           code: 'missing_alt',
           severity: picture.linked ? 'error' : 'warning',
-          message: picture.linked
-            ? `A linked picture in this ${label(element.type)} has no description, so screen readers can’t say where the link goes.`
-            : `A picture in this ${label(element.type)} has no description (alt text) for screen readers and search engines.`,
+          message: ct(picture.linked ? 'issue.missingAltLinked' : 'issue.missingAlt', { name: label(element.type) }),
           node_id: element.id,
           field: picture.altField,
-          fix: focus('Add description', element.id, picture.altField),
+          fix: focus(ct('fix.addDescription'), element.id, picture.altField),
         },
         place,
       )
@@ -419,15 +416,16 @@ function checkPictures(element: StyledNode, place: Place, input: PageCheckInput,
     const wide = (media.width ?? 0) > CHECK_LIMITS.imageWidth
     const heavy = (media.size ?? 0) > CHECK_LIMITS.imageBytes
     if ((wide || heavy) && picture.slot < CHECK_LIMITS.smallSlot) {
-      const facts = [wide ? `${media.width} px wide` : null, heavy && media.size ? megabytes(media.size) : null].filter(Boolean).join(', ')
+      const parts = [wide ? ct('issue.pxWide', { width: String(media.width) }) : null, heavy && media.size ? megabytes(media.size) : null].filter((part): part is string => part !== null)
+      const facts = parts.length === 2 ? ct('issue.factsJoin', { first: parts[0]!, second: parts[1]! }) : (parts[0] ?? '')
       out.add(
         {
           code: 'image_too_big',
           severity: 'tip',
-          message: `A picture in this ${label(element.type)} is ${facts} but shows at most about ${Math.round(picture.slot)} px wide here. A smaller copy (under ${CHECK_LIMITS.imageWidth} px and 1 MB) makes the page load faster, especially on phones.`,
+          message: ct('issue.imageTooBig', { name: label(element.type), facts, slot: String(Math.round(picture.slot)), width: String(CHECK_LIMITS.imageWidth) }),
           node_id: element.id,
           field: picture.field,
-          fix: focus('Choose a smaller picture', element.id, picture.field),
+          fix: focus(ct('fix.smallerPicture'), element.id, picture.field),
           details: { media_id: picture.media_id, width: media.width ?? null, size: media.size ?? null, slot: Math.round(picture.slot) },
         },
         place,
@@ -443,10 +441,10 @@ function checkLinks(element: StyledNode, place: Place, out: Collector): void {
         {
           code: link.what === 'button' ? 'button_no_text' : 'link_no_text',
           severity: link.what === 'button' ? 'error' : 'warning',
-          message: link.what === 'button' ? `A button in this ${label(element.type)} has no text, so shoppers don’t know what it does.` : `This ${label(element.type)} is a link without words, so screen readers can’t say where it goes.`,
+          message: ct(link.what === 'button' ? 'issue.buttonNoText' : 'issue.linkNoText', { name: label(element.type) }),
           node_id: element.id,
           field: link.textField,
-          fix: focus(link.what === 'button' ? 'Add button text' : 'Add a label', element.id, link.textField),
+          fix: focus(ct(link.what === 'button' ? 'fix.addButtonText' : 'fix.addLabel'), element.id, link.textField),
         },
         place,
       )
@@ -458,12 +456,10 @@ function checkLinks(element: StyledNode, place: Place, out: Collector): void {
         {
           code: empty ? 'link_empty' : 'link_invalid',
           severity: 'error',
-          message: empty
-            ? `A ${link.what} in this ${label(element.type)} doesn’t lead anywhere yet.`
-            : `A ${link.what} in this ${label(element.type)} has an address that won’t work (“${link.url}”). Use a page of the store such as /shop, or a full https:// address.`,
+          message: ct(empty ? 'issue.linkEmpty' : 'issue.linkInvalid', { what: whatWord(link.what), name: label(element.type), url: link.url }),
           node_id: element.id,
           field: link.field,
-          fix: focus('Choose where it leads', element.id, link.field),
+          fix: focus(ct('fix.chooseWhere'), element.id, link.field),
         },
         place,
       )
@@ -478,16 +474,16 @@ function checkLinks(element: StyledNode, place: Place, out: Collector): void {
           {
             code: url === '' ? 'text_link_empty' : 'text_link_invalid',
             severity: 'warning',
-            message: url === '' ? `A link in this ${label(element.type)}’s text doesn’t lead anywhere.` : `A link in this ${label(element.type)}’s text has an address that won’t work (“${url}”).`,
+            message: ct(url === '' ? 'issue.textLinkEmpty' : 'issue.textLinkInvalid', { name: label(element.type), url }),
             node_id: element.id,
             field,
-            fix: focus('Fix the link', element.id, field),
+            fix: focus(ct('fix.fixLink'), element.id, field),
           },
           place,
         )
       } else if (plainText(match[2] ?? '') === '') {
         out.add(
-          { code: 'text_link_no_text', severity: 'warning', message: `A link in this ${label(element.type)}’s text has no words to click.`, node_id: element.id, field, fix: focus('Fix the link', element.id, field) },
+          { code: 'text_link_no_text', severity: 'warning', message: ct('issue.textLinkNoText', { name: label(element.type) }), node_id: element.id, field, fix: focus(ct('fix.fixLink'), element.id, field) },
           place,
         )
       }
@@ -522,10 +518,10 @@ function checkHeadings(headings: HeadingRef[], context: DocumentContext, out: Co
       {
         code: 'no_h1',
         severity: 'warning',
-        message: 'The page has no main heading (level 1). Search engines and screen readers use it to understand what the page is about.',
+        message: ct('issue.noH1'),
         node_id: first.node.id,
         field: first.field,
-        fix: first.element ? { kind: 'apply', label: 'Make this the main heading', node_id: first.node.id, action: { type: 'set-heading-level', level: 1 } } : focus('Edit the heading', first.node.id, first.field),
+        fix: first.element ? { kind: 'apply', label: ct('fix.makeMain'), node_id: first.node.id, action: { type: 'set-heading-level', level: 1 } } : focus(ct('fix.editHeading'), first.node.id, first.field),
       },
       first.place,
     )
@@ -536,10 +532,10 @@ function checkHeadings(headings: HeadingRef[], context: DocumentContext, out: Co
       {
         code: 'extra_h1',
         severity: 'warning',
-        message: page ? 'The page has more than one main heading (level 1). Keep one and make the others level 2.' : 'This part of the store sits on pages that already have a main heading (level 1); use level 2 or lower here.',
+        message: ct(page ? 'issue.extraH1' : 'issue.extraH1Part'),
         node_id: h.node.id,
         field: h.field,
-        fix: h.element ? { kind: 'apply', label: 'Make it level 2', node_id: h.node.id, action: { type: 'set-heading-level', level: 2 } } : focus('Edit the heading', h.node.id, h.field),
+        fix: h.element ? { kind: 'apply', label: ct('fix.makeLevel', { level: '2' }), node_id: h.node.id, action: { type: 'set-heading-level', level: 2 } } : focus(ct('fix.editHeading'), h.node.id, h.field),
       },
       h.place,
     )
@@ -552,10 +548,10 @@ function checkHeadings(headings: HeadingRef[], context: DocumentContext, out: Co
         {
           code: 'heading_skipped',
           severity: 'warning',
-          message: `A level ${h.level} heading follows level ${previous}; levels shouldn’t be skipped, so the page outline stays clear.`,
+          message: ct('issue.headingSkipped', { level: String(h.level), previous: String(previous) }),
           node_id: h.node.id,
           field: h.field,
-          fix: h.element ? { kind: 'apply', label: `Make it level ${level}`, node_id: h.node.id, action: { type: 'set-heading-level', level } } : focus('Edit the heading', h.node.id, h.field),
+          fix: h.element ? { kind: 'apply', label: ct('fix.makeLevel', { level: String(level) }), node_id: h.node.id, action: { type: 'set-heading-level', level } } : focus(ct('fix.editHeading'), h.node.id, h.field),
           details: { level: h.level, previous },
         },
         h.place,
@@ -575,10 +571,10 @@ function checkHiddenEverywhere(node: StyledNode & { visibility?: Partial<Record<
     {
       code: 'hidden_everywhere',
       severity: 'warning',
-      message: `This ${label(node.type)} is hidden on computers, tablets and phones, so nobody sees it. Show it on at least one device, or delete it.`,
+      message: ct('issue.hiddenEverywhere', { name: label(node.type) }),
       node_id: node.id,
       field: 'visibility',
-      fix: { kind: 'apply', label: 'Show it on all devices', node_id: node.id, action: { type: 'show-on-all-devices' } },
+      fix: { kind: 'apply', label: ct('fix.showAll'), node_id: node.id, action: { type: 'show-on-all-devices' } },
     },
     place,
   )
@@ -587,10 +583,10 @@ function checkHiddenEverywhere(node: StyledNode & { visibility?: Partial<Record<
 function checkEmptyText(element: StyledNode, place: Place, out: Collector): void {
   const p = isObj(element.props) ? element.props : {}
   if (element.type === 'heading' && str(p.text).trim() === '') {
-    out.add({ code: 'heading_empty', severity: 'warning', message: 'This heading has no text.', node_id: element.id, field: 'text', fix: focus('Write the heading', element.id, 'text') }, place)
+    out.add({ code: 'heading_empty', severity: 'warning', message: ct('issue.headingEmpty'), node_id: element.id, field: 'text', fix: focus(ct('fix.writeHeading'), element.id, 'text') }, place)
   }
   if (element.type === 'text' && plainText(str(p.html)) === '' && !/<img\b/i.test(str(p.html))) {
-    out.add({ code: 'text_empty', severity: 'tip', message: 'This text block is empty. Write something or delete it.', node_id: element.id, field: 'html', fix: focus('Write the text', element.id, 'html') }, place)
+    out.add({ code: 'text_empty', severity: 'tip', message: ct('issue.textEmpty'), node_id: element.id, field: 'html', fix: focus(ct('fix.writeText'), element.id, 'html') }, place)
   }
 }
 
@@ -609,17 +605,17 @@ export function runPageCheck(input: PageCheckInput): PageCheckIssue[] {
         {
           code: 'seo_description_missing',
           severity: 'warning',
-          message: 'The page has no search description. Google shows it under the page title, and Facebook and WhatsApp show it with shared links.',
+          message: ct('issue.seoDescription'),
           node_id: null,
           field: 'seo.description',
-          fix: focus('Add description', null, 'seo.description'),
+          fix: focus(ct('fix.addDescription'), null, 'seo.description'),
         },
         null,
       )
     }
     if (seo.title.trim() === '') {
       out.add(
-        { code: 'seo_title_missing', severity: 'tip', message: 'The page has no search title, so the page name is used. A title that says what you sell helps people find the page.', node_id: null, field: 'seo.title', fix: focus('Add title', null, 'seo.title') },
+        { code: 'seo_title_missing', severity: 'tip', message: ct('issue.seoTitle'), node_id: null, field: 'seo.title', fix: focus(ct('fix.addTitle'), null, 'seo.title') },
         null,
       )
     }
@@ -656,10 +652,10 @@ export function runPageCheck(input: PageCheckInput): PageCheckIssue[] {
           {
             code: 'global_unavailable',
             severity: 'error',
-            message: `The global section${global && global.title ? ` “${str(global.title)}”` : ''} can’t be shown here (it was deleted or is made for another part of the store). Remove it from the page.`,
+            message: ct('issue.globalUnavailable', { title: quotedTitle(global ? str(global.title) : null) }),
             node_id: id,
             field: null,
-            fix: focus('Select it', id, null),
+            fix: focus(ct('fix.selectIt'), id, null),
           },
           null,
         )
@@ -676,7 +672,7 @@ export function runPageCheck(input: PageCheckInput): PageCheckIssue[] {
     const columns = Array.isArray(section.columns) ? section.columns : []
     const empty = columns.every((column) => (column.elements ?? []).length === 0)
     if (empty) {
-      out.add({ code: 'empty_section', severity: 'warning', message: 'This section is empty. Add something to it, or delete it.', node_id: id, field: null, fix: focus('Select the section', id, null) }, owner ? null : sectionPlace)
+      out.add({ code: 'empty_section', severity: 'warning', message: ct('issue.emptySection'), node_id: id, field: null, fix: focus(ct('fix.selectSection'), id, null) }, owner ? null : sectionPlace)
     }
     for (const column of columns) {
       const width = typeof column.width?.base === 'number' ? column.width.base / 100 : 1
@@ -698,7 +694,8 @@ function checkStorePage(input: PageCheckInput, out: Collector): void {
   const template = templateKeyOf(input.document.key ?? '')
   if (!template) return
   const type = coreElementOf(template)
-  const name = CORE_NAMES[type] ?? 'its main part'
+  // English: the store page's own words for it; Bangla: the element's name.
+  const name = currentI18n().locale === 'en' ? (CORE_NAMES[type] ?? ct('mainPart')) : elementName(type)
   const found = elementsOfTypeWithState(input.content, type)
   const ids = found.map((e) => e.id)
   if (ids.length === 1 && found[0]!.hidden) {
@@ -708,10 +705,10 @@ function checkStorePage(input: PageCheckInput, out: Collector): void {
       {
         code: 'TEMPLATE_CORE_MISSING',
         severity: 'error',
-        message: `The main part of this store page, ${name}, is hidden, so shoppers wouldn’t see it. Show it again (the eye in Layers).`,
+        message: ct('issue.coreHidden', { name }),
         node_id: id,
         field: null,
-        fix: focus('Select it', id, null),
+        fix: focus(ct('fix.selectIt'), id, null),
         details: { element: type, hidden: true },
       },
       null,
@@ -723,10 +720,10 @@ function checkStorePage(input: PageCheckInput, out: Collector): void {
       {
         code: 'TEMPLATE_CORE_MISSING',
         severity: 'error',
-        message: `This store page needs its main part: ${name}. Without it the page can’t be published. Add it, then design around it.`,
+        message: ct('issue.coreMissing', { name }),
         node_id: null,
         field: null,
-        fix: { kind: 'insert', label: 'Add it', type },
+        fix: { kind: 'insert', label: ct('fix.addIt'), type },
         details: { element: type },
       },
       null,
@@ -738,10 +735,10 @@ function checkStorePage(input: PageCheckInput, out: Collector): void {
       {
         code: 'TEMPLATE_CORE_DUPLICATE',
         severity: 'error',
-        message: `This store page has ${name} more than once. Keep one and delete the others.`,
+        message: ct('issue.coreDuplicate', { name }),
         node_id: id,
         field: null,
-        fix: focus('Select it', id, null),
+        fix: focus(ct('fix.selectIt'), id, null),
         details: { element: type },
       },
       null,
@@ -809,20 +806,20 @@ export function fromServerIssue(issue: ServerCheckIssue): PageCheckIssue {
   const field = serverFieldKey(raw)
   const fix: PageCheckFix | null = issue.node_id && details.fix === 'remove_entrance'
     ? // B18 MOTION_LCP: the entrance can be removed right away.
-      { kind: 'apply', label: 'Remove animation', node_id: issue.node_id, action: { type: 'remove-entrance' } }
+      { kind: 'apply', label: ct('fix.removeAnimation'), node_id: issue.node_id, action: { type: 'remove-entrance' } }
     : issue.node_id && details.fix === 'remove_scroll_effect'
     ? // B19 SCROLL_EFFECT_TOP.
-      { kind: 'apply', label: 'Remove scroll effect', node_id: issue.node_id, action: { type: 'remove-scroll-effect' } }
+      { kind: 'apply', label: ct('fix.removeScroll'), node_id: issue.node_id, action: { type: 'remove-scroll-effect' } }
     : issue.node_id && details.fix === 'turn_off_pin'
     ? // B19 HORIZONTAL_GALLERY_LONG.
-      { kind: 'apply', label: 'Turn off pinning', node_id: issue.node_id, action: { type: 'turn-off-pin' } }
+      { kind: 'apply', label: ct('fix.turnOffPin'), node_id: issue.node_id, action: { type: 'turn-off-pin' } }
     : issue.node_id && details.fix === 'set_play_view'
     ? // B20 ILLUSTRATION_TOP.
-      { kind: 'apply', label: 'Play once when seen', node_id: issue.node_id, action: { type: 'set-play-view' } }
+      { kind: 'apply', label: ct('fix.playOnce'), node_id: issue.node_id, action: { type: 'set-play-view' } }
     : issue.node_id
-    ? focus(field ? 'Fix it' : 'Select it', issue.node_id, field)
+    ? focus(ct(field ? 'fix.fixIt' : 'fix.selectIt'), issue.node_id, field)
     : field?.startsWith('seo.')
-      ? focus('Fix it', null, field)
+      ? focus(ct('fix.fixIt'), null, field)
       : null
   return {
     key: `server:${issue.code}:${issue.node_id ?? ''}:${field ?? ''}`,
@@ -860,10 +857,10 @@ export function checkCounts(issues: readonly PageCheckIssue[]): CheckCounts {
 /** "2 errors, 1 warning" (tips left out; "No problems found" when there are none). */
 export function countsText(counts: CheckCounts): string {
   const parts: string[] = []
-  if (counts.errors) parts.push(`${counts.errors} ${counts.errors === 1 ? 'error' : 'errors'}`)
-  if (counts.warnings) parts.push(`${counts.warnings} ${counts.warnings === 1 ? 'warning' : 'warnings'}`)
-  if (parts.length === 0) return counts.tips ? `No problems found, ${counts.tips} ${counts.tips === 1 ? 'tip' : 'tips'}` : 'No problems found'
-  return parts.join(', ')
+  if (counts.errors) parts.push(ct('counts.errors', { count: String(counts.errors) }))
+  if (counts.warnings) parts.push(ct('counts.warnings', { count: String(counts.warnings) }))
+  if (parts.length === 0) return counts.tips ? ct('counts.noneWithTips', { tips: ct('counts.tips', { count: String(counts.tips) }) }) : ct('counts.none')
+  return parts.length === 2 ? ct('counts.join', { first: parts[0]!, second: parts[1]! }) : parts[0]!
 }
 
 export function groupBySeverity(issues: readonly PageCheckIssue[]): { severity: PageCheckSeverity; label: string; issues: PageCheckIssue[] }[] {

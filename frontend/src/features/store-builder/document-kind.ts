@@ -2,6 +2,8 @@ import { documentContext, elementMeta } from '@/storefront/builder/registry'
 import { TEMPLATE_CORE_ELEMENT, templateKeyOf, type StoreTemplateKey } from '@/storefront/builder/templates/types'
 import type { DocumentContext } from '@/storefront/builder/types'
 import type { DocumentKind, ProductLayoutKey, ProductZoneKey, TargetedZoneKey, ZoneDocumentKey as ZoneKey, ZoneTarget } from './api'
+import { ct, ctDynamic } from './builder-text'
+import { translatedRecord } from './catalogue'
 
 /*
  * What kind of document the editor has open (B4) and what that means for people: which elements
@@ -96,7 +98,7 @@ export const isCoreElement = (type: string) => CORE_TYPES.has(type)
 export const documentTemplate = (doc: { kind?: string; key?: string | null }): StoreTemplateKey | null => ((doc.kind ?? 'page') === 'page' ? templateKeyOf(doc.key ?? '') : null)
 
 export type KindInfo = {
-  /** "page", "header", "footer", "area". */
+  /** "page", "header", "footer", "area" (BN3c: in the admin's language). */
   noun: string
   /** Where it shows, for the strip above the canvas (null: a normal page, no strip). */
   placement: string | null
@@ -115,31 +117,14 @@ export const ZONE_TITLES: Record<ZoneKey, string> = {
   'zone:product.bottom': 'Product page bottom',
 }
 
-export const ZONE_PLACEMENT: Record<ZoneKey, string> = {
-  'zone:listing.top': 'Above the product grid on shop, category, brand and search pages.',
-  'zone:listing.bottom': 'Below the product grid on shop, category, brand and search pages.',
-  'zone:product.below_price': 'Under the price on every product page, above Add to cart.',
-  'zone:product.after': 'Below the product details on every product page.',
-  'zone:product.bottom': 'At the very bottom of every product page, after related products.',
-}
+/** Where each zone shows (BN3c: `builderChecks.kind.zone.<zone>`, read when used). */
+export const ZONE_PLACEMENT: Record<ZoneKey, string> = translatedRecord(ZONE_DOCUMENT_KEYS, (key) => `kind.${key.replace(':', '.')}`)
 
-/** P1b: where a product zone's version for a category or a product shows. */
-const VERSION_PLACEMENT: Record<ProductZoneKey, { where: string; category: (name: string) => string; product: (name: string) => string }> = {
-  'zone:product.below_price': {
-    where: 'Under the price',
-    category: (name) => `Under the price on product pages in “${name}” and its subcategories.`,
-    product: (name) => `Under the price on the “${name}” product page only.`,
-  },
-  'zone:product.after': {
-    where: 'Below the product details',
-    category: (name) => `Below the product details on product pages in “${name}” and its subcategories.`,
-    product: (name) => `Below the product details on the “${name}” product page only.`,
-  },
-  'zone:product.bottom': {
-    where: 'At the bottom of the product page',
-    category: (name) => `At the bottom of product pages in “${name}” and its subcategories.`,
-    product: (name) => `At the bottom of the “${name}” product page only.`,
-  },
+/** P1b: where a product zone's version for a category or a product shows (`builderChecks.kind.version.<zone>.*`). */
+const VERSION_WORDS: Record<ProductZoneKey, 'below_price' | 'after' | 'bottom'> = {
+  'zone:product.below_price': 'below_price',
+  'zone:product.after': 'after',
+  'zone:product.bottom': 'bottom',
 }
 
 const ZONE_SAMPLE: Record<ZoneKey, KindInfo['sample']> = {
@@ -153,89 +138,76 @@ const ZONE_SAMPLE: Record<ZoneKey, KindInfo['sample']> = {
 /** Where a zone document shows; a version names its category or product (`target.name`, null when it is gone). */
 function zonePlacement(key: string, target: ZoneTarget | null | undefined): string {
   const parsed = parseZoneKey(key)
-  if (!parsed) return 'Shown on your shop pages.'
+  if (!parsed) return ct('kind.zone.unknown')
   if (!parsed.target) return ZONE_PLACEMENT[parsed.zone]
-  const words = VERSION_PLACEMENT[parsed.zone as ProductZoneKey]
+  const words = VERSION_WORDS[parsed.zone as ProductZoneKey]
   const name = target && target.id === parsed.target.id ? target.name : null
   const type = parsed.target.type
-  if (name === null) return `${words.where} — for a ${type} that no longer exists, so shoppers don’t see this version.`
-  return type === 'category' ? `${words.category(name)} A product’s own version wins over this one.` : words.product(name)
+  if (name === null) return ct(type === 'category' ? 'kind.version.goneCategory' : 'kind.version.goneProduct', { where: ctDynamic(`kind.version.${words}.where`) })
+  return type === 'category'
+    ? ct('kind.version.categoryWins', { text: ctDynamic(`kind.version.${words}.category`, { name }) })
+    : ctDynamic(`kind.version.${words}.product`, { name })
 }
 
-/** B14: where a store page design shows (the strip above the canvas). */
-const TEMPLATE_PLACEMENT: Record<StoreTemplateKey, string> = {
-  shop: 'Your design for the shop page (/shop), with all your products. Once published, shoppers see it instead of the standard shop page.',
-  category: 'Your design for every category page. Once published, shoppers see it instead of the standard category page; the canvas shows it with the category chosen under “Preview with”.',
-  brand: 'Your design for every brand page. Once published, shoppers see it instead of the standard brand page; the canvas shows it with the brand chosen under “Preview with”.',
-  search: 'Your design for the search results page. Once published, shoppers see it instead of the standard one; the canvas shows it with the words chosen under “Preview with”.',
-  blog_post: 'Your design for every blog post. Once published, readers see it instead of the standard post page; the canvas shows the post chosen under “Preview with”.',
-  order: 'Your design for the order page shoppers see after ordering and when they check their order. Each shopper sees only their own order; the canvas shows the order chosen under “Preview with”, with personal details hidden.',
-  not_found: 'Your design for the page shoppers see when an address doesn’t exist. Once published, it replaces the standard “Page not found” page.',
-}
-
-const TEMPLATE_EMPTY = 'This store page is empty. Add its main part from the Add panel, then anything else around it — banners, text, trust badges.'
-
-const PRODUCT_LAYOUT_EMPTY = 'This product page is empty. Add the product’s blocks from the Product group of the Add panel — photos, name, price, Buy — and anything else around them.'
+/** B14: where a store page design shows (the strip above the canvas; `builderChecks.kind.template.<key>`). */
+const templatePlacement = (template: StoreTemplateKey) => ctDynamic(`kind.template.${template}`)
 
 /** B22b: where a product page layout shows (a version names its category or product; `target.name` null = gone). */
 function productLayoutPlacement(key: string, target: ZoneTarget | null | undefined): string {
   const parsed = parseProductLayoutKey(key)
-  const after = 'Once published, shoppers see it instead of the standard product page. The canvas shows it with the product chosen under “Preview with”.'
-  if (!parsed) return `Your design for every product page. ${after}`
+  if (!parsed) return ct('kind.layout.all')
   const name = target && target.id === parsed.id ? target.name : null
-  if (name === null) return `Your product page design for a ${parsed.type} that no longer exists, so shoppers don’t see it.`
-  return parsed.type === 'category'
-    ? `Your design for product pages in “${name}” and its subcategories. A product’s own design wins over this one. ${after}`
-    : `Your design for the “${name}” product page only. ${after}`
+  if (name === null) return ct(parsed.type === 'category' ? 'kind.layout.goneCategory' : 'kind.layout.goneProduct')
+  return ct(parsed.type === 'category' ? 'kind.layout.category' : 'kind.layout.product', { name })
 }
 
 export function kindInfo(doc: { kind: DocumentKind; key: string; target?: ZoneTarget | null }): KindInfo {
   switch (doc.kind) {
     case 'header':
       return {
-        noun: 'header',
-        placement: 'Shown at the top of every page. Phones show its phone layout — see the Phone preview.',
-        empty: 'Your header is empty. Drag the logo, a menu or the cart from the Add panel onto this area.',
+        noun: ct('kind.noun.header'),
+        placement: ct('kind.header.placement'),
+        empty: ct('kind.header.empty'),
         sample: 'below',
       }
     case 'footer':
       return {
-        noun: 'footer',
-        placement: 'Shown at the bottom of every page, on all screen sizes.',
-        empty: 'Your footer is empty. Drag a menu, contact details or social icons from the Add panel onto this area.',
+        noun: ct('kind.noun.footer'),
+        placement: ct('kind.footer.placement'),
+        empty: ct('kind.footer.empty'),
         sample: 'above',
       }
     case 'zone': {
       const zone = parseZoneKey(doc.key)?.zone
       return {
-        noun: 'area',
+        noun: ct('kind.noun.area'),
         placement: zonePlacement(doc.key, doc.target),
-        empty: 'This area is empty. Drag an element from the Add panel onto it — for example a banner or a call to action.',
+        empty: ct('kind.zone.empty'),
         sample: zone ? ZONE_SAMPLE[zone] : 'above',
       }
     }
     case 'global':
       return {
-        noun: 'global section',
-        placement: 'A global section shows the same on every page that uses it. Publish it to update all of them at once.',
-        empty: 'This global section is empty. Drag an element from the Add panel onto it.',
+        noun: ct('kind.noun.global'),
+        placement: ct('kind.global.placement'),
+        empty: ct('kind.global.empty'),
         sample: 'none',
       }
     case 'popup':
       return {
-        noun: 'popup',
-        placement: 'Shown on your shop as set in Popup settings, once it is published and switched on. Never on the cart, checkout, account or order pages.',
-        empty: 'This popup is empty. Drag a heading, a text, a button or a form from the Add panel into it.',
+        noun: ct('kind.noun.popup'),
+        placement: ct('kind.popup.placement'),
+        empty: ct('kind.popup.empty'),
         sample: 'behind',
       }
     case 'product_layout':
-      return { noun: 'product page', placement: productLayoutPlacement(doc.key, doc.target), empty: PRODUCT_LAYOUT_EMPTY, sample: 'none' }
+      return { noun: ct('kind.noun.productPage'), placement: productLayoutPlacement(doc.key, doc.target), empty: ct('kind.productLayout.empty'), sample: 'none' }
     case 'page': {
       const template = documentTemplate(doc)
-      if (template) return { noun: 'store page', placement: TEMPLATE_PLACEMENT[template], empty: TEMPLATE_EMPTY, sample: 'none' }
-      return { noun: 'page', placement: null, empty: 'This page is empty. Drag an element from the Add panel onto this area, or click one to add it.', sample: 'none' }
+      if (template) return { noun: ct('kind.noun.storePage'), placement: templatePlacement(template), empty: ct('kind.template.empty'), sample: 'none' }
+      return { noun: ct('kind.noun.page'), placement: null, empty: ct('kind.page.empty'), sample: 'none' }
     }
     default:
-      return { noun: 'page', placement: null, empty: 'This page is empty. Drag an element from the Add panel onto this area, or click one to add it.', sample: 'none' }
+      return { noun: ct('kind.noun.page'), placement: null, empty: ct('kind.page.empty'), sample: 'none' }
   }
 }

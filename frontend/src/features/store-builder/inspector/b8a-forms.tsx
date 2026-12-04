@@ -528,7 +528,6 @@ export function BundleForm(props: B8aFormProps<BundleElement>) {
 
 /** The B8a form for a node, or null for other types. */
 export function B8aForm(props: B8aFormProps<Element>) {
-  const t = useT()
   const pass = <N,>() => props as unknown as B8aFormProps<N>
   switch (props.node.type) {
     case 'pricing_table':

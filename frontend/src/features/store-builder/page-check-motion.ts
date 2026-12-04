@@ -2,6 +2,7 @@ import { documentContext } from '@/storefront/builder/registry'
 import { textEffectSource } from '@/storefront/builder/validate'
 import type { PageCheckInput, PageCheckIssue } from './page-check'
 import { Collector, focus, isObj, list, str, visibleAnywhere, type Obj } from './page-check-core'
+import { ct } from './builder-text'
 import { effectTextOf, TEXT_EFFECT_FIELDS, TEXT_EFFECT_LIMITS, charCount } from './inspector/b18-text-effect'
 
 /*
@@ -67,11 +68,7 @@ function nodesOf(section: Node): Node[] {
   return out
 }
 
-const LCP_MESSAGES = {
-  section: 'Your first section appears late because it has an entrance animation. Remove its animation for a faster store.',
-  image: 'Your top picture appears late; remove its animation for a faster store.',
-  heading: 'Your top heading appears late; remove its animation for a faster store.',
-} as const
+const LCP_MESSAGES = { section: 'issue.lcpSection', image: 'issue.lcpImage', heading: 'issue.lcpHeading' } as const
 
 export function runMotionCheck(input: PageCheckInput): PageCheckIssue[] {
   const out = new Collector()
@@ -84,10 +81,10 @@ export function runMotionCheck(input: PageCheckInput): PageCheckIssue[] {
       {
         code: 'MOTION_LCP',
         severity: 'warning',
-        message: LCP_MESSAGES[kind],
+        message: ct(LCP_MESSAGES[kind]),
         node_id: id,
         field: null,
-        fix: { kind: 'apply', label: 'Remove animation', node_id: id, action: { type: 'remove-entrance' } },
+        fix: { kind: 'apply', label: ct('fix.removeAnimation'), node_id: id, action: { type: 'remove-entrance' } },
         details: { field: 'style.base.motion.entrance', fix: 'remove_entrance' },
       },
       null,
@@ -118,10 +115,10 @@ export function runMotionCheck(input: PageCheckInput): PageCheckIssue[] {
         {
           code: 'MOTION_TOO_MUCH',
           severity: 'warning',
-          message: `${loops.length} things in this section keep moving at once. That is tiring to look at: keep an attention loop on one or two things (at most ${MOTION_CHECK_LIMITS.loopsPerSection}).`,
+          message: ct('issue.loopsInSection', { count: String(loops.length), limit: String(MOTION_CHECK_LIMITS.loopsPerSection) }),
           node_id: id,
           field: null,
-          fix: focus('Select the section', id, null, 'style'),
+          fix: focus(ct('fix.selectSection'), id, null, 'style'),
           details: { ids: loops.map((n) => str(n.id)), count: loops.length, limit: MOTION_CHECK_LIMITS.loopsPerSection },
         },
         null,
@@ -133,10 +130,10 @@ export function runMotionCheck(input: PageCheckInput): PageCheckIssue[] {
       {
         code: 'MOTION_TOO_MUCH',
         severity: 'warning',
-        message: `${forever.length} animations on this page keep looping forever. Let most of them stop after a few times (turn off “Keep looping”; at most ${MOTION_CHECK_LIMITS.loopForever}).`,
+        message: ct('issue.loopForever', { count: String(forever.length), limit: String(MOTION_CHECK_LIMITS.loopForever) }),
         node_id: null,
         field: null,
-        fix: focus('Show the first one', forever[0]!, null, 'style'),
+        fix: focus(ct('fix.showFirst'), forever[0]!, null, 'style'),
         details: { ids: forever, count: forever.length, limit: MOTION_CHECK_LIMITS.loopForever },
       },
       null,
@@ -162,10 +159,10 @@ export function runMotionCheck(input: PageCheckInput): PageCheckIssue[] {
             {
               code: 'TEXT_EFFECT_LONG',
               severity: 'warning',
-              message: `A rotating word has ${longest} characters, so it is hard to read while it changes. Use words of ${TEXT_EFFECT_LIMITS.longWord} characters or fewer.`,
+              message: ct('issue.rotateLong', { count: String(longest), limit: String(TEXT_EFFECT_LIMITS.longWord) }),
               node_id: id,
               field: 'text_effect',
-              fix: focus('Shorten the words', id, 'text_effect'),
+              fix: focus(ct('fix.shortenWords'), id, 'text_effect'),
               details: { field: 'props.text_effect.words', limit: TEXT_EFFECT_LIMITS.longWord },
             },
             null,
@@ -180,10 +177,10 @@ export function runMotionCheck(input: PageCheckInput): PageCheckIssue[] {
             {
               code: 'TEXT_EFFECT_LONG',
               severity: 'warning',
-              message: `This text is long for the typewriter effect (${longest} characters), so shoppers wait to read it. Use a text of ${TEXT_EFFECT_LIMITS.longTypewriter} characters or fewer, or another effect.`,
+              message: ct('issue.typewriterLong', { count: String(longest), limit: String(TEXT_EFFECT_LIMITS.longTypewriter) }),
               node_id: id,
               field: 'text_effect',
-              fix: focus('Change the effect', id, 'text_effect'),
+              fix: focus(ct('fix.changeEffect'), id, 'text_effect'),
               details: { field: 'props.text_effect.type', limit: TEXT_EFFECT_LIMITS.longTypewriter },
             },
             null,

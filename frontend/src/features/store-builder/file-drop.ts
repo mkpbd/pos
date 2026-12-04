@@ -1,3 +1,5 @@
+import type { AdminTranslate } from '@/i18n/types'
+import { currentI18n, translate } from '@/i18n/use-i18n'
 import { galleryListOf } from '@/storefront/builder/canvas/file-targets'
 import type { FileDropTarget } from '@/storefront/builder/canvas/protocol'
 import { B19_LIMITS, B6_LIMITS, B8A_LIMITS } from '@/storefront/builder/validate'
@@ -106,8 +108,6 @@ function insertPictures(
   return { content: next, ids }
 }
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
-
 /** The page with the uploaded pictures placed at the drop target. */
 export function applyDroppedPictures(
   content: BuilderContent,
@@ -115,15 +115,15 @@ export function applyDroppedPictures(
   pictures: DroppedPicture[],
   ctx: { breakpoint: Breakpoint; registry: ElementsMetadata; context?: DocumentContext },
 ): DropOutcome {
-  if (pictures.length === 0) return unchanged(content, 'No pictures to add.')
+  if (pictures.length === 0) return unchanged(content, translate('builderEditor.fd.none'))
   if (target.into === 'page') return newSectionOfPictures(content, target.index ?? content.sections.length, pictures, ctx)
   const info = findNode(content, target.node_id)
-  if (!info) return unchanged(content, 'That part of the page is gone. Drop the pictures again.')
+  if (!info) return unchanged(content, translate('builderEditor.fd.gone'))
   const node = info.node
   const [first, ...rest] = pictures as [DroppedPicture, ...DroppedPicture[]]
 
   if (target.kind === 'replace') {
-    if (node.type !== 'image') return unchanged(content, 'Drop the picture on a picture to replace it.')
+    if (node.type !== 'image') return unchanged(content, translate('builderEditor.fd.replaceOnPicture'))
     const props = node.props as { media_id: string | null; alt: string }
     // A new picture gets the new description (the old one described the old picture).
     let next = setNode(content, { ...node, props: { ...props, media_id: first.mediaId, alt: first.alt || props.alt } } as BuilderNode)
@@ -136,22 +136,22 @@ export function applyDroppedPictures(
       const added = insertPictures(next, info.parentId, column?.elements[own + 1]?.id ?? null, own + 1, rest, ctx)
       next = added.content
       placed += added.ids.length
-      if (added.ids.length < rest.length) note = `${plural(rest.length - added.ids.length, 'picture', 'pictures')} didn’t fit in this column.`
+      if (added.ids.length < rest.length) note = translate('builderEditor.fd.notFitColumn', { count: rest.length - added.ids.length })
     }
     return { content: next, select: node.id, placed, note }
   }
 
   if (target.kind === 'background') {
-    if (node.type !== 'section' && node.type !== 'inner_row' && node.type !== 'column') return unchanged(content, 'Drop the picture on a section to use it as the background.')
+    if (node.type !== 'section' && node.type !== 'inner_row' && node.type !== 'column') return unchanged(content, translate('builderEditor.fd.backgroundOnSection'))
     const next = setBackground(content, node, first.mediaId, ctx.breakpoint)
-    const note = rest.length > 0 ? `A background takes one picture. ${rest.length === 1 ? 'The other one is' : `The other ${rest.length} are`} in your media library.` : null
+    const note = rest.length > 0 ? translate('builderEditor.fd.backgroundOne', { count: rest.length }) : null
     return { content: next, select: node.id, placed: 1, note }
   }
 
   if (target.into === 'items') {
     const props = ((node as { props?: unknown }).props ?? {}) as Record<string, unknown>
     const list = galleryListOf(node.type, props)
-    if (!list) return unchanged(content, 'This part can’t hold pictures.')
+    if (!list) return unchanged(content, translate('builderEditor.fd.cantHold'))
     const items = [...((props[list] as { id: string; media_id: string | null; alt: string }[] | undefined) ?? [])]
     const max = LIST_MAX[node.type] ?? 12
     let placed = 0
@@ -166,14 +166,14 @@ export function applyDroppedPictures(
       }
       placed += 1
     }
-    if (placed === 0) return unchanged(content, `This ${GALLERY_NOUN[node.type] ?? 'gallery'} is full (${max} pictures at most).`)
+    if (placed === 0) return unchanged(content, translate('builderEditor.fd.full', { noun: galleryNoun(node.type), max: String(max) }))
     const next = setNode(content, { ...node, props: { ...props, [list]: items } } as BuilderNode)
-    const note = placed < pictures.length ? `${plural(pictures.length - placed, 'picture', 'pictures')} didn’t fit: this ${GALLERY_NOUN[node.type] ?? 'gallery'} holds ${max} at most.` : null
+    const note = placed < pictures.length ? translate('builderEditor.fd.notFitList', { count: pictures.length - placed, noun: galleryNoun(node.type), max: String(max) }) : null
     return { content: next, select: node.id, placed, note }
   }
 
   // New picture elements in a column; B22a: several in an empty column make one gallery.
-  if (info.kind !== 'column') return unchanged(content, 'Drop the pictures between the parts of a section.')
+  if (info.kind !== 'column') return unchanged(content, translate('builderEditor.fd.betweenParts'))
   if ((node as Column).elements.length === 0) {
     const gallery = galleryOf(content, pictures, ctx)
     if (gallery) {
@@ -182,8 +182,8 @@ export function applyDroppedPictures(
     }
   }
   const added = insertPictures(content, node.id, target.before, target.index, pictures, ctx)
-  if (added.ids.length === 0) return unchanged(content, 'There’s no room for more parts here. Drop the pictures somewhere else.')
-  const note = added.ids.length < pictures.length ? `${plural(pictures.length - added.ids.length, 'picture', 'pictures')} didn’t fit here.` : null
+  if (added.ids.length === 0) return unchanged(content, translate('builderEditor.fd.noRoomParts'))
+  const note = added.ids.length < pictures.length ? translate('builderEditor.fd.notFitHere', { count: pictures.length - added.ids.length }) : null
   return { content: added.content, select: added.ids[0] ?? null, placed: added.ids.length, note }
 }
 
@@ -210,17 +210,22 @@ function newSectionOfPictures(
   const gallery = galleryOf(content, pictures, ctx)
   const section = newSectionFor(gallery, existing)
   let next = insertSection(content, section, index)
-  if (next === content) return unchanged(content, 'There’s no room for another section on this page.')
+  if (next === content) return unchanged(content, translate('builderEditor.fd.noRoomSection'))
   if (gallery) return { content: next, select: gallery.id, placed: pictures.length, note: null }
   const columnId = section.columns[0]!.id
   const added = insertPictures(next, columnId, null, 0, pictures, ctx)
   next = added.content
-  if (added.ids.length === 0) return unchanged(content, 'There’s no room for more parts here. Drop the pictures somewhere else.')
-  const note = added.ids.length < pictures.length ? `${plural(pictures.length - added.ids.length, 'picture', 'pictures')} didn’t fit here.` : null
+  if (added.ids.length === 0) return unchanged(content, translate('builderEditor.fd.noRoomParts'))
+  const note = added.ids.length < pictures.length ? translate('builderEditor.fd.notFitHere', { count: pictures.length - added.ids.length }) : null
   return { content: next, select: added.ids[0] ?? null, placed: added.ids.length, note }
 }
 
-const GALLERY_NOUN: Record<string, string> = { gallery: 'gallery', image_carousel: 'carousel', logo_carousel: 'logo carousel', photo_grid: 'photo grid', horizontal_gallery: 'gallery' }
+const GALLERY_NOUN = { gallery: 'gallery', image_carousel: 'carousel', logo_carousel: 'logoCarousel', photo_grid: 'photoGrid', horizontal_gallery: 'gallery' } as const
+
+/** What a gallery-like element is called in the messages ("gallery", "carousel" …). */
+function galleryNoun(type: string): string {
+  return translate(`builderEditor.fd.noun.${GALLERY_NOUN[type as keyof typeof GALLERY_NOUN] ?? 'gallery'}`)
+}
 
 /** A new item of a gallery-like list, shaped like the inspector's (B6 / B8a / B19 forms). */
 function newListItem(type: string, id: string, picture: DroppedPicture): Record<string, unknown> & { id: string; media_id: string; alt: string } {
@@ -238,10 +243,10 @@ function newListItem(type: string, id: string, picture: DroppedPicture): Record<
 }
 
 /** What a drop target is called on the canvas ("Replace picture", "Add 3 pictures here" …). */
-export function dropLabel(target: Pick<FileDropTarget, 'kind' | 'into'>, count?: number): string {
+export function dropLabel(target: Pick<FileDropTarget, 'kind' | 'into'>, count?: number, t: AdminTranslate = currentI18n().t): string {
   const many = count !== undefined && count > 1
-  if (target.kind === 'replace') return many ? `Replace picture (+${count - 1} below)` : 'Replace picture'
-  if (target.kind === 'background') return 'Use as background'
-  if (target.into === 'items') return many ? `Add ${count} pictures to the gallery` : 'Add to the gallery'
-  return many ? `Add ${count} pictures here` : 'Add a picture here'
+  if (target.kind === 'replace') return many ? t('builderEditor.fd.label.replaceMany', { more: count - 1 }) : t('builderEditor.picture.replaceTitle')
+  if (target.kind === 'background') return t('builderEditor.fd.label.background')
+  if (target.into === 'items') return many ? t('builderEditor.fd.label.galleryMany', { count }) : t('builderEditor.fd.label.gallery')
+  return many ? t('builderEditor.fd.label.hereMany', { count }) : t('builderEditor.fd.label.here')
 }

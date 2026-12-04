@@ -1,6 +1,7 @@
 import { evaluateAudience } from '@/storefront/builder/audience/evaluate'
 import { WEEKDAYS, type Audience, type AudienceCampaigns, type PreviewContext, type Weekday } from '@/storefront/builder/audience/types'
 import type { BuilderContent, Device } from '@/storefront/builder/types'
+import { translate } from '@/i18n/use-i18n'
 import { DAY_SHORT, LANGUAGE_WORDS, clock, taka } from './words'
 
 /*
@@ -40,10 +41,13 @@ export function previewContext(settings: PreviewSettings, device: Device): Previ
 
 /** A short line for the toolbar button: "New visitor · guest · Fri 8 PM". */
 export function previewSummary(settings: PreviewSettings, names: { district?: string | null; campaign?: string | null } = {}): string {
-  const parts = [settings.visitor === 'new' ? 'New visitor' : 'Returning visitor', settings.account === 'guest' ? 'guest' : 'signed in']
-  if (settings.district_id !== null) parts.push(names.district ?? 'a district')
-  if (settings.campaign) parts.push(names.campaign ?? settings.campaign.utm_campaign ?? settings.campaign.utm_source ?? 'a campaign')
-  if (settings.cart_subtotal !== '0.00' && settings.cart_subtotal !== '0') parts.push(`cart ${taka(settings.cart_subtotal)}`)
+  const parts = [
+    translate(settings.visitor === 'new' ? 'builderTools.preview.newVisitor' : 'builderTools.preview.returningVisitor'),
+    translate(settings.account === 'guest' ? 'builderTools.preview.guest' : 'builderTools.preview.signedIn'),
+  ]
+  if (settings.district_id !== null) parts.push(names.district ?? translate('builderTools.preview.aDistrict'))
+  if (settings.campaign) parts.push(names.campaign ?? settings.campaign.utm_campaign ?? settings.campaign.utm_source ?? translate('builderTools.audience.aCampaign'))
+  if (settings.cart_subtotal !== '0.00' && settings.cart_subtotal !== '0') parts.push(translate('builderTools.preview.cart', { amount: taka(settings.cart_subtotal) }))
   parts.push(`${DAY_SHORT[settings.day]} ${clock(settings.time)}`)
   parts.push(LANGUAGE_WORDS[settings.language])
   return parts.join(' · ')

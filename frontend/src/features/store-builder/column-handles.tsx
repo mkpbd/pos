@@ -1,4 +1,5 @@
-import { useEffect, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useEffect, useMemo, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useT } from '@/i18n/use-i18n'
 import type { Rect } from '@/storefront/builder/canvas/protocol'
 import { MIN_WIDTH, resizePair, sideBySide } from './column-resize'
 import { keyboardColumnLeft, snapColumnLeft, type SnapGuide } from './snapping'
@@ -24,6 +25,10 @@ export function ColumnHandles({ row, rects, scale, onResize }: {
   scale: number
   onResize: (rowId: string, index: number, left: number, phase: ResizePhase) => void
 }) {
+  // BN3c: the words, looked up once per language — the handles draw again on every pointer move.
+  const t = useT()
+  const words = useMemo(() => ({ width: t('builderEditor.columns.width', { a: '{a}', b: '{b}' }), value: t('builderEditor.columns.value', { a: '{a}', b: '{b}' }), title: t('builderEditor.columns.title') }), [t])
+  const fill = (text: string, a: number | undefined, b: number | undefined) => text.replace('{a}', String(a)).replace('{b}', String(b))
   const [active, setActive] = useState<Active | null>(null)
   const widths = row.columns.map((c) => c.width)
 
@@ -94,12 +99,12 @@ export function ColumnHandles({ row, rects, scale, onResize }: {
         role="separator"
         tabIndex={0}
         aria-orientation="vertical"
-        aria-label={`Width of columns ${index + 1} and ${index + 2}`}
+        aria-label={fill(words.width, index + 1, index + 2)}
         aria-valuemin={MIN_WIDTH}
         aria-valuemax={total - MIN_WIDTH}
         aria-valuenow={widths[index]}
-        aria-valuetext={`${widths[index]} % and ${widths[index + 1]} %`}
-        title="Drag to change the column widths (← → with the keyboard)"
+        aria-valuetext={fill(words.value, widths[index], widths[index + 1])}
+        title={words.title}
         data-testid={`column-resize-${column.id}`}
         onPointerDown={onPointerDown}
         onKeyDown={onKeyDown}

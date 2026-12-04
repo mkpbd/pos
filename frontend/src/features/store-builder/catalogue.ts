@@ -91,6 +91,10 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import type { ElementGroup } from '@/storefront/builder/registry'
+import { ctDynamic, elementName } from './builder-text'
+import type { ElementsMetadata } from './inspector/types'
+
+export { elementName } from './builder-text'
 
 /** Icons and one-line explanations of the element catalogue (the server's registry has labels only). */
 export const ELEMENT_ICONS: Record<string, LucideIcon> = {
@@ -206,114 +210,54 @@ export function elementIcon(type: string): LucideIcon {
   return ELEMENT_ICONS[type] ?? LayoutTemplateIcon
 }
 
-export const ELEMENT_HINTS: Record<string, string> = {
-  heading: 'A title for a part of the page.',
-  text: 'Paragraphs with bold, italic, lists and links.',
-  image: 'A picture from your media library, optionally linked.',
-  button: 'A button that takes shoppers to a page.',
-  spacer: 'Empty space between elements.',
-  divider: 'A thin line that separates content.',
-  inner_row: 'Columns inside a column, for side-by-side content.',
-  hero_slider: 'Large sliding banners at the top of the page.',
-  banner_grid: 'Two to four banners side by side.',
-  rich_text: 'A block of formatted text with its own background.',
-  features_strip: 'Short selling points with icons (free delivery, returns …).',
-  testimonials: 'Quotes from happy customers.',
-  newsletter: 'A sign-up form for your newsletter.',
-  product_carousel: 'A scrolling row of products.',
-  product_grid: 'Products in a grid: featured, best sellers, new or a category.',
-  product_tabs: 'Several product lists behind tabs.',
-  category_strip: 'Your shop categories as round tiles.',
-  brand_strip: 'The brands you sell, as logos.',
-  hot_deals: 'Products on promotion with a countdown.',
-  blog_posts: 'Your latest blog posts.',
-  video: 'A YouTube or Vimeo video that loads when it is clicked.',
-  icon: 'A small picture symbol, optionally linked.',
-  countdown: 'A timer counting down to a date or the end of a sale.',
-  discount: 'A promotion with its coupon code and a button.',
-  cta: 'A title, a short text and one or two buttons.',
-  search_box: 'A box for searching your products.',
-  promo_card: 'One product, highlighted with a badge and a button.',
-  logo: 'Your store logo, linking to the home page.',
-  menu: 'One of your menus (set up under Menus).',
-  account_link: 'Sign in / My account.',
-  wishlist_link: 'The shopper’s wishlist.',
-  cart_icon: 'The cart with its item count.',
-  language_switch: 'English / বাংলা for shoppers.',
-  announcement: 'The announcement bar set on the Theme page.',
-  social_icons: 'Links to your social pages (set on the Theme page).',
-  payment_icons: 'The payment methods you accept (set on the Theme page).',
-  contact_block: 'Your phone, email and address (set on the Theme page).',
-  copyright: 'The © line at the bottom of the page.',
-  newsletter_form: 'An email sign-up form for your newsletter.',
-  faq_list: 'Your questions and answers from Content → FAQ.',
-  contact_form: 'The contact form, with your store details.',
-  custom_html: 'Your own HTML (cleaned: no scripts or embeds).',
-  accordion: 'Questions or topics that open and close (great for FAQs).',
-  tabs: 'Content behind tabs, one panel at a time.',
-  icon_box: 'An icon with a title and a short text.',
-  icon_list: 'A list with an icon in front of each line.',
-  quote: 'A quote with the name of who said it.',
-  notice: 'A coloured box for information, a warning or a promotion.',
-  counter: 'Big numbers that count up (customers, years, orders).',
-  steps: 'How it works, in numbered steps.',
-  chart: 'A bar, line or pie chart from numbers you type, or from your shop’s own counts.',
-  gallery: 'Photos in a grid that open larger when clicked.',
-  image_carousel: 'Photos that slide one after another.',
-  logo_carousel: 'Partner or brand logos scrolling by.',
-  map: 'Your address on Google Maps (loads when a shopper clicks it).',
-  category_card: 'One category with its picture and a button.',
-  product_spotlight: 'One product in detail, with options and Add to cart.',
-  shop_the_look: 'A photo with dots that show the products in it.',
-  trust_badges: 'Reasons to buy with confidence (secure payment, returns …).',
-  recently_viewed: 'Products this shopper looked at recently.',
-  marquee: 'A line of short texts scrolling across the page.',
-  pricing_table: 'Plans side by side with prices and what each includes.',
-  before_after: 'Two photos with a slider to compare before and after.',
-  comparison_table: 'A table comparing products or plans, feature by feature.',
-  flash_sale_bar: 'Your running flash sale with its countdown and products.',
-  bundle: 'Products bought together, added to the cart in one click.',
-  team: 'The people behind your shop, with photos and links.',
-  review_wall: 'Real reviews from your customers, with stars.',
-  photo_grid: 'Your photos in a square grid, Instagram style.',
-  store_hours: 'Your opening hours, with “Open now” for shoppers.',
-  progress_bars: 'Bars or rings that show percentages.',
-  form: 'Your own form with the questions you choose. Answers arrive under Content → Form submissions.',
-  order_form: 'One product ordered right on the page: name, phone and address, cash on delivery — no cart.',
-  ornament: 'A festive drawing: crescent, lantern, alpona, kash flower and more.',
-  payment_badges: 'How shoppers can pay: cash on delivery, bKash, Nagad and more.',
-  delivery_promise: 'Delivery times and charges from your shipping settings.',
-  bangla_date: 'Today’s date in the Bangla calendar, e.g. ১ বৈশাখ ১৪৩৩.',
-  scroll_story: 'Tell a story in steps: the picture stays in view and changes as shoppers scroll.',
-  horizontal_gallery: 'Pictures or products that move sideways as shoppers scroll down.',
-  animated_icon: 'A line icon that draws itself, bounces or pops: delivery, cash on delivery, returns, offers and more.',
-  illustration: 'A small moving picture: a delivery van, a gift opening, a parcel on its way and more.',
-  product_breadcrumbs: 'Home › category › product: where this product sits in your shop.',
-  product_gallery: 'The product’s photos (and video), with zoom and small photos to switch between.',
-  product_title: 'The product’s name, the page’s main heading.',
-  product_rating: 'The product’s stars and its number of reviews.',
-  product_price: 'The price of the chosen option, with the saving on a sale.',
-  product_short_description: 'The product’s short summary, when it has one.',
-  product_buy: 'Options, quantity and Add to cart (or “Notify me” when sold out). One per page.',
-  product_wishlist: 'Save to wishlist.',
-  product_meta: 'SKU, category, brand and stock, as you choose.',
-  product_share: 'Share the product on Facebook, WhatsApp and more.',
-  product_details: 'Description, specifications, reviews and questions: as tabs, open-and-close or one below the other.',
-  product_related: 'Other products shoppers may like.',
-  product_frequently_bought: 'Products often bought with this one, added together in one click.',
-  product_recently_viewed: 'Products this shopper looked at before.',
+/** Types with a one-line hint (BN3c: the texts are `builderChecks.hint.<type>`). */
+const HINT_TYPES = [
+  'heading', 'text', 'image', 'button', 'spacer', 'divider', 'inner_row', 'hero_slider', 'banner_grid', 'rich_text', 'features_strip', 'testimonials', 'newsletter',
+  'product_carousel', 'product_grid', 'product_tabs', 'category_strip', 'brand_strip', 'hot_deals', 'blog_posts', 'video', 'icon', 'countdown', 'discount', 'cta',
+  'search_box', 'promo_card', 'logo', 'menu', 'account_link', 'wishlist_link', 'cart_icon', 'language_switch', 'announcement', 'social_icons', 'payment_icons',
+  'contact_block', 'copyright', 'newsletter_form', 'faq_list', 'contact_form', 'custom_html', 'accordion', 'tabs', 'icon_box', 'icon_list', 'quote', 'notice',
+  'counter', 'steps', 'chart', 'gallery', 'image_carousel', 'logo_carousel', 'map', 'category_card', 'product_spotlight', 'shop_the_look', 'trust_badges',
+  'recently_viewed', 'marquee', 'pricing_table', 'before_after', 'comparison_table', 'flash_sale_bar', 'bundle', 'team', 'review_wall', 'photo_grid', 'store_hours',
+  'progress_bars', 'form', 'order_form', 'ornament', 'payment_badges', 'delivery_promise', 'bangla_date', 'scroll_story', 'horizontal_gallery', 'animated_icon',
+  'illustration', 'product_breadcrumbs', 'product_gallery', 'product_title', 'product_rating', 'product_price', 'product_short_description', 'product_buy',
+  'product_wishlist', 'product_meta', 'product_share', 'product_details', 'product_related', 'product_frequently_bought', 'product_recently_viewed',
+] as const
+
+/** A record whose values are getters reading the admin dictionary when used (a language switch needs no reload). */
+export function translatedRecord<T extends string>(keys: readonly T[], key: (k: T) => string): Record<T, string> {
+  const record = {} as Record<T, string>
+  for (const k of keys) Object.defineProperty(record, k, { get: () => ctDynamic(key(k)), enumerable: true })
+  return record
 }
 
-/** B4: the server may group the header / footer parts as `site`. */
-export const GROUP_LABELS: Record<ElementGroup | 'site', string> = {
-  /** B22b: the product page's own blocks (only in product layouts). */
-  product: 'Product',
-  layout: 'Layout',
-  content: 'Content',
-  commerce: 'Commerce',
-  marketing: 'Marketing',
-  site: 'Site parts',
-  media: 'Media',
+/** One-line explanations of the element types, in the admin's language (BN3c). */
+export const ELEMENT_HINTS: Record<string, string> = translatedRecord(HINT_TYPES, (type) => `hint.${type}`)
+
+/** B4: the server may group the header / footer parts as `site`; B22b: `product`, the product page's own blocks (only in product layouts). */
+export const GROUP_LABELS: Record<ElementGroup | 'site', string> = translatedRecord(['product', 'layout', 'content', 'commerce', 'marketing', 'site', 'media'] as const, (group) => `group.${group}`)
+
+const localized = new WeakMap<ElementsMetadata, ElementsMetadata>()
+
+/**
+ * BN3c: the server's element registry with each type's `label` read in the admin's language (a
+ * getter; English is the server's label as sent). The same object for the same metadata, so
+ * memoised consumers don't re-render.
+ */
+export function localizeElements(metadata: ElementsMetadata): ElementsMetadata {
+  let value = localized.get(metadata)
+  if (!value) {
+    value = {
+      ...metadata,
+      types: metadata.types.map((meta) => {
+        const sent = meta.label
+        const copy = { ...meta }
+        Object.defineProperty(copy, 'label', { get: () => elementName(meta.type, sent), enumerable: true })
+        return copy
+      }),
+    }
+    localized.set(metadata, value)
+  }
+  return value
 }
 
 export const GROUP_ORDER: (ElementGroup | 'site')[] = ['layout', 'product', 'site', 'content', 'media', 'commerce', 'marketing']

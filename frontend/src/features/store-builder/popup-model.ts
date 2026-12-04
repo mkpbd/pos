@@ -1,6 +1,7 @@
 import { AppWindowIcon, Maximize2Icon, PanelBottomIcon, PanelTopIcon, PictureInPicture2Icon, type LucideIcon } from 'lucide-react'
 import type { PopupLayout, PopupSettings } from '@/storefront/builder/types'
 import { B8B_LIMITS, B8B_TEXT_LIMITS, isPopupBlockedPathname, normalizePopupSettings, popupSettingsProblems } from '@/storefront/builder/validate'
+import { translate } from '@/i18n/use-i18n'
 import type { PopupStatus, PopupSummary } from './api'
 
 /*
@@ -41,24 +42,24 @@ const SERVER_PATH = /^\/[a-z0-9][a-z0-9/_.~-]{0,119}$/
 /** What is wrong with one "show on" address, or null. */
 export function popupPathProblem(path: string): string | null {
   const value = path.trim()
-  if (value === '') return 'Enter a page address, e.g. /p/eid-sale.'
-  if (!value.startsWith('/')) return 'Start with “/”, e.g. /p/eid-sale.'
-  if (value === '/') return 'For the home page, choose “Home page only” above.'
-  if (isPopupBlockedPathname(value.toLowerCase())) return 'Popups never show on the cart, checkout, account or order pages.'
-  if (value.length > 121) return 'At most 120 characters after the “/”.'
-  if (!SERVER_PATH.test(value)) return 'Use small letters, digits, “-” and “/” only (no spaces, “?” or “#”).'
+  if (value === '') return translate('builderEditor.pm.pathEmpty')
+  if (!value.startsWith('/')) return translate('builderEditor.pm.pathSlash')
+  if (value === '/') return translate('builderEditor.pm.pathHome')
+  if (isPopupBlockedPathname(value.toLowerCase())) return translate('builderEditor.pm.pathBlocked')
+  if (value.length > 121) return translate('builderEditor.pm.pathLong')
+  if (!SERVER_PATH.test(value)) return translate('builderEditor.pm.pathChars')
   return null
 }
 
 const PLAIN: Record<string, (code: string) => string> = {
-  'trigger.delay_seconds': () => `Use ${B8B_LIMITS.popupDelay.min}–${B8B_LIMITS.popupDelay.max} seconds.`,
-  'trigger.scroll_percent': () => `Use ${B8B_LIMITS.popupScroll.min}–${B8B_LIMITS.popupScroll.max} %.`,
-  'frequency.days': () => `Use ${B8B_LIMITS.popupDays.min}–${B8B_LIMITS.popupDays.max} days.`,
-  priority: () => `Use a whole number from ${B8B_LIMITS.popupPriority.min} to ${B8B_LIMITS.popupPriority.max}.`,
-  'pages.paths': (code) => (code === 'too_few' ? 'Add at least one page address.' : `At most ${B8B_LIMITS.popupPaths.max} addresses.`),
-  label: () => `At most ${B8B_TEXT_LIMITS.popup.label} characters.`,
-  ends_at: (code) => (code === 'out_of_range' ? 'The end must be after the start.' : 'Enter a date and time.'),
-  starts_at: () => 'Enter a date and time.',
+  'trigger.delay_seconds': () => translate('builderEditor.pm.delay', { min: String(B8B_LIMITS.popupDelay.min), max: String(B8B_LIMITS.popupDelay.max) }),
+  'trigger.scroll_percent': () => translate('builderEditor.pm.scroll', { min: String(B8B_LIMITS.popupScroll.min), max: String(B8B_LIMITS.popupScroll.max) }),
+  'frequency.days': () => translate('builderEditor.pm.days', { min: String(B8B_LIMITS.popupDays.min), max: String(B8B_LIMITS.popupDays.max) }),
+  priority: () => translate('builderEditor.pm.priority', { min: String(B8B_LIMITS.popupPriority.min), max: String(B8B_LIMITS.popupPriority.max) }),
+  'pages.paths': (code) => (code === 'too_few' ? translate('builderEditor.pm.pathsFew') : translate('builderEditor.pm.pathsMany', { max: String(B8B_LIMITS.popupPaths.max) })),
+  label: () => translate('builderEditor.pm.label', { max: String(B8B_TEXT_LIMITS.popup.label) }),
+  ends_at: (code) => (code === 'out_of_range' ? translate('builderEditor.pm.endAfter') : translate('builderEditor.pm.dateTime')),
+  starts_at: () => translate('builderEditor.pm.dateTime'),
 }
 
 /**
@@ -80,10 +81,10 @@ export function popupProblems(p: PopupSettings): Record<string, string> {
     const index = /^pages\.paths\.(\d+)$/.exec(problem.path)
     if (index) {
       const path = p.pages.paths[Number(index[1])] ?? ''
-      errors[`popup.${problem.path}`] = problem.code === 'duplicate' ? 'This address is in the list already.' : (popupPathProblem(path) ?? 'Check this address.')
+      errors[`popup.${problem.path}`] = problem.code === 'duplicate' ? translate('builderEditor.pm.duplicate') : (popupPathProblem(path) ?? translate('builderEditor.pm.checkAddress'))
       continue
     }
-    errors[`popup.${problem.path}`] ??= PLAIN[problem.path]?.(problem.code) ?? 'Check this value.'
+    errors[`popup.${problem.path}`] ??= PLAIN[problem.path]?.(problem.code) ?? translate('builderEditor.pm.checkValue')
   }
   // The server's stricter address rules (lower case, blocked pages) — warn before saving.
   if (p.pages.kind === 'paths') {

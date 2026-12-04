@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { toast } from 'sonner'
+import { translate } from '@/i18n/use-i18n'
 import type { EditorStore, Snapshot } from './store'
 
 /*
@@ -17,6 +18,7 @@ export const MEMORY_BYTES = 2 * 1024 * 1024
 const PREFIX = 'pos.builder.undo.'
 const VERSION = 1
 
+/** English; the toast reads `builderEditor.undo.reset` in the admin's language. */
 export const RESET_NOTE = 'Undo history was reset because the page changed elsewhere.'
 
 type Stored = { v: typeof VERSION; revision: number; at: number; past: Snapshot[]; future: Snapshot[] }
@@ -110,7 +112,7 @@ export function attachUndoMemory(store: EditorStore, org: string, now: () => num
       store.setState({ history: { past: stored.past, future: stored.future } })
     } else if (stored.revision !== state.revision) {
       forget(key)
-      toast.info(RESET_NOTE)
+      toast.info(translate('builderEditor.undo.reset'))
     }
   }
 

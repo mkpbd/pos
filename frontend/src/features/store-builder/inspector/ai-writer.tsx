@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { authKeys } from '@/features/auth/api'
+import { useT } from '@/i18n/use-i18n'
 import type { CurrentUser } from '@/features/auth/types'
 import { cn } from '@/lib/utils'
 import { Segmented } from '../controls'
@@ -58,6 +59,7 @@ function useAiSwitch(): boolean {
 
 /** The buttons above the Content tab's fields. */
 export function AiWriterBar({ node, documentId, bangla, onChange, labelOf }: Props) {
+  const t = useT()
   const on = useAiSwitch()
   const [open, setOpen] = useState<Kind | null>(null)
   const [done, setDone] = useState<string | null>(null)
@@ -71,7 +73,7 @@ export function AiWriterBar({ node, documentId, bangla, onChange, labelOf }: Pro
       <div className="mb-4 flex gap-2 rounded-md border border-dashed p-3 text-sm" data-testid="ai-writer-off">
         <SparklesIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
         <p className="text-muted-foreground">
-          <span className="font-medium text-foreground">Write with AI is off.</span> {aiOffReason('disabled')}
+          <span className="font-medium text-foreground">{t('builderInspector.ai.isOff')}</span> {aiOffReason('disabled')}
         </p>
       </div>
     )
@@ -81,11 +83,11 @@ export function AiWriterBar({ node, documentId, bangla, onChange, labelOf }: Pro
     <div className="mb-4 flex flex-col gap-2" data-testid="ai-writer-bar">
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="outline" size="sm" onClick={() => { setDone(null); setOpen('write') }}>
-          <SparklesIcon data-icon="inline-start" /> {section ? 'Write this section' : 'Write with AI'}
+          <SparklesIcon data-icon="inline-start" /> {t(section ? 'builderInspector.ai.writeSection' : 'builderInspector.ai.write')}
         </Button>
         {bangla && (
-          <Button type="button" variant="outline" size="sm" disabled={!hasText} title={hasText ? undefined : 'Write the English text first.'} onClick={() => { setDone(null); setOpen('translate') }}>
-            <LanguagesIcon data-icon="inline-start" /> Translate to Bangla
+          <Button type="button" variant="outline" size="sm" disabled={!hasText} title={hasText ? undefined : t('builderInspector.ai.englishFirst')} onClick={() => { setDone(null); setOpen('translate') }}>
+            <LanguagesIcon data-icon="inline-start" /> {t('builderInspector.ai.translate')}
           </Button>
         )}
       </div>
@@ -101,7 +103,7 @@ export function AiWriterBar({ node, documentId, bangla, onChange, labelOf }: Pro
           onApply={(next, count, target) => {
             onChange(next)
             setOpen(null)
-            setDone(`${count === 1 ? '1 text' : `${count} texts`} ${target === 'bn' ? 'added in Bangla' : 'updated'}. Undo (Ctrl+Z) brings the old ${count === 1 ? 'text' : 'texts'} back.`)
+            setDone(t('builderInspector.ai.done', { count, action: t(target === 'bn' ? 'builderInspector.ai.done.bn' : 'builderInspector.ai.done.updated') }))
           }}
         />
       )}
@@ -124,6 +126,7 @@ function AiWriterDialog({ kind, node, documentId, bangla, labelOf, onClose, onAp
   onClose: () => void
   onApply: (next: BuilderNode, count: number, target: 'base' | 'bn') => void
 }) {
+  const t = useT()
   const ids = useId()
   const section = node.type === 'section'
   const scope = section ? 'section' : 'element'
@@ -181,13 +184,14 @@ function AiWriterDialog({ kind, node, documentId, bangla, labelOf, onClose, onAp
     onClose()
   }
 
-  const title = kind === 'translate' ? 'Translate to Bangla' : section ? 'Write this section with AI' : 'Write with AI'
-  const description =
+  const title = t(kind === 'translate' ? 'builderInspector.ai.translate' : section ? 'builderInspector.ai.titleSection' : 'builderInspector.ai.write')
+  const description = t(
     kind === 'translate'
-      ? 'The AI writes Bangla versions of the English texts. Check them before you use them.'
+      ? 'builderInspector.ai.describeTranslate'
       : section
-        ? 'Say what the section is about. The AI writes its headings, texts and buttons; you check them before anything changes.'
-        : 'Say what it should say. The AI writes the text; you check it before anything changes.'
+        ? 'builderInspector.ai.describeSection'
+        : 'builderInspector.ai.describeElement',
+  )
 
   const chosen = phase.step === 'review' ? phase.items.filter((p) => !skipped.has(`${p.entry.nodeId}.${p.entry.key}`)) : []
 
@@ -211,35 +215,35 @@ function AiWriterDialog({ kind, node, documentId, bangla, labelOf, onClose, onAp
             }}
           >
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor={`${ids}-instruction`}>What should it say?</Label>
+              <Label htmlFor={`${ids}-instruction`}>{t('builderInspector.ai.instruction')}</Label>
               <Textarea
                 id={`${ids}-instruction`}
                 rows={3}
                 maxLength={INSTRUCTION_MAX}
                 value={instruction}
-                placeholder={section ? 'e.g. Our Eid collection of cotton panjabis, 20% off until Friday, free delivery in Dhaka' : 'e.g. Invite shoppers to see the new winter shawls'}
+                placeholder={t(section ? 'builderInspector.ai.placeholderSection' : 'builderInspector.ai.placeholderElement')}
                 aria-describedby={`${ids}-instruction-hint`}
                 onChange={(e) => setInstruction(e.target.value)}
               />
               <p id={`${ids}-instruction-hint`} className="text-xs text-muted-foreground">
-                Optional. Your shop’s name and the products shown here are added for you; no customer details are sent. {instruction.length}/{INSTRUCTION_MAX}
+                {t('builderInspector.ai.instructionHint')} {instruction.length}/{INSTRUCTION_MAX}
               </p>
             </div>
             {bangla && (
               <Segmented
-                label="Language"
-                tooltip="Bangla texts go into the Bangla fields; the English texts stay as they are."
+                label={t('builderInspector.ai.language')}
+                tooltip={t('builderInspector.ai.languageTip')}
                 value={language}
-                options={[{ value: 'en', label: 'English' }, { value: 'bn', label: 'বাংলা', title: 'Bangla' }]}
+                options={[{ value: 'en', label: 'English' }, { value: 'bn', label: 'বাংলা', title: t('builderInspector.who.bangla') }]}
                 onChange={setLanguage}
               />
             )}
             <div className="flex flex-col gap-1.5">
-              <Segmented label="Tone" value={tone} options={TONES.map((t) => ({ value: t.value, label: t.label }))} onChange={setTone} />
-              <p className="text-xs text-muted-foreground">{TONES.find((t) => t.value === tone)?.hint}</p>
+              <Segmented label={t('builderInspector.ai.tone')} value={tone} options={TONES.map((o) => ({ value: o.value, label: t(o.label) }))} onChange={setTone} />
+              <p className="text-xs text-muted-foreground">{t(TONES.find((o) => o.value === tone)?.hint ?? 'builderInspector.ai.tone.friendlyHint')}</p>
             </div>
             {section && total > SECTION_FIELD_LIMIT && (
-              <p className="text-xs text-muted-foreground">This section has {total} texts; the AI writes the first {SECTION_FIELD_LIMIT}.</p>
+              <p className="text-xs text-muted-foreground">{t('builderInspector.ai.firstOnly', { total: String(total), limit: String(SECTION_FIELD_LIMIT) })}</p>
             )}
           </form>
         )}
@@ -247,7 +251,7 @@ function AiWriterDialog({ kind, node, documentId, bangla, labelOf, onClose, onAp
         {phase.step === 'working' && (
           <p role="status" className="flex items-center gap-2 py-6 text-sm text-muted-foreground" data-testid="ai-writer-working">
             <Loader2Icon className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
-            {kind === 'translate' ? 'Translating…' : 'Writing…'} This takes a few seconds.
+            {t(kind === 'translate' ? 'builderInspector.ai.translating' : 'builderInspector.ai.writing')}
           </p>
         )}
 
@@ -260,11 +264,11 @@ function AiWriterDialog({ kind, node, documentId, bangla, labelOf, onClose, onAp
 
         {phase.step === 'review' && (
           phase.items.length === 0 ? (
-            <p role="status" className="text-sm text-muted-foreground">The AI didn’t send back any text to use. Try again, perhaps with different words.</p>
+            <p role="status" className="text-sm text-muted-foreground">{t('builderInspector.ai.empty')}</p>
           ) : (
             <div className="flex flex-col gap-2" data-testid="ai-writer-review">
               <p role="status" className="text-sm">
-                {phase.target === 'bn' ? 'Bangla texts' : 'New texts'} for {phase.items.length === 1 ? '1 field' : `${phase.items.length} fields`}. Untick any you don’t want.
+                {t('builderInspector.ai.review', { count: phase.items.length, kind: t(phase.target === 'bn' ? 'builderInspector.ai.review.bn' : 'builderInspector.ai.review.new') })}
               </p>
               <ul className="flex flex-col gap-2">
                 {phase.items.map((p) => {
@@ -294,7 +298,7 @@ function AiWriterDialog({ kind, node, documentId, bangla, labelOf, onClose, onAp
                         </p>
                         {p.before.trim() !== '' && (
                           <p className="text-xs break-words text-muted-foreground">
-                            <span className="font-medium">Now:</span> <span lang={phase.target === 'bn' ? 'bn' : undefined}>{displayText(p.entry, p.before)}</span>
+                            <span className="font-medium">{t('builderInspector.ai.now')}</span> <span lang={phase.target === 'bn' ? 'bn' : undefined}>{displayText(p.entry, p.before)}</span>
                           </p>
                         )}
                       </div>
@@ -307,20 +311,20 @@ function AiWriterDialog({ kind, node, documentId, bangla, labelOf, onClose, onAp
         )}
 
         <DialogFooter>
-          <Button type="button" variant="ghost" onClick={close}>Cancel</Button>
+          <Button type="button" variant="ghost" onClick={close}>{t('builderInspector.ai.cancel')}</Button>
           {phase.step === 'ask' && (
             <Button type="submit" form={`${ids}-form`}>
-              <SparklesIcon data-icon="inline-start" /> Write
+              <SparklesIcon data-icon="inline-start" /> {t('builderInspector.ai.writeButton')}
             </Button>
           )}
           {(phase.step === 'review' || (phase.step === 'error' && !phase.error.off)) && (
             <Button type="button" variant="outline" onClick={() => (kind === 'translate' ? run('bn') : setPhase({ step: 'ask' }))}>
-              <RotateCwIcon data-icon="inline-start" /> {phase.step === 'error' ? 'Try again' : kind === 'translate' ? 'Translate again' : 'Write again'}
+              <RotateCwIcon data-icon="inline-start" /> {t(phase.step === 'error' ? 'builderInspector.ai.tryAgain' : kind === 'translate' ? 'builderInspector.ai.translateAgain' : 'builderInspector.ai.writeAgain')}
             </Button>
           )}
           {phase.step === 'review' && phase.items.length > 0 && (
             <Button type="button" disabled={chosen.length === 0} onClick={() => onApply(applyProposals(node, chosen, phase.target), chosen.length, phase.target)}>
-              Use {chosen.length === 1 ? 'this text' : 'these texts'}
+              {t('builderInspector.ai.use', { count: chosen.length })}
             </Button>
           )}
         </DialogFooter>

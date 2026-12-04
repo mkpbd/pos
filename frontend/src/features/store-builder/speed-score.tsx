@@ -1,4 +1,6 @@
 import { GaugeIcon } from 'lucide-react'
+import type { AdminMessageKey } from '@/i18n/types'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import type { SpeedRating } from './page-check-speed'
 
@@ -14,21 +16,22 @@ const TONE: Record<SpeedRating, { text: string; bar: string }> = {
   slow: { text: 'text-destructive', bar: 'bg-destructive' },
 }
 
-const SENTENCE: Record<SpeedRating, string> = {
-  fast: 'This page should open quickly, even on phone data.',
-  average: 'This page could open faster. The tips below show what slows it down.',
-  slow: 'This page will feel slow on phones. Start with the first items below.',
+const SENTENCE: Record<SpeedRating, AdminMessageKey> = {
+  fast: 'builderEditor.speed.fast',
+  average: 'builderEditor.speed.average',
+  slow: 'builderEditor.speed.slow',
 }
 
 export function SpeedScore({ score, rating, label }: { score: number; rating: SpeedRating; label: string }) {
+  const t = useT()
   const tone = TONE[rating]
   return (
     <div className="flex flex-col gap-1.5" data-testid="speed-score">
       <div className="flex items-center gap-2">
         <GaugeIcon className={cn('size-4 shrink-0', tone.text)} aria-hidden />
         <p className="flex-1 text-sm">
-          <span className="font-semibold">Speed score: {score}</span>
-          <span className="text-muted-foreground"> of 100 · </span>
+          <span className="font-semibold">{t('builderEditor.speed.score', { score })}</span>
+          <span className="text-muted-foreground"> {t('builderEditor.speed.outOf')} </span>
           <span className={cn('font-medium', tone.text)} data-testid="speed-rating">
             {label}
           </span>
@@ -36,16 +39,16 @@ export function SpeedScore({ score, rating, label }: { score: number; rating: Sp
       </div>
       <div
         role="meter"
-        aria-label="Speed score"
+        aria-label={t('builderEditor.speed.label')}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={score}
-        aria-valuetext={`${score} of 100, ${label}`}
+        aria-valuetext={t('builderEditor.speed.valueText', { score, label })}
         className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
       >
         <div className={cn('h-full rounded-full', tone.bar)} style={{ width: `${score}%` }} />
       </div>
-      <p className="text-xs text-muted-foreground">{SENTENCE[rating]} An estimate from the pictures, videos and fonts on the page.</p>
+      <p className="text-xs text-muted-foreground">{t(SENTENCE[rating])} {t('builderEditor.speed.estimate')}</p>
     </div>
   )
 }

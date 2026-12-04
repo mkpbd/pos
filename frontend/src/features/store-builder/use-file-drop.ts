@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, type Dispatch, type SetStateAction } from 'react'
 import { toast } from 'sonner'
+import { translate } from '@/i18n/use-i18n'
 import { MAX_DROP_FILES, type FileDropTarget } from '@/storefront/builder/canvas/protocol'
 import type { BuilderMedia, DocumentContext } from '@/storefront/builder/types'
 import type { NodeUpload } from './canvas-frame'
@@ -24,7 +25,6 @@ type Options = {
   setUploads: Dispatch<SetStateAction<Record<string, NodeUpload>>>
 }
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 export function useFileDrop({ store, registry, context, setUploads }: Options) {
   // Uploads still running when the editor closes are stopped.
@@ -39,7 +39,7 @@ export function useFileDrop({ store, registry, context, setUploads }: Options) {
   return useCallback(
     async (target: FileDropTarget, files: readonly File[]) => {
       if (store.getState().readOnly) return void noteBlocked(store)
-      if (files.length > MAX_DROP_FILES) toast.info(`Up to ${MAX_DROP_FILES} pictures at a time: the first ${MAX_DROP_FILES} are added.`)
+      if (files.length > MAX_DROP_FILES) toast.info(translate('builderEditor.ufd.max', { max: MAX_DROP_FILES }))
       const usable: File[] = []
       for (const file of files.slice(0, MAX_DROP_FILES)) {
         const problem = pictureFileProblem(file)
@@ -49,11 +49,11 @@ export function useFileDrop({ store, registry, context, setUploads }: Options) {
       if (usable.length === 0) return
       // A background takes one picture.
       const queue = target.kind === 'background' ? usable.slice(0, 1) : usable
-      if (usable.length > queue.length) toast.info('A background takes one picture: the first one is used.')
+      if (usable.length > queue.length) toast.info(translate('builderEditor.ufd.bgOne'))
 
       const key = target.node_id
       const total = queue.length
-      const name = (file: File, index: number) => (total > 1 ? `${file.name} (${index + 1} of ${total})` : file.name)
+      const name = (file: File, index: number) => (total > 1 ? translate('builderEditor.ufd.nameOf', { name: file.name, n: index + 1, total }) : file.name)
       const controller = new AbortController()
       running.current.add(controller)
       const pictures: DroppedPicture[] = []
@@ -88,17 +88,17 @@ export function useFileDrop({ store, registry, context, setUploads }: Options) {
       if (pictures.length === 0) return
 
       const state = store.getState()
-      if (state.readOnly) return void toast.info('The pictures are in your media library. Someone else is editing this page now, so it didn’t change.')
+      if (state.readOnly) return void toast.info(translate('builderEditor.ufd.readOnly'))
       const outcome = applyDroppedPictures(state.content, target, pictures, { breakpoint: BREAKPOINT[state.device], registry, context })
       if (outcome.placed === 0 || !state.apply(() => outcome.content, { select: outcome.select, media })) {
-        toast.error(`${outcome.note ?? 'The page didn’t change.'} The ${pictures.length === 1 ? 'picture is' : 'pictures are'} in your media library.`)
+        toast.error(`${outcome.note ?? translate('builderEditor.ufd.unchanged')} ${translate('builderEditor.ufd.inLibrary', { count: pictures.length })}`)
         return
       }
       const many = outcome.placed > 1
-      const checkAlt = many ? 'Check their descriptions on the right — screen readers read them out.' : 'Check the description on the right — screen readers read it out.'
-      if (target.kind === 'replace' && !many) toast.success(`Picture replaced. ${checkAlt} Undo puts the old picture back.`)
-      else if (target.kind === 'background') toast.success('Background picture set. Check the text is still easy to read. Undo takes it off.')
-      else toast.success(`${plural(outcome.placed, 'picture', 'pictures')} added. ${checkAlt} Undo takes ${many ? 'them' : 'it'} away.`)
+      const checkAlt = many ? translate('builderEditor.ufd.checkAltMany') : translate('builderEditor.ufd.checkAlt')
+      if (target.kind === 'replace' && !many) toast.success(translate('builderEditor.ufd.replaced', { check: checkAlt }))
+      else if (target.kind === 'background') toast.success(translate('builderEditor.ufd.background'))
+      else toast.success(translate('builderEditor.ufd.added', { count: outcome.placed, check: checkAlt }))
       if (outcome.note) toast.info(outcome.note)
     },
     [store, registry, context, setUploads],

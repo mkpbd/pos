@@ -4,6 +4,9 @@
  * which chart kind fits the data.
  */
 
+import { translate } from '@/i18n/use-i18n'
+import { translatedLabels } from './b18-motion'
+
 export type ChartKind = 'bar' | 'column' | 'line' | 'area' | 'pie' | 'donut' | 'stacked-column' | 'stacked-bar'
 export type ChartSeriesData = { id: string; name: string; values: number[] }
 export type ChartData = { labels: string[]; series: ChartSeriesData[] }
@@ -150,7 +153,7 @@ export function importTable(rows: string[][]): TableImport | null {
   if (cols < 2) {
     // One column: values only (labels become "1", "2", …) unless they aren't numbers.
     const values = grid.map((r) => parseNumber(r[0] ?? ''))
-    if (values.every((v) => v === null)) return { data: { labels: grid.map((r) => r[0] ?? '').slice(0, CHART_LIMITS.labels.max), series: [{ name: 'Series 1', values: grid.map(() => 0).slice(0, CHART_LIMITS.labels.max) }] }, warnings: ['Only names were pasted; enter the numbers next to them.'] }
+    if (values.every((v) => v === null)) return { data: { labels: grid.map((r) => r[0] ?? '').slice(0, CHART_LIMITS.labels.max), series: [{ name: 'Series 1', values: grid.map(() => 0).slice(0, CHART_LIMITS.labels.max) }] }, warnings: [translate('builderForms.chart.onlyNames')] }
     grid = grid.map((r, i) => [String(i + 1), r[0] ?? ''])
   }
   const header = numericShare(grid[0]!.slice(1)) === 0 && grid.length > 1
@@ -159,11 +162,11 @@ export function importTable(rows: string[][]): TableImport | null {
   let seriesCount = names.length
 
   if (body.length > CHART_LIMITS.labels.max) {
-    warnings.push(`Only the first ${CHART_LIMITS.labels.max} rows were used (a chart shows at most ${CHART_LIMITS.labels.max} labels).`)
+    warnings.push(translate('builderForms.chart.rowsCut', { max: CHART_LIMITS.labels.max }))
     body = body.slice(0, CHART_LIMITS.labels.max)
   }
   if (seriesCount > CHART_LIMITS.series.max) {
-    warnings.push(`Only the first ${CHART_LIMITS.series.max} columns of numbers were used (at most ${CHART_LIMITS.series.max} series).`)
+    warnings.push(translate('builderForms.chart.seriesCut', { max: CHART_LIMITS.series.max }))
     seriesCount = CHART_LIMITS.series.max
   }
   let notNumbers = 0
@@ -176,9 +179,9 @@ export function importTable(rows: string[][]): TableImport | null {
       return value ?? 0
     }),
   }))
-  if (notNumbers > 0) warnings.push(`${notNumbers} cell${notNumbers === 1 ? ' wasn’t a number and is' : 's weren’t numbers and are'} 0 now.`)
+  if (notNumbers > 0) warnings.push(translate('builderForms.chart.notNumbers', { count: notNumbers }))
   const labels = body.map((r, i) => (r[0] || `Label ${i + 1}`).slice(0, CHART_LIMITS.labelLength))
-  if (body.some((r) => (r[0] ?? '').length > CHART_LIMITS.labelLength)) warnings.push(`Long labels were cut to ${CHART_LIMITS.labelLength} characters.`)
+  if (body.some((r) => (r[0] ?? '').length > CHART_LIMITS.labelLength)) warnings.push(translate('builderForms.chart.labelsCut', { max: CHART_LIMITS.labelLength }))
   return { data: { labels, series }, warnings }
 }
 
@@ -224,32 +227,32 @@ export type ChartProblem = { key: string; message: string }
 export function chartDataProblems(kind: string, data: ChartData): ChartProblem[] {
   const out: ChartProblem[] = []
   const { labels, series } = data
-  if (labels.length < CHART_LIMITS.labels.min) out.push({ key: 'labels', message: 'Add at least one row.' })
-  if (labels.length > CHART_LIMITS.labels.max) out.push({ key: 'labels', message: `At most ${CHART_LIMITS.labels.max} rows.` })
+  if (labels.length < CHART_LIMITS.labels.min) out.push({ key: 'labels', message: translate('builderForms.chart.addRow') })
+  if (labels.length > CHART_LIMITS.labels.max) out.push({ key: 'labels', message: translate('builderForms.chart.maxRows', { max: CHART_LIMITS.labels.max }) })
   labels.forEach((label, i) => {
-    if (label.trim() === '') out.push({ key: `labels.${i}`, message: `Row ${i + 1} needs a label.` })
-    else if (label.length > CHART_LIMITS.labelLength) out.push({ key: `labels.${i}`, message: `Row ${i + 1}: at most ${CHART_LIMITS.labelLength} characters.` })
+    if (label.trim() === '') out.push({ key: `labels.${i}`, message: translate('builderForms.chart.rowLabel', { n: i + 1 }) })
+    else if (label.length > CHART_LIMITS.labelLength) out.push({ key: `labels.${i}`, message: translate('builderForms.chart.rowLong', { n: i + 1, max: CHART_LIMITS.labelLength }) })
   })
-  if (series.length < CHART_LIMITS.series.min) out.push({ key: 'series', message: 'Add at least one series (a column of numbers).' })
-  if (series.length > CHART_LIMITS.series.max) out.push({ key: 'series', message: `At most ${CHART_LIMITS.series.max} series.` })
+  if (series.length < CHART_LIMITS.series.min) out.push({ key: 'series', message: translate('builderForms.chart.addSeries') })
+  if (series.length > CHART_LIMITS.series.max) out.push({ key: 'series', message: translate('builderForms.chart.maxSeries', { max: CHART_LIMITS.series.max }) })
   series.forEach((s, i) => {
-    if (s.name.trim() === '') out.push({ key: `series.${i}.name`, message: `Series ${i + 1} needs a name.` })
-    else if (s.name.length > CHART_LIMITS.seriesName) out.push({ key: `series.${i}.name`, message: `Series ${i + 1}: at most ${CHART_LIMITS.seriesName} characters.` })
-    if (s.values.length !== labels.length) out.push({ key: `series.${i}.values`, message: `Series ${i + 1} needs one number per row.` })
+    if (s.name.trim() === '') out.push({ key: `series.${i}.name`, message: translate('builderForms.chart.seriesName', { n: i + 1 }) })
+    else if (s.name.length > CHART_LIMITS.seriesName) out.push({ key: `series.${i}.name`, message: translate('builderForms.chart.seriesLong', { n: i + 1, max: CHART_LIMITS.seriesName }) })
+    if (s.values.length !== labels.length) out.push({ key: `series.${i}.values`, message: translate('builderForms.chart.seriesValues', { n: i + 1 }) })
     s.values.forEach((v, j) => {
-      if (typeof v !== 'number' || !Number.isFinite(v)) out.push({ key: `series.${i}.values.${j}`, message: `Row ${j + 1} of ${s.name || `series ${i + 1}`} isn’t a number.` })
+      if (typeof v !== 'number' || !Number.isFinite(v)) out.push({ key: `series.${i}.values.${j}`, message: translate('builderForms.chart.notNumber', { n: j + 1, series: s.name || translate('builderForms.chart.seriesN', { n: i + 1 }) }) })
     })
   })
   if (isPieKind(kind)) {
-    if (series.length !== 1) out.push({ key: 'series', message: 'A pie or donut chart shows exactly one series. Remove the others or pick another kind.' })
-    if (labels.length > CHART_LIMITS.pieLabels) out.push({ key: 'labels', message: `A pie or donut chart shows at most ${CHART_LIMITS.pieLabels} slices.` })
-    if (series[0]?.values.some((v) => v < 0)) out.push({ key: 'series', message: 'A pie or donut chart can’t show negative numbers.' })
+    if (series.length !== 1) out.push({ key: 'series', message: translate('builderForms.chart.pieOneSeries') })
+    if (labels.length > CHART_LIMITS.pieLabels) out.push({ key: 'labels', message: translate('builderForms.chart.pieMax', { max: CHART_LIMITS.pieLabels }) })
+    if (series[0]?.values.some((v) => v < 0)) out.push({ key: 'series', message: translate('builderForms.chart.pieNegative') })
   }
   if (isStackedKind(kind)) {
-    if (series.length < CHART_LIMITS.stackedSeries.min) out.push({ key: 'series', message: 'A stacked chart needs at least 2 series: add a column of numbers, or pick another kind.' })
+    if (series.length < CHART_LIMITS.stackedSeries.min) out.push({ key: 'series', message: translate('builderForms.chart.stackedTwo') })
     series.forEach((s, i) =>
       s.values.forEach((v, j) => {
-        if (v < 0) out.push({ key: `series.${i}.values.${j}`, message: `Row ${j + 1} of ${s.name || `series ${i + 1}`}: a stacked chart can’t show negative numbers.` })
+        if (v < 0) out.push({ key: `series.${i}.values.${j}`, message: translate('builderForms.chart.stackedNegative', { n: j + 1, series: s.name || translate('builderForms.chart.seriesN', { n: i + 1 }) }) })
       }),
     )
   }
@@ -281,36 +284,27 @@ export function kindHint(kind: ChartKind, data: ChartData): KindHint {
   if (isStackedKind(kind)) {
     const horizontal = kind === 'stacked-bar'
     if (series.length < 2) return { suggested, text: 'A stacked chart splits each bar into parts, so it needs at least 2 series.', tone: 'problem' }
-    if (!allPositive) return { suggested, text: 'Parts of a stack can’t be negative. Use columns or lines.', tone: 'problem' }
-    if (!horizontal && (longLabels || labels.length > 8)) return { suggested: 'stacked-bar', text: 'Long or many labels fit better on horizontal stacked bars.', tone: 'tip' }
-    return { suggested: kind, text: 'Good for showing what each total is made of; the tooltip shows every part and the total.', tone: 'ok' }
+    if (!allPositive) return { suggested, text: translate('builderForms.chart.hint.stackNegative'), tone: 'problem' }
+    if (!horizontal && (longLabels || labels.length > 8)) return { suggested: 'stacked-bar', text: translate('builderForms.chart.hint.stackLong'), tone: 'tip' }
+    return { suggested: kind, text: translate('builderForms.chart.hint.stackOk'), tone: 'ok' }
   }
   if (isPieKind(kind)) {
     if (series.length !== 1) return { suggested, text: 'A pie or donut shows one series only. With several series, columns or lines compare them better.', tone: 'problem' }
-    if (labels.length > CHART_LIMITS.pieLabels) return { suggested, text: `A pie or donut shows at most ${CHART_LIMITS.pieLabels} slices; bars read better with this many.`, tone: 'problem' }
-    if (!allPositive) return { suggested, text: 'Slices can’t be negative. Use columns or bars.', tone: 'problem' }
-    if (asBars) return { suggested: 'bar', text: `With more than ${CHART_LIMITS.pieParts} parts your store shows this as bars instead of slices, because thin slices can’t be told apart.`, tone: 'problem' }
-    if (!pieFits) return { suggested, text: `Slices are hard to compare beyond about five (the store shows at most ${CHART_LIMITS.pieParts}). Bars show the same thing more clearly.`, tone: 'tip' }
-    return { suggested: kind, text: `Good for parts of a whole that add up to 100 %, with up to ${CHART_LIMITS.pieParts} slices.`, tone: 'ok' }
+    if (labels.length > CHART_LIMITS.pieLabels) return { suggested, text: translate('builderForms.chart.hint.pieMany', { max: CHART_LIMITS.pieLabels }), tone: 'problem' }
+    if (!allPositive) return { suggested, text: translate('builderForms.chart.hint.sliceNegative'), tone: 'problem' }
+    if (asBars) return { suggested: 'bar', text: translate('builderForms.chart.hint.asBars', { max: CHART_LIMITS.pieParts }), tone: 'problem' }
+    if (!pieFits) return { suggested, text: translate('builderForms.chart.hint.pieHard', { max: CHART_LIMITS.pieParts }), tone: 'tip' }
+    return { suggested: kind, text: translate('builderForms.chart.hint.pieOk', { max: CHART_LIMITS.pieParts }), tone: 'ok' }
   }
   if (kind === 'line' || kind === 'area') {
-    if (!time && labels.length < 3) return { suggested, text: 'Lines show change over time. With only a few separate items, columns compare them better.', tone: 'tip' }
-    if (!time) return { suggested, text: 'Lines suit labels in order, such as months or years. For separate items (products, branches), use columns or bars.', tone: 'tip' }
-    if (kind === 'area' && series.length > 1) return { suggested: 'line', text: 'Overlapping areas hide each other. Lines compare several series more clearly.', tone: 'tip' }
-    return { suggested: kind, text: 'Good for change over time.', tone: 'ok' }
+    if (!time && labels.length < 3) return { suggested, text: translate('builderForms.chart.hint.lineFew'), tone: 'tip' }
+    if (!time) return { suggested, text: translate('builderForms.chart.hint.lineNotTime'), tone: 'tip' }
+    if (kind === 'area' && series.length > 1) return { suggested: 'line', text: translate('builderForms.chart.hint.areaOverlap'), tone: 'tip' }
+    return { suggested: kind, text: translate('builderForms.chart.hint.lineOk'), tone: 'ok' }
   }
-  if (time && labels.length >= 6) return { suggested, text: 'Your labels look like time. A line shows the trend more clearly than separate bars.', tone: 'tip' }
-  if (kind === 'column' && (longLabels || labels.length > 8)) return { suggested: 'bar', text: 'Long or many labels fit better on horizontal bars.', tone: 'tip' }
-  return { suggested: kind, text: kind === 'bar' ? 'Good for comparing items, even with long names.' : 'Good for comparing a few items side by side.', tone: 'ok' }
+  if (time && labels.length >= 6) return { suggested, text: translate('builderForms.chart.hint.looksTime'), tone: 'tip' }
+  if (kind === 'column' && (longLabels || labels.length > 8)) return { suggested: 'bar', text: translate('builderForms.chart.hint.columnLong'), tone: 'tip' }
+  return { suggested: kind, text: kind === 'bar' ? translate('builderForms.chart.hint.barOk') : translate('builderForms.chart.hint.columnOk'), tone: 'ok' }
 }
 
-export const KIND_LABELS: Record<ChartKind, string> = {
-  column: 'Columns',
-  bar: 'Bars',
-  line: 'Line',
-  area: 'Area',
-  pie: 'Pie',
-  donut: 'Donut',
-  'stacked-column': 'Stacked',
-  'stacked-bar': 'Stacked bars',
-}
+export const KIND_LABELS: Record<ChartKind, string> = translatedLabels('builderForms.chart.kind', ['column', 'bar', 'line', 'area', 'pie', 'donut', 'stacked-column', 'stacked-bar'])

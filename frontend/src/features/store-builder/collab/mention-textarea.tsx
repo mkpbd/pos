@@ -1,6 +1,7 @@
 import { useDeferredValue, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Textarea } from '@/components/ui/textarea'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import { COMMENT_MAX, collabKeys, fetchMentionable, type Person } from './collab-api'
 import { avatarColor, initials, insertMention, mentionQuery } from './collab-model'
@@ -26,6 +27,7 @@ type Props = {
 }
 
 export function MentionTextarea({ value, onChange, onPick, onSubmit, onCancel, label, placeholder, autoFocus, describedBy, invalid, testId }: Props) {
+  const t = useT()
   const ref = useRef<HTMLTextAreaElement>(null)
   const listId = useId()
   const [at, setAt] = useState<{ start: number; query: string } | null>(null)
@@ -122,7 +124,7 @@ export function MentionTextarea({ value, onChange, onPick, onSubmit, onCancel, l
         onBlur={() => setTimeout(() => setAt(null), 150)}
       />
       {expanded && (
-        <ul id={listId} role="listbox" aria-label="People to mention" className="absolute top-full left-0 z-30 mt-1 max-h-56 w-full overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md">
+        <ul id={listId} role="listbox" aria-label={t('builderPanels.comments.mentionList')} className="absolute top-full left-0 z-30 mt-1 max-h-56 w-full overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md">
           {options.map((person, index) => (
             <li
               key={person.id}

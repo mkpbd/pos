@@ -17,6 +17,7 @@ import { BannerChooser, ConfigFields } from '@/features/storefront/components/se
 import type { BannerSave } from '@/features/storefront/components/banner-form'
 import type { WrappedElement } from '@/storefront/builder/types'
 import { editPageBanner } from '../api'
+import { translate, useT } from '@/i18n/use-i18n'
 import { FieldError, LinkField, NodeBangla } from './fields'
 import type { FormProps } from './content-forms'
 import type { InspectorCommand } from './types'
@@ -28,8 +29,6 @@ function bannerLimits(node: WrappedElement): { min: number; max: number } {
   return limits
 }
 
-const BANNER_UPDATED = 'Banner updated'
-const BANNER_COPIED = 'Banner copied for this page — the live store doesn’t change until you publish'
 
 /**
  * The banner chooser's Edit saves through the builder (copy-on-write, see editPageBanner) and
@@ -39,11 +38,12 @@ function pageBannerSave(documentId: string, onCommand: (cmd: InspectorCommand) =
   return async (id, input) => {
     const result = await editPageBanner(documentId, id, input)
     onCommand({ type: 'banner-edited', bannerId: id, replaced: result.replaced })
-    return { banner: result.banner, message: result.replaced ? BANNER_COPIED : BANNER_UPDATED }
+    return { banner: result.banner, message: translate(result.replaced ? 'builderInspector.wrapped.bannerCopied' : 'builderInspector.wrapped.bannerUpdated') }
   }
 }
 
 export function WrappedSectionForm({ node, onChange, errors, bangla, documentId, onCommand }: FormProps<WrappedElement> & { documentId?: string; onCommand?: (cmd: InspectorCommand) => void }) {
+  const t = useT()
   const { title, subtitle, config, items } = node.props
   const type = node.type
   const info = sectionInfo(type)
@@ -61,10 +61,10 @@ export function WrappedSectionForm({ node, onChange, errors, bangla, documentId,
     <div className="flex flex-col gap-4">
       {type !== 'hero_slider' && (
         <>
-          <FormField label="Title" error={errors.title} hint="Optional heading above the section.">
+          <FormField label={t('builderInspector.page.title')} error={errors.title} hint={t('builderInspector.wrapped.titleHint')}>
             <Input maxLength={SECTION_TITLE_MAX} value={title ?? ''} onChange={(e) => setProps({ title: e.target.value === '' ? null : e.target.value }, 'title')} />
           </FormField>
-          <FormField label="Subtitle" error={errors.subtitle}>
+          <FormField label={t('builderInspector.wrapped.subtitle')} error={errors.subtitle}>
             <Input maxLength={SECTION_SUBTITLE_MAX} value={subtitle ?? ''} onChange={(e) => setProps({ subtitle: e.target.value === '' ? null : e.target.value }, 'subtitle')} />
           </FormField>
         </>

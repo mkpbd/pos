@@ -1,3 +1,4 @@
+import type { AdminMessageKey } from '@/i18n/types'
 /*
  * Read-only lookups in the draft for the inspector (the editor owns every tree edit).
  */
@@ -28,14 +29,14 @@ export function findParent(content: BuilderContent, id: string): BuilderNode | n
 }
 
 /** The column presets of a row (B2 contract §2) as base widths in percent. */
-export const COLUMN_PRESETS: { preset: ColumnPreset; label: string; widths: number[] }[] = [
-  { preset: '1', label: 'One column', widths: [100] },
-  { preset: '1-1', label: 'Two equal columns', widths: [50, 50] },
-  { preset: '1-2', label: 'Narrow and wide', widths: [33.33, 66.67] },
-  { preset: '2-1', label: 'Wide and narrow', widths: [66.67, 33.33] },
-  { preset: '1-1-1', label: 'Three equal columns', widths: [33.33, 33.33, 33.33] },
-  { preset: '1-1-1-1', label: 'Four equal columns', widths: [25, 25, 25, 25] },
-  { preset: '1-2-1', label: 'Wide centre column', widths: [25, 50, 25] },
+export const COLUMN_PRESETS: { preset: ColumnPreset; label: AdminMessageKey; widths: number[] }[] = [
+  { preset: '1', label: 'builderInspector.preset.one', widths: [100] },
+  { preset: '1-1', label: 'builderInspector.preset.twoEqual', widths: [50, 50] },
+  { preset: '1-2', label: 'builderInspector.preset.narrowWide', widths: [33.33, 66.67] },
+  { preset: '2-1', label: 'builderInspector.preset.wideNarrow', widths: [66.67, 33.33] },
+  { preset: '1-1-1', label: 'builderInspector.preset.threeEqual', widths: [33.33, 33.33, 33.33] },
+  { preset: '1-1-1-1', label: 'builderInspector.preset.fourEqual', widths: [25, 25, 25, 25] },
+  { preset: '1-2-1', label: 'builderInspector.preset.wideCentre', widths: [25, 50, 25] },
 ]
 
 /** The preset matching the row's desktop widths, or null for a custom layout. */

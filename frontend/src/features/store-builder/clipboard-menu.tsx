@@ -1,5 +1,6 @@
 import { ClipboardCopyIcon, ClipboardPasteIcon, CopyPlusIcon, GlobeIcon, PaintbrushIcon, PaintBucketIcon, PencilIcon, UnlinkIcon } from 'lucide-react'
 import { DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut } from '@/components/ui/dropdown-menu'
+import { useT } from '@/i18n/use-i18n'
 import { useCommands, useEditorUi } from './commands'
 import { ExperimentMenuItems } from './experiments/experiment-menu'
 import { globalRefOf } from './global-sections'
@@ -16,6 +17,7 @@ import { findNode } from './tree'
 const MOD = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+'
 
 export function NodeClipboardItems({ id, kind }: { id: string; kind: NodeKind }) {
+  const t = useT()
   const commands = useCommands()
   const store = useEditorStoreApi()
   const node = findNode(store.getState().content, id)?.node
@@ -27,7 +29,7 @@ export function NodeClipboardItems({ id, kind }: { id: string; kind: NodeKind })
     <>
       {kind !== 'column' && (
         <DropdownMenuItem onSelect={() => commands.copy(id)}>
-          <ClipboardCopyIcon /> Copy
+          <ClipboardCopyIcon /> {t('builderEditor.clip.copy')}
           <DropdownMenuShortcut>{MOD}C</DropdownMenuShortcut>
         </DropdownMenuItem>
       )}
@@ -37,17 +39,17 @@ export function NodeClipboardItems({ id, kind }: { id: string; kind: NodeKind })
           commands.paste(null)
         }}
       >
-        <ClipboardPasteIcon /> {kind === 'column' ? 'Paste into this column' : 'Paste after this'}
+        <ClipboardPasteIcon /> {kind === 'column' ? t('builderEditor.clip.pasteColumn') : t('builderEditor.clip.pasteAfter')}
         <DropdownMenuShortcut>{MOD}V</DropdownMenuShortcut>
       </DropdownMenuItem>
       {!ref && (
         <>
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => commands.copyStyleOf(id)}>
-            <PaintbrushIcon /> Copy style
+            <PaintbrushIcon /> {t('builderEditor.clip.copyStyle')}
           </DropdownMenuItem>
           <DropdownMenuItem disabled={!canPasteStyle} onSelect={() => commands.pasteStyleTo(id)}>
-            <PaintBucketIcon /> Paste style
+            <PaintBucketIcon /> {t('builderEditor.clip.pasteStyle')}
           </DropdownMenuItem>
         </>
       )}
@@ -55,7 +57,7 @@ export function NodeClipboardItems({ id, kind }: { id: string; kind: NodeKind })
         <>
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => requestCopyToPages(id)}>
-            <CopyPlusIcon /> Copy to other pages…
+            <CopyPlusIcon /> {t('builderEditor.clip.copyToPages')}
           </DropdownMenuItem>
         </>
       )}
@@ -63,7 +65,7 @@ export function NodeClipboardItems({ id, kind }: { id: string; kind: NodeKind })
         <>
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => commands.requestMakeGlobal?.(id)}>
-            <GlobeIcon /> Make global…
+            <GlobeIcon /> {t('builderEditor.clip.makeGlobal')}
           </DropdownMenuItem>
         </>
       )}
@@ -72,12 +74,12 @@ export function NodeClipboardItems({ id, kind }: { id: string; kind: NodeKind })
           <DropdownMenuSeparator />
           {commands.openGlobal && (
             <DropdownMenuItem onSelect={() => commands.openGlobal?.(ref.ref)}>
-              <PencilIcon /> Edit global section
+              <PencilIcon /> {t('builderEditor.clip.editGlobal')}
             </DropdownMenuItem>
           )}
           {commands.requestDetach && (
             <DropdownMenuItem onSelect={() => commands.requestDetach?.(id)}>
-              <UnlinkIcon /> Detach from global…
+              <UnlinkIcon /> {t('builderEditor.clip.detach')}
             </DropdownMenuItem>
           )}
         </>

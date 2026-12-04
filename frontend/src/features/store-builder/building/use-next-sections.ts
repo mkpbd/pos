@@ -57,5 +57,6 @@ export function useNextSections(inserter: TemplateInserter | null, enabled: bool
       run: () => insert(suggestion, 'selection'),
     }))
     return { atEnd, commandItems, insert, pendingId: inserter.pendingId, available: true }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- locale: the words are read in the admin's language
   }, [on, inserter, templates.data, context, key, title, content.sections, afterId, locale])
 }

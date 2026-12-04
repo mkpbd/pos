@@ -1,4 +1,6 @@
 import { useId, useRef, useState, type FormEvent } from 'react'
+import { elementName } from '../builder-text'
+import { errorMessage } from '@/i18n/api-errors'
 import { useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2Icon, FileJsonIcon, Loader2Icon, PackageXIcon, ScissorsIcon } from 'lucide-react'
@@ -51,7 +53,8 @@ function useImportText() {
 /** An element type in words: the registry's label, else the type spelled out ("product_grid" → "Product grid"). */
 function elementLabel(type: string): string {
   const label = elementMeta(type)?.label
-  if (label) return label
+  // BN3c: the element's name in the admin's language.
+  if (label) return elementName(type, label)
   const words = type.replace(/[_-]+/g, ' ').trim()
   return words ? words[0]!.toUpperCase() + words.slice(1) : type
 }
@@ -148,7 +151,7 @@ function errorWords(error: unknown, w: ReturnType<typeof useImportText>['w'], t:
       return { message: typeof user?.name === 'string' && user.name ? w('error.locked', { name: user.name }) : w('error.lockedSomeone') }
     }
     default:
-      return { message: error.message || t('common.tryAgain') }
+      return { message: errorMessage(error) || t('common.tryAgain') }
   }
 }
 

@@ -1,4 +1,5 @@
 import { createContext, useContext, useMemo, useState } from 'react'
+import { translate } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 import { en } from '@/storefront/i18n/en'
 import { formatDate, formatNumber, localizeDigits, type DigitOptions } from '@/storefront/i18n/format'
@@ -116,16 +117,16 @@ export function sampleLabel(template: StoreTemplateKey, context: StorePageContex
   const chosen = choice ? options.find((o) => o.id === choice)?.label : undefined
   switch (template) {
     case 'category':
-      return context?.category?.name ?? chosen ?? 'A category'
+      return context?.category?.name ?? chosen ?? translate('builderEditor.sample.category')
     case 'brand':
-      return context?.brand?.name ?? chosen ?? 'A brand'
+      return context?.brand?.name ?? chosen ?? translate('builderEditor.sample.brand')
     case 'search':
-      return context?.search?.query ? `“${context.search.query}”` : choice ? `“${choice}”` : 'Search words'
+      return context?.search?.query ? `“${context.search.query}”` : choice ? `“${choice}”` : translate('builderEditor.sample.searchWords')
     case 'blog_post':
-      return context?.post?.title ?? chosen ?? 'A blog post'
+      return context?.post?.title ?? chosen ?? translate('builderEditor.sample.post')
     case 'order':
-      if (choice === SAMPLE_ORDER) return 'Sample order'
-      return context?.order?.number ? `Order ${context.order.number}` : (chosen ?? 'Latest order')
+      if (choice === SAMPLE_ORDER) return translate('builderEditor.sample.sampleOrder')
+      return context?.order?.number ? translate('builderEditor.sample.order', { number: context.order.number }) : (chosen ?? translate('builderEditor.sample.latestOrder'))
     default:
       return ''
   }

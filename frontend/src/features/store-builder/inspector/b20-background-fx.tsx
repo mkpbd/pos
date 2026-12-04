@@ -9,6 +9,7 @@ import { useEffect, useRef, type CSSProperties } from 'react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
+import { useI18n } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import type { BackgroundFx, BackgroundFxColorRole, BackgroundFxType } from '@/storefront/builder/types'
 import { B20_DEFAULTS, B20_ENUMS, B20_LIMITS } from '@/storefront/builder/validate'
@@ -149,18 +150,26 @@ function Segmented<V extends string>({ label, value, options, onChange }: { labe
 }
 
 export function MovingBackgroundControl({ value, onChange, themeColors, enums }: MovingBackgroundProps) {
+  const { t, locale } = useI18n()
+  const bangla = locale === 'bn'
   const types = backgroundFxTypes(enums)
   const colorOf = (role: BackgroundFxColorRole) => roleColor(role, themeColors)
   const current: FxType | 'none' = value?.type ?? 'none'
-  const options = [{ value: 'none' as const, label: 'None', title: 'No moving background' }, ...types.map((t) => ({ value: t, label: BACKGROUND_FX_LABELS[t].label, title: `${BACKGROUND_FX_LABELS[t].label} (${BACKGROUND_FX_LABELS[t].label_bn})` }))]
+  const options = [
+    { value: 'none' as const, label: t('builderForms.b9.hover.none'), title: t('builderForms.b20.fx.none') },
+    ...types.map((type) => {
+      const name = BACKGROUND_FX_LABELS[type]
+      return { value: type, label: bangla ? name.label_bn : name.label, title: bangla ? name.label_bn : `${name.label} (${name.label_bn})` }
+    }),
+  ]
   const chosen = value ? fxColors(value, enums) : []
   const { min, max } = B20_LIMITS.backgroundFxColors
 
   return (
     <div className="flex flex-col gap-3 border-t pt-3" data-testid="moving-background">
       <TileGroup<FxType | 'none'>
-        label="Moving background"
-        tooltip="Shapes or colours that move gently behind this part of the page. The same on every device."
+        label={t('builderForms.b20.fx.label')}
+        tooltip={t('builderForms.b20.fx.tip')}
         value={current}
         options={options}
         columns={3}
@@ -172,10 +181,10 @@ export function MovingBackgroundControl({ value, onChange, themeColors, enums }:
       />
       {value && (
         <>
-          <Segmented label="How many" value={value.density ?? B20_DEFAULTS.backgroundFxDensity} options={BACKGROUND_FX_DENSITIES} onChange={(density) => onChange(toBackgroundFx(value, { density }))} />
-          <Segmented label="Speed" value={value.speed ?? B20_DEFAULTS.backgroundFxSpeed} options={BACKGROUND_FX_SPEEDS} onChange={(speed) => onChange(toBackgroundFx(value, { speed }))} />
+          <Segmented label={t('builderForms.b20.fx.density.label')} value={value.density ?? B20_DEFAULTS.backgroundFxDensity} options={BACKGROUND_FX_DENSITIES} onChange={(density) => onChange(toBackgroundFx(value, { density }))} />
+          <Segmented label={t('builderForms.common.speed')} value={value.speed ?? B20_DEFAULTS.backgroundFxSpeed} options={BACKGROUND_FX_SPEEDS} onChange={(speed) => onChange(toBackgroundFx(value, { speed }))} />
           <fieldset className="flex flex-col gap-1.5">
-            <legend className="mb-1 text-sm font-medium">Colours</legend>
+            <legend className="mb-1 text-sm font-medium">{t('builderForms.b20.palette.label')}</legend>
             <div className="grid grid-cols-2 gap-1.5">
               {(B20_ENUMS.backgroundFxColor as readonly BackgroundFxColorRole[]).map((role) => {
                 const on = chosen.includes(role)
@@ -193,11 +202,11 @@ export function MovingBackgroundControl({ value, onChange, themeColors, enums }:
               })}
             </div>
             <p className="text-xs text-muted-foreground">
-              {min}–{max} theme colours. They follow your theme.
+              {t('builderForms.b20.fx.colours', { min, max })}
             </p>
           </fieldset>
           <p className="text-sm text-muted-foreground" data-testid="moving-background-note">
-            It moves only while it is on screen. Shoppers can stop it with the pause button, and it stays still for people who ask their device for less motion. Your text stays readable on top.
+            {t('builderForms.b20.fx.note')}
           </p>
         </>
       )}

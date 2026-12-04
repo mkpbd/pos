@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useStore } from 'zustand'
+import { errorMessage } from '@/i18n/api-errors'
+import { translate } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 import type { BuilderContent } from '@/storefront/builder/types'
 import type { Autosave } from '../autosave'
@@ -127,7 +129,7 @@ export function usePresence({ store, autosave, org, canManage, canPublish, inter
         if (changed || isDirty(state)) await reload().catch(() => undefined)
         autosave.reset()
         store.getState().setReadOnly(false)
-        if (!options.tookOver) toast.success('You can edit this page now.', { id: 'presence-editable' })
+        if (!options.tookOver) toast.success(translate('builderPanels.presence.canEditNow'), { id: 'presence-editable' })
       }
     },
     [store, autosave, keepStash, reload],
@@ -170,12 +172,12 @@ export function usePresence({ store, autosave, org, canManage, canPublish, inter
   useEffect(() => autosave.listenLocked(() => void beat()), [autosave, beat])
 
   // An edit tried while read-only: say why (one message at a time).
-  const editorName = readOnly ? (presence?.lock?.user.name ?? 'Someone else') : null
+  const editorName = readOnly ? (presence?.lock?.user.name ?? null) : null
   useEffect(
     () =>
       store.subscribe((state, previous) => {
         if (state.blockedEdits === previous.blockedEdits) return
-        toast.info(`${editorName ?? 'Someone else'} is editing this page. You can look and leave comments.`, { id: 'presence-read-only' })
+        toast.info(translate('builderPanels.presence.readOnlyToast', { name: editorName ?? translate('builderPanels.presence.someoneElse') }), { id: 'presence-read-only' })
       }),
     [store, editorName],
   )
@@ -185,10 +187,10 @@ export function usePresence({ store, autosave, org, canManage, canPublish, inter
     try {
       const next = await takeOverLock(documentId)
       await apply({ ...next, lock: next.lock, mine: true }, { tookOver: true })
-      toast.success('You are editing now. The other person can still look and comment.')
+      toast.success(translate('builderPanels.presence.tookOver'))
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'TAKE_OVER_FORBIDDEN') toast.error('Only people who can publish can take over while someone is editing. Ask to edit instead.')
-      else toast.error(error instanceof Error ? error.message : 'Could not take over. Try again.')
+      if (error instanceof ApiError && error.code === 'TAKE_OVER_FORBIDDEN') toast.error(translate('builderPanels.presence.takeOverForbidden'))
+      else toast.error(error instanceof Error ? errorMessage(error) : translate('builderPanels.presence.takeOverFailed'))
       void beat()
     } finally {
       setPending(null)
@@ -196,15 +198,15 @@ export function usePresence({ store, autosave, org, canManage, canPublish, inter
   }, [documentId, apply, beat])
 
   const askToEdit = useCallback(async () => {
-    const name = presence?.lock?.user.name ?? 'The person editing'
+    const name = presence?.lock?.user.name ?? translate('builderPanels.presence.theEditor')
     setPending('ask')
     try {
       await requestEdit(documentId)
-      toast.success(`${name} got a notification that you’d like to edit. This page turns editable as soon as they leave it.`)
+      toast.success(translate('builderPanels.presence.asked', { name }))
     } catch (error) {
       if (error instanceof ApiError && error.code === 'NOT_LOCKED') void beat()
-      else if (error instanceof ApiError && error.status === 429) toast.info(`You asked ${name} a moment ago. Give them a minute.`)
-      else toast.error(error instanceof Error ? error.message : 'Could not send the request. Try again.')
+      else if (error instanceof ApiError && error.status === 429) toast.info(translate('builderPanels.presence.askedRecently', { name }))
+      else toast.error(error instanceof Error ? errorMessage(error) : translate('builderPanels.presence.askFailed'))
     } finally {
       setPending(null)
     }
@@ -214,11 +216,11 @@ export function usePresence({ store, autosave, org, canManage, canPublish, inter
     if (!stash) return
     const clip = copyNodes(stash, stash.sections.map((s) => s.id), org)
     if (!clip) {
-      toast.info('There is nothing on your version of the page to copy.')
+      toast.info(translate('builderPanels.presence.nothingToCopy'))
       return
     }
     writeSystemClipboard(rememberClip(clip))
-    toast.success('Your version of the page is copied. Paste it with Ctrl+V once you can edit — here or on any page.')
+    toast.success(translate('builderPanels.presence.copied'))
   }, [stash, org])
 
   const forgetStash = useCallback(() => keepStash(null), [keepStash])
@@ -228,7 +230,7 @@ export function usePresence({ store, autosave, org, canManage, canPublish, inter
     const content = stash
     if (store.getState().apply(() => content)) {
       keepStash(null)
-      toast.success('Your changes are back on the page. Undo takes them out again.')
+      toast.success(translate('builderPanels.presence.putBackDone'))
     }
   }, [stash, store, keepStash])
 

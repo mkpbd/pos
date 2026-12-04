@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { errorMessage } from '@/i18n/api-errors'
 import { useNavigate, useSearchParams } from 'react-router'
 import { FilePlusIcon, FileUpIcon, HouseIcon, Loader2Icon, MegaphoneIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
@@ -92,7 +93,7 @@ function HomeCard({ home, canManage }: { home: DocumentSummary | undefined; canM
       { kind: 'page', key: 'home', title: 'Home', from },
       {
         onSuccess: (created) => void navigate(`/storefront/builder/${created.id}`),
-        onError: (error) => toast.error(error.message),
+        onError: (error) => toast.error(errorMessage(error)),
       },
     )
 
@@ -345,7 +346,7 @@ function PagesScreen() {
               toast.success(done)
               setRemoving(null)
             },
-            onError: (error) => toast.error(error.message),
+            onError: (error) => toast.error(errorMessage(error)),
           })
         }}
       />

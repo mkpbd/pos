@@ -1,5 +1,6 @@
 import type { BuilderContent, Experiment, ExperimentArm, ExperimentGoal, ExperimentStatus, RenderSection, Section, SectionExperiment } from '@/storefront/builder/types'
 import { MAX_EXPERIMENTS } from '@/storefront/builder/audience/types'
+import { translate } from '@/i18n/use-i18n'
 import type { DocumentKind } from '../api'
 import { isGlobalRef } from '../global-sections'
 import { cloneWithFreshIds, collectIds, findNode, newId } from '../tree'
@@ -72,21 +73,22 @@ export function defaultArm(experiment: Experiment | null): ExperimentArm {
 
 /** Why a section can't get a test now (null: it can). */
 export function testReason(content: BuilderContent, sectionId: string, options: { kind: DocumentKind; single?: boolean }): string | null {
-  if (!canHaveExperiments(options.kind) || options.single) return 'A/B tests are for pages and shop areas.'
+  if (!canHaveExperiments(options.kind) || options.single) return translate('builderPanels.ab.reason.notHere')
   const index = content.sections.findIndex((s) => s.id === sectionId)
-  if (index < 0) return 'Pick a section of the page.'
+  if (index < 0) return translate('builderPanels.ab.reason.pick')
   const section = content.sections[index]
-  if (isGlobalRef(section)) return 'Global sections can’t be tested here. Detach it first, then test the copy.'
-  if (armOf(section)) return 'This section is already in an A/B test.'
-  if (experimentsOf(content).length >= MAX_EXPERIMENTS) return `A page can have up to ${MAX_EXPERIMENTS} A/B tests. Remove a finished one first.`
+  if (isGlobalRef(section)) return translate('builderPanels.ab.reason.global')
+  if (armOf(section)) return translate('builderPanels.ab.reason.inTest')
+  if (experimentsOf(content).length >= MAX_EXPERIMENTS) return translate('builderPanels.ab.reason.max', { max: String(MAX_EXPERIMENTS) })
   return null
 }
 
-/** "Test 2" — the first free number. */
-export function nextTestName(content: BuilderContent, base = 'Test'): string {
+/** "Test 2" — the first free number (the default name in the admin's language: once made, a name is data). */
+export function nextTestName(content: BuilderContent, base = translate('builderPanels.ab.defaultName')): string {
   const names = new Set(experimentsOf(content).map((e) => e.name))
+  const plain = base === translate('builderPanels.ab.defaultName')
   for (let n = 1; ; n++) {
-    const name = n === 1 && base !== 'Test' ? base : `${base} ${n}`
+    const name = n === 1 && !plain ? base : translate('builderPanels.ab.numbered', { base, number: String(n) })
     if (!names.has(name)) return name
   }
 }
@@ -171,19 +173,19 @@ function withoutIds(order: NonNullable<BuilderContent['device_order']>, ids: Set
 export function experimentProblems(content: BuilderContent, id: string): string[] {
   const problems: string[] = []
   const arms = armSections(content, id)
-  if (arms.A.length === 0) problems.push('Version A has no sections. Undo, or remove the test.')
-  if (arms.B.length === 0) problems.push('Version B has no sections. Undo, or remove the test.')
-  for (const arm of ['A', 'B'] as const) if (arms[arm].length > MAX_ARM_SECTIONS) problems.push(`Version ${arm} has ${arms[arm].length} sections; ${MAX_ARM_SECTIONS} is the most.`)
+  if (arms.A.length === 0) problems.push(translate('builderPanels.ab.problem.noA'))
+  if (arms.B.length === 0) problems.push(translate('builderPanels.ab.problem.noB'))
+  for (const arm of ['A', 'B'] as const) if (arms[arm].length > MAX_ARM_SECTIONS) problems.push(translate('builderPanels.ab.problem.tooMany', { arm, count: String(arms[arm].length), max: String(MAX_ARM_SECTIONS) }))
   // One block: every section between the first and the last belongs to the test.
   const positions = content.sections.map((s, i) => (armOf(s)?.id === id ? i : -1)).filter((i) => i >= 0)
-  if (positions.length > 1 && positions[positions.length - 1]! - positions[0]! + 1 !== positions.length) problems.push('The versions must sit next to each other on the page. Move the other sections out from between them.')
+  if (positions.length > 1 && positions[positions.length - 1]! - positions[0]! + 1 !== positions.length) problems.push(translate('builderPanels.ab.problem.apart'))
   return problems
 }
 
 /** Can the server start it: both versions have sections and nothing is wrong. */
 export function startReason(content: BuilderContent, experiment: Experiment): string | null {
-  if (experiment.status === 'running') return 'The test is already running.'
-  if (experiment.status === 'ended') return 'This test is finished.'
+  if (experiment.status === 'running') return translate('builderPanels.ab.reason.running')
+  if (experiment.status === 'ended') return translate('builderPanels.ab.reason.ended')
   const problems = experimentProblems(content, experiment.id)
   return problems[0] ?? null
 }
@@ -224,14 +226,47 @@ export function shownArms(content: BuilderContent, picked: Readonly<Record<strin
 
 /* ------------------------------------------------------------------------------- words ------- */
 
-export const GOALS: { value: ExperimentGoal; label: string; noun: string; one: string; rateWords: string; did: string }[] = [
-  { value: 'orders', label: 'Orders', noun: 'orders', one: 'order', rateWords: 'of visitors ordered', did: 'ordered' },
-  { value: 'add_to_cart', label: 'Adds to cart', noun: 'adds to cart', one: 'add to cart', rateWords: 'of visitors added something to the cart', did: 'added something to the cart' },
-  { value: 'clicks', label: 'Clicks in the section', noun: 'clicks', one: 'click', rateWords: 'of visitors clicked in the section', did: 'clicked in the section' },
-]
+type GoalWords = { value: ExperimentGoal; label: string; noun: string; one: string; rateWords: string; did: string }
+
+/** A goal's words, read in the admin's language whenever they are shown. */
+function goalEntry(value: ExperimentGoal): GoalWords {
+  return {
+    value,
+    get label() {
+      return translate(`builderPanels.ab.goal.${value}`)
+    },
+    get noun() {
+      return translate(`builderPanels.ab.goal.${value}.noun`)
+    },
+    get one() {
+      return translate(`builderPanels.ab.goal.${value}.one`)
+    },
+    get rateWords() {
+      return translate(`builderPanels.ab.goal.${value}.rate`)
+    },
+    get did() {
+      return translate(`builderPanels.ab.goal.${value}.did`)
+    },
+  }
+}
+
+export const GOALS: GoalWords[] = [goalEntry('orders'), goalEntry('add_to_cart'), goalEntry('clicks')]
 
 export function goalWords(goal: ExperimentGoal) {
   return GOALS.find((g) => g.value === goal) ?? GOALS[0]!
 }
 
-export const STATUS_WORDS: Record<ExperimentStatus, string> = { draft: 'Not started', running: 'Running', stopped: 'Stopped', ended: 'Finished' }
+export const STATUS_WORDS: Record<ExperimentStatus, string> = {
+  get draft() {
+    return translate('builderPanels.ab.status.draft')
+  },
+  get running() {
+    return translate('builderPanels.ab.status.running')
+  },
+  get stopped() {
+    return translate('builderPanels.ab.status.stopped')
+  },
+  get ended() {
+    return translate('builderPanels.ab.status.ended')
+  },
+}

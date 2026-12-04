@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router'
+import { errorMessage } from '@/i18n/api-errors'
 import { toast } from 'sonner'
 import { useQueryClient } from '@tanstack/react-query'
 import { ApiError } from '@/lib/api/client'
@@ -32,7 +33,7 @@ export function useStartDocument() {
       } else if (code === ZONE_ERRORS.targetNotFound) {
         toast.error(t('productZones.targetMissing'))
         refresh()
-      } else toast.error(error.message)
+      } else toast.error(errorMessage(error))
     },
   }
   const start = (input: CreateDocumentInput) => create.mutate(input, handlers)

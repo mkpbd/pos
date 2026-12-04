@@ -3,18 +3,12 @@
  * without the dialog.
  */
 
+import { translatedRecord } from './catalogue'
+
 export type CommandGroup = 'recent' | 'suggest' | 'action' | 'add' | 'template' | 'goto' | 'page'
 
-export const GROUP_TITLES: Record<CommandGroup, string> = {
-  recent: 'Recent',
-  // B21: "What next?" — sections that usually follow the selected one.
-  suggest: 'Suggested next',
-  action: 'Actions',
-  add: 'Add an element',
-  template: 'Insert a template',
-  goto: 'Go to on this page',
-  page: 'Open another page',
-}
+/** BN3c: read in the admin's language where shown (`builderChecks.command.<group>`); B21 `suggest`: "What next?" — sections that usually follow the selected one. */
+export const GROUP_TITLES: Record<CommandGroup, string> = translatedRecord(['recent', 'suggest', 'action', 'add', 'template', 'goto', 'page'] as const, (group) => `command.${group}`)
 
 const GROUP_ORDER: CommandGroup[] = ['suggest', 'action', 'add', 'template', 'goto', 'page']
 

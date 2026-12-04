@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useT } from '@/i18n/use-i18n'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import type { Element, WrappedElement } from '@/storefront/builder/types'
@@ -14,6 +15,7 @@ import { WrappedSectionForm } from './wrapped-form'
 function SetupForm({ request, canCustomHtml, documentId }: { request: SetupRequest; canCustomHtml: boolean; documentId?: string }) {
   const [node, setNode] = useState<Element>(request.node)
   const problems = validateNode(node)
+  const t = useT()
   const label = request.label.toLowerCase()
   const errors = errorMap(node, problems, [])
   const b4 = B4_TYPES.has(node.type)
@@ -24,8 +26,8 @@ function SetupForm({ request, canCustomHtml, documentId }: { request: SetupReque
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Add {label}</DialogTitle>
-        <DialogDescription>Choose what the {label} shows. You can change everything later in the panel on the right.</DialogDescription>
+        <DialogTitle>{t('builderInspector.setup.title', { label })}</DialogTitle>
+        <DialogDescription>{t('builderInspector.setup.description', { label })}</DialogDescription>
       </DialogHeader>
       {p2a ? (
         <P2aForm node={node} onChange={(next) => setNode(next as Element)} errors={errors} bangla={false} context={request.context} setup />
@@ -55,9 +57,9 @@ function SetupForm({ request, canCustomHtml, documentId }: { request: SetupReque
         />
       )}
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={() => finishSetup(null)}>Cancel</Button>
-        <Button type="button" disabled={problems.length > 0} title={problems.length > 0 ? 'Complete the highlighted fields first.' : undefined} onClick={() => finishSetup(node)}>
-          Insert
+        <Button type="button" variant="outline" onClick={() => finishSetup(null)}>{t('builderInspector.ai.cancel')}</Button>
+        <Button type="button" disabled={problems.length > 0} title={problems.length > 0 ? t('builderInspector.setup.completeFirst') : undefined} onClick={() => finishSetup(node)}>
+          {t('builderInspector.setup.insert')}
         </Button>
       </DialogFooter>
     </>

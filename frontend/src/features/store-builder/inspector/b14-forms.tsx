@@ -361,7 +361,6 @@ export function NotFoundMessageForm(props: B14FormProps<NotFoundMessageElement>)
 
 /** The B14 form for a node, or null for other types. */
 export function B14Form(props: B14FormProps<Element>) {
-  const t = useT()
   const pass = <N,>() => props as unknown as B14FormProps<N>
   switch (props.node.type as string) {
     case 'dynamic_text':

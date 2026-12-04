@@ -8,6 +8,8 @@
 import { isWrappedSectionType } from '@/storefront/builder/registry'
 import type { Column, Element, Section } from '@/storefront/builder/types'
 import { plainText } from '@/features/translations/translations'
+import type { AdminMessageKey } from '@/i18n/types'
+import { translate } from '@/i18n/use-i18n'
 import type { BuilderNode } from './types'
 import { translatableFields } from './validate'
 
@@ -20,11 +22,12 @@ export type AiMode = 'element' | 'section' | 'translate'
 export type AiLanguage = 'en' | 'bn'
 export type AiTone = 'friendly' | 'formal' | 'festive' | 'short'
 
-export const TONES: readonly { value: AiTone; label: string; hint: string }[] = [
-  { value: 'friendly', label: 'Friendly', hint: 'Warm and easy, like talking to a regular customer.' },
-  { value: 'formal', label: 'Formal', hint: 'Polite and businesslike.' },
-  { value: 'festive', label: 'Festive', hint: 'For Eid, Pohela Boishakh, sales and celebrations.' },
-  { value: 'short', label: 'Short', hint: 'As few words as possible.' },
+/** The tones (message keys; translated where they render). */
+export const TONES: readonly { value: AiTone; label: AdminMessageKey; hint: AdminMessageKey }[] = [
+  { value: 'friendly', label: 'builderInspector.ai.tone.friendly', hint: 'builderInspector.ai.tone.friendlyHint' },
+  { value: 'formal', label: 'builderInspector.ai.tone.formal', hint: 'builderInspector.ai.tone.formalHint' },
+  { value: 'festive', label: 'builderInspector.ai.tone.festive', hint: 'builderInspector.ai.tone.festiveHint' },
+  { value: 'short', label: 'builderInspector.ai.tone.short', hint: 'builderInspector.ai.tone.shortHint' },
 ]
 
 /** One text the writer may fill. `key` is the stored translation key (`title`, `items.i_ab12cd.title`, `labels.0`). */
@@ -41,41 +44,41 @@ export type TextEntry = {
 type Json = Record<string, unknown>
 const isObj = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v)
 
-const FIELD_LABELS: Record<string, string> = {
+const FIELD_LABELS: Record<string, AdminMessageKey> = {
   // B18: a text effect's rotating words.
-  'text_effect.words.*': 'Word',
-  html: 'Text',
-  body_html: 'Text',
-  text: 'Text',
-  alt: 'Picture description',
-  label: 'Label',
-  button_label: 'Button text',
-  submit_label: 'Button text',
-  'primary.label': 'Main button text',
-  'secondary.label': 'Second button text',
-  'button.label': 'Button text',
-  expired_text: 'Text after the end',
-  success_message: 'Thank-you message',
-  'consent.text': 'Consent text',
-  'profile.label': 'Profile link text',
-  price_text: 'Price',
+  'text_effect.words.*': 'builderInspector.ai.field.word',
+  html: 'builderInspector.form.text',
+  body_html: 'builderInspector.form.text',
+  text: 'builderInspector.form.text',
+  alt: 'builderInspector.ai.field.alt',
+  label: 'builderInspector.ai.field.label',
+  button_label: 'builderInspector.form.buttonText',
+  submit_label: 'builderInspector.form.buttonText',
+  'primary.label': 'builderInspector.ai.field.mainButton',
+  'secondary.label': 'builderInspector.ai.field.secondButton',
+  'button.label': 'builderInspector.form.buttonText',
+  expired_text: 'builderInspector.ai.field.expired',
+  success_message: 'builderInspector.ai.field.thankYou',
+  'consent.text': 'builderInspector.ai.field.consent',
+  'profile.label': 'builderInspector.ai.field.profile',
+  price_text: 'builderInspector.ai.field.price',
 }
 
-const ITEM_NOUNS: Record<string, string> = {
-  words: 'Rotating word',
-  items: 'Item',
-  plans: 'Plan',
-  features: 'line',
-  images: 'Picture',
-  logos: 'Logo',
-  members: 'Person',
-  rows: 'Row',
-  columns: 'Column',
-  cells: 'cell',
-  fields: 'Field',
-  options: 'choice',
-  labels: 'Row',
-  series: 'Series',
+const ITEM_NOUNS: Record<string, AdminMessageKey> = {
+  words: 'builderInspector.ai.item.word',
+  items: 'builderInspector.ai.item.item',
+  plans: 'builderInspector.ai.item.plan',
+  features: 'builderInspector.ai.item.line',
+  images: 'builderInspector.ai.item.picture',
+  logos: 'builderInspector.ai.item.logo',
+  members: 'builderInspector.ai.item.person',
+  rows: 'builderInspector.ai.item.row',
+  columns: 'builderInspector.ai.item.column',
+  cells: 'builderInspector.ai.item.cell',
+  fields: 'builderInspector.ai.item.field',
+  options: 'builderInspector.ai.item.choice',
+  labels: 'builderInspector.ai.item.row',
+  series: 'builderInspector.ai.item.series',
 }
 
 /** Never written by the AI (server rule): custom HTML, and a map's place (an address, not wording). */
@@ -103,7 +106,7 @@ function expand(root: unknown, parts: readonly string[], prefix: string[], label
     return expand(root[part], rest, [...prefix, part], label)
   }
   const list = prefix[prefix.length - 1] ?? ''
-  const noun = ITEM_NOUNS[list] ?? 'Item'
+  const noun = translate(ITEM_NOUNS[list] ?? 'builderInspector.ai.item.item')
   const out: { key: string; value: string; label: string }[] = []
   if (Array.isArray(root)) {
     root.forEach((item, index) => {
@@ -118,9 +121,10 @@ function expand(root: unknown, parts: readonly string[], prefix: string[], label
 
 function fieldLabel(pattern: string): string {
   const exact = FIELD_LABELS[pattern]
-  if (exact) return exact
+  if (exact) return translate(exact)
   const last = pattern.split('.').at(-1) ?? pattern
-  return FIELD_LABELS[last] ?? words(last)
+  const key = FIELD_LABELS[last]
+  return key ? translate(key) : words(last)
 }
 
 /** The texts of one element (none for sections, columns and elements without text). */

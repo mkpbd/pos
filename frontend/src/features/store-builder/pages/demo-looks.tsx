@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { errorMessage } from '@/i18n/api-errors'
 import { Link } from 'react-router'
 import { CircleCheckIcon, ExternalLinkIcon, EyeIcon, Loader2Icon, PaletteIcon, PencilIcon, SendIcon, SparklesIcon, StarIcon } from 'lucide-react'
 import { toast } from 'sonner'
@@ -12,6 +13,7 @@ import { demoStoreUrl } from '@/storefront/demos/links'
 import type { DocumentSummary } from '../api'
 import { isSitePreset, useLiveDemosQuery, usePublishAllMutation, useSiteTemplatesQuery, type BuilderTemplate } from '../templates/api'
 import { TemplateThumbnail } from '../templates/template-thumbnail'
+import { templateName, templateText } from '../templates/model'
 import { PreviewDialog, Swatches, UseLookDialog, type UseOutcome, type UseRequest } from './look-dialogs'
 import { liveUrl, LOOKS_ANCHOR } from './page-helpers'
 import { useScreenText } from './screen-language'
@@ -55,20 +57,20 @@ function ReviewPanel({ review, canPublish, onPublished, onClose }: { review: Rev
   const themePreview = review.result.theme?.preview_url ?? home?.preview_url ?? documents.find((d) => d.preview_url)?.preview_url ?? null
   const count = documents.length + (review.include.theme ? 1 : 0)
   const storeUrl = (home ? liveUrl(home) : null) ?? storeRoot(themePreview)
-  const failure = publishAll.error ? (publishAll.error instanceof Error ? publishAll.error.message : t('review.failed')) : review.error ? t('review.publishFailed', { message: review.error }) : null
+  const failure = publishAll.error ? (publishAll.error instanceof Error ? errorMessage(publishAll.error) : t('review.failed')) : review.error ? t('review.publishFailed', { message: review.error }) : null
 
   const publish = () =>
     publishAll.mutate(
       { documents: documents.map((d) => d.id), theme: review.include.theme, note: `${review.look.name} demo look` },
       {
         onSuccess: () => {
-          toast.success(t('use.live', { name: review.look.name }))
+          toast.success(t('use.live', { name: templateName(review.look) }))
           onPublished()
         },
       },
     )
 
-  const name = review.look.name
+  const name = templateName(review.look)
   return (
     <Card data-testid="demo-review" role="region" aria-labelledby="demo-review-title" id={LOOKS_ANCHOR}>
       <CardHeader>
@@ -196,6 +198,9 @@ function LookCard({
   onUse: () => void
 }) {
   const { t } = useScreenText()
+  // BN3c: built-in look names and descriptions in the admin's language.
+  const name = templateName(look)
+  const description = templateText(look)
   return (
     <li
       className={cn('flex flex-col gap-3 rounded-lg border bg-background p-3', featured && 'col-span-full gap-4 border-primary/40 bg-primary/[0.03] p-4 md:grid md:grid-cols-2 md:items-center md:gap-6')}
@@ -204,7 +209,7 @@ function LookCard({
     >
       {/* The picture opens the preview too (the Preview button is the keyboard way in). */}
       <button type="button" tabIndex={-1} aria-hidden className="block cursor-zoom-in rounded-md focus:outline-none" onClick={onPreview}>
-        <TemplateThumbnail template={look} className={featured ? 'shadow-sm' : undefined} />
+        <TemplateThumbnail template={look} name={name} className={featured ? 'shadow-sm' : undefined} />
       </button>
       <div className="flex flex-1 flex-col gap-3">
         <div className="flex flex-1 flex-col gap-1.5">
@@ -214,21 +219,21 @@ function LookCard({
             </Badge>
           )}
           <p className={cn('flex flex-wrap items-center justify-between gap-x-2 gap-y-1 font-medium', featured && 'text-xl font-semibold')}>
-            {look.name}
+            {name}
             <Swatches colors={colors} label={t('looks.colours')} size={featured ? 'md' : 'sm'} />
           </p>
-          {look.description && <p className={cn('text-sm text-muted-foreground', featured && 'text-base')}>{look.description}</p>}
+          {description && <p className={cn('text-sm text-muted-foreground', featured && 'text-base')}>{description}</p>}
         </div>
         <div className={cn('flex flex-wrap gap-2', !featured && 'flex-col')}>
-          <Button size={featured ? 'default' : 'sm'} aria-label={t('looks.useAria', { name: look.name })} onClick={onUse}>
+          <Button size={featured ? 'default' : 'sm'} aria-label={t('looks.useAria', { name })} onClick={onUse}>
             {t('looks.use')}
           </Button>
-          <Button variant="outline" size={featured ? 'default' : 'sm'} aria-label={t('looks.previewAria', { name: look.name })} onClick={onPreview}>
+          <Button variant="outline" size={featured ? 'default' : 'sm'} aria-label={t('looks.previewAria', { name })} onClick={onPreview}>
             <EyeIcon aria-hidden /> {t('looks.preview')}
           </Button>
           {demoUrl && (
             <Button variant="ghost" size={featured ? 'default' : 'sm'} asChild>
-              <a href={demoUrl} target="_blank" rel="noopener noreferrer" aria-label={t('looks.liveDemoAria', { name: look.name })}>
+              <a href={demoUrl} target="_blank" rel="noopener noreferrer" aria-label={t('looks.liveDemoAria', { name })}>
                 <ExternalLinkIcon aria-hidden /> {t('looks.liveDemo')}
               </a>
             </Button>
@@ -319,7 +324,7 @@ export function DemoLooksCard({ documents, canManage, canPublish }: { documents:
         onDone={(outcome) => {
           setUsing(null)
           setReview(outcome)
-          const name = outcome.look.name
+          const name = templateName(outcome.look)
           if (outcome.published) {
             toast.success(t('use.live', { name }))
             return

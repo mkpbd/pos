@@ -11,6 +11,7 @@ import { TriangleAlertIcon } from 'lucide-react'
 import { useMediaLookup } from '@/features/media/api'
 import { ProductPicker, type PickedItem } from '@/features/online-catalog/components/ordered-picker'
 import { useProductNames } from '@/features/products/api'
+import { useT } from '@/i18n/use-i18n'
 import type { Element, HorizontalGalleryElement, HorizontalGalleryItem, HorizontalGalleryProps, ScrollStoryElement, ScrollStoryStep } from '@/storefront/builder/types'
 import { B19_LIMITS, B19_TEXT_LIMITS } from '@/storefront/builder/validate'
 import {
@@ -61,6 +62,7 @@ function Warning({ children, testId }: { children: string; testId: string }) {
  * -------------------------------------------------------------------------------------------- */
 
 export function ScrollStoryForm(props: B19FormProps<ScrollStoryElement>) {
+  const t = useT()
   const { node, onChange, errors } = props
   const p = node.props
   const steps = p.steps
@@ -72,8 +74,8 @@ export function ScrollStoryForm(props: B19FormProps<ScrollStoryElement>) {
   return (
     <div className="flex flex-col gap-4">
       <ItemList<ScrollStoryStep>
-        label="Steps"
-        noun="step"
+        label={t('builderForms.b6.list.step')}
+        noun={t('builderForms.noun.step')}
         items={steps}
         min={B19_LIMITS.scrollStorySteps.min}
         max={B19_LIMITS.scrollStorySteps.max}
@@ -91,31 +93,31 @@ export function ScrollStoryForm(props: B19FormProps<ScrollStoryElement>) {
           return (
             <>
               <fieldset className="flex flex-col gap-1.5" data-check-field={`steps.${step.id}.media_id`}>
-                <legend className="mb-1.5 text-sm font-medium">Picture</legend>
+                <legend className="mb-1.5 text-sm font-medium">{t('builderForms.b6.category.picture')}</legend>
                 <ImageChooser
-                  title="Choose the step’s picture"
+                  title={t('builderForms.b19.step.choose')}
                   value={step.media_id}
                   error={e.media_id}
                   onChange={(media_id, ref) => replace({ ...step, media_id, alt: step.alt || ref?.alt || '' }, undefined, ref ? { [ref.id]: ref } : undefined)}
                 />
               </fieldset>
               <TextField
-                label="Description (alt text)"
-                hint="Required: describes the picture for screen readers."
+                label={t('builderForms.b6.alt')}
+                hint={t('builderForms.b19.altHint')}
                 value={step.alt}
                 max={limit('scroll_story', 'steps.*.alt')}
                 error={e.alt}
                 onChange={(alt) => update({ alt }, 'alt')}
               />
               {warning && <Warning testId="step-picture-warning">{warning}</Warning>}
-              <TextField label="Small line above the heading" hint="Optional, e.g. “Since 2012”." value={step.kicker} max={limit('scroll_story', 'steps.*.kicker')} error={e.kicker} onChange={(kicker) => update({ kicker }, 'kicker')} />
-              <TextField label="Heading" value={step.heading} max={limit('scroll_story', 'steps.*.heading')} error={e.heading} onChange={(heading) => update({ heading }, 'heading')} />
-              <TextField label="Text" multiline hint="Plain text." value={step.text} max={limit('scroll_story', 'steps.*.text')} error={e.text} onChange={(text) => update({ text }, 'text')} />
+              <TextField label={t('builderForms.b19.step.kicker')} hint={t('builderForms.b19.step.kickerHint')} value={step.kicker} max={limit('scroll_story', 'steps.*.kicker')} error={e.kicker} onChange={(kicker) => update({ kicker }, 'kicker')} />
+              <TextField label={t('builderForms.b14.name.heading')} value={step.heading} max={limit('scroll_story', 'steps.*.heading')} error={e.heading} onChange={(heading) => update({ heading }, 'heading')} />
+              <TextField label={t('builderForms.common.text')} multiline hint={t('builderForms.b19.step.textHint')} value={step.text} max={limit('scroll_story', 'steps.*.text')} error={e.text} onChange={(text) => update({ text }, 'text')} />
               <LinkField
-                label="Link"
+                label={t('builderForms.common.link')}
                 value={step.link?.url ?? null}
                 error={e['link.url'] ?? e.link}
-                hint="Optional: a link under the text."
+                hint={t('builderForms.b19.step.linkHint')}
                 onChange={(url) => {
                   const next = withStepLink(step, url)
                   if (next.link) return replace(next, 'link')
@@ -123,36 +125,35 @@ export function ScrollStoryForm(props: B19FormProps<ScrollStoryElement>) {
                 }}
               />
               {step.link && (
-                <TextField label="Link text" value={step.link.label} max={limit('scroll_story', 'steps.*.link.label')} error={e['link.label']} onChange={(label) => replace(withStepLinkLabel(step, label), 'link.label')} />
+                <TextField label={t('builderForms.b19.step.linkText')} value={step.link.label} max={limit('scroll_story', 'steps.*.link.label')} error={e['link.label']} onChange={(label) => replace(withStepLinkLabel(step, label), 'link.label')} />
               )}
               <ItemBangla
                 {...props}
                 list="steps"
                 itemId={step.id}
                 fields={[
-                  { name: 'alt', label: 'Description (alt text)', base: step.alt },
-                  { name: 'kicker', label: 'Small line above the heading', base: step.kicker },
-                  { name: 'heading', label: 'Heading', base: step.heading },
-                  { name: 'text', label: 'Text', base: step.text, kind: 'textarea' },
-                  ...(step.link ? [{ name: 'link.label', label: 'Link text', base: step.link.label }] : []),
+                  { name: 'alt', label: t('builderForms.b6.alt'), base: step.alt },
+                  { name: 'kicker', label: t('builderForms.b19.step.kicker'), base: step.kicker },
+                  { name: 'heading', label: t('builderForms.b14.name.heading'), base: step.heading },
+                  { name: 'text', label: t('builderForms.common.text'), base: step.text, kind: 'textarea' },
+                  ...(step.link ? [{ name: 'link.label', label: t('builderForms.b19.step.linkText'), base: step.link.label }] : []),
                 ]}
               />
             </>
           )
         }}
       </ItemList>
-      <ChoiceField label="Picture side" value={p.media_side} error={errors.media_side} options={MEDIA_SIDES} onChange={(media_side) => patch(node, onChange, { media_side })} />
-      <ChoiceField label="Picture shape" value={p.media_ratio} error={errors.media_ratio} options={MEDIA_RATIOS} onChange={(media_ratio) => patch(node, onChange, { media_ratio })} />
-      <ChoiceField label="Picture change" value={p.transition} error={errors.transition} options={STORY_TRANSITIONS} onChange={(transition) => patch(node, onChange, { transition })} />
+      <ChoiceField label={t('builderForms.b19.side.label')} value={p.media_side} error={errors.media_side} options={MEDIA_SIDES} onChange={(media_side) => patch(node, onChange, { media_side })} />
+      <ChoiceField label={t('builderForms.b19.ratio.label')} value={p.media_ratio} error={errors.media_ratio} options={MEDIA_RATIOS} onChange={(media_ratio) => patch(node, onChange, { media_ratio })} />
+      <ChoiceField label={t('builderForms.b19.transition.label')} value={p.transition} error={errors.transition} options={STORY_TRANSITIONS} onChange={(transition) => patch(node, onChange, { transition })} />
       <ToggleField
-        label="Show progress dots"
-        hint="Dots beside the story show where shoppers are; clicking one jumps to its step."
+        label={t('builderForms.b19.dots')}
+        hint={t('builderForms.b19.dotsHint')}
         checked={p.progress_dots}
         onChange={(progress_dots) => patch(node, onChange, { progress_dots })}
       />
       <Note>
-        On computers the picture stays in view and changes as shoppers scroll through the steps. On phones, and for shoppers who turned off animations, each step shows its own
-        picture above its text. In the editor it shows like that too unless Preview motion is on.
+        {t('builderForms.b19.story.note')}
       </Note>
     </div>
   )
@@ -164,26 +165,27 @@ export function ScrollStoryForm(props: B19FormProps<ScrollStoryElement>) {
 
 function GalleryProducts({ ids, onChange, error }: { ids: string[]; onChange: (ids: string[]) => void; error?: string }) {
   // Names of products picked in this session, so the list doesn't flash "Loading" after each edit.
+  const t = useT()
   const [picked, setPicked] = useState<Map<string, PickedItem>>(() => new Map())
   const names = useProductNames(ids)
   const { min, max } = B19_LIMITS.horizontalGalleryProducts
   const value: PickedItem[] = ids.map((id) => {
     const found = names.get(id)
-    return { id, name: found?.name ?? picked.get(id)?.name ?? 'Loading…', image_url: found?.image_url ?? picked.get(id)?.image_url ?? null }
+    return { id, name: found?.name ?? picked.get(id)?.name ?? t('builderForms.b8a.product.loading'), image_url: found?.image_url ?? picked.get(id)?.image_url ?? null }
   })
   return (
     <div data-check-field="product_ids">
       <ProductPicker
-        label="Products"
-        addLabel="Add product"
+        label={t('builderForms.b8a.list.products')}
+        addLabel={t('builderForms.b19.products.add')}
         value={value}
         max={max}
         error={error}
-        hint={`Shown in this order, ${min} to ${max}. Products that aren’t sold online are skipped.`}
+        hint={t('builderForms.b19.products.hint', { min, max })}
         onChange={(next) => {
           setPicked((current) => {
             const map = new Map(current)
-            for (const item of next) if (item.name && item.name !== 'Loading…') map.set(item.id, item)
+            for (const item of next) if (item.name && item.name !== t('builderForms.b8a.product.loading')) map.set(item.id, item)
             return map
           })
           onChange(next.map((item) => item.id))
@@ -194,6 +196,7 @@ function GalleryProducts({ ids, onChange, error }: { ids: string[]; onChange: (i
 }
 
 export function HorizontalGalleryForm(props: B19FormProps<HorizontalGalleryElement>) {
+  const t = useT()
   const { node, onChange, errors, limits } = props
   const p = node.props
   const reveal = useItemReveal(node.id)
@@ -212,19 +215,19 @@ export function HorizontalGalleryForm(props: B19FormProps<HorizontalGalleryEleme
   return (
     <div className="flex flex-col gap-4">
       <ChoiceField
-        label="Show"
+        label={t('builderForms.b8a.plan.show')}
         value={p.source}
         error={errors.source}
         options={GALLERY_SOURCES}
-        hint={p.source === 'products' ? 'Product cards with price and Add to cart, from your online store.' : 'Your own pictures from the media library.'}
+        hint={p.source === 'products' ? t('builderForms.b19.source.productsHint') : t('builderForms.b19.source.imagesHint')}
         onChange={switchSource}
       />
       {p.source === 'products' ? (
         <GalleryProducts ids={productIds} error={productError} onChange={(product_ids) => patch(node, onChange, { product_ids })} />
       ) : (
         <ImageListField<HorizontalGalleryItem>
-          label="Pictures"
-          noun="picture"
+          label={t('builderForms.b19.list.pictures')}
+          noun={t('builderForms.noun.picture')}
           list="items"
           items={items}
           range={B19_LIMITS.horizontalGalleryItems}
@@ -238,14 +241,14 @@ export function HorizontalGalleryForm(props: B19FormProps<HorizontalGalleryEleme
             const warning = pictureWarning(item)
             return (
               <>
-                <TextField label="Description (alt text)" hint="Required: describes the picture for screen readers." value={item.alt} max={limit('horizontal_gallery', 'items.*.alt')} error={e.alt} onChange={(alt) => update({ alt }, 'alt')} />
+                <TextField label={t('builderForms.b6.alt')} hint={t('builderForms.b19.altHint')} value={item.alt} max={limit('horizontal_gallery', 'items.*.alt')} error={e.alt} onChange={(alt) => update({ alt }, 'alt')} />
                 {warning && <Warning testId="gallery-picture-warning">{warning}</Warning>}
-                <TextField label="Caption" hint="Optional; shown under the picture." value={item.caption} max={limit('horizontal_gallery', 'items.*.caption')} error={e.caption} onChange={(caption) => update({ caption }, 'caption')} />
+                <TextField label={t('builderForms.b6.caption')} hint={t('builderForms.b19.captionHint')} value={item.caption} max={limit('horizontal_gallery', 'items.*.caption')} error={e.caption} onChange={(caption) => update({ caption }, 'caption')} />
                 <LinkField
-                  label="Link"
+                  label={t('builderForms.common.link')}
                   value={item.link?.url ?? null}
                   error={e.link ?? e['link.url']}
-                  hint="Optional: the picture becomes a link."
+                  hint={t('builderForms.b19.linkHint')}
                   onChange={(url) => setList(node, onChange, 'items', items.map((x) => (x.id === item.id ? withItemLink(x, url) : x)), { typing: `${item.id}.link` })}
                 />
                 <ImageListBangla {...props} list="items" item={item} />
@@ -254,18 +257,18 @@ export function HorizontalGalleryForm(props: B19FormProps<HorizontalGalleryEleme
           }}
         </ImageListField>
       )}
-      <ChoiceField label="Card width" value={p.card_width} error={errors.card_width} options={CARD_WIDTHS} onChange={(card_width) => patch(node, onChange, { card_width })} />
+      <ChoiceField label={t('builderForms.b19.cardWidth.label')} value={p.card_width} error={errors.card_width} options={CARD_WIDTHS} onChange={(card_width) => patch(node, onChange, { card_width })} />
       <ToggleField
-        label="Pin while scrolling"
-        hint="On computers the section stays in place while the cards move sideways as shoppers scroll down. Phones always swipe."
+        label={t('builderForms.b19.pin')}
+        hint={t('builderForms.b19.pinHint')}
         checked={p.pin}
         onChange={(pin) => patch(node, onChange, { pin })}
       />
       {pinIsLong({ ...p, items, product_ids: productIds }, pinLimit) && (
-        <Warning testId="gallery-pin-hint">{`${galleryCount({ ...p, items, product_ids: productIds })} cards is a long pinned scroll, which tires shoppers. Turn pinning off or keep ${pinLimit} or fewer.`}</Warning>
+        <Warning testId="gallery-pin-hint">{t('builderForms.b19.pinLong', { count: galleryCount({ ...p, items, product_ids: productIds }), limit: pinLimit })}</Warning>
       )}
-      <ToggleField label="Show a progress bar" hint="A thin bar under the cards shows how far shoppers have come." checked={p.show_progress} onChange={(show_progress) => patch(node, onChange, { show_progress })} />
-      <Note>Shoppers on phones, with animations turned off, or when pinning is off swipe the cards and get previous / next buttons.</Note>
+      <ToggleField label={t('builderForms.b19.progress')} hint={t('builderForms.b19.progressHint')} checked={p.show_progress} onChange={(show_progress) => patch(node, onChange, { show_progress })} />
+      <Note>{t('builderForms.b19.gallery.note')}</Note>
     </div>
   )
 }

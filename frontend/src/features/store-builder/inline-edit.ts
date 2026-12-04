@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/use-i18n'
 import { sanitizeRichText } from '@/storefront/builder/canvas/sanitize'
 import { isWrappedSectionType } from '@/storefront/builder/registry'
 import type { BuilderContent, DocumentContext, Element } from '@/storefront/builder/types'
@@ -124,20 +125,20 @@ function writeBangla(node: Element, key: string, value: string): Element {
  */
 export function applyTextEdit(content: BuilderContent, edit: TextEdit, options: { context?: DocumentContext; bangla?: boolean } = {}): TextEditResult {
   const info = findNode(content, edit.id)
-  if (!info || info.kind !== 'element') return { ok: false, message: 'That text isn’t on this page any more.' }
+  if (!info || info.kind !== 'element') return { ok: false, message: translate('builderEditor.ie.gone') }
   const node = info.node as Element
   const entry = elementTextEntries(node).find((e) => e.key === edit.field)
-  if (!entry) return { ok: false, message: 'This text can’t be changed on the page. Change it in the panel on the right.' }
-  if (edit.locale !== 'en' && edit.locale !== 'bn') return { ok: false, message: 'Texts are edited in English or Bangla only.' }
-  if (edit.locale === 'bn' && options.bangla === false) return { ok: false, message: 'Bangla isn’t switched on for your store.' }
-  if (typeof edit.value !== 'string') return { ok: false, message: 'That text couldn’t be read. Try again.' }
+  if (!entry) return { ok: false, message: translate('builderEditor.ie.notHere') }
+  if (edit.locale !== 'en' && edit.locale !== 'bn') return { ok: false, message: translate('builderEditor.ie.locale') }
+  if (edit.locale === 'bn' && options.bangla === false) return { ok: false, message: translate('builderEditor.ie.noBangla') }
+  if (typeof edit.value !== 'string') return { ok: false, message: translate('builderEditor.ie.unreadable') }
 
   let value = entry.html ? sanitizeInlineHtml(edit.value) : cleanPlainText(edit.value, isMultiline(entry.key))
   let note: string | undefined
   if (value.length > entry.max) {
-    if (entry.html) return { ok: false, message: `This text is too long (${value.length.toLocaleString('en')} characters; at most ${entry.max.toLocaleString('en')}). It wasn’t changed.` }
+    if (entry.html) return { ok: false, message: translate('builderEditor.ie.tooLong', { length: value.length.toLocaleString('en'), max: entry.max.toLocaleString('en') }) }
     value = value.slice(0, entry.max).trimEnd()
-    note = `Cut to ${entry.max} characters — the most this text can hold.`
+    note = translate('builderEditor.ie.cut', { max: String(entry.max) })
   }
 
   const before = edit.locale === 'bn' ? (node.translations?.bn?.[entry.key] ?? '') : entry.value

@@ -8,6 +8,8 @@
 import { useId } from 'react'
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import type { AdminMessageKey } from '@/i18n/types'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import type { ComparisonCell, ComparisonCellKind, ComparisonColumn, ComparisonRow } from '@/storefront/builder/types'
 import { newItemId, type ItemListChange } from './b6-model'
@@ -24,18 +26,19 @@ export type ComparisonGridProps = {
   textLimits: { label: number; cell: number }
 }
 
-const KIND_OPTIONS: readonly { value: ComparisonCellKind; label: string }[] = [
-  { value: 'yes', label: '✓ Yes' },
-  { value: 'no', label: '✗ No' },
-  { value: 'text', label: 'Text' },
+const KIND_OPTIONS: readonly { value: ComparisonCellKind; label: AdminMessageKey }[] = [
+  { value: 'yes', label: 'builderInspector.grid.yes' },
+  { value: 'no', label: 'builderInspector.grid.no' },
+  { value: 'text', label: 'builderInspector.form.text' },
 ]
 
 export function ComparisonGrid({ columns, rows, onChange, errors = {}, limits, textLimits }: ComparisonGridProps) {
+  const t = useT()
   const id = useId()
   const canAdd = rows.length < limits.max
   const canRemove = rows.length > limits.min
-  const columnName = (column: ComparisonColumn, index: number) => column.title.trim() || `Column ${index + 1}`
-  const rowName = (row: ComparisonRow, index: number) => row.label.trim() || `Row ${index + 1}`
+  const columnName = (column: ComparisonColumn, index: number) => column.title.trim() || t('builderInspector.grid.column', { n: String(index + 1) })
+  const rowName = (row: ComparisonRow, index: number) => row.label.trim() || t('builderInspector.grid.row', { n: String(index + 1) })
 
   const update = (index: number, next: ComparisonRow, typing?: string) =>
     onChange(rows.map((row, i) => (i === index ? next : row)), typing ? { typing: `${next.id}.${typing}` } : undefined)
@@ -70,21 +73,21 @@ export function ComparisonGrid({ columns, rows, onChange, errors = {}, limits, t
   return (
     <section aria-labelledby={`${id}-title`} className="flex flex-col gap-2" data-testid="comparison-grid">
       <div className="flex items-center gap-2">
-        <h3 id={`${id}-title`} className="flex-1 text-sm font-medium">Rows</h3>
-        <span className="text-xs text-muted-foreground tabular-nums">{rows.length} of {limits.max}</span>
+        <h3 id={`${id}-title`} className="flex-1 text-sm font-medium">{t('builderInspector.grid.rows')}</h3>
+        <span className="text-xs text-muted-foreground tabular-nums">{t('builderInspector.list.count', { count: String(rows.length), max: String(limits.max) })}</span>
       </div>
       <div className="overflow-x-auto rounded-md border">
         <table className="w-full border-collapse text-sm" aria-labelledby={`${id}-title`}>
           <thead>
             <tr className="bg-muted/50">
-              <th scope="col" className="min-w-32 border-b px-1.5 py-1 text-left text-xs font-medium text-muted-foreground">Feature</th>
+              <th scope="col" className="min-w-32 border-b px-1.5 py-1 text-left text-xs font-medium text-muted-foreground">{t('builderInspector.grid.feature')}</th>
               {columns.map((column, c) => (
                 <th key={column.id} scope="col" className="min-w-24 max-w-32 truncate border-b border-l px-1.5 py-1 text-left text-xs font-medium" title={columnName(column, c)}>
                   {columnName(column, c)}
                 </th>
               ))}
               <th scope="col" className="border-b border-l px-1.5 py-1 text-xs font-medium text-muted-foreground">
-                <span className="sr-only">Row actions</span>
+                <span className="sr-only">{t('builderInspector.grid.actions')}</span>
               </th>
             </tr>
           </thead>
@@ -96,7 +99,7 @@ export function ComparisonGrid({ columns, rows, onChange, errors = {}, limits, t
                   <th scope="row" className="p-1 text-left font-normal">
                     <input
                       id={`${id}-label-${r}`}
-                      aria-label={`Feature of row ${r + 1}`}
+                      aria-label={t('builderInspector.grid.featureOf', { n: String(r + 1) })}
                       className={inputClass}
                       maxLength={textLimits.label}
                       value={row.label}
@@ -118,12 +121,12 @@ export function ComparisonGrid({ columns, rows, onChange, errors = {}, limits, t
                             value={cell.kind}
                             onChange={(e) => setCell(r, column.id, { kind: e.target.value as ComparisonCellKind, text: e.target.value === 'text' ? cell.text : '' })}
                           >
-                            {KIND_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                            {KIND_OPTIONS.map((o) => <option key={o.value} value={o.value}>{t(o.label)}</option>)}
                           </select>
                           {cell.kind === 'text' && (
                             <input
-                              aria-label={`${where}: text`}
-                              placeholder="e.g. 2 years"
+                              aria-label={t('builderInspector.grid.cellText', { where })}
+                              placeholder={t('builderInspector.grid.placeholder')}
                               className={inputClass}
                               maxLength={textLimits.cell}
                               value={cell.text}
@@ -138,13 +141,13 @@ export function ComparisonGrid({ columns, rows, onChange, errors = {}, limits, t
                   })}
                   <td className="border-l p-1">
                     <div className="flex">
-                      <button type="button" className={iconButton} aria-label={`Move row ${r + 1} up`} title="Move up" disabled={r === 0} onClick={() => move(r, r - 1)}>
+                      <button type="button" className={iconButton} aria-label={t('builderInspector.grid.up', { n: String(r + 1) })} title={t('builderInspector.grid.upTitle')} disabled={r === 0} onClick={() => move(r, r - 1)}>
                         <ArrowUpIcon aria-hidden />
                       </button>
-                      <button type="button" className={iconButton} aria-label={`Move row ${r + 1} down`} title="Move down" disabled={r === rows.length - 1} onClick={() => move(r, r + 1)}>
+                      <button type="button" className={iconButton} aria-label={t('builderInspector.grid.down', { n: String(r + 1) })} title={t('builderInspector.grid.downTitle')} disabled={r === rows.length - 1} onClick={() => move(r, r + 1)}>
                         <ArrowDownIcon aria-hidden />
                       </button>
-                      <button type="button" className={iconButton} aria-label={`Remove row ${r + 1}`} title={canRemove ? 'Remove this row' : `At least ${limits.min}.`} disabled={!canRemove} onClick={() => remove(r)}>
+                      <button type="button" className={iconButton} aria-label={t('builderInspector.grid.remove', { n: String(r + 1) })} title={canRemove ? t('builderInspector.grid.removeTitle') : t('builderInspector.grid.atLeast', { min: String(limits.min) })} disabled={!canRemove} onClick={() => remove(r)}>
                         <XIcon aria-hidden />
                       </button>
                     </div>
@@ -156,10 +159,10 @@ export function ComparisonGrid({ columns, rows, onChange, errors = {}, limits, t
         </table>
       </div>
       <FieldError message={errors.rows} />
-      <Button type="button" variant="outline" size="sm" className="self-start" disabled={!canAdd} onClick={add} title={canAdd ? undefined : `At most ${limits.max} rows.`}>
-        <PlusIcon data-icon="inline-start" /> Add row
+      <Button type="button" variant="outline" size="sm" className="self-start" disabled={!canAdd} onClick={add} title={canAdd ? undefined : t('builderInspector.grid.atMost', { max: String(limits.max) })}>
+        <PlusIcon data-icon="inline-start" /> {t('builderInspector.grid.add')}
       </Button>
-      <p className="text-xs text-muted-foreground">Shoppers see ✓ and ✗ with the words “Yes” and “No” for screen readers. On phones the table scrolls sideways and the first column stays put.</p>
+      <p className="text-xs text-muted-foreground">{t('builderInspector.grid.note')}</p>
       {Object.keys(errors).some((k) => /^rows\.\d+\./.test(k)) && (
         <ul role="alert" className="flex flex-col gap-0.5 text-sm text-destructive" data-testid="comparison-problems">
           {[...new Set(Object.entries(errors).filter(([k]) => /^rows\.\d+\./.test(k)).map(([, m]) => m))].slice(0, 4).map((m) => <li key={m}>{m}</li>)}

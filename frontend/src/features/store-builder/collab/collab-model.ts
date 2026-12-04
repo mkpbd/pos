@@ -1,3 +1,5 @@
+import { enumLabel } from '@/i18n/labels'
+import { currentI18n, translate } from '@/i18n/use-i18n'
 import type { Rect } from '@/storefront/builder/canvas/protocol'
 import type { ActivityEntry, BuilderComment, CommentAnchor, DocumentLock, Person, Viewer } from './collab-api'
 
@@ -138,28 +140,8 @@ export function mentionParts(body: string, mentions: readonly Person[]): { text:
 
 /* ---------------------------------------------------------------- activity --------------------- */
 
-const ACTION_WORDS: Record<string, string> = {
-  created: 'created the page',
-  renamed: 'renamed the page',
-  published: 'published the page',
-  unpublished: 'took the page off the store',
-  scheduled: 'planned a publish',
-  schedule_cancelled: 'cancelled the planned publish',
-  schedule_failed: 'The planned publish could not go live',
-  review_submitted: 'sent the draft for approval',
-  review_approved: 'approved the draft',
-  review_sent_back: 'sent the draft back',
-  review_withdrawn: 'withdrew the approval request',
-  checkpoint_saved: 'saved a named copy',
-  version_restored: 'restored a version to the draft',
-  restored: 'restored a version to the draft',
-  discarded: 'discarded the draft changes',
-  lock_taken_over: 'took over editing',
-  comment_resolved: 'resolved a comment',
-  imported: 'imported a copy into the draft',
-  exported: 'downloaded a copy',
-  address_changed: 'changed the page address',
-}
+/** An action without a server summary, in plain words (`builderPanels.activity.action.<action>`; unknown ones as their name). */
+const actionWords = (action: string): string => enumLabel(currentI18n().t, 'builderPanels.activity.action', action, action.replace(/_/g, ' '))
 
 /** The action name without its module prefix (`storefront.builder_published` → `published`). */
 export function plainAction(action: string): string {
@@ -170,10 +152,14 @@ function clock(iso: unknown, timeZone?: string): string | null {
   if (typeof iso !== 'string') return null
   const at = new Date(iso)
   if (Number.isNaN(at.getTime())) return null
+  // English as before; Bangla in bn-BD with Latin digits.
+  const bangla = currentI18n().locale === 'bn'
+  const tag = bangla ? 'bn-BD' : 'en-US'
+  const base: Intl.DateTimeFormatOptions = bangla ? { hour: 'numeric', minute: '2-digit', numberingSystem: 'latn' } : { hour: 'numeric', minute: '2-digit' }
   try {
-    return at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', ...(timeZone ? { timeZone } : {}) })
+    return at.toLocaleTimeString(tag, { ...base, ...(timeZone ? { timeZone } : {}) })
   } catch {
-    return at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+    return at.toLocaleTimeString(tag, base)
   }
 }
 
@@ -193,15 +179,15 @@ export function activityWords(entry: ActivityEntry, timeZone?: string): string {
   if (action === 'edited') {
     const saves = Number(entry.details.saves)
     const range = timeRange(entry.details.started_at, entry.details.ended_at, timeZone)
-    const bits = [Number.isFinite(saves) && saves > 0 ? `${saves} ${saves === 1 ? 'save' : 'saves'}` : null, range].filter(Boolean)
-    return `edited the draft${bits.length > 0 ? ` (${bits.join(', ')})` : ''}`
+    const bits = [Number.isFinite(saves) && saves > 0 ? translate('builderPanels.activity.saves', { count: saves, n: String(saves) }) : null, range].filter(Boolean)
+    return bits.length > 0 ? translate('builderPanels.activity.editedWith', { details: bits.join(', ') }) : translate('builderPanels.activity.edited')
   }
   let summary = entry.summary.trim()
   // "Rima published version 4" → "published version 4" (the name is shown before it).
   if (entry.user && summary.startsWith(`${entry.user.name} `)) summary = summary.slice(entry.user.name.length + 1)
   if (entry.user && /^\p{Lu}\p{Ll}/u.test(summary)) summary = summary.charAt(0).toLowerCase() + summary.slice(1)
   if (summary !== '') return summary
-  return ACTION_WORDS[action] ?? action.replace(/_/g, ' ')
+  return actionWords(action)
 }
 
 /** The version an entry is about (published, restored …), for "See version N". */

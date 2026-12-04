@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { errorMessage } from '@/i18n/api-errors'
 import { FilePlusIcon, Loader2Icon, PaintbrushIcon, StoreIcon, Undo2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
@@ -123,7 +124,7 @@ export function StorePagesCard({ documents, canManage, canPublish }: { documents
               toast.success(t('store.useStandardDone'))
               setConfirm(null)
             },
-            onError: (error) => toast.error(error.message),
+            onError: (error) => toast.error(errorMessage(error)),
           })
         }}
       />

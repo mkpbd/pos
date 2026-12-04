@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { useMediaLookup } from '@/features/media/api'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import { Segmented } from '../controls'
 import { ImageChooser } from './fields'
@@ -69,6 +70,7 @@ function SeoTextField({ label, value, max, kind, placeholder, onChange, error, l
   /** B10: the page check's key for this field (`seo.title`), so "Fix it" can focus it. */
   checkField?: string
 }) {
+  const t = useT()
   const id = useId()
   const advice = lengthHint(value.length, kind)
   const near = value.length > (kind === 'title' ? GOOGLE_TITLE_CHARS : GOOGLE_DESCRIPTION_CHARS)
@@ -93,7 +95,7 @@ function SeoTextField({ label, value, max, kind, placeholder, onChange, error, l
       </div>
       {kind === 'title' ? <Input {...common} /> : <Textarea rows={3} {...common} />}
       <p id={`${id}-help`} className={cn('text-xs', error ? 'text-destructive' : 'text-muted-foreground')}>
-        {error ?? [hint, advice, `${value.length} of ${max} characters.`].filter(Boolean).join(' ')}
+        {error ?? [hint, advice, t('builderInspector.seo.count', { length: String(value.length), max: String(max) })].filter(Boolean).join(' ')}
       </p>
     </div>
   )
@@ -101,10 +103,11 @@ function SeoTextField({ label, value, max, kind, placeholder, onChange, error, l
 
 /** A search result as Google draws it (title link, address line, two lines of description). */
 function GooglePreview({ title, description, domain, path, noindex, lang }: { title: string; description: string; domain: string; path: string | null; noindex: boolean; lang: string }) {
+  const t = useT()
   return (
     <figure className="flex flex-col gap-1.5" data-testid="seo-google-preview">
       <figcaption className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-        <SearchIcon className="size-3.5" aria-hidden /> In Google search
+        <SearchIcon className="size-3.5" aria-hidden /> {t('builderInspector.seo.inGoogle')}
       </figcaption>
       <div className={cn('rounded-md border bg-white p-3 text-left text-[#202124]', noindex && 'opacity-60')} lang={lang}>
         <div className="flex items-center gap-2">
@@ -118,12 +121,12 @@ function GooglePreview({ title, description, domain, path, noindex, lang }: { ti
         </div>
         <p className="mt-1.5 text-[17px] leading-snug text-[#1a0dab]" data-testid="seo-google-title">{truncate(title, GOOGLE_TITLE_CHARS)}</p>
         <p className="mt-0.5 text-[13px] leading-snug text-[#4d5156]" data-testid="seo-google-description">
-          {description ? truncate(description, GOOGLE_DESCRIPTION_CHARS) : <span className="italic">Google shows your shop’s description or words from the page here.</span>}
+          {description ? truncate(description, GOOGLE_DESCRIPTION_CHARS) : <span className="italic">{t('builderInspector.seo.googleEmpty')}</span>}
         </p>
       </div>
       {noindex && (
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground" data-testid="seo-noindex-note">
-          <EyeOffIcon className="size-3.5" aria-hidden /> Hidden: this page won’t be listed in search results.
+          <EyeOffIcon className="size-3.5" aria-hidden /> {t('builderInspector.seo.hiddenNote')}
         </p>
       )}
     </figure>
@@ -132,10 +135,11 @@ function GooglePreview({ title, description, domain, path, noindex, lang }: { ti
 
 /** A shared link as Facebook and WhatsApp draw it (picture, domain, title, description). */
 function SocialPreview({ title, description, domain, imageUrl, lang }: { title: string; description: string; domain: string; imageUrl: string | null; lang: string }) {
+  const t = useT()
   return (
     <figure className="flex flex-col gap-1.5" data-testid="seo-social-preview">
       <figcaption className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-        <Share2Icon className="size-3.5" aria-hidden /> Shared on Facebook or WhatsApp
+        <Share2Icon className="size-3.5" aria-hidden /> {t('builderInspector.seo.shared')}
       </figcaption>
       <div className="overflow-hidden rounded-md border bg-[#f0f2f5] text-left text-[#050505]" lang={lang}>
         {imageUrl ? (
@@ -143,7 +147,7 @@ function SocialPreview({ title, description, domain, imageUrl, lang }: { title: 
         ) : (
           <div className="flex aspect-[1.91/1] w-full flex-col items-center justify-center gap-1 bg-muted px-4 text-center text-xs text-muted-foreground">
             <ImageIcon className="size-5" aria-hidden />
-            No picture chosen: your shop’s usual picture is shown, if it has one.
+            {t('builderInspector.seo.noPicture')}
           </div>
         )}
         <div className="flex flex-col gap-0.5 border-t px-3 py-2">
@@ -158,6 +162,7 @@ function SocialPreview({ title, description, domain, imageUrl, lang }: { title: 
 
 /** Page settings → Search & sharing. */
 export function SeoPanel({ content, document, bangla, problems = [], onCommand }: Props) {
+  const t = useT()
   const form = readSeo(content)
   const errors = seoErrors(problems)
   const [previewLang, setPreviewLang] = useState<'en' | 'bn'>('en')
@@ -176,29 +181,29 @@ export function SeoPanel({ content, document, bangla, problems = [], onCommand }
   return (
     <section className="flex flex-col gap-4 rounded-md border p-3" aria-labelledby="seo-panel-heading" data-testid="seo-panel">
       <div>
-        <h3 id="seo-panel-heading" className="text-sm font-semibold">Search & sharing</h3>
+        <h3 id="seo-panel-heading" className="text-sm font-semibold">{t('builderInspector.seo.title')}</h3>
         <p className="text-sm text-muted-foreground">
-          What Google shows for this page, and how a link to it looks on Facebook and WhatsApp. Leave a field empty to use the page’s usual text. Goes live when you publish.
+          {t('builderInspector.seo.intro')}
         </p>
       </div>
 
       <SeoTextField
-        label="Title"
+        label={t('builderInspector.page.title')}
         value={form.title}
         max={SEO_TITLE_MAX}
         kind="title"
         placeholder={document.title}
-        hint="Empty: the page title is used."
+        hint={t('builderInspector.seo.titleHint')}
         checkField="seo.title"
         error={errors.title}
         onChange={(title) => set({ title }, 'title')}
       />
       <SeoTextField
-        label="Description"
+        label={t('builderInspector.seo.description')}
         value={form.description}
         max={SEO_DESCRIPTION_MAX}
         kind="description"
-        placeholder="e.g. Fresh handmade sweets delivered across Dhaka. Order before 4 pm for same-day delivery."
+        placeholder={t('builderInspector.seo.descriptionPlaceholder')}
         checkField="seo.description"
         error={errors.description}
         onChange={(description) => set({ description }, 'description')}
@@ -207,18 +212,18 @@ export function SeoPanel({ content, document, bangla, problems = [], onCommand }
       {bangla && (
         <fieldset className="flex flex-col gap-3 rounded-md border p-3" data-testid="seo-bangla">
           <legend className="px-1 text-sm font-medium">
-            <span lang="bn">বাংলা</span> (Bangla)
+            <span lang="bn">বাংলা</span>{t('builderInspector.seo.banglaSuffix')}
           </legend>
-          <p className="text-xs text-muted-foreground">Shown to shoppers who use your shop in Bangla. Leave empty to show the English text.</p>
-          <SeoTextField label="Title in Bangla" lang="bn" value={form.bnTitle} max={SEO_TITLE_MAX} kind="title" placeholder={form.title || document.title} error={errors.bnTitle} onChange={(bnTitle) => set({ bnTitle }, 'bn.title')} />
-          <SeoTextField label="Description in Bangla" lang="bn" value={form.bnDescription} max={SEO_DESCRIPTION_MAX} kind="description" placeholder={form.description} error={errors.bnDescription} onChange={(bnDescription) => set({ bnDescription }, 'bn.description')} />
+          <p className="text-xs text-muted-foreground">{t('builderInspector.seo.banglaHint')}</p>
+          <SeoTextField label={t('builderInspector.seo.titleBn')} lang="bn" value={form.bnTitle} max={SEO_TITLE_MAX} kind="title" placeholder={form.title || document.title} error={errors.bnTitle} onChange={(bnTitle) => set({ bnTitle }, 'bn.title')} />
+          <SeoTextField label={t('builderInspector.seo.descriptionBn')} lang="bn" value={form.bnDescription} max={SEO_DESCRIPTION_MAX} kind="description" placeholder={form.description} error={errors.bnDescription} onChange={(bnDescription) => set({ bnDescription }, 'bn.description')} />
         </fieldset>
       )}
 
       <div className="flex flex-col gap-1.5">
-        <span className="text-sm font-medium">Picture when shared</span>
+        <span className="text-sm font-medium">{t('builderInspector.seo.picture')}</span>
         <ImageChooser
-          title="Choose the picture for shared links"
+          title={t('builderInspector.seo.choosePicture')}
           value={form.image}
           error={errors.image}
           onChange={(id, ref) => {
@@ -226,34 +231,34 @@ export function SeoPanel({ content, document, bangla, problems = [], onCommand }
             set({ image: id }, 'image')
           }}
         />
-        <p className="text-xs text-muted-foreground">A wide picture works best (1200 × 630 pixels). Empty: your shop’s usual picture is used.</p>
+        <p className="text-xs text-muted-foreground">{t('builderInspector.seo.pictureHint')}</p>
       </div>
 
       <div className="flex flex-col gap-1">
         <div className="flex items-center gap-2">
           <Switch id={switchId} checked={form.noindex} onCheckedChange={(noindex) => set({ noindex }, 'noindex')} aria-describedby={`${switchId}-hint`} />
-          <Label htmlFor={switchId}>Hide this page from search engines</Label>
+          <Label htmlFor={switchId}>{t('builderInspector.seo.noindex')}</Label>
         </div>
-        <p id={`${switchId}-hint`} className="text-xs text-muted-foreground">Google and others won’t list it. People with the link can still open it.</p>
+        <p id={`${switchId}-hint`} className="text-xs text-muted-foreground">{t('builderInspector.seo.noindexHint')}</p>
       </div>
 
       <div className="flex flex-col gap-3 border-t pt-3">
         <div className="flex items-center gap-2">
-          <h4 className="flex-1 text-sm font-semibold">Preview</h4>
+          <h4 className="flex-1 text-sm font-semibold">{t('builderInspector.seo.preview')}</h4>
           {bangla && (
             <Segmented
-              label="Preview language"
+              label={t('builderInspector.seo.previewLanguage')}
               hideLabel
               className="w-36"
               value={previewLang}
-              options={[{ value: 'en', label: 'English' }, { value: 'bn', label: 'বাংলা', title: 'Bangla' }]}
+              options={[{ value: 'en', label: 'English' }, { value: 'bn', label: 'বাংলা', title: t('builderInspector.who.bangla') }]}
               onChange={setPreviewLang}
             />
           )}
         </div>
         <GooglePreview title={title} description={description} domain={domain} path={document.path} noindex={form.noindex} lang={lang} />
         <SocialPreview title={title} description={description} domain={domain} imageUrl={imageUrl} lang={lang} />
-        <p className="text-xs text-muted-foreground">A guide only: Google and Facebook decide the exact look, and may take a few days to show changes.</p>
+        <p className="text-xs text-muted-foreground">{t('builderInspector.seo.guide')}</p>
       </div>
     </section>
   )

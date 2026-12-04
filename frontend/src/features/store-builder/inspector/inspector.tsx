@@ -25,6 +25,7 @@ import type { AdminTranslate } from '@/i18n/types'
 import { elementMeta, isWrappedSectionType } from '@/storefront/builder/registry'
 import type { StoreTemplateKey } from '@/storefront/builder/templates/types'
 import type { ButtonElement, DividerElement, Element, HeadingElement, ImageElement, InnerRowElement, Section, SpacerElement, TextElement, WrappedElement } from '@/storefront/builder/types'
+import { elementName } from '../builder-text'
 import { documentTemplate, elementContext, kindInfo } from '../document-kind'
 import { AdvancedTab } from './advanced-tab'
 import { focusFieldSoon } from './check-focus'
@@ -86,7 +87,7 @@ const isAdvancedKey = (key: string) => ADVANCED_KEYS.has(key) || key === 'audien
 function nodeLabel(t: AdminTranslate, node: BuilderNode, registry: InspectorProps['registry']): string {
   if (node.type === 'section') return t('builderInspector.node.section')
   if (node.type === 'column') return t('builderInspector.node.column')
-  return registry.types?.find((t) => t.type === node.type)?.label ?? elementMeta(node.type)?.label ?? node.type
+  return registry.types?.find((m) => m.type === node.type)?.label ?? elementName(node.type)
 }
 
 function NodeIcon({ type }: { type: string }) {

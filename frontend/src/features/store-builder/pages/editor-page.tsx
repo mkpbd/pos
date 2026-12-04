@@ -3,8 +3,10 @@ import { Link, useParams } from 'react-router'
 import { ArrowLeftIcon, Loader2Icon, MonitorSmartphoneIcon } from 'lucide-react'
 import { ErrorState } from '@/components/common/state-views'
 import { Button } from '@/components/ui/button'
+import { useT } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 import { useCanvasContextQuery, useDocumentQuery, useElementsQuery, type DocumentDetail } from '../api'
+import { localizeElements } from '../catalogue'
 import { Editor } from '../editor'
 import { createEditorStore, EditorStoreContext } from '../store'
 
@@ -36,14 +38,15 @@ function usePhoneNotice(): boolean {
 
 /** Q1 §8: shown instead of the cramped editor on a phone. */
 function PhoneNotice() {
+  const t = useT()
   return (
     <main className="mx-auto flex min-h-svh max-w-md flex-col items-center justify-center gap-4 p-6 text-center">
       <MonitorSmartphoneIcon className="size-10 text-muted-foreground" aria-hidden />
-      <h1 className="font-heading text-xl font-semibold">Open the page builder on a bigger screen</h1>
-      <p className="text-sm text-muted-foreground">The page builder works on a computer or tablet — open this page there.</p>
+      <h1 className="font-heading text-xl font-semibold">{t('builderChecks.editor.phoneTitle')}</h1>
+      <p className="text-sm text-muted-foreground">{t('builderChecks.editor.phoneText')}</p>
       <Button variant="outline" asChild>
         <Link to="/storefront/pages">
-          <ArrowLeftIcon /> Back to pages
+          <ArrowLeftIcon /> {t('builderChecks.editor.back')}
         </Link>
       </Button>
     </main>
@@ -62,6 +65,7 @@ function DocumentEditorRoute({ documentId }: { documentId: string }) {
   const document = useDocumentQuery(documentId)
   const elements = useElementsQuery()
   const context = useCanvasContextQuery()
+  const t = useT()
   // B9: a document opened again in this session (back from a global section, say) is fetched again,
   // so the editor never starts from an old draft and revision. Data set just before opening (a new
   // document) counts as fresh.
@@ -77,14 +81,14 @@ function DocumentEditorRoute({ documentId }: { documentId: string }) {
     const missing = error instanceof ApiError && error.status === 404
     return (
       <div className="mx-auto max-w-md p-6 pt-24">
-        <ErrorState title={missing ? 'This page does not exist' : 'Could not open the page builder'} error={error} onRetry={missing ? undefined : () => {
+        <ErrorState title={missing ? t('builderChecks.editor.missing') : t('builderChecks.editor.failed')} error={error} onRetry={missing ? undefined : () => {
           void document.refetch()
           void elements.refetch()
           void context.refetch()
         }} />
         <Button variant="outline" className="mt-4" asChild>
           <Link to="/storefront/pages">
-            <ArrowLeftIcon /> Back to pages
+            <ArrowLeftIcon /> {t('builderChecks.editor.back')}
           </Link>
         </Button>
       </div>
@@ -93,25 +97,26 @@ function DocumentEditorRoute({ documentId }: { documentId: string }) {
 
   if (!document.data || stale || !elements.data || !context.data) {
     return (
-      <div role="status" aria-label="Opening the page builder" className="flex min-h-svh items-center justify-center">
+      <div role="status" aria-label={t('builderChecks.editor.opening')} className="flex min-h-svh items-center justify-center">
         <Loader2Icon className="size-6 animate-spin text-muted-foreground" aria-hidden />
       </div>
     )
   }
 
-  return <LoadedEditor detail={document.data} registry={elements.data} canvasContext={context.data} />
+  return <LoadedEditor detail={document.data} registry={localizeElements(elements.data)} canvasContext={context.data} />
 }
 
 function LoadedEditor({ detail, registry, canvasContext }: { detail: DocumentDetail; registry: Parameters<typeof Editor>[0]['registry']; canvasContext: Parameters<typeof Editor>[0]['canvasContext'] }) {
   const [store] = useState(() => createEditorStore(detail))
   const title = store.getState().document.title
+  const t = useT()
   useEffect(() => {
     const previous = window.document.title
-    window.document.title = `${title} · Page builder`
+    window.document.title = t('builderChecks.editor.documentTitle', { title })
     return () => {
       window.document.title = previous
     }
-  }, [title])
+  }, [title, t])
   return (
     <EditorStoreContext value={store}>
       <Editor registry={registry} canvasContext={canvasContext} />

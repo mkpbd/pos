@@ -7,13 +7,15 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { errorMessage } from '@/i18n/api-errors'
+import { translate, useT } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 import type { Section } from '@/storefront/builder/types'
 import { useCan } from '@/features/auth/use-auth'
 import { fetchDocument, publishDocument } from './api'
 import { nodeSummary, useEditorUi } from './commands'
 import { createGlobal, entryFromDetail, globalKeys } from './global-api'
-import { detachGlobal, GLOBAL_CONTEXT_WORDS, globalContextFor, globalRefOf, makeGlobal, sectionForGlobal } from './global-sections'
+import { detachGlobal, globalContextFor, globalContextWords, globalRefOf, makeGlobal, sectionForGlobal } from './global-sections'
 import { useEditor, useEditorStoreApi } from './store'
 import { findNode } from './tree'
 
@@ -26,6 +28,7 @@ import { findNode } from './tree'
 const TITLE_MAX = 160
 
 export function MakeGlobalDialog({ sectionId, onClose }: { sectionId: string | null; onClose: () => void }) {
+  const t = useT()
   const store = useEditorStoreApi()
   const queryClient = useQueryClient()
   const { registry, context = 'page' } = useEditorUi()
@@ -45,7 +48,7 @@ export function MakeGlobalDialog({ sectionId, onClose }: { sectionId: string | n
   // A fresh name each time the dialog opens: what the section starts with.
   useEffect(() => {
     if (!open || !section) return
-    setName((nodeSummary(section, registry) ?? 'Section').slice(0, 60))
+    setName((nodeSummary(section, registry) ?? translate('builderEditor.type.section')).slice(0, 60))
     setProblem(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, sectionId])
@@ -54,7 +57,7 @@ export function MakeGlobalDialog({ sectionId, onClose }: { sectionId: string | n
     event.preventDefault()
     const title = name.trim()
     if (!title) {
-      setProblem('Enter a name.')
+      setProblem(t('builderEditor.makeGlobal.nameRequired'))
       return
     }
     const current = store.getState()
@@ -77,13 +80,12 @@ export function MakeGlobalDialog({ sectionId, onClose }: { sectionId: string | n
         }
       }
       void queryClient.invalidateQueries({ queryKey: globalKeys.list })
-      const where = GLOBAL_CONTEXT_WORDS[globalContext]
-      if (live) toast.success(`“${created.title}” is now a global section. Add it to other ${where} from the Global tab.`)
-      else toast.warning(`“${created.title}” is now a global section, but it isn’t published yet. Shoppers see it only after someone publishes it.`)
+      if (live) toast.success(translate('builderEditor.makeGlobal.done', { title: created.title, where: globalContextWords(globalContext) }))
+      else toast.warning(translate('builderEditor.makeGlobal.notPublished', { title: created.title }))
       onClose()
     } catch (error) {
-      if (error instanceof ApiError && error.status === 422 && error.code === 'DOCUMENT_INVALID') setProblem('Something in this section isn’t finished (it is marked in red). Fix it first, then try again.')
-      else setProblem(error instanceof Error ? error.message : 'It couldn’t be made global. Try again.')
+      if (error instanceof ApiError && error.status === 422 && error.code === 'DOCUMENT_INVALID') setProblem(translate('builderEditor.makeGlobal.invalid'))
+      else setProblem(error instanceof Error ? errorMessage(error) : translate('builderEditor.makeGlobal.failed'))
     } finally {
       setPending(false)
     }
@@ -94,13 +96,13 @@ export function MakeGlobalDialog({ sectionId, onClose }: { sectionId: string | n
       <DialogContent>
         <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
           <DialogHeader>
-            <DialogTitle>Make this section global</DialogTitle>
+            <DialogTitle>{t('builderEditor.makeGlobal.title')}</DialogTitle>
             <DialogDescription>
-              A global section is kept in one place and can be added to many {globalContext ? GLOBAL_CONTEXT_WORDS[globalContext] : 'pages'}. When you change and publish it, every place that uses it updates.
+              {t('builderEditor.makeGlobal.intro', { where: globalContextWords(globalContext ?? 'page') })}
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor={inputId}>Name</Label>
+            <Label htmlFor={inputId}>{t('builderEditor.makeGlobal.name')}</Label>
             <Input
               id={inputId}
               value={name}
@@ -113,7 +115,7 @@ export function MakeGlobalDialog({ sectionId, onClose }: { sectionId: string | n
                 setProblem(null)
               }}
             />
-            <p id={helpId} className="text-xs text-muted-foreground">Only you and your team see this name, for example “Free delivery strip”.</p>
+            <p id={helpId} className="text-xs text-muted-foreground">{t('builderEditor.makeGlobal.help')}</p>
             {problem && (
               <p id={errorId} role="alert" className="text-sm text-destructive">
                 {problem}
@@ -122,10 +124,10 @@ export function MakeGlobalDialog({ sectionId, onClose }: { sectionId: string | n
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" disabled={pending} onClick={onClose}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button type="submit" disabled={pending}>
-              {pending && <Loader2Icon className="animate-spin" aria-hidden />} Make global
+              {pending && <Loader2Icon className="animate-spin" aria-hidden />} {t('builderEditor.makeGlobal.submit')}
             </Button>
           </DialogFooter>
         </form>
@@ -135,6 +137,7 @@ export function MakeGlobalDialog({ sectionId, onClose }: { sectionId: string | n
 }
 
 export function DetachConfirm({ refId, onClose }: { refId: string | null; onClose: () => void }) {
+  const t = useT()
   const store = useEditorStoreApi()
   const { globals } = useEditorUi()
   const content = useEditor((s) => s.content)
@@ -149,12 +152,12 @@ export function DetachConfirm({ refId, onClose }: { refId: string | null; onClos
       let entry = globals?.get(node.ref)
       if (!entry || entry.state !== 'ready') entry = entryFromDetail(await fetchDocument(node.ref))
       const section = entry.section
-      if (!section) throw new Error('The global section couldn’t be read.')
+      if (!section) throw new Error(translate('builderEditor.detach.readFailed'))
       store.getState().apply((c) => detachGlobal(c, node.id, section), { select: node.id })
-      toast.success('Detached. This section is now part of this page only.')
+      toast.success(translate('builderEditor.detach.done'))
       onClose()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'It couldn’t be detached. Try again.')
+      toast.error(error instanceof Error ? errorMessage(error) : translate('builderEditor.detach.failed'))
     } finally {
       setPending(false)
     }
@@ -164,9 +167,9 @@ export function DetachConfirm({ refId, onClose }: { refId: string | null; onClos
     <ConfirmDialog
       open={node !== null}
       onOpenChange={(open) => !open && !pending && onClose()}
-      title={title ? `Detach “${title}”?` : 'Detach this global section?'}
-      description="It becomes a normal section of this page that you can change here. Later changes to the global section won’t show here, and other pages keep using the global one. You can undo this."
-      confirmLabel="Detach"
+      title={title ? t('builderEditor.detach.titleNamed', { title }) : t('builderEditor.detach.title')}
+      description={t('builderEditor.detach.body')}
+      confirmLabel={t('builderEditor.detach.confirm')}
       destructive={false}
       pending={pending}
       onConfirm={() => void detach()}

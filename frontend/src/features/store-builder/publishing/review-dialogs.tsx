@@ -9,6 +9,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useCurrentUserQuery } from '@/features/auth/api'
+import { errorMessage } from '@/i18n/api-errors'
+import { translate, useT } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 import { builderAdminKeys, useCanvasContextQuery, useDocumentsQuery, useElementsQuery } from '../api'
 import { kindInfo } from '../document-kind'
@@ -23,7 +25,7 @@ import { canvasSurroundings } from './surroundings'
  * B11 approval. People who may edit but not publish send the draft for approval ("Submit for
  * review"); people who may publish open the review: the live page and the page that was sent, side
  * by side with the list of changes, then Approve & publish (now or at a time) or Send back with a
- * comment. The editor stays English like the rest of the page builder.
+ * comment. Follows the admin language (BN3c); names, notes and comments are data.
  */
 
 /* ---------------------------------------------------------------- submit ------------------- */
@@ -41,6 +43,7 @@ export function SubmitReviewDialog({ open, onOpenChange, pending, error, onSubmi
 }) {
   const [note, setNote] = useState('')
   const id = useId()
+  const t = useT()
   const timeZone = useCurrentUserQuery().data?.organization?.timezone
   return (
     <Dialog
@@ -52,10 +55,8 @@ export function SubmitReviewDialog({ open, onOpenChange, pending, error, onSubmi
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Submit this {noun} for review?</DialogTitle>
-          <DialogDescription>
-            Someone who is allowed to publish checks it and puts it live, or sends it back with a comment. The {noun} is sent as it is now; you can keep editing your draft.
-          </DialogDescription>
+          <DialogTitle>{t('builderPanels.review.submitTitle', { noun })}</DialogTitle>
+          <DialogDescription>{t('builderPanels.review.submitText', { noun })}</DialogDescription>
         </DialogHeader>
         <form
           id="review-form"
@@ -67,19 +68,19 @@ export function SubmitReviewDialog({ open, onOpenChange, pending, error, onSubmi
         >
           {current?.status === 'sent_back' && current.comment && (
             <div className="rounded-md border border-amber-500/40 bg-amber-500/5 p-3 text-sm" data-testid="sent-back-comment">
-              <p className="font-medium">Last time it was sent back{current.decided_by?.name ? ` by ${current.decided_by.name}` : ''}:</p>
+              <p className="font-medium">{current.decided_by?.name ? t('builderPanels.review.lastSentBackBy', { name: current.decided_by.name }) : t('builderPanels.review.lastSentBack')}</p>
               <p className="mt-1 whitespace-pre-line">{current.comment}</p>
             </div>
           )}
-          {current?.status === 'pending' && <p className="text-sm text-muted-foreground">It is already waiting for approval (sent {formatStoreTime(current.submitted_at, timeZone)}). Sending it again replaces that request with the {noun} as it is now.</p>}
+          {current?.status === 'pending' && <p className="text-sm text-muted-foreground">{t('builderPanels.review.alreadyWaiting', { when: formatStoreTime(current.submitted_at, timeZone), noun })}</p>}
           {check && (
             <p className="flex items-center gap-2 text-sm" role="status">
               {check.counts.errors > 0 ? <CircleAlertIcon className="size-4 text-destructive" aria-hidden /> : <ClipboardCheckIcon className="size-4 text-muted-foreground" aria-hidden />}
-              Page check: {countsText(check.counts)}
+              {t('builderPanels.review.pageCheck', { counts: countsText(check.counts) })}
             </p>
           )}
-          <Label htmlFor={id}>Message for the person who approves (optional)</Label>
-          <Textarea id={id} value={note} maxLength={REVIEW_NOTE_MAX} rows={3} placeholder="e.g. New Eid banners — please publish before Friday" onChange={(e) => setNote(e.target.value)} />
+          <Label htmlFor={id}>{t('builderPanels.review.message')}</Label>
+          <Textarea id={id} value={note} maxLength={REVIEW_NOTE_MAX} rows={3} placeholder={t('builderPanels.review.messagePlaceholder')} onChange={(e) => setNote(e.target.value)} />
           {error && (
             <p role="alert" className="text-sm text-destructive">
               {error}
@@ -88,10 +89,10 @@ export function SubmitReviewDialog({ open, onOpenChange, pending, error, onSubmi
         </form>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="review-form" disabled={pending}>
-            {pending && <Loader2Icon className="animate-spin" aria-hidden />} Submit for review
+            {pending && <Loader2Icon className="animate-spin" aria-hidden />} {t('builderPanels.review.submit')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -108,6 +109,7 @@ const isNotPending = (error: unknown) => error instanceof ApiError && (error.cod
 
 function DecisionPanel({ review, onDecided, onStale }: { review: ReviewDetail; onDecided: (decision: Decision) => void; onStale: () => void }) {
   const timeZone = useCurrentUserQuery().data?.organization?.timezone
+  const t = useT()
   const [when, setWhen] = useState<'now' | 'later'>('now')
   const [at, setAt] = useState(() => defaultScheduleInput(timeZone))
   const [atError, setAtError] = useState<string | null>(null)
@@ -126,18 +128,18 @@ function DecisionPanel({ review, onDecided, onStale }: { review: ReviewDetail; o
   const [cancelPlanned, setCancelPlanned] = useState(true)
   const fail = (e: unknown) => {
     if (isNotPending(e)) {
-      toast.info('Someone already decided on this request, or it was withdrawn. Here is where it stands now.')
+      toast.info(translate('builderPanels.review.stale'))
       onStale()
       return
     }
-    setError(e instanceof ApiError && e.code === 'DOCUMENT_INVALID' ? `It can’t be published as it is: ${e.message} Send it back so it can be fixed.` : e instanceof Error ? e.message : 'Something went wrong. Try again.')
+    setError(e instanceof ApiError && e.code === 'DOCUMENT_INVALID' ? translate('builderPanels.review.invalid', { message: e.message }) : e instanceof Error ? errorMessage(e) : translate('builderPanels.review.failed'))
   }
 
   const approve = async () => {
     let publishAt: string | null = null
     if (when === 'later') {
       if (!checked || !checked.ok) {
-        setAtError(checked && !checked.ok ? checked.error : 'Choose the date and time it should go live.')
+        setAtError(checked && !checked.ok ? checked.error : translate('builderPanels.publish.whenError'))
         return
       }
       publishAt = checked.iso
@@ -157,7 +159,7 @@ function DecisionPanel({ review, onDecided, onStale }: { review: ReviewDetail; o
   const sendBack = async () => {
     const text = comment.trim()
     if (!text) {
-      setCommentError('Write what should change, so they know what to fix.')
+      setCommentError(translate('builderPanels.review.whatChange'))
       return
     }
     setBusy('back')
@@ -175,9 +177,9 @@ function DecisionPanel({ review, onDecided, onStale }: { review: ReviewDetail; o
   if (review.status !== 'pending') {
     return (
       <p className="p-3 text-sm text-muted-foreground" role="status">
-        {review.status === 'approved' ? 'This request was approved' : review.status === 'withdrawn' ? 'This request was withdrawn' : 'This request was sent back'}
-        {review.decided_by?.name ? ` by ${review.decided_by.name}` : ''}
-        {review.decided_at ? ` on ${formatStoreTime(review.decided_at, timeZone)}` : ''}.
+        {t(review.status === 'approved' ? 'builderPanels.review.wasApproved' : review.status === 'withdrawn' ? 'builderPanels.review.wasWithdrawn' : 'builderPanels.review.wasSentBack')}
+        {review.decided_by?.name ? t('builderPanels.review.by', { name: review.decided_by.name }) : ''}
+        {review.decided_at ? t('builderPanels.review.on', { when: formatStoreTime(review.decided_at, timeZone) }) : ''}.
       </p>
     )
   }
@@ -187,11 +189,11 @@ function DecisionPanel({ review, onDecided, onStale }: { review: ReviewDetail; o
       {!sendingBack ? (
         <>
           <fieldset className="flex flex-col gap-1.5">
-            <legend className="mb-1 text-sm font-medium">Approve and publish</legend>
+            <legend className="mb-1 text-sm font-medium">{t('builderPanels.review.approveLegend')}</legend>
             {(
               [
-                { value: 'now', label: 'Now' },
-                { value: 'later', label: 'Later, at a time I choose' },
+                { value: 'now', label: t('builderPanels.review.now') },
+                { value: 'later', label: t('builderPanels.review.later') },
               ] as const
             ).map((option) => (
               <label key={option.value} className="flex items-center gap-2 text-sm">
@@ -203,12 +205,12 @@ function DecisionPanel({ review, onDecided, onStale }: { review: ReviewDetail; o
           {when === 'now' && planned && (
             <label className="flex items-start gap-2 rounded-md border border-info/40 bg-info/5 p-2 text-sm">
               <input type="checkbox" checked={cancelPlanned} onChange={(e) => setCancelPlanned(e.target.checked)} className="mt-0.5 accent-primary" />
-              <span>A publish is planned for {formatStoreTime(planned.publish_at, timeZone)}. Cancel it (this goes live now)</span>
+              <span>{t('builderPanels.review.plannedCancel', { when: formatStoreTime(planned.publish_at, timeZone) })}</span>
             </label>
           )}
           {when === 'later' && (
             <div className="flex flex-col gap-1">
-              <Label htmlFor={`${ids}-at`}>Date and time</Label>
+              <Label htmlFor={`${ids}-at`}>{t('builderPanels.publish.dateTime')}</Label>
               <Input
                 id={`${ids}-at`}
                 type="datetime-local"
@@ -223,7 +225,8 @@ function DecisionPanel({ review, onDecided, onStale }: { review: ReviewDetail; o
                 }}
               />
               <p id={`${ids}-at-hint`} className="text-xs text-muted-foreground">
-                In {storeTimeLabel(timeZone)}.{checked?.ok && ` Goes live on ${formatStoreTime(checked.iso, timeZone)}.`}
+                {t('builderPanels.publish.inZone', { zone: storeTimeLabel(timeZone) })}
+                {checked?.ok && t('builderPanels.review.goesLiveOn', { when: formatStoreTime(checked.iso, timeZone) })}
               </p>
               {atError && (
                 <p id={`${ids}-at-error`} role="alert" className="text-sm text-destructive">
@@ -234,10 +237,10 @@ function DecisionPanel({ review, onDecided, onStale }: { review: ReviewDetail; o
           )}
           <Button type="button" disabled={busy !== null} onClick={() => void approve()}>
             {busy === 'approve' ? <Loader2Icon className="animate-spin" aria-hidden /> : <ClipboardCheckIcon aria-hidden />}
-            {when === 'later' ? 'Approve and schedule' : 'Approve and publish now'}
+            {t(when === 'later' ? 'builderPanels.review.approveSchedule' : 'builderPanels.review.approveNow')}
           </Button>
           <Button type="button" variant="outline" disabled={busy !== null} onClick={() => setSendingBack(true)}>
-            <Undo2Icon aria-hidden /> Send back…
+            <Undo2Icon aria-hidden /> {t('builderPanels.review.sendBackOpen')}
           </Button>
         </>
       ) : (
@@ -249,7 +252,7 @@ function DecisionPanel({ review, onDecided, onStale }: { review: ReviewDetail; o
             void sendBack()
           }}
         >
-          <Label htmlFor={`${ids}-comment`}>What should change? (required)</Label>
+          <Label htmlFor={`${ids}-comment`}>{t('builderPanels.review.shouldChange')}</Label>
           <Textarea
             id={`${ids}-comment`}
             value={comment}
@@ -257,7 +260,7 @@ function DecisionPanel({ review, onDecided, onStale }: { review: ReviewDetail; o
             autoFocus
             required
             maxLength={REVIEW_COMMENT_MAX}
-            placeholder="e.g. The price on the banner is wrong — it should be 450 Tk."
+            placeholder={t('builderPanels.review.commentPlaceholder')}
             aria-invalid={commentError ? true : undefined}
             aria-describedby={commentError ? `${ids}-comment-error` : undefined}
             onChange={(e) => {
@@ -272,10 +275,10 @@ function DecisionPanel({ review, onDecided, onStale }: { review: ReviewDetail; o
           )}
           <div className="flex flex-wrap gap-2">
             <Button type="submit" disabled={busy !== null}>
-              {busy === 'back' ? <Loader2Icon className="animate-spin" aria-hidden /> : <MessageSquareIcon aria-hidden />} Send back
+              {busy === 'back' ? <Loader2Icon className="animate-spin" aria-hidden /> : <MessageSquareIcon aria-hidden />} {t('builderPanels.review.sendBack')}
             </Button>
             <Button type="button" variant="ghost" onClick={() => setSendingBack(false)}>
-              Cancel
+              {t('common.cancel')}
             </Button>
           </div>
         </form>
@@ -295,12 +298,13 @@ function DecisionPanel({ review, onDecided, onStale }: { review: ReviewDetail; o
  */
 export function ReviewScreen({ reviewId, onClose, onDecided }: { reviewId: string | null; onClose: () => void; onDecided?: (decision: Decision, review: ReviewDetail) => void }) {
   const queryClient = useQueryClient()
+  const t = useT()
   const timeZone = useCurrentUserQuery().data?.organization?.timezone
   const review = useQuery({ queryKey: publishingKeys.review(reviewId ?? '-'), queryFn: ({ signal }) => fetchReview(reviewId as string, signal), enabled: reviewId !== null, staleTime: 0 })
   const context = useCanvasContextQuery()
   const elements = useElementsQuery()
   const labels = new Map<string, string>((elements.data?.types ?? []).map((t) => [t.type as string, t.label]))
-  const typeLabel = (type: string) => labels.get(type) ?? (type === 'section' ? 'Section' : type === 'column' ? 'Column' : type.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()))
+  const typeLabel = (type: string) => labels.get(type) ?? (type === 'section' ? t('builderPanels.review.section') : type === 'column' ? t('builderPanels.review.column') : type.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()))
 
   const data = review.data
   const doc = data?.document
@@ -315,7 +319,7 @@ export function ReviewScreen({ reviewId, onClose, onDecided }: { reviewId: strin
         ? { status: 'error', error: live.error, retry: () => void live.refetch() }
         : live.data
           ? { status: 'ready', payload: live.data }
-          : { status: 'empty', text: `Not live yet: shoppers don’t see this ${info?.noun ?? 'page'}.` }
+          : { status: 'empty', text: t('builderPanels.review.notLive', { noun: info?.noun ?? t('builderPanels.review.page') }) }
   const changes: ChangesState = review.isPending ? { status: 'loading' } : review.error ? { status: 'error', error: review.error, retry: () => void review.refetch() } : { status: 'ready', result: data!.changes }
 
   const decided = (decision: Decision) => {
@@ -323,9 +327,9 @@ export function ReviewScreen({ reviewId, onClose, onDecided }: { reviewId: strin
     void queryClient.invalidateQueries({ queryKey: ['store-builder', 'reviews'] })
     void queryClient.invalidateQueries({ queryKey: builderAdminKeys.documents })
     const name = `“${data.document.title}”`
-    if (decision.kind === 'sent_back') toast.success(`${name} was sent back${data.submitted_by?.name ? ` to ${data.submitted_by.name}` : ''} with your comment.`)
-    else if (decision.scheduled) toast.success(`Approved. ${name} goes live on ${formatStoreTime(decision.scheduled, timeZone)}.`)
-    else toast.success(`Approved. ${name} is live now.`)
+    if (decision.kind === 'sent_back') toast.success(data.submitted_by?.name ? t('builderPanels.review.sentBackToToast', { name, person: data.submitted_by.name }) : t('builderPanels.review.sentBackToast', { name }))
+    else if (decision.scheduled) toast.success(t('builderPanels.review.approvedLater', { name, when: formatStoreTime(decision.scheduled, timeZone) }))
+    else toast.success(t('builderPanels.review.approvedNow', { name }))
     onDecided?.(decision, data)
     onClose()
   }
@@ -336,46 +340,46 @@ export function ReviewScreen({ reviewId, onClose, onDecided }: { reviewId: strin
         <DialogHeader className="flex flex-row flex-wrap items-start gap-3 border-b px-4 py-2">
           <div className="mr-auto flex min-w-0 flex-col gap-0.5">
             <DialogTitle className="flex items-center gap-2 text-base">
-              <ClipboardCheckIcon className="size-5" aria-hidden /> Review: {doc?.title ?? '…'}
+              <ClipboardCheckIcon className="size-5" aria-hidden /> {t('builderPanels.review.title', { title: doc?.title ?? '…' })}
             </DialogTitle>
             <DialogDescription className="text-sm">
-              {data ? `Sent by ${data.submitted_by?.name ?? 'a team member'} on ${formatStoreTime(data.submitted_at, timeZone)} (store time). Left: what shoppers see now. Right: what was sent for approval.` : 'Loading the request…'}
+              {data ? t('builderPanels.review.sentByText', { name: data.submitted_by?.name ?? t('builderPanels.review.teamMember'), when: formatStoreTime(data.submitted_at, timeZone) }) : t('builderPanels.review.loadingRequest')}
             </DialogDescription>
           </div>
-          <Button type="button" variant="ghost" size="icon-sm" aria-label="Close review" onClick={onClose}>
+          <Button type="button" variant="ghost" size="icon-sm" aria-label={t('builderPanels.review.close')} onClick={onClose}>
             <XIcon />
           </Button>
         </DialogHeader>
         {data?.draft_changed && data.status === 'pending' && (
           <p role="note" className="flex items-start gap-2 border-b border-amber-500/40 bg-amber-500/10 px-4 py-2 text-sm" data-testid="draft-changed">
             <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden />
-            The draft was edited after it was sent. Approving publishes the version that was sent (shown on the right), not the newer edits.
+            {t('builderPanels.review.draftChanged')}
           </p>
         )}
         {context.error ? (
           <div className="p-6">
-            <ErrorState title="Could not load the preview" error={context.error} onRetry={() => void context.refetch()} />
+            <ErrorState title={t('builderPanels.review.previewError')} error={context.error} onRetry={() => void context.refetch()} />
           </div>
         ) : !context.data ? (
           <p role="status" className="flex flex-1 items-center justify-center gap-2 text-sm text-muted-foreground">
-            <Loader2Icon className="size-4 animate-spin" aria-hidden /> Loading…
+            <Loader2Icon className="size-4 animate-spin" aria-hidden /> {t('builderPanels.review.loading')}
           </p>
         ) : (
           <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
             <SideBySide
               bootstrap={context.data.bootstrap}
               surroundings={doc ? canvasSurroundings(doc) : 'page'}
-              emptyText={`Nothing on this ${info?.noun ?? 'page'} yet.`}
+              emptyText={t('builderPanels.review.nothingOn', { noun: info?.noun ?? t('builderPanels.review.page') })}
               typeLabel={typeLabel}
-              left={{ title: 'Live now', label: 'Live now', side: left }}
-              right={{ title: 'Sent for approval', label: 'Sent for approval', side: right }}
+              left={{ title: t('builderPanels.review.liveNow'), label: t('builderPanels.review.liveNow'), side: left }}
+              right={{ title: t('builderPanels.review.sentForApproval'), label: t('builderPanels.review.sentForApproval'), side: right }}
               changes={changes}
             />
             {data && (
-              <aside aria-label="Your decision" className="flex w-full shrink-0 flex-col overflow-y-auto border-t bg-background lg:w-72 lg:border-t-0 lg:border-l">
+              <aside aria-label={t('builderPanels.review.decision')} className="flex w-full shrink-0 flex-col overflow-y-auto border-t bg-background lg:w-72 lg:border-t-0 lg:border-l">
                 {data.note && (
                   <div className="border-b p-3 text-sm">
-                    <p className="font-medium">Their message</p>
+                    <p className="font-medium">{t('builderPanels.review.theirMessage')}</p>
                     <p className="mt-1 whitespace-pre-line break-words">{data.note}</p>
                   </div>
                 )}

@@ -45,6 +45,8 @@ import {
   safeUrl,
   type PropProblem,
 } from '@/storefront/builder/validate'
+import type { AdminMessageKey } from '@/i18n/types'
+import { translate } from '@/i18n/use-i18n'
 import type { BuilderNode, Problem } from './types'
 import { B17_TYPES, b17Message } from './b17-model'
 import { B19_TYPES, b19Message } from './b19-model'
@@ -172,8 +174,8 @@ function wrappedPath(key: string): string {
 
 function validateWrapped(node: WrappedElement, add: (path: string, message: string) => void) {
   const { title, subtitle, config, items } = node.props
-  if (title !== null && title.length > SECTION_TITLE_MAX) add('props.title', `At most ${SECTION_TITLE_MAX} characters.`)
-  if (subtitle !== null && subtitle.length > SECTION_SUBTITLE_MAX) add('props.subtitle', `At most ${SECTION_SUBTITLE_MAX} characters.`)
+  if (title !== null && title.length > SECTION_TITLE_MAX) add('props.title', translate('builderInspector.v.atMost', { max: String(SECTION_TITLE_MAX) }))
+  if (subtitle !== null && subtitle.length > SECTION_SUBTITLE_MAX) add('props.subtitle', translate('builderInspector.v.atMost', { max: String(SECTION_SUBTITLE_MAX) }))
 
   const errors = validateSectionDraft(sectionInfo(node.type), {
     title: title ?? '',
@@ -191,51 +193,51 @@ function validateWrapped(node: WrappedElement, add: (path: string, message: stri
   if (node.type === 'newsletter') {
     const c = config as SectionConfigs['newsletter']
     const label = typeof c.button_label === 'string' ? c.button_label.trim() : ''
-    if (!label) add('props.config.button_label', 'Enter the button label.')
-    else if (label.length > 30) add('props.config.button_label', 'At most 30 characters.')
-    if (!HEX6.test(String(c.background))) add('props.config.background', 'Use a colour such as #c2410c.')
-    if (!HEX6.test(String(c.foreground))) add('props.config.foreground', 'Use a colour such as #ffffff.')
+    if (!label) add('props.config.button_label', translate('builderInspector.v.buttonLabel'))
+    else if (label.length > 30) add('props.config.button_label', translate('builderInspector.v.atMost', { max: '30' }))
+    if (!HEX6.test(String(c.background))) add('props.config.background', translate('builderInspector.v.colourExample', { example: '#c2410c' }))
+    if (!HEX6.test(String(c.foreground))) add('props.config.foreground', translate('builderInspector.v.colourExample', { example: '#ffffff' }))
   }
   if (node.type === 'rich_text' || node.type === 'features_strip' || node.type === 'testimonials') {
     const background = (config as { background?: string | null }).background
-    if (background != null && !HEX6.test(background)) add('props.config.background', 'Use a colour such as #f3f7fa.')
+    if (background != null && !HEX6.test(background)) add('props.config.background', translate('builderInspector.v.colourExample', { example: '#f3f7fa' }))
   }
 }
 
 function validateLink(link: unknown, required: boolean, add: (path: string, message: string) => void) {
   if (link === null && !required) return
   const url = typeof link === 'object' && link !== null ? (link as { url?: unknown }).url : undefined
-  if (required && (typeof url !== 'string' || url.trim() === '')) return add('props.link', 'Choose where the button leads.')
-  if (safeUrl(url) === null) add('props.link', 'Use a site path such as /sale or an http(s) URL.')
+  if (required && (typeof url !== 'string' || url.trim() === '')) return add('props.link', translate('builderInspector.v.buttonLeads'))
+  if (safeUrl(url) === null) add('props.link', translate('builderInspector.v.sitePath'))
 }
 
 function textRule(value: unknown, min: number, max: number, path: string, add: (path: string, message: string) => void, emptyMessage: string) {
   const text = typeof value === 'string' ? value : ''
   if (min > 0 && text.trim().length < min) add(path, emptyMessage)
-  else if (text.length > max) add(path, `At most ${max} characters.`)
+  else if (text.length > max) add(path, translate('builderInspector.v.atMost', { max: String(max) }))
 }
 
 function enumRule(value: unknown, options: readonly string[], path: string, add: (path: string, message: string) => void) {
-  if (typeof value !== 'string' || !options.includes(value)) add(path, `Choose one of: ${options.join(', ')}.`)
+  if (typeof value !== 'string' || !options.includes(value)) add(path, translate('builderInspector.v.chooseOneOf', { options: options.join(', ') }))
 }
 
 function intRule(value: unknown, min: number, max: number, path: string, add: (path: string, message: string) => void) {
-  if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > max) add(path, `Enter a whole number from ${min} to ${max}.`)
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > max) add(path, translate('builderInspector.v.wholeNumber', { min: String(min), max: String(max) }))
 }
 
-function linkRule(link: unknown, required: boolean, path: string, add: (path: string, message: string) => void, missing = 'Choose where it leads.') {
+function linkRule(link: unknown, required: boolean, path: string, add: (path: string, message: string) => void, missing = translate('builderInspector.v.leads')) {
   if (link === null && !required) return
   const url = typeof link === 'object' && link !== null ? (link as { url?: unknown }).url : undefined
   if (required && (typeof url !== 'string' || url.trim() === '')) return add(path, missing)
-  if (safeUrl(url) === null) add(path, 'Use a site path such as /sale or an http(s) URL.')
+  if (safeUrl(url) === null) add(path, translate('builderInspector.v.sitePath'))
 }
 
 function boolRule(value: unknown, path: string, add: (path: string, message: string) => void) {
-  if (typeof value !== 'boolean') add(path, 'This is on or off.')
+  if (typeof value !== 'boolean') add(path, translate('builderInspector.v.onOff'))
 }
 
 function colorRule(value: unknown, path: string, add: (path: string, message: string) => void) {
-  if (value !== null && normalizeColor(value) === undefined) add(path, 'Use a colour such as #1f2937 or a theme colour.')
+  if (value !== null && normalizeColor(value) === undefined) add(path, translate('builderInspector.v.colourOrTheme', { example: '#1f2937' }))
 }
 
 function nullableText(value: unknown, max: number, path: string, add: (path: string, message: string) => void) {
@@ -250,16 +252,16 @@ function validateB4(node: Element, add: (path: string, message: string) => void,
   switch (node.type) {
     case 'video': {
       const url = typeof p.url === 'string' ? p.url.trim() : ''
-      if (!url) add('props.url', 'Paste the link of a YouTube or Vimeo video.')
-      else if (url.length > B4_BOUNDS.videoUrl || !parseVideoUrl(url)) add('props.url', 'Use a YouTube link (youtube.com/watch?v=…, youtu.be/…, youtube.com/shorts/…) or a Vimeo link (vimeo.com/123456).')
-      text('title', 1, 'Describe the video in a few words (for screen readers).')
+      if (!url) add('props.url', translate('builderInspector.v.videoUrl'))
+      else if (url.length > B4_BOUNDS.videoUrl || !parseVideoUrl(url)) add('props.url', translate('builderInspector.v.videoFormat'))
+      text('title', 1, translate('builderInspector.v.videoTitle'))
       enumRule(p.aspect, B4_ENUMS.videoAspect, 'props.aspect', add)
       boolRule(p.autoplay, 'props.autoplay', add)
       intRule(p.start, B4_BOUNDS.videoStart.min, B4_BOUNDS.videoStart.max, 'props.start', add)
       return
     }
     case 'icon':
-      if (typeof p.name !== 'string' || !icons.includes(p.name)) add('props.name', 'Choose an icon.')
+      if (typeof p.name !== 'string' || !icons.includes(p.name)) add('props.name', translate('builderInspector.v.chooseIcon'))
       intRule(p.size, B4_BOUNDS.iconSize.min, B4_BOUNDS.iconSize.max, 'props.size', add)
       colorRule(p.color, 'props.color', add)
       text('label')
@@ -268,14 +270,14 @@ function validateB4(node: Element, add: (path: string, message: string) => void,
     case 'countdown':
       enumRule(p.source, B4_ENUMS.countdownSource, 'props.source', add)
       if (p.source === 'promotion') {
-        if (typeof p.promotion_id !== 'string' || !isUuid(p.promotion_id)) add('props.promotion_id', 'Choose the sale to count down to.')
-      } else if (typeof p.ends_at !== 'string' || !INSTANT.test(p.ends_at) || Number.isNaN(Date.parse(p.ends_at))) add('props.ends_at', 'Choose the date and time the countdown ends.')
+        if (typeof p.promotion_id !== 'string' || !isUuid(p.promotion_id)) add('props.promotion_id', translate('builderInspector.v.chooseSale'))
+      } else if (typeof p.ends_at !== 'string' || !INSTANT.test(p.ends_at) || Number.isNaN(Date.parse(p.ends_at))) add('props.ends_at', translate('builderInspector.v.countdownEnd'))
       text('title')
       text('expired_text')
       enumRule(p.style, B4_ENUMS.countdownStyle, 'props.style', add)
       return
     case 'discount':
-      if (typeof p.promotion_id !== 'string' || !isUuid(p.promotion_id)) add('props.promotion_id', 'Choose the promotion to show.')
+      if (typeof p.promotion_id !== 'string' || !isUuid(p.promotion_id)) add('props.promotion_id', translate('builderInspector.v.choosePromotion'))
       text('title')
       text('text')
       boolRule(p.show_code, 'props.show_code', add)
@@ -283,14 +285,14 @@ function validateB4(node: Element, add: (path: string, message: string) => void,
       linkRule(p.link, false, 'props.link', add)
       return
     case 'cta': {
-      text('title', 1, 'Enter the title.')
+      text('title', 1, translate('builderInspector.v.enterTitle'))
       text('text')
       const button = (key: 'primary' | 'secondary') => {
         const value = p[key] as { label?: unknown; link?: unknown } | null | undefined
         if (key === 'secondary' && value === null) return
-        if (!value || typeof value !== 'object') return add(`props.${key}.label`, 'Enter the button text.')
-        textRule(value.label ?? '', 1, limits[`${key}.label`] ?? 60, `props.${key}.label`, add, 'Enter the button text.')
-        linkRule(value.link, true, `props.${key}.link`, add, 'Choose where the button leads.')
+        if (!value || typeof value !== 'object') return add(`props.${key}.label`, translate('builderInspector.v.enterButtonText'))
+        textRule(value.label ?? '', 1, limits[`${key}.label`] ?? 60, `props.${key}.label`, add, translate('builderInspector.v.enterButtonText'))
+        linkRule(value.link, true, `props.${key}.link`, add, translate('builderInspector.v.buttonLeads'))
       }
       button('primary')
       button('secondary')
@@ -302,7 +304,7 @@ function validateB4(node: Element, add: (path: string, message: string) => void,
       text('button_label')
       return
     case 'promo_card':
-      if (typeof p.product_id !== 'string' || !isUuid(p.product_id)) add('props.product_id', 'Choose the product to promote.')
+      if (typeof p.product_id !== 'string' || !isUuid(p.product_id)) add('props.product_id', translate('builderInspector.v.promoProduct'))
       text('badge')
       nullableText(p.title, limits.title ?? 120, 'props.title', add)
       text('text')
@@ -313,7 +315,7 @@ function validateB4(node: Element, add: (path: string, message: string) => void,
       linkRule(p.link, false, 'props.link', add)
       return
     case 'menu':
-      if (typeof p.menu_id !== 'string' || !isUuid(p.menu_id)) add('props.menu_id', 'Choose a menu.')
+      if (typeof p.menu_id !== 'string' || !isUuid(p.menu_id)) add('props.menu_id', translate('builderInspector.v.chooseMenu'))
       enumRule(p.layout, B4_ENUMS.menuLayout, 'props.layout', add)
       enumRule(p.show_children, [...new Set<string>([...B4_ENUMS.menuChildrenHeader, ...B4_ENUMS.menuChildrenFooter])], 'props.show_children', add)
       return
@@ -346,7 +348,7 @@ function validateB4(node: Element, add: (path: string, message: string) => void,
     case 'newsletter_form':
       text('title')
       text('text')
-      text('button_label', 1, 'Enter the button text.')
+      text('button_label', 1, translate('builderInspector.v.enterButtonText'))
       enumRule(p.layout, B4_ENUMS.blockLayout, 'props.layout', add)
       return
     case 'faq_list':
@@ -368,12 +370,12 @@ function validateB4(node: Element, add: (path: string, message: string) => void,
  * -------------------------------------------------------------------------------------------- */
 
 function b18Message(problem: PropProblem): string {
-  if (problem.path === 'card_hover') return 'This card hover isn’t available for this element.'
-  if (problem.path === 'text_effect.type') return problem.code === 'too_long' ? `Letter by letter is for short texts (at most ${B18_LIMITS.revealLettersMax} characters). Choose another effect or shorten the text.` : 'Choose an effect.'
-  if (problem.path === 'text_effect.words') return problem.code === 'too_many' ? `At most ${B18_LIMITS.textEffectWords.max} words.` : 'Add at least one word.'
-  if (problem.path.startsWith('text_effect.words.')) return problem.code === 'too_long' ? `At most ${B18_LIMITS.textEffectWordLength} characters.` : 'Enter a word or remove it.'
-  if (problem.path === 'text_effect.cycles') return `Choose 1 to ${B18_LIMITS.textEffectCycles.max} times, or until paused.`
-  return 'Choose one of the options.'
+  if (problem.path === 'card_hover') return translate('builderInspector.v.cardHover')
+  if (problem.path === 'text_effect.type') return problem.code === 'too_long' ? translate('builderInspector.v.lettersLong', { max: String(B18_LIMITS.revealLettersMax) }) : translate('builderInspector.v.chooseEffect')
+  if (problem.path === 'text_effect.words') return problem.code === 'too_many' ? translate('builderInspector.v.atMostWords', { max: String(B18_LIMITS.textEffectWords.max) }) : translate('builderInspector.v.addWord')
+  if (problem.path.startsWith('text_effect.words.')) return problem.code === 'too_long' ? translate('builderInspector.v.atMost', { max: String(B18_LIMITS.textEffectWordLength) }) : translate('builderInspector.v.wordOrRemove')
+  if (problem.path === 'text_effect.cycles') return translate('builderInspector.v.cycles', { max: String(B18_LIMITS.textEffectCycles.max) })
+  return translate('builderInspector.v.chooseOption')
 }
 
 function validateB18(node: Element, add: (path: string, message: string) => void) {
@@ -387,7 +389,7 @@ function validateB18(node: Element, add: (path: string, message: string) => void
     const text = texts?.[field]
     if (typeof text !== 'string' || text === '') continue
     const plain = node.type === 'text' ? plainTextOf(text) : text
-    if (plain.length > B18_LIMITS.revealLettersMax) add(`translations.${locale}.${field}`, `Letter by letter is for short texts: at most ${B18_LIMITS.revealLettersMax} characters.`)
+    if (plain.length > B18_LIMITS.revealLettersMax) add(`translations.${locale}.${field}`, translate('builderInspector.v.lettersShort', { max: String(B18_LIMITS.revealLettersMax) }))
   }
 }
 
@@ -404,29 +406,30 @@ export function translationLimit(type: string, key: string): number | undefined 
 type Range = { min: number; max: number }
 
 /** List props and their item counts. */
-const B6_LISTS: Record<string, Record<string, Range & { noun: string; plural: string }>> = {
-  accordion: { items: { ...B6_LIMITS.accordionItems, noun: 'panel', plural: 'panels' } },
-  tabs: { items: { ...B6_LIMITS.tabsItems, noun: 'tab', plural: 'tabs' } },
-  icon_list: { items: { ...B6_LIMITS.iconListItems, noun: 'line', plural: 'lines' } },
-  counter: { items: { ...B6_LIMITS.counterItems, noun: 'number', plural: 'numbers' } },
-  steps: { items: { ...B6_LIMITS.stepsItems, noun: 'step', plural: 'steps' } },
-  chart: { labels: { ...B6_LIMITS.chartLabels, noun: 'row', plural: 'rows' }, series: { ...B6_LIMITS.chartSeries, noun: 'series', plural: 'series' } },
-  gallery: { images: { ...B6_LIMITS.galleryImages, noun: 'image', plural: 'images' } },
-  image_carousel: { images: { ...B6_LIMITS.carouselImages, noun: 'image', plural: 'images' } },
-  logo_carousel: { logos: { ...B6_LIMITS.logos, noun: 'logo', plural: 'logos' } },
-  shop_the_look: { hotspots: { ...B6_LIMITS.hotspots, noun: 'hotspot', plural: 'hotspots' } },
-  trust_badges: { items: { ...B6_LIMITS.trustBadges, noun: 'badge', plural: 'badges' } },
-  marquee: { items: { ...B6_LIMITS.marqueeItems, noun: 'text', plural: 'texts' } },
+/** `noun`: a plural message ("panel" / "panels") picked by the count. */
+const B6_LISTS: Record<string, Record<string, Range & { noun: AdminMessageKey }>> = {
+  accordion: { items: { ...B6_LIMITS.accordionItems, noun: 'builderInspector.noun.panel' } },
+  tabs: { items: { ...B6_LIMITS.tabsItems, noun: 'builderInspector.noun.tab' } },
+  icon_list: { items: { ...B6_LIMITS.iconListItems, noun: 'builderInspector.noun.line' } },
+  counter: { items: { ...B6_LIMITS.counterItems, noun: 'builderInspector.noun.number' } },
+  steps: { items: { ...B6_LIMITS.stepsItems, noun: 'builderInspector.noun.step' } },
+  chart: { labels: { ...B6_LIMITS.chartLabels, noun: 'builderInspector.noun.row' }, series: { ...B6_LIMITS.chartSeries, noun: 'builderInspector.noun.series' } },
+  gallery: { images: { ...B6_LIMITS.galleryImages, noun: 'builderInspector.noun.image' } },
+  image_carousel: { images: { ...B6_LIMITS.carouselImages, noun: 'builderInspector.noun.image' } },
+  logo_carousel: { logos: { ...B6_LIMITS.logos, noun: 'builderInspector.noun.logo' } },
+  shop_the_look: { hotspots: { ...B6_LIMITS.hotspots, noun: 'builderInspector.noun.hotspot' } },
+  trust_badges: { items: { ...B6_LIMITS.trustBadges, noun: 'builderInspector.noun.badge' } },
+  marquee: { items: { ...B6_LIMITS.marqueeItems, noun: 'builderInspector.noun.text' } },
   // B8a (nested lists by pattern: `plans.*.features`).
-  pricing_table: { plans: { ...B8A_LIMITS.plans, noun: 'plan', plural: 'plans' }, 'plans.*.features': { ...B8A_LIMITS.planFeatures, noun: 'feature', plural: 'features' } },
-  comparison_table: { columns: { ...B8A_LIMITS.comparisonColumns, noun: 'column', plural: 'columns' }, rows: { ...B8A_LIMITS.comparisonRows, noun: 'row', plural: 'rows' } },
-  bundle: { items: { ...B8A_LIMITS.bundleItems, noun: 'product', plural: 'products' } },
-  team: { members: { ...B8A_LIMITS.teamMembers, noun: 'person', plural: 'people' }, 'members.*.links': { ...B8A_LIMITS.teamLinks, noun: 'link', plural: 'links' } },
-  photo_grid: { images: { ...B8A_LIMITS.photoImages, noun: 'photo', plural: 'photos' } },
-  progress_bars: { items: { ...B8A_LIMITS.progressItems, noun: 'bar', plural: 'bars' } },
-  store_hours: { days: { min: 7, max: 7, noun: 'day', plural: 'days' } },
+  pricing_table: { plans: { ...B8A_LIMITS.plans, noun: 'builderInspector.noun.plan' }, 'plans.*.features': { ...B8A_LIMITS.planFeatures, noun: 'builderInspector.noun.feature' } },
+  comparison_table: { columns: { ...B8A_LIMITS.comparisonColumns, noun: 'builderInspector.noun.column' }, rows: { ...B8A_LIMITS.comparisonRows, noun: 'builderInspector.noun.row' } },
+  bundle: { items: { ...B8A_LIMITS.bundleItems, noun: 'builderInspector.noun.product' } },
+  team: { members: { ...B8A_LIMITS.teamMembers, noun: 'builderInspector.noun.person' }, 'members.*.links': { ...B8A_LIMITS.teamLinks, noun: 'builderInspector.noun.link' } },
+  photo_grid: { images: { ...B8A_LIMITS.photoImages, noun: 'builderInspector.noun.photo' } },
+  progress_bars: { items: { ...B8A_LIMITS.progressItems, noun: 'builderInspector.noun.bar' } },
+  store_hours: { days: { min: 7, max: 7, noun: 'builderInspector.noun.day' } },
   // B8b
-  form: { fields: { ...B8B_LIMITS.formFields, noun: 'field', plural: 'fields' }, 'fields.*.options': { ...B8B_LIMITS.formOptions, noun: 'choice', plural: 'choices' } },
+  form: { fields: { ...B8B_LIMITS.formFields, noun: 'builderInspector.noun.field' }, 'fields.*.options': { ...B8B_LIMITS.formOptions, noun: 'builderInspector.noun.choice' } },
 }
 
 /** Whole-number props and their ranges. */
@@ -443,16 +446,16 @@ const B6_NUMBERS: Record<string, Record<string, Range & { unit?: string }>> = {
   photo_grid: { 'columns.base': B8A_LIMITS.photoColumns, 'columns.tablet': { min: 1, max: B8A_LIMITS.photoColumns.max }, 'columns.mobile': { min: 1, max: B8A_LIMITS.photoColumns.max } },
 }
 
-const REQUIRED_MESSAGES: Record<string, string> = {
-  media_id: 'Choose an image.',
-  product_id: 'Choose a product.',
-  category_id: 'Choose a category.',
-  query: 'Enter an address or map coordinates.',
-  title: 'Enter a title.',
-  text: 'Enter the text.',
-  labels: 'Enter a label.',
-  name: 'Enter a name.',
-  label: 'Enter a label.',
+const REQUIRED_MESSAGES: Record<string, AdminMessageKey> = {
+  media_id: 'builderInspector.v.chooseImage',
+  product_id: 'builderInspector.v.chooseProduct',
+  category_id: 'builderInspector.v.chooseCategory',
+  query: 'builderInspector.v.enterAddress',
+  title: 'builderInspector.v.enterATitle',
+  text: 'builderInspector.v.enterText',
+  labels: 'builderInspector.v.enterLabel',
+  name: 'builderInspector.v.enterName',
+  label: 'builderInspector.v.enterLabel',
 }
 
 /** `items.2.title` → `items.*.title`. */
@@ -467,48 +470,49 @@ export function b6Message(type: string, problem: PropProblem): string {
   const list = B6_LISTS[type]?.[toPattern(path)]
   switch (code) {
     case 'required':
-      return REQUIRED_MESSAGES[field] ?? 'This can’t be empty.'
+      return translate(REQUIRED_MESSAGES[field] ?? 'builderInspector.v.notEmpty')
     case 'too_long': {
       const max = B6_TEXTS[type]?.[toPattern(path)]
-      return max ? `At most ${max} characters.` : 'This is too long.'
+      return max ? translate('builderInspector.v.atMost', { max: String(max) }) : translate('builderInspector.v.tooLong')
     }
     case 'too_few':
-      if (type === 'chart' && path === 'series') return 'A stacked chart needs at least 2 series (columns of numbers).'
-      return list ? `Add at least ${list.min} ${list.min === 1 ? list.noun : list.plural}.` : 'Add more.'
+      if (type === 'chart' && path === 'series') return translate('builderInspector.v.stackedSeries')
+      return list ? translate('builderInspector.v.addAtLeast', { count: String(list.min), noun: translate(list.noun, { count: list.min }) }) : translate('builderInspector.v.addMore')
     case 'too_many':
-      if (type === 'chart' && path === 'series') return 'A pie or donut chart shows exactly one series.'
-      if (type === 'chart' && path === 'labels') return 'Too many rows for this chart (pie and donut: at most 8; others: at most 24).'
-      return list ? `At most ${list.max} ${list.plural}.` : 'Too many.'
+      if (type === 'chart' && path === 'series') return translate('builderInspector.v.pieSeries')
+      if (type === 'chart' && path === 'labels') return translate('builderInspector.v.chartRows')
+      // The plural form whatever the number ("At most 1 panels" before translation).
+      return list ? translate('builderInspector.v.atMostItems', { max: String(list.max), noun: translate(list.noun, { count: 2 }) }) : translate('builderInspector.v.tooMany')
     case 'duplicate':
-      if (field === 'product_id') return 'This product is already in the list; choose another one.'
-      return 'Two items share the same id; remove one and add it again.'
+      if (field === 'product_id') return translate('builderInspector.v.dupProduct')
+      return translate('builderInspector.v.dupId')
     case 'out_of_range': {
-      if (type === 'counter' && field === 'value') return 'Use a number from 0 to 1,000,000,000 with at most 2 decimals.'
-      if (field === 'x' || field === 'y') return 'Use a position from 0 to 100 %.'
-      if (type === 'progress_bars' && field === 'value') return 'Use a number from 0 to 100 with at most 1 decimal.'
-      if (type === 'chart' && field === 'values') return 'Pie, donut and stacked charts can’t show negative numbers.'
+      if (type === 'counter' && field === 'value') return translate('builderInspector.v.counterValue')
+      if (field === 'x' || field === 'y') return translate('builderInspector.v.position')
+      if (type === 'progress_bars' && field === 'value') return translate('builderInspector.v.progressValue')
+      if (type === 'chart' && field === 'values') return translate('builderInspector.v.negative')
       const range = B6_NUMBERS[type]?.[path]
-      return range ? `Use ${range.min} to ${range.max}${range.unit ? ` ${range.unit}` : ''}.` : 'This number is out of range.'
+      return range ? translate('builderInspector.v.useRange', { min: String(range.min), max: String(range.max), unit: range.unit ? ` ${range.unit}` : '' }) : translate('builderInspector.v.outOfRange')
     }
     default: {
-      if (field === 'link') return 'Use a site path such as /sale or an http(s) URL.'
+      if (field === 'link') return translate('builderInspector.v.sitePath')
       // B8a
-      if (field === 'price') return 'Use a price such as 1250 or 99.50 (no minus, at most 2 decimals).'
-      if (type === 'team' && field === 'url') return 'Use a full https:// address (email: an address such as hello@myshop.com).'
-      if (field === 'url') return 'Use a site path such as /sale or an http(s) URL.'
-      if (field === 'open' || field === 'close') return 'Enter a time such as 10:00.'
-      if (field === 'data_source') return 'Choose where the numbers come from.'
-      if (field === 'source_product_id') return 'Choose a product, or show the ratings of all products.'
-      if (field === 'promotion_id') return 'Choose a sale.'
-      if (field === 'icon') return 'Choose an icon.'
-      if (field === 'media_id') return 'Choose an image from the media library.'
-      if (field === 'product_id') return 'Choose a product.'
-      if (field === 'category_id') return 'Choose a category.'
-      if (type === 'chart' && field === 'values') return /^\d+$/.test(last) ? 'Enter a number.' : 'Each series needs one number per row.'
-      if (type === 'counter' && field === 'value') return 'Enter a number.'
+      if (field === 'price') return translate('builderInspector.v.price')
+      if (type === 'team' && field === 'url') return translate('builderInspector.v.teamUrl')
+      if (field === 'url') return translate('builderInspector.v.sitePath')
+      if (field === 'open' || field === 'close') return translate('builderInspector.v.time')
+      if (field === 'data_source') return translate('builderInspector.v.dataSource')
+      if (field === 'source_product_id') return translate('builderInspector.v.sourceProduct')
+      if (field === 'promotion_id') return translate('builderInspector.v.chooseASale')
+      if (field === 'icon') return translate('builderInspector.v.chooseIcon')
+      if (field === 'media_id') return translate('builderInspector.v.libraryImage')
+      if (field === 'product_id') return translate('builderInspector.v.chooseProduct')
+      if (field === 'category_id') return translate('builderInspector.v.chooseCategory')
+      if (type === 'chart' && field === 'values') return /^\d+$/.test(last) ? translate('builderInspector.v.enterNumber') : translate('builderInspector.v.seriesNumbers')
+      if (type === 'counter' && field === 'value') return translate('builderInspector.v.enterNumber')
       const range = B6_NUMBERS[type]?.[path]
-      if (range) return `Enter a whole number from ${range.min} to ${range.max}.`
-      return 'Choose one of the offered options.'
+      if (range) return translate('builderInspector.v.wholeNumber', { min: String(range.min), max: String(range.max) })
+      return translate('builderInspector.v.chooseOffered')
     }
   }
 }
@@ -518,7 +522,7 @@ function validateB6(node: Element, add: (path: string, message: string) => void)
     // B8a: the server's extra chart rule (first, so its message wins for `kind`).
     const p = node.props
     const stacked = p.kind === 'stacked-column' || p.kind === 'stacked-bar'
-    if (stacked && p.data_source !== undefined && p.data_source !== 'manual') add('props.kind', 'Numbers from your store make one series, which can’t be stacked. Choose another chart kind.')
+    if (stacked && p.data_source !== undefined && p.data_source !== 'manual') add('props.kind', translate('builderInspector.v.stackedSource'))
   }
   for (const problem of b6PropProblems(node.type, node.props)) add(`props.${problem.path}`, b6Message(node.type, problem))
 }
@@ -529,7 +533,7 @@ function validateB8a(node: Element, add: (path: string, message: string) => void
   const p = node.props as Record<string, unknown>
   if (node.type === 'pricing_table' && Array.isArray(p.plans)) {
     ;(p.plans as { price?: unknown; price_text?: unknown }[]).forEach((plan, i) => {
-      if (plan && plan.price === null && (typeof plan.price_text !== 'string' || plan.price_text.trim() === '')) add(`props.plans.${i}.price_text`, 'Enter what to show instead of a price, e.g. “Free”.')
+      if (plan && plan.price === null && (typeof plan.price_text !== 'string' || plan.price_text.trim() === '')) add(`props.plans.${i}.price_text`, translate('builderInspector.v.priceText'))
     })
   }
   if (node.type === 'comparison_table') {
@@ -537,12 +541,12 @@ function validateB8a(node: Element, add: (path: string, message: string) => void
     ;((p.columns as { product_id?: unknown }[] | undefined) ?? []).forEach((column, i) => {
       const id = column?.product_id
       if (typeof id !== 'string') return
-      if (seen.has(id)) add(`props.columns.${i}.product_id`, 'This product is already in another column; choose another one.')
+      if (seen.has(id)) add(`props.columns.${i}.product_id`, translate('builderInspector.v.dupColumn'))
       seen.add(id)
     })
     ;((p.rows as { cells?: Record<string, { kind?: unknown; text?: unknown }> }[] | undefined) ?? []).forEach((row, r) => {
       for (const [columnId, cell] of Object.entries(row?.cells ?? {})) {
-        if (cell?.kind === 'text' && (typeof cell.text !== 'string' || cell.text.trim() === '')) add(`props.rows.${r}.cells.${columnId}.text`, 'Enter the text for this cell, or choose Yes or No.')
+        if (cell?.kind === 'text' && (typeof cell.text !== 'string' || cell.text.trim() === '')) add(`props.rows.${r}.cells.${columnId}.text`, translate('builderInspector.v.cellText'))
       }
     })
   }
@@ -552,17 +556,17 @@ function validateB8a(node: Element, add: (path: string, message: string) => void
 function b8bMessage(type: string, problem: PropProblem): string {
   const { path, code } = problem
   const last = path.split('.').pop() ?? ''
-  if (type === 'button' && path === 'action') return 'Closing the popup works only inside a popup. Choose “Open a page”.'
-  if (last === 'reply_to') return code === 'duplicate' ? 'Only one e-mail field can be the reply-to address.' : 'Only an e-mail field can be the reply-to address.'
-  if (path === 'notify_email') return 'Enter an e-mail address such as orders@myshop.com.'
-  if (last === 'min' || last === 'max') return code === 'out_of_range' && last === 'max' ? 'The largest number must not be below the smallest (at most 2 decimals).' : 'Use a number up to 1,000,000,000 with at most 2 decimals.'
-  if (last === 'max_length') return `Use ${B8B_LIMITS.formMaxLength.min}–${B8B_LIMITS.formMaxLength.max} characters, or leave it empty.`
+  if (type === 'button' && path === 'action') return translate('builderInspector.v.popupOnly')
+  if (last === 'reply_to') return code === 'duplicate' ? translate('builderInspector.v.replyToDup') : translate('builderInspector.v.replyToEmail')
+  if (path === 'notify_email') return translate('builderInspector.v.notifyEmail')
+  if (last === 'min' || last === 'max') return code === 'out_of_range' && last === 'max' ? translate('builderInspector.v.maxBelowMin') : translate('builderInspector.v.numberUpTo')
+  if (last === 'max_length') return translate('builderInspector.v.maxLength', { min: String(B8B_LIMITS.formMaxLength.min), max: String(B8B_LIMITS.formMaxLength.max) })
   if (code === 'required') {
-    if (path === 'submit_label') return 'Enter the button text.'
-    if (path === 'success_message') return 'Enter the thank-you message.'
-    if (path === 'consent.text') return 'Enter what the shopper agrees to.'
+    if (path === 'submit_label') return translate('builderInspector.v.enterButtonText')
+    if (path === 'success_message') return translate('builderInspector.v.thankYou')
+    if (path === 'consent.text') return translate('builderInspector.v.consent')
   }
-  if (path === 'consent.link') return 'Use a site path such as /pages/privacy-policy or an http(s) URL.'
+  if (path === 'consent.link') return translate('builderInspector.v.consentLink')
   return b6Message(type, problem)
 }
 
@@ -576,24 +580,24 @@ export function orderFormMessage(problem: PropProblem): string {
   const { quantityDefault, quantityMax } = ORDER_FORM_LIMITS
   switch (path) {
     case 'product_id':
-      return 'Choose the product this form sells.'
+      return translate('builderInspector.v.orderProduct')
     case 'quantity.default':
-      return `Use a whole number from ${quantityDefault.min} to ${quantityDefault.max}.`
+      return translate('builderInspector.v.orderDefault', { min: String(quantityDefault.min), max: String(quantityDefault.max) })
     case 'quantity.max':
-      return `Use a whole number from ${quantityMax.min} to ${quantityMax.max}, not below the starting quantity.`
+      return translate('builderInspector.v.orderMax', { min: String(quantityMax.min), max: String(quantityMax.max) })
     case 'upsell.product_id':
-      return code === 'duplicate' ? 'Choose another product than the one the form sells.' : 'Choose the add-on product.'
+      return code === 'duplicate' ? translate('builderInspector.v.upsellOther') : translate('builderInspector.v.upsellProduct')
   }
   if (code === 'required') {
-    if (path === 'button_label') return 'Enter the button text.'
-    if (path === 'success_message') return 'Enter the thank-you message.'
-    if (path === 'upsell.label') return 'Enter the text next to the tick box.'
+    if (path === 'button_label') return translate('builderInspector.v.enterButtonText')
+    if (path === 'success_message') return translate('builderInspector.v.thankYou')
+    if (path === 'upsell.label') return translate('builderInspector.v.upsellLabel')
   }
   if (code === 'too_long') {
     const max = (ORDER_FORM_TEXT_LIMITS as Record<string, number>)[path]
-    return max ? `At most ${max} characters.` : 'This is too long.'
+    return max ? translate('builderInspector.v.atMost', { max: String(max) }) : translate('builderInspector.v.tooLong')
   }
-  return 'Choose one of the options.'
+  return translate('builderInspector.v.chooseOption')
 }
 
 function validateElement(node: Element, add: (path: string, message: string) => void, icons: readonly string[], context?: DocumentContext, template: StoreTemplateKey | null = null) {
@@ -631,7 +635,7 @@ function validateElement(node: Element, add: (path: string, message: string) => 
   if (B8A_TYPES.has(node.type)) return validateB8a(node, add)
   switch (node.type) {
     case 'heading':
-      textRule(node.props.text, 1, TEXT_LIMITS.heading, 'props.text', add, 'Enter the heading text.')
+      textRule(node.props.text, 1, TEXT_LIMITS.heading, 'props.text', add, translate('builderInspector.v.headingText'))
       intRule(node.props.level, 1, 6, 'props.level', add)
       validateLink(node.props.link, false, add)
       return
@@ -639,31 +643,31 @@ function validateElement(node: Element, add: (path: string, message: string) => 
       textRule(node.props.html ?? '', 0, TEXT_LIMITS.text, 'props.html', add, '')
       return
     case 'image':
-      if (node.props.media_id !== null && !isUuid(node.props.media_id)) add('props.media_id', 'Choose an image from the media library.')
+      if (node.props.media_id !== null && !isUuid(node.props.media_id)) add('props.media_id', translate('builderInspector.v.libraryImage'))
       textRule(node.props.alt ?? '', 0, TEXT_LIMITS.alt, 'props.alt', add, '')
       validateLink(node.props.link, false, add)
       enumRule(node.props.aspect, ENUMS.imageAspect, 'props.aspect', add)
       enumRule(node.props.fit, ENUMS.imageFit, 'props.fit', add)
       return
     case 'button':
-      textRule(node.props.label, 1, TEXT_LIMITS.buttonLabel, 'props.label', add, 'Enter the button text.')
+      textRule(node.props.label, 1, TEXT_LIMITS.buttonLabel, 'props.label', add, translate('builderInspector.v.enterButtonText'))
       validateLink(node.props.link, true, add)
       enumRule(node.props.variant, ENUMS.buttonVariant, 'props.variant', add)
       enumRule(node.props.size, ENUMS.buttonSize, 'props.size', add)
-      if (typeof node.props.full_width !== 'boolean') add('props.full_width', 'Full width is on or off.')
+      if (typeof node.props.full_width !== 'boolean') add('props.full_width', translate('builderInspector.v.fullWidth'))
       validateB8b(node, add, context)
       return
     case 'divider':
       enumRule(node.props.line, ENUMS.dividerLine, 'props.line', add)
       intRule(node.props.thickness, DIVIDER_THICKNESS.min, DIVIDER_THICKNESS.max, 'props.thickness', add)
       intRule(node.props.width, DIVIDER_WIDTH.min, DIVIDER_WIDTH.max, 'props.width', add)
-      if (normalizeColor(node.props.color) === undefined) add('props.color', 'Use a colour such as #e5e7eb or a theme colour.')
+      if (normalizeColor(node.props.color) === undefined) add('props.color', translate('builderInspector.v.colourOrTheme', { example: '#e5e7eb' }))
       enumRule(node.props.align, ENUMS.dividerAlign, 'props.align', add)
       return
     case 'spacer':
       return
     case 'inner_row':
-      if (node.columns.length < 1 || node.columns.length > 6) add('columns', 'A row needs 1 to 6 columns.')
+      if (node.columns.length < 1 || node.columns.length > 6) add('columns', translate('builderInspector.v.rowColumns'))
       return
     default:
       if (isWrappedSectionType(node.type)) validateWrapped(node as WrappedElement, add)
@@ -677,17 +681,17 @@ function validateSchedule(node: Section | Element, add: (path: string, message: 
   for (const key of ['starts_at', 'ends_at'] as const) {
     const value = schedule[key]
     if (value === null) continue
-    if (!INSTANT.test(value) || Number.isNaN(Date.parse(value))) add(`schedule.${key}`, 'Enter a valid date and time.')
+    if (!INSTANT.test(value) || Number.isNaN(Date.parse(value))) add(`schedule.${key}`, translate('builderInspector.v.dateTime'))
     else times[key] = Date.parse(value)
   }
-  if (times.starts_at !== undefined && times.ends_at !== undefined && times.ends_at <= times.starts_at) add('schedule.ends_at', 'The end must be after the start.')
+  if (times.starts_at !== undefined && times.ends_at !== undefined && times.ends_at <= times.starts_at) add('schedule.ends_at', translate('builderInspector.v.endAfterStart'))
 }
 
 function validateTranslations(node: Section | Element, add: (path: string, message: string) => void) {
   for (const [locale, texts] of Object.entries(node.translations ?? {})) {
     for (const [field, text] of Object.entries(texts ?? {})) {
       const max = translationLimit(node.type, field)
-      if (max !== undefined && typeof text === 'string' && text.length > max) add(`translations.${locale}.${field}`, `At most ${max} characters.`)
+      if (max !== undefined && typeof text === 'string' && text.length > max) add(`translations.${locale}.${field}`, translate('builderInspector.v.atMost', { max: String(max) }))
     }
   }
 }
@@ -696,7 +700,7 @@ function validateColumn(node: Column, add: (path: string, message: string) => vo
   for (const device of ['base', 'tablet', 'mobile'] as const) {
     const width = node.width[device]
     if (width === undefined && device !== 'base') continue
-    if (normalizeWidthValue(width) === undefined) add(`width.${device}`, 'A column is 5 % to 100 % wide.')
+    if (normalizeWidthValue(width) === undefined) add(`width.${device}`, translate('builderInspector.v.columnWidth'))
   }
 }
 
@@ -706,7 +710,7 @@ export function validateNode(node: BuilderNode, options: { icons?: readonly stri
   const add = (path: string, message: string) => {
     if (!problems.some((p) => p.path === path)) problems.push({ path, message })
   }
-  if (!NODE_ID.test(node.id)) add('id', 'An id is 2–32 lower-case letters, digits, "_" or "-", starting with a letter.')
+  if (!NODE_ID.test(node.id)) add('id', translate('builderInspector.v.id'))
 
   if (node.type === 'column') {
     validateColumn(node, add)
@@ -714,14 +718,14 @@ export function validateNode(node: BuilderNode, options: { icons?: readonly stri
   }
   if (node.type === 'section') {
     enumRule(node.props.layout, ENUMS.layout, 'props.layout', add)
-    if (node.props.anchor !== null && !ANCHOR_PATTERN.test(node.props.anchor)) add('props.anchor', 'Use lower-case letters, digits and dashes, starting with a letter (at most 60).')
-    if (node.columns.length < 1 || node.columns.length > 6) add('columns', 'A row needs 1 to 6 columns.')
+    if (node.props.anchor !== null && !ANCHOR_PATTERN.test(node.props.anchor)) add('props.anchor', translate('builderInspector.v.anchor'))
+    if (node.columns.length < 1 || node.columns.length > 6) add('columns', translate('builderInspector.v.rowColumns'))
     // B6: sticky and the shape dividers.
     const { sticky } = node.props
-    if (sticky !== undefined && typeof sticky !== 'boolean') add('props.sticky', 'This is on or off.')
+    if (sticky !== undefined && typeof sticky !== 'boolean') add('props.sticky', translate('builderInspector.v.onOff'))
     for (const edge of ['shape_top', 'shape_bottom'] as const) {
       const shape = node.props[edge]
-      if (shape != null && normalizeSectionShape(shape) === null) add(`props.${edge}`, `Choose a shape, a colour and a height from ${B6_LIMITS.shapeHeight.min} to ${B6_LIMITS.shapeHeight.max} px.`)
+      if (shape != null && normalizeSectionShape(shape) === null) add(`props.${edge}`, translate('builderInspector.v.shape', { min: String(B6_LIMITS.shapeHeight.min), max: String(B6_LIMITS.shapeHeight.max) }))
     }
   } else {
     validateElement(node, add, options.icons ?? ICON_NAMES, options.context, options.template ?? null)

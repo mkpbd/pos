@@ -3,6 +3,8 @@ import type { Column } from '@/storefront/builder/types'
 import { DEFAULT_BANGLA_BODY, DEFAULT_BANGLA_HEADING, FONT_INFO, isBuiltInFont, isCustomFontKey } from '@/storefront/fonts'
 import type { CheckMedia, PageCheckFix, PageCheckInput, PageCheckIssue, PageCheckSeverity } from './page-check'
 import { Collector, focus, isObj, label, list, megabytes, pictures, str, visibleAnywhere, type Obj, type Place, type StyledNode } from './page-check-core'
+import { ct } from './builder-text'
+import { translatedRecord } from './catalogue'
 
 /*
  * B15 §4: the speed part of the page check — pure and deterministic (no network). It estimates
@@ -78,7 +80,7 @@ type Format = keyof typeof BYTES_PER_PIXEL
 /** Rough figures for what the page loads by itself (bytes). */
 const ESTIMATES = { productCard: 40 * KB, banner: 150 * KB, textPicture: 200 * KB, latinFont: 40 * KB, banglaFont: 90 * KB, customFont: 100 * KB } as const
 
-export const SPEED_RATING_LABELS: Record<SpeedRating, string> = { fast: 'Fast', average: 'Could be faster', slow: 'Slow' }
+export const SPEED_RATING_LABELS: Record<SpeedRating, string> = translatedRecord(['fast', 'average', 'slow'] as const, (rating) => `speed.${rating}`)
 
 export function speedRating(score: number): SpeedRating {
   return score >= 90 ? 'fast' : score >= 50 ? 'average' : 'slow'
@@ -389,8 +391,8 @@ export function runSpeedCheck(input: PageCheckInput): SpeedReport {
     const { penalty, ...rest } = issue
     out.add({ ...rest, group: 'speed', details: { ...(rest.details ?? {}), penalty } }, place)
   }
-  const smaller = (pic: Picture): PageCheckFix => focus('Use a smaller picture', pic.node.id, pic.field, pic.tab)
-  const where = (pic: Picture) => (pic.background ? `the background of this ${label(pic.node.type)}` : `this ${label(pic.node.type)}`)
+  const smaller = (pic: Picture): PageCheckFix => focus(ct('fix.useSmallerPicture'), pic.node.id, pic.field, pic.tab)
+  const where = (pic: Picture) => ct(pic.background ? 'speed.whereBackground' : 'speed.whereNode', { name: label(pic.node.type) })
   const heaviest = [...pics].sort((a, b) => b.served.bytes - a.served.bytes)[0] ?? null
 
   // 1. The whole page.
@@ -401,7 +403,9 @@ export function runSpeedCheck(input: PageCheckInput): SpeedReport {
       {
         code: 'speed_page_heavy',
         severity,
-        message: `Shoppers download about ${megabytes(weight.served)} of pictures and fonts to see this whole page; pages under ${megabytes(SPEED_LIMITS.pageBytes)} open quickly on phone data.${biggest ? ` The biggest is a picture in ${where(biggest)} (${size(biggest.served.bytes)}).` : ''}`,
+        message: biggest
+          ? ct('speed.pageHeavyBiggest', { size: megabytes(weight.served), limit: megabytes(SPEED_LIMITS.pageBytes), where: where(biggest), biggest: size(biggest.served.bytes) })
+          : ct('speed.pageHeavy', { size: megabytes(weight.served), limit: megabytes(SPEED_LIMITS.pageBytes) }),
         node_id: biggest ? biggest.node.id : null,
         field: biggest ? biggest.field : null,
         fix: biggest ? smaller(biggest) : null,
@@ -418,13 +422,12 @@ export function runSpeedCheck(input: PageCheckInput): SpeedReport {
   if (firstBig && weight.first_screen > SPEED_LIMITS.firstScreenBytes) {
     const bytes = weight.first_screen
     const severity: PageCheckSeverity = bytes >= SPEED_LIMITS.firstScreenError ? 'error' : bytes >= SPEED_LIMITS.firstScreenWarning ? 'warning' : 'tip'
-    const several = firstPics.length > 1 ? `The pictures at the top of the page weigh about ${size(bytes)} together` : `The first picture shoppers see weighs about ${size(bytes)}`
-    const why = firstBig.background ? ' It is a background picture, and those are always sent at full size.' : ''
+    const why = firstBig.background ? ct('speed.firstWhy') : ''
     add(
       {
         code: 'speed_first_screen_heavy',
         severity,
-        message: `${several}, so the top of the page appears late, especially on phones.${why} Use a picture under ${size(SPEED_LIMITS.firstScreenBytes)} (about 1600 px wide is plenty).`,
+        message: ct(firstPics.length > 1 ? 'speed.firstSeveral' : 'speed.firstOne', { size: size(bytes), why, limit: size(SPEED_LIMITS.firstScreenBytes) }),
         node_id: firstBig.node.id,
         field: firstBig.field,
         fix: smaller(firstBig),
@@ -442,7 +445,7 @@ export function runSpeedCheck(input: PageCheckInput): SpeedReport {
       {
         code: 'speed_background_heavy',
         severity: 'tip',
-        message: `The background picture of this ${label(pic.node.type)} is about ${size(pic.served.bytes)}. Background pictures are always sent at full size; use a smaller picture (under ${size(SPEED_LIMITS.backgroundBytes)}) or an Image element.`,
+        message: ct('speed.backgroundHeavy', { name: label(pic.node.type), size: size(pic.served.bytes), limit: size(SPEED_LIMITS.backgroundBytes) }),
         node_id: pic.node.id,
         field: pic.field,
         fix: smaller(pic),
@@ -459,9 +462,7 @@ export function runSpeedCheck(input: PageCheckInput): SpeedReport {
       {
         code: 'speed_no_smaller_copies',
         severity: pic.served.original >= MB ? 'warning' : 'tip',
-        message: gif
-          ? `A picture in ${where(pic)} is an animated GIF of about ${size(pic.served.original)}; GIFs are never made smaller. Use a video or a still picture.`
-          : `A picture in ${where(pic)} has no smaller copies yet, so every phone downloads the full ${size(pic.served.original)} file. Smaller copies are made a minute after uploading; if this stays, upload the picture again or use a smaller one.`,
+        message: ct(gif ? 'speed.gif' : 'speed.noCopies', { where: where(pic), size: size(pic.served.original) }),
         node_id: pic.node.id,
         field: pic.field,
         fix: smaller(pic),
@@ -480,12 +481,10 @@ export function runSpeedCheck(input: PageCheckInput): SpeedReport {
       {
         code: first ? 'speed_video_first_screen' : 'speed_background_video',
         severity: first ? 'warning' : 'tip',
-        message: first
-          ? 'A video plays behind the top of the page. On computers and tablets a video player loads before shoppers see the rest, so the page feels slow. Move the video lower or use a picture.'
-          : 'A video plays behind this section, which loads a video player on computers and tablets. One background video per page is plenty.',
+        message: ct(first ? 'speed.videoTop' : 'speed.videoBehind'),
         node_id: s.node.id,
         field: 'background',
-        fix: first && later ? { kind: 'apply', label: 'Move the video lower', node_id: s.node.id, action: { type: 'move-down' } } : focus(first ? 'Use a picture instead' : 'Change the background', s.node.id, 'background', 'style'),
+        fix: first && later ? { kind: 'apply', label: ct('fix.moveVideoLower'), node_id: s.node.id, action: { type: 'move-down' } } : focus(ct(first ? 'fix.usePicture' : 'fix.changeBackground'), s.node.id, 'background', 'style'),
         penalty: first ? 15 : i < 3 ? 4 : 0,
       },
       s.place.owner ? s.place : null,
@@ -499,10 +498,10 @@ export function runSpeedCheck(input: PageCheckInput): SpeedReport {
       {
         code: 'speed_many_carousels',
         severity: 'tip',
-        message: `This page has ${counts.carousels} slideshows (carousels). Each one loads all its pictures or products and keeps moving; ${SPEED_LIMITS.carousels} are usually enough.`,
+        message: ct('speed.carousels', { count: String(counts.carousels), limit: String(SPEED_LIMITS.carousels) }),
         node_id: extra.node.id,
         field: null,
-        fix: focus('Select it', extra.node.id, null),
+        fix: focus(ct('fix.selectIt'), extra.node.id, null),
         details: { count: counts.carousels },
         penalty: capped(3, counts.carousels - SPEED_LIMITS.carousels, 9),
       },
@@ -515,10 +514,10 @@ export function runSpeedCheck(input: PageCheckInput): SpeedReport {
       {
         code: 'speed_many_embeds',
         severity: 'tip',
-        message: `This page has ${counts.videos} ${counts.videos === 1 ? 'video' : 'videos'} and ${counts.maps} ${counts.maps === 1 ? 'map' : 'maps'}. Each one loads a player from another website when tapped; keep the ones that matter most.`,
+        message: ct('speed.embeds', { videos: ct('speed.videos', { count: String(counts.videos) }), maps: ct('speed.maps', { count: String(counts.maps) }) }),
         node_id: extra.node.id,
         field: null,
-        fix: focus('Select it', extra.node.id, null),
+        fix: focus(ct('fix.selectIt'), extra.node.id, null),
         details: { videos: counts.videos, maps: counts.maps },
         penalty: capped(2, embeds.length - SPEED_LIMITS.embeds, 6),
       },
@@ -535,10 +534,10 @@ export function runSpeedCheck(input: PageCheckInput): SpeedReport {
         {
           code: 'speed_custom_html_script',
           severity: 'warning',
-          message: 'This custom HTML has a script or an embedded frame. The store takes these out for safety, so it won’t work, and outside scripts slow the page down. Use the Video or Map element instead, or remove it.',
+          message: ct('speed.htmlScript'),
           node_id: item.node.id,
           field: item.field,
-          fix: focus('Edit the HTML', item.node.id, item.field),
+          fix: focus(ct('fix.editHtml'), item.node.id, item.field),
           penalty: unsafeCount < 3 ? 5 : 0,
         },
         item.place,
@@ -552,10 +551,10 @@ export function runSpeedCheck(input: PageCheckInput): SpeedReport {
         {
           code: 'speed_text_pictures',
           severity: 'tip',
-          message: `${item.pictures === 1 ? 'A picture' : `${item.pictures} pictures`} inside this ${label(item.node.type)}’s text ${item.pictures === 1 ? 'is' : 'are'} always sent at full size. Use an Image element instead: it sends a smaller copy to phones.`,
+          message: ct(item.pictures === 1 ? 'speed.textPicture' : 'speed.textPictures', { count: String(item.pictures), name: label(item.node.type) }),
           node_id: item.node.id,
           field: item.field,
-          fix: focus('Edit the text', item.node.id, item.field),
+          fix: focus(ct('fix.editText'), item.node.id, item.field),
           details: { pictures: item.pictures },
           penalty: points,
         },
@@ -571,10 +570,10 @@ export function runSpeedCheck(input: PageCheckInput): SpeedReport {
       {
         code: 'speed_many_fonts',
         severity: fonts.length >= 4 ? 'warning' : 'tip',
-        message: `The page uses ${fonts.length} fonts (${names.join(', ')}). Each one is another file to download before the text looks right; ${SPEED_LIMITS.fonts} are usually enough.`,
+        message: ct('speed.fonts', { count: String(fonts.length), names: names.join(', '), limit: String(SPEED_LIMITS.fonts) }),
         node_id: null,
         field: 'fonts',
-        fix: { kind: 'site-styles', label: 'Use fewer fonts' },
+        fix: { kind: 'site-styles', label: ct('fix.fewerFonts') },
         details: { fonts: fonts.map((font) => font.key), bytes: weight.fonts },
         penalty: capped(5, fonts.length - SPEED_LIMITS.fonts, 15),
       },
@@ -586,10 +585,10 @@ export function runSpeedCheck(input: PageCheckInput): SpeedReport {
       {
         code: 'speed_font_heavy',
         severity: 'tip',
-        message: `The uploaded font “${font.name}” is ${size(font.bytes)}; fonts over ${size(SPEED_LIMITS.fontBytes)} delay the text. A lighter font (or one with fewer weights) helps.`,
+        message: ct('speed.fontHeavy', { name: font.name, size: size(font.bytes), limit: size(SPEED_LIMITS.fontBytes) }),
         node_id: null,
         field: `fonts.${font.key}`,
-        fix: { kind: 'site-styles', label: 'Choose another font' },
+        fix: { kind: 'site-styles', label: ct('fix.anotherFont') },
         details: { bytes: font.bytes },
         penalty: 3,
       },
@@ -603,7 +602,7 @@ export function runSpeedCheck(input: PageCheckInput): SpeedReport {
       {
         code: 'speed_long_page',
         severity: 'tip',
-        message: `This page has ${counts.sections} sections. Very long pages load more and shoppers rarely reach the end; move some parts to their own page.`,
+        message: ct('speed.longPage', { count: String(counts.sections) }),
         node_id: null,
         field: 'sections',
         fix: null,
@@ -618,7 +617,7 @@ export function runSpeedCheck(input: PageCheckInput): SpeedReport {
       {
         code: 'speed_many_pictures',
         severity: 'tip',
-        message: `This page shows ${counts.images} pictures. Pictures further down load as shoppers scroll, but each one still costs data; keep the best ones.`,
+        message: ct('speed.manyPictures', { count: String(counts.images) }),
         node_id: null,
         field: 'pictures',
         fix: null,
@@ -644,6 +643,6 @@ export function size(bytes: number): string {
 
 /** "about 1.2 MB to download" — the plain summary under the score. */
 export function speedSummary(report: Pick<SpeedReport, 'weight'>): string {
-  return `About ${size(report.weight.served)} to download${report.weight.estimated > 0 ? ' (partly estimated)' : ''}.`
+  return ct(report.weight.estimated > 0 ? 'speed.summaryEstimated' : 'speed.summary', { size: size(report.weight.served) })
 }
 

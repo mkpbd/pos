@@ -2,6 +2,7 @@ import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from '
 import { ChartDataTable } from '@/components/common/charts/chart-data-table'
 import { CHART_THEME_CLASS, labelledIndexes, niceTicks, useElementWidth } from '@/components/common/charts/chart-utils'
 import { longAxisLabel, shortAxisLabel } from '@/features/reports/format'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import { formatPercent } from '../insights/insights-model'
 
@@ -16,8 +17,8 @@ export type RatePoint = { day: string; A: number | null; B: number | null }
 
 const MARGIN = { top: 12, right: 52, bottom: 22, left: 36 }
 const SERIES = [
-  { key: 'A', label: 'Version A', color: 'var(--viz-1)' },
-  { key: 'B', label: 'Version B', color: 'var(--viz-2)' },
+  { key: 'A', color: 'var(--viz-1)' },
+  { key: 'B', color: 'var(--viz-2)' },
 ] as const
 
 export function ExperimentChart({ title, points, height = 150, className }: { title: string; points: RatePoint[]; height?: number; className?: string }) {
@@ -26,9 +27,11 @@ export function ExperimentChart({ title, points, height = 150, className }: { ti
   const [active, setActive] = useState<number | null>(null)
   const [focusIndex, setFocusIndex] = useState<number | null>(null)
   const refs = useRef<(SVGRectElement | null)[]>([])
+  const t = useT()
+  const seriesLabel = (key: 'A' | 'B') => t('builderPanels.ab.version', { arm: key })
 
   const n = points.length
-  if (n === 0) return <p className="text-sm text-muted-foreground">No days in the test yet.</p>
+  if (n === 0) return <p className="text-sm text-muted-foreground">{t('builderPanels.ab.chart.empty')}</p>
 
   const plotW = Math.max(40, width - MARGIN.left - MARGIN.right)
   const plotH = Math.max(40, height - MARGIN.top - MARGIN.bottom)
@@ -67,10 +70,10 @@ export function ExperimentChart({ title, points, height = 150, className }: { ti
   // End labels only when they sit apart (else the legend and the readout carry them).
   const apart = ends.A && ends.B ? Math.abs(y(ends.A.v) - y(ends.B.v)) >= 14 : true
 
-  const value = (v: number | null) => (v === null ? 'no visitors yet' : formatPercent(v))
+  const value = (v: number | null) => (v === null ? t('builderPanels.ab.chart.none') : formatPercent(v))
   const readout = (i: number) => {
     const p = points[i]
-    return p ? `${longAxisLabel(p.day)}: version A ${value(p.A)}, version B ${value(p.B)}` : ''
+    return p ? t('builderPanels.ab.chart.readout', { day: longAxisLabel(p.day), a: value(p.A), b: value(p.B) }) : ''
   }
   const move = (i: number) => {
     const next = Math.max(0, Math.min(n - 1, i))
@@ -96,20 +99,20 @@ export function ExperimentChart({ title, points, height = 150, className }: { ti
 
   return (
     <div className={cn('relative flex flex-col gap-1.5', CHART_THEME_CLASS, className)} data-testid="ab-chart">
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-label={`${title} legend`}>
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-label={t('builderPanels.ab.chart.legend', { title })}>
         {SERIES.map((s) => (
           <li key={s.key} className="flex items-center gap-1.5">
             <svg width="14" height="10" aria-hidden className="shrink-0">
               <line x1="0" x2="14" y1="5" y2="5" stroke={s.color} strokeWidth="2" strokeLinecap="round" />
             </svg>
-            {s.label}
+            {seriesLabel(s.key)}
           </li>
         ))}
       </ul>
       <div ref={wrapRef} className="relative w-full">
         <svg
           role="group"
-          aria-label={`${title}. Use the arrow keys to move between days.`}
+          aria-label={t('builderPanels.ab.chart.keys', { title })}
           width={width}
           height={height}
           viewBox={`0 0 ${width} ${height}`}
@@ -197,7 +200,7 @@ export function ExperimentChart({ title, points, height = 150, className }: { ti
                     <svg width="10" height="4" aria-hidden>
                       <line x1="0" x2="10" y1="2" y2="2" stroke={s.color} strokeWidth="2" strokeLinecap="round" />
                     </svg>
-                    {s.label}
+                    {seriesLabel(s.key)}
                   </dt>
                   <dd className="font-mono font-semibold whitespace-nowrap text-foreground">{value(shown[s.key])}</dd>
                 </div>
@@ -208,8 +211,8 @@ export function ExperimentChart({ title, points, height = 150, className }: { ti
       </div>
       <ChartDataTable
         caption={title}
-        header="Day"
-        columns={SERIES.map((s) => ({ key: s.key, label: s.label }))}
+        header={t('builderPanels.ab.chart.day')}
+        columns={SERIES.map((s) => ({ key: s.key, label: seriesLabel(s.key) }))}
         rows={points.map((p) => ({ key: p.day, label: longAxisLabel(p.day), cells: { A: value(p.A), B: value(p.B) } }))}
       />
     </div>

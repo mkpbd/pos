@@ -1,4 +1,5 @@
 import { EyeOffIcon, UsersIcon } from 'lucide-react'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import type { Audience } from '@/storefront/builder/audience/types'
 import { evaluateAudience } from '@/storefront/builder/audience/evaluate'
@@ -15,6 +16,7 @@ import { audienceBadgeText, describeAudience, type AudienceLookups } from './wor
  */
 
 export function AudienceCanvasBadges({ badges, rects, scale, hide }: { badges: CanvasAudienceBadge[]; rects: Record<string, Rect>; scale: number; hide?: string | null }) {
+  const t = useT()
   return (
     <>
       {badges.map((badge) => {
@@ -32,7 +34,7 @@ export function AudienceCanvasBadges({ badges, rects, scale, hide }: { badges: C
             style={{ left: Math.max(0, (r.x + r.w) * scale - 4), top: Math.max(0, r.y * scale + 4) }}
           >
             {badge.out ? <EyeOffIcon className="size-3 shrink-0" aria-hidden /> : <UsersIcon className="size-3 shrink-0" aria-hidden />}
-            <span className="truncate">{badge.out ? `Hidden for this shopper · ${badge.text}` : badge.text}</span>
+            <span className="truncate">{badge.out ? t('builderTools.audience.hiddenBadge', { text: badge.text }) : badge.text}</span>
           </span>
         )
       })}
@@ -42,16 +44,18 @@ export function AudienceCanvasBadges({ badges, rects, scale, hide }: { badges: C
 
 /** The Layers row's badge: a short text, the whole sentence as its accessible name and tooltip. */
 export function AudienceLayerBadge({ id, audience, out, lookups }: { id: string; audience: Audience | null | undefined; out?: boolean; lookups?: AudienceLookups }) {
+  const t = useT()
   const text = audienceBadgeText(audience, lookups)
   if (!text) return null
-  const sentence = `${describeAudience(audience, lookups)}${out ? ' — hidden for the shopper you preview as' : ''}`
+  const described = describeAudience(audience, lookups)
+  const sentence = out ? t('builderTools.audience.hiddenSentence', { sentence: described }) : described
   return (
     <span
       data-testid={`layer-audience-${id}`}
       data-out={out || undefined}
       role="img"
-      aria-label={`Who sees this: ${sentence}`}
-      title={`Who sees this: ${sentence}`}
+      aria-label={t('builderTools.audience.whoSees', { sentence })}
+      title={t('builderTools.audience.whoSees', { sentence })}
       className={cn(
         'flex max-w-28 shrink items-center gap-0.5 truncate rounded px-1 py-0.5 text-[10px] leading-none font-medium',
         out ? 'bg-neutral-200 text-neutral-800 dark:bg-neutral-700 dark:text-neutral-100' : 'bg-violet-100 text-violet-900 dark:bg-violet-900/50 dark:text-violet-100',

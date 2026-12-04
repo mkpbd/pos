@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { formatMoney } from '@/lib/money'
+import { currentI18n, useI18n, useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import type { BuilderContent } from '@/storefront/builder/types'
 import { nodeName, useCommands, useEditorUi } from '../commands'
@@ -51,12 +51,7 @@ import { CONFIDENCE_WORDS, cumulativeRates, dataProgress, progressText, rateText
  * take effect when the page is published.
  */
 
-const DEVICES: { value: ResultsDevice; label: string }[] = [
-  { value: 'all', label: 'All devices' },
-  { value: 'desktop', label: 'Computers' },
-  { value: 'tablet', label: 'Tablets' },
-  { value: 'mobile', label: 'Phones' },
-]
+const DEVICES: ResultsDevice[] = ['all', 'desktop', 'tablet', 'mobile']
 
 const STATUS_STYLE: Record<Experiment['status'], string> = {
   draft: 'border-border bg-muted text-foreground',
@@ -69,10 +64,14 @@ function dayText(iso: string | null, timeZone: string | undefined): string | nul
   if (!iso) return null
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return null
+  // English as before; Bangla in bn-BD with Latin digits.
+  const bangla = currentI18n().locale === 'bn'
+  const tag = bangla ? 'bn-BD' : 'en-GB'
+  const format: Intl.DateTimeFormatOptions = bangla ? { day: 'numeric', month: 'short', year: 'numeric', numberingSystem: 'latn' } : { day: 'numeric', month: 'short', year: 'numeric' }
   try {
-    return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone })
+    return date.toLocaleDateString(tag, { ...format, timeZone })
   } catch {
-    return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+    return date.toLocaleDateString(tag, format)
   }
 }
 
@@ -94,6 +93,7 @@ export function ExperimentsPanel({ canPublish, canView, timeZone, onClose }: Pro
   const readOnly = useEditor((s) => s.readOnly)
   const { single = false } = useEditorUi()
   const commands = useCommands()
+  const t = useT()
   const headingRef = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     if (!ui?.focusId) headingRef.current?.focus()
@@ -111,31 +111,31 @@ export function ExperimentsPanel({ canPublish, canView, timeZone, onClose }: Pro
     ui.pick(result.experimentId, 'B')
     ui.openTest(result.experimentId)
     commands.reveal(result.copyId)
-    toast.success('Version B is a copy of the section, right below it. Change it, then start the test.')
+    toast.success(t('builderPanels.ab.versionB'))
   }
 
   return (
     <section aria-labelledby="ab-title" className="flex min-h-0 flex-1 flex-col" data-testid="ab-panel">
       <div className="flex items-center gap-2 border-b px-3 py-2">
         <h2 id="ab-title" ref={headingRef} tabIndex={-1} className="flex-1 text-sm font-semibold outline-none">
-          A/B tests
+          {t('builderPanels.ab.title')}
         </h2>
-        <Button type="button" variant="ghost" size="icon-sm" aria-label="Close A/B tests" title="Close" onClick={onClose}>
+        <Button type="button" variant="ghost" size="icon-sm" aria-label={t('builderPanels.ab.close')} title={t('common.close')} onClick={onClose}>
           <XIcon />
         </Button>
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 py-3">
         <fieldset disabled={readOnly} className="m-0 flex min-w-0 flex-1 flex-col gap-4 border-0 p-0">
-        <p className="text-sm text-muted-foreground">Show some shoppers a different version of a section and see which one gets more orders. Each shopper always sees the same version.</p>
+        <p className="text-sm text-muted-foreground">{t('builderPanels.ab.intro')}</p>
         {!canHaveExperiments(documentKind) || single ? (
-          <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">A/B tests are for pages and shop areas.</p>
+          <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">{t('builderPanels.ab.notHere')}</p>
         ) : list.length === 0 ? (
           <div className="flex flex-col gap-2 rounded-md border border-dashed p-3 text-sm" data-testid="ab-empty">
-            <p className="font-medium">No tests on this page yet.</p>
-            <p className="text-muted-foreground">Select a section, open its ⋯ menu and choose “Test a different version”.</p>
+            <p className="font-medium">{t('builderPanels.ab.empty')}</p>
+            <p className="text-muted-foreground">{t('builderPanels.ab.emptyHint')}</p>
             {selectedSection && (
               <Button type="button" size="sm" className="self-start" disabled={selectedReason !== null} onClick={testSelected}>
-                <FlaskConicalIcon data-icon="inline-start" /> Test the selected section
+                <FlaskConicalIcon data-icon="inline-start" /> {t('builderPanels.ab.testSelected')}
               </Button>
             )}
             {selectedReason && <p className="text-xs text-muted-foreground">{selectedReason}</p>}
@@ -145,7 +145,7 @@ export function ExperimentsPanel({ canPublish, canView, timeZone, onClose }: Pro
         )}
         <p className="mt-auto flex items-start gap-1.5 pt-2 text-xs text-muted-foreground">
           <ShieldCheckIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-          Shoppers are split in their own browser, without cookies or personal details. People who ask not to be tracked always see version A and aren’t counted.
+          {t('builderPanels.ab.privacy')}
         </p>
         </fieldset>
       </div>
@@ -162,6 +162,7 @@ function TestCard({ experiment, content, canPublish, canView, timeZone }: { expe
   const published = useEditor((s) => s.document.published)
   const { registry, globals } = useEditorUi()
   const commands = useCommands()
+  const t = useT()
   const ref = useRef<HTMLElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const ids = useId()
@@ -185,7 +186,7 @@ function TestCard({ experiment, content, canPublish, canView, timeZone }: { expe
   const edit = (patch: Parameters<typeof updateExperiment>[2], key: string) => store.getState().apply((c) => updateExperiment(c, id, patch), { coalesceKey: `ab:${id}:${key}` })
   const nameOf = (sectionId: string) => {
     const section = content.sections.find((s) => s.id === sectionId)
-    return section ? nodeName(section, registry, globals) : 'Section'
+    return section ? nodeName(section, registry, globals) : t('builderPanels.ab.section')
   }
   const show = (arm: ExperimentArm) => {
     ui.pick(id, arm)
@@ -196,20 +197,26 @@ function TestCard({ experiment, content, canPublish, canView, timeZone }: { expe
     }
   }
   const start = startReason(content, experiment)
-  const permission = canPublish ? null : 'Only people who may publish can start, stop or finish tests.'
+  const permission = canPublish ? null : t('builderPanels.ab.noPermission')
 
   const statusNote = (() => {
+    const split = `${experiment.split}\u00a0%`
+    const arm = experiment.winner ?? 'A'
     switch (experiment.status) {
       case 'draft':
-        return 'Not started. Shoppers see version A; version B is only in your draft.'
+        return t('builderPanels.ab.note.draft')
       case 'running':
         return live
-          ? `Running since ${dayText(experiment.started_at, timeZone) ?? 'it was published'}. ${experiment.split}\u00a0% of shoppers see version B.`
-          : `Starts when you publish the page. Then ${experiment.split}\u00a0% of shoppers see version B.`
-      case 'stopped':
-        return `Stopped${dayText(experiment.ended_at, timeZone) ? ` on ${dayText(experiment.ended_at, timeZone)}` : ''}. Once published, every shopper sees version ${experiment.winner ?? 'A'} until you keep one.`
-      case 'ended':
-        return `Finished${dayText(experiment.ended_at, timeZone) ? ` on ${dayText(experiment.ended_at, timeZone)}` : ''}. You kept version ${experiment.winner ?? 'A'}.`
+          ? t('builderPanels.ab.note.runningSince', { day: dayText(experiment.started_at, timeZone) ?? t('builderPanels.ab.note.sincePublished'), split })
+          : t('builderPanels.ab.note.startsOnPublish', { split })
+      case 'stopped': {
+        const day = dayText(experiment.ended_at, timeZone)
+        return day ? t('builderPanels.ab.note.stoppedOn', { day, arm }) : t('builderPanels.ab.note.stopped', { arm })
+      }
+      case 'ended': {
+        const day = dayText(experiment.ended_at, timeZone)
+        return day ? t('builderPanels.ab.note.endedOn', { day, arm }) : t('builderPanels.ab.note.ended', { arm })
+      }
     }
   })()
 
@@ -227,22 +234,22 @@ function TestCard({ experiment, content, canPublish, canView, timeZone }: { expe
       <p className="text-xs text-muted-foreground" data-testid="ab-status-note">{statusNote}</p>
 
       <div className="flex flex-col gap-1">
-        <Label htmlFor={`${ids}-name`} className="text-xs">Name</Label>
-        <Input id={`${ids}-name`} className="h-8" value={experiment.name} maxLength={NAME_MAX} onChange={(e) => edit({ name: e.target.value }, 'name')} onBlur={(e) => !e.target.value.trim() && edit({ name: 'Test' }, 'name')} />
+        <Label htmlFor={`${ids}-name`} className="text-xs">{t('builderPanels.ab.name')}</Label>
+        <Input id={`${ids}-name`} className="h-8" value={experiment.name} maxLength={NAME_MAX} onChange={(e) => edit({ name: e.target.value }, 'name')} onBlur={(e) => !e.target.value.trim() && edit({ name: t('builderPanels.ab.defaultName') }, 'name')} />
       </div>
 
       {!ended && (
-        <div className="flex flex-col gap-1.5" role="group" aria-label="Versions">
-          <span className="text-xs font-medium">Versions</span>
+        <div className="flex flex-col gap-1.5" role="group" aria-label={t('builderPanels.ab.versions')}>
+          <span className="text-xs font-medium">{t('builderPanels.ab.versions')}</span>
           {(['A', 'B'] as const).map((arm) => (
             <div key={arm} className="flex items-center gap-2 text-xs">
               <span aria-hidden className={cn('h-4 w-0.5 shrink-0 rounded', arm === 'A' ? 'bg-violet-600 dark:bg-violet-400' : 'bg-teal-700 dark:bg-teal-400')} />
               <span className="min-w-0 flex-1 truncate">
-                <span className="font-semibold">Version {arm}</span>
-                {arm === 'A' ? ' (the original)' : ''}: {arms[arm].length === 0 ? <span className="text-destructive">no sections</span> : `${nameOf(arms[arm][0]!)}${arms[arm].length > 1 ? ` + ${arms[arm].length - 1} more` : ''}`}
+                <span className="font-semibold">{t('builderPanels.ab.version', { arm })}</span>
+                {arm === 'A' ? t('builderPanels.ab.original') : ''}: {arms[arm].length === 0 ? <span className="text-destructive">{t('builderPanels.ab.noSections')}</span> : arms[arm].length > 1 ? t('builderPanels.ab.more', { name: nameOf(arms[arm][0]!), count: String(arms[arm].length - 1) }) : nameOf(arms[arm][0]!)}
               </span>
-              <Button type="button" variant={shown === arm ? 'secondary' : 'outline'} size="xs" aria-pressed={shown === arm} disabled={arms[arm].length === 0} onClick={() => show(arm)} aria-label={`Show version ${arm} on the canvas`}>
-                {shown === arm ? 'Showing' : 'Show'}
+              <Button type="button" variant={shown === arm ? 'secondary' : 'outline'} size="xs" aria-pressed={shown === arm} disabled={arms[arm].length === 0} onClick={() => show(arm)} aria-label={t('builderPanels.ab.showOnCanvas', { arm })}>
+                {t(shown === arm ? 'builderPanels.ab.showing' : 'builderPanels.ab.show')}
               </Button>
             </div>
           ))}
@@ -252,7 +259,7 @@ function TestCard({ experiment, content, canPublish, canView, timeZone }: { expe
       {!ended && (
         <div className="grid grid-cols-1 gap-3">
           <div className="flex flex-col gap-1">
-            <Label htmlFor={`${ids}-goal`} className="text-xs">What counts as better</Label>
+            <Label htmlFor={`${ids}-goal`} className="text-xs">{t('builderPanels.ab.goal')}</Label>
             <Select value={experiment.goal} disabled={locked} onValueChange={(value) => edit({ goal: value as ExperimentGoal }, 'goal')}>
               <SelectTrigger id={`${ids}-goal`} size="sm" className="w-full" data-testid="ab-goal"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -262,7 +269,7 @@ function TestCard({ experiment, content, canPublish, canView, timeZone }: { expe
           </div>
           <div className="flex flex-col gap-1">
             <div className="flex items-center justify-between">
-              <Label htmlFor={`${ids}-split`} className="text-xs">Shoppers who see version B</Label>
+              <Label htmlFor={`${ids}-split`} className="text-xs">{t('builderPanels.ab.split')}</Label>
               <output htmlFor={`${ids}-split`} className="text-xs font-semibold tabular-nums" data-testid="ab-split-value">{experiment.split}{'\u00a0'}%</output>
             </div>
             <input
@@ -273,19 +280,19 @@ function TestCard({ experiment, content, canPublish, canView, timeZone }: { expe
               step={SPLIT_STEP}
               value={experiment.split}
               disabled={locked}
-              aria-valuetext={`${experiment.split}\u00a0% see version B, ${100 - experiment.split}\u00a0% see version A`}
+              aria-valuetext={t('builderPanels.ab.splitValue', { b: `${experiment.split}\u00a0%`, a: `${100 - experiment.split}\u00a0%` })}
               onChange={(e) => edit({ split: Number(e.target.value) }, 'split')}
               className="h-6 w-full accent-[var(--primary)] disabled:opacity-50"
               data-testid="ab-split"
             />
-            <span className="text-xs text-muted-foreground">{100 - experiment.split}{'\u00a0'}% see version A. Half and half finds a winner fastest.</span>
+            <span className="text-xs text-muted-foreground">{t('builderPanels.ab.splitA', { a: `${100 - experiment.split}\u00a0%` })}</span>
           </div>
-          {running && <p className="text-xs text-muted-foreground">Stop the test to change the goal or the split — changing them while it runs would mix up the results.</p>}
+          {running && <p className="text-xs text-muted-foreground">{t('builderPanels.ab.lockedWhileRunning')}</p>}
         </div>
       )}
 
       {problems.length > 0 && !ended && (
-        <ul className="flex flex-col gap-1 rounded-md border border-destructive/40 bg-destructive/5 p-2 text-xs" aria-label="Problems with this test" data-testid="ab-problems">
+        <ul className="flex flex-col gap-1 rounded-md border border-destructive/40 bg-destructive/5 p-2 text-xs" aria-label={t('builderPanels.ab.problems')} data-testid="ab-problems">
           {problems.map((p) => (
             <li key={p} className="flex items-start gap-1.5">
               <CircleAlertIcon className="mt-0.5 size-3.5 shrink-0 text-destructive" aria-hidden /> {p}
@@ -297,17 +304,17 @@ function TestCard({ experiment, content, canPublish, canView, timeZone }: { expe
       <div className="flex flex-wrap gap-2">
         {(experiment.status === 'draft' || experiment.status === 'stopped') && (
           <Button type="button" size="sm" disabled={busy} aria-disabled={permission ?? start ? true : undefined} title={permission ?? start ?? undefined} onClick={() => (permission ?? start ? toast.info((permission ?? start)!) : void ui.run(id, { kind: 'start' }))} data-testid="ab-start">
-            <PlayIcon data-icon="inline-start" /> {experiment.status === 'stopped' ? 'Start again' : 'Start test'}
+            <PlayIcon data-icon="inline-start" /> {t(experiment.status === 'stopped' ? 'builderPanels.ab.startAgain' : 'builderPanels.ab.start')}
           </Button>
         )}
         {running && (
           <Button type="button" size="sm" variant="outline" disabled={busy} aria-disabled={permission ? true : undefined} title={permission ?? undefined} onClick={() => (permission ? toast.info(permission) : void ui.run(id, { kind: 'stop' }))} data-testid="ab-stop">
-            <SquareIcon data-icon="inline-start" /> Stop test
+            <SquareIcon data-icon="inline-start" /> {t('builderPanels.ab.stop')}
           </Button>
         )}
         {(experiment.status === 'draft' || ended) && (
           <Button type="button" size="sm" variant="ghost" onClick={() => setRemoveOpen(true)} data-testid="ab-remove">
-            <Trash2Icon data-icon="inline-start" /> {ended ? 'Remove from the list' : 'Remove test'}
+            <Trash2Icon data-icon="inline-start" /> {t(ended ? 'builderPanels.ab.removeFromList' : 'builderPanels.ab.remove')}
           </Button>
         )}
       </div>
@@ -317,22 +324,22 @@ function TestCard({ experiment, content, canPublish, canView, timeZone }: { expe
         (canView ? (
           <Results experiment={experiment} canPublish={canPublish} busy={busy} />
         ) : (
-          <p className="text-xs text-muted-foreground">Results are for people who may see the store’s insights.</p>
+          <p className="text-xs text-muted-foreground">{t('builderPanels.ab.noResults')}</p>
         ))}
 
       <ConfirmDialog
         open={removeOpen}
         onOpenChange={setRemoveOpen}
-        title={ended ? 'Remove this test from the list?' : 'Remove this test?'}
-        description={ended ? 'Its results are no longer shown here. The page stays as it is.' : 'Version B’s sections are deleted and version A stays as a normal section. Undo brings the test back.'}
-        confirmLabel={ended ? 'Remove from the list' : 'Remove test'}
+        title={t(ended ? 'builderPanels.ab.removeListTitle' : 'builderPanels.ab.removeTitle')}
+        description={t(ended ? 'builderPanels.ab.removeListBody' : 'builderPanels.ab.removeBody')}
+        confirmLabel={t(ended ? 'builderPanels.ab.removeFromList' : 'builderPanels.ab.remove')}
         onConfirm={() => {
           setRemoveOpen(false)
           store.getState().apply((c) => removeTest(c, id, ended ? (experiment.winner ?? 'A') : 'A'))
-          toast.success(ended ? 'Test removed from the list.' : 'Test removed. Version A stays on the page.')
+          toast.success(t(ended ? 'builderPanels.ab.removedFromList' : 'builderPanels.ab.removed'))
         }}
       />
-      <span className="sr-only" aria-live="polite">{busy ? 'Working…' : ''}</span>
+      <span className="sr-only" aria-live="polite">{busy ? t('builderPanels.ab.working') : ''}</span>
     </article>
   )
 }
@@ -344,6 +351,7 @@ function Results({ experiment, canPublish, busy }: { experiment: Experiment; can
   const documentId = useEditor((s) => s.document.id)
   const [device, setDevice] = useState<ResultsDevice>('all')
   const [keep, setKeep] = useState<ExperimentArm | null>(null)
+  const t = useT()
   const ids = useId()
   const query = useExperimentResultsQuery(documentId, experiment.id, device, experiment.goal, true)
   const data = query.data
@@ -352,19 +360,19 @@ function Results({ experiment, canPublish, busy }: { experiment: Experiment; can
   return (
     <div className="flex flex-col gap-3 border-t pt-3" data-testid="ab-results">
       <div className="flex items-center justify-between gap-2">
-        <h4 className="text-sm font-semibold">Results</h4>
-        <Label htmlFor={`${ids}-device`} className="sr-only">Device</Label>
+        <h4 className="text-sm font-semibold">{t('builderPanels.ab.results')}</h4>
+        <Label htmlFor={`${ids}-device`} className="sr-only">{t('builderPanels.ab.device')}</Label>
         <Select value={device} onValueChange={(v) => setDevice(v as ResultsDevice)}>
           <SelectTrigger id={`${ids}-device`} size="sm" className="w-36" data-testid="ab-device"><SelectValue /></SelectTrigger>
           <SelectContent>
-            {DEVICES.map((d) => <SelectItem key={d.value} value={d.value}>{d.label}</SelectItem>)}
+            {DEVICES.map((d) => <SelectItem key={d} value={d}>{t(`builderPanels.ab.device.${d}`)}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>
       {query.isPending && !data ? (
-        <LoadingState rows={3} label="Loading results" />
+        <LoadingState rows={3} label={t('builderPanels.ab.loadingResults')} />
       ) : query.error && !data ? (
-        <ErrorState title="Results couldn’t be loaded" error={query.error} onRetry={() => void query.refetch()} />
+        <ErrorState title={t('builderPanels.ab.resultsError')} error={query.error} onRetry={() => void query.refetch()} />
       ) : data ? (
         <div className={cn('flex flex-col gap-3 transition-opacity motion-reduce:transition-none', query.isFetching && 'opacity-60')} aria-busy={query.isFetching || undefined}>
           <ResultFigures results={data} goal={experiment.goal} />
@@ -374,7 +382,7 @@ function Results({ experiment, canPublish, busy }: { experiment: Experiment; can
               <div className="grid grid-cols-2 gap-2">
                 {(['A', 'B'] as const).map((arm) => {
                   const suggested = data.enough_data && data.recommendation === (arm === 'A' ? 'keep_a' : 'keep_b')
-                  const reason = canPublish ? null : 'Only people who may publish can finish a test.'
+                  const reason = canPublish ? null : t('builderPanels.ab.noPermissionKeep')
                   return (
                     <Button
                       key={arm}
@@ -387,8 +395,8 @@ function Results({ experiment, canPublish, busy }: { experiment: Experiment; can
                       onClick={() => (reason ? toast.info(reason) : setKeep(arm))}
                       data-testid={`ab-keep-${arm}`}
                     >
-                      {suggested && <TrophyIcon data-icon="inline-start" />} Keep {arm}
-                      {suggested && <span className="sr-only"> (suggested)</span>}
+                      {suggested && <TrophyIcon data-icon="inline-start" />} {t('builderPanels.ab.keep', { arm })}
+                      {suggested && <span className="sr-only">{t('builderPanels.ab.suggested')}</span>}
                     </Button>
                   )
                 })}
@@ -398,14 +406,14 @@ function Results({ experiment, canPublish, busy }: { experiment: Experiment; can
           <ConfirmDialog
             open={keep !== null}
             onOpenChange={(open) => !open && setKeep(null)}
-            title={`Keep version ${keep ?? ''}?`}
+            title={t('builderPanels.ab.keepTitle', { arm: keep ?? '' })}
             description={
               <>
-                Version {keep === 'A' ? 'B' : 'A'}’s sections are removed from the draft and the test finishes. Every shopper sees version {keep} once you publish.
-                {!data.enough_data && <strong className="mt-2 block font-medium">There isn’t enough data yet, so this is a guess, not a result.</strong>}
+                {t('builderPanels.ab.keepBody', { other: keep === 'A' ? 'B' : 'A', arm: keep ?? '' })}
+                {!data.enough_data && <strong className="mt-2 block font-medium">{t('builderPanels.ab.keepGuess')}</strong>}
               </>
             }
-            confirmLabel={`Keep version ${keep ?? ''}`}
+            confirmLabel={t('builderPanels.ab.keepConfirm', { arm: keep ?? '' })}
             destructive={false}
             onConfirm={() => {
               const arm = keep
@@ -420,6 +428,7 @@ function Results({ experiment, canPublish, busy }: { experiment: Experiment; can
 }
 
 function ResultFigures({ results, goal }: { results: ExperimentResults; goal: ExperimentGoal }) {
+  const { t, money } = useI18n()
   const words = goalWords(goal)
   const progress = dataProgress(results)
   const percent = Math.round(progress * 100)
@@ -429,13 +438,13 @@ function ResultFigures({ results, goal }: { results: ExperimentResults; goal: Ex
       <p className="text-base leading-snug font-semibold" data-testid="ab-headline" aria-live="polite">{resultHeadline(results, goal)}</p>
       {results.enough_data && (
         <p className="text-xs text-muted-foreground" data-testid="ab-confidence">
-          How sure: <span className="font-medium text-foreground">{CONFIDENCE_WORDS[results.confidence]}</span>
+          {t('builderPanels.ab.howSure')} <span className="font-medium text-foreground">{CONFIDENCE_WORDS[results.confidence]}</span>
         </p>
       )}
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between text-xs">
-          <span id={`ab-progress-${goal}`} className="font-medium">Enough data to decide</span>
-          <span className="tabular-nums">{results.enough_data ? 'Yes' : `${percent}\u00a0%`}</span>
+          <span id={`ab-progress-${goal}`} className="font-medium">{t('builderPanels.ab.enough')}</span>
+          <span className="tabular-nums">{results.enough_data ? t('builderPanels.ab.enoughYes') : `${percent}\u00a0%`}</span>
         </div>
         <div
           role="progressbar"
@@ -443,7 +452,7 @@ function ResultFigures({ results, goal }: { results: ExperimentResults; goal: Ex
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={percent}
-          aria-valuetext={results.enough_data ? 'Enough data' : `${percent}\u00a0% of the data needed`}
+          aria-valuetext={results.enough_data ? t('builderPanels.ab.enoughDone') : t('builderPanels.ab.enoughPart', { percent: `${percent}\u00a0%` })}
           className="h-2 overflow-hidden rounded-full bg-muted"
           data-testid="ab-progress"
         >
@@ -452,14 +461,14 @@ function ResultFigures({ results, goal }: { results: ExperimentResults; goal: Ex
         <p className="text-xs text-muted-foreground">{progressText(results, goal)}</p>
       </div>
       {!empty && (
-        <table className={cn('w-full text-xs', CHART_THEME_CLASS)} aria-label="Results by version">
+        <table className={cn('w-full text-xs', CHART_THEME_CLASS)} aria-label={t('builderPanels.ab.table')}>
           <thead>
             <tr className="text-left text-muted-foreground">
-              <th scope="col" className="py-1 pr-2 font-medium">Version</th>
-              <th scope="col" className="px-1 py-1 text-right font-medium">Visitors</th>
+              <th scope="col" className="py-1 pr-2 font-medium">{t('builderPanels.ab.col.version')}</th>
+              <th scope="col" className="px-1 py-1 text-right font-medium">{t('builderPanels.ab.col.visitors')}</th>
               <th scope="col" className="px-1 py-1 text-right font-medium capitalize">{words.noun}</th>
-              <th scope="col" className="px-1 py-1 text-right font-medium">Rate</th>
-              <th scope="col" className="py-1 pl-1 text-right font-medium">Sales</th>
+              <th scope="col" className="px-1 py-1 text-right font-medium">{t('builderPanels.ab.col.rate')}</th>
+              <th scope="col" className="py-1 pl-1 text-right font-medium">{t('builderPanels.ab.col.sales')}</th>
             </tr>
           </thead>
           <tbody>
@@ -476,7 +485,7 @@ function ResultFigures({ results, goal }: { results: ExperimentResults; goal: Ex
                   <td className="px-1 py-1 text-right tabular-nums">{formatCount(a.visitors)}</td>
                   <td className="px-1 py-1 text-right tabular-nums">{formatCount(a.goal_count)}</td>
                   <td className="px-1 py-1 text-right tabular-nums" title={rateText(a.rate, goal)}>{a.rate === null ? '—' : formatPercent(a.rate)}</td>
-                  <td className="py-1 pl-1 text-right tabular-nums">{formatMoney(a.revenue, results.currency ?? undefined)}</td>
+                  <td className="py-1 pl-1 text-right tabular-nums">{money(a.revenue, results.currency ?? undefined)}</td>
                 </tr>
               )
             })}
@@ -485,9 +494,9 @@ function ResultFigures({ results, goal }: { results: ExperimentResults; goal: Ex
       )}
       {!empty && results.daily.length > 0 && (
         <div className="flex flex-col gap-1">
-          <h5 className="text-xs font-semibold">Share of visitors who {words.did}, so far</h5>
-          <ExperimentChart title={`Share of visitors who ${words.did}, so far, by version`} points={cumulativeRates(results.daily)} />
-          <p className="text-xs text-muted-foreground">Each day counts everyone since the test started, so the lines settle as more people visit.</p>
+          <h5 className="text-xs font-semibold">{t('builderPanels.ab.shareTitle', { did: words.did })}</h5>
+          <ExperimentChart title={t('builderPanels.ab.shareChart', { did: words.did })} points={cumulativeRates(results.daily)} />
+          <p className="text-xs text-muted-foreground">{t('builderPanels.ab.shareHint')}</p>
         </div>
       )}
     </div>

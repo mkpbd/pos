@@ -16,6 +16,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { useT } from '@/i18n/use-i18n'
 import { PublishWhenFields } from './publishing/publish-when'
 import { usePublishWhen, type PublishLater } from './publishing/use-publish-when'
 import { ServerCheckNote } from './check-panel'
@@ -29,6 +30,7 @@ import { FirstPublishTip } from './easy/tips'
  * the link) or null (cancelled — nothing changes).
  */
 export function LinkPrompt({ request, onAnswer }: { request: { url: string | null } | null; onAnswer: (url: string | null) => void }) {
+  const t = useT()
   const [value, setValue] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [seen, setSeen] = useState<typeof request>(null)
@@ -40,7 +42,7 @@ export function LinkPrompt({ request, onAnswer }: { request: { url: string | nul
   const save = () => {
     const url = safeLinkUrl(value)
     if (!url) {
-      setError('Use a page on your store (starting with /), a full address (https://…) or an e-mail link (mailto:…).')
+      setError(t('builderEditor.link.invalid'))
       return
     }
     onAnswer(url)
@@ -49,8 +51,8 @@ export function LinkPrompt({ request, onAnswer }: { request: { url: string | nul
     <Dialog open={request !== null} onOpenChange={(open) => !open && onAnswer(null)}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{request?.url ? 'Change the link' : 'Add a link'}</DialogTitle>
-          <DialogDescription>The selected words link to this address.</DialogDescription>
+          <DialogTitle>{request?.url ? t('builderEditor.link.change') : t('builderEditor.link.add')}</DialogTitle>
+          <DialogDescription>{t('builderEditor.link.desc')}</DialogDescription>
         </DialogHeader>
         <form
           id="link-prompt-form"
@@ -60,14 +62,14 @@ export function LinkPrompt({ request, onAnswer }: { request: { url: string | nul
             save()
           }}
         >
-          <Label htmlFor="link-prompt-url">Link address</Label>
+          <Label htmlFor="link-prompt-url">{t('builderEditor.link.address')}</Label>
           <Input
             id="link-prompt-url"
             value={value}
             maxLength={500}
             autoFocus
             spellCheck={false}
-            placeholder="/shop or https://example.com"
+            placeholder={t('builderEditor.link.placeholder')}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? 'link-prompt-error' : undefined}
             onChange={(e) => {
@@ -84,14 +86,14 @@ export function LinkPrompt({ request, onAnswer }: { request: { url: string | nul
         <DialogFooter>
           {request?.url && (
             <Button type="button" variant="outline" className="sm:mr-auto" onClick={() => onAnswer('')}>
-              Remove link
+              {t('builderEditor.link.remove')}
             </Button>
           )}
           <Button type="button" variant="outline" onClick={() => onAnswer(null)}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="link-prompt-form">
-            Save link
+            {t('builderEditor.link.save')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -101,29 +103,30 @@ export function LinkPrompt({ request, onAnswer }: { request: { url: string | nul
 
 /** B10: the page check in the publish dialog: "N errors, M warnings", the errors highlighted; it never blocks publishing. */
 function PublishCheck({ check, onShowAll }: { check: PageCheck; onShowAll?: () => void }) {
+  const t = useT()
   const { counts, issues, server } = check
   const errors = issues.filter((i) => i.severity === 'error')
   const tone = counts.errors > 0 ? 'border-destructive/40 bg-destructive/5' : counts.warnings > 0 ? 'border-amber-500/40 bg-amber-500/5' : 'border-border bg-muted/40'
   const Icon = counts.errors > 0 ? CircleAlertIcon : counts.warnings > 0 ? TriangleAlertIcon : CircleCheckIcon
   return (
-    <section aria-label="Page check" className={`flex flex-col gap-2 rounded-md border p-3 ${tone}`} data-testid="publish-check">
+    <section aria-label={t('builderEditor.pageCheck.section')} className={`flex flex-col gap-2 rounded-md border p-3 ${tone}`} data-testid="publish-check">
       <p className="flex items-center gap-2 text-sm font-medium" role="status" aria-live="polite">
         <Icon className={counts.errors > 0 ? 'size-4 text-destructive' : counts.warnings > 0 ? 'size-4 text-amber-700 dark:text-amber-400' : 'size-4 text-success'} aria-hidden />
-        Page check: {countsText(counts)}
+        {t('builderEditor.pageCheck.summary', { counts: countsText(counts) })}
       </p>
       {errors.length > 0 && (
-        <ul className="flex list-disc flex-col gap-1 pl-6 text-sm text-destructive" aria-label="Errors">
+        <ul className="flex list-disc flex-col gap-1 pl-6 text-sm text-destructive" aria-label={t('builderEditor.pageCheck.errors')}>
           {errors.slice(0, 3).map((issue) => (
             <li key={issue.key}>{issue.message}</li>
           ))}
-          {errors.length > 3 && <li className="list-none">…and {errors.length - 3} more.</li>}
+          {errors.length > 3 && <li className="list-none">{t('builderEditor.pageCheck.more', { count: errors.length - 3 })}</li>}
         </ul>
       )}
       <ServerCheckNote server={server} onRetry={() => void check.runServer()} />
-      {counts.errors > 0 && <p className="text-xs text-muted-foreground">You can still publish — errors make the page harder to use for some shoppers.</p>}
+      {counts.errors > 0 && <p className="text-xs text-muted-foreground">{t('builderEditor.pageCheck.canPublish')}</p>}
       {onShowAll && counts.total > 0 && (
         <Button type="button" variant="link" size="sm" className="h-auto w-fit p-0" onClick={onShowAll}>
-          Show all in Check page
+          {t('builderEditor.pageCheck.showAll')}
         </Button>
       )}
     </section>
@@ -136,9 +139,10 @@ function PublishCheck({ check, onShowAll }: { check: PageCheck; onShowAll?: () =
  * puts the page live then, as it is now (./publishing/publish-when.tsx).
  */
 export function PublishDialog({ open, onOpenChange, pending, error, onPublish, popup = false, usedOn = null, check, onShowCheck, later }: { open: boolean; onOpenChange: (open: boolean) => void; pending: boolean; error: string | null; onPublish: (note: string | null, options?: { cancelSchedule?: boolean }) => void; popup?: boolean; /** B9: a global section — how many pages show it. */ usedOn?: number | null; /** B10: the page check (summary above the note). */ check?: PageCheck; /** B10: opens the Check page panel. */ onShowCheck?: () => void; /** B11: offer "Publish later". */ later?: PublishLater }) {
+  const t = useT()
   const [note, setNote] = useState('')
   const when = usePublishWhen(open, later)
-  const noun = usedOn !== null ? 'global section' : popup ? 'popup' : 'page'
+  const noun = usedOn !== null ? t('builderEditor.noun.globalSection') : popup ? t('builderEditor.noun.popup') : t('builderEditor.noun.page')
 
   return (
     <Dialog
@@ -150,15 +154,15 @@ export function PublishDialog({ open, onOpenChange, pending, error, onPublish, p
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{usedOn !== null ? 'Publish this global section?' : popup ? 'Publish this popup?' : 'Publish this page?'}</DialogTitle>
+          <DialogTitle>{usedOn !== null ? t('builderEditor.publishDlg.titleGlobal') : popup ? t('builderEditor.publishDlg.titlePopup') : t('builderEditor.publishDlg.titlePage')}</DialogTitle>
           <DialogDescription>
             {when.scheduling
-              ? `The ${noun} goes live at the time you choose, exactly as it is now. Changes you make after this stay in your draft.`
+              ? t('builderEditor.publishDlg.scheduling', { noun })
               : usedOn !== null
-              ? `Every page that uses it${usedOn > 0 ? ` (${usedOn})` : ''} shows this version right away. Earlier versions stay in the version history.`
+              ? usedOn > 0 ? t('builderEditor.publishDlg.globalCount', { count: usedOn }) : t('builderEditor.publishDlg.globalNone')
               : popup
-              ? 'Shoppers see this version while the popup is switched on. Earlier versions stay in the version history.'
-              : 'Shoppers will see this version of the page right away. Earlier versions stay in the version history.'}
+              ? t('builderEditor.publishDlg.popup')
+              : t('builderEditor.publishDlg.page')}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -179,8 +183,8 @@ export function PublishDialog({ open, onOpenChange, pending, error, onPublish, p
           <FirstPublishTip onShowCheck={onShowCheck} />
           <PublishWhenFields when={when} noun={noun} />
           {check && <PublishCheck check={check} onShowAll={onShowCheck} />}
-          <Label htmlFor="publish-note">Note (optional)</Label>
-          <Textarea id="publish-note" value={note} maxLength={160} onChange={(e) => setNote(e.target.value)} placeholder="What changed? e.g. Eid sale banners" rows={2} />
+          <Label htmlFor="publish-note">{t('builderEditor.publishDlg.note')}</Label>
+          <Textarea id="publish-note" value={note} maxLength={160} onChange={(e) => setNote(e.target.value)} placeholder={t('builderEditor.publishDlg.notePlaceholder')} rows={2} />
           {error && (
             <p role="alert" className="text-sm text-destructive">
               {error}
@@ -189,11 +193,11 @@ export function PublishDialog({ open, onOpenChange, pending, error, onPublish, p
         </form>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="publish-form" disabled={pending}>
             {pending && <Loader2Icon className="animate-spin" aria-hidden />}
-            {when.scheduling ? 'Schedule' : check && check.counts.errors > 0 ? 'Publish anyway' : 'Publish'}
+            {when.scheduling ? t('builderEditor.publishDlg.schedule') : check && check.counts.errors > 0 ? t('builderEditor.publishDlg.anyway') : t('builderEditor.cmd.publish')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -203,21 +207,22 @@ export function PublishDialog({ open, onOpenChange, pending, error, onPublish, p
 
 /** A save found that the draft changed elsewhere (409). */
 export function ConflictDialog({ open, pending, onChoose }: { open: boolean; pending: boolean; onChoose: (choice: 'theirs' | 'mine') => void }) {
+  const t = useT()
   return (
     <AlertDialog open={open}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>This page changed in another tab or by someone else</AlertDialogTitle>
+          <AlertDialogTitle>{t('builderEditor.conflict.title')}</AlertDialogTitle>
           <AlertDialogDescription>
-            Your latest changes were not saved. Load their version (your unsaved changes are lost), or keep yours and save them over theirs.
+            {t('builderEditor.conflict.body')}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending} onClick={() => onChoose('theirs')}>
-            Load their version
+            {t('builderEditor.conflict.theirs')}
           </AlertDialogCancel>
           <AlertDialogAction disabled={pending} onClick={() => onChoose('mine')}>
-            Keep mine
+            {t('builderEditor.conflict.mine')}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -227,13 +232,14 @@ export function ConflictDialog({ open, pending, onChoose }: { open: boolean; pen
 
 /** Leaving the editor while a change is not saved. */
 export function LeaveDialog({ open, onStay, onLeave }: { open: boolean; onStay: () => void; onLeave: () => void }) {
+  const t = useT()
   return (
     <ConfirmDialog
       open={open}
       onOpenChange={(next) => !next && onStay()}
-      title="Leave without saving?"
-      description="Your latest changes could not be saved yet. If you leave now, they are lost."
-      confirmLabel="Leave anyway"
+      title={t('builderEditor.leave.title')}
+      description={t('builderEditor.leave.body')}
+      confirmLabel={t('builderEditor.leave.confirm')}
       onConfirm={onLeave}
     />
   )

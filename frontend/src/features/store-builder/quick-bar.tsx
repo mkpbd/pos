@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { AlignCenterIcon, AlignLeftIcon, AlignRightIcon, BaselineIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import type { AdminMessageKey } from '@/i18n/types'
+import { useT } from '@/i18n/use-i18n'
 import type { BuilderNode, Device, ResponsiveStyle } from '@/storefront/builder/types'
 import { ColorEditor, resolveColor, type PaletteColor } from './controls'
 import { BREAKPOINT, DEVICE_LABEL, resolveStyleValue, type StylePath } from './inspector/style-model'
@@ -13,10 +15,10 @@ import { ALIGN_PATH, COLOR_PATH, type QuickAlign } from './quick-style'
  * to the device being edited — sparse per-device styles, like the Style tab.
  */
 
-const ALIGNS: { value: QuickAlign; label: string; icon: typeof AlignLeftIcon }[] = [
-  { value: 'left', label: 'Align left', icon: AlignLeftIcon },
-  { value: 'center', label: 'Align centre', icon: AlignCenterIcon },
-  { value: 'right', label: 'Align right', icon: AlignRightIcon },
+const ALIGNS: { value: QuickAlign; label: AdminMessageKey; icon: typeof AlignLeftIcon }[] = [
+  { value: 'left', label: 'builderEditor.quick.align.left', icon: AlignLeftIcon },
+  { value: 'center', label: 'builderEditor.quick.align.center', icon: AlignCenterIcon },
+  { value: 'right', label: 'builderEditor.quick.align.right', icon: AlignRightIcon },
 ]
 
 const buttonClass = 'flex size-7 items-center justify-center rounded text-white hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none aria-pressed:bg-white/30 [&_svg]:size-3.5'
@@ -29,6 +31,7 @@ export function QuickBar({ node, device, theme, onApply }: {
   theme?: QuickTheme
   onApply: (path: StylePath, value: unknown) => void
 }) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const breakpoint = BREAKPOINT[device]
   const style = node.style ?? {}
@@ -38,13 +41,13 @@ export function QuickBar({ node, device, theme, onApply }: {
   const shown = resolveColor(color.value ?? null, theme?.colors)
 
   return (
-    <div role="group" aria-label={`Text on ${device_}`} className="flex items-center gap-0.5 border-l border-white/30 pl-0.5" data-testid="quick-bar">
+    <div role="group" aria-label={t('builderEditor.quick.textOn', { device: device_ })} className="flex items-center gap-0.5 border-l border-white/30 pl-0.5" data-testid="quick-bar">
       {ALIGNS.map(({ value, label, icon: Icon }) => (
         <button
           key={value}
           type="button"
-          aria-label={`${label} (${device_})`}
-          title={`${label} on ${device_}`}
+          aria-label={t('builderEditor.quick.withDevice', { label: t(label), device: device_ })}
+          title={t('builderEditor.quick.onDevice', { label: t(label), device: device_ })}
           aria-pressed={align.value === value}
           className={buttonClass}
           onClick={() => onApply(ALIGN_PATH, align.value === value && align.origin.kind === 'here' ? undefined : value)}
@@ -54,17 +57,17 @@ export function QuickBar({ node, device, theme, onApply }: {
       ))}
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <button type="button" aria-label={`Text colour (${device_})`} title={`Text colour on ${device_}`} className={buttonClass}>
+          <button type="button" aria-label={t('builderEditor.quick.withDevice', { label: t('builderEditor.quick.colour'), device: device_ })} title={t('builderEditor.quick.onDevice', { label: t('builderEditor.quick.colour'), device: device_ })} className={buttonClass}>
             <span className="relative flex flex-col items-center">
               <BaselineIcon aria-hidden />
               <span className="mt-px h-1 w-3.5 rounded-sm border border-white/70" style={{ background: shown ?? 'transparent' }} aria-hidden />
             </span>
           </button>
         </PopoverTrigger>
-        <PopoverContent align="start" className="w-72" aria-label="Text colour">
+        <PopoverContent align="start" className="w-72" aria-label={t('builderEditor.quick.colour')}>
           <div className="flex flex-col gap-3">
             <ColorEditor
-              label="Text colour"
+              label={t('builderEditor.quick.colour')}
               value={color.value ?? null}
               onChange={(next) => onApply(COLOR_PATH, next ?? undefined)}
               themeColors={theme?.colors}
@@ -73,7 +76,7 @@ export function QuickBar({ node, device, theme, onApply }: {
             />
             {color.origin.kind === 'here' && (
               <Button type="button" variant="outline" size="sm" onClick={() => onApply(COLOR_PATH, undefined)}>
-                {breakpoint === 'base' ? 'Use the theme’s text colour' : 'Same as the wider screens'}
+                {breakpoint === 'base' ? t('builderEditor.quick.themeColour') : t('builderEditor.quick.wider')}
               </Button>
             )}
           </div>

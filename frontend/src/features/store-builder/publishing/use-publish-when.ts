@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { toZonedInput } from '@/features/promotions/zoned-time'
+import { translate } from '@/i18n/use-i18n'
 import type { DocumentSchedule } from '../publishing-api'
 import { checkScheduleInput, defaultScheduleInput, type ScheduleCheck } from './schedule-time'
 
@@ -71,7 +72,7 @@ export function usePublishWhen(open: boolean, later: PublishLater | undefined): 
     nowOptions: replaces ? { cancelSchedule: cancelPlanned } : {},
     laterInstant: () => {
       if (checked?.ok) return checked.iso
-      setAtError(checked && !checked.ok ? checked.error : 'Choose the date and time it should go live.')
+      setAtError(checked && !checked.ok ? checked.error : translate('builderPanels.publish.whenError'))
       return null
     },
   }

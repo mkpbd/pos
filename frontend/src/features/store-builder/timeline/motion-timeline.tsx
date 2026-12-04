@@ -1,6 +1,7 @@
 import { useId, useRef, type KeyboardEvent, type PointerEvent } from 'react'
 import { ChartGanttIcon, PlayIcon, PlusIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import type { MotionEasing } from '@/storefront/builder/types'
 import { nodeLabel, nodeName, useCommands, useEditorUi } from '../commands'
@@ -46,6 +47,7 @@ function TimelinePanel({ nodeId, onClose }: { nodeId: string; onClose: () => voi
   const selection = useEditor((s) => s.selection)
   const readOnly = useEditor((s) => s.readOnly)
   const { registry, canvas, globals } = useEditorUi()
+  const t = useT()
   const hintId = useId()
   const titleId = useId()
   const listRef = useRef<HTMLDivElement | null>(null)
@@ -127,36 +129,37 @@ function TimelinePanel({ nodeId, onClose }: { nodeId: string; onClose: () => voi
       <div className="flex items-center gap-2 border-b px-3 py-1.5">
         <ChartGanttIcon className="size-4 text-muted-foreground" aria-hidden />
         <h2 id={titleId} className="min-w-0 truncate text-sm font-semibold">
-          Motion timeline{name ? <span className="font-normal text-muted-foreground"> · {name}</span> : null}
+          {t('builderTools.timeline.title')}
+          {name ? <span className="font-normal text-muted-foreground"> · {name}</span> : null}
         </h2>
         <div className="ml-auto flex items-center gap-1">
           <Button type="button" variant="outline" size="sm" onClick={play} disabled={!anyEntrance} data-testid="timeline-play">
-            <PlayIcon data-icon="inline-start" /> Play section
+            <PlayIcon data-icon="inline-start" /> {t('builderTools.timeline.play')}
           </Button>
-          <Button type="button" variant="ghost" size="icon" className="size-8" aria-label="Close the motion timeline" onClick={onClose}>
+          <Button type="button" variant="ghost" size="icon" className="size-8" aria-label={t('builderTools.timeline.close')} onClick={onClose}>
             <XIcon />
           </Button>
         </div>
       </div>
       {rows.length === 0 ? (
         <p className="px-3 py-4 text-sm text-muted-foreground" data-testid="timeline-empty">
-          {section && section.type !== 'section' ? 'This is a global section. Open it to change its motion — every page that uses it changes too.' : 'Select a section (or something in it) to see its motion.'}
+          {t(section && section.type !== 'section' ? 'builderTools.timeline.global' : 'builderTools.timeline.select')}
         </p>
       ) : (
         <div className="min-h-0 overflow-auto">
           <p id={hintId} className="px-3 pt-1.5 text-xs text-muted-foreground">
-            Drag a bar to change when it starts, its right edge to change how long it lasts (steps of 0.05 s). Keyboard: ← → move the start, Shift+← → the length, ↑ ↓ the row before or after.
+            {t('builderTools.timeline.help')}
           </p>
           <div className="grid min-w-[36rem] grid-cols-[11rem_minmax(0,1fr)_7.5rem] items-center gap-x-2 px-3 pb-2" ref={listRef}>
             <span aria-hidden />
             <div className="relative h-6" aria-hidden data-testid="timeline-ruler">
               {ticks.map((ms) => (
                 <span key={ms} className="absolute top-1 -translate-x-1/2 text-[10px] text-muted-foreground tabular-nums first:translate-x-0 last:-translate-x-full" style={{ left: `${(ms / span) * 100}%` }}>
-                  {ms % 1000 === 0 ? `${ms / 1000} s` : '·'}
+                  {ms % 1000 === 0 ? t('builderTools.timeline.seconds', { value: ms / 1000 }) : '·'}
                 </span>
               ))}
             </div>
-            <span className="text-xs text-muted-foreground">Easing</span>
+            <span className="text-xs text-muted-foreground">{t('builderTools.timeline.easing')}</span>
             {rows.map((row) => {
               const geometry = barGeometry(row, span)
               const description = rowDescription(row)
@@ -169,7 +172,7 @@ function TimelinePanel({ nodeId, onClose }: { nodeId: string; onClose: () => voi
                     type="button"
                     className={cn('truncate rounded px-1 py-1 text-left text-xs hover:bg-muted', selection === row.id && 'bg-primary/10 font-medium')}
                     style={{ paddingLeft: `${0.25 + row.depth * 0.75}rem` }}
-                    title={`Select ${visible}`}
+                    title={t('builderTools.timeline.selectNode', { name: visible })}
                     onClick={() => pick(row.id)}
                   >
                     {visible}
@@ -180,14 +183,14 @@ function TimelinePanel({ nodeId, onClose }: { nodeId: string; onClose: () => voi
                     ))}
                     {entering ? (
                       <>
-                        {geometry.lead > 0 && <span aria-hidden className="absolute inset-y-2.5 border-t border-dashed border-primary/50" style={{ left: 0, width: `${geometry.lead}%` }} title="Waits for the part before it" />}
+                        {geometry.lead > 0 && <span aria-hidden className="absolute inset-y-2.5 border-t border-dashed border-primary/50" style={{ left: 0, width: `${geometry.lead}%` }} title={t('builderTools.timeline.waits')} />}
                         <div
                           role="slider"
                           tabIndex={0}
                           data-timeline-bar
                           data-timeline-focus
                           data-testid="timeline-bar"
-                          aria-label={`${row.label} timing`}
+                          aria-label={t('builderTools.timeline.timing', { label: row.label })}
                           aria-valuemin={DELAY_LIMITS.min}
                           aria-valuemax={DELAY_LIMITS.max}
                           aria-valuenow={row.delay}
@@ -220,23 +223,23 @@ function TimelinePanel({ nodeId, onClose }: { nodeId: string; onClose: () => voi
                       </>
                     ) : (
                       <div className="absolute inset-0 flex items-center gap-2 px-2 text-xs text-muted-foreground">
-                        <span>No entrance</span>
+                        <span>{t('builderTools.timeline.noEntrance')}</span>
                         <button
                           type="button"
                           data-timeline-focus
                           disabled={readOnly}
                           className="inline-flex items-center gap-1 rounded px-1 text-foreground underline-offset-2 hover:underline disabled:opacity-50"
-                          aria-label={`Add a fade-in to ${row.label}`}
+                          aria-label={t('builderTools.timeline.addFade', { label: row.label })}
                           onKeyDown={(e) => onKey(e, null)}
                           onClick={() => store.getState().apply((c) => addEntrance(c, row.id))}
                         >
-                          <PlusIcon className="size-3" aria-hidden /> Fade in
+                          <PlusIcon className="size-3" aria-hidden /> {t('builderTools.timeline.fadeIn')}
                         </button>
                       </div>
                     )}
                   </div>
                   <select
-                    aria-label={`${row.label} easing`}
+                    aria-label={t('builderTools.timeline.easingOf', { label: row.label })}
                     className="h-7 rounded-md border bg-background px-1 text-xs disabled:opacity-50"
                     value={row.easing}
                     disabled={!entering || readOnly}

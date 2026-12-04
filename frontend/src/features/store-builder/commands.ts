@@ -1,9 +1,9 @@
 import { createContext, useCallback, useContext, useMemo, type RefObject } from 'react'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/use-i18n'
-import { elementMeta } from '@/storefront/builder/registry'
 import type { BuilderContent, BuilderNode, Column, DocumentContext, Element, InnerRowElement, Section } from '@/storefront/builder/types'
 import type { StoreTemplateKey } from '@/storefront/builder/templates/types'
+import { elementName } from './builder-text'
 import { coreInsertRefusal } from './store-page-core'
 import type { ElementsMetadata } from './api'
 import type { CanvasHandle } from './canvas-frame'
@@ -66,7 +66,7 @@ export function nodeLabel(node: BuilderNode, registry?: ElementsMetadata): strin
   if (isGlobalRef(node)) return translate('builderEditor.type.global')
   if (node.type === 'section') return translate('builderEditor.type.section')
   if (node.type === 'column') return translate('builderEditor.type.column')
-  return registry?.types.find((t) => t.type === node.type)?.label ?? elementMeta(node.type)?.label ?? node.type
+  return registry?.types.find((t) => t.type === node.type)?.label ?? elementName(node.type)
 }
 
 const SUMMARY_MAX = 48
@@ -554,7 +554,7 @@ export function useCommands() {
 function typeLabel(type: string, registry?: ElementsMetadata): string {
   if (type === 'section') return translate('builderEditor.type.section')
   if (type === 'column') return translate('builderEditor.type.column')
-  return registry?.types.find((t) => t.type === type)?.label ?? elementMeta(type)?.label ?? type
+  return registry?.types.find((t) => t.type === type)?.label ?? elementName(type)
 }
 
 export type Commands = ReturnType<typeof useCommands>

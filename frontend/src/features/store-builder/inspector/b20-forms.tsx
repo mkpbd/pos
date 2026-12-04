@@ -15,12 +15,13 @@ import { lazy, Suspense, useId, useState, type CSSProperties, type ReactNode } f
 import { CheckIcon, RotateCcwIcon, SearchIcon, TriangleAlertIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useI18n, useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import { ANIMATED_ICON_NAMES, ILLUSTRATION_NAMES } from '@/storefront/builder/graphics/names'
 import { ICON_GROUPS, ICON_KEYWORDS, ILLUSTRATION_LABELS } from '@/storefront/builder/graphics/icon-catalog'
 import type { AnimatedIconAnimation, AnimatedIconElement, AnimatedIconProps, Element, IllustrationElement, IllustrationProps } from '@/storefront/builder/types'
 import { B20_LIMITS, B20_TEXT_LIMITS } from '@/storefront/builder/validate'
-import { prefersReducedMotion } from './b18-motion'
+import { prefersReducedMotion, translatedLabels } from './b18-motion'
 import { TileGroup } from './b18-motion-tiles'
 import {
   B20_ALIGN,
@@ -90,13 +91,14 @@ function Loading({ size }: { size: number }) {
 
 /** The "Decorative" switch over the screen reader text; switching on empties it (and its Bangla). */
 function Description<N extends Element & { props: Record<string, unknown> }>(props: ElementFormProps<N> & { field: 'label' | 'alt'; value: string; start: string; label: string; switchLabel: string; hint: string; max: number; multiline?: boolean; error?: string }) {
+  const t = useT()
   const { node, onChange, field, value, start, label, switchLabel, hint, max, multiline, error } = props
   const [decorative, setDecorative] = useState(value === '')
   return (
     <div className="flex flex-col gap-3">
       <ToggleField
         label={switchLabel}
-        hint="Screen readers skip it. Choose this when the words next to it already say what it shows."
+        hint={t('builderForms.b20.decorative.hint')}
         checked={decorative}
         onChange={(on) => {
           setDecorative(on)
@@ -140,6 +142,8 @@ export function AnimatedIconPicker({ value, names, groups, keywords, animation, 
   onChange: (name: string) => void
   error?: string
 }) {
+  const { t, locale } = useI18n()
+  const bangla = locale === 'bn'
   const legendId = useId()
   const [query, setQuery] = useState('')
   const [active, setActive] = useState<string | null>(null)
@@ -150,22 +154,22 @@ export function AnimatedIconPicker({ value, names, groups, keywords, animation, 
   return (
     <fieldset className="flex flex-col gap-2" aria-describedby={error ? `${legendId}-error` : undefined} data-testid="animated-icon-picker">
       <legend id={legendId} className="mb-1.5 text-sm font-medium">
-        Icon
+        {t('builderForms.b20.icon')}
       </legend>
       <div className="relative">
         <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-        <Input type="search" aria-label="Search icons" placeholder="Search: delivery, ডেলিভারি, gift…" value={query} onChange={(e) => setQuery(e.target.value)} className="pl-8" />
+        <Input type="search" aria-label={t('builderForms.b20.search')} placeholder={t('builderForms.b20.searchPlaceholder')} value={query} onChange={(e) => setQuery(e.target.value)} className="pl-8" />
       </div>
       <p className="sr-only" role="status">
-        {query ? `${count} ${count === 1 ? 'icon' : 'icons'} found` : ''}
+        {query ? t('builderForms.b20.found', { count }) : ''}
       </p>
-      {count === 0 && <p className="text-sm text-muted-foreground">No icon matches “{query}”. Try another word, in English or Bangla.</p>}
+      {count === 0 && <p className="text-sm text-muted-foreground">{t('builderForms.b20.noMatch', { query })}</p>}
       <div className="flex max-h-80 flex-col gap-3 overflow-y-auto pr-1">
         {shown.map((group) => (
-          <div key={group.key} role="group" aria-label={group.label} className="flex flex-col gap-1.5">
+          <div key={group.key} role="group" aria-label={bangla && group.label_bn ? group.label_bn : group.label} className="flex flex-col gap-1.5">
             <p className="text-xs font-medium text-muted-foreground">
-              {group.label}
-              {group.label_bn && (
+              {bangla && group.label_bn ? group.label_bn : group.label}
+              {!bangla && group.label_bn && (
                 <>
                   {' · '}
                   <span lang="bn">{group.label_bn}</span>
@@ -176,13 +180,14 @@ export function AnimatedIconPicker({ value, names, groups, keywords, animation, 
               {group.icons.map((name) => {
                 const checked = name === value
                 const title = iconTitle(name, keywords)
+                const shownName = bangla && title.bn ? title.bn : title.en
                 return (
                   <button
                     key={name}
                     type="button"
                     aria-pressed={checked}
-                    aria-label={title.en}
-                    title={title.bn ? `${title.en} (${title.bn})` : title.en}
+                    aria-label={shownName}
+                    title={bangla ? shownName : title.bn ? `${title.en} (${title.bn})` : title.en}
                     onClick={() => onChange(name)}
                     onPointerEnter={() => setActive(name)}
                     onPointerLeave={() => setActive((a) => (a === name ? null : a))}
@@ -200,7 +205,7 @@ export function AnimatedIconPicker({ value, names, groups, keywords, animation, 
                         <AnimatedIconArt name={name} animation={preview} size={28} stroke={stroke} color={color} trigger="view" playing={active === name && !still} />
                       </Suspense>
                     </span>
-                    <span className="line-clamp-2 text-[11px] leading-tight">{title.en}</span>
+                    <span className="line-clamp-2 text-[11px] leading-tight">{shownName}</span>
                     {checked && <CheckIcon className="absolute top-1 right-1 size-3.5 text-primary" aria-hidden />}
                   </button>
                 )
@@ -209,13 +214,14 @@ export function AnimatedIconPicker({ value, names, groups, keywords, animation, 
           </div>
         ))}
       </div>
-      {names.length === 0 && <Note>No icons are available.</Note>}
+      {names.length === 0 && <Note>{t('builderForms.b20.noIcons')}</Note>}
       <FieldError id={`${legendId}-error`} message={error} />
     </fieldset>
   )
 }
 
 function ColorRoleField({ props, colors, onRole, onColor, error }: { props: AnimatedIconProps; colors?: Record<string, string>; onRole: (role: AnimatedIconProps['color_role']) => void; onColor: (hex: string) => void; error?: string }) {
+  const t = useT()
   const legendId = useId()
   const custom = props.color_role === 'custom'
   const [hex, setHex] = useState(props.color ?? '')
@@ -228,9 +234,9 @@ function ColorRoleField({ props, colors, onRole, onColor, error }: { props: Anim
   return (
     <fieldset className="flex flex-col gap-2" aria-describedby={error ? `${legendId}-error` : undefined}>
       <legend id={legendId} className="mb-1.5 text-sm font-medium">
-        Colour
+        {t('builderForms.common.colour')}
       </legend>
-      <div role="group" aria-label="Colour" className="flex flex-wrap gap-1.5">
+      <div role="group" aria-label={t('builderForms.common.colour')} className="flex flex-wrap gap-1.5">
         {ICON_COLOR_ROLES.map((role) => {
           const active = props.color_role === role.value
           return (
@@ -241,12 +247,12 @@ function ColorRoleField({ props, colors, onRole, onColor, error }: { props: Anim
           )
         })}
       </div>
-      {!custom && <p className="text-sm text-muted-foreground">Follows your theme: change the theme and the icon changes with it.</p>}
+      {!custom && <p className="text-sm text-muted-foreground">{t('builderForms.b20.colour.theme')}</p>}
       {custom && (
         <div className="flex items-center gap-2">
           <input
             type="color"
-            aria-label="Icon colour picker"
+            aria-label={t('builderForms.b20.colour.picker')}
             value={/^#[0-9a-f]{6}$/i.test(hex) ? hex.toLowerCase() : '#000000'}
             onChange={(e) => {
               setHex(e.target.value)
@@ -255,7 +261,7 @@ function ColorRoleField({ props, colors, onRole, onColor, error }: { props: Anim
             className="h-9 w-11 shrink-0 cursor-pointer rounded-md border bg-transparent p-1"
           />
           <Input
-            aria-label="Icon colour hex value"
+            aria-label={t('builderForms.b20.colour.hex')}
             placeholder="#rrggbb"
             value={hex}
             maxLength={7}
@@ -280,15 +286,12 @@ function ColorRoleField({ props, colors, onRole, onColor, error }: { props: Anim
   )
 }
 
-const TRIGGER_HINTS: Record<AnimatedIconProps['trigger'], string> = {
-  view: 'It plays once as shoppers scroll to it.',
-  hover: 'It plays when shoppers point at it, or at the button or link around it, and when they reach it with the keyboard.',
-  loop: 'It keeps playing while it is on screen. Shoppers can stop it with the pause button. Use this for one or two icons at most.',
-}
+const TRIGGER_HINTS: Record<AnimatedIconProps['trigger'], string> = translatedLabels('builderForms.b20.triggerHint', ['view', 'hover', 'loop'])
 
 export function AnimatedIconForm(props: B20FormProps<AnimatedIconElement>) {
   const { node, onChange, errors, enums, theme } = props
   const p = node.props
+  const t = useT()
   const colors = theme?.colors
   const [playKey, setPlayKey] = useState(0)
   const names = namesFrom(enums, 'animated_icon_names', ANIMATED_ICON_NAMES)
@@ -305,7 +308,7 @@ export function AnimatedIconForm(props: B20FormProps<AnimatedIconElement>) {
           <IconStage props={p} color={color} size={Math.min(p.size, 80)} playing={!prefersReducedMotion()} playKey={playKey} />
         </div>
         <Button type="button" size="sm" variant="ghost" onClick={replay} disabled={p.animation === 'none'}>
-          <RotateCcwIcon aria-hidden /> Play again
+          <RotateCcwIcon aria-hidden /> {t('builderForms.b20.playAgain')}
         </Button>
       </div>
       <AnimatedIconPicker
@@ -323,12 +326,12 @@ export function AnimatedIconForm(props: B20FormProps<AnimatedIconElement>) {
         }}
       />
       <TileGroup<AnimatedIconAnimation>
-        label="Animation"
-        tooltip="How the icon moves. Shoppers who ask their device for less motion see it still."
+        label={t('builderForms.b20.animation.label')}
+        tooltip={t('builderForms.b20.animation.tip')}
         value={p.animation}
         columns={4}
         testId="animated-icon-animation"
-        options={ICON_ANIMATIONS.map((a) => ({ value: a.value, label: a.label, title: `${a.label}: ${a.hint}` }))}
+        options={ICON_ANIMATIONS.map((a) => ({ value: a.value, label: a.label, title: t('builderForms.b18.easing.title', { label: a.label, hint: a.hint }) }))}
         onChange={(animation) => {
           set({ animation })
           replay()
@@ -336,19 +339,19 @@ export function AnimatedIconForm(props: B20FormProps<AnimatedIconElement>) {
         renderTile={(option, { active }) => <AnimationTile name={p.name} animation={option.value} stroke={p.stroke} color={color} active={active} />}
       />
       <FieldError message={errors.animation} />
-      <ChoiceField label="When it plays" value={p.trigger} options={ICON_TRIGGERS} error={errors.trigger} hint={TRIGGER_HINTS[p.trigger]} onChange={(trigger) => set({ trigger })} />
+      <ChoiceField label={t('builderForms.b19.scroll.range.label')} value={p.trigger} options={ICON_TRIGGERS} error={errors.trigger} hint={TRIGGER_HINTS[p.trigger]} onChange={(trigger) => set({ trigger })} />
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1.5 text-sm font-medium">Size</legend>
-        <div role="group" aria-label="Quick sizes" className="flex flex-wrap gap-1.5">
+        <legend className="mb-1.5 text-sm font-medium">{t('builderForms.common.size')}</legend>
+        <div role="group" aria-label={t('builderForms.b17.ornament.quickSizes')} className="flex flex-wrap gap-1.5">
           {ICON_SIZES.map((s) => (
             <Button key={s.value} type="button" size="sm" variant={p.size === s.value ? 'default' : 'outline'} aria-pressed={p.size === s.value} onClick={() => set({ size: s.value })}>
               {s.label}
             </Button>
           ))}
         </div>
-        <PixelField label="Size in px" value={p.size} min={B20_LIMITS.iconSize.min} max={B20_LIMITS.iconSize.max} error={errors.size} onChange={(size) => set({ size }, 'size')} />
+        <PixelField label={t('builderForms.b17.ornament.sizePx')} value={p.size} min={B20_LIMITS.iconSize.min} max={B20_LIMITS.iconSize.max} error={errors.size} onChange={(size) => set({ size }, 'size')} />
       </fieldset>
-      <Segmented label="Line weight" value={p.stroke} options={ICON_STROKES} onChange={(stroke) => set({ stroke })} testId="animated-icon-stroke" />
+      <Segmented label={t('builderForms.b20.stroke.label')} value={p.stroke} options={ICON_STROKES} onChange={(stroke) => set({ stroke })} testId="animated-icon-stroke" />
       <FieldError message={errors.stroke} />
       <ColorRoleField
         props={p}
@@ -357,15 +360,15 @@ export function AnimatedIconForm(props: B20FormProps<AnimatedIconElement>) {
         onRole={(role) => onChange({ ...node, props: withColorRole(p, role, colors) })}
         onColor={(hex) => set({ color: hex }, 'color')}
       />
-      <ChoiceField label="Background shape" value={p.background} options={ICON_BACKGROUNDS} error={errors.background} onChange={(background) => set({ background })} hint="A light shape in the icon’s colour behind it." />
+      <ChoiceField label={t('builderForms.b20.background.label')} value={p.background} options={ICON_BACKGROUNDS} error={errors.background} onChange={(background) => set({ background })} hint={t('builderForms.b20.background.hint')} />
       <Description
         {...props}
         field="label"
         value={p.label}
         start={iconTitle(p.name, keywords).en}
-        label="Name for screen readers"
-        switchLabel="Decorative (no label)"
-        hint="What the icon means, e.g. “Free delivery”."
+        label={t('builderForms.b4.icon.label')}
+        switchLabel={t('builderForms.b20.decorative.icon')}
+        hint={t('builderForms.b20.icon.labelHint')}
         max={limit('animated_icon', 'label')}
         error={errors.label}
       />
@@ -396,25 +399,28 @@ export function IllustrationPicker({ value, names, labels, palette, colors, onCh
   onChange: (name: string) => void
   error?: string
 }) {
+  const { t, locale } = useI18n()
+  const bangla = locale === 'bn'
   const legendId = useId()
   const [active, setActive] = useState<string | null>(null)
   const still = prefersReducedMotion()
   return (
     <fieldset className="flex flex-col gap-2" aria-describedby={error ? `${legendId}-error` : undefined} data-testid="illustration-picker">
       <legend id={legendId} className="mb-1.5 text-sm font-medium">
-        Illustration
+        {t('builderForms.b20.illustration')}
       </legend>
       <div className="grid grid-cols-2 gap-1.5 p-0.5">
         {names.map((name) => {
           const checked = name === value
           const label = labels[name] ?? { en: humanize(name), bn: '' }
+          const shownName = bangla && label.bn ? label.bn : label.en
           return (
             <button
               key={name}
               type="button"
               aria-pressed={checked}
-              aria-label={label.en}
-              title={label.bn ? `${label.en} (${label.bn})` : label.en}
+              aria-label={shownName}
+              title={bangla ? shownName : label.bn ? `${label.en} (${label.bn})` : label.en}
               onClick={() => onChange(name)}
               onPointerEnter={() => setActive(name)}
               onPointerLeave={() => setActive((a) => (a === name ? null : a))}
@@ -432,8 +438,8 @@ export function IllustrationPicker({ value, names, labels, palette, colors, onCh
                   <IllustrationArt name={name} palette={palette} play="hover" playing={active === name && !still} className="h-full w-auto max-w-full" />
                 </Thumb>
               </span>
-              <span className="text-xs leading-tight">{label.en}</span>
-              {label.bn && (
+              <span className="text-xs leading-tight">{shownName}</span>
+              {!bangla && label.bn && (
                 <span lang="bn" className="text-[11px] leading-tight text-muted-foreground">
                   {label.bn}
                 </span>
@@ -457,15 +463,12 @@ function Thumb({ children, colors }: { children: ReactNode; colors?: Record<stri
   )
 }
 
-const PLAY_HINTS: Record<IllustrationProps['play'], string> = {
-  view: 'It plays once as shoppers scroll to it, then rests on its last picture.',
-  hover: 'It plays when shoppers point at it.',
-  loop: 'It keeps playing while it is on screen. Shoppers can stop it with the pause button. Avoid it at the top of the page: it slows the first screen.',
-}
+const PLAY_HINTS: Record<IllustrationProps['play'], string> = translatedLabels('builderForms.b20.playHint', ['view', 'hover', 'loop'])
 
 export function IllustrationForm(props: B20FormProps<IllustrationElement>) {
   const { node, onChange, errors, enums, theme } = props
   const p = node.props
+  const t = useT()
   const [playKey, setPlayKey] = useState(0)
   const names = namesFrom(enums, 'illustration_names', ILLUSTRATION_NAMES)
   const labels = illustrationLabels(enums, ILLUSTRATION_LABELS)
@@ -481,7 +484,7 @@ export function IllustrationForm(props: B20FormProps<IllustrationElement>) {
           </Thumb>
         </span>
         <Button type="button" size="sm" variant="ghost" onClick={replay}>
-          <RotateCcwIcon aria-hidden /> Play again
+          <RotateCcwIcon aria-hidden /> {t('builderForms.b20.playAgain')}
         </Button>
       </div>
       <IllustrationPicker
@@ -496,14 +499,14 @@ export function IllustrationForm(props: B20FormProps<IllustrationElement>) {
           replay()
         }}
       />
-      <ChoiceField label="When it plays" value={p.play} options={ILLUSTRATION_PLAYS} error={errors.play} hint={PLAY_HINTS[p.play]} onChange={(play) => set({ play })} />
-      <Segmented label="Size" value={p.size} options={ILLUSTRATION_SIZES} onChange={(size) => set({ size })} testId="illustration-size" />
+      <ChoiceField label={t('builderForms.b19.scroll.range.label')} value={p.play} options={ILLUSTRATION_PLAYS} error={errors.play} hint={PLAY_HINTS[p.play]} onChange={(play) => set({ play })} />
+      <Segmented label={t('builderForms.common.size')} value={p.size} options={ILLUSTRATION_SIZES} onChange={(size) => set({ size })} testId="illustration-size" />
       <FieldError message={errors.size} />
-      <ChoiceField label="Position" value={p.align} options={B20_ALIGN} error={errors.align} onChange={(align) => set({ align })} />
+      <ChoiceField label={t('builderForms.b17.ornament.position')} value={p.align} options={B20_ALIGN} error={errors.align} onChange={(align) => set({ align })} />
       <Segmented
-        label="Colours"
+        label={t('builderForms.b20.palette.label')}
         value={p.palette}
-        options={ILLUSTRATION_PALETTES.map((o) => ({ ...o, hint: o.value === 'theme' ? 'Several colours from your theme.' : 'Shades of your main colour.' }))}
+        options={ILLUSTRATION_PALETTES.map((o) => ({ ...o, hint: o.value === 'theme' ? t('builderForms.b20.palette.themeHint') : t('builderForms.b20.palette.monoHint') }))}
         onChange={(palette) => set({ palette })}
         testId="illustration-palette"
       />
@@ -513,9 +516,9 @@ export function IllustrationForm(props: B20FormProps<IllustrationElement>) {
         field="alt"
         value={p.alt}
         start={labels[p.name]?.en ?? humanize(p.name)}
-        label="Description"
-        switchLabel="Decorative (no description)"
-        hint="What the picture shows, read aloud to shoppers who can’t see it."
+        label={t('builderForms.b6.chart.description')}
+        switchLabel={t('builderForms.b20.decorative.illustration')}
+        hint={t('builderForms.b20.illustration.altHint')}
         max={limit('illustration', 'alt')}
         multiline
         error={errors.alt}

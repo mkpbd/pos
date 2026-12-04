@@ -10,9 +10,11 @@
  *  - the page's reading progress bar (document `scroll_progress`).
  */
 
+import { translate } from '@/i18n/use-i18n'
 import { documentContext } from '@/storefront/builder/registry'
 import { B19_DEFAULTS, B19_ENUMS, B19_LIMITS, b19PropProblems, SCROLL_PROGRESS_CONTEXTS } from '@/storefront/builder/validate'
 import type { BackgroundScroll, KenBurns, KenBurnsDirection, ScrollEffect, ScrollIntensity, ScrollProgress, ScrollRange, ScrollStyle } from '@/storefront/builder/types'
+import { translatedLabels } from './b18-motion'
 
 /** An effect that moves (not `none`). */
 export type ScrollEffectName = Exclude<ScrollEffect, 'none'>
@@ -26,46 +28,13 @@ export const SCROLL_INTENSITIES: readonly ScrollIntensity[] = B19_ENUMS.scrollIn
 export const SCROLL_RANGES: readonly ScrollRange[] = B19_ENUMS.scrollRange
 
 /** Tile names (short; the hint is the tooltip). */
-export const SCROLL_EFFECT_LABELS: Record<ScrollEffect, string> = {
-  none: 'None',
-  fade: 'Fade',
-  rise: 'Rise',
-  sink: 'Sink',
-  scale_up: 'Grow',
-  scale_down: 'Shrink',
-  rotate: 'Turn',
-  slide_left: 'Slide left',
-  slide_right: 'Slide right',
-  blur: 'Focus',
-  reveal_up: 'Reveal up',
-  reveal_left: 'Reveal sideways',
-  reveal_circle: 'Circle reveal',
-}
+export const SCROLL_EFFECT_LABELS: Record<ScrollEffect, string> = translatedLabels('builderForms.b19.scroll.effect', ['none', 'fade', 'rise', 'sink', 'scale_up', 'scale_down', 'rotate', 'slide_left', 'slide_right', 'blur', 'reveal_up', 'reveal_left', 'reveal_circle'])
 
-export const SCROLL_EFFECT_HINTS: Record<ScrollEffect, string> = {
-  none: 'It doesn’t change while shoppers scroll.',
-  fade: 'Fades in as the shopper scrolls to it.',
-  rise: 'Moves up into place as the shopper scrolls.',
-  sink: 'Moves down into place as the shopper scrolls.',
-  scale_up: 'Grows to its full size as the shopper scrolls.',
-  scale_down: 'Shrinks from a little larger to its size.',
-  rotate: 'Turns a little into place.',
-  slide_left: 'Slides in from the right.',
-  slide_right: 'Slides in from the left.',
-  blur: 'Comes into focus.',
-  reveal_up: 'Uncovered from the bottom up, like a curtain.',
-  reveal_left: 'Uncovered from one side.',
-  reveal_circle: 'Uncovered from the middle in a growing circle.',
-}
+export const SCROLL_EFFECT_HINTS: Record<ScrollEffect, string> = translatedLabels('builderForms.b19.scroll.effectHint', ['none', 'fade', 'rise', 'sink', 'scale_up', 'scale_down', 'rotate', 'slide_left', 'slide_right', 'blur', 'reveal_up', 'reveal_left', 'reveal_circle'])
 
-export const SCROLL_INTENSITY_LABELS: Record<ScrollIntensity, string> = { subtle: 'Subtle', medium: 'Medium', strong: 'Strong' }
+export const SCROLL_INTENSITY_LABELS: Record<ScrollIntensity, string> = translatedLabels('builderForms.b19.scroll.intensity', ['subtle', 'medium', 'strong'])
 
-export const SCROLL_RANGE_LABELS: Record<ScrollRange, string> = {
-  enter: 'As it comes in',
-  cover: 'While on screen',
-  exit: 'As it leaves',
-  enter_exit: 'Both: comes in and leaves',
-}
+export const SCROLL_RANGE_LABELS: Record<ScrollRange, string> = translatedLabels('builderForms.b19.scroll.range', ['enter', 'cover', 'exit', 'enter_exit'])
 
 export const SCROLL_DEFAULTS = { intensity: B19_DEFAULTS.scrollIntensity, range: B19_DEFAULTS.scrollRange } as const
 
@@ -175,7 +144,7 @@ export const SCROLL_PREVIEW_MS = 1600
 
 export const BACKGROUND_SCROLLS: readonly Exclude<BackgroundScroll, 'none'>[] = B19_ENUMS.backgroundScroll.filter((b): b is Exclude<BackgroundScroll, 'none'> => b !== 'none')
 
-export const BACKGROUND_SCROLL_LABELS: Record<BackgroundScroll, string> = { none: 'Still', zoom_in: 'Zoom in', zoom_out: 'Zoom out', pan_up: 'Move up', pan_down: 'Move down' }
+export const BACKGROUND_SCROLL_LABELS: Record<BackgroundScroll, string> = translatedLabels('builderForms.b19.scroll.background', ['none', 'zoom_in', 'zoom_out', 'pan_up', 'pan_down'])
 
 /** The picture's preview (a wide striped "photo" in the tile). */
 export const BACKGROUND_SCROLL_PREVIEW: Record<Exclude<BackgroundScroll, 'none'>, Keyframe[]> = {
@@ -225,8 +194,8 @@ export function withoutBackgroundScroll<T extends SectionLike>(section: T): T {
 export const KEN_BURNS_TYPES: ReadonlySet<string> = new Set(B19_ENUMS.kenBurnsElements)
 export const KEN_BURNS_SPEEDS: readonly KenBurns[] = B19_ENUMS.kenBurns
 export const KEN_BURNS_DIRECTIONS: readonly KenBurnsDirection[] = B19_ENUMS.kenBurnsDirection
-export const KEN_BURNS_LABELS: Record<KenBurns, string> = { none: 'Off', slow: 'Slow', normal: 'Normal' }
-export const KEN_BURNS_DIRECTION_LABELS: Record<KenBurnsDirection, string> = { alternate: 'In and out', in: 'Zoom in', out: 'Zoom out' }
+export const KEN_BURNS_LABELS: Record<KenBurns, string> = translatedLabels('builderForms.b19.kenBurns', ['none', 'slow', 'normal'])
+export const KEN_BURNS_DIRECTION_LABELS: Record<KenBurnsDirection, string> = translatedLabels('builderForms.b19.kenBurns.direction', ['alternate', 'in', 'out'])
 
 /** The props with the slow zoom set: off removes both keys; the direction only when not "alternate". */
 export function withKenBurns<P extends Record<string, unknown>>(props: P, speed: KenBurns, direction: KenBurnsDirection = 'alternate'): P {
@@ -246,7 +215,7 @@ export const SCROLL_PROGRESS_DEFAULTS: ScrollProgress = { ...B19_DEFAULTS.scroll
 export const SCROLL_PROGRESS_LIMITS = { thickness: B19_LIMITS.scrollProgressThickness } as const
 export const SCROLL_PROGRESS_POSITIONS: readonly ScrollProgress['position'][] = B19_ENUMS.scrollProgressPosition
 export const SCROLL_PROGRESS_COLORS: readonly ScrollProgress['color_role'][] = B19_ENUMS.scrollProgressColorRole
-export const SCROLL_PROGRESS_COLOR_LABELS: Record<ScrollProgress['color_role'], string> = { primary: 'Main colour', accent: 'Accent', secondary: 'Second colour' }
+export const SCROLL_PROGRESS_COLOR_LABELS: Record<ScrollProgress['color_role'], string> = translatedLabels('builderForms.b19.progress.colour', ['primary', 'accent', 'secondary'])
 
 /** Only pages, content pages and store page templates have a reading progress bar. */
 export function canHaveScrollProgress(doc: { kind?: string; key?: string }): boolean {
@@ -275,9 +244,9 @@ export function kenBurnsProblems(type: string, props: unknown): { path: string; 
     .map((problem) => ({
       path: `props.${problem.path}`,
       message: !KEN_BURNS_TYPES.has(type)
-        ? 'Only pictures, image carousels and hero sliders can zoom slowly.'
+        ? translate('builderForms.b19.kenBurns.problem.notHere')
         : problem.path === 'ken_burns'
-          ? 'Choose Off, Slow or Normal for the slow zoom.'
-          : 'Choose In and out, Zoom in or Zoom out.',
+          ? translate('builderForms.b19.kenBurns.problem.speed')
+          : translate('builderForms.b19.kenBurns.problem.direction'),
     }))
 }

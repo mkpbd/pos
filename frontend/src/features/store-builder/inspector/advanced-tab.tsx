@@ -11,16 +11,18 @@ import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { useCurrentUserQuery } from '@/features/auth/api'
 import { fromZonedInput, toZonedInput } from '@/features/promotions/zoned-time'
+import type { AdminMessageKey } from '@/i18n/types'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import type { Device, Element, Schedule, Section } from '@/storefront/builder/types'
 import { FieldError, type Errors } from './fields'
 import type { InspectorChangeOptions } from './types'
 import { WhoSeesThis } from './who-sees-this'
 
-const DEVICES: { device: Device; label: string; Icon: typeof MonitorIcon }[] = [
-  { device: 'desktop', label: 'Desktop', Icon: MonitorIcon },
-  { device: 'tablet', label: 'Tablet', Icon: TabletIcon },
-  { device: 'mobile', label: 'Mobile', Icon: SmartphoneIcon },
+const DEVICES: { device: Device; label: AdminMessageKey; Icon: typeof MonitorIcon }[] = [
+  { device: 'desktop', label: 'builderInspector.device.desktop', Icon: MonitorIcon },
+  { device: 'tablet', label: 'builderInspector.device.tablet', Icon: TabletIcon },
+  { device: 'mobile', label: 'builderInspector.device.mobile', Icon: SmartphoneIcon },
 ]
 
 /** Lower case, spaces → dashes, anything else outside `[a-z0-9-]` dropped. */
@@ -35,10 +37,11 @@ export function AdvancedTab<N extends Section | Element>({ node, onChange, error
   /** Anchors of the other sections (sections only). */
   takenAnchors?: Set<string>
 }) {
+  const t = useT()
   const me = useCurrentUserQuery()
   const timeZone = me.data?.organization?.timezone
   const schedule = node.schedule
-  const noun = node.type === 'section' ? 'section' : 'element'
+  const noun = t(node.type === 'section' ? 'builderInspector.adv.noun.section' : 'builderInspector.adv.noun.element')
 
   const setSchedule = (key: 'starts_at' | 'ends_at', local: string) => {
     const next = { starts_at: schedule?.starts_at ?? null, ends_at: schedule?.ends_at ?? null, [key]: fromZonedInput(local, timeZone) }
@@ -53,17 +56,18 @@ export function AdvancedTab<N extends Section | Element>({ node, onChange, error
   return (
     <div className="flex flex-col gap-6">
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1.5 text-sm font-medium">Show on</legend>
-        <div className="flex gap-2" role="group" aria-label="Devices">
-          {DEVICES.map(({ device, label, Icon }) => {
+        <legend className="mb-1.5 text-sm font-medium">{t('builderInspector.adv.showOn')}</legend>
+        <div className="flex gap-2" role="group" aria-label={t('builderInspector.who.devices')}>
+          {DEVICES.map(({ device, label: labelKey, Icon }) => {
             const on = node.visibility[device]
+            const label = t(labelKey)
             return (
               <button
                 key={device}
                 type="button"
                 aria-pressed={on}
-                aria-label={`Show on ${label.toLowerCase()}`}
-                title={on ? `Shown on ${label.toLowerCase()}; click to hide there` : `Hidden on ${label.toLowerCase()}; click to show there`}
+                aria-label={t('builderInspector.adv.showOnDevice', { device: label.toLowerCase() })}
+                title={t(on ? 'builderInspector.adv.shownTitle' : 'builderInspector.adv.hiddenTitle', { device: label.toLowerCase() })}
                 onClick={() => onChange({ ...node, visibility: { ...node.visibility, [device]: !on } })}
                 className={cn(
                   'flex flex-1 flex-col items-center gap-1 rounded-md border px-2 py-2 text-xs outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50',
@@ -77,7 +81,7 @@ export function AdvancedTab<N extends Section | Element>({ node, onChange, error
           })}
         </div>
         <p className="text-sm text-muted-foreground">
-          {shownOn.length === 3 ? 'Shown on every device.' : shownOn.length === 0 ? `Hidden on every device: visitors never see this ${noun}.` : `Only on ${shownOn.map((d) => d.label.toLowerCase()).join(' and ')}.`}
+          {shownOn.length === 3 ? t('builderInspector.adv.everyDevice') : shownOn.length === 0 ? t('builderInspector.adv.noDevice', { noun }) : t('builderInspector.adv.onlyOn', { devices: shownOn.map((d) => t(d.label).toLowerCase()).join(t('builderInspector.adv.and')) })}
         </p>
         <FieldError message={errors.visibility} />
       </fieldset>
@@ -85,17 +89,17 @@ export function AdvancedTab<N extends Section | Element>({ node, onChange, error
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center gap-2">
           <Switch id={`hidden-${node.id}`} checked={node.hidden} onCheckedChange={(hidden) => onChange({ ...node, hidden })} />
-          <Label htmlFor={`hidden-${node.id}`}>Hide from visitors</Label>
+          <Label htmlFor={`hidden-${node.id}`}>{t('builderInspector.adv.hide')}</Label>
         </div>
-        <p className="text-sm text-muted-foreground">Stays on the page in the editor (faded) but visitors don’t see it.</p>
+        <p className="text-sm text-muted-foreground">{t('builderInspector.adv.hideHint')}</p>
       </div>
 
       <fieldset className="flex flex-col gap-3">
-        <legend className="mb-1.5 text-sm font-medium">Schedule</legend>
-        <FormField label="Show from" error={errors.starts_at} hint={timeZone ? `Optional. Time in ${timeZone}.` : 'Optional.'}>
+        <legend className="mb-1.5 text-sm font-medium">{t('builderInspector.popup.schedule')}</legend>
+        <FormField label={t('builderInspector.adv.from')} error={errors.starts_at} hint={timeZone ? t('builderInspector.adv.optionalTz', { timeZone }) : t('builderInspector.adv.optional')}>
           <Input type="datetime-local" value={toZonedInput(schedule?.starts_at, timeZone)} onChange={(e) => setSchedule('starts_at', e.target.value)} />
         </FormField>
-        <FormField label="Show until" error={errors.ends_at} hint="Optional.">
+        <FormField label={t('builderInspector.adv.until')} error={errors.ends_at} hint={t('builderInspector.adv.optional')}>
           <Input type="datetime-local" value={toZonedInput(schedule?.ends_at, timeZone)} onChange={(e) => setSchedule('ends_at', e.target.value)} />
         </FormField>
       </fieldset>
@@ -115,9 +119,9 @@ export function AdvancedTab<N extends Section | Element>({ node, onChange, error
 
       {node.type === 'section' && (
         <FormField
-          label="Anchor"
-          error={errors.anchor ?? (anchorTaken ? 'Another section already uses this anchor.' : undefined)}
-          hint={anchor ? `Link to this section with #${anchor} (e.g. ${'/#'}${anchor}).` : 'Optional: a name to link straight to this section, e.g. offers.'}
+          label={t('builderInspector.adv.anchor')}
+          error={errors.anchor ?? (anchorTaken ? t('builderInspector.adv.anchorTaken') : undefined)}
+          hint={anchor ? t('builderInspector.adv.anchorHint', { anchor }) : t('builderInspector.adv.anchorEmpty')}
         >
           <Input
             maxLength={60}

@@ -2,6 +2,7 @@ import { documentContext } from '@/storefront/builder/registry'
 import { B20_LIMITS } from '@/storefront/builder/validate'
 import type { PageCheckInput, PageCheckIssue } from './page-check'
 import { Collector, focus, isObj, list, str, visibleAnywhere, type Obj } from './page-check-core'
+import { ct } from './builder-text'
 
 /*
  * B20 §1: the animated graphics part of the page check (same codes as the server's, so they merge):
@@ -66,10 +67,10 @@ export function runGraphicsCheck(input: PageCheckInput): PageCheckIssue[] {
       {
         code: 'BACKGROUND_FX_MANY',
         severity: 'warning',
-        message: `${moving.length} parts of this page have a moving background. More than ${GRAPHICS_CHECK_LIMITS.backgroundFx} makes the page busy and tires phones; keep the movement for the parts that matter most.`,
+        message: ct('issue.backgroundFxMany', { count: String(moving.length), limit: String(GRAPHICS_CHECK_LIMITS.backgroundFx) }),
         node_id: null,
         field: null,
-        fix: focus('Show me', extra, null, 'style'),
+        fix: focus(ct('fix.showMe'), extra, null, 'style'),
         details: { path: 'sections', ids: moving, count: moving.length, limit: GRAPHICS_CHECK_LIMITS.backgroundFx },
       },
       null,
@@ -82,10 +83,10 @@ export function runGraphicsCheck(input: PageCheckInput): PageCheckIssue[] {
       {
         code: 'ICON_LOOP_MANY',
         severity: 'warning',
-        message: `${looping.length} animated icons on this page play over and over. More than ${GRAPHICS_CHECK_LIMITS.iconLoops} pull the eye away from your products; let most of them play once when seen.`,
+        message: ct('issue.iconLoopMany', { count: String(looping.length), limit: String(GRAPHICS_CHECK_LIMITS.iconLoops) }),
         node_id: null,
         field: null,
-        fix: focus('Show me', extra, 'trigger'),
+        fix: focus(ct('fix.showMe'), extra, 'trigger'),
         details: { ids: looping, count: looping.length, limit: GRAPHICS_CHECK_LIMITS.iconLoops },
       },
       null,
@@ -102,10 +103,10 @@ export function runGraphicsCheck(input: PageCheckInput): PageCheckIssue[] {
         {
           code: 'ILLUSTRATION_TOP',
           severity: 'warning',
-          message: 'This illustration keeps moving at the top of the page, which makes the first screen heavy. Let it play once when it is seen instead.',
+          message: ct('issue.illustrationTop'),
           node_id: id,
           field: 'play',
-          fix: { kind: 'apply', label: 'Play once when seen', node_id: id, action: { type: 'set-play-view' } },
+          fix: { kind: 'apply', label: ct('fix.playOnce'), node_id: id, action: { type: 'set-play-view' } },
           details: { path: 'props.play', field: 'props.play', play: 'loop', fix: 'set_play_view' },
         },
         null,

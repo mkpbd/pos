@@ -10,9 +10,11 @@ import { useId, useState, type ClipboardEvent, type KeyboardEvent } from 'react'
 import { ChartAreaIcon, ChartBarIcon, ChartBarStackedIcon, ChartColumnIcon, ChartColumnStackedIcon, ChartLineIcon, ChartPieIcon, ClipboardPasteIcon, DonutIcon, LightbulbIcon, PlusIcon, TriangleAlertIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import { SERIES_LIGHT } from '@/storefront/builder/elements/chart/palette'
 import { newItemId } from './b6-model'
+import { translatedLabels } from './b18-motion'
 import {
   CHART_KINDS,
   CHART_LIMITS,
@@ -42,16 +44,7 @@ const KIND_ICONS: Record<ChartKind, typeof ChartBarIcon> = {
   'stacked-bar': ChartBarStackedIcon,
 }
 
-const KIND_TIPS: Record<ChartKind, string> = {
-  column: 'Compare a few items side by side.',
-  bar: 'Compare items; fits long names.',
-  line: 'Show change over time.',
-  area: 'Show one total changing over time.',
-  pie: 'Parts of a whole (one series, a few slices).',
-  donut: 'Parts of a whole, with room in the middle.',
-  'stacked-column': 'What each total is made of (2 or more series).',
-  'stacked-bar': 'What each total is made of; fits long names.',
-}
+const KIND_TIPS: Record<ChartKind, string> = translatedLabels('builderForms.chart.editor.kindTip', ['column', 'bar', 'line', 'area', 'pie', 'donut', 'stacked-column', 'stacked-bar'])
 
 /** The chart kind as a row of pressed buttons with icons, and a hint whether it fits the data. */
 export function ChartKindPicker({ kind, data, onChange, disabled = [], disabledReason, hideHint = false }: {
@@ -64,14 +57,15 @@ export function ChartKindPicker({ kind, data, onChange, disabled = [], disabledR
   /** B8a: no hint about the data (store numbers are not typed here). */
   hideHint?: boolean
 }) {
+  const t = useT()
   const fit = kindHint(kind, data)
   // Store numbers aren't typed here, so the hint is about the kind only.
   const hint = hideHint ? { suggested: kind, text: disabledReason ?? KIND_TIPS[kind], tone: 'tip' as const } : fit
   const id = useId()
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1.5 text-sm font-medium">Chart kind</legend>
-      <div role="radiogroup" aria-label="Chart kind" aria-describedby={`${id}-hint`} className="grid grid-cols-4 gap-1.5">
+      <legend className="mb-1.5 text-sm font-medium">{t('builderForms.chart.editor.kind.label')}</legend>
+      <div role="radiogroup" aria-label={t('builderForms.chart.editor.kind.label')} aria-describedby={`${id}-hint`} className="grid grid-cols-4 gap-1.5">
         {CHART_KINDS.map((k) => {
           const Icon = KIND_ICONS[k]
           const active = k === kind
@@ -110,7 +104,7 @@ export function ChartKindPicker({ kind, data, onChange, disabled = [], disabledR
             <>
               {' '}
               <button type="button" className="underline underline-offset-2" onClick={() => onChange(hint.suggested)}>
-                Use {KIND_LABELS[hint.suggested].toLowerCase()}
+                {t('builderForms.chart.editor.use', { kind: KIND_LABELS[hint.suggested].toLowerCase() })}
               </button>
             </>
           )}
@@ -133,6 +127,7 @@ export type ChartDataEditorProps = {
 }
 
 export function ChartDataEditor({ kind, data, onChange, errors = {} }: ChartDataEditorProps) {
+  const t = useT()
   const gridId = useId()
   const [drafts, setDrafts] = useState<Record<CellKey, string>>({})
   const [pasteOpen, setPasteOpen] = useState(false)
@@ -192,7 +187,7 @@ export function ChartDataEditor({ kind, data, onChange, errors = {} }: ChartData
   const importAll = () => {
     const result = importTable(parseTable(pasteText))
     if (!result) {
-      setNotes(['Nothing to paste: copy some cells first.'])
+      setNotes([t('builderForms.chart.editor.nothingToPaste')])
       return
     }
     // Existing series keep their ids (and so their Bangla names); extra ones get new ids.
@@ -227,20 +222,20 @@ export function ChartDataEditor({ kind, data, onChange, errors = {} }: ChartData
   return (
     <div className="flex flex-col gap-2" data-testid="chart-data-editor">
       <div className="flex items-center gap-2">
-        <h3 className="flex-1 text-sm font-medium" id={`${gridId}-caption`}>Data</h3>
+        <h3 className="flex-1 text-sm font-medium" id={`${gridId}-caption`}>{t('builderForms.chart.editor.data')}</h3>
         <Button type="button" variant="outline" size="sm" aria-expanded={pasteOpen} onClick={() => setPasteOpen((o) => !o)}>
-          <ClipboardPasteIcon data-icon="inline-start" /> Paste a table
+          <ClipboardPasteIcon data-icon="inline-start" /> {t('builderForms.chart.editor.pasteTable')}
         </Button>
       </div>
       {pasteOpen && (
         <div className="flex flex-col gap-2 rounded-md border bg-muted/30 p-2">
           <label htmlFor={`${gridId}-paste`} className="text-sm">
-            Copy cells in Excel or Google Sheets (labels in the first column, series names in the first row) and paste them here. This replaces the data below.
+            {t('builderForms.chart.editor.pasteHelp')}
           </label>
-          <Textarea id={`${gridId}-paste`} rows={4} className="font-mono text-xs" placeholder={'Month\tSales\nJan\t120\nFeb\t150'} value={pasteText} onChange={(e) => setPasteText(e.target.value)} />
+          <Textarea id={`${gridId}-paste`} rows={4} className="font-mono text-xs" placeholder={t('builderForms.chart.editor.pastePlaceholder')} value={pasteText} onChange={(e) => setPasteText(e.target.value)} />
           <div className="flex gap-2">
-            <Button type="button" size="sm" disabled={pasteText.trim() === ''} onClick={importAll}>Use this data</Button>
-            <Button type="button" size="sm" variant="ghost" onClick={() => setPasteOpen(false)}>Cancel</Button>
+            <Button type="button" size="sm" disabled={pasteText.trim() === ''} onClick={importAll}>{t('builderForms.chart.editor.useData')}</Button>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setPasteOpen(false)}>{t('builderForms.chart.editor.cancel')}</Button>
           </div>
         </div>
       )}
@@ -248,7 +243,7 @@ export function ChartDataEditor({ kind, data, onChange, errors = {} }: ChartData
         <table className="w-full border-collapse text-sm" aria-labelledby={`${gridId}-caption`}>
           <thead>
             <tr className="bg-muted/50">
-              <th scope="col" className="min-w-28 border-b px-1.5 py-1 text-left text-xs font-medium text-muted-foreground">Label</th>
+              <th scope="col" className="min-w-28 border-b px-1.5 py-1 text-left text-xs font-medium text-muted-foreground">{t('builderForms.b6.counter.label')}</th>
               {series.map((s, i) => {
                 const problem = problemAt(`series.${i}.name`)
                 return (
@@ -256,14 +251,14 @@ export function ChartDataEditor({ kind, data, onChange, errors = {} }: ChartData
                     <div className="flex items-center">
                       <span
                         role="img"
-                        aria-label={`Colour ${i + 1} of the chart palette`}
-                        title="Series colours follow a fixed order chosen for readability (also for colour-blind shoppers)."
+                        aria-label={t('builderForms.chart.editor.swatch', { n: i + 1 })}
+                        title={t('builderForms.chart.editor.swatchTip')}
                         data-testid="series-swatch"
                         className="ml-1 size-3 shrink-0 rounded-sm"
                         style={{ backgroundColor: isPieKind(kind) ? undefined : SERIES_LIGHT[i] }}
                       />
                       <input
-                        aria-label={`Name of series ${i + 1}`}
+                        aria-label={t('builderForms.chart.editor.seriesNameLabel', { n: i + 1 })}
                         className={cn(inputClass, 'font-medium')}
                         maxLength={CHART_LIMITS.seriesName}
                         value={s.name}
@@ -273,8 +268,8 @@ export function ChartDataEditor({ kind, data, onChange, errors = {} }: ChartData
                       />
                       <button
                         type="button"
-                        aria-label={`Remove series ${s.name || i + 1}`}
-                        title="Remove this series"
+                        aria-label={t('builderForms.chart.editor.removeSeries', { name: s.name || i + 1 })}
+                        title={t('builderForms.chart.editor.removeSeriesTip')}
                         disabled={series.length <= CHART_LIMITS.series.min}
                         onClick={() => removeSeries(i)}
                         className="flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:hidden [&_svg]:size-3.5"
@@ -288,8 +283,8 @@ export function ChartDataEditor({ kind, data, onChange, errors = {} }: ChartData
               <th scope="col" className="w-8 border-b border-l p-0.5">
                 <button
                   type="button"
-                  aria-label="Add a series"
-                  title={seriesFull ? (isPieKind(kind) ? 'A pie or donut shows one series.' : `At most ${CHART_LIMITS.series.max} series.`) : 'Add a series (a column of numbers)'}
+                  aria-label={t('builderForms.chart.editor.addSeriesAria')}
+                  title={seriesFull ? (isPieKind(kind) ? t('builderForms.chart.editor.pieOne') : t('builderForms.chart.editor.maxSeries', { max: CHART_LIMITS.series.max })) : t('builderForms.chart.editor.addSeriesTip')}
                   disabled={seriesFull}
                   onClick={addSeries}
                   className="flex size-7 items-center justify-center rounded text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-35 [&_svg]:size-4"
@@ -307,7 +302,7 @@ export function ChartDataEditor({ kind, data, onChange, errors = {} }: ChartData
                   <th scope="row" className="p-0.5 text-left font-normal">
                     <input
                       id={`${gridId}-${row}-0`}
-                      aria-label={`Label of row ${row + 1}`}
+                      aria-label={t('builderForms.chart.editor.rowLabel', { n: row + 1 })}
                       className={inputClass}
                       maxLength={CHART_LIMITS.labelLength}
                       value={label}
@@ -328,12 +323,12 @@ export function ChartDataEditor({ kind, data, onChange, errors = {} }: ChartData
                       <td key={s.id} className="border-l p-0.5">
                         <input
                           id={`${gridId}-${row}-${i + 1}`}
-                          aria-label={`${s.name || `Series ${i + 1}`}, ${label || `row ${row + 1}`}`}
+                          aria-label={t('builderForms.chart.editor.cell', { series: s.name || t('builderForms.chart.editor.cellSeries', { n: i + 1 }), row: label || t('builderForms.chart.editor.cellRow', { n: row + 1 }) })}
                           inputMode="decimal"
                           className={cn(inputClass, 'text-right tabular-nums')}
                           value={text}
                           aria-invalid={invalid ? true : undefined}
-                          title={invalid ? 'Enter a number, e.g. 1200 or 12.5' : undefined}
+                          title={invalid ? t('builderForms.chart.editor.enterNumber') : undefined}
                           onChange={(e) => setValue(row, i, e.target.value)}
                           onBlur={() => endEdit(row, i + 1)}
                           onPaste={onPaste(row, i + 1)}
@@ -345,8 +340,8 @@ export function ChartDataEditor({ kind, data, onChange, errors = {} }: ChartData
                   <td className="border-l p-0.5">
                     <button
                       type="button"
-                      aria-label={`Remove row ${label || row + 1}`}
-                      title="Remove this row"
+                      aria-label={t('builderForms.chart.editor.removeRow', { name: label || row + 1 })}
+                      title={t('builderForms.chart.editor.removeRowTip')}
                       disabled={labels.length <= CHART_LIMITS.labels.min}
                       onClick={() => removeRow(row)}
                       className="flex size-7 items-center justify-center rounded text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-35 [&_svg]:size-3.5"
@@ -361,16 +356,16 @@ export function ChartDataEditor({ kind, data, onChange, errors = {} }: ChartData
         </table>
       </div>
       <div className="flex items-center gap-2">
-        <Button type="button" variant="outline" size="sm" disabled={rowsFull} onClick={addRow} title={rowsFull ? `At most ${CHART_LIMITS.labels.max} rows.` : undefined}>
-          <PlusIcon data-icon="inline-start" /> Add row
+        <Button type="button" variant="outline" size="sm" disabled={rowsFull} onClick={addRow} title={rowsFull ? t('builderForms.chart.editor.maxRows', { max: CHART_LIMITS.labels.max }) : undefined}>
+          <PlusIcon data-icon="inline-start" /> {t('builderForms.chart.editor.addRow')}
         </Button>
         <span className="text-xs text-muted-foreground tabular-nums">
-          {labels.length}/{isPieKind(kind) ? CHART_LIMITS.pieLabels : CHART_LIMITS.labels.max} rows · {series.length}/{isPieKind(kind) ? 1 : CHART_LIMITS.series.max} series
+          {t('builderForms.chart.editor.count', { rows: labels.length, maxRows: isPieKind(kind) ? CHART_LIMITS.pieLabels : CHART_LIMITS.labels.max, series: series.length, maxSeries: isPieKind(kind) ? 1 : CHART_LIMITS.series.max })}
         </span>
       </div>
-      <p className="text-xs text-muted-foreground">Tip: paste cells copied from a spreadsheet into any cell; Enter moves to the next row.</p>
+      <p className="text-xs text-muted-foreground">{t('builderForms.chart.editor.tip')}</p>
       <p className="text-xs text-muted-foreground">
-        {isPieKind(kind) ? 'Slices' : 'Series'} get their colours in a fixed order (blue, orange, green, yellow, pink, dark green), chosen to stay readable for colour-blind shoppers.
+        {isPieKind(kind) ? t('builderForms.chart.editor.colours.slices') : t('builderForms.chart.editor.colours.series')}
       </p>
       {notes.length > 0 && (
         <ul role="status" className="list-disc pl-5 text-sm text-muted-foreground">

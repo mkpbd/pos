@@ -2,6 +2,7 @@ import { documentContext } from '@/storefront/builder/registry'
 import { B19_LIMITS } from '@/storefront/builder/validate'
 import type { PageCheckInput, PageCheckIssue } from './page-check'
 import { Collector, focus, isObj, list, str, visibleAnywhere, type Obj } from './page-check-core'
+import { ct } from './builder-text'
 
 /*
  * B19 §1/§3: the scroll part of the page check (same codes as the server's, so they merge):
@@ -42,11 +43,7 @@ function elementsOf(columns: unknown): Node[] {
   return out
 }
 
-const TOP_MESSAGES = {
-  section: 'Your first section has a scroll effect, so the top of the page appears late. Remove it for a faster store.',
-  image: 'Your top picture has a scroll effect, so it appears late. Remove it for a faster store.',
-  heading: 'Your top heading has a scroll effect, so it appears late. Remove it for a faster store.',
-} as const
+const TOP_MESSAGES = { section: 'issue.scrollTopSection', image: 'issue.scrollTopImage', heading: 'issue.scrollTopHeading' } as const
 
 export const SCROLL_CHECK_LIMITS = { galleryPinned: B19_LIMITS.horizontalGalleryPinTiring } as const
 
@@ -62,10 +59,10 @@ export function runScrollCheck(input: PageCheckInput): PageCheckIssue[] {
       {
         code: 'SCROLL_EFFECT_TOP',
         severity: 'warning',
-        message: TOP_MESSAGES[kind],
+        message: ct(TOP_MESSAGES[kind]),
         node_id: id,
         field: null,
-        fix: { kind: 'apply', label: 'Remove scroll effect', node_id: id, action: { type: 'remove-scroll-effect' } },
+        fix: { kind: 'apply', label: ct('fix.removeScroll'), node_id: id, action: { type: 'remove-scroll-effect' } },
         details: { field: 'style.base.scroll.effect', kind, effect: scrollEffect(node), fix: 'remove_scroll_effect' },
       },
       null,
@@ -96,13 +93,10 @@ export function runScrollCheck(input: PageCheckInput): PageCheckIssue[] {
           {
             code: 'SCROLL_STORY_MEDIA',
             severity: 'warning',
-            message:
-              steps.length === 1
-                ? 'A step of this scroll story has no picture or no description of its picture. Each step shows its own picture; the description is read aloud to shoppers who can’t see it.'
-                : `${steps.length} steps of this scroll story have no picture or no description of their picture. Each step shows its own picture; the description is read aloud to shoppers who can’t see it.`,
+            message: steps.length === 1 ? ct('issue.storyStep') : ct('issue.storySteps', { count: String(steps.length) }),
             node_id: id,
             field: 'steps',
-            fix: focus(missingPicture ? 'Choose a picture' : 'Describe the picture', id, `steps.${str(firstStep.id)}.${missingPicture ? 'media_id' : 'alt'}`),
+            fix: focus(ct(missingPicture ? 'fix.choosePicture' : 'fix.describePicture'), id, `steps.${str(firstStep.id)}.${missingPicture ? 'media_id' : 'alt'}`),
             details: { field: 'props.steps', steps: steps.map((step) => str(step.id)) },
           },
           null,
@@ -116,10 +110,10 @@ export function runScrollCheck(input: PageCheckInput): PageCheckIssue[] {
           {
             code: 'HORIZONTAL_GALLERY_LONG',
             severity: 'warning',
-            message: `This gallery has ${count} entries and stays pinned while shoppers scroll through all of them, which is tiring. Turn off pinning so they can swipe, or keep it to ${SCROLL_CHECK_LIMITS.galleryPinned} or fewer.`,
+            message: ct('issue.galleryLong', { count: String(count), limit: String(SCROLL_CHECK_LIMITS.galleryPinned) }),
             node_id: id,
             field: 'pin',
-            fix: { kind: 'apply', label: 'Turn off pinning', node_id: id, action: { type: 'turn-off-pin' } },
+            fix: { kind: 'apply', label: ct('fix.turnOffPin'), node_id: id, action: { type: 'turn-off-pin' } },
             details: { field: 'props.pin', count, limit: SCROLL_CHECK_LIMITS.galleryPinned, fix: 'turn_off_pin' },
           },
           null,

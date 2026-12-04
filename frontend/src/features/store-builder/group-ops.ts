@@ -1,7 +1,8 @@
+import { translate } from '@/i18n/use-i18n'
 import { BUILDER_LIMITS } from '@/storefront/builder/registry'
 import type { BuilderContent, Device, Column, Element, InnerRowElement, Section } from '@/storefront/builder/types'
 import { isOrderDevice, orderContainerOf } from './device-order-edit'
-import { editEach, moveBlock, NOT_SIBLINGS_REASON, selectedNodes, siblingGroup } from './selection'
+import { editEach, moveBlock, notSiblingsReason, selectedNodes, siblingGroup } from './selection'
 import { cloneWithFreshIds, collectIds, deleteNode, findNode, insertSection, newColumn, newId, newSectionFor, setHidden, setNode, type NodeInfo } from './tree'
 
 /*
@@ -23,9 +24,9 @@ function columnOf(content: BuilderContent, id: string | null): Column | null {
 
 export function canMoveGroup(content: BuilderContent, ids: readonly string[], direction: -1 | 1): GroupCheck {
   const group = siblingGroup(content, ids)
-  if (!group) return NOT_SIBLINGS_REASON
-  if (group.kind === 'column') return 'Columns are arranged with the column layout of their section.'
-  return moveGroup(content, ids, direction) === content ? (direction === -1 ? 'Already at the top.' : 'Already at the bottom.') : null
+  if (!group) return notSiblingsReason()
+  if (group.kind === 'column') return translate('builderEditor.group.columns')
+  return moveGroup(content, ids, direction) === content ? (direction === -1 ? translate('builderEditor.group.atTop') : translate('builderEditor.group.atBottom')) : null
 }
 
 /** Moves sibling sections or elements one place as a block (relative order kept). */
@@ -114,9 +115,9 @@ export function setHiddenGroup(content: BuilderContent, ids: readonly string[], 
 /** Whether sibling elements can go into a new inner row (not already in one; no inner row among them). */
 export function canWrapInInnerRow(content: BuilderContent, ids: readonly string[]): GroupCheck {
   const group = siblingGroup(content, ids)
-  if (!group || group.kind !== 'element') return group?.kind === 'section' ? 'Sections can’t go inside an inner row. Pick elements of one column.' : NOT_SIBLINGS_REASON
-  if (group.nodes[0]!.inner) return 'These are already inside an inner row, and an inner row can’t hold another one.'
-  if (group.nodes.some((n) => n.node.type === 'inner_row')) return 'An inner row can’t go inside another inner row.'
+  if (!group || group.kind !== 'element') return group?.kind === 'section' ? translate('builderEditor.group.sectionsInRow') : notSiblingsReason()
+  if (group.nodes[0]!.inner) return translate('builderEditor.group.alreadyInRow')
+  if (group.nodes.some((n) => n.node.type === 'inner_row')) return translate('builderEditor.group.rowInRow')
   return null
 }
 
@@ -149,12 +150,12 @@ export function wrapInInnerRow(content: BuilderContent, ids: readonly string[], 
 
 /** Whether sibling elements can move into a new section of their own. */
 export function canWrapInSection(content: BuilderContent, ids: readonly string[], single: boolean): GroupCheck {
-  if (single) return 'A global section always has exactly one section.'
+  if (single) return translate('builderEditor.group.singleSection')
   const group = siblingGroup(content, ids)
-  if (!group) return NOT_SIBLINGS_REASON
-  if (group.kind !== 'element') return group.kind === 'section' ? 'These are sections already.' : 'Pick elements of one column.'
-  if (group.nodes.some((n) => n.inner && n.node.type === 'inner_row')) return NOT_SIBLINGS_REASON
-  if (content.sections.length >= BUILDER_LIMITS.sections) return 'There’s no room for another section.'
+  if (!group) return notSiblingsReason()
+  if (group.kind !== 'element') return group.kind === 'section' ? translate('builderEditor.group.alreadySections') : translate('builderEditor.group.pickColumn')
+  if (group.nodes.some((n) => n.inner && n.node.type === 'inner_row')) return notSiblingsReason()
+  if (content.sections.length >= BUILDER_LIMITS.sections) return translate('builderEditor.group.noRoom')
   return null
 }
 
@@ -176,15 +177,13 @@ export function wrapInSection(content: BuilderContent, ids: readonly string[], s
 
 /* ---------------------------------------------------------------- labels ---------------------- */
 
-const DEVICE_WORDS: Record<Exclude<Device, 'desktop'>, string> = { tablet: 'tablets', mobile: 'phones' }
-
 /** B12: Move up / down labels — in Tablet and Mobile view a move changes that device's order only. */
 export function moveLabels(content: BuilderContent, device: Device, ids: string[]): { up: string; down: string; deviceOnly: boolean } {
   const deviceOnly = isOrderDevice(device) && ids.length > 0 && orderContainerOf(content, ids[0]!) !== null
   if (deviceOnly) {
-    const on = `on ${DEVICE_WORDS[device as Exclude<Device, 'desktop'>]}`
-    return { up: `Move up ${on} only (the computer order stays)`, down: `Move down ${on} only (the computer order stays)`, deviceOnly }
+    const on = device as Exclude<Device, 'desktop'>
+    return { up: translate(`builderEditor.move.upOnly.${on}`), down: translate(`builderEditor.move.downOnly.${on}`), deviceOnly }
   }
-  if (isOrderDevice(device)) return { up: 'Move up (changes the order on all devices)', down: 'Move down (changes the order on all devices)', deviceOnly }
-  return { up: 'Move up', down: 'Move down', deviceOnly }
+  if (isOrderDevice(device)) return { up: translate('builderEditor.move.upAll'), down: translate('builderEditor.move.downAll'), deviceOnly }
+  return { up: translate('builderEditor.move.up'), down: translate('builderEditor.move.down'), deviceOnly }
 }

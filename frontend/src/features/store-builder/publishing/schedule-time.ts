@@ -1,4 +1,5 @@
 import { fromZonedInput, toZonedInput } from '@/features/promotions/zoned-time'
+import { currentI18n, translate } from '@/i18n/use-i18n'
 import { SCHEDULE_MAX_DAYS } from '../publishing-api'
 
 /*
@@ -24,10 +25,10 @@ export type ScheduleCheck = { ok: true; iso: string } | { ok: false; error: stri
 /** A planned time the server accepts (future, at most a year ahead), or why not. */
 export function checkScheduleInput(value: string, timeZone: string | undefined, now: number = Date.now()): ScheduleCheck {
   const iso = value ? fromZonedInput(value, timeZone) : null
-  if (!iso) return { ok: false, error: 'Choose the date and time it should go live.' }
+  if (!iso) return { ok: false, error: translate('builderPanels.publish.whenError') }
   const at = Date.parse(iso)
-  if (at <= now + 60_000) return { ok: false, error: 'Choose a time in the future, or publish now.' }
-  if (at > now + SCHEDULE_MAX_DAYS * DAY) return { ok: false, error: 'Choose a time within the next year.' }
+  if (at <= now + 60_000) return { ok: false, error: translate('builderPanels.publish.pastError') }
+  if (at > now + SCHEDULE_MAX_DAYS * DAY) return { ok: false, error: translate('builderPanels.publish.farError') }
   return { ok: true, iso }
 }
 
@@ -36,17 +37,21 @@ export function formatStoreTime(iso: string | null | undefined, timeZone: string
   if (!iso) return '—'
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return '—'
-  const format: Intl.DateTimeFormatOptions = options.short
+  const base: Intl.DateTimeFormatOptions = options.short
     ? { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
     : { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
+  // English as before; Bangla in bn-BD with Latin digits.
+  const bangla = currentI18n().locale === 'bn'
+  const tag = bangla ? 'bn-BD' : 'en-GB'
+  const format: Intl.DateTimeFormatOptions = bangla ? { ...base, numberingSystem: 'latn' } : base
   try {
-    return date.toLocaleString('en-GB', { ...format, timeZone })
+    return date.toLocaleString(tag, { ...format, timeZone })
   } catch {
-    return date.toLocaleString('en-GB', format)
+    return date.toLocaleString(tag, format)
   }
 }
 
 /** "store time, Asia/Dhaka" (or "your computer's time" without a store timezone). */
 export function storeTimeLabel(timeZone: string | undefined): string {
-  return timeZone ? `store time, ${timeZone.replace(/_/g, ' ')}` : 'your computer’s time'
+  return timeZone ? translate('builderPanels.publish.storeTime', { zone: timeZone.replace(/_/g, ' ') }) : translate('builderPanels.publish.computerTime')
 }

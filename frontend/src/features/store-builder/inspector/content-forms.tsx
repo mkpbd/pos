@@ -12,6 +12,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { RichTextEditor } from '@/features/content/components/rich-text-editor'
+import type { AdminMessageKey } from '@/i18n/types'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import type { ButtonElement, Column, DividerElement, DocumentContext, HeadingElement, ImageElement, InnerRowElement, Section, SpacerElement, Style, TextElement } from '@/storefront/builder/types'
 import type { MediaRef } from '@/storefront/types'
@@ -40,33 +42,34 @@ const counter = (text: string, max: number) => `${text.length}/${max}`
 
 /* ---------------------------------------------------------------------------------------------- */
 
-const LEVELS = [
-  { value: 1, label: 'Heading 1 – largest (once per page)' },
-  { value: 2, label: 'Heading 2 – section title' },
-  { value: 3, label: 'Heading 3' },
-  { value: 4, label: 'Heading 4' },
-  { value: 5, label: 'Heading 5' },
-  { value: 6, label: 'Heading 6 – smallest' },
+const LEVELS: { value: number; label: AdminMessageKey }[] = [
+  { value: 1, label: 'builderInspector.form.level1' },
+  { value: 2, label: 'builderInspector.form.level2' },
+  { value: 3, label: 'builderInspector.form.level3' },
+  { value: 4, label: 'builderInspector.form.level4' },
+  { value: 5, label: 'builderInspector.form.level5' },
+  { value: 6, label: 'builderInspector.form.level6' },
 ]
 
 export function HeadingForm({ node, onChange, errors, bangla }: FormProps<HeadingElement>) {
+  const t = useT()
   const p = node.props
   return (
     <div className="flex flex-col gap-4">
-      <FormField label="Heading text" error={errors.text} hint={counter(p.text, TEXT_LIMITS.heading)}>
+      <FormField label={t('builderInspector.form.headingText')} error={errors.text} hint={counter(p.text, TEXT_LIMITS.heading)}>
         <Textarea rows={2} maxLength={TEXT_LIMITS.heading} value={p.text} onChange={(e) => setProps(node, onChange, { text: e.target.value }, 'text')} />
       </FormField>
-      <FormField label="Size and importance" error={errors.level} hint="Search engines read the levels as the page outline.">
+      <FormField label={t('builderInspector.form.level')} error={errors.level} hint={t('builderInspector.form.levelHint')}>
         <Select value={String(p.level)} onValueChange={(v) => setProps(node, onChange, { level: Number(v) as HeadingElement['props']['level'] })}>
-          <SelectTrigger className="w-full" aria-label="Size and importance"><SelectValue /></SelectTrigger>
-          <SelectContent>{LEVELS.map((l) => <SelectItem key={l.value} value={String(l.value)}>{l.label}</SelectItem>)}</SelectContent>
+          <SelectTrigger className="w-full" aria-label={t('builderInspector.form.level')}><SelectValue /></SelectTrigger>
+          <SelectContent>{LEVELS.map((l) => <SelectItem key={l.value} value={String(l.value)}>{t(l.label)}</SelectItem>)}</SelectContent>
         </Select>
       </FormField>
-      <LinkField key={node.id} label="Link" value={p.link?.url ?? null} onChange={(url) => setProps(node, onChange, { link: url === null ? null : { url } }, 'link')} error={errors.link} hint="Optional: the heading becomes a link." />
+      <LinkField key={node.id} label={t('builderInspector.form.link')} value={p.link?.url ?? null} onChange={(url) => setProps(node, onChange, { link: url === null ? null : { url } }, 'link')} error={errors.link} hint={t('builderInspector.form.headingLinkHint')} />
       <TextEffectForm node={node} onChange={onChange} errors={errors} />
       {bangla && (
         <NodeBangla
-          fields={[{ name: 'text', label: 'Heading text', base: p.text, max: TEXT_LIMITS.heading }, ...textEffectBanglaFields(p.text_effect)]}
+          fields={[{ name: 'text', label: t('builderInspector.form.headingText'), base: p.text, max: TEXT_LIMITS.heading }, ...textEffectBanglaFields(p.text_effect)]}
           translations={node.translations}
           errors={errors}
           onChange={(translations) => onChange({ ...node, translations }, { coalesceKey: `${node.id}:bn` })}
@@ -77,18 +80,19 @@ export function HeadingForm({ node, onChange, errors, bangla }: FormProps<Headin
 }
 
 export function TextForm({ node, onChange, errors, bangla }: FormProps<TextElement>) {
+  const t = useT()
   const id = `text-${node.id}`
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor={id}>Text</Label>
-        <RichTextEditor key={node.id} id={id} label="Text" value={node.props.html} invalid={!!errors.html} onChange={(html) => setProps(node, onChange, { html }, 'html')} />
+        <Label htmlFor={id}>{t('builderInspector.form.text')}</Label>
+        <RichTextEditor key={node.id} id={id} label={t('builderInspector.form.text')} value={node.props.html} invalid={!!errors.html} onChange={(html) => setProps(node, onChange, { html }, 'html')} />
         <FieldError message={errors.html} />
       </div>
       <TextEffectForm node={node} onChange={onChange} errors={errors} />
       {bangla && (
         <NodeBangla
-          fields={[{ name: 'html', label: 'Text', base: node.props.html, kind: 'rich' }, ...textEffectBanglaFields(node.props.text_effect)]}
+          fields={[{ name: 'html', label: t('builderInspector.form.text'), base: node.props.html, kind: 'rich' }, ...textEffectBanglaFields(node.props.text_effect)]}
           translations={node.translations}
           errors={errors}
           onChange={(translations) => onChange({ ...node, translations }, { coalesceKey: `${node.id}:bn` })}
@@ -98,52 +102,53 @@ export function TextForm({ node, onChange, errors, bangla }: FormProps<TextEleme
   )
 }
 
-const ASPECTS: { value: ImageElement['props']['aspect']; label: string }[] = [
-  { value: 'auto', label: 'Original shape' },
-  { value: '1:1', label: 'Square (1:1)' },
-  { value: '4:3', label: 'Landscape (4:3)' },
-  { value: '3:2', label: 'Photo (3:2)' },
-  { value: '16:9', label: 'Wide (16:9)' },
-  { value: '3:4', label: 'Portrait (3:4)' },
+const ASPECTS: { value: ImageElement['props']['aspect']; label: AdminMessageKey }[] = [
+  { value: 'auto', label: 'builderInspector.form.aspect.auto' },
+  { value: '1:1', label: 'builderInspector.form.aspect.square' },
+  { value: '4:3', label: 'builderInspector.form.aspect.landscape' },
+  { value: '3:2', label: 'builderInspector.form.aspect.photo' },
+  { value: '16:9', label: 'builderInspector.form.aspect.wide' },
+  { value: '3:4', label: 'builderInspector.form.aspect.portrait' },
 ]
 
 export function ImageForm({ node, onChange, errors, bangla }: FormProps<ImageElement>) {
+  const t = useT()
   const p = node.props
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">
-        <span className="text-sm font-medium">Image</span>
+        <span className="text-sm font-medium">{t('builderInspector.form.image')}</span>
         <ImageChooser
-          title="Choose an image"
+          title={t('builderInspector.form.chooseImage')}
           value={p.media_id}
           error={errors.media_id}
           onChange={(media_id, ref) => setProps(node, onChange, { media_id }, undefined, ref ? { [ref.id]: ref } : undefined)}
         />
       </div>
-      <FormField label="Description (alt text)" error={errors.alt} hint="Describes the picture for screen readers and search engines.">
+      <FormField label={t('builderInspector.kit.altText')} error={errors.alt} hint={t('builderInspector.form.altHint')}>
         <Input maxLength={TEXT_LIMITS.alt} value={p.alt} onChange={(e) => setProps(node, onChange, { alt: e.target.value }, 'alt')} />
       </FormField>
-      <LinkField key={node.id} label="Link" value={p.link?.url ?? null} onChange={(url) => setProps(node, onChange, { link: url === null ? null : { url } }, 'link')} error={errors.link} hint="Optional: the image becomes a link." />
-      <FormField label="Shape" error={errors.aspect}>
+      <LinkField key={node.id} label={t('builderInspector.form.link')} value={p.link?.url ?? null} onChange={(url) => setProps(node, onChange, { link: url === null ? null : { url } }, 'link')} error={errors.link} hint={t('builderInspector.form.imageLinkHint')} />
+      <FormField label={t('builderInspector.form.shape')} error={errors.aspect}>
         <Select value={p.aspect} onValueChange={(v) => setProps(node, onChange, { aspect: v as ImageElement['props']['aspect'] })}>
-          <SelectTrigger className="w-full" aria-label="Shape"><SelectValue /></SelectTrigger>
-          <SelectContent>{ASPECTS.map((a) => <SelectItem key={a.value} value={a.value}>{a.label}</SelectItem>)}</SelectContent>
+          <SelectTrigger className="w-full" aria-label={t('builderInspector.form.shape')}><SelectValue /></SelectTrigger>
+          <SelectContent>{ASPECTS.map((a) => <SelectItem key={a.value} value={a.value}>{t(a.label)}</SelectItem>)}</SelectContent>
         </Select>
       </FormField>
       {p.aspect !== 'auto' && (
-        <FormField label="Fit" error={errors.fit}>
+        <FormField label={t('builderInspector.form.fit')} error={errors.fit}>
           <Select value={p.fit} onValueChange={(v) => setProps(node, onChange, { fit: v as ImageElement['props']['fit'] })}>
-            <SelectTrigger className="w-full" aria-label="Fit"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="w-full" aria-label={t('builderInspector.form.fit')}><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="cover">Fill the shape (may crop)</SelectItem>
-              <SelectItem value="contain">Show the whole image</SelectItem>
+              <SelectItem value="cover">{t('builderInspector.form.fit.cover')}</SelectItem>
+              <SelectItem value="contain">{t('builderInspector.form.fit.contain')}</SelectItem>
             </SelectContent>
           </Select>
         </FormField>
       )}
       {bangla && (
         <NodeBangla
-          fields={[{ name: 'alt', label: 'Description (alt text)', base: p.alt, max: TEXT_LIMITS.alt }]}
+          fields={[{ name: 'alt', label: t('builderInspector.kit.altText'), base: p.alt, max: TEXT_LIMITS.alt }]}
           translations={node.translations}
           errors={errors}
           onChange={(translations) => onChange({ ...node, translations }, { coalesceKey: `${node.id}:bn` })}
@@ -154,6 +159,7 @@ export function ImageForm({ node, onChange, errors, bangla }: FormProps<ImageEle
 }
 
 export function ButtonForm({ node, onChange, errors, bangla, context }: FormProps<ButtonElement> & { context?: DocumentContext }) {
+  const t = useT()
   const p = node.props
   // B8b: inside a popup a button may close it instead (`action: 'dismiss'`; absent = open the link, which stays stored).
   const dismiss = p.action === 'dismiss'
@@ -163,49 +169,49 @@ export function ButtonForm({ node, onChange, errors, bangla, context }: FormProp
   }
   return (
     <div className="flex flex-col gap-4">
-      <FormField label="Button text" error={errors.label} hint={counter(p.label, TEXT_LIMITS.buttonLabel)}>
+      <FormField label={t('builderInspector.form.buttonText')} error={errors.label} hint={counter(p.label, TEXT_LIMITS.buttonLabel)}>
         <Input maxLength={TEXT_LIMITS.buttonLabel} value={p.label} onChange={(e) => setProps(node, onChange, { label: e.target.value }, 'label')} />
       </FormField>
       {(context === 'popup' || dismiss) && (
-        <FormField label="When clicked" error={errors.action} hint={dismiss ? 'Closes the popup. With “Stop showing it after the shopper uses it” on, it won’t come back.' : undefined}>
+        <FormField label={t('builderInspector.form.whenClicked')} error={errors.action} hint={dismiss ? t('builderInspector.form.dismissHint') : undefined}>
           <Select value={dismiss ? 'dismiss' : 'link'} onValueChange={(v) => setAction(v as 'link' | 'dismiss')}>
-            <SelectTrigger className="w-full" aria-label="When clicked"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="w-full" aria-label={t('builderInspector.form.whenClicked')}><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="link">Open a page</SelectItem>
-              <SelectItem value="dismiss">Close the popup</SelectItem>
+              <SelectItem value="link">{t('builderInspector.form.openPage')}</SelectItem>
+              <SelectItem value="dismiss">{t('builderInspector.form.closePopup')}</SelectItem>
             </SelectContent>
           </Select>
         </FormField>
       )}
-      {!dismiss && <LinkField key={node.id} required label="Opens" value={p.link?.url ?? ''} onChange={(url) => setProps(node, onChange, { link: { url: url ?? '' } }, 'link')} error={errors.link} />}
-      <FormField label="Look" error={errors.variant}>
+      {!dismiss && <LinkField key={node.id} required label={t('builderInspector.form.opens')} value={p.link?.url ?? ''} onChange={(url) => setProps(node, onChange, { link: { url: url ?? '' } }, 'link')} error={errors.link} />}
+      <FormField label={t('builderInspector.form.look')} error={errors.variant}>
         <Select value={p.variant} onValueChange={(v) => setProps(node, onChange, { variant: v as ButtonElement['props']['variant'] })}>
-          <SelectTrigger className="w-full" aria-label="Look"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-full" aria-label={t('builderInspector.form.look')}><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="primary">Primary (theme colour)</SelectItem>
-            <SelectItem value="accent">Accent</SelectItem>
-            <SelectItem value="outline">Outline</SelectItem>
-            <SelectItem value="link">Text link</SelectItem>
+            <SelectItem value="primary">{t('builderInspector.form.look.primary')}</SelectItem>
+            <SelectItem value="accent">{t('builderInspector.form.look.accent')}</SelectItem>
+            <SelectItem value="outline">{t('builderInspector.form.look.outline')}</SelectItem>
+            <SelectItem value="link">{t('builderInspector.form.look.link')}</SelectItem>
           </SelectContent>
         </Select>
       </FormField>
-      <FormField label="Size" error={errors.size}>
+      <FormField label={t('builderInspector.group.size')} error={errors.size}>
         <Select value={p.size} onValueChange={(v) => setProps(node, onChange, { size: v as ButtonElement['props']['size'] })}>
-          <SelectTrigger className="w-full" aria-label="Size"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-full" aria-label={t('builderInspector.group.size')}><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="sm">Small</SelectItem>
-            <SelectItem value="md">Medium</SelectItem>
-            <SelectItem value="lg">Large</SelectItem>
+            <SelectItem value="sm">{t('builderInspector.form.small')}</SelectItem>
+            <SelectItem value="md">{t('builderInspector.form.medium')}</SelectItem>
+            <SelectItem value="lg">{t('builderInspector.form.large')}</SelectItem>
           </SelectContent>
         </Select>
       </FormField>
       <div className="flex items-center gap-2">
         <Switch id={`full-${node.id}`} checked={p.full_width} onCheckedChange={(full_width) => setProps(node, onChange, { full_width })} />
-        <Label htmlFor={`full-${node.id}`}>Full width</Label>
+        <Label htmlFor={`full-${node.id}`}>{t('builderInspector.form.fullWidth')}</Label>
       </div>
       {bangla && (
         <NodeBangla
-          fields={[{ name: 'label', label: 'Button text', base: p.label, max: TEXT_LIMITS.buttonLabel }]}
+          fields={[{ name: 'label', label: t('builderInspector.form.buttonText'), base: p.label, max: TEXT_LIMITS.buttonLabel }]}
           translations={node.translations}
           errors={errors}
           onChange={(translations) => onChange({ ...node, translations }, { coalesceKey: `${node.id}:bn` })}
@@ -218,40 +224,41 @@ export function ButtonForm({ node, onChange, errors, bangla, context }: FormProp
 const range = (min: number, max: number, step = 1) => Array.from({ length: Math.floor((max - min) / step) + 1 }, (_, i) => min + i * step)
 
 export function DividerForm({ node, onChange, errors, theme }: FormProps<DividerElement> & { theme?: { colors?: Record<string, string>; palette?: readonly PaletteColor[] } }) {
+  const t = useT()
   const p = node.props
   const widths = [...new Set([...range(DIVIDER_WIDTH.min, DIVIDER_WIDTH.max, 10), p.width])].filter((n) => Number.isInteger(n)).sort((a, b) => a - b)
   return (
     <div className="flex flex-col gap-4">
-      <FormField label="Line" error={errors.line}>
+      <FormField label={t('builderInspector.border.style')} error={errors.line}>
         <Select value={p.line} onValueChange={(v) => setProps(node, onChange, { line: v as DividerElement['props']['line'] })}>
-          <SelectTrigger className="w-full" aria-label="Line"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-full" aria-label={t('builderInspector.border.style')}><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="solid">Solid</SelectItem>
-            <SelectItem value="dashed">Dashed</SelectItem>
-            <SelectItem value="dotted">Dotted</SelectItem>
+            <SelectItem value="solid">{t('builderInspector.form.line.solid')}</SelectItem>
+            <SelectItem value="dashed">{t('builderInspector.form.line.dashed')}</SelectItem>
+            <SelectItem value="dotted">{t('builderInspector.form.line.dotted')}</SelectItem>
           </SelectContent>
         </Select>
       </FormField>
-      <FormField label="Thickness" error={errors.thickness}>
+      <FormField label={t('builderInspector.form.thickness')} error={errors.thickness}>
         <Select value={String(p.thickness)} onValueChange={(v) => setProps(node, onChange, { thickness: Number(v) })}>
-          <SelectTrigger className="w-full" aria-label="Thickness"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-full" aria-label={t('builderInspector.form.thickness')}><SelectValue /></SelectTrigger>
           <SelectContent>{range(DIVIDER_THICKNESS.min, DIVIDER_THICKNESS.max).map((n) => <SelectItem key={n} value={String(n)}>{n} px</SelectItem>)}</SelectContent>
         </Select>
       </FormField>
-      <FormField label="Width" error={errors.width}>
+      <FormField label={t('builderInspector.size.width')} error={errors.width}>
         <Select value={String(p.width)} onValueChange={(v) => setProps(node, onChange, { width: Number(v) })}>
-          <SelectTrigger className="w-full" aria-label="Width"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-full" aria-label={t('builderInspector.size.width')}><SelectValue /></SelectTrigger>
           <SelectContent>{widths.map((n) => <SelectItem key={n} value={String(n)}>{n} %</SelectItem>)}</SelectContent>
         </Select>
       </FormField>
       {p.width < 100 && (
-        <FormField label="Alignment" error={errors.align}>
+        <FormField label={t('builderInspector.type.align')} error={errors.align}>
           <Select value={p.align} onValueChange={(v) => setProps(node, onChange, { align: v as DividerElement['props']['align'] })}>
-            <SelectTrigger className="w-full" aria-label="Alignment"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="w-full" aria-label={t('builderInspector.type.align')}><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="left">Left</SelectItem>
-              <SelectItem value="center">Centre</SelectItem>
-              <SelectItem value="right">Right</SelectItem>
+              <SelectItem value="left">{t('builderInspector.layout.left')}</SelectItem>
+              <SelectItem value="center">{t('builderInspector.layout.centre')}</SelectItem>
+              <SelectItem value="right">{t('builderInspector.layout.right')}</SelectItem>
             </SelectContent>
           </Select>
         </FormField>
@@ -259,7 +266,7 @@ export function DividerForm({ node, onChange, errors, theme }: FormProps<Divider
       {/* B22a: the full colour control (theme colours, palette, HEX, opacity), like the other colour fields. */}
       <div className="flex flex-col gap-1">
         <ColorControl
-          label="Colour"
+          label={t('builderInspector.group.color')}
           value={p.color}
           onChange={(color) => color !== null && setProps(node, onChange, { color }, 'color')}
           themeColors={theme?.colors}
@@ -275,14 +282,15 @@ export function DividerForm({ node, onChange, errors, theme }: FormProps<Divider
 
 /** Spacer heights; the only style value B2 writes (`style.base.size.height`). */
 const SPACER_HEIGHTS = [
-  { value: '16px', label: 'Small (16 px)' },
-  { value: '32px', label: 'Medium (32 px)' },
-  { value: '64px', label: 'Large (64 px)' },
-  { value: '96px', label: 'Extra large (96 px)' },
+  { value: '16px', label: 'builderInspector.form.spacer.small' },
+  { value: '32px', label: 'builderInspector.form.spacer.medium' },
+  { value: '64px', label: 'builderInspector.form.spacer.large' },
+  { value: '96px', label: 'builderInspector.form.spacer.extraLarge' },
 ] as const
 const STANDARD = 'standard'
 
 export function SpacerForm({ node, onChange }: FormProps<SpacerElement>) {
+  const t = useT()
   const height = node.style.base?.size?.height
   const known = SPACER_HEIGHTS.some((h) => h.value === height)
   const setHeight = (value: string) => {
@@ -298,13 +306,13 @@ export function SpacerForm({ node, onChange }: FormProps<SpacerElement>) {
     onChange({ ...node, style })
   }
   return (
-    <FormField label="Height" hint="Empty space between elements.">
+    <FormField label={t('builderInspector.size.height')} hint={t('builderInspector.form.spacer.hint')}>
       <Select value={height === undefined ? STANDARD : height} onValueChange={setHeight}>
-        <SelectTrigger className="w-full" aria-label="Height"><SelectValue /></SelectTrigger>
+        <SelectTrigger className="w-full" aria-label={t('builderInspector.size.height')}><SelectValue /></SelectTrigger>
         <SelectContent>
-          <SelectItem value={STANDARD}>Standard (24 px)</SelectItem>
-          {SPACER_HEIGHTS.map((h) => <SelectItem key={h.value} value={h.value}>{h.label}</SelectItem>)}
-          {height !== undefined && !known && <SelectItem value={height}>Custom ({height})</SelectItem>}
+          <SelectItem value={STANDARD}>{t('builderInspector.form.spacer.standard')}</SelectItem>
+          {SPACER_HEIGHTS.map((h) => <SelectItem key={h.value} value={h.value}>{t(h.label)}</SelectItem>)}
+          {height !== undefined && !known && <SelectItem value={height}>{t('builderInspector.form.spacer.custom', { height })}</SelectItem>}
         </SelectContent>
       </Select>
     </FormField>
@@ -314,41 +322,44 @@ export function SpacerForm({ node, onChange }: FormProps<SpacerElement>) {
 /* ---------------------------------------------------------------------------------------------- */
 
 /** Buttons for the column presets of a section or inner row; applied by the editor's tree op. */
-export function ColumnPresetPicker({ nodeId, columns, onCommand, label = 'Columns' }: { nodeId: string; columns: { width: { base: number } }[]; onCommand: (cmd: InspectorCommand) => void; label?: string }) {
+export function ColumnPresetPicker({ nodeId, columns, onCommand, label }: { nodeId: string; columns: { width: { base: number } }[]; onCommand: (cmd: InspectorCommand) => void; label?: string }) {
+  const t = useT()
   const current = currentPreset(columns)
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1.5 text-sm font-medium">{label}</legend>
-      <div className="grid grid-cols-4 gap-2" role="group" aria-label="Column layouts">
-        {COLUMN_PRESETS.map(({ preset, label: name, widths }) => (
-          <button
-            key={preset}
-            type="button"
-            title={name}
-            aria-label={name}
-            aria-pressed={current === preset}
-            onClick={() => current !== preset && onCommand({ type: 'set-column-preset', nodeId, preset: preset as ColumnPreset })}
-            className={cn(
-              'flex h-9 items-stretch gap-0.5 rounded-md border p-1 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50',
-              current === preset && 'border-primary bg-primary/10',
-            )}
-          >
-            {widths.map((w, i) => <span key={i} className={cn('rounded-sm', current === preset ? 'bg-primary/70' : 'bg-muted-foreground/40')} style={{ flexGrow: w }} />)}
-          </button>
-        ))}
+      <legend className="mb-1.5 text-sm font-medium">{label ?? t('builderInspector.form.columns')}</legend>
+      <div className="grid grid-cols-4 gap-2" role="group" aria-label={t('builderInspector.form.columnLayouts')}>
+        {COLUMN_PRESETS.map(({ preset, label: nameKey, widths }) => {
+          const name = t(nameKey)
+          return (
+            <button
+              key={preset}
+              type="button"
+              title={name}
+              aria-label={name}
+              aria-pressed={current === preset}
+              onClick={() => current !== preset && onCommand({ type: 'set-column-preset', nodeId, preset: preset as ColumnPreset })}
+              className={cn(
+                'flex h-9 items-stretch gap-0.5 rounded-md border p-1 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50',
+                current === preset && 'border-primary bg-primary/10',
+              )}
+            >
+              {widths.map((w, i) => <span key={i} className={cn('rounded-sm', current === preset ? 'bg-primary/70' : 'bg-muted-foreground/40')} style={{ flexGrow: w }} />)}
+            </button>
+          )
+        })}
       </div>
       <p className="text-sm text-muted-foreground">
-        {current ? `${columns.length} column${columns.length === 1 ? '' : 's'}.` : `Custom layout with ${columns.length} column${columns.length === 1 ? '' : 's'}.`} Removing columns moves their content into the last remaining column.
-        Columns stack on mobile.
+        {t(current ? 'builderInspector.form.columnCount' : 'builderInspector.form.customLayout', { count: columns.length })}{t('builderInspector.form.columnsNote')}
       </p>
     </fieldset>
   )
 }
 
-const LAYOUTS: { value: Section['props']['layout']; label: string; hint: string }[] = [
-  { value: 'boxed', label: 'Boxed', hint: 'Content in the store’s page width.' },
-  { value: 'full', label: 'Full width background', hint: 'Background across the screen, content in the page width.' },
-  { value: 'full-bleed', label: 'Edge to edge', hint: 'Content across the whole screen.' },
+const LAYOUTS: { value: Section['props']['layout']; label: AdminMessageKey; hint: AdminMessageKey }[] = [
+  { value: 'boxed', label: 'builderInspector.form.layout.boxed', hint: 'builderInspector.form.layout.boxedHint' },
+  { value: 'full', label: 'builderInspector.form.layout.full', hint: 'builderInspector.form.layout.fullHint' },
+  { value: 'full-bleed', label: 'builderInspector.form.layout.bleed', hint: 'builderInspector.form.layout.bleedHint' },
 ]
 
 export function SectionForm({ node, onChange, errors, onCommand, theme, context = 'page', otherSticky = false }: FormProps<Section> & {
@@ -358,6 +369,7 @@ export function SectionForm({ node, onChange, errors, onCommand, theme, context 
   /** B6: another section of the document sticks already (at most one may). */
   otherSticky?: boolean
 }) {
+  const t = useT()
   const layout = LAYOUTS.find((l) => l.value === node.props.layout)
   const sticky = node.props.sticky === true
   // B6: sticky and the shapes are written only when set; turning them off removes the key.
@@ -370,10 +382,10 @@ export function SectionForm({ node, onChange, errors, onCommand, theme, context 
   const canStick = context === 'page' || context === 'cms' || context === 'zone'
   return (
     <div className="flex flex-col gap-4">
-      <FormField label="Width" error={errors.layout} hint={layout?.hint}>
+      <FormField label={t('builderInspector.size.width')} error={errors.layout} hint={layout ? t(layout.hint) : undefined}>
         <Select value={node.props.layout} onValueChange={(v) => setProps(node, onChange, { layout: v as Section['props']['layout'] })}>
-          <SelectTrigger className="w-full" aria-label="Width"><SelectValue /></SelectTrigger>
-          <SelectContent>{LAYOUTS.map((l) => <SelectItem key={l.value} value={l.value}>{l.label}</SelectItem>)}</SelectContent>
+          <SelectTrigger className="w-full" aria-label={t('builderInspector.size.width')}><SelectValue /></SelectTrigger>
+          <SelectContent>{LAYOUTS.map((l) => <SelectItem key={l.value} value={l.value}>{t(l.label)}</SelectItem>)}</SelectContent>
         </Select>
       </FormField>
       <ColumnPresetPicker nodeId={node.id} columns={node.columns} onCommand={onCommand} />
@@ -382,10 +394,10 @@ export function SectionForm({ node, onChange, errors, onCommand, theme, context 
         <div className="flex flex-col gap-1" data-testid="section-sticky">
           <div className="flex items-center gap-2">
             <Switch id={`sticky-${node.id}`} checked={sticky} disabled={!sticky && otherSticky} onCheckedChange={(on) => setOptional('sticky', on)} />
-            <Label htmlFor={`sticky-${node.id}`}>Stick to the top when scrolling</Label>
+            <Label htmlFor={`sticky-${node.id}`}>{t('builderInspector.form.sticky')}</Label>
           </div>
           <p className="pl-11 text-sm text-muted-foreground">
-            {!sticky && otherSticky ? 'Another section already sticks; only one section per page can.' : 'Stays visible below the store header, e.g. for a short offer bar. Keep it slim.'}
+            {t(!sticky && otherSticky ? 'builderInspector.form.stickyTaken' : 'builderInspector.form.stickyHint')}
           </p>
           <FieldError message={errors.sticky} />
         </div>
@@ -397,10 +409,11 @@ export function SectionForm({ node, onChange, errors, onCommand, theme, context 
 }
 
 export function InnerRowForm({ node, errors, onCommand }: FormProps<InnerRowElement> & { onCommand: (cmd: InspectorCommand) => void }) {
+  const t = useT()
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-muted-foreground">An inner row places elements side by side inside a column.</p>
-      <ColumnPresetPicker nodeId={node.id} columns={node.columns} onCommand={onCommand} label="Columns in this row" />
+      <p className="text-sm text-muted-foreground">{t('builderInspector.form.innerRow')}</p>
+      <ColumnPresetPicker nodeId={node.id} columns={node.columns} onCommand={onCommand} label={t('builderInspector.form.columnsInRow')} />
       <FieldError message={errors.columns} />
     </div>
   )
@@ -409,24 +422,25 @@ export function InnerRowForm({ node, errors, onCommand }: FormProps<InnerRowElem
 const pct = (n: number | undefined) => (n === undefined ? undefined : `${Number.isInteger(n) ? n : n.toFixed(2).replace(/0+$/, '')} %`)
 
 export function ColumnInfo({ node, parent, onCommand }: { node: Column; parent: BuilderNode | null; onCommand: (cmd: InspectorCommand) => void }) {
+  const t = useT()
   const desktop = pct(node.width.base) ?? '100 %'
-  const tablet = pct(node.width.tablet) ?? `${desktop} (as desktop)`
-  const mobile = pct(node.width.mobile) ?? `${pct(node.width.tablet) ?? desktop} (as tablet)`
+  const tablet = pct(node.width.tablet) ?? t('builderInspector.form.asDesktop', { width: desktop })
+  const mobile = pct(node.width.mobile) ?? t('builderInspector.form.asTablet', { width: pct(node.width.tablet) ?? desktop })
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-muted-foreground">A column holds elements. Change the column layout on its section or inner row.</p>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm" aria-label="Column width per device">
-        <dt className="text-muted-foreground">Desktop</dt>
+      <p className="text-sm text-muted-foreground">{t('builderInspector.form.columnInfo')}</p>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm" aria-label={t('builderInspector.form.columnWidths')}>
+        <dt className="text-muted-foreground">{t('builderInspector.device.desktop')}</dt>
         <dd>{desktop}</dd>
-        <dt className="text-muted-foreground">Tablet</dt>
+        <dt className="text-muted-foreground">{t('builderInspector.device.tablet')}</dt>
         <dd>{tablet}</dd>
-        <dt className="text-muted-foreground">Mobile</dt>
+        <dt className="text-muted-foreground">{t('builderInspector.device.mobile')}</dt>
         <dd>{mobile}</dd>
       </dl>
-      <p className="text-sm text-muted-foreground">{node.elements.length === 0 ? 'Empty: drag elements here.' : `${node.elements.length} element${node.elements.length === 1 ? '' : 's'}.`}</p>
+      <p className="text-sm text-muted-foreground">{node.elements.length === 0 ? t('builderInspector.form.columnEmpty') : t('builderInspector.form.elementCount', { count: node.elements.length })}</p>
       {parent && (
         <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => onCommand({ type: 'select', nodeId: parent.id })}>
-          <ArrowUpLeftIcon data-icon="inline-start" /> {parent.type === 'section' ? 'Select the section' : 'Select the inner row'}
+          <ArrowUpLeftIcon data-icon="inline-start" /> {t(parent.type === 'section' ? 'builderInspector.selectParent.section' : 'builderInspector.selectParent.innerRow')}
         </Button>
       )}
     </div>

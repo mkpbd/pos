@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useI18n } from '@/i18n/use-i18n'
 import { evaluateAudience } from '@/storefront/builder/audience/evaluate'
 import type { Audience, AudienceCampaigns, PreviewContext } from '@/storefront/builder/audience/types'
 import type { BuilderContent } from '@/storefront/builder/types'
@@ -30,6 +31,8 @@ export function needsNames(nodes: readonly { audience: Audience }[]): boolean {
 export function useAudienceBadges(content: Pick<BuilderContent, 'sections'>, context: PreviewContext | null): { badges: CanvasAudienceBadge[]; lookups: AudienceLookups; campaigns: AudienceCampaigns } {
   const nodes = useMemo(() => ruledNodes(content.sections), [content.sections])
   const data = useAudienceData({ enabled: needsNames(nodes) })
+  // The badge words follow the admin's language.
+  const { locale } = useI18n()
   const badges = useMemo(
     () =>
       nodes.map(({ id, audience }) => ({
@@ -37,7 +40,8 @@ export function useAudienceBadges(content: Pick<BuilderContent, 'sections'>, con
         text: audienceBadgeText(audience, data) ?? '',
         out: context ? !evaluateAudience(audience, context, { campaigns: data.campaignUtm }) : false,
       })),
-    [nodes, data, context],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- locale: the words are read in the admin's language
+    [nodes, data, context, locale],
   )
   return { badges, lookups: data, campaigns: data.campaignUtm }
 }

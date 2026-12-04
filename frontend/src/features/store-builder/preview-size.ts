@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { translate } from '@/i18n/use-i18n'
 import type { Device } from '@/storefront/builder/types'
 import { DEVICE_WIDTHS } from './canvas-config'
 
@@ -92,7 +93,7 @@ export function previewWidth(device: Device, p: PreviewPrefs): number {
 
 /** A width outside the device's breakpoint draws another design on the store: say so (null: none). */
 export function designNote(device: Device, width: number): string | null {
-  if (device === 'mobile' && width > PHONE_MAX) return `At ${width} px your store shows the tablet design (phones get the phone design below 640 px). What you change here still goes to the phone design.`
-  if (device === 'tablet' && width > TABLET_MAX) return `At ${width} px your store shows the computer design (tablets get the tablet design below 1024 px). What you change here still goes to the tablet design.`
+  if (device === 'mobile' && width > PHONE_MAX) return translate('builderEditor.size.noteTablet', { width: String(width) })
+  if (device === 'tablet' && width > TABLET_MAX) return translate('builderEditor.size.noteComputer', { width: String(width) })
   return null
 }

@@ -1,3 +1,5 @@
+import { errorMessage } from '@/i18n/api-errors'
+import { translate } from '@/i18n/use-i18n'
 import { API_BASE, ApiError } from '@/lib/api/client'
 import { MEDIA_ACCEPT, MEDIA_MAX_BYTES, type MediaItem } from '@/features/media/api'
 import { useSessionStore } from '@/stores/session-store'
@@ -17,8 +19,8 @@ export type DropTarget = 'image' | 'background'
 
 /** Why a file can't be used as a picture (null: fine). Mirrors the API's rules (JPEG, PNG, WebP, GIF up to 5 MB). */
 export function pictureFileProblem(file: { name: string; type: string; size: number }): string | null {
-  if (!MEDIA_ACCEPT.split(',').includes(file.type)) return `“${file.name}” isn’t a picture we can use. Use a JPEG, PNG, WebP, GIF or AVIF file.`
-  if (file.size > MEDIA_MAX_BYTES) return `“${file.name}” is larger than 5 MB. Make it smaller and try again.`
+  if (!MEDIA_ACCEPT.split(',').includes(file.type)) return translate('builderEditor.mu.notPicture', { name: file.name })
+  if (file.size > MEDIA_MAX_BYTES) return translate('builderEditor.mu.tooLarge', { name: file.name })
   return null
 }
 
@@ -72,11 +74,11 @@ export function uploadErrorMessage(error: unknown, fileName: string): string {
   if (error instanceof ApiError) {
     const field = error.fieldErrors.file?.[0]
     if (field) return `“${fileName}”: ${field}`
-    if (error.status === 403) return 'You don’t have permission to add pictures to the media library.'
-    if (error.status === 0) return 'The picture couldn’t be uploaded: the server can’t be reached. Check your connection.'
-    return `“${fileName}” couldn’t be uploaded: ${error.message}`
+    if (error.status === 403) return translate('builderEditor.mu.forbidden')
+    if (error.status === 0) return translate('builderEditor.mu.offline')
+    return translate('builderEditor.mu.failedWith', { name: fileName, message: errorMessage(error) })
   }
-  return `“${fileName}” couldn’t be uploaded. Try again.`
+  return translate('builderEditor.mu.failed', { name: fileName })
 }
 
 /** Where a node's background picture is set for a device (the narrowest breakpoint that sets one), or null. */

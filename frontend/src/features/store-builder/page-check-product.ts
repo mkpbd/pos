@@ -1,6 +1,7 @@
 import { documentContext } from '@/storefront/builder/registry'
 import type { PageCheckInput, PageCheckIssue } from './page-check'
 import { Collector, focus } from './page-check-core'
+import { ct } from './builder-text'
 import { elementsOfTypeWithState } from './store-page-core'
 
 /*
@@ -20,10 +21,10 @@ export function runProductLayoutCheck(input: PageCheckInput): PageCheckIssue[] {
       {
         code: 'product_title_missing',
         severity: 'warning',
-        message: 'This product page has no product name block. Shoppers and search engines need the name: add it (it is the page’s main heading).',
+        message: ct('issue.productNoTitle'),
         node_id: null,
         field: null,
-        fix: { kind: 'insert', label: 'Add the name', type: 'product_title' },
+        fix: { kind: 'insert', label: ct('fix.addName'), type: 'product_title' },
       },
       null,
     )
@@ -34,10 +35,10 @@ export function runProductLayoutCheck(input: PageCheckInput): PageCheckIssue[] {
       {
         code: 'product_buy_missing',
         severity: 'warning',
-        message: 'This product page has no Buy block, so shoppers can’t choose options or add the product to their cart. Add it.',
+        message: ct('issue.productNoBuy'),
         node_id: null,
         field: null,
-        fix: { kind: 'insert', label: 'Add the Buy block', type: 'product_buy' },
+        fix: { kind: 'insert', label: ct('fix.addBuy'), type: 'product_buy' },
       },
       null,
     )
@@ -47,10 +48,10 @@ export function runProductLayoutCheck(input: PageCheckInput): PageCheckIssue[] {
       {
         code: 'PRODUCT_BUY_DUPLICATE',
         severity: 'error',
-        message: 'A product page holds one Buy block. Keep one and delete this one.',
+        message: ct('issue.productExtraBuy'),
         node_id: extra.id,
         field: null,
-        fix: focus('Select it', extra.id, null),
+        fix: focus(ct('fix.selectIt'), extra.id, null),
       },
       null,
     )

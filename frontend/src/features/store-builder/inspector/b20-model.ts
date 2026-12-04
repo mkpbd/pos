@@ -24,7 +24,10 @@ import type {
 } from '@/storefront/builder/types'
 import { B20_DEFAULTS, B20_ENUMS, B20_LIMITS, B20_TEXT_LIMITS, type PropProblem } from '@/storefront/builder/validate'
 import { contrastRatio } from '@/features/storefront/contrast'
+import type { AdminMessageKey } from '@/i18n/types'
+import { translate } from '@/i18n/use-i18n'
 import type { Translations } from './bangla'
+import { translatedLabels, withLabels } from './b18-motion'
 
 export const B20_TYPES: ReadonlySet<string> = new Set(['animated_icon', 'illustration'])
 
@@ -32,74 +35,34 @@ export const B20_TYPES: ReadonlySet<string> = new Set(['animated_icon', 'illustr
  * Words
  * -------------------------------------------------------------------------------------------- */
 
-export const ICON_ANIMATIONS: readonly { value: AnimatedIconAnimation; label: string; hint: string }[] = [
-  { value: 'draw', label: 'Draw', hint: 'The lines draw themselves.' },
-  { value: 'pop', label: 'Pop', hint: 'Grows in with a little pop.' },
-  { value: 'bounce', label: 'Bounce', hint: 'Jumps up and lands.' },
-  { value: 'spin', label: 'Spin', hint: 'Turns once around.' },
-  { value: 'pulse', label: 'Pulse', hint: 'Gently grows and shrinks.' },
-  { value: 'wiggle', label: 'Wiggle', hint: 'Shakes from side to side.' },
-  { value: 'float', label: 'Float', hint: 'Drifts up and down.' },
-  { value: 'none', label: 'Still', hint: 'No movement.' },
-]
+export const ICON_ANIMATIONS: readonly { value: AnimatedIconAnimation; label: string; hint: string }[] = (['draw', 'pop', 'bounce', 'spin', 'pulse', 'wiggle', 'float', 'none'] as const).map((value) => ({
+  value,
+  get label() {
+    return translate(`builderForms.b20.animation.${value}` as AdminMessageKey)
+  },
+  get hint() {
+    return translate(`builderForms.b20.animationHint.${value}` as AdminMessageKey)
+  },
+}))
 
-export const ICON_TRIGGERS: readonly { value: AnimatedIconTrigger; label: string }[] = [
-  { value: 'view', label: 'Once, when shoppers see it' },
-  { value: 'hover', label: 'When pointed at or focused' },
-  { value: 'loop', label: 'Over and over' },
-]
+export const ICON_TRIGGERS: readonly { value: AnimatedIconTrigger; label: string }[] = withLabels('builderForms.b20.trigger', 'value', [{ value: 'view' }, { value: 'hover' }, { value: 'loop' }] as const)
 
-export const ICON_COLOR_ROLES: readonly { value: AnimatedIconColorRole; label: string }[] = [
-  { value: 'primary', label: 'Main colour' },
-  { value: 'accent', label: 'Accent colour' },
-  { value: 'secondary', label: 'Second colour' },
-  { value: 'text', label: 'Text colour' },
-  { value: 'custom', label: 'Your own colour' },
-]
+export const ICON_COLOR_ROLES: readonly { value: AnimatedIconColorRole; label: string }[] = withLabels('builderForms.b20.colorRole', 'value', [{ value: 'primary' }, { value: 'accent' }, { value: 'secondary' }, { value: 'text' }, { value: 'custom' }] as const)
 
-export const ICON_BACKGROUNDS: readonly { value: AnimatedIconBackground; label: string }[] = [
-  { value: 'none', label: 'None' },
-  { value: 'circle', label: 'Circle' },
-  { value: 'square', label: 'Rounded square' },
-  { value: 'soft', label: 'Soft blob' },
-]
+export const ICON_BACKGROUNDS: readonly { value: AnimatedIconBackground; label: string }[] = withLabels('builderForms.b20.background', 'value', [{ value: 'none' }, { value: 'circle' }, { value: 'square' }, { value: 'soft' }] as const)
 
-export const ICON_STROKES: readonly { value: number; label: string }[] = [
-  { value: 1, label: 'Thin' },
-  { value: 2, label: 'Regular' },
-  { value: 3, label: 'Bold' },
-]
+export const ICON_STROKES: readonly { value: number; label: string }[] = withLabels('builderForms.b20.stroke', 'value', [{ value: 1 }, { value: 2 }, { value: 3 }])
 
 /** Quick sizes (any size in range can be typed). */
-export const ICON_SIZES = [
-  { value: 32, label: 'Small' },
-  { value: 64, label: 'Medium' },
-  { value: 96, label: 'Large' },
-  { value: 140, label: 'Extra large' },
-] as const
+export const ICON_SIZES = withLabels('builderForms.b20.iconSize', 'value', [{ value: 32 }, { value: 64 }, { value: 96 }, { value: 140 }] as const)
 
-export const ILLUSTRATION_PLAYS: readonly { value: IllustrationPlay; label: string }[] = [
-  { value: 'view', label: 'Once, when shoppers see it' },
-  { value: 'hover', label: 'When pointed at' },
-  { value: 'loop', label: 'Over and over' },
-]
+export const ILLUSTRATION_PLAYS: readonly { value: IllustrationPlay; label: string }[] = withLabels('builderForms.b20.play', 'value', [{ value: 'view' }, { value: 'hover' }, { value: 'loop' }] as const)
 
-export const ILLUSTRATION_SIZES: readonly { value: IllustrationSize; label: string }[] = [
-  { value: 'small', label: 'Small' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'large', label: 'Large' },
-]
+export const ILLUSTRATION_SIZES: readonly { value: IllustrationSize; label: string }[] = withLabels('builderForms.b20.illustrationSize', 'value', [{ value: 'small' }, { value: 'medium' }, { value: 'large' }] as const)
 
-export const ILLUSTRATION_PALETTES: readonly { value: IllustrationPalette; label: string }[] = [
-  { value: 'theme', label: 'Theme colours' },
-  { value: 'mono', label: 'One colour' },
-]
+export const ILLUSTRATION_PALETTES: readonly { value: IllustrationPalette; label: string }[] = withLabels('builderForms.b20.palette', 'value', [{ value: 'theme' }, { value: 'mono' }] as const)
 
-export const B20_ALIGN = [
-  { value: 'left', label: 'Left' },
-  { value: 'center', label: 'Centre' },
-  { value: 'right', label: 'Right' },
-] as const
+export const B20_ALIGN = withLabels('builderForms.common.align', 'value', [{ value: 'left' }, { value: 'center' }, { value: 'right' }] as const)
 
 export const BACKGROUND_FX_LABELS: Record<Exclude<BackgroundFxType, 'none'>, { label: string; label_bn: string }> = {
   gradient_flow: { label: 'Flowing colours', label_bn: 'রঙের ঢেউ' },
@@ -113,18 +76,11 @@ export const BACKGROUND_FX_LABELS: Record<Exclude<BackgroundFxType, 'none'>, { l
   stars: { label: 'Stars', label_bn: 'তারা' },
 }
 
-export const BACKGROUND_FX_DENSITIES: readonly { value: BackgroundFxDensity; label: string }[] = [
-  { value: 'low', label: 'A few' },
-  { value: 'medium', label: 'Some' },
-  { value: 'high', label: 'Many' },
-]
+export const BACKGROUND_FX_DENSITIES: readonly { value: BackgroundFxDensity; label: string }[] = withLabels('builderForms.b20.fx.density', 'value', [{ value: 'low' }, { value: 'medium' }, { value: 'high' }] as const)
 
-export const BACKGROUND_FX_SPEEDS: readonly { value: BackgroundFxSpeed; label: string }[] = [
-  { value: 'slow', label: 'Slow' },
-  { value: 'normal', label: 'Normal' },
-]
+export const BACKGROUND_FX_SPEEDS: readonly { value: BackgroundFxSpeed; label: string }[] = withLabels('builderForms.b20.fx.speed', 'value', [{ value: 'slow' }, { value: 'normal' }] as const)
 
-export const BACKGROUND_FX_COLOR_LABELS: Record<BackgroundFxColorRole, string> = { primary: 'Main colour', accent: 'Accent colour', secondary: 'Second colour', surface: 'Card background' }
+export const BACKGROUND_FX_COLOR_LABELS: Record<BackgroundFxColorRole, string> = translatedLabels('builderForms.b20.fx.colour', ['primary', 'accent', 'secondary', 'surface'])
 
 /** The colours a type uses when none are chosen (backend `enums.background_fx_default_colors`). */
 export const BACKGROUND_FX_DEFAULT_COLORS: Record<Exclude<BackgroundFxType, 'none'>, BackgroundFxColorRole[]> = {
@@ -168,7 +124,7 @@ export function iconGroups(enums: Record<string, unknown> | undefined, names: re
   const groups = (source.length > 0 ? source : [...fallback]).map((g) => ({ ...g, icons: g.icons.filter((n) => names.includes(n)) })).filter((g) => g.icons.length > 0)
   const grouped = new Set(groups.flatMap((g) => g.icons))
   const rest = names.filter((n) => !grouped.has(n))
-  return rest.length > 0 ? [...groups, { key: 'more', label: 'More', label_bn: 'আরও', icons: rest }] : groups
+  return rest.length > 0 ? [...groups, { key: 'more', label: translate('builderForms.b20.more'), label_bn: 'আরও', icons: rest }] : groups
 }
 
 /** `enums.animated_icon_keywords` ({name: {en, bn}}), else the fallback. */
@@ -268,7 +224,7 @@ export function iconContrastHint(color: string | undefined, colors: Record<strin
   const background = colors?.canvas ?? '#ffffff'
   const ratio = contrastRatio(color, background)
   if (ratio === null || ratio >= ICON_CONTRAST_MIN) return null
-  return { ratio, text: `This colour is hard to see on your page background (${ratio.toFixed(1)}:1). Choose a darker or brighter one: at least ${ICON_CONTRAST_MIN}:1.` }
+  return { ratio, text: translate('builderForms.b20.contrast', { ratio: ratio.toFixed(1), min: ICON_CONTRAST_MIN }) }
 }
 
 /** Props after choosing a colour role: `color` only with `custom` (starting from the colour shown now). */
@@ -346,35 +302,35 @@ export function b20Message(type: string, problem: PropProblem): string {
   const { path, code } = problem
   if (code === 'too_long') {
     const max = (B20_TEXT_LIMITS as Record<string, Record<string, number>>)[type]?.[path]
-    return max ? `At most ${max} characters.` : 'This is too long.'
+    return max ? translate('builderForms.b20.problem.max', { max }) : translate('builderForms.b20.problem.tooLong')
   }
   switch (`${type}.${path}`) {
     case 'animated_icon.name':
-      return 'Choose an icon.'
+      return translate('builderForms.b20.problem.icon')
     case 'animated_icon.animation':
-      return 'Choose an animation.'
+      return translate('builderForms.b20.problem.animation')
     case 'animated_icon.trigger':
     case 'illustration.play':
-      return 'Choose when it plays.'
+      return translate('builderForms.b20.problem.trigger')
     case 'animated_icon.size':
-      return `Use a whole number from ${B20_LIMITS.iconSize.min} to ${B20_LIMITS.iconSize.max} px.`
+      return translate('builderForms.b20.problem.iconSize', { min: B20_LIMITS.iconSize.min, max: B20_LIMITS.iconSize.max })
     case 'animated_icon.stroke':
-      return 'Choose a line weight.'
+      return translate('builderForms.b20.problem.stroke')
     case 'animated_icon.color_role':
-      return 'Choose a colour.'
+      return translate('builderForms.b20.problem.colorRole')
     case 'animated_icon.color':
-      return code === 'required' ? 'Choose your colour.' : 'Use a colour such as #0f766e.'
+      return code === 'required' ? translate('builderForms.b20.problem.colorRequired') : translate('builderForms.b20.problem.color')
     case 'animated_icon.background':
-      return 'Choose a background shape.'
+      return translate('builderForms.b20.problem.background')
     case 'illustration.name':
-      return 'Choose an illustration.'
+      return translate('builderForms.b20.problem.illustration')
     case 'illustration.size':
-      return 'Choose a size.'
+      return translate('builderForms.b20.problem.size')
     case 'illustration.align':
-      return 'Choose a position.'
+      return translate('builderForms.b20.problem.align')
     case 'illustration.palette':
-      return 'Choose the colours.'
+      return translate('builderForms.b20.problem.palette')
     default:
-      return 'This value isn’t valid.'
+      return translate('builderForms.b20.problem.invalid')
   }
 }

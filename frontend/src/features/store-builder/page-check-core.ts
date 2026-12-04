@@ -1,5 +1,7 @@
 import { elementMeta } from '@/storefront/builder/registry'
 import type { ResponsiveStyle } from '@/storefront/builder/types'
+import { currentI18n } from '@/i18n/use-i18n'
+import { ct, elementName } from './builder-text'
 import type { PageCheckFix, PageCheckIssue, PageCheckTab } from './page-check'
 
 /*
@@ -41,8 +43,8 @@ export class Collector {
     // Inside a global section: report on the reference; it's changed in the global itself.
     if (place?.owner) {
       node_id = place.owner
-      fix = { kind: 'focus', label: 'Select the global section', node_id: place.owner, tab: 'content', field: null }
-      message = `${message} It is inside the global section${place.ownerTitle ? ` “${place.ownerTitle}”` : ''}: change it there.`
+      fix = { kind: 'focus', label: ct('fix.selectGlobal'), node_id: place.owner, tab: 'content', field: null }
+      message = ct('issue.inGlobal', { message, title: quotedTitle(place.ownerTitle) })
     }
     const key = `${issue.code}:${issue.node_id ?? ''}:${issue.field ?? ''}`
     if (this.keys.has(key)) return
@@ -53,10 +55,15 @@ export class Collector {
 
 export const focus = (label: string, node_id: string | null, field: string | null, tab: PageCheckTab = 'content'): PageCheckFix => ({ kind: 'focus', label, node_id, tab, field })
 
+/** ` “Name”` (with its leading space) for messages, '' without a name. */
+export const quotedTitle = (title: string | null | undefined) => (title ? ct('title', { title }) : '')
+
+/** A node's type in running text: lower case in English ("section", "inner row", "product grid"); Bangla by name. */
 export function label(type: string): string {
-  if (type === 'section') return 'section'
-  if (type === 'inner_row') return 'inner row'
-  return (elementMeta(type)?.label ?? type).toLowerCase()
+  const english = currentI18n().locale === 'en'
+  if (type === 'section') return english ? 'section' : ct('name.section')
+  if (type === 'inner_row') return english ? 'inner row' : ct('name.innerRow')
+  return english ? (elementMeta(type)?.label ?? type).toLowerCase() : elementName(type)
 }
 
 export const visibleAnywhere = (node: { visibility?: Partial<Record<string, boolean>> }) =>

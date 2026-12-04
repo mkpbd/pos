@@ -1,5 +1,6 @@
 import { FlaskConicalIcon } from 'lucide-react'
 import type { Rect } from '@/storefront/builder/canvas/protocol'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import type { ExperimentArm } from './experiments-model'
 
@@ -27,6 +28,7 @@ export type ArmSwitchLayer = {
 const PILL_HEIGHT = 30
 
 export function ArmSwitchers({ layer, rects, scale, height }: { layer: ArmSwitchLayer; rects: Record<string, Rect>; scale: number; height: number }) {
+  const t = useT()
   return (
     <>
       {layer.tests.map((test) => {
@@ -43,20 +45,20 @@ export function ArmSwitchers({ layer, rects, scale, height }: { layer: ArmSwitch
           <div key={test.id} className="pointer-events-none absolute flex justify-end" style={{ left, width: right - left, top: y }}>
             <div
               role="group"
-              aria-label={`A/B test “${test.name}”: version shown on the canvas`}
+              aria-label={t('builderPanels.ab.switch.group', { name: test.name })}
               data-testid={`arm-switch-${test.id}`}
               className="pointer-events-auto mr-1.5 flex items-center gap-1 rounded-full bg-violet-800 py-0.5 pr-0.5 pl-2 text-xs text-white shadow-lg"
             >
               <FlaskConicalIcon className="size-3.5 shrink-0" aria-hidden />
-              <span className="whitespace-nowrap">Showing version</span>
+              <span className="whitespace-nowrap">{t('builderPanels.ab.switch.showing')}</span>
               {(['A', 'B'] as const).map((arm) => (
                 <button
                   key={arm}
                   type="button"
                   aria-pressed={test.shown === arm}
-                  aria-label={`Version ${arm}`}
+                  aria-label={t('builderPanels.ab.version', { arm })}
                   disabled={!test.has[arm]}
-                  title={test.has[arm] ? `Show version ${arm}` : `Version ${arm} has no sections`}
+                  title={t(test.has[arm] ? 'builderPanels.ab.switch.show' : 'builderPanels.ab.switch.empty', { arm })}
                   onClick={() => layer.onShow(test.id, arm)}
                   className={cn(
                     'flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 font-semibold focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-1 focus-visible:ring-offset-violet-800 focus-visible:outline-none disabled:opacity-50',

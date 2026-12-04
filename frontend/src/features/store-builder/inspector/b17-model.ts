@@ -7,6 +7,8 @@
 
 import type { OrnamentProps, PaymentWallet, TrustBadgeItem } from '@/storefront/builder/types'
 import { B17_ENUMS, B17_LIMITS, B17_TEXT_LIMITS, type PropProblem } from '@/storefront/builder/validate'
+import { translate } from '@/i18n/use-i18n'
+import { translatedLabels, withLabels } from './b18-motion'
 
 export const B17_TYPES: ReadonlySet<string> = new Set(['ornament', 'payment_badges', 'delivery_promise', 'bangla_date'])
 
@@ -20,43 +22,18 @@ export const WALLET_NAMES: Record<PaymentWallet, { en: string; bn: string }> = {
   upay: { en: 'Upay', bn: 'উপায়' },
 }
 
-export const ALIGN_OPTIONS = [
-  { value: 'left', label: 'Left' },
-  { value: 'center', label: 'Centre' },
-  { value: 'right', label: 'Right' },
-] as const
+export const ALIGN_OPTIONS = withLabels('builderForms.common.align', 'value', [{ value: 'left' }, { value: 'center' }, { value: 'right' }] as const)
 
-export const ORNAMENT_FLIPS = [
-  { value: 'none', label: 'As drawn' },
-  { value: 'horizontal', label: 'Mirrored (left ↔ right)' },
-  { value: 'vertical', label: 'Upside down' },
-  { value: 'both', label: 'Mirrored and upside down' },
-] as const
+export const ORNAMENT_FLIPS = withLabels('builderForms.b17.flip', 'value', [{ value: 'none' }, { value: 'horizontal' }, { value: 'vertical' }, { value: 'both' }] as const)
 
-export const PAYMENT_STYLES = [
-  { value: 'chips', label: 'Small badges in a row' },
-  { value: 'list', label: 'A list, one per line' },
-] as const
+export const PAYMENT_STYLES = withLabels('builderForms.b17.paymentStyle', 'value', [{ value: 'chips' }, { value: 'list' }] as const)
 
-export const DELIVERY_LAYOUTS = [
-  { value: 'cards', label: 'Cards side by side' },
-  { value: 'list', label: 'A list' },
-  { value: 'bar', label: 'One slim bar' },
-] as const
+export const DELIVERY_LAYOUTS = withLabels('builderForms.b17.deliveryLayout', 'value', [{ value: 'cards' }, { value: 'list' }, { value: 'bar' }] as const)
 
-export const BANGLA_DATE_STYLES = [
-  { value: 'plain', label: 'Plain text' },
-  { value: 'badge', label: 'Small badge' },
-  { value: 'card', label: 'Card' },
-] as const
+export const BANGLA_DATE_STYLES = withLabels('builderForms.b17.dateStyle', 'value', [{ value: 'plain' }, { value: 'badge' }, { value: 'card' }] as const)
 
 /** Quick sizes (any size in range can be typed). */
-export const ORNAMENT_SIZES = [
-  { value: 32, label: 'Small' },
-  { value: 64, label: 'Medium' },
-  { value: 96, label: 'Large' },
-  { value: 160, label: 'Extra large' },
-] as const
+export const ORNAMENT_SIZES = withLabels('builderForms.b17.size', 'value', [{ value: 32 }, { value: 64 }, { value: 96 }, { value: 160 }] as const)
 
 /** Wallets in the fixed order (bKash, Nagad, Rocket, Upay), without duplicates or unknown keys. */
 export function toggleWallet(wallets: readonly string[], wallet: PaymentWallet, on: boolean): PaymentWallet[] {
@@ -94,42 +71,37 @@ export function withBadgeLink<T extends TrustBadgeItem>(item: T, url: string | n
  * Messages
  * -------------------------------------------------------------------------------------------- */
 
-const REQUIRED: Record<string, string> = {
-  'payment_badges.title': 'Enter the title, e.g. “How you can pay”.',
-  'delivery_promise.title': 'Enter the title, e.g. “Delivery”.',
-  'ornament.color': 'Choose a colour.',
-  'ornament.name': 'Choose a drawing.',
-}
+const REQUIRED: Record<string, string> = translatedLabels('builderForms.b17.required', ['payment_badges.title', 'delivery_promise.title', 'ornament.color', 'ornament.name'])
 
 /** A friendly message for a B17 prop problem (`b17PropProblems`). */
 export function b17Message(type: string, problem: PropProblem): string {
   const { path, code } = problem
   const field = path.split('.')[0] ?? ''
-  if (code === 'required') return REQUIRED[`${type}.${field}`] ?? 'This can’t be empty.'
+  if (code === 'required') return REQUIRED[`${type}.${field}`] ?? translate('builderForms.b17.problem.empty')
   if (code === 'too_long') {
     const max = (B17_TEXT_LIMITS as Record<string, Record<string, number>>)[type]?.[field]
-    return max ? `At most ${max} characters.` : 'This is too long.'
+    return max ? translate('builderForms.b17.problem.max', { max }) : translate('builderForms.b17.problem.tooLong')
   }
   switch (`${type}.${field}`) {
     case 'ornament.name':
-      return 'Choose a drawing.'
+      return translate('builderForms.b17.problem.drawing')
     case 'ornament.color':
     case 'ornament.secondary_color':
-      return 'Use a colour such as #b45309 or a theme colour.'
+      return translate('builderForms.b17.problem.colour')
     case 'ornament.size':
-      return `Use a whole number from ${B17_LIMITS.ornamentSize.min} to ${B17_LIMITS.ornamentSize.max} px.`
+      return translate('builderForms.b17.problem.size', { min: B17_LIMITS.ornamentSize.min, max: B17_LIMITS.ornamentSize.max })
     case 'ornament.opacity':
-      return `Use ${B17_LIMITS.ornamentOpacity.min} % to ${B17_LIMITS.ornamentOpacity.max} %.`
+      return translate('builderForms.b17.problem.opacity', { min: B17_LIMITS.ornamentOpacity.min, max: B17_LIMITS.ornamentOpacity.max })
     case 'ornament.repeat':
-      return 'Only border drawings repeat across the width.'
+      return translate('builderForms.b17.problem.repeat')
     case 'payment_badges.wallets':
-      return code === 'duplicate' ? 'A wallet is in the list twice.' : 'Choose wallets from the list.'
+      return code === 'duplicate' ? translate('builderForms.b17.problem.walletTwice') : translate('builderForms.b17.problem.wallets')
     case 'delivery_promise.zones':
-      if (code === 'too_few') return 'Choose at least one delivery area, or “All delivery areas”.'
-      if (code === 'too_many') return `Choose at most ${B17_LIMITS.deliveryZones.max} delivery areas, or “All delivery areas”.`
-      return 'Choose delivery areas from the list.'
+      if (code === 'too_few') return translate('builderForms.b17.problem.zonesFew')
+      if (code === 'too_many') return translate('builderForms.b17.problem.zonesMany', { max: B17_LIMITS.deliveryZones.max })
+      return translate('builderForms.b17.problem.zones')
   }
-  return code === 'invalid' && ['show_store_methods', 'show_price', 'show_cod', 'show_free_over', 'show_gregorian', 'show_hijri', 'repeat'].includes(field) ? 'This is on or off.' : 'Choose one of the options.'
+  return code === 'invalid' && ['show_store_methods', 'show_price', 'show_cod', 'show_free_over', 'show_gregorian', 'show_hijri', 'repeat'].includes(field) ? translate('builderForms.b17.problem.onOff') : translate('builderForms.b17.problem.option')
 }
 
 /* ----------------------------------------------------------------------------------------------

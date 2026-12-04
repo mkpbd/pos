@@ -5,6 +5,7 @@
  * within the server's limits); the screen-reader sentence per row; and the content edits.
  */
 
+import { translate } from '@/i18n/use-i18n'
 import { B6_LIMITS } from '@/storefront/builder/validate'
 import type { BuilderContent, BuilderNode, Motion, MotionEasing } from '@/storefront/builder/types'
 import { ENTRANCE_LABELS, motionState, toMotion } from '../inspector/b9-motion'
@@ -18,14 +19,11 @@ export const DELAY_LIMITS = B6_LIMITS.motionDelay
 export const DURATION_LIMITS = B6_LIMITS.motionDuration
 
 export const EASINGS: readonly MotionEasing[] = ['smooth', 'snappy', 'gentle', 'spring', 'bounce', 'linear']
-export const EASING_LABELS: Record<MotionEasing, string> = {
-  smooth: 'Smooth',
-  snappy: 'Snappy',
-  gentle: 'Gentle',
-  spring: 'Springy',
-  bounce: 'Bouncy',
-  linear: 'Even',
-}
+/** Easing names in the admin's language (read when drawn). */
+export const EASING_LABELS: Record<MotionEasing, string> = Object.defineProperties(
+  {} as Record<MotionEasing, string>,
+  Object.fromEntries(EASINGS.map((easing) => [easing, { enumerable: true, get: () => translate(`builderTools.easing.${easing}`) }])),
+)
 
 export type TimelineRow = {
   id: string
@@ -145,7 +143,7 @@ export function keyTiming(timing: Timing, key: string, shift: boolean): Timing |
 
 /** 200 → "0.20 s". */
 export function seconds(ms: number): string {
-  return `${(ms / 1000).toFixed(2)} s`
+  return translate('builderTools.timeline.seconds', { value: (ms / 1000).toFixed(2) })
 }
 
 export function entranceName(entrance: string): string {
@@ -155,10 +153,10 @@ export function entranceName(entrance: string): string {
 
 /** "Heading: starts 0.20 s, lasts 0.60 s, slide up" (the start includes a staggering parent's wait). */
 export function rowDescription(row: TimelineRow): string {
-  if (row.entrance === 'none') return `${row.label}: no entrance`
-  const wait = row.offset > 0 ? ` (waits ${seconds(row.offset)} for the parts before it)` : ''
-  const easing = row.easing !== 'smooth' ? `, ${EASING_LABELS[row.easing].toLowerCase()}` : ''
-  return `${row.label}: starts ${seconds(row.offset + row.delay)}${wait}, lasts ${seconds(row.duration)}, ${entranceName(row.entrance)}${easing}`
+  if (row.entrance === 'none') return translate('builderTools.timeline.rowNone', { label: row.label })
+  const vars = { label: row.label, start: seconds(row.offset + row.delay), length: seconds(row.duration), entrance: entranceName(row.entrance) }
+  const text = row.offset > 0 ? translate('builderTools.timeline.rowWait', { ...vars, wait: seconds(row.offset) }) : translate('builderTools.timeline.row', vars)
+  return row.easing !== 'smooth' ? translate('builderTools.timeline.withEasing', { text, easing: EASING_LABELS[row.easing].toLowerCase() }) : text
 }
 
 /** Bar position in percent of the track. */

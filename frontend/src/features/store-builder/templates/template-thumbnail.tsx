@@ -124,7 +124,8 @@ function Wireframe({ shape }: { shape: Shape }) {
   }
 }
 
-export function TemplateThumbnail({ template, className }: { template: Pick<BuilderTemplate, 'id' | 'scope' | 'category' | 'name' | 'thumbnail_url'>; className?: string }) {
+/** `name`: the name to show (BN3c: a built-in template's translated name); the picture is chosen from the template's own. */
+export function TemplateThumbnail({ template, className, name = template.name }: { template: Pick<BuilderTemplate, 'id' | 'scope' | 'category' | 'name' | 'thumbnail_url'>; className?: string; name?: string }) {
   const [failed, setFailed] = useState<string | null>(null)
   const url = template.thumbnail_url
   if (url && failed !== url) {
@@ -148,7 +149,7 @@ export function TemplateThumbnail({ template, className }: { template: Pick<Buil
       </div>
       <div className="absolute inset-x-0 bottom-0 flex items-center gap-1.5 border-t bg-background/85 px-2 py-1.5 text-[11px] font-medium text-muted-foreground">
         <Icon className="size-3.5 shrink-0" />
-        <span className="truncate">{template.name}</span>
+        <span className="truncate">{name}</span>
         {/* B11: section templates without a screenshot also say what kind of section they are. */}
         {template.scope === 'section' && template.category && (
           <span className="ml-auto shrink-0 rounded-sm bg-muted px-1 text-[10px] font-normal" data-testid="template-placeholder-category">

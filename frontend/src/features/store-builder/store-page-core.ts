@@ -1,4 +1,5 @@
 import { TEMPLATE_CORE_ELEMENT, type StoreTemplateKey } from '@/storefront/builder/templates/types'
+import { currentI18n, translate } from '@/i18n/use-i18n'
 import type { BuilderContent } from '@/storefront/builder/types'
 
 /*
@@ -7,12 +8,18 @@ import type { BuilderContent } from '@/storefront/builder/types'
  * page-not-found message) — counted and named for the Add panel, inserting and the page check.
  */
 
-/** The main part's name in plain words. */
+/** The main part's name in plain words (English; `coreName` reads the admin's language). */
 export const CORE_NAMES: Record<string, string> = {
   product_listing: 'the product list',
   blog_post_body: 'the blog post',
   order_summary: 'the order details',
   not_found_message: 'the “page not found” message',
+}
+
+/** BN3c: the main part's name in the admin's language. */
+function coreName(type: string): string {
+  if (currentI18n().locale === 'en') return CORE_NAMES[type] ?? translate('builderEditor.core.main')
+  return type in CORE_NAMES ? translate(`builderEditor.core.${type as 'product_listing' | 'blog_post_body' | 'order_summary' | 'not_found_message'}`) : translate('builderEditor.core.main')
 }
 
 export const coreElementOf = (template: StoreTemplateKey): string => TEMPLATE_CORE_ELEMENT[template]
@@ -42,14 +49,14 @@ export function elementsOfTypeWithState(content: BuilderContent, type: string): 
 /** The ids of the elements of a type, in page order. */
 export const elementsOfType = (content: BuilderContent, type: string): string[] => elementsOfTypeWithState(content, type).map((e) => e.id)
 
-/** B22b: why a second Buy block can't be added. */
+/** B22b: why a second Buy block can't be added (English; shown text: `translate('builderEditor.core.buyTaken')`). */
 export const PRODUCT_BUY_TAKEN = 'This product page already has its Buy block. A page holds one — move the one you have instead.'
 
 /** Why an element can't be added to this store page design now (it holds its main part once), or null. */
 export function coreInsertRefusal(content: BuilderContent, type: string, template: StoreTemplateKey | null): string | null {
   // B22b: a product page layout holds its Buy block once (only product layouts can hold one).
-  if (type === 'product_buy') return elementsOfType(content, type).length > 0 ? PRODUCT_BUY_TAKEN : null
+  if (type === 'product_buy') return elementsOfType(content, type).length > 0 ? translate('builderEditor.core.buyTaken') : null
   if (!template || coreElementOf(template) !== type) return null
   if (elementsOfType(content, type).length === 0) return null
-  return `This page already has ${CORE_NAMES[type] ?? 'its main part'}. A store page holds it once — move the one you have instead.`
+  return translate('builderEditor.core.taken', { name: coreName(type) })
 }

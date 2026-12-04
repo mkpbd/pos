@@ -1,4 +1,5 @@
 import { shiftDate, todayIn } from '@/features/promotions/report'
+import { currentI18n, translate } from '@/i18n/use-i18n'
 import type { HeatCell, InsightsDevice, InsightsSection, InsightsTotals, VitalKey, VitalRating } from './insights-api'
 
 /*
@@ -9,7 +10,11 @@ import type { HeatCell, InsightsDevice, InsightsSection, InsightsTotals, VitalKe
 
 /* ------------------------------------------------------------------------------- numbers ----- */
 
-export const formatCount = (n: number): string => n.toLocaleString('en-US')
+/** 1240 → "1,240" (English as before; Bangla with its grouping and Latin digits). */
+export const formatCount = (n: number): string => {
+  const i18n = currentI18n()
+  return i18n.locale === 'bn' ? i18n.number(n) : n.toLocaleString('en-US')
+}
 
 /** 3.14159 → "3.1 %" (a no-break space keeps the sign with its number); null → "—". */
 export function formatPercent(value: number | null): string {
@@ -24,24 +29,31 @@ export function conversionOf(totals: Pick<InsightsTotals, 'conversion' | 'orders
   return totals.unique_visitors > 0 ? (totals.orders / totals.unique_visitors) * 100 : null
 }
 
-const plural = (n: number, one: string, many: string) => `${formatCount(n)} ${n === 1 ? one : many}`
-
 /** "1,240 people saw this page; 38 ordered (3.1 %)." */
-export function headline(totals: InsightsTotals, noun = 'page'): string {
-  if (totals.unique_visitors === 0 && totals.views === 0) return `Nobody has opened this ${noun} in these days yet.`
+export function headline(totals: InsightsTotals, noun = translate('builderPanels.review.page')): string {
+  if (totals.unique_visitors === 0 && totals.views === 0) return translate('builderPanels.insights.headline.none', { noun })
   const people = totals.unique_visitors > 0 ? totals.unique_visitors : totals.views
-  const saw = `${plural(people, 'person', 'people')} saw this ${noun}`
-  if (totals.orders === 0) return `${saw}; nobody ordered from it yet.`
-  return `${saw}; ${formatCount(totals.orders)} ordered (${formatPercent(conversionOf(totals))}).`
+  if (totals.orders === 0) return translate('builderPanels.insights.headline.noOrders', { count: people, noun })
+  return translate('builderPanels.insights.headline.orders', { count: people, noun, orders: formatCount(totals.orders), percent: formatPercent(conversionOf(totals)) })
 }
 
 /* ------------------------------------------------------------------------------- period ------ */
 
 export type PeriodPreset = '7' | '30' | '90'
+/** A list entry whose label is read in the admin's language whenever it is shown. */
+function labelled<V extends string>(value: V, key: Parameters<typeof translate>[0]): { value: V; label: string } {
+  return {
+    value,
+    get label() {
+      return translate(key)
+    },
+  }
+}
+
 export const PERIOD_PRESETS: { value: PeriodPreset; label: string }[] = [
-  { value: '7', label: 'Last 7 days' },
-  { value: '30', label: 'Last 30 days' },
-  { value: '90', label: 'Last 90 days' },
+  labelled('7', 'builderPanels.insights.preset.7'),
+  labelled('30', 'builderPanels.insights.preset.30'),
+  labelled('90', 'builderPanels.insights.preset.90'),
 ]
 
 /** The server keeps visits for 90 days and answers at most 365 days at once. */
@@ -67,28 +79,49 @@ const dayNumber = (date: string) => {
 
 /** Why a custom period can't be used (null = fine). */
 export function periodProblem(from: string, to: string): string | null {
-  if (!DATE.test(from) || !DATE.test(to)) return 'Choose both dates.'
-  if (from > to) return 'The first day must be on or before the last day.'
-  if (dayNumber(to) - dayNumber(from) + 1 > MAX_RANGE_DAYS) return `Choose ${MAX_RANGE_DAYS} days or fewer.`
+  if (!DATE.test(from) || !DATE.test(to)) return translate('builderPanels.insights.problem.dates')
+  if (from > to) return translate('builderPanels.insights.problem.order')
+  if (dayNumber(to) - dayNumber(from) + 1 > MAX_RANGE_DAYS) return translate('builderPanels.insights.problem.long', { max: String(MAX_RANGE_DAYS) })
   return null
 }
 
 export const DEVICE_FILTERS: { value: InsightsDevice; label: string }[] = [
-  { value: 'all', label: 'All devices' },
-  { value: 'desktop', label: 'Computers' },
-  { value: 'tablet', label: 'Tablets' },
-  { value: 'mobile', label: 'Phones' },
+  labelled('all', 'builderPanels.insights.device.all'),
+  labelled('desktop', 'builderPanels.insights.device.desktop'),
+  labelled('tablet', 'builderPanels.insights.device.tablet'),
+  labelled('mobile', 'builderPanels.insights.device.mobile'),
 ]
 
 /* ------------------------------------------------------------------------------- web vitals -- */
 
-export const VITALS: { key: VitalKey; name: string; question: string; explain: string }[] = [
-  { key: 'lcp', name: 'Loading', question: 'How fast the main picture or text appears', explain: 'Good is 2.5 seconds or less. Smaller pictures near the top help most.' },
-  { key: 'inp', name: 'Response', question: 'How fast the page reacts to a tap or click', explain: 'Good is 0.2 seconds or less. Fewer videos, carousels and custom code help.' },
-  { key: 'cls', name: 'Steadiness', question: 'How little the page jumps while it loads', explain: 'Good is 0.1 or less. Pictures with a fixed shape keep things in place.' },
-]
+function vital(key: VitalKey): { key: VitalKey; name: string; question: string; explain: string } {
+  return {
+    key,
+    get name() {
+      return translate(`builderPanels.insights.vital.${key}`)
+    },
+    get question() {
+      return translate(`builderPanels.insights.vital.${key}.question`)
+    },
+    get explain() {
+      return translate(`builderPanels.insights.vital.${key}.explain`)
+    },
+  }
+}
 
-export const RATING_LABEL: Record<VitalRating, string> = { good: 'Good', needs_improvement: 'Could be better', poor: 'Slow' }
+export const VITALS: { key: VitalKey; name: string; question: string; explain: string }[] = [vital('lcp'), vital('inp'), vital('cls')]
+
+export const RATING_LABEL: Record<VitalRating, string> = {
+  get good() {
+    return translate('builderPanels.insights.rating.good')
+  },
+  get needs_improvement() {
+    return translate('builderPanels.insights.rating.needs_improvement')
+  },
+  get poor() {
+    return translate('builderPanels.insights.rating.poor')
+  },
+}
 
 export function formatVital(key: VitalKey, value: number | null): string {
   if (value === null) return '—'
@@ -136,9 +169,7 @@ const COLUMNS = ['left', 'centre', 'right'] as const
 export function placeWords(cx: number, cy: number): string {
   const row = ROWS[Math.min(2, Math.floor((cy * 3) / GRID))]!
   const column = COLUMNS[Math.min(2, Math.floor((cx * 3) / GRID))]!
-  if (row === 'middle' && column === 'centre') return 'middle'
-  if (column === 'centre') return `${row} centre`
-  return `${row} ${column}`
+  return translate(`builderPanels.insights.place.${row}_${column}`)
 }
 
 export type ClickSpot = { place: string; clicks: number; share: number }

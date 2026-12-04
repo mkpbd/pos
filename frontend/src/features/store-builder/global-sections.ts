@@ -1,4 +1,5 @@
 import type { BuilderContent, Column, DocumentContext, DocumentSection, Element, GlobalContext, GlobalSectionNode, RenderGlobalInfo, Section, DeviceOrder } from '@/storefront/builder/types'
+import { translate } from '@/i18n/use-i18n'
 import { cloneWithFreshIds, collectIds } from './tree'
 
 /*
@@ -66,10 +67,9 @@ export function globalFits(global: GlobalContext, context: DocumentContext): boo
   return globalContextFor(context) === global
 }
 
-export const GLOBAL_CONTEXT_WORDS: Record<GlobalContext, string> = {
-  page: 'pages',
-  header: 'the header',
-  footer: 'the footer',
+/** Where a global goes, in the admin's language: "pages", "the header", "the footer" (`for`: the form after "made for"). */
+export function globalContextWords(context: GlobalContext, form: 'in' | 'for' = 'in'): string {
+  return form === 'for' ? translate(`builderEditor.global.whereFor.${context}`) : translate(`builderEditor.global.where.${context}`)
 }
 
 /** A reference to the global `globalId` standing where `section` was (same id, hidden and schedule). */
@@ -181,7 +181,7 @@ export function expandGlobals(content: BuilderContent, globals: ReadonlyMap<stri
     const section: Section =
       entry?.state === 'ready' && entry.section
         ? { ...entry.section, id: node.id, hidden: node.hidden === true || entry.section.hidden === true, schedule: node.schedule ?? entry.section.schedule ?? null }
-        : placeholder(node, 'Loading the global section…')
+        : placeholder(node, translate('builderEditor.global.loading'))
     // B13: who sees it is the reference's (this page's) choice.
     if (node.audience) section.audience = node.audience
     else delete section.audience
@@ -218,13 +218,13 @@ export function mergedDeviceOrder(content: BuilderContent, globals: ReadonlyMap<
 /** Why a reference can't be drawn, in plain words (null: it can). */
 export function unavailableReason(entry: GlobalEntry | undefined, context: DocumentContext): string | null {
   if (!entry || entry.state === 'loading') return null
-  if (entry.state === 'missing' || !entry.section) return 'This global section no longer exists, so shoppers don’t see it. Remove it from this page.'
-  if (!globalFits(entry.context, context)) return `This global section is made for ${GLOBAL_CONTEXT_WORDS[entry.context]}, so it can’t show here. Remove it.`
+  if (entry.state === 'missing' || !entry.section) return translate('builderEditor.global.missing')
+  if (!globalFits(entry.context, context)) return translate('builderEditor.global.wrongPlace', { where: globalContextWords(entry.context, 'for') })
   return null
 }
 
 /** "Used on 3 pages", "Not used yet". */
 export function usageText(count: number): string {
-  if (count === 0) return 'Not used on any page yet'
-  return `Used on ${count} ${count === 1 ? 'page' : 'pages'}`
+  if (count === 0) return translate('builderEditor.global.unused')
+  return translate('builderEditor.global.usedOn', { count })
 }

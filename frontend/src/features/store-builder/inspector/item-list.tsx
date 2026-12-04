@@ -7,6 +7,7 @@
  */
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useT } from '@/i18n/use-i18n'
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
@@ -47,6 +48,7 @@ export type ItemListProps<T extends ItemWithId> = {
 
 export function ItemList<T extends ItemWithId>(props: ItemListProps<T>) {
   const { label, noun, items, min, max, onChange, create, summary, children, errors = {}, errorPrefix = 'items', lead, openNew = true, reveal = null } = props
+  const t = useT()
   const headingId = useId()
   const listRef = useRef<HTMLElement | null>(null)
   const [open, setOpen] = useState<Set<string>>(() => new Set(items.length === 1 && items[0] ? [items[0].id] : []))
@@ -110,9 +112,9 @@ export function ItemList<T extends ItemWithId>(props: ItemListProps<T>) {
     <section ref={listRef} aria-labelledby={headingId} className="flex flex-col gap-2" data-testid={`item-list-${errorPrefix}`} data-item-list={errorPrefix}>
       <div className="flex items-center gap-2">
         <h3 id={headingId} className="flex-1 text-sm font-medium">{label}</h3>
-        <span className="text-xs text-muted-foreground tabular-nums">{items.length} of {max}</span>
+        <span className="text-xs text-muted-foreground tabular-nums">{t('builderInspector.list.count', { count: String(items.length), max: String(max) })}</span>
       </div>
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd} accessibility={{ screenReaderInstructions: { draggable: `To move a ${noun}, press Space, use the arrow keys, then press Space again. Escape cancels.` } }}>
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd} accessibility={{ screenReaderInstructions: { draggable: t('builderInspector.list.dragHelp', { noun }) } }}>
         <SortableContext items={items.map((i) => i.id)} strategy={verticalListSortingStrategy}>
           <ol className="flex flex-col gap-2">
             {items.map((item, index) => {
@@ -144,10 +146,10 @@ export function ItemList<T extends ItemWithId>(props: ItemListProps<T>) {
         </SortableContext>
       </DndContext>
       <FieldError message={listError} />
-      <Button type="button" variant="outline" size="sm" className="self-start" disabled={!canAdd} onClick={add} title={canAdd ? undefined : `At most ${max}.`}>
-        <PlusIcon data-icon="inline-start" /> Add {noun}
+      <Button type="button" variant="outline" size="sm" className="self-start" disabled={!canAdd} onClick={add} title={canAdd ? undefined : t('builderInspector.list.atMost', { max: String(max) })}>
+        <PlusIcon data-icon="inline-start" /> {t('builderInspector.list.add', { noun })}
       </Button>
-      {min > 0 && items.length <= min && !listError && <p className="text-xs text-muted-foreground">Needs at least {min} {min === 1 ? noun : `${noun}s`}.</p>}
+      {min > 0 && items.length <= min && !listError && <p className="text-xs text-muted-foreground">{t('builderInspector.list.needs', { count: min, noun })}</p>}
     </section>
   )
 }
@@ -170,6 +172,7 @@ function SortableItem({ id, index, count, noun, title, lead, open, hasError, can
   children: ReactNode
 }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id })
+  const t = useT()
   const panelId = useId()
   const name = `${noun} ${index + 1}`
   return (
@@ -184,7 +187,7 @@ function SortableItem({ id, index, count, noun, title, lead, open, hasError, can
         <button
           ref={setActivatorNodeRef}
           type="button"
-          aria-label={`Drag to reorder ${name}`}
+          aria-label={t('builderInspector.list.drag', { name })}
           className="flex size-7 shrink-0 cursor-grab touch-none items-center justify-center rounded text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing"
           {...attributes}
           {...listeners}
@@ -200,13 +203,13 @@ function SortableItem({ id, index, count, noun, title, lead, open, hasError, can
         >
           <ChevronRightIcon className={cn('size-4 shrink-0 text-muted-foreground transition-transform', open && 'rotate-90')} aria-hidden />
           {lead}
-          <span className="min-w-0 flex-1 truncate">{title || <span className="text-muted-foreground italic">Empty {noun}</span>}</span>
-          {hasError && <CircleAlertIcon className="size-4 shrink-0 text-destructive" aria-label="has problems" />}
+          <span className="min-w-0 flex-1 truncate">{title || <span className="text-muted-foreground italic">{t('builderInspector.list.empty', { noun })}</span>}</span>
+          {hasError && <CircleAlertIcon className="size-4 shrink-0 text-destructive" aria-label={t('builderInspector.tab.hasProblems')} />}
         </button>
-        <IconAction label={`Move ${name} up`} disabled={index === 0} onClick={() => onMove(index - 1)}><ArrowUpIcon /></IconAction>
-        <IconAction label={`Move ${name} down`} disabled={index === count - 1} onClick={() => onMove(index + 1)}><ArrowDownIcon /></IconAction>
-        <IconAction label={`Duplicate ${name}`} disabled={!canAdd} onClick={onDuplicate}><CopyIcon /></IconAction>
-        <IconAction label={`Remove ${name}`} disabled={!canRemove} onClick={onRemove}><Trash2Icon /></IconAction>
+        <IconAction label={t('builderInspector.list.up', { name })} disabled={index === 0} onClick={() => onMove(index - 1)}><ArrowUpIcon /></IconAction>
+        <IconAction label={t('builderInspector.list.down', { name })} disabled={index === count - 1} onClick={() => onMove(index + 1)}><ArrowDownIcon /></IconAction>
+        <IconAction label={t('builderInspector.list.duplicate', { name })} disabled={!canAdd} onClick={onDuplicate}><CopyIcon /></IconAction>
+        <IconAction label={t('builderInspector.list.remove', { name })} disabled={!canRemove} onClick={onRemove}><Trash2Icon /></IconAction>
       </div>
       {open && (
         <div id={panelId} role="group" aria-label={name} className="flex flex-col gap-3 border-t p-3">

@@ -1,8 +1,9 @@
-import { elementMeta } from '@/storefront/builder/registry'
+import { translate } from '@/i18n/use-i18n'
 import type { BuilderContent, BuilderNode, Column, DocumentContext, DocumentSection, Element, GlobalContext, ResponsiveStyle, Section } from '@/storefront/builder/types'
 import type { ElementsMetadata } from './api'
 import { allowedIn } from './document-kind'
-import { globalFits, isGlobalRef, sectionNodes } from './global-sections'
+import { elementName } from './builder-text'
+import { globalContextWords, globalFits, isGlobalRef, sectionNodes } from './global-sections'
 import { selectedNodes } from './selection'
 import { cloneWithFreshIds, collectIds, findNode, insertElement, insertSection, newSectionFor, setNode, type DropTarget } from './tree'
 
@@ -182,12 +183,12 @@ function elementTypes(node: DocumentSection | Element | Column): string[] {
 }
 
 function labelOf(type: string, registry?: ElementsMetadata): string {
-  return registry?.types.find((t) => t.type === type)?.label ?? elementMeta(type)?.label ?? type
+  return registry?.types.find((t) => t.type === type)?.label ?? elementName(type)
 }
 
 function list(words: string[]): string {
   if (words.length <= 1) return words.join('')
-  return `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`
+  return translate('builderEditor.cb.and', { list: words.slice(0, -1).join(', '), last: words[words.length - 1]! })
 }
 
 /** A popup-only button action never leaves a popup (elsewhere the button links again). */
@@ -232,29 +233,29 @@ function elementTarget(content: BuilderContent, selection: string | null, type: 
 /** Pastes a clip into the open document (see the file comment); B12: several nodes go in one after the other. */
 export function pasteClip(clip: NodesClip, target: PasteTarget): PasteResult {
   const { content, selection, context, registry, canCustomHtml, single, noun } = target
-  if (clip.org !== target.org) return { ok: false, message: 'This was copied from another store. Copy it again from this store, then paste.' }
+  if (clip.org !== target.org) return { ok: false, message: translate('builderEditor.cb.otherStore') }
   const nodes = [clip.node, ...(clip.more ?? [])]
 
   const types = nodes.flatMap(elementTypes)
   const refused = [...new Set(types.filter((type) => !allowedIn(registry?.types.find((t) => t.type === type) ?? { type }, context)))]
-  if (refused.length > 0) return { ok: false, message: `This ${noun} can’t hold ${list(refused.map((type) => labelOf(type, registry)))}, so it wasn’t pasted.` }
-  if (!canCustomHtml && types.includes('custom_html')) return { ok: false, message: CUSTOM_HTML_PASTE_DENIED }
+  if (refused.length > 0) return { ok: false, message: translate('builderEditor.cb.cantHold', { noun, types: list(refused.map((type) => labelOf(type, registry))) }) }
+  if (!canCustomHtml && types.includes('custom_html')) return { ok: false, message: translate('builderEditor.cb.htmlDenied') }
 
   const existing = collectIds(content)
   if (clip.kind === 'section') {
-    if (single) return { ok: false, message: 'A global section holds just one section. Copy the elements you want and paste them here instead.' }
+    if (single) return { ok: false, message: translate('builderEditor.cb.single') }
     for (const node of nodes) {
       if (!isGlobalRef(node)) continue
-      if (context === 'popup') return { ok: false, message: 'Global sections can’t go in a popup.' }
+      if (context === 'popup') return { ok: false, message: translate('builderEditor.cb.popupGlobal') }
       const global = clip.global_contexts?.[node.ref] ?? (node === clip.node ? clip.global_context : null)
-      if (global && !globalFits(global, context)) return { ok: false, message: `This global section is made for ${global === 'page' ? 'pages' : `the ${global}`}, so it can’t go in this ${noun}.` }
+      if (global && !globalFits(global, context)) return { ok: false, message: translate('builderEditor.cb.globalWrong', { where: globalContextWords(global, 'for'), noun }) }
     }
     const copies = nodes.map((node) => cloneWithFreshIds(forContext(node as Section, context), existing))
     const at = sectionIndexAfter(content, selection)
     let next = content
     for (const [i, copy] of copies.entries()) {
       const inserted = insertSection(next, copy, at + i)
-      if (inserted === next) return { ok: false, message: `There’s no room for ${copies.length === 1 ? 'another section' : `${copies.length} more sections`} on this ${noun}.` }
+      if (inserted === next) return { ok: false, message: translate('builderEditor.cb.noRoomSections', { count: copies.length, noun }) }
       next = inserted
     }
     return { ok: true, content: next, id: copies[copies.length - 1]!.id, ids: copies.map((c) => c.id) }
@@ -262,8 +263,8 @@ export function pasteClip(clip: NodesClip, target: PasteTarget): PasteResult {
 
   const elements = nodes.map((node) => cloneWithFreshIds(forContext(node as Element, context), existing))
   const where = elementTarget(content, selection, elements[0]!.type, single)
-  if (!where) return { ok: false, message: 'Select where it should go first.' }
-  const noRoom: PasteResult = { ok: false, message: 'There’s no room for it there. Select another column or section and paste again.' }
+  if (!where) return { ok: false, message: translate('builderEditor.cb.selectFirst') }
+  const noRoom: PasteResult = { ok: false, message: translate('builderEditor.cb.noRoom') }
   let next = content
   if (where.kind === 'new-section' && elements.length > 1) {
     const section = newSectionFor(elements[0]!, existing)

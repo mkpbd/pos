@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { errorMessage } from '@/i18n/api-errors'
 import { Link } from 'react-router'
 import { GlobeIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
@@ -111,7 +112,7 @@ export function GlobalSectionsCard({ canManage }: { canManage: boolean }) {
               setDeleting(null)
               const used = usageOfError(error)
               if (used.length > 0) setInUse({ name: target.title, used })
-              else toast.error(error.message)
+              else toast.error(errorMessage(error))
             },
           })
         }}

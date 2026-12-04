@@ -3,6 +3,7 @@
  * shape, and the search / social previews (domain, address, Google-like truncation).
  */
 
+import { translate } from '@/i18n/use-i18n'
 import type { BuilderContent } from '@/storefront/builder/types'
 
 /** Text limits (backend BuilderDocumentSchema). */
@@ -108,6 +109,6 @@ export function truncate(text: string, max: number): string {
 /** A length hint for the counters. */
 export function lengthHint(length: number, kind: 'title' | 'description'): string | null {
   if (length === 0) return null
-  if (kind === 'title') return length < 20 ? 'A bit short: say what the page offers.' : length > GOOGLE_TITLE_CHARS ? 'Google may cut the end off.' : null
-  return length < 60 ? 'A bit short: one or two full sentences work best.' : length > GOOGLE_DESCRIPTION_CHARS ? 'Google may cut the end off.' : null
+  if (kind === 'title') return length < 20 ? translate('builderInspector.seo.titleShort') : length > GOOGLE_TITLE_CHARS ? translate('builderInspector.seo.cut') : null
+  return length < 60 ? translate('builderInspector.seo.descriptionShort') : length > GOOGLE_DESCRIPTION_CHARS ? translate('builderInspector.seo.cut') : null
 }

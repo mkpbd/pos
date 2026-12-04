@@ -39,9 +39,7 @@ function Chip({ suggestion, pending, disabled, onInsert }: { suggestion: NextSug
       className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-white px-2.5 py-1 text-xs font-medium whitespace-nowrap text-blue-800 hover:bg-blue-50 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:outline-none disabled:opacity-60"
     >
       {pending ? <Loader2Icon className="size-3 animate-spin motion-reduce:animate-none" aria-hidden /> : <PlusIcon className="size-3" aria-hidden />}
-      <span className="sr-only">
-        {t('builderTools.next.add')}{' '}
-      </span>
+      <span className="sr-only">{t('builderTools.next.add')}</span>{' '}
       {suggestion.label}
     </button>
   )

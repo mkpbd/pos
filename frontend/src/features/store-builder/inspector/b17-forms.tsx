@@ -12,6 +12,8 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { useThemeQuery } from '@/features/storefront/api'
+import { useI18n, useT } from '@/i18n/use-i18n'
+import { rich } from '@/lib/i18n/rich'
 import { cn } from '@/lib/utils'
 import { ORNAMENTS, isOrnamentName } from '@/storefront/builder/elements/ornament-names'
 import { OrnamentArt } from '@/storefront/builder/elements/ornaments'
@@ -34,6 +36,7 @@ import {
   toggleZone,
   withOrnamentName,
 } from './b17-model'
+import { withLabels } from './b18-motion'
 import { FieldError, ThemeColorField } from './fields'
 import { Bangla, Note, NumberField } from './form-kit'
 import { limitIn, patch, type ElementFormProps } from './form-model'
@@ -109,21 +112,23 @@ export function OrnamentPicker({ value, onChange, color, secondary, names, error
   names: readonly string[]
   error?: string
 }) {
+  const { t, locale } = useI18n()
+  const bangla = locale === 'bn'
   const legendId = useId()
   const known = ORNAMENTS.filter((o) => names.includes(o.name))
   const grouped = new Set(ORNAMENT_GROUPS.flatMap((g) => g.names))
-  const groups = [...ORNAMENT_GROUPS, { label: 'More', label_bn: 'আরও', names: known.map((o) => o.name).filter((n) => !grouped.has(n)) }]
+  const groups = [...ORNAMENT_GROUPS, { label: t('builderForms.b17.ornament.more'), label_bn: 'আরও', names: known.map((o) => o.name).filter((n) => !grouped.has(n)) }]
     .map((g) => ({ ...g, items: known.filter((o) => g.names.includes(o.name)) }))
     .filter((g) => g.items.length > 0)
   return (
     <fieldset className="flex flex-col gap-3" aria-describedby={error ? `${legendId}-error` : undefined}>
       <legend id={legendId} className="mb-1.5 text-sm font-medium">
-        Drawing
+        {t('builderForms.b17.ornament.drawing')}
       </legend>
       {groups.map((group) => (
-        <div key={group.label} role="group" aria-label={group.label} className="flex flex-col gap-1.5">
+        <div key={group.label} role="group" aria-label={bangla ? group.label_bn : group.label} className="flex flex-col gap-1.5">
           <p className="text-xs font-medium text-muted-foreground">
-            {group.label} · <span lang="bn">{group.label_bn}</span>
+            {bangla ? group.label_bn : <>{group.label} · <span lang="bn">{group.label_bn}</span></>}
           </p>
           <div className="grid grid-cols-3 gap-1.5 p-0.5">
             {group.items.map((o) => {
@@ -133,7 +138,7 @@ export function OrnamentPicker({ value, onChange, color, secondary, names, error
                   key={o.name}
                   type="button"
                   aria-pressed={active}
-                  title={`${o.label} (${o.label_bn})`}
+                  title={bangla ? o.label_bn : `${o.label} (${o.label_bn})`}
                   onClick={() => onChange(o.name)}
                   data-testid={`ornament-${o.name}`}
                   className={cn(
@@ -144,10 +149,16 @@ export function OrnamentPicker({ value, onChange, color, secondary, names, error
                   <span className="flex h-9 w-full items-center justify-center overflow-hidden">
                     <OrnamentArt name={o.name} color={color} secondary={secondary} size={32} className="max-w-full" />
                   </span>
-                  <span className="text-xs leading-tight">{o.label}</span>
-                  <span lang="bn" className="text-[11px] leading-tight text-muted-foreground">
-                    {o.label_bn}
-                  </span>
+                  {bangla ? (
+                    <span className="text-xs leading-tight">{o.label_bn}</span>
+                  ) : (
+                    <>
+                      <span className="text-xs leading-tight">{o.label}</span>
+                      <span lang="bn" className="text-[11px] leading-tight text-muted-foreground">
+                        {o.label_bn}
+                      </span>
+                    </>
+                  )}
                   {active && <CheckIcon className="absolute top-1 right-1 size-3.5 text-primary" aria-hidden />}
                 </button>
               )
@@ -161,6 +172,7 @@ export function OrnamentPicker({ value, onChange, color, secondary, names, error
 }
 
 export function OrnamentForm(props: B17FormProps<OrnamentElement>) {
+  const t = useT()
   const { node, onChange, errors, enums } = props
   const p = node.props
   const toColor = useThemeColor()
@@ -196,22 +208,22 @@ export function OrnamentForm(props: B17FormProps<OrnamentElement>) {
         onChange={(next) => onChange({ ...node, props: withOrnamentName(p, next, repeatable) })}
       />
       {fixedColors ? (
-        <Note>The flag ribbon always uses the national flag’s green and red.</Note>
+        <Note>{t('builderForms.b17.ornament.flagNote')}</Note>
       ) : (
         <>
-          <ThemeColorField label="Colour" value={p.color} error={errors.color} onChange={(color) => set({ color }, 'color')} />
+          <ThemeColorField label={t('builderForms.common.colour')} value={p.color} error={errors.color} onChange={(color) => set({ color }, 'color')} />
           <ToggleField
-            label="Use a second colour"
-            hint="Some drawings have two colours. Off: the drawing picks a softer shade itself."
+            label={t('builderForms.b17.ornament.second')}
+            hint={t('builderForms.b17.ornament.secondHint')}
             checked={p.secondary_color !== null}
             onChange={(on) => set({ secondary_color: on ? 'theme:accent' : null })}
           />
-          {p.secondary_color !== null && <ThemeColorField label="Second colour" value={p.secondary_color} error={errors.secondary_color} onChange={(secondary_color) => set({ secondary_color }, 'secondary_color')} />}
+          {p.secondary_color !== null && <ThemeColorField label={t('builderForms.b17.ornament.secondColour')} value={p.secondary_color} error={errors.secondary_color} onChange={(secondary_color) => set({ secondary_color }, 'secondary_color')} />}
         </>
       )}
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1.5 text-sm font-medium">{isBorder ? 'Height' : 'Size'}</legend>
-        <div role="group" aria-label="Quick sizes" className="flex flex-wrap gap-1.5">
+        <legend className="mb-1.5 text-sm font-medium">{isBorder ? t('builderForms.common.height') : t('builderForms.common.size')}</legend>
+        <div role="group" aria-label={t('builderForms.b17.ornament.quickSizes')} className="flex flex-wrap gap-1.5">
           {ORNAMENT_SIZES.map((s) => (
             <Button key={s.value} type="button" size="sm" variant={p.size === s.value ? 'default' : 'outline'} aria-pressed={p.size === s.value} onClick={() => set({ size: s.value })}>
               {s.label}
@@ -219,7 +231,7 @@ export function OrnamentForm(props: B17FormProps<OrnamentElement>) {
           ))}
         </div>
         <PixelField
-          label={isBorder ? 'Height in px' : 'Size in px'}
+          label={isBorder ? t('builderForms.b17.ornament.heightPx') : t('builderForms.b17.ornament.sizePx')}
           value={p.size}
           min={B17_LIMITS.ornamentSize.min}
           max={B17_LIMITS.ornamentSize.max}
@@ -227,20 +239,20 @@ export function OrnamentForm(props: B17FormProps<OrnamentElement>) {
           onChange={(size) => set({ size }, 'size')}
         />
       </fieldset>
-      {canRepeat && <ToggleField label="Repeat across the width" hint="Makes a border along the whole section." checked={p.repeat} onChange={(repeat) => set({ repeat })} />}
+      {canRepeat && <ToggleField label={t('builderForms.b17.ornament.repeat')} hint={t('builderForms.b17.ornament.repeatHint')} checked={p.repeat} onChange={(repeat) => set({ repeat })} />}
       <FieldError message={canRepeat ? undefined : errors.repeat} />
-      {!(canRepeat && p.repeat) && <ChoiceField label="Position" value={p.align} options={ALIGN_OPTIONS} error={errors.align} onChange={(align) => set({ align })} />}
-      <ChoiceField label="Turn" value={p.flip} options={ORNAMENT_FLIPS} error={errors.flip} onChange={(flip) => set({ flip })} hint="Mirror a drawing to use it on the other side, e.g. two lanterns facing each other." />
+      {!(canRepeat && p.repeat) && <ChoiceField label={t('builderForms.b17.ornament.position')} value={p.align} options={ALIGN_OPTIONS} error={errors.align} onChange={(align) => set({ align })} />}
+      <ChoiceField label={t('builderForms.b17.ornament.turn')} value={p.flip} options={ORNAMENT_FLIPS} error={errors.flip} onChange={(flip) => set({ flip })} hint={t('builderForms.b17.ornament.turnHint')} />
       <NumberField
-        label="Strength (%)"
+        label={t('builderForms.b17.ornament.opacity')}
         value={p.opacity}
         min={B17_LIMITS.ornamentOpacity.min}
         max={B17_LIMITS.ornamentOpacity.max}
-        hint="100 % is full colour; lower makes a soft background decoration."
+        hint={t('builderForms.b17.ornament.opacityHint')}
         error={errors.opacity}
         onChange={(opacity) => set({ opacity }, 'opacity')}
       />
-      <Note>A decoration only: screen readers skip it, so don’t put important words in it.</Note>
+      <Note>{t('builderForms.b17.ornament.note')}</Note>
     </div>
   )
 }
@@ -257,30 +269,32 @@ function flipTransform(flip: OrnamentElement['props']['flip']): string | undefin
  * -------------------------------------------------------------------------------------------- */
 
 export function PaymentBadgesForm(props: B17FormProps<PaymentBadgesElement>) {
+  const t = useT()
   const { node, onChange, errors } = props
   const p = node.props
   const set = (values: Partial<PaymentBadgesElement['props']>, key?: string) => patch(node, onChange, values, key)
   const data = useElementData(node, { show: p.show_store_methods, wallets: p.wallets })
   const resolved = data === undefined ? null : readPaymentData(data)
+  const bangla = useI18n().locale === 'bn'
   const groupId = useId()
   return (
     <div className="flex flex-col gap-4">
-      <TextField label="Title" value={p.title} max={limit('payment_badges', 'title')} error={errors.title} onChange={(title) => set({ title }, 'title')} />
+      <TextField label={t('builderForms.common.title')} value={p.title} max={limit('payment_badges', 'title')} error={errors.title} onChange={(title) => set({ title }, 'title')} />
       <ToggleField
-        label="Show your shop’s payment methods"
-        hint="Cash on delivery, bank transfer and online payment, as they are switched on for your checkout."
+        label={t('builderForms.b17.payment.store')}
+        hint={t('builderForms.b17.payment.storeHint')}
         checked={p.show_store_methods}
         onChange={(show_store_methods) => set({ show_store_methods })}
       />
       {p.show_store_methods && resolved && resolved.methods.length > 0 && (
         <p className="text-sm text-muted-foreground" data-testid="payment-methods-now">
-          Shoppers see now: {resolved.methods.join(', ')}.
+          {t('builderForms.b17.payment.now', { methods: resolved.methods.join(', ') })}
         </p>
       )}
       <fieldset className="flex flex-col gap-2" aria-describedby={`${groupId}-hint`}>
-        <legend className="mb-1 text-sm font-medium">Mobile wallets you take</legend>
+        <legend className="mb-1 text-sm font-medium">{t('builderForms.b17.payment.wallets')}</legend>
         <p id={`${groupId}-hint`} className="text-sm text-muted-foreground">
-          Shown as plain text badges, never brand logos.
+          {t('builderForms.b17.payment.walletsHint')}
         </p>
         {(B17_ENUMS.paymentWallet as readonly PaymentWallet[]).map((wallet) => {
           const id = `${groupId}-${wallet}`
@@ -288,7 +302,7 @@ export function PaymentBadgesForm(props: B17FormProps<PaymentBadgesElement>) {
             <div key={wallet} className="flex items-center gap-2">
               <Checkbox id={id} checked={p.wallets.includes(wallet)} onCheckedChange={(on) => set({ wallets: toggleWallet(p.wallets, wallet, on === true) })} />
               <Label htmlFor={id} className="font-normal">
-                {WALLET_NAMES[wallet].en} <span lang="bn" className="text-muted-foreground">({WALLET_NAMES[wallet].bn})</span>
+                {bangla ? WALLET_NAMES[wallet].bn : <>{WALLET_NAMES[wallet].en} <span lang="bn" className="text-muted-foreground">({WALLET_NAMES[wallet].bn})</span></>}
               </Label>
             </div>
           )
@@ -296,27 +310,27 @@ export function PaymentBadgesForm(props: B17FormProps<PaymentBadgesElement>) {
         <FieldError message={errors.wallets} />
       </fieldset>
       <TextField
-        label="Note"
+        label={t('builderForms.b8a.hours.note')}
         multiline
-        hint="Optional, e.g. “Send Money to our shop number and type the transaction ID at checkout.”"
+        hint={t('builderForms.b17.payment.noteHint')}
         value={p.note}
         max={limit('payment_badges', 'note')}
         error={errors.note}
         onChange={(note) => set({ note }, 'note')}
       />
-      <ChoiceField label="Look" value={p.style} options={PAYMENT_STYLES} error={errors.style} onChange={(style) => set({ style })} />
-      <ChoiceField label="Alignment" value={p.align} options={ALIGN_OPTIONS} error={errors.align} onChange={(align) => set({ align })} />
+      <ChoiceField label={t('builderForms.common.look')} value={p.style} options={PAYMENT_STYLES} error={errors.style} onChange={(style) => set({ style })} />
+      <ChoiceField label={t('builderForms.common.alignment')} value={p.align} options={ALIGN_OPTIONS} error={errors.align} onChange={(align) => set({ align })} />
       {resolved?.empty && (
         <StatusNote tone="warning" testId="payment-empty">
-          Nothing to show yet: switch on a payment method for your checkout or tick a wallet. Until then this stays hidden on your shop.
+          {t('builderForms.b17.payment.empty')}
         </StatusNote>
       )}
-      <ManageLink to="/storefront/payments">Payment methods</ManageLink>
+      <ManageLink to="/storefront/payments">{t('builderForms.b17.payment.manage')}</ManageLink>
       <Bangla
         {...props}
         fields={[
-          { name: 'title', label: 'Title', base: p.title },
-          { name: 'note', label: 'Note', base: p.note, kind: 'textarea' },
+          { name: 'title', label: t('builderForms.common.title'), base: p.title },
+          { name: 'note', label: t('builderForms.b8a.hours.note'), base: p.note, kind: 'textarea' },
         ]}
       />
     </div>
@@ -327,12 +341,10 @@ export function PaymentBadgesForm(props: B17FormProps<PaymentBadgesElement>) {
  * Delivery promise
  * -------------------------------------------------------------------------------------------- */
 
-const ZONE_CHOICE = [
-  { value: 'all', label: 'All delivery areas' },
-  { value: 'chosen', label: 'Only the areas I choose' },
-] as const
+const ZONE_CHOICE = withLabels('builderForms.b17.zones', 'value', [{ value: 'all' }, { value: 'chosen' }] as const)
 
 export function DeliveryPromiseForm(props: B17FormProps<DeliveryPromiseElement>) {
+  const t = useT()
   const { node, onChange, errors } = props
   const p = node.props
   const set = (values: Partial<DeliveryPromiseElement['props']>, key?: string) => patch(node, onChange, values, key)
@@ -345,9 +357,9 @@ export function DeliveryPromiseForm(props: B17FormProps<DeliveryPromiseElement>)
   const atMax = chosen.length >= B17_LIMITS.deliveryZones.max
   return (
     <div className="flex flex-col gap-4">
-      <TextField label="Title" value={p.title} max={limit('delivery_promise', 'title')} error={errors.title} onChange={(title) => set({ title }, 'title')} />
+      <TextField label={t('builderForms.common.title')} value={p.title} max={limit('delivery_promise', 'title')} error={errors.title} onChange={(title) => set({ title }, 'title')} />
       <ChoiceField
-        label="Delivery areas shown"
+        label={t('builderForms.b17.zones.label')}
         value={p.zones === 'all' ? 'all' : 'chosen'}
         options={ZONE_CHOICE}
         error={p.zones === 'all' ? errors.zones : undefined}
@@ -355,9 +367,9 @@ export function DeliveryPromiseForm(props: B17FormProps<DeliveryPromiseElement>)
       />
       {p.zones !== 'all' && (
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm font-medium">Areas</legend>
-          {resolved === null && <p className="text-sm text-muted-foreground">Loading your delivery areas…</p>}
-          {resolved !== null && zones.length === 0 && <p className="text-sm text-muted-foreground">No delivery areas yet. Add them on the Shipping page.</p>}
+          <legend className="mb-1 text-sm font-medium">{t('builderForms.b17.zones.areas')}</legend>
+          {resolved === null && <p className="text-sm text-muted-foreground">{t('builderForms.b17.zones.loading')}</p>}
+          {resolved !== null && zones.length === 0 && <p className="text-sm text-muted-foreground">{t('builderForms.b17.zones.none')}</p>}
           {zones.map((zone) => {
             const id = `${groupId}-${zone.id}`
             const on = chosen.includes(zone.id)
@@ -375,28 +387,28 @@ export function DeliveryPromiseForm(props: B17FormProps<DeliveryPromiseElement>)
             .map((id) => (
               <div key={id} className="flex items-center gap-2 rounded-md border border-amber-300/70 bg-amber-50 p-2 text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100" data-testid="zone-missing">
                 <TriangleAlertIcon className="size-4 shrink-0" aria-hidden />
-                <span className="flex-1">This delivery zone is gone.</span>
+                <span className="flex-1">{t('builderForms.b17.zones.gone')}</span>
                 <Button type="button" variant="ghost" size="sm" onClick={() => set({ zones: toggleZone(p.zones, id, false) })}>
-                  <XIcon data-icon="inline-start" /> Remove
+                  <XIcon data-icon="inline-start" /> {t('builderForms.b8a.product.remove')}
                 </Button>
               </div>
             ))}
-          {atMax && <p className="text-sm text-muted-foreground">At most {B17_LIMITS.deliveryZones.max} areas; choose “All delivery areas” to show every one.</p>}
+          {atMax && <p className="text-sm text-muted-foreground">{t('builderForms.b17.zones.max', { max: B17_LIMITS.deliveryZones.max })}</p>}
           <FieldError message={errors.zones} />
         </fieldset>
       )}
-      <ToggleField label="Show the delivery charge" checked={p.show_price} onChange={(show_price) => set({ show_price })} />
-      <ToggleField label="Say where cash on delivery is possible" checked={p.show_cod} onChange={(show_cod) => set({ show_cod })} />
-      <ToggleField label="Show free delivery over an amount" hint="Only when a delivery method has a free-delivery amount." checked={p.show_free_over} onChange={(show_free_over) => set({ show_free_over })} />
-      <ChoiceField label="Look" value={p.layout} options={DELIVERY_LAYOUTS} error={errors.layout} onChange={(layout) => set({ layout })} />
+      <ToggleField label={t('builderForms.b17.delivery.price')} checked={p.show_price} onChange={(show_price) => set({ show_price })} />
+      <ToggleField label={t('builderForms.b17.delivery.cod')} checked={p.show_cod} onChange={(show_cod) => set({ show_cod })} />
+      <ToggleField label={t('builderForms.b17.delivery.freeOver')} hint={t('builderForms.b17.delivery.freeOverHint')} checked={p.show_free_over} onChange={(show_free_over) => set({ show_free_over })} />
+      <ChoiceField label={t('builderForms.common.look')} value={p.layout} options={DELIVERY_LAYOUTS} error={errors.layout} onChange={(layout) => set({ layout })} />
       {resolved?.empty && (
         <StatusNote tone="warning" testId="delivery-empty">
-          No delivery areas with a delivery method to show yet. Until there are, this stays hidden on your shop.
+          {t('builderForms.b17.delivery.empty')}
         </StatusNote>
       )}
-      <Note>Times, charges and areas come from your Shipping settings, so the block stays right when you change them. Bangla pages show Bangla digits.</Note>
-      <ManageLink to="/storefront/shipping">Shipping settings</ManageLink>
-      <Bangla {...props} fields={[{ name: 'title', label: 'Title', base: p.title }]} />
+      <Note>{t('builderForms.b17.delivery.note')}</Note>
+      <ManageLink to="/storefront/shipping">{t('builderForms.b17.delivery.manage')}</ManageLink>
+      <Bangla {...props} fields={[{ name: 'title', label: t('builderForms.common.title'), base: p.title }]} />
     </div>
   )
 }
@@ -406,25 +418,26 @@ export function DeliveryPromiseForm(props: B17FormProps<DeliveryPromiseElement>)
  * -------------------------------------------------------------------------------------------- */
 
 export function BanglaDateForm(props: B17FormProps<BanglaDateElement>) {
+  const t = useT()
   const { node, onChange, errors } = props
   const p = node.props
   const set = (values: Partial<BanglaDateElement['props']>, key?: string) => patch(node, onChange, values, key)
   return (
     <div className="flex flex-col gap-4">
       <Note>
-        Today’s date in the Bangla calendar used in Bangladesh, e.g. <span lang="bn">১ বৈশাখ ১৪৩৩, মঙ্গলবার</span>, in your shop’s time zone. It changes by itself every day.
+        {rich(t('builderForms.b17.date.note'), { example: <span lang="bn">১ বৈশাখ ১৪৩৩, মঙ্গলবার</span> })}
       </Note>
-      <TextField label="Words before the date" hint="Optional, e.g. “আজ”." value={p.prefix} max={limit('bangla_date', 'prefix')} error={errors.prefix} onChange={(prefix) => set({ prefix }, 'prefix')} />
-      <ToggleField label="Also show the English date" checked={p.show_gregorian} onChange={(show_gregorian) => set({ show_gregorian })} />
+      <TextField label={t('builderForms.b17.date.prefix')} hint={t('builderForms.b17.date.prefixHint')} value={p.prefix} max={limit('bangla_date', 'prefix')} error={errors.prefix} onChange={(prefix) => set({ prefix }, 'prefix')} />
+      <ToggleField label={t('builderForms.b17.date.gregorian')} checked={p.show_gregorian} onChange={(show_gregorian) => set({ show_gregorian })} />
       <ToggleField
-        label="Also show the Hijri date"
-        hint="Calculated, so it is marked “expected”: it may differ by a day from the moon sighting."
+        label={t('builderForms.b17.date.hijri')}
+        hint={t('builderForms.b17.date.hijriHint')}
         checked={p.show_hijri}
         onChange={(show_hijri) => set({ show_hijri })}
       />
-      <ChoiceField label="Look" value={p.style} options={BANGLA_DATE_STYLES} error={errors.style} onChange={(style) => set({ style })} />
-      <ChoiceField label="Alignment" value={p.align} options={ALIGN_OPTIONS} error={errors.align} onChange={(align) => set({ align })} />
-      <Bangla {...props} fields={[{ name: 'prefix', label: 'Words before the date', base: p.prefix }]} />
+      <ChoiceField label={t('builderForms.common.look')} value={p.style} options={BANGLA_DATE_STYLES} error={errors.style} onChange={(style) => set({ style })} />
+      <ChoiceField label={t('builderForms.common.alignment')} value={p.align} options={ALIGN_OPTIONS} error={errors.align} onChange={(align) => set({ align })} />
+      <Bangla {...props} fields={[{ name: 'prefix', label: t('builderForms.b17.date.prefix'), base: p.prefix }]} />
     </div>
   )
 }

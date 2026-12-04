@@ -1,4 +1,5 @@
 import { useState, type ComponentType, type ReactNode } from 'react'
+import { errorMessage } from '@/i18n/api-errors'
 import { useNavigate } from 'react-router'
 import { CircleCheckIcon, ChevronDownIcon, ChevronUpIcon, Loader2Icon, PaletteIcon, PencilIcon, SendIcon } from 'lucide-react'
 import { toast } from 'sonner'
@@ -92,7 +93,7 @@ export function StartGuide({ documents, canPublish }: { documents: DocumentSumma
     }
     create.mutate(
       { kind: 'page', key: 'home', title: 'Home', from: 'homepage' },
-      { onSuccess: (created) => void navigate(`/storefront/builder/${created.id}`), onError: (error) => toast.error(error.message) },
+      { onSuccess: (created) => void navigate(`/storefront/builder/${created.id}`), onError: (error) => toast.error(errorMessage(error)) },
     )
   }
 
@@ -106,7 +107,7 @@ export function StartGuide({ documents, canPublish }: { documents: DocumentSumma
         },
         onError: (error) => {
           setConfirming(false)
-          toast.error(error.message)
+          toast.error(errorMessage(error))
         },
       },
     )

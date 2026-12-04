@@ -6,7 +6,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { errorMessage } from '@/i18n/api-errors'
+import { useI18n } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
+import { ct } from '../builder-text'
 import type { DocumentContext, Section } from '@/storefront/builder/types'
 import { useSaveTemplateMutation } from './api'
 
@@ -20,11 +23,11 @@ export const TEMPLATE_NAME_MAX = 120
 export const TEMPLATE_DESCRIPTION_MAX = 300
 
 function serverMessage(error: unknown): string {
-  if (!(error instanceof ApiError)) return error instanceof Error ? error.message : 'The template couldn’t be saved.'
-  if (error.code === 'TEMPLATE_LIMIT_REACHED') return 'You have 100 saved templates, the most a store can keep. Delete one under Templates → Mine first.'
-  if (error.code === 'TEMPLATE_TOO_LARGE') return 'This section is too large to save as a template (256 KB at most). Save a smaller part of it.'
+  if (!(error instanceof ApiError)) return error instanceof Error ? error.message : ct('templates.saveFailed')
+  if (error.code === 'TEMPLATE_LIMIT_REACHED') return ct('templates.limitReached')
+  if (error.code === 'TEMPLATE_TOO_LARGE') return ct('templates.tooLarge')
   const field = Object.values(error.fieldErrors)[0]?.[0]
-  return field ?? error.message
+  return field ?? errorMessage(error)
 }
 
 export function SaveTemplateDialog({ section, context, onClose }: { section: Section | null; context: DocumentContext; onClose: () => void }) {
@@ -32,7 +35,8 @@ export function SaveTemplateDialog({ section, context, onClose }: { section: Sec
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [submitted, setSubmitted] = useState(false)
-  const nameProblem = name.trim() ? null : 'Enter a name.'
+  useI18n()
+  const nameProblem = name.trim() ? null : ct('templates.nameRequired')
 
   const close = () => {
     setName('')
@@ -46,8 +50,8 @@ export function SaveTemplateDialog({ section, context, onClose }: { section: Sec
     <Dialog open={section !== null} onOpenChange={(open) => !open && close()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Save as template</DialogTitle>
-          <DialogDescription>Keep this section to use again on other pages. You’ll find it in the Templates tab under Mine.</DialogDescription>
+          <DialogTitle>{ct('templates.saveTitle')}</DialogTitle>
+          <DialogDescription>{ct('templates.saveText')}</DialogDescription>
         </DialogHeader>
         <form
           id="save-template"
@@ -62,7 +66,7 @@ export function SaveTemplateDialog({ section, context, onClose }: { section: Sec
               { name: trimmed, description: description.trim() || null, scope: 'section', context, section },
               {
                 onSuccess: () => {
-                  toast.success(`Saved “${trimmed}” to your templates.`)
+                  toast.success(ct('templates.saved', { name: trimmed }))
                   close()
                 },
               },
@@ -70,13 +74,13 @@ export function SaveTemplateDialog({ section, context, onClose }: { section: Sec
           }}
         >
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="template-name">Name</Label>
-            <Input id="template-name" value={name} maxLength={TEMPLATE_NAME_MAX} onChange={(e) => setName(e.target.value)} aria-invalid={submitted && !!nameProblem} placeholder="Eid offer banner" autoFocus />
+            <Label htmlFor="template-name">{ct('templates.name')}</Label>
+            <Input id="template-name" value={name} maxLength={TEMPLATE_NAME_MAX} onChange={(e) => setName(e.target.value)} aria-invalid={submitted && !!nameProblem} placeholder={ct('templates.namePlaceholder')} autoFocus />
             {submitted && nameProblem && <p className="text-sm text-destructive">{nameProblem}</p>}
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="template-description">Description (optional)</Label>
-            <Textarea id="template-description" value={description} maxLength={TEMPLATE_DESCRIPTION_MAX} rows={2} onChange={(e) => setDescription(e.target.value)} placeholder="What it is for, e.g. the banner for seasonal offers" />
+            <Label htmlFor="template-description">{ct('templates.description')}</Label>
+            <Textarea id="template-description" value={description} maxLength={TEMPLATE_DESCRIPTION_MAX} rows={2} onChange={(e) => setDescription(e.target.value)} placeholder={ct('templates.descriptionPlaceholder')} />
           </div>
           {save.error && (
             <p role="alert" className="text-sm text-destructive">
@@ -86,11 +90,11 @@ export function SaveTemplateDialog({ section, context, onClose }: { section: Sec
         </form>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={close}>
-            Cancel
+            {ct('templates.cancel')}
           </Button>
           <Button type="submit" form="save-template" disabled={save.isPending}>
             {save.isPending && <Loader2Icon className="animate-spin" aria-hidden />}
-            Save template
+            {ct('templates.save')}
           </Button>
         </DialogFooter>
       </DialogContent>

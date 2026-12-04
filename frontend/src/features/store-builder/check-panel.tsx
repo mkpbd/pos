@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { CircleAlertIcon, InfoIcon, LightbulbIcon, Loader2Icon, RefreshCwIcon, TriangleAlertIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import { countsText, groupBySeverity, type PageCheckIssue, type PageCheckSeverity } from './page-check'
 import { speedScore } from './page-check-speed'
@@ -21,19 +22,20 @@ const SEVERITY_TONE: Record<PageCheckSeverity, string> = {
 }
 
 export function ServerCheckNote({ server, onRetry }: { server: ServerCheckState; onRetry: () => void }) {
+  const t = useT()
   if (server.status === 'running') {
     return (
       <p role="status" className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <Loader2Icon className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden /> Checking links, products and global sections…
+        <Loader2Icon className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden /> {t('builderChecks.panel.serverRunning')}
       </p>
     )
   }
   if (server.status === 'failed') {
     return (
       <div role="alert" className="flex flex-wrap items-center gap-2 text-xs text-amber-700 dark:text-amber-400">
-        <TriangleAlertIcon className="size-3.5" aria-hidden /> Couldn’t run the server checks — try again.
+        <TriangleAlertIcon className="size-3.5" aria-hidden /> {t('builderChecks.panel.serverFailed')}
         <Button type="button" variant="outline" size="sm" onClick={onRetry}>
-          <RefreshCwIcon aria-hidden /> Try again
+          <RefreshCwIcon aria-hidden /> {t('builderChecks.panel.tryAgain')}
         </Button>
       </div>
     )
@@ -43,6 +45,7 @@ export function ServerCheckNote({ server, onRetry }: { server: ServerCheckState;
 
 export function IssueRow({ issue, label, onShow, onFix }: { issue: PageCheckIssue; label: string | null; onShow: (issue: PageCheckIssue) => void; onFix: (issue: PageCheckIssue) => void }) {
   const Icon = SEVERITY_ICON[issue.severity]
+  const t = useT()
   return (
     <li className="flex gap-2 py-2.5" data-testid={`check-issue-${issue.code}`}>
       <Icon className={cn('mt-0.5 size-4 shrink-0', SEVERITY_TONE[issue.severity])} aria-hidden />
@@ -54,7 +57,7 @@ export function IssueRow({ issue, label, onShow, onFix }: { issue: PageCheckIssu
           </button>
         )}
         {issue.fix && (
-          <Button type="button" variant="outline" size="sm" className="w-fit" onClick={() => onFix(issue)} aria-label={`${issue.fix.label}: ${issue.message}`}>
+          <Button type="button" variant="outline" size="sm" className="w-fit" onClick={() => onFix(issue)} aria-label={t('builderChecks.panel.fixAria', { fix: issue.fix.label, message: issue.message })}>
             {issue.fix.label}
           </Button>
         )}
@@ -78,17 +81,18 @@ export function CheckPanel({ check, labelOf, onShow, onFix, onClose }: {
   const speed = speedScore(check.issues)
   const speedIssues = [...speed.issues].sort((a, b) => penalty(b) - penalty(a))
   const headingRef = useRef<HTMLHeadingElement>(null)
+  const t = useT()
   useEffect(() => headingRef.current?.focus(), [])
   return (
     <section aria-labelledby="page-check-title" className="flex min-h-0 flex-1 flex-col" data-testid="check-panel">
       <div className="flex items-center gap-2 border-b px-3 py-2">
         <h2 id="page-check-title" ref={headingRef} tabIndex={-1} className="flex-1 text-sm font-semibold outline-none">
-          Check page
+          {t('builderChecks.panel.title')}
         </h2>
-        <Button type="button" variant="ghost" size="icon-sm" aria-label="Check again" title="Check again" disabled={check.server.status === 'running'} onClick={() => void check.runServer()}>
+        <Button type="button" variant="ghost" size="icon-sm" aria-label={t('builderChecks.panel.checkAgain')} title={t('builderChecks.panel.checkAgain')} disabled={check.server.status === 'running'} onClick={() => void check.runServer()}>
           <RefreshCwIcon />
         </Button>
-        <Button type="button" variant="ghost" size="icon-sm" aria-label="Close the page check" title="Close" onClick={onClose}>
+        <Button type="button" variant="ghost" size="icon-sm" aria-label={t('builderChecks.panel.closeAria')} title={t('builderChecks.panel.close')} onClick={onClose}>
           <XIcon />
         </Button>
       </div>
@@ -99,34 +103,34 @@ export function CheckPanel({ check, labelOf, onShow, onFix, onClose }: {
         <ServerCheckNote server={check.server} onRetry={() => void check.runServer()} />
         {groups.length === 0 ? (
           <p className="flex items-start gap-2 text-sm text-muted-foreground">
-            <InfoIcon className="mt-0.5 size-4 shrink-0" aria-hidden /> Nothing to fix. Shoppers will see a tidy, readable page.
+            <InfoIcon className="mt-0.5 size-4 shrink-0" aria-hidden /> {t('builderChecks.panel.nothing')}
           </p>
         ) : (
           groups.map((group) => (
             <div key={group.severity} className="flex flex-col">
               <h3 className={cn('text-xs font-semibold tracking-wide uppercase', SEVERITY_TONE[group.severity])}>
-                {group.label} ({group.issues.length})
+                {t('builderChecks.panel.groupHeading', { label: group.label, count: String(group.issues.length) })}
               </h3>
               <ul className="divide-y" aria-label={group.label}>
                 {group.issues.map((issue) => (
-                  <IssueRow key={issue.key} issue={issue} label={issue.node_id ? labelOf(issue.node_id) : 'Page settings'} onShow={onShow} onFix={onFix} />
+                  <IssueRow key={issue.key} issue={issue} label={issue.node_id ? labelOf(issue.node_id) : t('builderChecks.panel.pageSettings')} onShow={onShow} onFix={onFix} />
                 ))}
               </ul>
             </div>
           ))
         )}
         <div className="flex flex-col gap-2 border-t pt-3" data-testid="check-speed">
-          <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Speed</h3>
+          <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{t('builderChecks.panel.speed')}</h3>
           <SpeedScore score={speed.score} rating={speed.rating} label={speed.label} />
           {speedIssues.length > 0 && (
-            <ul className="divide-y" aria-label="Speed">
+            <ul className="divide-y" aria-label={t('builderChecks.panel.speed')}>
               {speedIssues.map((issue) => (
                 <IssueRow key={issue.key} issue={issue} label={issue.node_id ? labelOf(issue.node_id) : null} onShow={onShow} onFix={onFix} />
               ))}
             </ul>
           )}
         </div>
-        <p className="mt-auto pt-2 text-xs text-muted-foreground">Errors don’t stop you publishing — you decide. Fix them first so every shopper can use the page.</p>
+        <p className="mt-auto pt-2 text-xs text-muted-foreground">{t('builderChecks.panel.footer')}</p>
       </div>
     </section>
   )

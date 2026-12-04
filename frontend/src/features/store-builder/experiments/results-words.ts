@@ -1,4 +1,5 @@
-import { formatPercent } from '../insights/insights-model'
+import { translate } from '@/i18n/use-i18n'
+import { formatCount, formatPercent } from '../insights/insights-model'
 import { ENOUGH_GOALS, ENOUGH_VISITORS, type Confidence, type ExperimentResults } from './experiments-api'
 import { goalWords, type ExperimentGoal } from './experiments-model'
 
@@ -7,13 +8,14 @@ import { goalWords, type ExperimentGoal } from './experiments-model'
  * enough data, never "100 % sure", and a close race is called a close race.
  */
 
-const plural = (n: number, one: string, many: string) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`
+/** "12 orders" / "1 order" (the goal's words). */
+const goalCount = (n: number, one: string, many: string) => translate('builderPanels.ab.goalCount', { count: formatCount(n), noun: n === 1 ? one : many })
 
 /** "96 %", "more than 99 %", "less than 1 %". */
 export function sureText(percent: number): string {
-  if (percent > 99) return 'more than 99\u00a0%'
-  if (percent < 1) return 'less than 1\u00a0%'
-  return `${Math.round(percent)}\u00a0%`
+  if (percent > 99) return translate('builderPanels.ab.sure.high')
+  if (percent < 1) return translate('builderPanels.ab.sure.low')
+  return translate('builderPanels.ab.sure.value', { percent: String(Math.round(percent)) })
 }
 
 export function liftText(lift: number): string {
@@ -24,34 +26,45 @@ export function liftText(lift: number): string {
 export function resultHeadline(results: ExperimentResults, goal: ExperimentGoal): string {
   const words = goalWords(goal)
   const { A, B } = results.arms
-  if (A.visitors === 0 && B.visitors === 0) return 'No visitors in the test yet. Results appear once shoppers see the published page.'
+  if (A.visitors === 0 && B.visitors === 0) return translate('builderPanels.ab.result.noVisitors')
   const p = results.probability_b_beats_a
   const lift = results.lift
+  const noun = words.noun
   if (!results.enough_data) {
-    if (A.goal_count === 0 && B.goal_count === 0) return `Too early to tell — neither version has ${words.noun} yet.`
-    if (lift === null) return `Too early to tell — so far only version ${A.goal_count > 0 ? 'A' : 'B'} has ${words.noun}.`
-    if (Math.abs(lift) < 0.05) return `Too early to tell — both versions get the same share of ${words.noun} so far.`
-    return `Too early to tell — so far version B gets ${liftText(lift)} ${lift > 0 ? 'more' : 'fewer'} ${words.noun}, but that can still change.`
+    if (A.goal_count === 0 && B.goal_count === 0) return translate('builderPanels.ab.result.earlyNone', { noun })
+    if (lift === null) return translate('builderPanels.ab.result.earlyOnly', { arm: A.goal_count > 0 ? 'A' : 'B', noun })
+    if (Math.abs(lift) < 0.05) return translate('builderPanels.ab.result.earlySame', { noun })
+    return translate(lift > 0 ? 'builderPanels.ab.result.earlyMore' : 'builderPanels.ab.result.earlyFewer', { lift: liftText(lift), noun })
   }
-  if (lift === null || p === null || Math.abs(lift) < 0.05) return `Both versions get about the same ${words.noun}.`
+  if (lift === null || p === null || Math.abs(lift) < 0.05) return translate('builderPanels.ab.result.same', { noun })
   const better = lift > 0
   const sure = better ? p : 100 - p
-  const sentence = `Version B gets ${liftText(lift)} ${better ? 'more' : 'fewer'} ${words.noun}`
-  if (results.confidence === 'low' || sure < 75) return `${sentence}, but it’s a close call: only ${sureText(sure)} sure version ${better ? 'B' : 'A'} is better.`
-  return `${sentence} — ${sureText(sure)} sure version ${better ? 'B' : 'A'} is better.`
+  const vars = { lift: liftText(lift), noun, sure: sureText(sure), arm: better ? 'B' : 'A' }
+  if (results.confidence === 'low' || sure < 75) return translate(better ? 'builderPanels.ab.result.closeMore' : 'builderPanels.ab.result.closeFewer', vars)
+  return translate(better ? 'builderPanels.ab.result.sureMore' : 'builderPanels.ab.result.sureFewer', vars)
 }
 
-export const CONFIDENCE_WORDS: Record<Confidence, string> = { low: 'Not sure yet', medium: 'Fairly sure', high: 'Very sure' }
+export const CONFIDENCE_WORDS: Record<Confidence, string> = {
+  get low() {
+    return translate('builderPanels.ab.confidence.low')
+  },
+  get medium() {
+    return translate('builderPanels.ab.confidence.medium')
+  },
+  get high() {
+    return translate('builderPanels.ab.confidence.high')
+  },
+}
 
 export function recommendationText(results: ExperimentResults): string {
-  if (!results.enough_data) return 'Keep the test running until there is enough data.'
+  if (!results.enough_data) return translate('builderPanels.ab.advice.wait')
   switch (results.recommendation) {
     case 'keep_b':
-      return 'Our suggestion: keep version B.'
+      return translate('builderPanels.ab.advice.keepB')
     case 'keep_a':
-      return 'Our suggestion: keep version A — version B didn’t do better.'
+      return translate('builderPanels.ab.advice.keepA')
     default:
-      return 'Our suggestion: keep the test running — the two versions are still too close to call.'
+      return translate('builderPanels.ab.advice.close')
   }
 }
 
@@ -63,14 +76,19 @@ export function dataProgress(results: ExperimentResults): number {
 
 export function progressText(results: ExperimentResults, goal: ExperimentGoal): string {
   const words = goalWords(goal)
-  if (results.enough_data) return 'There’s enough data to decide.'
-  const arm = (key: 'A' | 'B') => `version ${key} has ${plural(results.arms[key].visitors, 'visitor', 'visitors')} and ${plural(results.arms[key].goal_count, words.one, words.noun)}`
-  return `Each version needs at least ${ENOUGH_VISITORS} visitors and ${ENOUGH_GOALS} ${words.noun}. Now ${arm('A')}; ${arm('B')}.`
+  if (results.enough_data) return translate('builderPanels.ab.progress.enough')
+  const arm = (key: 'A' | 'B') =>
+    translate('builderPanels.ab.progress.arm', {
+      arm: key,
+      visitors: translate('builderPanels.ab.visitors', { count: results.arms[key].visitors }),
+      goals: goalCount(results.arms[key].goal_count, words.one, words.noun),
+    })
+  return translate('builderPanels.ab.progress.needs', { visitors: String(ENOUGH_VISITORS), goals: String(ENOUGH_GOALS), noun: words.noun, a: arm('A'), b: arm('B') })
 }
 
 /** The rate a version reached ("3.1 % of visitors ordered"). */
 export function rateText(rate: number | null, goal: ExperimentGoal): string {
-  return rate === null ? 'No visitors yet' : `${formatPercent(rate)} ${goalWords(goal).rateWords}`
+  return rate === null ? translate('builderPanels.ab.noVisitorsYet') : translate('builderPanels.ab.rate', { percent: formatPercent(rate), words: goalWords(goal).rateWords })
 }
 
 /** Each day: the share of the version's visitors so far who reached the goal (running totals; 0–100). */

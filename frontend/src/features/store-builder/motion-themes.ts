@@ -21,6 +21,7 @@
 
 import { applyOrder, DEVICE_ORDER_ROOT, deviceOrderList } from '@/storefront/builder/device-order'
 import type { BuilderContent, Device, MotionEasing, MotionTheme, ScrollStyle } from '@/storefront/builder/types'
+import { ctDynamic } from './builder-text'
 
 export type MotionThemeId = MotionTheme
 /** A theme, or `none` = "Remove all motion". */
@@ -28,13 +29,23 @@ export type MotionThemeChoice = MotionThemeId | 'none'
 
 export const MOTION_THEME_IDS: readonly MotionThemeId[] = ['calm', 'lively', 'festive', 'premium', 'minimal']
 
+/** BN3c: getters, so the names and descriptions are read in the admin's language where they are shown. */
+const themeInfo = (id: MotionThemeChoice): { name: string; description: string } => ({
+  get name() {
+    return ctDynamic(`motion.${id}`)
+  },
+  get description() {
+    return ctDynamic(`motion.${id}.text`)
+  },
+})
+
 export const MOTION_THEME_INFO: Record<MotionThemeChoice, { name: string; description: string }> = {
-  calm: { name: 'Calm', description: 'Everything fades in softly. Buttons lift a little when pointed at.' },
-  lively: { name: 'Lively', description: 'Parts slide up with a light spring, the main heading appears word by word, sections rise as you scroll, dividers flow.' },
-  festive: { name: 'Festive', description: 'Bouncy headings, buttons that pop and shine, sections that rise as you scroll, flowing dividers — for sales and holidays.' },
-  premium: { name: 'Premium', description: 'Slow, elegant wipes for headings and pictures, sections revealed as you scroll; products zoom gently.' },
-  minimal: { name: 'Minimal', description: 'Sections simply fade in. Nothing else moves.' },
-  none: { name: 'Remove all motion', description: 'Takes every animation off this page, also the ones you set yourself.' },
+  calm: themeInfo('calm'),
+  lively: themeInfo('lively'),
+  festive: themeInfo('festive'),
+  premium: themeInfo('premium'),
+  minimal: themeInfo('minimal'),
+  none: themeInfo('none'),
 }
 
 /** Roles a node plays in a theme. */

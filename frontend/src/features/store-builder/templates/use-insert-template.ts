@@ -5,6 +5,8 @@ import { storefrontKeys } from '@/features/storefront/api'
 import type { DocumentContext, Section } from '@/storefront/builder/types'
 import { containsCustomHtml, CUSTOM_HTML_DENIED, useEditorUi } from '../commands'
 import { useEditorStoreApi } from '../store'
+import { errorMessage } from '@/i18n/api-errors'
+import { ct } from '../builder-text'
 import { instantiateTemplate, type BuilderTemplate, type InstantiateResult } from './api'
 import { insertionIndex, insertSections, prepareSections } from './model'
 
@@ -17,18 +19,15 @@ import { insertionIndex, insertSections, prepareSections } from './model'
 
 type Instantiate = (id: string, context: DocumentContext) => Promise<InstantiateResult>
 
-function plural(n: number, one: string, many: string) {
-  return `${n} ${n === 1 ? one : many}`
-}
-
 /** What the apply added outside the page, for the success toast. */
 export function insertedMessage(name: string, result: Pick<InstantiateResult, 'imported'>): string {
   const extras: string[] = []
   const media = result.imported?.media ?? 0
   const banners = result.imported?.banners ?? 0
-  if (media) extras.push(`${plural(media, 'image was', 'images were')} added to your media library`)
-  if (banners) extras.push(`${plural(banners, 'banner was', 'banners were')} created`)
-  return extras.length ? `“${name}” added. ${extras.join(' and ')}.` : `“${name}” added.`
+  if (media) extras.push(ct('templates.mediaAdded', { count: String(media) }))
+  if (banners) extras.push(ct('templates.bannersAdded', { count: String(banners) }))
+  if (extras.length === 0) return ct('templates.added', { name })
+  return ct('templates.addedExtras', { name, extras: extras.length === 2 ? ct('templates.extrasJoin', { first: extras[0]!, second: extras[1]! }) : extras[0]! })
 }
 
 export type TemplateInserter = {
@@ -56,7 +55,7 @@ export function useTemplateInserter(instantiate: Instantiate = instantiateTempla
         if (result.imported?.banners) void queryClient.invalidateQueries({ queryKey: storefrontKeys.banners })
         const nodes = (result.nodes ?? []).filter((node): node is Section => node?.type === 'section')
         if (nodes.length === 0) {
-          toast.error('This template has nothing to add here.')
+          toast.error(ct('templates.nothingToAdd'))
           return false
         }
         if (!canCustomHtml && nodes.some(containsCustomHtml)) {
@@ -68,7 +67,7 @@ export function useTemplateInserter(instantiate: Instantiate = instantiateTempla
         const at = index ?? insertionIndex(state.content, state.selection)
         const ok = state.apply((content) => insertSections(content, sections, at), { select: sections[0]!.id })
         if (!ok) {
-          toast.error('The page is full: remove a few sections first, then add the template.')
+          toast.error(ct('templates.pageFull'))
           return false
         }
         const first = sections[0]!.id
@@ -76,7 +75,7 @@ export function useTemplateInserter(instantiate: Instantiate = instantiateTempla
         toast.success(insertedMessage(template.name, result))
         return true
       } catch (error) {
-        toast.error(error instanceof Error ? `The template couldn’t be added: ${error.message}` : 'The template couldn’t be added.')
+        toast.error(error instanceof Error ? ct('templates.addFailedWhy', { message: errorMessage(error) }) : ct('templates.addFailed'))
         return false
       } finally {
         busy.current = false

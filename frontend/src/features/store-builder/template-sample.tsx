@@ -3,7 +3,9 @@ import { CheckIcon, ChevronDownIcon, EyeIcon, Loader2Icon, SearchIcon } from 'lu
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from '@/components/ui/popover'
+import { useI18n } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
+import { ct, ctDynamic } from './builder-text'
 import { hasSamplePicker, sampleOptions, useLinkTargetsForSample, type SampleOption } from './store-pages-api'
 import { sampleLabel, useTemplateSample } from './template-sample-state'
 
@@ -16,35 +18,17 @@ import { sampleLabel, useTemplateSample } from './template-sample-state'
  * The toolbar's "Preview with" picker
  * -------------------------------------------------------------------------------------------- */
 
-const PICKER_WORDS: Record<'category' | 'brand' | 'search' | 'blog_post' | 'order', { title: string; text: string; empty: string; filter?: string }> = {
-  category: {
-    title: 'Preview with a category',
-    text: 'The canvas shows this design with the category you pick. On your shop each category page shows its own name and products.',
-    empty: 'You have no categories yet.',
-    filter: 'Find a category',
-  },
-  brand: {
-    title: 'Preview with a brand',
-    text: 'The canvas shows this design with the brand you pick. On your shop each brand page shows its own name and products.',
-    empty: 'You have no brands yet.',
-    filter: 'Find a brand',
-  },
-  search: {
-    title: 'Preview with search words',
-    text: 'Type what a shopper might search for. The canvas shows the products that match.',
-    empty: '',
-  },
-  blog_post: {
-    title: 'Preview with a blog post',
-    text: 'The canvas shows this design with the post you pick. On your shop every post uses it.',
-    empty: 'You have no blog posts yet.',
-    filter: 'Find a post',
-  },
-  order: {
-    title: 'Preview with an order',
-    text: 'Shoppers only ever see their own order. Here names, phone numbers and addresses are hidden.',
-    empty: 'No orders yet: the canvas shows a made-up sample order.',
-  },
+type PickerTemplate = 'category' | 'brand' | 'search' | 'blog_post' | 'order'
+
+/** The picker's words in the admin's language (BN3c: `builderChecks.sample.<template>.*`). */
+function pickerWords(template: PickerTemplate): { title: string; text: string; empty: string; filter?: string } {
+  const listed = template === 'category' || template === 'brand' || template === 'blog_post'
+  return {
+    title: ctDynamic(`sample.${template}.title`),
+    text: ctDynamic(`sample.${template}.text`),
+    empty: template === 'search' ? '' : ctDynamic(`sample.${template}.empty`),
+    filter: listed ? ctDynamic(`sample.${template}.filter`) : undefined,
+  }
 }
 
 function OptionList({ options, value, onChoose, label }: { options: SampleOption[]; value: string | null; onChoose: (id: string) => void; label: string }) {
@@ -78,9 +62,11 @@ export function SamplePicker() {
   const [words, setWords] = useState('')
   const listTemplate = template === 'category' || template === 'brand' || template === 'blog_post'
   const targets = useLinkTargetsForSample(listTemplate)
+  // Re-render on a language switch (the words are read below).
+  useI18n()
   if (!sample || !hasSamplePicker(template)) return null
   const options = sampleOptions(template, targets.data, sample.choices)
-  const words_ = PICKER_WORDS[template]
+  const words_ = pickerWords(template)
   const label = sampleLabel(template, sample.context, options, sample.choice)
   const q = filter.trim().toLowerCase()
   const shown = q ? options.filter((o) => o.label.toLowerCase().includes(q)) : options
@@ -106,9 +92,9 @@ export function SamplePicker() {
       }}
     >
       <PopoverTrigger asChild>
-        <Button type="button" variant="outline" size="sm" className="max-w-56" data-testid="sample-picker" aria-label={`Preview with: ${label}. Change what the canvas shows this page with`}>
+        <Button type="button" variant="outline" size="sm" className="max-w-56" data-testid="sample-picker" aria-label={ct('sample.triggerAria', { label })}>
           {sample.pending ? <Loader2Icon className="animate-spin" aria-hidden /> : <EyeIcon aria-hidden />}
-          <span className="hidden text-muted-foreground xl:inline">Preview with</span>
+          <span className="hidden text-muted-foreground xl:inline">{ct('sample.previewWith')}</span>
           <span className="min-w-0 truncate" data-testid="sample-label">{label}</span>
           <ChevronDownIcon aria-hidden />
         </Button>
@@ -127,24 +113,24 @@ export function SamplePicker() {
               choose(value === '' ? null : value)
             }}
           >
-            <Input value={words} maxLength={100} onChange={(e) => setWords(e.target.value)} aria-label="Search words" placeholder="e.g. panjabi" data-testid="sample-search-words" />
+            <Input value={words} maxLength={100} onChange={(e) => setWords(e.target.value)} aria-label={ct('sample.searchWords')} placeholder={ct('sample.searchPlaceholder')} data-testid="sample-search-words" />
             <Button type="submit" size="sm">
-              <SearchIcon aria-hidden /> Show
+              <SearchIcon aria-hidden /> {ct('sample.show')}
             </Button>
           </form>
         ) : listTemplate && targets.isPending ? (
-          <p className="text-sm text-muted-foreground">Loading…</p>
+          <p className="text-sm text-muted-foreground">{ct('sample.loading')}</p>
         ) : options.length === 0 ? (
           <p className="text-sm text-muted-foreground">{words_.empty}</p>
         ) : (
           <>
             {words_.filter && options.length > 8 && <Input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={words_.filter} placeholder={words_.filter} />}
-            {shown.length === 0 ? <p className="text-sm text-muted-foreground">Nothing matches “{filter}”.</p> : <OptionList options={shown} value={selected} label={words_.title} onChoose={choose} />}
+            {shown.length === 0 ? <p className="text-sm text-muted-foreground">{ct('sample.noMatch', { filter })}</p> : <OptionList options={shown} value={selected} label={words_.title} onChoose={choose} />}
           </>
         )}
         {sample.missing && (
           <p role="status" className="text-sm text-muted-foreground">
-            The one you picked before is gone, so the canvas shows another.
+            {ct('sample.gone')}
           </p>
         )}
       </PopoverContent>

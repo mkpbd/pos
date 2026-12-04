@@ -3,6 +3,8 @@ import type { BuilderContent, Column, DocumentContext, Element, InnerRowElement,
 import { collectIds, countNodes, findNode, newId } from '../tree'
 import { DEMO_PRESET_LABELS } from '@/storefront/demos/presets'
 import type { BuilderTemplate, TemplatePreset } from './api'
+import { currentI18n } from '@/i18n/use-i18n'
+import { ctDynamic, hasCt } from '../builder-text'
 
 /*
  * Pure helpers of the Templates tab (B5): which templates show (context, filter, category,
@@ -31,10 +33,23 @@ const CATEGORY_LABELS: Record<string, string> = {
 }
 
 export function categoryLabel(category: string): string {
+  // BN3c: built-in categories in Bangla by key; unknown ones are humanized as in English.
+  if (currentI18n().locale !== 'en' && hasCt(`tplCategory.${category}`)) return ctDynamic(`tplCategory.${category}`)
   const known = CATEGORY_LABELS[category]
   if (known) return known
   const words = category.replace(/[-_]+/g, ' ').trim()
-  return words ? words.charAt(0).toUpperCase() + words.slice(1) : 'Other'
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : ctDynamic('tplCategory.other')
+}
+
+/** BN3c: a built-in template's name in the admin's language (by id); own templates' names are data. */
+export function templateName(template: Pick<BuilderTemplate, 'id' | 'name' | 'source'>): string {
+  return template.source === 'builtin' && currentI18n().locale !== 'en' && hasCt(`tpl.${template.id}`) ? ctDynamic(`tpl.${template.id}`) : template.name
+}
+
+/** BN3c: a built-in template's description in the admin's language (by id); own templates' descriptions are data. */
+export function templateText(template: Pick<BuilderTemplate, 'id' | 'description' | 'source'>): string | null {
+  if (!template.description) return template.description
+  return template.source === 'builtin' && currentI18n().locale !== 'en' && hasCt(`tpl.${template.id}.text`) ? ctDynamic(`tpl.${template.id}.text`) : template.description
 }
 
 /** Section and page templates allowed in the context (site templates are for "start from a demo look", popup templates make new popups). */
@@ -50,7 +65,9 @@ export function filterTemplates(templates: readonly BuilderTemplate[], query: Te
     if (query.filter === 'mine' && template.source !== 'mine') return false
     if (query.filter === 'look' && (!query.preset || template.preset !== query.preset)) return false
     if (query.category && template.category !== query.category) return false
-    if (q && !`${template.name} ${template.description ?? ''} ${template.category ?? ''}`.toLowerCase().includes(q)) return false
+    // BN3c: in Bangla the shown name, description and category are searched too.
+    const shown = currentI18n().locale === 'en' ? '' : ` ${templateName(template)} ${templateText(template) ?? ''} ${template.category ? categoryLabel(template.category) : ''}`
+    if (q && !`${template.name} ${template.description ?? ''} ${template.category ?? ''}${shown}`.toLowerCase().includes(q)) return false
     return true
   })
 }

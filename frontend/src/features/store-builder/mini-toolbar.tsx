@@ -3,6 +3,7 @@ import { useDraggable } from '@dnd-kit/core'
 import { ArrowDownIcon, ArrowUpIcon, ArrowUpLeftIcon, BookmarkPlusIcon, ChartGanttIcon, ClipboardCopyIcon, CopyIcon, EllipsisIcon, EyeIcon, EyeOffIcon, GlobeIcon, GripVerticalIcon, ImageUpIcon, LayoutDashboardIcon, PaintbrushIcon, PaintBucketIcon, PencilIcon, RowsIcon, SquareDashedIcon, TypeIcon, Trash2Icon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import type { Section } from '@/storefront/builder/types'
 import { nodeLabel, nodeName, useCommands, useEditorUi } from './commands'
@@ -15,7 +16,7 @@ import { QUICK_TEXT_TYPES, setNodeStyleValue } from './quick-style'
 import { BREAKPOINT } from './inspector/style-model'
 import { canMoveInDeviceOrder } from './device-order-edit'
 import { canMoveGroup, canWrapInInnerRow, canWrapInSection, deletableNodes, groupHides, moveLabels } from './group-ops'
-import { NOT_SIBLINGS_REASON, siblingGroup } from './selection'
+import { notSiblingsReason, siblingGroup } from './selection'
 import { useEditor, useEditorStoreApi, useSelectedIds } from './store'
 import { findNode } from './tree'
 import { dropTargetOf } from './media-upload'
@@ -25,11 +26,12 @@ import { hasLayoutVariants } from './building/layout-variants'
 
 /** `reason`: why it can't be used now — the button stays focusable, says why and shows the reason when pressed. */
 function ToolButton({ label, onClick, disabled, reason, children }: { label: string; onClick: () => void; disabled?: boolean; reason?: string | null; children: ReactNode }) {
+  const t = useT()
   return (
     <button
       type="button"
-      aria-label={reason ? `${label} (not available: ${reason})` : label}
-      title={reason ? `${label} — ${reason}` : label}
+      aria-label={reason ? t('builderEditor.tool.unavailable', { label, reason }) : label}
+      title={reason ? t('builderEditor.tool.title', { label, reason }) : label}
       disabled={disabled}
       aria-disabled={reason ? true : undefined}
       onClick={() => (reason ? toast.info(reason) : onClick())}
@@ -47,6 +49,7 @@ export function MiniToolbar(props: { theme?: QuickTheme; onEditText?: (id: strin
 }
 
 function SingleToolbar({ theme, onEditText, onReplacePicture }: { theme?: QuickTheme; onEditText?: (id: string) => void; onReplacePicture?: (id: string) => void }) {
+  const t = useT()
   const store = useEditorStoreApi()
   const selection = useEditor((s) => s.selection)
   const content = useEditor((s) => s.content)
@@ -71,15 +74,15 @@ function SingleToolbar({ theme, onEditText, onReplacePicture }: { theme?: QuickT
   const canDown = moves.deviceOnly ? canMoveInDeviceOrder(content, device, id, 1) : info.index < siblings - 1
 
   return (
-    <div role="group" aria-label={`${label} actions`} data-testid="mini-toolbar" className="flex items-center gap-0.5 rounded-md bg-blue-600 p-0.5 shadow-lg">
+    <div role="group" aria-label={t('builderEditor.mini.actions', { label })} data-testid="mini-toolbar" className="flex items-center gap-0.5 rounded-md bg-blue-600 p-0.5 shadow-lg">
       {dragged && (
         <button
           ref={setNodeRef}
           type="button"
           {...attributes}
           {...listeners}
-          aria-label={`Drag ${label}`}
-          title="Drag to move"
+          aria-label={t('builderEditor.layers.drag', { name: label })}
+          title={t('builderEditor.layers.dragTitle')}
           className={cn('flex size-7 cursor-grab items-center justify-center rounded text-white hover:bg-white/20 active:cursor-grabbing [&_svg]:size-3.5')}
         >
           <GripVerticalIcon aria-hidden />
@@ -87,17 +90,17 @@ function SingleToolbar({ theme, onEditText, onReplacePicture }: { theme?: QuickT
       )}
       <span className="max-w-56 truncate px-1.5 text-xs font-medium whitespace-nowrap text-white" title={name}>{name}</span>
       {onEditText && info.kind === 'element' && firstInlineField(content, id) !== null && (
-        <ToolButton label="Edit text on the page (Enter)" onClick={() => onEditText(id)}>
+        <ToolButton label={t('builderEditor.mini.editText')} onClick={() => onEditText(id)}>
           <TypeIcon aria-hidden />
         </ToolButton>
       )}
       {onReplacePicture && dropTargetOf(info.node, BREAKPOINT[device]) && (
-        <ToolButton label={info.node.type === 'image' ? 'Replace picture' : 'Replace background picture'} onClick={() => onReplacePicture(id)}>
+        <ToolButton label={info.node.type === 'image' ? t('builderEditor.picture.replaceTitle') : t('builderEditor.picture.replaceBackground')} onClick={() => onReplacePicture(id)}>
           <ImageUpIcon aria-hidden />
         </ToolButton>
       )}
       {ref && commands.openGlobal && (
-        <ToolButton label="Edit global section" onClick={() => commands.openGlobal?.(ref.ref)}>
+        <ToolButton label={t('builderEditor.clip.editGlobal')} onClick={() => commands.openGlobal?.(ref.ref)}>
           <PencilIcon aria-hidden />
         </ToolButton>
       )}
@@ -109,33 +112,33 @@ function SingleToolbar({ theme, onEditText, onReplacePicture }: { theme?: QuickT
           <ToolButton label={moves.down} disabled={!canDown} onClick={() => commands.step(id, 1)}>
             <ArrowDownIcon aria-hidden />
           </ToolButton>
-          <ToolButton label="Duplicate" onClick={() => commands.duplicate(id)}>
+          <ToolButton label={t('builderEditor.layers.duplicate')} onClick={() => commands.duplicate(id)}>
             <CopyIcon aria-hidden />
           </ToolButton>
-          <ToolButton label="Copy (paste it on any page)" onClick={() => commands.copy(id)}>
+          <ToolButton label={t('builderEditor.mini.copy')} onClick={() => commands.copy(id)}>
             <ClipboardCopyIcon aria-hidden />
           </ToolButton>
           {/* B18: the section's motion timeline. */}
           {info.kind === 'section' && !ref && motionUi && (
-            <ToolButton label="Motion timeline" onClick={() => motionUi.openTimeline(id)}>
+            <ToolButton label={t('builderEditor.mini.timeline')} onClick={() => motionUi.openTimeline(id)}>
               <ChartGanttIcon aria-hidden />
             </ToolButton>
           )}
           {/* B21: other arrangements of the same content. */}
           {info.kind === 'section' && !ref && layoutUi && hasLayoutVariants(info.node as Section) && (
-            <ToolButton label="Try another layout" onClick={() => layoutUi.openLayouts(id)}>
+            <ToolButton label={t('builderEditor.mini.layouts')} onClick={() => layoutUi.openLayouts(id)}>
               <LayoutDashboardIcon aria-hidden />
             </ToolButton>
           )}
           {info.kind === 'section' && commands.requestSaveTemplate && (
-            <ToolButton label="Save as template" onClick={() => commands.requestSaveTemplate?.(id)}>
+            <ToolButton label={t('builderEditor.layers.saveTemplate')} onClick={() => commands.requestSaveTemplate?.(id)}>
               <BookmarkPlusIcon aria-hidden />
             </ToolButton>
           )}
-          <ToolButton label={hidden ? 'Show' : 'Hide'} onClick={() => commands.toggleHidden(id)}>
+          <ToolButton label={hidden ? t('builderEditor.mini.show') : t('builderEditor.mini.hide')} onClick={() => commands.toggleHidden(id)}>
             {hidden ? <EyeIcon aria-hidden /> : <EyeOffIcon aria-hidden />}
           </ToolButton>
-          <ToolButton label="Delete" onClick={() => commands.requestDelete(id)}>
+          <ToolButton label={t('builderEditor.delete.delete')} onClick={() => commands.requestDelete(id)}>
             <Trash2Icon aria-hidden />
           </ToolButton>
         </>
@@ -144,8 +147,8 @@ function SingleToolbar({ theme, onEditText, onReplacePicture }: { theme?: QuickT
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            aria-label={`More actions for ${name}`}
-            title="More actions"
+            aria-label={t('builderEditor.layers.moreFor', { name })}
+            title={t('builderEditor.layers.more')}
             className="flex size-7 items-center justify-center rounded text-white hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none [&_svg]:size-3.5"
           >
             <EllipsisIcon aria-hidden />
@@ -164,7 +167,7 @@ function SingleToolbar({ theme, onEditText, onReplacePicture }: { theme?: QuickT
         />
       )}
       {parentLabel && (
-        <ToolButton label={`Select the ${parentLabel}`} onClick={() => commands.selectParent(id)}>
+        <ToolButton label={t('builderEditor.mini.selectParent', { parent: parentLabel })} onClick={() => commands.selectParent(id)}>
           <ArrowUpLeftIcon aria-hidden />
         </ToolButton>
       )}
@@ -174,6 +177,7 @@ function SingleToolbar({ theme, onEditText, onReplacePicture }: { theme?: QuickT
 
 /** B12: the toolbar of several selected items ("3 selected"): group actions, each one undo step. */
 function GroupToolbar({ ids }: { ids: string[] }) {
+  const t = useT()
   const store = useEditorStoreApi()
   const content = useEditor((s) => s.content)
   const device = useEditor((s) => s.device)
@@ -182,15 +186,17 @@ function GroupToolbar({ ids }: { ids: string[] }) {
   const count = ids.length
   const group = siblingGroup(content, ids)
   const moves = moveLabels(content, device, ids)
+  const atTop = t('builderEditor.group.atTop')
+  const atBottom = t('builderEditor.group.atBottom')
   const moveReason = (direction: -1 | 1) => {
     if (!moves.deviceOnly) return canMoveGroup(content, ids, direction)
-    if (!group) return NOT_SIBLINGS_REASON
-    return canMoveInDeviceOrder(content, device, ids, direction) ? null : direction === -1 ? 'Already at the top.' : 'Already at the bottom.'
+    if (!group) return notSiblingsReason()
+    return canMoveInDeviceOrder(content, device, ids, direction) ? null : direction === -1 ? atTop : atBottom
   }
   const upReason = moveReason(-1)
   const downReason = moveReason(1)
-  const atEnd = (reason: string | null) => reason === 'Already at the top.' || reason === 'Already at the bottom.'
-  const siblingReason = group && group.kind !== 'column' ? null : group ? 'Columns are added and removed with the column layout of their section.' : 'Pick items that sit side by side in the same place (the same column, or sections of the page) to duplicate them together.'
+  const atEnd = (reason: string | null) => reason === atTop || reason === atBottom
+  const siblingReason = group && group.kind !== 'column' ? null : group ? t('builderEditor.group.dupColumns') : t('builderEditor.group.dupNotSiblings')
   const deletable = deletableNodes(content, ids).length
   const hides = groupHides(content, ids)
   const innerReason = canWrapInInnerRow(content, ids)
@@ -199,9 +205,9 @@ function GroupToolbar({ ids }: { ids: string[] }) {
   const primary = store.getState().selection
 
   return (
-    <div role="group" aria-label={`${count} selected items: actions`} data-testid="group-toolbar" className="flex items-center gap-0.5 rounded-md bg-blue-600 p-0.5 shadow-lg">
+    <div role="group" aria-label={t('builderEditor.groupbar.label', { count })} data-testid="group-toolbar" className="flex items-center gap-0.5 rounded-md bg-blue-600 p-0.5 shadow-lg">
       <span className="px-1.5 text-xs font-medium whitespace-nowrap text-white" data-testid="selected-count" aria-live="polite">
-        {count} selected
+        {t('builderEditor.groupbar.selected', { count })}
       </span>
       <ToolButton label={moves.up} disabled={atEnd(upReason)} reason={atEnd(upReason) ? null : upReason} onClick={() => commands.stepMany(ids, -1)}>
         <ArrowUpIcon aria-hidden />
@@ -209,24 +215,24 @@ function GroupToolbar({ ids }: { ids: string[] }) {
       <ToolButton label={moves.down} disabled={atEnd(downReason)} reason={atEnd(downReason) ? null : downReason} onClick={() => commands.stepMany(ids, 1)}>
         <ArrowDownIcon aria-hidden />
       </ToolButton>
-      <ToolButton label="Duplicate all" reason={siblingReason} onClick={() => commands.duplicateMany(ids)}>
+      <ToolButton label={t('builderEditor.groupbar.duplicateAll')} reason={siblingReason} onClick={() => commands.duplicateMany(ids)}>
         <CopyIcon aria-hidden />
       </ToolButton>
-      <ToolButton label="Copy all (paste them on any page)" onClick={() => commands.copyMany(ids)}>
+      <ToolButton label={t('builderEditor.groupbar.copyAll')} onClick={() => commands.copyMany(ids)}>
         <ClipboardCopyIcon aria-hidden />
       </ToolButton>
-      <ToolButton label={hides ? 'Hide all' : 'Show all'} onClick={() => commands.toggleHiddenMany(ids)}>
+      <ToolButton label={hides ? t('builderEditor.groupbar.hideAll') : t('builderEditor.groupbar.showAll')} onClick={() => commands.toggleHiddenMany(ids)}>
         {hides ? <EyeOffIcon aria-hidden /> : <EyeIcon aria-hidden />}
       </ToolButton>
-      <ToolButton label={`Delete all (${deletable})`} reason={deletable === 0 ? 'Columns are removed with the column layout of their section.' : null} onClick={() => commands.requestDeleteMany(ids)}>
+      <ToolButton label={t('builderEditor.groupbar.deleteAll', { count: deletable })} reason={deletable === 0 ? t('builderEditor.groupbar.deleteColumns') : null} onClick={() => commands.requestDeleteMany(ids)}>
         <Trash2Icon aria-hidden />
       </ToolButton>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            aria-label={`More actions for the ${count} selected items`}
-            title="More actions"
+            aria-label={t('builderEditor.groupbar.moreFor', { count })}
+            title={t('builderEditor.layers.more')}
             className="flex size-7 items-center justify-center rounded text-white hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none [&_svg]:size-3.5"
           >
             <EllipsisIcon aria-hidden />
@@ -234,23 +240,23 @@ function GroupToolbar({ ids }: { ids: string[] }) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="max-w-72">
           <DropdownMenuItem disabled={!primary} onSelect={() => primary && commands.copyStyleOf(primary)}>
-            <PaintbrushIcon /> Copy style of the last picked
+            <PaintbrushIcon /> {t('builderEditor.groupbar.copyStyleLast')}
           </DropdownMenuItem>
           <DropdownMenuItem disabled={!canPasteStyle} onSelect={() => commands.pasteStyleToMany(ids)}>
-            <PaintBucketIcon /> Paste style to all
+            <PaintBucketIcon /> {t('builderEditor.groupbar.pasteStyleAll')}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem disabled={innerReason !== null} onSelect={() => commands.wrapInInnerRow(ids)}>
             <RowsIcon />
             <span className="flex flex-col">
-              Wrap in an inner row
+              {t('builderEditor.groupbar.wrapRow')}
               {innerReason && <span className="text-xs text-muted-foreground">{innerReason}</span>}
             </span>
           </DropdownMenuItem>
           <DropdownMenuItem disabled={sectionReason !== null} onSelect={() => commands.wrapInSection(ids)}>
             <SquareDashedIcon />
             <span className="flex flex-col">
-              Wrap in a new section
+              {t('builderEditor.groupbar.wrapSection')}
               {sectionReason && <span className="text-xs text-muted-foreground">{sectionReason}</span>}
             </span>
           </DropdownMenuItem>
@@ -258,14 +264,14 @@ function GroupToolbar({ ids }: { ids: string[] }) {
             <DropdownMenuItem disabled>
               <GlobeIcon />
               <span className="flex flex-col">
-                Make global…
-                <span className="text-xs text-muted-foreground">Select just one section to make it global.</span>
+                {t('builderEditor.clip.makeGlobal')}
+                <span className="text-xs text-muted-foreground">{t('builderEditor.groupbar.oneSection')}</span>
               </span>
             </DropdownMenuItem>
           )}
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => store.getState().clearSelection()}>
-            <XIcon /> Clear the selection
+            <XIcon /> {t('builderEditor.groupbar.clear')}
             <span className="ml-auto text-xs text-muted-foreground">Esc</span>
           </DropdownMenuItem>
         </DropdownMenuContent>

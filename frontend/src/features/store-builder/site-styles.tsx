@@ -4,6 +4,8 @@ import { Loader2Icon, RocketIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import type { AdminMessageKey } from '@/i18n/types'
+import { translate, useT } from '@/i18n/use-i18n'
 import { GlobalStylesPanel } from '@/features/storefront/theme/global-styles'
 import { productLayoutOf, PRODUCT_LAYOUT_KEYS, withProductLayout, type ProductLayout } from '@/features/storefront/theme/product-layout'
 import { ProductLayoutFields } from '@/features/storefront/theme/product-layout-card'
@@ -23,7 +25,7 @@ import type { SiteStyles, SiteStylesStatus } from './use-site-styles'
  * publish shows as a chip in the header (details, change the time, cancel).
  */
 
-const STATUS_TEXT: Record<SiteStylesStatus, string> = { idle: 'Changes show on the page at once.', saving: 'Saving…', saved: 'Saved to the draft.', error: '' }
+const STATUS_TEXT: Record<Exclude<SiteStylesStatus, 'error'>, AdminMessageKey> = { idle: 'builderEditor.ss.idle', saving: 'builderEditor.save.saving', saved: 'builderEditor.ss.saved' }
 
 /** Validation messages of `layout.product.*` by key. */
 function productLayoutErrors(errors: Record<string, string>): Partial<Record<keyof ProductLayout, string>> {
@@ -32,6 +34,7 @@ function productLayoutErrors(errors: Record<string, string>): Partial<Record<key
 
 /** The Site styles drawer (non-modal, so the page stays visible and the preview updates beside it). */
 export function SiteStylesDrawer({ open, onOpenChange, styles, canPublish }: { open: boolean; onOpenChange: (open: boolean) => void; styles: SiteStyles; canPublish: boolean }) {
+  const t = useT()
   const { settings, draft } = styles
   const unpublished = draft?.has_unpublished_changes === true || settings !== (draft?.settings ?? null)
   const timeZone = useCurrentUserQuery().data?.organization?.timezone
@@ -46,21 +49,21 @@ export function SiteStylesDrawer({ open, onOpenChange, styles, canPublish }: { o
         onOpenAutoFocus={(event) => event.preventDefault()}
       >
         <SheetHeader className="border-b pr-12">
-          <SheetTitle>Site styles</SheetTitle>
-          <SheetDescription>Colours, fonts, text sizes, buttons and the product page layout for the whole store. Visitors see them after you publish.</SheetDescription>
+          <SheetTitle>{t('builderEditor.cmd.styles')}</SheetTitle>
+          <SheetDescription>{t('builderEditor.ss.desc')}</SheetDescription>
           <p className="mt-1 text-xs text-muted-foreground" role="status" data-testid="site-styles-status">
             {styles.status === 'saving' && <Loader2Icon className="mr-1 inline size-3 animate-spin" aria-hidden />}
-            {styles.status === 'error' ? <span className="text-destructive">{styles.message}</span> : STATUS_TEXT[styles.status]}
-            {draft?.published ? ` Live: version ${draft.published.number}.` : draft ? ' Not published yet.' : ''}
+            {styles.status === 'error' ? <span className="text-destructive">{styles.message}</span> : t(STATUS_TEXT[styles.status])}
+            {draft?.published ? ` ${t('builderEditor.ss.live', { number: String(draft.published.number) })}` : draft ? ` ${t('builderEditor.ss.notYet')}` : ''}
           </p>
           <div className="mt-1 empty:hidden">
             <ScheduleChip
               schedule={styles.schedule}
               timeZone={timeZone}
               canChange={canPublish}
-              noun="site styles"
+              noun={t('builderEditor.ss.noun')}
               onCancel={async () => {
-                if (await styles.cancelSchedule()) toast.success(`Cancelled. The site styles won’t go live on ${formatStoreTime(styles.schedule?.publish_at, timeZone)}.`)
+                if (await styles.cancelSchedule()) toast.success(translate('builderEditor.ss.cancelled', { time: formatStoreTime(styles.schedule?.publish_at, timeZone) }))
               }}
               onReschedule={() => setPublishOpen(true)}
             />
@@ -68,9 +71,9 @@ export function SiteStylesDrawer({ open, onOpenChange, styles, canPublish }: { o
         </SheetHeader>
         <div className="min-h-0 flex-1 overflow-y-auto p-4">
           {styles.loading ? (
-            <p className="text-sm text-muted-foreground">Loading the site styles…</p>
+            <p className="text-sm text-muted-foreground">{t('builderEditor.ss.loading')}</p>
           ) : styles.loadError || !settings ? (
-            <p className="text-sm text-destructive">The site styles couldn’t be loaded. Try again later, or use the Theme page.</p>
+            <p className="text-sm text-destructive">{t('builderEditor.ss.loadError')}</p>
           ) : (
             <>
               <GlobalStylesPanel settings={settings} onChange={styles.change} errors={styles.errors} variant="drawer" />
@@ -89,20 +92,24 @@ export function SiteStylesDrawer({ open, onOpenChange, styles, canPublish }: { o
           {canPublish ? (
             <Button type="button" onClick={() => setPublishOpen(true)} disabled={!settings || styles.publishing || !unpublished}>
               {styles.publishing ? <Loader2Icon className="animate-spin" data-icon="inline-start" /> : <RocketIcon data-icon="inline-start" />}
-              {unpublished ? 'Publish site styles' : 'Site styles are live'}
+              {unpublished ? t('builderEditor.ss.publish') : t('builderEditor.ss.isLive')}
             </Button>
           ) : (
-            <p className="text-xs text-muted-foreground">Someone with permission to publish makes these changes live.</p>
+            <p className="text-xs text-muted-foreground">{t('builderEditor.ss.noPermission')}</p>
           )}
           <p className="text-xs text-muted-foreground">
-            Logo, announcement, footer and the other layouts are on the <Link to="/storefront/theme" className="underline underline-offset-2">Theme page</Link>.
+            {t('builderEditor.ss.themeNote')}{' '}
+            <Link to="/storefront/theme" className="underline underline-offset-2">
+              {t('builderEditor.ss.themePage')}
+            </Link>
+            {t('builderEditor.gp.end')}
           </p>
         </div>
       </SheetContent>
       <ThemePublishDialog
         open={publishOpen}
         onOpenChange={setPublishOpen}
-        title="Publish the site styles?"
+        title={t('builderEditor.ss.publishTitle')}
         pending={styles.publishing}
         unsaved={false}
         onPublish={(note, options) =>
@@ -119,7 +126,7 @@ export function SiteStylesDrawer({ open, onOpenChange, styles, canPublish }: { o
                   void styles.scheduleLater(at, note).then((done) => {
                     if (!done) return
                     setPublishOpen(false)
-                    toast.success(`Scheduled. The site styles go live on ${formatStoreTime(at, timeZone)}, as they are now.`)
+                    toast.success(translate('builderEditor.ss.scheduled', { time: formatStoreTime(at, timeZone) }))
                   }),
               }
             : undefined

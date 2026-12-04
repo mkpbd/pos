@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { errorMessage } from '@/i18n/api-errors'
 import { CheckIcon, ExternalLinkIcon, Loader2Icon, SendIcon, TriangleAlertIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -8,6 +9,7 @@ import { ApiError } from '@/lib/api/client'
 import type { DocumentSummary } from '../api'
 import { isSitePreset, usePublishAllMutation, useStartFromDemoMutation, type BuilderTemplate, type DemoParts, type StartFromDemoResult } from '../templates/api'
 import { TemplateThumbnail } from '../templates/template-thumbnail'
+import { templateName, templateText } from '../templates/model'
 import { useScreenText } from './screen-language'
 import { ScreenConfirm } from './screen-ui'
 
@@ -56,11 +58,11 @@ function PreviewPicture({ look }: { look: BuilderTemplate }) {
   const { t } = useScreenText()
   const [failed, setFailed] = useState<string[]>([])
   const url = [look.preview_url, look.thumbnail_url].find((u): u is string => !!u && !failed.includes(u))
-  if (!url) return <TemplateThumbnail template={{ ...look, thumbnail_url: null }} />
+  if (!url) return <TemplateThumbnail template={{ ...look, thumbnail_url: null }} name={templateName(look)} />
   return (
     <img
       src={url}
-      alt={t('preview.imageAlt', { name: look.name })}
+      alt={t('preview.imageAlt', { name: templateName(look) })}
       decoding="async"
       draggable={false}
       onError={() => setFailed((list) => [...list, url])}
@@ -106,8 +108,8 @@ export function PreviewDialog({
         {look && (
           <>
             <DialogHeader>
-              <DialogTitle>{look.name}</DialogTitle>
-              {look.description && <DialogDescription>{look.description}</DialogDescription>}
+              <DialogTitle>{templateName(look)}</DialogTitle>
+              {look.description && <DialogDescription>{templateText(look)}</DialogDescription>}
             </DialogHeader>
             <div className="grid gap-5 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
               <div className="flex flex-col gap-1.5">
@@ -138,7 +140,7 @@ export function PreviewDialog({
                   {!canPublish && <p className="text-xs text-muted-foreground">{t('use.noPublish')}</p>}
                   {demoUrl && (
                     <Button variant="ghost" asChild>
-                      <a href={demoUrl} target="_blank" rel="noopener noreferrer" aria-label={t('looks.liveDemoAria', { name: look.name })}>
+                      <a href={demoUrl} target="_blank" rel="noopener noreferrer" aria-label={t('looks.liveDemoAria', { name: templateName(look) })}>
                         <ExternalLinkIcon aria-hidden /> {t('looks.liveDemo')}
                       </a>
                     </Button>
@@ -201,7 +203,7 @@ export function UseLookDialog({
     onClose()
   }
   const replaced = (part: PartKey) => (part === 'theme' ? themeHasChanges : existingDocument(documents, part)?.has_unpublished_changes === true)
-  const error = start.error instanceof ApiError ? start.error.message : start.error ? t('use.error') : null
+  const error = start.error instanceof ApiError ? errorMessage(start.error) : start.error ? t('use.error') : null
 
   const finish = (outcome: UseOutcome) => {
     setInclude(ALL_PARTS)
@@ -230,7 +232,7 @@ export function UseLookDialog({
       finish({ result, include: applied, look, published: true })
     } catch (failure) {
       // The drafts exist: the review shows them with what went wrong, ready to publish again.
-      finish({ result, include: applied, look, published: false, error: failure instanceof Error ? failure.message : t('review.failed') })
+      finish({ result, include: applied, look, published: false, error: failure instanceof Error ? errorMessage(failure) : t('review.failed') })
     }
   }
 
@@ -238,7 +240,7 @@ export function UseLookDialog({
     <Dialog open={request !== null} onOpenChange={(open) => !open && close()}>
       <DialogContent lang={lang} className="max-h-[92dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{t('use.title', { name: look?.name ?? '' })}</DialogTitle>
+          <DialogTitle>{t('use.title', { name: look ? templateName(look) : '' })}</DialogTitle>
           <DialogDescription>{t('use.text')}</DialogDescription>
         </DialogHeader>
         <fieldset className="flex flex-col gap-3" disabled={busy}>

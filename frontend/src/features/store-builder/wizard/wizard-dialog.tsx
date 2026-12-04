@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { errorMessage } from '@/i18n/api-errors'
 import { useNavigate } from 'react-router'
 import {
   BookOpenIcon,
@@ -428,7 +429,7 @@ function WizardSteps({ onOpenChange, initialType = 'home', onBuilt }: WizardDial
           setStep(STEP_OF_FIELD[first])
           return
         }
-        setProblem(error.message || w('error.other'))
+        setProblem(errorMessage(error) || w('error.other'))
       },
     })
   }

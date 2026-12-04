@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from '@/components/ui/popover'
 import { useCurrentUserQuery } from '@/features/auth/api'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import { WEEKDAYS, type Weekday } from '@/storefront/builder/audience/types'
 import type { Device } from '@/storefront/builder/types'
@@ -62,6 +63,7 @@ function Row({ label, htmlFor, children }: { label: string; htmlFor?: string; ch
 
 export function PreviewAsMenu({ bangla = false }: { bangla?: boolean }) {
   const id = useId()
+  const t = useT()
   const [open, setOpen] = useState(false)
   const previewAs = useEditor((s) => s.previewAs)
   const setPreviewAs = useEditor((s) => s.setPreviewAs)
@@ -101,62 +103,62 @@ export function PreviewAsMenu({ bangla = false }: { bangla?: boolean }) {
           size="sm"
           className="max-w-56"
           data-testid="preview-as-button"
-          aria-label={previewAs ? `Preview as: ${summary}` : 'Preview as: show everything'}
-          title={previewAs ? `Previewing as: ${summary}` : 'See the page as a particular shopper would'}
+          aria-label={previewAs ? t('builderTools.preview.button', { summary: summary ?? '' }) : t('builderTools.preview.buttonAll')}
+          title={previewAs ? t('builderTools.preview.previewing', { summary: summary ?? '' }) : t('builderTools.preview.buttonTitle')}
         >
           <UsersIcon data-icon="inline-start" />
-          <span className="truncate">{previewAs ? summary : 'Show everything'}</span>
+          <span className="truncate">{previewAs ? summary : t('builderTools.preview.everything')}</span>
           <ChevronDownIcon data-icon="inline-end" />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="center" className="w-80" data-testid="preview-as-panel">
-        <PopoverTitle>Preview as</PopoverTitle>
+        <PopoverTitle>{t('builderTools.preview.title')}</PopoverTitle>
         <PopoverDescription>
-          {ruled === 0 ? 'Nothing on this page has a “Who sees this” rule yet, so every shopper sees all of it.' : `${ruled} ${ruled === 1 ? 'part of this page has' : 'parts of this page have'} a “Who sees this” rule.`}
+          {ruled === 0 ? t('builderTools.preview.noRules') : t('builderTools.preview.rules', { count: ruled })}
         </PopoverDescription>
 
-        <div role="radiogroup" aria-label="What the canvas shows" className="mt-3 flex flex-col gap-1">
+        <div role="radiogroup" aria-label={t('builderTools.preview.shows')} className="mt-3 flex flex-col gap-1">
           <label className="flex cursor-pointer items-start gap-2 text-sm">
             <input type="radio" className="mt-1 accent-primary" name={`${id}-mode`} checked={previewAs === null} onChange={() => setPreviewAs(null)} data-testid="preview-as-everything" />
             <span>
-              Show everything
-              <span className="block text-xs text-muted-foreground">Every part, whoever it is for.</span>
+              {t('builderTools.preview.everything')}
+              <span className="block text-xs text-muted-foreground">{t('builderTools.preview.everythingText')}</span>
             </span>
           </label>
           <label className="flex cursor-pointer items-start gap-2 text-sm">
             <input type="radio" className="mt-1 accent-primary" name={`${id}-mode`} checked={previewAs !== null} onChange={start} data-testid="preview-as-shopper" />
             <span>
-              A shopper like this
-              <span className="block text-xs text-muted-foreground">Parts they wouldn’t see are faded (you can still edit them).</span>
+              {t('builderTools.preview.shopper')}
+              <span className="block text-xs text-muted-foreground">{t('builderTools.preview.shopperText')}</span>
             </span>
           </label>
         </div>
 
         {previewAs && (
           <div className="mt-3 flex flex-col gap-2 border-t pt-3">
-            <Row label="Visitor">
-              <Segmented label="Visitor" value={previewAs.visitor} onChange={(visitor) => set({ visitor })} options={[{ value: 'new', label: 'New' }, { value: 'returning', label: 'Returning' }]} />
+            <Row label={t('builderTools.preview.visitor')}>
+              <Segmented label={t('builderTools.preview.visitor')} value={previewAs.visitor} onChange={(visitor) => set({ visitor })} options={[{ value: 'new', label: t('builderTools.preview.new') }, { value: 'returning', label: t('builderTools.preview.returning') }]} />
             </Row>
-            <Row label="Account">
-              <Segmented label="Account" value={previewAs.account} onChange={(account) => set({ account })} options={[{ value: 'guest', label: 'Guest' }, { value: 'signed_in', label: 'Signed in' }]} />
+            <Row label={t('builderTools.preview.account')}>
+              <Segmented label={t('builderTools.preview.account')} value={previewAs.account} onChange={(account) => set({ account })} options={[{ value: 'guest', label: t('builderTools.preview.guestOption') }, { value: 'signed_in', label: t('builderTools.preview.signedInOption') }]} />
             </Row>
-            <Row label="Device">
-              <Segmented label="Device" value={device} onChange={setDevice} options={DEVICES.map((d) => ({ value: d, label: DEVICE_WORDS[d].one }))} />
+            <Row label={t('builderTools.preview.device')}>
+              <Segmented label={t('builderTools.preview.device')} value={device} onChange={setDevice} options={DEVICES.map((d) => ({ value: d, label: DEVICE_WORDS[d].one }))} />
             </Row>
-            <Row label="District" htmlFor={`${id}-district`}>
+            <Row label={t('builderTools.preview.district')} htmlFor={`${id}-district`}>
               <select
                 id={`${id}-district`}
                 className={selectClass}
                 value={previewAs.district_id === null ? '' : String(previewAs.district_id)}
                 onChange={(e) => set({ district_id: e.target.value === '' ? null : Number(e.target.value) })}
               >
-                <option value="">Not known</option>
+                <option value="">{t('builderTools.preview.notKnown')}</option>
                 {data.districtList.map((d) => (
                   <option key={d.id} value={d.id}>{d.name}</option>
                 ))}
               </select>
             </Row>
-            <Row label="Came from" htmlFor={`${id}-campaign`}>
+            <Row label={t('builderTools.preview.cameFrom')} htmlFor={`${id}-campaign`}>
               <select
                 id={`${id}-campaign`}
                 className={selectClass}
@@ -166,17 +168,17 @@ export function PreviewAsMenu({ bangla = false }: { bangla?: boolean }) {
                   set({ campaign: picked ? { id: picked.id, utm_source: null, utm_campaign: picked.utm_campaign.toLowerCase() } : null })
                 }}
               >
-                <option value="">No campaign</option>
+                <option value="">{t('builderTools.preview.noCampaign')}</option>
                 {data.campaignList.map((c) => (
                   <option key={c.id} value={c.id}>{c.name}</option>
                 ))}
               </select>
             </Row>
-            <Row label="Link source" htmlFor={`${id}-source`}>
+            <Row label={t('builderTools.preview.source')} htmlFor={`${id}-source`}>
               <Input
                 id={`${id}-source`}
                 className="h-8"
-                placeholder="e.g. facebook"
+                placeholder={t('builderTools.preview.sourcePlaceholder')}
                 spellCheck={false}
                 value={previewAs.campaign?.utm_source ?? ''}
                 onChange={(e) => {
@@ -187,14 +189,14 @@ export function PreviewAsMenu({ bangla = false }: { bangla?: boolean }) {
                 }}
               />
             </Row>
-            <Row label="Cart value" htmlFor={`${id}-cart`}>
+            <Row label={t('builderTools.preview.cartValue')} htmlFor={`${id}-cart`}>
               <div className="flex items-center gap-1">
                 <span className="text-sm text-muted-foreground" aria-hidden>৳</span>
                 <Input
                   id={`${id}-cart`}
                   className="h-8"
                   inputMode="decimal"
-                  placeholder="0 (empty cart)"
+                  placeholder={t('builderTools.preview.cartPlaceholder')}
                   value={cartText}
                   aria-invalid={cartText.trim() !== '' && parseMoney(cartText) === null ? true : undefined}
                   onChange={(e) => {
@@ -205,28 +207,28 @@ export function PreviewAsMenu({ bangla = false }: { bangla?: boolean }) {
                 />
               </div>
             </Row>
-            <Row label="Day and time">
+            <Row label={t('builderTools.preview.dayTime')}>
               <div className="flex items-center gap-1">
-                <select aria-label="Day" className={cn(selectClass, 'w-auto')} value={previewAs.day} onChange={(e) => set({ day: e.target.value as Weekday })}>
+                <select aria-label={t('builderTools.preview.day')} className={cn(selectClass, 'w-auto')} value={previewAs.day} onChange={(e) => set({ day: e.target.value as Weekday })}>
                   {WEEKDAYS.map((d) => (
                     <option key={d} value={d}>{DAY_LONG[d]}</option>
                   ))}
                 </select>
                 <input
                   type="time"
-                  aria-label="Time"
+                  aria-label={t('builderTools.preview.time')}
                   className={cn(selectClass, 'w-auto tabular-nums')}
                   value={previewAs.time}
                   onChange={(e) => e.target.value && set({ time: e.target.value })}
                 />
-                <Button type="button" variant="ghost" size="icon-sm" aria-label="Now" title={`Now in store time${timeZone ? ` (${timeZone})` : ''}`} onClick={() => set(nowIn(timeZone))}>
+                <Button type="button" variant="ghost" size="icon-sm" aria-label={t('builderTools.preview.now')} title={timeZone ? t('builderTools.preview.nowInZone', { zone: timeZone }) : t('builderTools.preview.nowIn')} onClick={() => set(nowIn(timeZone))}>
                   <ClockIcon />
                 </Button>
               </div>
             </Row>
-            <Row label="Language">
+            <Row label={t('builderTools.preview.language')}>
               <Segmented
-                label="Language"
+                label={t('builderTools.preview.language')}
                 value={previewAs.language}
                 onChange={(language) => {
                   set({ language })
@@ -237,7 +239,7 @@ export function PreviewAsMenu({ bangla = false }: { bangla?: boolean }) {
               />
             </Row>
             <p role="status" className="text-xs text-muted-foreground" data-testid="preview-as-result">
-              {ruled === 0 ? 'Store time. No rules to check.' : fadedRules === 0 ? 'This shopper sees every part.' : `${fadedRules} ${fadedRules === 1 ? 'part is' : 'parts are'} faded: this shopper wouldn’t see ${fadedRules === 1 ? 'it' : 'them'}.`}
+              {ruled === 0 ? t('builderTools.preview.noRulesCheck') : fadedRules === 0 ? t('builderTools.preview.seesAll') : t('builderTools.preview.faded', { count: fadedRules })}
             </p>
           </div>
         )}

@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { errorMessage } from '@/i18n/api-errors'
 import { useNavigate } from 'react-router'
 import { AppWindowIcon, EyeIcon, Loader2Icon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
@@ -70,7 +71,7 @@ function PopupRow({ summary, canManage, canPublish, onDelete }: { summary: Docum
       {
         onSuccess: () => toast.success(t(next ? 'popups.switchedOn' : 'popups.switchedOff', { name: summary.title })),
         // POPUP_NOT_PUBLISHED and the other refusals carry a message meant for people.
-        onError: (error) => toast.error(error instanceof ApiError && error.status === 422 ? error.message : t('popups.switchFailed')),
+        onError: (error) => toast.error(error instanceof ApiError && error.status === 422 ? errorMessage(error) : t('popups.switchFailed')),
       },
     )
 
@@ -269,7 +270,7 @@ function NewPopupDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
           </div>
           {serverError && (
             <p role="alert" className="text-sm text-destructive">
-              {serverError.message}
+              {errorMessage(serverError)}
             </p>
           )}
         </form>

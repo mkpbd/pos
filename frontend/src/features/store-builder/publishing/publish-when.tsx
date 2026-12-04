@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { useT } from '@/i18n/use-i18n'
 import { formatStoreTime, scheduleBounds, storeTimeLabel } from './schedule-time'
 import type { PublishWhen } from './use-publish-when'
 
@@ -13,18 +14,19 @@ import type { PublishWhen } from './use-publish-when'
 /** The radios, the date and time, and the planned-publish choice (nothing without `later`). */
 export function PublishWhenFields({ when, noun }: { when: PublishWhen; noun: string }) {
   const id = useId()
+  const t = useT()
   const { later, scheduling, checked, replaces } = when
   if (!later) return null
   const bounds = scheduleBounds(later.timeZone)
   return (
     <>
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-sm font-medium">When should it go live?</legend>
+        <legend className="mb-1 text-sm font-medium">{t('builderPanels.publish.when')}</legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {(
             [
-              { value: 'now', label: 'Publish now', hint: 'Shoppers see it right away.' },
-              { value: 'later', label: 'Publish later', hint: 'Choose a date and time.' },
+              { value: 'now', label: t('builderPanels.publish.now'), hint: t('builderPanels.publish.nowHint') },
+              { value: 'later', label: t('builderPanels.publish.later'), hint: t('builderPanels.publish.laterHint') },
             ] as const
           ).map((option) => (
             <label key={option.value} className="flex cursor-pointer items-start gap-2 rounded-md border p-2.5 has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
@@ -39,7 +41,7 @@ export function PublishWhenFields({ when, noun }: { when: PublishWhen; noun: str
       </fieldset>
       {scheduling && (
         <div className="flex flex-col gap-1.5 rounded-md border bg-muted/30 p-3" data-testid="publish-later">
-          <Label htmlFor={`${id}-at`}>Date and time</Label>
+          <Label htmlFor={`${id}-at`}>{t('builderPanels.publish.dateTime')}</Label>
           <Input
             id={`${id}-at`}
             type="datetime-local"
@@ -54,11 +56,11 @@ export function PublishWhenFields({ when, noun }: { when: PublishWhen; noun: str
             }}
           />
           <p id={`${id}-hint`} className="text-xs text-muted-foreground">
-            In {storeTimeLabel(later.timeZone)}.
+            {t('builderPanels.publish.inZone', { zone: storeTimeLabel(later.timeZone) })}
             {checked?.ok && (
               <>
                 {' '}
-                Goes live on <strong className="font-medium text-foreground">{formatStoreTime(checked.iso, later.timeZone)}</strong>.
+                <GoesLive when={formatStoreTime(checked.iso, later.timeZone)} />
               </>
             )}
           </p>
@@ -67,18 +69,31 @@ export function PublishWhenFields({ when, noun }: { when: PublishWhen; noun: str
               {when.atError}
             </p>
           )}
-          {replaces && <p className="text-xs text-muted-foreground">This replaces the publish planned for {formatStoreTime(replaces.publish_at, later.timeZone)}.</p>}
+          {replaces && <p className="text-xs text-muted-foreground">{t('builderPanels.publish.replaces', { when: formatStoreTime(replaces.publish_at, later.timeZone) })}</p>}
         </div>
       )}
       {!scheduling && replaces && (
         <div className="flex flex-col gap-1 rounded-md border border-info/40 bg-info/5 p-3 text-sm" data-testid="publish-pending-schedule">
-          <p>A publish is planned for {formatStoreTime(replaces.publish_at, later.timeZone)}.</p>
+          <p>{t('builderPanels.publish.planned', { when: formatStoreTime(replaces.publish_at, later.timeZone) })}</p>
           <label className="flex items-start gap-2">
             <input type="checkbox" checked={when.cancelPlanned} onChange={(e) => when.setCancelPlanned(e.target.checked)} className="mt-0.5 accent-primary" />
-            <span>Cancel it (your {noun} goes live now)</span>
+            <span>{t('builderPanels.publish.cancelPlanned', { noun })}</span>
           </label>
         </div>
       )}
+    </>
+  )
+}
+
+/** "Goes live on <strong>Fri, 20 Nov 2026, 09:00</strong>." with the time in bold, in either language. */
+function GoesLive({ when }: { when: string }) {
+  const t = useT()
+  const [before = '', after = ''] = t('builderPanels.publish.goesLiveOn').split('{when}')
+  return (
+    <>
+      {before}
+      <strong className="font-medium text-foreground">{when}</strong>
+      {after}
     </>
   )
 }

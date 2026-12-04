@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useT } from '@/i18n/use-i18n'
 import type { Rect } from '@/storefront/builder/canvas/protocol'
 import { spacingDrag, type SnapGuide, type SpacingGuide } from './snapping'
 import { SPACING_MAX, SPACING_SNAP, snapSpacing, type SpacingBox, type SpacingSide } from './spacing-drag'
@@ -20,8 +21,6 @@ export type SpacingValues = Record<SpacingBox, Record<SpacingSide, number | null
 
 type Active = { side: SpacingSide; box: SpacingBox; startY: number; startPx: number; px: number; guide: SnapGuide | null }
 
-const SIDE_LABEL: Record<SpacingSide, string> = { top: 'top', bottom: 'bottom' }
-const BOX_LABEL: Record<SpacingBox, string> = { padding: 'Padding', margin: 'Margin' }
 
 export function SpacingHandles({ nodeId, nodeLabel, rect, scale, values, deviceLabel, onChange, guides = [] }: {
   nodeId: string
@@ -35,6 +34,19 @@ export function SpacingHandles({ nodeId, nodeLabel, rect, scale, values, deviceL
   /** B12: the neighbours' values to snap to (see spacingGuides); steps snap without them. */
   guides?: readonly SpacingGuide[]
 }) {
+  // BN3c: the words, looked up when the node or language changes — never while dragging.
+  const t = useT()
+  const words = useMemo(
+    () => ({
+      box: { padding: t('builderEditor.spacing.padding'), margin: t('builderEditor.spacing.margin') } as Record<SpacingBox, string>,
+      side: { top: t('builderEditor.spacing.top'), bottom: t('builderEditor.spacing.bottom') } as Record<SpacingSide, string>,
+      label: { top: t('builderEditor.spacing.label.top', { node: nodeLabel, device: deviceLabel }), bottom: t('builderEditor.spacing.label.bottom', { node: nodeLabel, device: deviceLabel }) } as Record<SpacingSide, string>,
+      title: { top: t('builderEditor.spacing.title.top'), bottom: t('builderEditor.spacing.title.bottom') } as Record<SpacingSide, string>,
+      fixedValue: t('builderEditor.spacing.fixedValue'),
+      fixedTitle: t('builderEditor.spacing.fixedTitle'),
+    }),
+    [t, nodeLabel, deviceLabel],
+  )
   const [active, setActive] = useState<Active | null>(null)
   // A margin drag starts with Alt held: Alt only frees the value once it was let go.
   const altReleased = useRef(false)
@@ -122,13 +134,13 @@ export function SpacingHandles({ nodeId, nodeLabel, rect, scale, values, deviceL
         role="slider"
         tabIndex={0}
         aria-orientation="vertical"
-        aria-label={`Padding ${SIDE_LABEL[side]} of the ${nodeLabel} on ${deviceLabel}`}
+        aria-label={words.label[side]}
         aria-valuemin={0}
         aria-valuemax={SPACING_MAX}
         aria-valuenow={padding ?? undefined}
-        aria-valuetext={padding === null ? 'Set in % — change it in the Style tab' : `${padding} px`}
+        aria-valuetext={padding === null ? words.fixedValue : `${padding} px`}
         aria-disabled={fixed || undefined}
-        title={fixed ? 'This space is set in % — change it in the Style tab.' : `Drag to change the space ${side === 'top' ? 'above' : 'below'} the content (hold Alt for the space outside). ↑ ↓ with the keyboard.`}
+        title={fixed ? words.fixedTitle : words.title[side]}
         data-testid={`spacing-handle-${side}`}
         onPointerDown={onPointerDown}
         onKeyDown={onKeyDown}
@@ -138,7 +150,7 @@ export function SpacingHandles({ nodeId, nodeLabel, rect, scale, values, deviceL
         <span className={`h-1.5 w-8 rounded-full border border-white shadow ${dragging ? 'bg-pink-600' : 'bg-pink-600/70 group-hover:bg-pink-600 group-focus-visible:bg-pink-600 group-focus-visible:ring-2 group-focus-visible:ring-pink-600'}`} aria-hidden />
         {dragging && shown !== null && (
           <span data-testid="spacing-badge" role="status" className="absolute left-1/2 -translate-x-1/2 translate-y-5 rounded bg-pink-600 px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap text-white shadow">
-            {BOX_LABEL[shownBox]} {SIDE_LABEL[side]} · {shown} px{dragging.guide ? ` · ${dragging.guide.label}` : ''}
+            {words.box[shownBox]} {words.side[side]} · {shown} px{dragging.guide ? ` · ${dragging.guide.label}` : ''}
           </span>
         )}
       </div>

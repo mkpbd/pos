@@ -1,3 +1,5 @@
+import type { AdminTranslate } from '@/i18n/types'
+import { currentI18n } from '@/i18n/use-i18n'
 import type { Breakpoint, BuilderContent, BuilderNode, ResponsiveStyle } from '@/storefront/builder/types'
 import { MIN_WIDTH, snapPercent, SNAP } from './column-resize'
 import { SPACING_MAX, SPACING_SNAP, spacingAt, type SpacingBox, type SpacingSide } from './spacing-drag'
@@ -27,10 +29,36 @@ export type SpacingGuide = SnapGuide & { box: SpacingBox; side: SpacingSide }
 
 const clampSpacing = (px: number) => Math.max(0, Math.min(SPACING_MAX, Math.round(px)))
 
-const KIND_WORDS: Record<string, [string, string]> = {
-  section: ['the section above', 'the section below'],
-  inner_row: ['the row above', 'the row below'],
-  column: ['the column on the left', 'the column on the right'],
+const KIND_WORDS: Record<string, 'section' | 'inner_row' | 'column'> = { section: 'section', inner_row: 'inner_row', column: 'column' }
+
+/**
+ * BN3c: the guide words in the admin's language, looked up once per language — the drags snap on
+ * every pointer move, so they reuse these (no dictionary lookups while dragging).
+ */
+type SnapWords = { t: AdminTranslate; steps: SnapGuide[]; fractions: string[]; columns: Map<number, string> }
+let snapWords: SnapWords | null = null
+
+function words(): SnapWords {
+  const { t } = currentI18n()
+  if (snapWords?.t !== t) {
+    snapWords = {
+      t,
+      steps: SPACING_STEPS.map((value) => ({ value, label: t('builderEditor.snap.step', { value: String(value) }) })),
+      fractions: COLUMN_FRACTIONS.map(([n, d]) => t('builderEditor.snap.fraction', { n: String(n), d: String(d) })),
+      columns: new Map(),
+    }
+  }
+  return snapWords
+}
+
+function sameColumnLabel(n: number): string {
+  const w = words()
+  let label = w.columns.get(n)
+  if (label === undefined) {
+    label = w.t('builderEditor.snap.sameColumn', { n: String(n) })
+    w.columns.set(n, label)
+  }
+  return label
 }
 
 /**
@@ -44,7 +72,8 @@ export function spacingGuides(content: BuilderContent, nodeId: string, breakpoin
   const node = info.node as BuilderNode & { style?: ResponsiveStyle }
   const siblings = siblingsOf(content, info.parentId, info.kind).filter((n) => n.type === node.type)
   const at = siblings.findIndex((n) => n.id === node.id)
-  const words = KIND_WORDS[node.type] ?? ['the one above', 'the one below']
+  const { t } = currentI18n()
+  const kind = KIND_WORDS[node.type] ?? 'other'
   const before = at > 0 ? siblings[at - 1] : undefined
   const after = at >= 0 ? siblings[at + 1] : undefined
   const out: SpacingGuide[] = []
@@ -56,10 +85,10 @@ export function spacingGuides(content: BuilderContent, nodeId: string, breakpoin
         seen.add(value)
         out.push({ box, side, value, label })
       }
-      if (before) add(spacingAt((before as { style?: ResponsiveStyle }).style, breakpoint, box, side), `Same as ${words[0]}`)
-      if (after) add(spacingAt((after as { style?: ResponsiveStyle }).style, breakpoint, box, side), `Same as ${words[1]}`)
+      if (before) add(spacingAt((before as { style?: ResponsiveStyle }).style, breakpoint, box, side), t(`builderEditor.snap.sameAs.${kind}.before`))
+      if (after) add(spacingAt((after as { style?: ResponsiveStyle }).style, breakpoint, box, side), t(`builderEditor.snap.sameAs.${kind}.after`))
       const other: SpacingSide = side === 'top' ? 'bottom' : 'top'
-      add(spacingAt(node.style, breakpoint, box, other), `Same as the ${other}`)
+      add(spacingAt(node.style, breakpoint, box, other), t(`builderEditor.snap.sameAs.${other}`))
     }
   }
   return out
@@ -79,7 +108,7 @@ function siblingsOf(content: BuilderContent, parentId: string | null, kind: stri
  */
 export function snapSpacingValue(raw: number, guides: readonly SnapGuide[], free = false): SnapResult {
   if (free) return { value: clampSpacing(raw), guide: null }
-  const steps: SnapGuide[] = SPACING_STEPS.map((value) => ({ value, label: `${value} px step` }))
+  const steps = words().steps
   const near = nearest(raw, [...guides, ...steps], SPACING_SNAP_DISTANCE)
   if (near) return { value: clampSpacing(near.value), guide: near }
   const value = clampSpacing(Math.round(raw / SPACING_SNAP) * SPACING_SNAP)
@@ -124,9 +153,10 @@ export function columnGuides(widths: readonly number[], index: number): SnapGuid
     out.push({ value: v, label })
   }
   widths.forEach((width, i) => {
-    if (i !== index && i !== index + 1) add(width, `Same as column ${i + 1}`)
+    if (i !== index && i !== index + 1) add(width, sameColumnLabel(i + 1))
   })
-  for (const [n, d] of COLUMN_FRACTIONS) add((100 * n) / d, `${n}/${d} of the row`)
+  const fractions = words().fractions
+  COLUMN_FRACTIONS.forEach(([n, d], i) => add((100 * n) / d, fractions[i]!))
   return out
 }
 

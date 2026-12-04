@@ -12,7 +12,9 @@ import { cn } from '@/lib/utils'
 import type { DocumentContext } from '@/storefront/builder/types'
 import type { Dragged } from '../drop-targets'
 import { isTemplatePreset, useDeleteTemplateMutation, useTemplatesQuery, type BuilderTemplate } from './api'
-import { categoryLabel, filterTemplates, PRESET_LABELS, templateCategories, usableIn, type TemplateFilter } from './model'
+import { categoryLabel, filterTemplates, PRESET_LABELS, templateCategories, templateName, templateText, usableIn, type TemplateFilter } from './model'
+import { useT } from '@/i18n/use-i18n'
+import { errorMessage } from '@/i18n/api-errors'
 import { TemplateThumbnail } from './template-thumbnail'
 import type { TemplateInserter } from './use-insert-template'
 
@@ -25,33 +27,36 @@ import type { TemplateInserter } from './use-insert-template'
 
 
 function TemplateCard({ template, pending, disabled, onInsert, onDelete }: { template: BuilderTemplate; pending: boolean; disabled: boolean; onInsert: () => void; onDelete?: () => void }) {
-  const dragged: Dragged = { kind: 'template', id: template.id, type: 'section', name: template.name }
+  const t = useT()
+  const name = templateName(template)
+  const description = templateText(template)
+  const dragged: Dragged = { kind: 'template', id: template.id, type: 'section', name }
   const { listeners, setNodeRef, isDragging } = useDraggable({ id: `template:${template.id}`, data: { dragged }, disabled })
   // Pointer drags only; keyboard users use the Insert button.
   const { onKeyDown: _keyboardDrag, ...pointerListeners } = listeners ?? {}
   return (
     <li data-testid={`template-${template.id}`} className={cn('flex flex-col gap-2 rounded-lg border bg-background p-2', isDragging && 'opacity-50')}>
-      <div ref={setNodeRef} {...pointerListeners} title="Drag onto the page" className={cn('touch-none', disabled ? 'cursor-not-allowed' : 'cursor-grab active:cursor-grabbing')}>
-        <TemplateThumbnail template={template} />
+      <div ref={setNodeRef} {...pointerListeners} title={t('builderChecks.templates.dragHint')} className={cn('touch-none', disabled ? 'cursor-not-allowed' : 'cursor-grab active:cursor-grabbing')}>
+        <TemplateThumbnail template={template} name={name} />
       </div>
       <div className="flex min-w-0 flex-col gap-0.5 px-0.5">
         <p className="flex items-center gap-1.5 text-sm font-medium">
-          <span className="truncate">{template.name}</span>
-          {template.scope === 'page' && <Badge variant="soft" className="shrink-0">Whole page</Badge>}
+          <span className="truncate">{name}</span>
+          {template.scope === 'page' && <Badge variant="soft" className="shrink-0">{t('builderChecks.templates.wholePage')}</Badge>}
         </p>
-        {template.description && (
-          <p className="truncate text-xs text-muted-foreground" title={template.description}>
-            {template.description}
+        {description && (
+          <p className="truncate text-xs text-muted-foreground" title={description}>
+            {description}
           </p>
         )}
       </div>
       <div className="flex items-center gap-1">
-        <Button type="button" size="sm" variant="outline" className="flex-1" disabled={disabled} aria-label={`Insert ${template.name}`} onClick={onInsert}>
+        <Button type="button" size="sm" variant="outline" className="flex-1" disabled={disabled} aria-label={t('builderChecks.templates.insertAria', { name })} onClick={onInsert}>
           {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : <PlusIcon aria-hidden />}
-          {pending ? 'Adding…' : 'Insert'}
+          {pending ? t('builderChecks.templates.adding') : t('builderChecks.templates.insert')}
         </Button>
         {onDelete && (
-          <Button type="button" size="icon-sm" variant="ghost" aria-label={`Delete template ${template.name}`} title="Delete this template" onClick={onDelete}>
+          <Button type="button" size="icon-sm" variant="ghost" aria-label={t('builderChecks.templates.deleteAria', { name })} title={t('builderChecks.templates.deleteTitle')} onClick={onDelete}>
             <Trash2Icon />
           </Button>
         )}
@@ -83,6 +88,7 @@ export function TemplatesPanel({ context, currentPreset, inserter, enabled = tru
   const [category, setCategory] = useState<string>('')
   const [search, setSearch] = useState('')
   const [deleting, setDeleting] = useState<BuilderTemplate | null>(null)
+  const t = useT()
 
   const usable = useMemo(() => usableIn(query.data ?? [], context), [query.data, context])
   const preset = isTemplatePreset(currentPreset) ? currentPreset : null
@@ -103,7 +109,7 @@ export function TemplatesPanel({ context, currentPreset, inserter, enabled = tru
           template={template}
           pending={inserter.pendingId === template.id}
           disabled={inserter.pendingId !== null}
-          onInsert={() => void inserter.insert(template)}
+          onInsert={() => void inserter.insert({ id: template.id, name: templateName(template) })}
           onDelete={template.source === 'mine' ? () => setDeleting(template) : undefined}
         />
       ))}
@@ -111,35 +117,35 @@ export function TemplatesPanel({ context, currentPreset, inserter, enabled = tru
   )
 
   let body
-  if (query.isPending) body = <LoadingState rows={3} label="Loading templates" />
-  else if (query.error) body = <ErrorState title="Templates couldn’t be loaded" error={query.error} onRetry={() => void query.refetch()} />
+  if (query.isPending) body = <LoadingState rows={3} label={t('builderChecks.templates.loading')} />
+  else if (query.error) body = <ErrorState title={t('builderChecks.templates.loadError')} error={query.error} onRetry={() => void query.refetch()} />
   else if (shown.length === 0) {
     body = (
       <p className="py-6 text-center text-sm text-muted-foreground">
         {search.trim()
-          ? `No template matches “${search.trim()}”.`
+          ? t('builderChecks.templates.noMatch', { search: search.trim() })
           : effectiveFilter === 'mine'
-            ? 'You haven’t saved any sections yet. Select a section, then choose “Save as template” in its toolbar or in Layers.'
-            : 'No templates fit here yet.'}
+            ? t('builderChecks.templates.noMine')
+            : t('builderChecks.templates.none')}
       </p>
     )
   } else {
     body = (
       <>
         {sections.length > 0 && (
-          <section aria-label="Section templates" className="mb-4">
+          <section aria-label={t('builderChecks.templates.sectionsAria')} className="mb-4">
             {pages.length > 0 && (
               <h3 className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                Sections
+                {t('builderChecks.templates.sections')}
               </h3>
             )}
             {list(sections)}
           </section>
         )}
         {pages.length > 0 && (
-          <section aria-label="Page templates" className="mb-4">
+          <section aria-label={t('builderChecks.templates.pagesAria')} className="mb-4">
             <h3 className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-              Whole pages
+              {t('builderChecks.templates.pages')}
             </h3>
             {list(pages)}
           </section>
@@ -151,31 +157,31 @@ export function TemplatesPanel({ context, currentPreset, inserter, enabled = tru
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-testid="templates-panel">
       <div className="flex flex-col gap-2 px-3 pt-3 pb-2">
-        <div role="group" aria-label="Show templates" className="flex gap-0.5 rounded-md bg-muted p-0.5">
+        <div role="group" aria-label={t('builderChecks.templates.showAria')} className="flex gap-0.5 rounded-md bg-muted p-0.5">
           <FilterButton pressed={effectiveFilter === 'all'} onClick={() => setFilter('all')}>
-            All
+            {t('builderChecks.templates.all')}
           </FilterButton>
           {hasLook && (
             <FilterButton pressed={effectiveFilter === 'look'} onClick={() => setFilter('look')}>
-              {`${PRESET_LABELS[preset]} look`}
+              {t('builderChecks.templates.look', { name: PRESET_LABELS[preset] })}
             </FilterButton>
           )}
           <FilterButton pressed={effectiveFilter === 'mine'} onClick={() => setFilter('mine')}>
-            Mine
+            {t('builderChecks.templates.mine')}
           </FilterButton>
         </div>
         <div className="relative">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search templates" aria-label="Search templates" className="pl-8" />
+          <Input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('builderChecks.templates.search')} aria-label={t('builderChecks.templates.search')} className="pl-8" />
         </div>
         {categories.length > 1 && (
           <select
-            aria-label="Category"
+            aria-label={t('builderChecks.templates.category')}
             value={effectiveCategory ?? ''}
             onChange={(e) => setCategory(e.target.value)}
             className="h-8 w-full rounded-md border border-input bg-transparent px-2 text-sm shadow-xs focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none dark:bg-input/30"
           >
-            <option value="">All categories</option>
+            <option value="">{t('builderChecks.templates.allCategories')}</option>
             {categories.map((c) => (
               <option key={c} value={c}>
                 {categoryLabel(c)}
@@ -184,30 +190,30 @@ export function TemplatesPanel({ context, currentPreset, inserter, enabled = tru
           </select>
         )}
       </div>
-      <p className="px-3 pb-2 text-xs text-muted-foreground">Insert adds a template after the selected section. You can also drag its picture onto the page.</p>
+      <p className="px-3 pb-2 text-xs text-muted-foreground">{t('builderChecks.templates.help')}</p>
       {effectiveCategory === 'festival' && (
         <p className="px-3 pb-2 text-xs text-muted-foreground" data-testid="festival-templates-hint">
-          Festival sections show all year until you give them dates (Advanced → Show from / Show until).{' '}
+          {t('builderChecks.templates.festivalHint')}{' '}
           <Link to="/storefront/festivals" className="underline underline-offset-2">
-            Online store → Festivals
+            {t('builderChecks.templates.festivalLink')}
           </Link>{' '}
-          sets up a festival page, a home banner and a bar for the dates in one go.
+          {t('builderChecks.templates.festivalHintEnd')}
         </p>
       )}
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">{body}</div>
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}
-        title={`Delete the template “${deleting?.name ?? ''}”?`}
-        description="It is removed from your templates. Pages where you already used it keep their sections."
-        confirmLabel="Delete template"
+        title={t('builderChecks.templates.confirmTitle', { name: deleting?.name ?? '' })}
+        description={t('builderChecks.templates.confirmText')}
+        confirmLabel={t('builderChecks.templates.confirm')}
         pending={remove.isPending}
         onConfirm={() => {
           if (!deleting) return
           const name = deleting.name
           remove.mutate(deleting.id, {
-            onSuccess: () => toast.success(`Template “${name}” deleted.`),
-            onError: (error) => toast.error(error.message),
+            onSuccess: () => toast.success(t('builderChecks.templates.deleted', { name })),
+            onError: (error) => toast.error(errorMessage(error)),
           })
           setDeleting(null)
         }}

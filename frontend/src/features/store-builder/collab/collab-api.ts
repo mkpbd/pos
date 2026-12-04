@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/use-i18n'
 import { ApiError, api, API_BASE, type ApiFailure } from '@/lib/api/client'
 import { saveBlob } from '@/lib/api/download'
 
@@ -46,7 +47,7 @@ function person(value: unknown): Person | null {
   if (typeof value !== 'object' || value === null) return null
   const v = value as { id?: unknown; name?: unknown }
   if (v.id === undefined || v.id === null) return null
-  return { id: String(v.id), name: typeof v.name === 'string' && v.name.trim() !== '' ? v.name : 'Someone' }
+  return { id: String(v.id), name: typeof v.name === 'string' && v.name.trim() !== '' ? v.name : translate('builderPanels.presence.someone') }
 }
 
 const text = (value: unknown): string | null => (typeof value === 'string' ? value : null)
@@ -114,7 +115,7 @@ export async function requestEdit(documentId: string): Promise<boolean> {
 /** A 423 DOCUMENT_LOCKED: who holds the page (null when it isn't that error). */
 export function lockedBy(error: unknown): Person | { id: null; name: string } | null {
   if (!(error instanceof ApiError) || error.status !== 423) return null
-  return person(error.details?.user) ?? { id: null, name: 'Someone else' }
+  return person(error.details?.user) ?? { id: null, name: translate('builderPanels.presence.someoneElse') }
 }
 
 /* ---------------------------------------------------------------- comments --------------------- */

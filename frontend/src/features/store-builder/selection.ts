@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/use-i18n'
 import { DEVICE_ORDER_ROOT, orderedIds } from '@/storefront/builder/device-order'
 import type { BuilderContent, Device } from '@/storefront/builder/types'
 import { collectIds, findNode, walk, type NodeInfo, type NodeKind } from './tree'
@@ -13,8 +14,11 @@ export type SelectionState = { selection: string | null; selectedIds: string[] }
 
 export const NO_SELECTION: SelectionState = { selection: null, selectedIds: [] }
 
-/** Shown on disabled group actions that need items side by side. */
+/** Shown on disabled group actions that need items side by side (English; shown text: `notSiblingsReason()`). */
 export const NOT_SIBLINGS_REASON = 'Pick items that sit side by side in the same place (the same column, or sections of the page) to do this.'
+
+/** The same in the admin's language. */
+export const notSiblingsReason = () => translate('builderEditor.notSiblings')
 
 export function isSelected(state: { selectedIds: readonly string[] }, id: string): boolean {
   return state.selectedIds.includes(id)

@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { errorMessage } from '@/i18n/api-errors'
+import { useT } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 import { changeAddress, lockedBy, slugify } from './collab-api'
 
@@ -35,13 +37,14 @@ function AddressForm({ documentId, slug, storeUrl, onChanged, onClose }: Omit<Pr
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const id = useId()
+  const t = useT()
   const next = slugify(value)
   const preview = `${storeUrl ?? ''}/p/${next || '…'}`
 
   const save = async (event: FormEvent) => {
     event.preventDefault()
     if (!next) {
-      setError('Use letters, numbers and dashes, for example “eid-sale”.')
+      setError(t('builderPanels.address.invalid'))
       return
     }
     if (next === slug) {
@@ -57,12 +60,12 @@ function AddressForm({ documentId, slug, storeUrl, onChanged, onClose }: Omit<Pr
       const holder = lockedBy(e)
       setError(
         holder
-          ? `${holder.name} is editing this page, so its address can’t change now.`
+          ? t('builderPanels.address.locked', { name: holder.name })
           : e instanceof ApiError && e.code === 'DOCUMENT_EXISTS'
-            ? 'That address is taken. Try another one.'
+            ? t('builderPanels.address.taken')
             : e instanceof Error
-              ? e.message
-              : 'The address could not be changed.',
+              ? errorMessage(e)
+              : t('builderPanels.address.failed'),
       )
     } finally {
       setBusy(false)
@@ -72,11 +75,11 @@ function AddressForm({ documentId, slug, storeUrl, onChanged, onClose }: Omit<Pr
   return (
     <form onSubmit={(e) => void save(e)} noValidate className="flex flex-col gap-4">
       <DialogHeader>
-        <DialogTitle>Change the page address</DialogTitle>
-        <DialogDescription>Old links keep working — they forward to the new address.</DialogDescription>
+        <DialogTitle>{t('builderPanels.address.title')}</DialogTitle>
+        <DialogDescription>{t('builderPanels.address.text')}</DialogDescription>
       </DialogHeader>
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor={id}>New address</Label>
+        <Label htmlFor={id}>{t('builderPanels.address.label')}</Label>
         <div className="flex items-center gap-1">
           <span className="text-sm text-muted-foreground" aria-hidden>
             /p/
@@ -97,7 +100,7 @@ function AddressForm({ documentId, slug, storeUrl, onChanged, onClose }: Omit<Pr
           />
         </div>
         <p id={`${id}-preview`} className="text-xs break-all text-muted-foreground" data-testid="address-preview">
-          Shoppers will open it at {preview}
+          {t('builderPanels.address.preview', { url: preview })}
         </p>
         {error && (
           <p id={`${id}-error`} role="alert" className="text-sm text-destructive">
@@ -107,10 +110,10 @@ function AddressForm({ documentId, slug, storeUrl, onChanged, onClose }: Omit<Pr
       </div>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onClose}>
-          Cancel
+          {t('common.cancel')}
         </Button>
         <Button type="submit" disabled={busy}>
-          {busy && <Loader2Icon className="animate-spin" aria-hidden />} Change address
+          {busy && <Loader2Icon className="animate-spin" aria-hidden />} {t('builderPanels.address.submit')}
         </Button>
       </DialogFooter>
     </form>

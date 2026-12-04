@@ -66,6 +66,9 @@ import { builderTools } from './en/builder-tools'
 import { builderInspector } from './en/builder-inspector'
 import { builderEditor } from './en/builder-editor'
 import { builderPanels } from './en/builder-panels'
+import { builderChecks } from './en/builder-checks'
+import { builderCatalogue } from './en/builder-catalogue'
+import { builderForms } from './en/builder-forms'
 
 /**
  * The English admin dictionary (BN1): one namespace file per area under ./en, keys prefixed with
@@ -139,4 +142,7 @@ export const en = {
   ...builderInspector,
   ...builderEditor,
   ...builderPanels,
+  ...builderChecks,
+  ...builderCatalogue,
+  ...builderForms,
 }

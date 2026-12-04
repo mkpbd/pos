@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useProductSearchQuery, type ProductListingResponse } from '@/features/online-catalog/api'
+import { errorMessage } from '@/i18n/api-errors'
+import { translate, useT } from '@/i18n/use-i18n'
 import { api } from '@/lib/api/client'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 
@@ -19,6 +21,7 @@ import { useDebouncedValue } from '@/lib/use-debounced-value'
 export type PreviewChoice = { id: string; slug: string; name: string }
 
 export function ProductPreviewPicker({ value, onChange }: { value: PreviewChoice | null; onChange: (choice: PreviewChoice) => void }) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState<string | null>(null)
@@ -34,10 +37,10 @@ export function ProductPreviewPicker({ value, onChange }: { value: PreviewChoice
     setLoading(product.id)
     try {
       const { listing } = (await api.get<ProductListingResponse>(`/online-catalog/products/${encodeURIComponent(product.id)}`)).data
-      if (!listing.exists || !listing.is_published) toast.error(`“${product.name}” isn’t on your online store, so it can’t be shown. Choose another product.`)
+      if (!listing.exists || !listing.is_published) toast.error(translate('builderEditor.product.notListed', { name: product.name }))
       else onChange({ id: product.id, slug: listing.slug, name: product.name })
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'The product couldn’t be loaded.')
+      toast.error(error instanceof Error ? errorMessage(error) : translate('builderEditor.product.loadFailed'))
     } finally {
       setLoading(null)
     }
@@ -46,17 +49,17 @@ export function ProductPreviewPicker({ value, onChange }: { value: PreviewChoice
   return (
     <Popover open={open} onOpenChange={close}>
       <PopoverTrigger asChild>
-        <Button type="button" variant="outline" size="sm" className="max-w-64" aria-label={`Preview with: ${value?.name ?? 'no product'}. Choose another product`} data-testid="preview-product-picker">
+        <Button type="button" variant="outline" size="sm" className="max-w-64" aria-label={value ? t('builderEditor.product.pickerLabel', { name: value.name }) : t('builderEditor.product.pickerLabelNone')} data-testid="preview-product-picker">
           {loading ? <Loader2Icon className="animate-spin" aria-hidden /> : <PackageIcon aria-hidden />}
-          <span className="truncate">{value ? `Preview with: ${value.name}` : 'Preview with a product'}</span>
+          <span className="truncate">{value ? t('builderEditor.product.with', { name: value.name }) : t('builderEditor.product.withA')}</span>
           <ChevronDownIcon aria-hidden />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[min(24rem,calc(100vw-2rem))] p-0" align="end">
-        <Command shouldFilter={false} label="Choose the preview product">
-          <CommandInput value={search} onValueChange={setSearch} placeholder="Search by name, SKU or barcode" />
-          <CommandList label="Products">
-            <CommandEmpty>{results.isFetching ? 'Searching…' : results.isError ? 'Products couldn’t be loaded. You may not have access to products.' : 'No product found.'}</CommandEmpty>
+        <Command shouldFilter={false} label={t('builderEditor.product.choose')}>
+          <CommandInput value={search} onValueChange={setSearch} placeholder={t('builderEditor.product.search')} />
+          <CommandList label={t('builderEditor.product.list')}>
+            <CommandEmpty>{results.isFetching ? t('builderEditor.product.searching') : results.isError ? t('builderEditor.product.noAccess') : t('builderEditor.product.none')}</CommandEmpty>
             {hits.length > 0 && (
               <CommandGroup>
                 {hits.map((product) => (
@@ -64,7 +67,7 @@ export function ProductPreviewPicker({ value, onChange }: { value: PreviewChoice
                     <span className="flex min-w-0 flex-col">
                       <span className="truncate">{product.name}</span>
                       {(product.variants[0]?.sku || !product.is_active) && (
-                        <span className="truncate text-xs text-muted-foreground">{[product.variants[0]?.sku, product.is_active ? null : 'inactive'].filter(Boolean).join(' · ')}</span>
+                        <span className="truncate text-xs text-muted-foreground">{[product.variants[0]?.sku, product.is_active ? null : t('builderEditor.product.inactive')].filter(Boolean).join(' · ')}</span>
                       )}
                     </span>
                   </CommandItem>

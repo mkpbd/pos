@@ -1,4 +1,6 @@
 import { createContext, useContext } from 'react'
+import { errorMessage } from '@/i18n/api-errors'
+import { translate } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 import type { ExperimentAction } from './experiments-api'
 import type { ExperimentArm } from './experiments-model'
@@ -39,11 +41,11 @@ export function useExperimentsUi(): ExperimentsUi | null {
 
 export function actionError(error: unknown): string {
   if (error instanceof ApiError) {
-    if (error.status === 409) return 'This page was changed somewhere else (another tab or person). Reload the page builder and try again.'
-    if (error.status === 403) return 'Only people who may publish can start, stop or finish A/B tests.'
-    if (error.code === 'EXPERIMENT_NEEDS_BOTH_ARMS') return 'Both versions need at least one section before the test can start.'
-    if (error.code === 'EXPERIMENT_STATUS') return 'The test has changed in the meantime. Reload the page builder to see where it stands.'
-    return error.message
+    if (error.status === 409) return translate('builderPanels.ab.error.changed')
+    if (error.status === 403) return translate('builderPanels.ab.error.forbidden')
+    if (error.code === 'EXPERIMENT_NEEDS_BOTH_ARMS') return translate('builderPanels.ab.error.bothArms')
+    if (error.code === 'EXPERIMENT_STATUS') return translate('builderPanels.ab.error.status')
+    return errorMessage(error)
   }
-  return 'Something went wrong. Try again.'
+  return translate('builderPanels.ab.error.generic')
 }

@@ -3,6 +3,7 @@ import { ChartDataTable } from '@/components/common/charts/chart-data-table'
 import { CHART_THEME_CLASS, compactNumber, labelledIndexes, niceTicks, useElementWidth } from '@/components/common/charts/chart-utils'
 import { longAxisLabel, shortAxisLabel } from '@/features/reports/format'
 import { todayIn } from '@/features/promotions/report'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import { formatCount } from './insights-model'
 
@@ -39,6 +40,7 @@ export function DailyChart({ title, points, publishes, timeZone, height = 150, c
   const [active, setActive] = useState<number | null>(null)
   const [focusIndex, setFocusIndex] = useState<number | null>(null)
   const refs = useRef<(SVGRectElement | null)[]>([])
+  const t = useT()
 
   const n = points.length
   const plotW = Math.max(40, width - MARGIN.left - MARGIN.right)
@@ -61,7 +63,7 @@ export function DailyChart({ title, points, publishes, timeZone, height = 150, c
   }
   const releaseText = (day: string) => {
     const list = releaseByDay.get(day)
-    return list ? `Published ${list.map((number) => `v${number}`).join(', ')}` : null
+    return list ? t('builderPanels.insights.chart.published', { versions: list.map((number) => `v${number}`).join(', ') }) : null
   }
   const readout = (i: number) => {
     const p = points[i]
@@ -84,7 +86,7 @@ export function DailyChart({ title, points, publishes, timeZone, height = 150, c
     } else if (e.key === 'Escape') setActive(null)
   }
 
-  if (n === 0) return <p className="text-sm text-muted-foreground">No days in this period.</p>
+  if (n === 0) return <p className="text-sm text-muted-foreground">{t('builderPanels.insights.chart.empty')}</p>
 
   const shown = active === null ? undefined : points[active]
   const tabStop = focusIndex ?? n - 1
@@ -94,7 +96,7 @@ export function DailyChart({ title, points, publishes, timeZone, height = 150, c
       <div ref={wrapRef} className="relative w-full">
         <svg
           role="group"
-          aria-label={`${title}. Use the arrow keys to move between days.`}
+          aria-label={t('builderPanels.insights.chart.keys', { title })}
           width={width}
           height={height}
           viewBox={`0 0 ${width} ${height}`}
@@ -170,8 +172,8 @@ export function DailyChart({ title, points, publishes, timeZone, height = 150, c
       </div>
       <ChartDataTable
         caption={title}
-        header="Day"
-        columns={[{ key: 'value', label: title }, { key: 'release', label: 'Published' }]}
+        header={t('builderPanels.insights.chart.day')}
+        columns={[{ key: 'value', label: title }, { key: 'release', label: t('builderPanels.insights.chart.release') }]}
         rows={points.map((p) => ({ key: p.day, label: longAxisLabel(p.day), cells: { value: formatCount(p.value), release: releaseText(p.day) ?? '—' } }))}
       />
     </div>

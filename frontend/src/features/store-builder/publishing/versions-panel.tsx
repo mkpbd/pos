@@ -16,6 +16,8 @@ import type { CanvasSurroundings } from '@/storefront/builder/canvas/protocol'
 import type { CanvasThemeSettings } from '@/storefront/builder/canvas/theme-override'
 import type { StorefrontBootstrap } from '@/storefront/types'
 import { useCurrentUserQuery } from '@/features/auth/api'
+import { errorMessage } from '@/i18n/api-errors'
+import { translate, useT } from '@/i18n/use-i18n'
 import { formatStoreTime } from './schedule-time'
 import {
   CHECKPOINT_LIMIT,
@@ -76,16 +78,17 @@ function RenameForm({ entry, onDone, documentId }: { entry: VersionEntry; onDone
   const [value, setValue] = useState(entry.name ?? '')
   const [busy, setBusy] = useState(false)
   const id = useId()
+  const t = useT()
   const save = async (event: FormEvent) => {
     event.preventDefault()
     setBusy(true)
     try {
       await renameVersion(documentId, entry.id, value.trim() || null)
       await queryClient.invalidateQueries({ queryKey: publishingKeys.versions(documentId) })
-      toast.success(value.trim() ? 'Name saved.' : 'Name removed.')
+      toast.success(t(value.trim() ? 'builderPanels.versions.nameSaved' : 'builderPanels.versions.nameRemoved'))
       onDone()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'The name could not be saved.')
+      toast.error(error instanceof Error ? errorMessage(error) : t('builderPanels.versions.nameFailed'))
     } finally {
       setBusy(false)
     }
@@ -93,7 +96,7 @@ function RenameForm({ entry, onDone, documentId }: { entry: VersionEntry; onDone
   return (
     <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => void save(e)}>
       <Label htmlFor={id} className="sr-only">
-        Name for {entry.kind === 'version' && entry.number !== null ? `version ${entry.number}` : 'this saved copy'}
+        {t('builderPanels.versions.nameFor', { subject: entry.kind === 'version' && entry.number !== null ? t('builderPanels.versions.version', { number: String(entry.number) }) : t('builderPanels.versions.thisCopy') })}
       </Label>
       <Input
         id={id}
@@ -101,7 +104,7 @@ function RenameForm({ entry, onDone, documentId }: { entry: VersionEntry; onDone
         maxLength={VERSION_NAME_MAX}
         autoFocus
         className="h-8 w-56"
-        placeholder="e.g. Eid sale"
+        placeholder={t('builderPanels.versions.namePlaceholder')}
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Escape') {
@@ -112,10 +115,10 @@ function RenameForm({ entry, onDone, documentId }: { entry: VersionEntry; onDone
         }}
       />
       <Button type="submit" size="sm" disabled={busy}>
-        {busy && <Loader2Icon className="animate-spin" aria-hidden />} Save name
+        {busy && <Loader2Icon className="animate-spin" aria-hidden />} {t('builderPanels.versions.saveName')}
       </Button>
       <Button type="button" size="sm" variant="ghost" onClick={onDone}>
-        Cancel
+        {t('common.cancel')}
       </Button>
     </form>
   )
@@ -127,31 +130,32 @@ function CheckpointForm({ documentId, count, flush }: { documentId: string; coun
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const id = useId()
+  const t = useT()
   const save = async (event: FormEvent) => {
     event.preventDefault()
     const trimmed = name.trim()
     if (!trimmed) {
-      setError('Give the copy a name, so you can find it again.')
+      setError(t('builderPanels.versions.copyNameMissing'))
       return
     }
     setBusy(true)
     setError(null)
     try {
       if (flush && !(await flush())) {
-        setError('Your latest changes could not be saved yet. Try again in a moment.')
+        setError(t('builderPanels.versions.notSavedYet'))
         return
       }
       await saveCheckpoint(documentId, trimmed)
       await queryClient.invalidateQueries({ queryKey: publishingKeys.versions(documentId) })
       setName('')
-      toast.success(`“${trimmed}” is saved. Nothing changed on your shop.`)
+      toast.success(t('builderPanels.versions.copySaved', { name: trimmed }))
     } catch (e) {
       setError(
         e instanceof ApiError && e.code === 'CHECKPOINT_LIMIT'
-          ? `You already have ${CHECKPOINT_LIMIT} named copies. Delete one you no longer need, then save again.`
+          ? t('builderPanels.versions.copyLimit', { limit: String(CHECKPOINT_LIMIT) })
           : e instanceof Error
-            ? e.message
-            : 'The copy could not be saved.',
+            ? errorMessage(e)
+            : t('builderPanels.versions.copyFailed'),
       )
     } finally {
       setBusy(false)
@@ -159,17 +163,17 @@ function CheckpointForm({ documentId, count, flush }: { documentId: string; coun
   }
   return (
     <form className="flex flex-col gap-1.5 rounded-md border bg-muted/30 p-3" onSubmit={(e) => void save(e)} noValidate>
-      <Label htmlFor={id}>Save a named copy of your draft</Label>
+      <Label htmlFor={id}>{t('builderPanels.versions.copyLabel')}</Label>
       <p id={`${id}-hint`} className="text-xs text-muted-foreground">
-        Keeps the draft as it is now, so you can come back to it. It is not published. Up to {CHECKPOINT_LIMIT} copies are kept.
-        {count >= CHECKPOINT_LIMIT && ' You have reached that: delete one to save another.'}
+        {t('builderPanels.versions.copyHint', { limit: String(CHECKPOINT_LIMIT) })}
+        {count >= CHECKPOINT_LIMIT && t('builderPanels.versions.copyHintFull')}
       </p>
       <div className="flex flex-wrap gap-2">
         <Input
           id={id}
           value={name}
           maxLength={VERSION_NAME_MAX}
-          placeholder="e.g. Before the Eid changes"
+          placeholder={t('builderPanels.versions.copyPlaceholder')}
           className="h-9 min-w-0 flex-1"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-hint ${id}-error` : `${id}-hint`}
@@ -179,7 +183,7 @@ function CheckpointForm({ documentId, count, flush }: { documentId: string; coun
           }}
         />
         <Button type="submit" variant="outline" disabled={busy}>
-          {busy ? <Loader2Icon className="animate-spin" aria-hidden /> : <BookmarkPlusIcon aria-hidden />} Save a named copy
+          {busy ? <Loader2Icon className="animate-spin" aria-hidden /> : <BookmarkPlusIcon aria-hidden />} {t('builderPanels.versions.saveCopy')}
         </Button>
       </div>
       {error && (
@@ -193,6 +197,7 @@ function CheckpointForm({ documentId, count, flush }: { documentId: string; coun
 
 export function VersionHistoryDialog({ documentId, open, onOpenChange, liveVersionId, liveUrl, canRestore, canManage = true, onRestore, flush, compare, activity = false }: Props) {
   const [tab, setTab] = useState<'versions' | 'activity'>('versions')
+  const t = useT()
   // B16: "See version N" from the activity: the versions tab, that row scrolled to and focused.
   const [highlight, setHighlight] = useState<string | null>(null)
   const listRef = useRef<HTMLUListElement | null>(null)
@@ -236,7 +241,7 @@ export function VersionHistoryDialog({ documentId, open, onOpenChange, liveVersi
   const entries = versions.data ?? []
   const checkpoints = entries.filter((e) => e.kind === 'checkpoint').length
 
-  const restoreLabel = (entry: VersionEntry) => (entry.kind === 'version' && entry.number !== null ? `version ${entry.number}` : `“${entryTitle(entry)}”`)
+  const restoreLabel = (entry: VersionEntry) => (entry.kind === 'version' && entry.number !== null ? t('builderPanels.versions.version', { number: String(entry.number) }) : t('builderPanels.versions.quoted', { name: entryTitle(entry) }))
 
   return (
     <>
@@ -244,25 +249,25 @@ export function VersionHistoryDialog({ documentId, open, onOpenChange, liveVersi
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <HistoryIcon className="size-5" aria-hidden /> Version history
+              <HistoryIcon className="size-5" aria-hidden /> {t('builderPanels.versions.title')}
             </DialogTitle>
-            <DialogDescription>Every publish is kept, and so are the copies you save. Restoring copies one into your draft; the store changes only when you publish.</DialogDescription>
+            <DialogDescription>{t('builderPanels.versions.text')}</DialogDescription>
           </DialogHeader>
           <VersionTabs activity={activity} tab={tab} onTab={setTab} activityPanel={<ActivityList documentId={documentId} enabled={open && tab === 'activity'} timeZone={timeZone} onShowVersion={showVersion} />}>
           {canManage && <CheckpointForm documentId={documentId} count={checkpoints} flush={flush} />}
           {versions.isPending ? (
-            <LoadingState rows={3} label="Loading versions" />
+            <LoadingState rows={3} label={t('builderPanels.versions.loading')} />
           ) : versions.error ? (
-            <ErrorState title="Could not load the versions" error={versions.error} onRetry={() => void versions.refetch()} />
+            <ErrorState title={t('builderPanels.versions.loadError')} error={versions.error} onRetry={() => void versions.refetch()} />
           ) : entries.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">Nothing published or saved yet. Your first publish appears here.</p>
+            <p className="py-6 text-center text-sm text-muted-foreground">{t('builderPanels.versions.empty')}</p>
           ) : (
-            <ul ref={focusRow} className="max-h-[55vh] divide-y overflow-y-auto" aria-label="Versions and saved copies">
+            <ul ref={focusRow} className="max-h-[55vh] divide-y overflow-y-auto" aria-label={t('builderPanels.versions.list')}>
               {entries.map((entry) => {
                 const live = entry.kind === 'version' && entry.id === liveVersionId
                 const title = entryTitle(entry)
                 const numbered = entry.kind === 'version' && entry.number !== null
-                const subject = numbered ? `version ${entry.number}` : `the saved copy “${title}”`
+                const subject = numbered ? t('builderPanels.versions.version', { number: String(entry.number) }) : t('builderPanels.versions.theCopy', { name: title })
                 return (
                   <li
                     key={entry.id}
@@ -277,27 +282,27 @@ export function VersionHistoryDialog({ documentId, open, onOpenChange, liveVersi
                       ) : (
                         <p className="flex flex-wrap items-center gap-2 font-medium">
                           <span className="break-words">{title}</span>
-                          {live && <Badge variant="success">Live</Badge>}
-                          {entry.kind === 'checkpoint' && <Badge variant="soft">Saved copy · not published</Badge>}
+                          {live && <Badge variant="success">{t('builderPanels.versions.live')}</Badge>}
+                          {entry.kind === 'checkpoint' && <Badge variant="soft">{t('builderPanels.versions.copyBadge')}</Badge>}
                           {entry.via === 'scheduled' && (
                             <Badge variant="info">
-                              <CalendarClockIcon aria-hidden /> Published on schedule
+                              <CalendarClockIcon aria-hidden /> {t('builderPanels.versions.onSchedule')}
                             </Badge>
                           )}
                           {entry.via === 'review' && (
                             <Badge variant="info">
-                              <ClipboardCheckIcon aria-hidden /> Approved
+                              <ClipboardCheckIcon aria-hidden /> {t('builderPanels.versions.approved')}
                             </Badge>
                           )}
                           {canManage && (
-                            <Button type="button" variant="ghost" size="icon-sm" aria-label={`Rename ${subject}`} title="Rename" onClick={() => setRenaming(entry.id)}>
+                            <Button type="button" variant="ghost" size="icon-sm" aria-label={t('builderPanels.versions.renameAria', { subject })} title={t('builderPanels.versions.rename')} onClick={() => setRenaming(entry.id)}>
                               <PencilIcon />
                             </Button>
                           )}
                         </p>
                       )}
                       <p className="text-sm text-muted-foreground">
-                        {entry.name && numbered && `Version ${entry.number} · `}
+                        {entry.name && numbered && t('builderPanels.versions.numberPrefix', { number: String(entry.number) })}
                         {formatStoreTime(entry.published_at ?? entry.created_at, timeZone)}
                         {entry.created_by?.name && ` · ${entry.created_by.name}`}
                       </p>
@@ -306,8 +311,8 @@ export function VersionHistoryDialog({ documentId, open, onOpenChange, liveVersi
                     <div className="flex flex-wrap items-center gap-1">
                       {live && liveUrl && (
                         <Button variant="outline" size="sm" asChild>
-                          <a href={liveUrl} target="_blank" rel="noopener noreferrer" aria-label={`View version ${entry.number} on your store (opens in a new tab)`}>
-                            <ExternalLinkIcon aria-hidden /> View
+                          <a href={liveUrl} target="_blank" rel="noopener noreferrer" aria-label={t('builderPanels.versions.viewAria', { number: String(entry.number) })}>
+                            <ExternalLinkIcon aria-hidden /> {t('builderPanels.versions.view')}
                           </a>
                         </Button>
                       )}
@@ -315,22 +320,22 @@ export function VersionHistoryDialog({ documentId, open, onOpenChange, liveVersi
                         <Button
                           variant="outline"
                           size="sm"
-                          aria-label={`Compare ${subject} with your draft`}
+                          aria-label={t('builderPanels.versions.compareAria', { subject })}
                           onClick={() => {
                             void flush?.()
                             setComparing({ left: entry.id, right: 'draft' })
                           }}
                         >
-                          <ColumnsIcon aria-hidden /> Compare
+                          <ColumnsIcon aria-hidden /> {t('builderPanels.versions.compare')}
                         </Button>
                       )}
                       {canRestore && (
-                        <Button variant="outline" size="sm" onClick={() => setRestoring(entry)} aria-label={`Restore ${restoreLabel(entry)} to the draft`}>
-                          Restore to draft
+                        <Button variant="outline" size="sm" onClick={() => setRestoring(entry)} aria-label={t('builderPanels.versions.restoreAria', { subject: restoreLabel(entry) })}>
+                          {t('builderPanels.versions.restore')}
                         </Button>
                       )}
                       {canManage && entry.kind === 'checkpoint' && (
-                        <Button variant="ghost" size="icon-sm" aria-label={`Delete ${subject}`} title="Delete this saved copy" onClick={() => setDeleting(entry)}>
+                        <Button variant="ghost" size="icon-sm" aria-label={t('builderPanels.versions.deleteAria', { subject })} title={t('builderPanels.versions.deleteTitleHint')} onClick={() => setDeleting(entry)}>
                           <Trash2Icon />
                         </Button>
                       )}
@@ -358,19 +363,19 @@ export function VersionHistoryDialog({ documentId, open, onOpenChange, liveVersi
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(next) => !next && setDeleting(null)}
-        title={`Delete the saved copy “${deleting ? entryTitle(deleting) : ''}”?`}
-        description="Only this saved copy is deleted. Your draft and your shop stay as they are."
-        confirmLabel="Delete"
+        title={t('builderPanels.versions.deleteTitle', { name: deleting ? entryTitle(deleting) : '' })}
+        description={t('builderPanels.versions.deleteBody')}
+        confirmLabel={t('builderPanels.versions.delete')}
         pending={busy}
         onConfirm={() => {
           if (!deleting) return
           setBusy(true)
           void deleteCheckpoint(documentId, deleting.id)
             .then(() => {
-              toast.success('Saved copy deleted.')
+              toast.success(translate('builderPanels.versions.deleted'))
               return queryClient.invalidateQueries({ queryKey: publishingKeys.versions(documentId) })
             })
-            .catch((error: unknown) => toast.error(error instanceof Error ? error.message : 'It couldn’t be deleted.'))
+            .catch((error: unknown) => toast.error(error instanceof Error ? errorMessage(error) : translate('builderPanels.versions.deleteFailed')))
             .finally(() => {
               setBusy(false)
               setDeleting(null)
@@ -380,9 +385,9 @@ export function VersionHistoryDialog({ documentId, open, onOpenChange, liveVersi
       <ConfirmDialog
         open={restoring !== null}
         onOpenChange={(next) => !next && setRestoring(null)}
-        title={`Restore ${restoring ? restoreLabel(restoring) : ''} to your draft?`}
-        description="Your current draft is replaced by it (undo history is cleared). Nothing changes on the store until you publish."
-        confirmLabel="Restore"
+        title={t('builderPanels.versions.restoreTitle', { subject: restoring ? restoreLabel(restoring) : '' })}
+        description={t('builderPanels.versions.restoreBody')}
+        confirmLabel={t('builderPanels.versions.restoreConfirm')}
         pending={busy}
         onConfirm={() => {
           if (!restoring) return
@@ -400,12 +405,13 @@ export function VersionHistoryDialog({ documentId, open, onOpenChange, liveVersi
 
 /** B16: "Versions" and "Activity" tabs (just the versions without the activity). */
 function VersionTabs({ activity, tab, onTab, activityPanel, children }: { activity: boolean; tab: 'versions' | 'activity'; onTab: (tab: 'versions' | 'activity') => void; activityPanel: ReactNode; children: ReactNode }) {
+  const t = useT()
   if (!activity) return <>{children}</>
   return (
     <Tabs value={tab} onValueChange={(value) => onTab(value as 'versions' | 'activity')} className="min-w-0 gap-3">
       <TabsList className="w-full">
-        <TabsTrigger value="versions">Versions</TabsTrigger>
-        <TabsTrigger value="activity">Activity</TabsTrigger>
+        <TabsTrigger value="versions">{t('builderPanels.versions.tabVersions')}</TabsTrigger>
+        <TabsTrigger value="activity">{t('builderPanels.versions.tabActivity')}</TabsTrigger>
       </TabsList>
       <TabsContent value="versions" className="flex min-w-0 flex-col gap-4">
         {children}
@@ -420,12 +426,12 @@ function VersionTabs({ activity, tab, onTab, activityPanel, children }: { activi
 /* ---------------------------------------------------------------- compare ------------------- */
 
 function sideName(side: CompareSide, entries: VersionEntry[], liveVersionId: string | null): string {
-  if (side === 'draft') return 'Your draft'
-  if (side === 'live') return 'Live now'
+  if (side === 'draft') return translate('builderPanels.versions.yourDraft')
+  if (side === 'live') return translate('builderPanels.versions.liveNow')
   const entry = entries.find((e) => e.id === side)
-  if (!entry) return 'Version'
-  const live = entry.id === liveVersionId ? ' (live)' : ''
-  return entry.kind === 'version' && entry.number !== null && entry.name ? `${entry.name} · Version ${entry.number}${live}` : `${entryTitle(entry)}${live}`
+  if (!entry) return translate('builderPanels.versions.someVersion')
+  const live = entry.id === liveVersionId ? translate('builderPanels.versions.liveSuffix') : ''
+  return entry.kind === 'version' && entry.number !== null && entry.name ? translate('builderPanels.versions.namedNumber', { name: entry.name, number: String(entry.number), live }) : `${entryTitle(entry)}${live}`
 }
 
 /** The render payload of one side: the editor's draft, the live version or a version / copy. */
@@ -440,12 +446,13 @@ function useSide(documentId: string, side: CompareSide, draft: () => RenderPaylo
   if (side === 'draft') return { status: 'ready', payload: draftPayload }
   if (query.isPending) return { status: 'loading' }
   if (query.error) return { status: 'error', error: query.error, retry: () => void query.refetch() }
-  if (query.data === null) return { status: 'empty', text: 'Not live yet: shoppers don’t see this page.' }
+  if (query.data === null) return { status: 'empty', text: translate('builderPanels.versions.notLive') }
   return { status: 'ready', payload: query.data }
 }
 
 function SidePicker({ label, value, onChange, entries, liveVersionId }: { label: string; value: CompareSide; onChange: (value: CompareSide) => void; entries: VersionEntry[]; liveVersionId: string | null }) {
   const id = useId()
+  const t = useT()
   return (
     <div className="flex items-center gap-2">
       <Label htmlFor={id} className="text-sm whitespace-nowrap">
@@ -457,12 +464,12 @@ function SidePicker({ label, value, onChange, entries, liveVersionId }: { label:
         onChange={(e) => onChange(e.target.value)}
         className="h-8 max-w-64 min-w-0 rounded-md border bg-transparent px-2 text-sm shadow-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
       >
-        <option value="draft">Your draft</option>
-        {liveVersionId && <option value="live">Live now</option>}
+        <option value="draft">{t('builderPanels.versions.yourDraft')}</option>
+        {liveVersionId && <option value="live">{t('builderPanels.versions.liveNow')}</option>}
         {entries.map((entry) => (
           <option key={entry.id} value={entry.id}>
             {sideName(entry.id, entries, liveVersionId)}
-            {entry.kind === 'checkpoint' ? ' — saved copy' : ''}
+            {entry.kind === 'checkpoint' ? t('builderPanels.versions.copySuffix') : ''}
           </option>
         ))}
       </select>
@@ -480,6 +487,7 @@ function CompareDialog({ documentId, entries, liveVersionId, initial, support, c
   onRestore: (entry: VersionEntry) => void
   onClose: () => void
 }) {
+  const t = useT()
   const [left, setLeft] = useState(initial.left)
   const [right, setRight] = useState(initial.right)
   const leftSide = useSide(documentId, left, support.draft)
@@ -505,17 +513,17 @@ function CompareDialog({ documentId, entries, liveVersionId, initial, support, c
       <DialogContent showCloseButton={false} className="flex h-[100dvh] w-screen max-w-none flex-col gap-0 rounded-none p-0 sm:max-w-none" data-testid="compare-dialog">
         <DialogHeader className="flex flex-row flex-wrap items-center gap-3 border-b px-4 py-2">
           <DialogTitle className="mr-auto flex items-center gap-2 text-base">
-            <ColumnsIcon className="size-5" aria-hidden /> Compare
+            <ColumnsIcon className="size-5" aria-hidden /> {t('builderPanels.versions.compareTitle')}
           </DialogTitle>
-          <DialogDescription className="sr-only">Two versions next to each other, with the list of what changed. Nothing here changes your page.</DialogDescription>
-          <SidePicker label="Before" value={left} onChange={setLeft} entries={entries} liveVersionId={liveVersionId} />
-          <SidePicker label="After" value={right} onChange={setRight} entries={entries} liveVersionId={liveVersionId} />
+          <DialogDescription className="sr-only">{t('builderPanels.versions.compareText')}</DialogDescription>
+          <SidePicker label={t('builderPanels.versions.before')} value={left} onChange={setLeft} entries={entries} liveVersionId={liveVersionId} />
+          <SidePicker label={t('builderPanels.versions.after')} value={right} onChange={setRight} entries={entries} liveVersionId={liveVersionId} />
           {canRestore && restorable && (
             <Button type="button" variant="outline" size="sm" onClick={() => onRestore(restorable)}>
-              Restore “Before” to the draft
+              {t('builderPanels.versions.restoreBefore')}
             </Button>
           )}
-          <Button type="button" variant="ghost" size="icon-sm" aria-label="Close compare" onClick={onClose}>
+          <Button type="button" variant="ghost" size="icon-sm" aria-label={t('builderPanels.versions.closeCompare')} onClick={onClose}>
             <XIcon />
           </Button>
         </DialogHeader>
@@ -525,8 +533,8 @@ function CompareDialog({ documentId, entries, liveVersionId, initial, support, c
           emptyText={support.emptyText}
           theme={support.theme}
           typeLabel={support.typeLabel}
-          left={{ title: <span className="truncate">Before: {sideName(left, entries, liveVersionId)}</span>, label: `Before: ${sideName(left, entries, liveVersionId)}`, side: leftSide }}
-          right={{ title: <span className="truncate">After: {sideName(right, entries, liveVersionId)}</span>, label: `After: ${sideName(right, entries, liveVersionId)}`, side: rightSide }}
+          left={{ title: <span className="truncate">{t('builderPanels.versions.beforeSide', { name: sideName(left, entries, liveVersionId) })}</span>, label: t('builderPanels.versions.beforeSide', { name: sideName(left, entries, liveVersionId) }), side: leftSide }}
+          right={{ title: <span className="truncate">{t('builderPanels.versions.afterSide', { name: sideName(right, entries, liveVersionId) })}</span>, label: t('builderPanels.versions.afterSide', { name: sideName(right, entries, liveVersionId) }), side: rightSide }}
           changes={changesState}
         />
       </DialogContent>

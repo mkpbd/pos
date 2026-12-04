@@ -5,6 +5,9 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { errorMessage, hasErrorMessage } from '@/i18n/api-errors'
+import type { AdminMessageKey } from '@/i18n/types'
+import { currentI18n, translate, useT } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 import type { DocumentSection } from '@/storefront/builder/types'
 import { builderAdminKeys, useDocumentsQuery, type DocumentSummary } from './api'
@@ -19,11 +22,19 @@ import { globalKeys } from './global-api'
  */
 
 function where(doc: DocumentSummary): string {
-  if (doc.kind === 'zone') return 'Part of shop pages'
+  if (doc.kind === 'zone') return translate('builderEditor.copy.zone')
   return doc.path ?? (doc.cms_page ? `/pages/${doc.cms_page.slug}` : '')
 }
 
+/** Why a page wasn't copied: a known code in the admin's language, else the server's words (English shows them as before). */
+function failReason(error: CopyResult['error']): string {
+  if (!error) return translate('builderEditor.copy.somethingWrong')
+  const { locale, t } = currentI18n()
+  return locale !== 'en' && hasErrorMessage(error.code) ? t(`errors.${error.code}` as AdminMessageKey) : error.message
+}
+
 export function CopyToPagesDialog({ section, openId, onClose }: { section: DocumentSection | null; openId: string; onClose: () => void }) {
+  const t = useT()
   const open = section !== null
   const documents = useDocumentsQuery()
   const queryClient = useQueryClient()
@@ -62,10 +73,10 @@ export function CopyToPagesDialog({ section, openId, onClose }: { section: Docum
     } catch (e) {
       setError(
         e instanceof ApiError && e.code === 'CUSTOM_HTML_FORBIDDEN'
-          ? 'This section holds custom HTML, and only people allowed to use custom HTML can copy it.'
+          ? translate('builderEditor.copy.customHtml')
           : e instanceof Error
-            ? e.message
-            : 'It couldn’t be copied. Try again.',
+            ? errorMessage(e)
+            : translate('builderEditor.copy.failed'),
       )
     } finally {
       setPending(false)
@@ -73,35 +84,36 @@ export function CopyToPagesDialog({ section, openId, onClose }: { section: Docum
   }
 
   const copied = results?.filter((r) => r.status === 'copied').length ?? 0
-  const titleOf = (r: CopyResult) => r.title ?? targets.find((d) => d.id === r.document_id)?.title ?? 'A page'
+  const titleOf = (r: CopyResult) => r.title ?? targets.find((d) => d.id === r.document_id)?.title ?? t('builderEditor.copy.aPage')
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && !pending && onClose()}>
       <DialogContent className="sm:max-w-lg" data-testid="copy-to-pages">
         <DialogHeader>
-          <DialogTitle>Copy this section to other pages</DialogTitle>
-          <DialogDescription>A copy goes into each page’s draft. Nothing changes on your shop until you publish those pages.</DialogDescription>
+          <DialogTitle>{t('builderEditor.copy.title')}</DialogTitle>
+          <DialogDescription>{t('builderEditor.copy.desc')}</DialogDescription>
         </DialogHeader>
 
         {results ? (
           <div className="flex flex-col gap-2">
             <p role="status" className="text-sm font-medium">
-              {copied === results.length ? `Copied to ${copied} ${copied === 1 ? 'page' : 'pages'}.` : `Copied to ${copied} of ${results.length} pages.`} Open a page and publish it to show the section to shoppers.
+              {copied === results.length ? t('builderEditor.copy.doneAll', { count: copied }) : t('builderEditor.copy.doneSome', { count: copied, total: results.length })} {t('builderEditor.copy.openPublish')}
             </p>
-            <ul className="flex max-h-72 flex-col gap-1.5 overflow-y-auto text-sm" aria-label="What happened on each page">
+            <ul className="flex max-h-72 flex-col gap-1.5 overflow-y-auto text-sm" aria-label={t('builderEditor.copy.results')}>
               {results.map((r) => (
                 <li key={r.document_id} className="flex items-start gap-2">
                   {r.status === 'copied' ? <CircleCheckIcon className="mt-0.5 size-4 shrink-0 text-green-600" aria-hidden /> : <CircleAlertIcon className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />}
                   <span>
                     <span className="font-medium">{titleOf(r)}</span>
-                    {r.status === 'copied' ? ' — copied' : ` — not copied: ${r.error?.message ?? 'something went wrong.'}`}
+                    {' '}
+                    {r.status === 'copied' ? t('builderEditor.copy.copiedMark') : t('builderEditor.copy.notCopied', { reason: failReason(r.error) })}
                   </span>
                 </li>
               ))}
             </ul>
             <DialogFooter>
               <Button type="button" onClick={onClose}>
-                Done
+                {t('builderEditor.copy.done')}
               </Button>
             </DialogFooter>
           </div>
@@ -114,12 +126,12 @@ export function CopyToPagesDialog({ section, openId, onClose }: { section: Docum
             }}
           >
             <fieldset className="flex flex-col gap-2">
-              <legend className="mb-1 text-sm font-medium">Pages</legend>
-              <Input type="search" aria-label="Find a page" placeholder="Find a page" value={search} onChange={(e) => setSearch(e.target.value)} />
+              <legend className="mb-1 text-sm font-medium">{t('builderEditor.copy.pages')}</legend>
+              <Input type="search" aria-label={t('builderEditor.copy.find')} placeholder={t('builderEditor.copy.find')} value={search} onChange={(e) => setSearch(e.target.value)} />
               <div className="max-h-64 overflow-y-auto rounded-md border p-1" data-testid="copy-targets">
-                {documents.isLoading && <p className="p-2 text-sm text-muted-foreground">Loading your pages…</p>}
-                {!documents.isLoading && targets.length === 0 && <p className="p-2 text-sm text-muted-foreground">There are no other pages to copy it to yet.</p>}
-                {!documents.isLoading && targets.length > 0 && shown.length === 0 && <p className="p-2 text-sm text-muted-foreground">No page matches “{search}”.</p>}
+                {documents.isLoading && <p className="p-2 text-sm text-muted-foreground">{t('builderEditor.copy.loading')}</p>}
+                {!documents.isLoading && targets.length === 0 && <p className="p-2 text-sm text-muted-foreground">{t('builderEditor.copy.noTargets')}</p>}
+                {!documents.isLoading && targets.length > 0 && shown.length === 0 && <p className="p-2 text-sm text-muted-foreground">{t('builderEditor.copy.noMatch', { search })}</p>}
                 {shown.map((doc) => {
                   const id = `${ids}-${doc.id}`
                   const checked = picked.includes(doc.id)
@@ -135,15 +147,15 @@ export function CopyToPagesDialog({ section, openId, onClose }: { section: Docum
                 })}
               </div>
               <p className="text-xs text-muted-foreground" aria-live="polite">
-                {picked.length} picked{full ? ` — up to ${COPY_LIMIT} pages at a time` : ''}
+                {full ? t('builderEditor.copy.pickedMax', { count: picked.length, limit: COPY_LIMIT }) : t('builderEditor.copy.picked', { count: picked.length })}
               </p>
             </fieldset>
             <fieldset className="flex flex-col gap-1.5">
-              <legend className="mb-1 text-sm font-medium">Where on each page</legend>
+              <legend className="mb-1 text-sm font-medium">{t('builderEditor.copy.where')}</legend>
               {(['top', 'bottom'] as const).map((value) => (
                 <label key={value} className="flex items-center gap-2 text-sm">
                   <input type="radio" name={`${ids}-position`} value={value} checked={position === value} onChange={() => setPosition(value)} className="size-4 accent-primary" />
-                  {value === 'top' ? 'At the top' : 'At the bottom'}
+                  {value === 'top' ? t('builderEditor.copy.top') : t('builderEditor.copy.bottom')}
                 </label>
               ))}
             </fieldset>
@@ -154,11 +166,11 @@ export function CopyToPagesDialog({ section, openId, onClose }: { section: Docum
             )}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
-                Cancel
+                {t('common.cancel')}
               </Button>
               <Button type="submit" disabled={pending || picked.length === 0}>
                 {pending && <Loader2Icon className="animate-spin motion-reduce:animate-none" data-icon="inline-start" />}
-                {picked.length > 1 ? `Copy to ${picked.length} pages` : 'Copy'}
+                {picked.length > 1 ? t('builderEditor.copy.toMany', { count: picked.length }) : t('builderEditor.clip.copy')}
               </Button>
             </DialogFooter>
           </form>

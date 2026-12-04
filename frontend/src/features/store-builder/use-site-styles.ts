@@ -3,6 +3,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { storefrontKeys, useSaveThemeDraftMutation, useThemeDraftQuery, type ThemeDraft, type ThemeSettings } from '@/features/storefront/api'
 import { themeScheduleOf, useThemePublishing, type DocumentSchedule } from './publishing-api'
+import { errorMessage } from '@/i18n/api-errors'
+import { translate } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 
 /*
@@ -39,7 +41,7 @@ export type SiteStyles = {
 
 /** Validation errors `settings.colors.primary` → `colors.primary` (the panel's paths), first message each. */
 function fieldErrors(error: ApiError): Record<string, string> {
-  return Object.fromEntries(Object.entries(error.fieldErrors).map(([key, messages]) => [key.replace(/^settings\./, ''), messages[0] ?? 'Invalid value.']))
+  return Object.fromEntries(Object.entries(error.fieldErrors).map(([key, messages]) => [key.replace(/^settings\./, ''), messages[0] ?? translate('builderEditor.ss.invalidValue')]))
 }
 
 export function useSiteStyles(delay = SITE_STYLES_SAVE_DELAY): SiteStyles {
@@ -83,16 +85,16 @@ export function useSiteStyles(delay = SITE_STYLES_SAVE_DELAY): SiteStyles {
           pending.current = null
           setLocal(null)
           setStatus('error')
-          setMessage('The site styles were changed somewhere else; that version is loaded now.')
-          toast.warning('The site styles were changed in another tab or by someone else. Their version is loaded.')
+          setMessage(translate('builderEditor.ss.changedMsg'))
+          toast.warning(translate('builderEditor.ss.changedToast'))
           await queryClient.invalidateQueries({ queryKey: storefrontKeys.themeDraft })
         } else if (error instanceof ApiError && error.status === 422) {
           setErrors(fieldErrors(error))
           setStatus('error')
-          setMessage('Some values aren’t allowed; fix the marked fields.')
+          setMessage(translate('builderEditor.ss.notAllowed'))
         } else {
           setStatus('error')
-          setMessage(error instanceof Error ? error.message : 'Could not save the site styles.')
+          setMessage(error instanceof Error ? errorMessage(error) : translate('builderEditor.ss.saveFailed'))
         }
         return false
       }
@@ -131,10 +133,10 @@ export function useSiteStyles(delay = SITE_STYLES_SAVE_DELAY): SiteStyles {
     if (!saved) return false
     try {
       const result = await publishAsync({ note, ...options })
-      toast.success(result?.published ? `Site styles published — version ${result.published.number} is live.` : 'Site styles published.')
+      toast.success(result?.published ? translate('builderEditor.ss.published', { number: String(result.published.number) }) : translate('builderEditor.ss.publishedPlain'))
       return true
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not publish the site styles.')
+      toast.error(error instanceof Error ? errorMessage(error) : translate('builderEditor.ss.publishFailed'))
       return false
     }
   }, [flush, publishAsync])
@@ -147,7 +149,7 @@ export function useSiteStyles(delay = SITE_STYLES_SAVE_DELAY): SiteStyles {
         await scheduleAsync({ publish_at: publishAt, note })
         return true
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : 'Could not schedule the site styles.')
+        toast.error(error instanceof Error ? errorMessage(error) : translate('builderEditor.ss.scheduleFailed'))
         return false
       }
     },
@@ -159,8 +161,8 @@ export function useSiteStyles(delay = SITE_STYLES_SAVE_DELAY): SiteStyles {
       await cancelAsync()
       return true
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'NOTHING_SCHEDULED') toast.info('Nothing is planned any more — it may have gone live or been cancelled already.')
-      else toast.error(error instanceof Error ? error.message : 'It couldn’t be cancelled. Try again.')
+      if (error instanceof ApiError && error.code === 'NOTHING_SCHEDULED') toast.info(translate('builderEditor.schedule.nothing'))
+      else toast.error(error instanceof Error ? errorMessage(error) : translate('builderEditor.schedule.cancelFailed'))
       return false
     }
   }, [cancelAsync])

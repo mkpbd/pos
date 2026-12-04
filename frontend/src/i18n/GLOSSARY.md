@@ -260,3 +260,32 @@ short button labels, and English loanwords where shops use them.
 | FAQ entry / contact message / handled | FAQ এন্ট্রি / যোগাযোগের বার্তা / সমাধান হয়েছে | |
 | Form submission | ফর্ম জমা | as in the nav; submitted answers are data |
 | Media library / alt text / focal point / crop | মিডিয়া লাইব্রেরি / Alt টেক্সট / ফোকাল পয়েন্ট / ক্রপ | editing a picture: ছবি এডিট করুন; file names are data |
+| Margin / padding / gradient / overlay / contrast (builder design controls) | মার্জিন / প্যাডিং / গ্রেডিয়েন্ট / ওভারলে / কনট্রাস্ট | BN3c (FB5); outer / inner space: বাইরের / ভেতরের ফাঁকা জায়গা; shadow: ছায়া; hex / CSS values stay as typed |
+| Easy mode / layout / motion timeline / easing | সহজ মোড / লেআউট / অ্যানিমেশন টাইমলাইন / গতির ধরন | Try another layout: অন্য লেআউট দেখুন; What next?: এরপর কী? |
+| Who sees this / preview as / visitor / guest | কে দেখবে / প্রিভিউ / ভিজিটর / গেস্ট | district and campaign names are data; days: সোম … রবি; devices: ডেস্কটপ / ট্যাবলেট / ফোন |
+| Comment / reply / resolve / reopen / mention (builder) | মন্তব্য / উত্তর / সমাধান করুন / আবার খুলুন / উল্লেখ | BN3c (FB6); resolved: সমাধান হয়েছে; comment texts and names are data |
+| Editing / viewing / take over / ask to edit | এডিট করছেন / দেখছেন / এডিট নিজের হাতে নিন / এডিটের অনুরোধ করুন | activity: কার্যকলাপ (server summaries stay as sent until BN4) |
+| A/B test / version A, B / goal / split | A/B টেস্ট / সংস্করণ A, B / কোনটিকে ভালো ধরা হবে / ভাগ | test names are data; keep (a version): রাখুন |
+| Publish later / scheduled / store time | পরে পাবলিশ করুন / সময় ঠিক করা / স্টোরের সময় | goes live: চালু হবে |
+| Submit for review / waiting for approval / send back | অনুমোদনের জন্য পাঠান / অনুমোদনের অপেক্ষায় / ফেরত পাঠান | notes and comments are data |
+| Version history / named copy / restore to draft / compare | সংস্করণের ইতিহাস / নাম দেওয়া কপি / খসড়ায় ফিরিয়ে আনুন / তুলনা | saved copy: সেভ করা কপি; before / after: আগে / পরে; version names are data |
+| Insights (page builder) / heat map / reached | বিশ্লেষণ / ক্লিক ম্যাপ / এ পর্যন্ত এসেছেন | speed: লোড হওয়া / সাড়া দেওয়া / স্থিরতা; good / could be better / slow: ভালো / আরও ভালো হতে পারে / ধীর |
+| Page check / error / warning / tip / Fix it | পেজ চেক / ভুল / সতর্কতা / পরামর্শ / ঠিক করুন | BN3c (FB2); the page's own texts, URLs and font names in messages stay as typed |
+| Element name / heading / inner row / Add panel | এলিমেন্টের নাম / হেডিং / ভেতরের সারি / যোগ করার প্যানেল | built-in element names and hints by type (`builderChecks.element.*`); unknown types keep the server's English |
+| Template (builder) / insert / whole page / Mine | টেমপ্লেট / বসান / পুরো পেজ / আমার | built-in template names, descriptions and categories by id; own templates and inserted sample content are data |
+| Preview with / speed / motion theme | প্রিভিউ করুন / গতি / মোশন থিম | fast / could be faster / slow: দ্রুত / আরও দ্রুত হতে পারে / ধীর; calm / lively / festive: শান্ত / প্রাণবন্ত / উৎসবমুখর |
+| Shopper (storefront visitor) / screen reader / optional | ক্রেতা / স্ক্রিন রিডার / ঐচ্ছিক | BN3c (FB4) element forms; "shoppers who turned off animations": অ্যানিমেশন বন্ধ রাখা ক্রেতারা |
+| Entrance / attention loop / hover effect / scroll effect / moving background | আগমন / নজর কাড়ার লুপ / মাউস রাখলে ইফেক্ট / স্ক্রল করার সময় ইফেক্ট / চলমান ব্যাকগ্রাউন্ড | Pause animations: অ্যানিমেশন থামান; still: স্থির |
+| Chart: series / row / label / slice / data table | সিরিজ / সারি / লেবেল / স্লাইস / ডেটা টেবিল | chart kinds: কলাম / বার / লাইন / এরিয়া / পাই / ডোনাট; sample labels and series names an element inserts are data |
+| Ornament / drawing / illustration / animated icon | নকশা / নকশা / ইলাস্ট্রেশন / আইকন | Bangla admin shows the drawing's and icon's own Bangla name (`label_bn`) alone |
+| Inspector / Content / Style / Advanced (tabs) | ইন্সপেক্টর / কনটেন্ট / স্টাইল / অ্যাডভান্সড | BN3c (FB3); site styles: সাইটের স্টাইল; has problems: সমস্যা আছে |
+| Spacing / margin / padding / opacity / shadow / border & corners | ফাঁকা জায়গা / বাইরের ফাঁকা জায়গা / ভেতরের ফাঁকা জায়গা / অস্বচ্ছতা / ছায়া / বর্ডার ও কোণ | per device: "{device}-এর জন্য স্টাইল করছেন"; inherited: "… থেকে নেওয়া"; Mixed: মিশ্র |
+| Line up / same width / equal space | সাজিয়ে নিন / সমান প্রস্থ / সমান ফাঁক | several items selected: "{count}টি সিলেক্ট করা"; common style: সবার একই স্টাইল |
+| Anchor / show from / show until / hide from visitors | অ্যাংকর / কখন থেকে দেখাবে / কখন পর্যন্ত দেখাবে / ভিজিটরদের থেকে লুকান | anchors and addresses stay as typed |
+| Popup settings / trigger / how often / priority | পপআপ সেটিংস / কখন দেখাবে / কতবার / অগ্রাধিকার | layouts: মাঝখানে পপআপ / কোণে বক্স / ওপরে বার / নিচে বার / পুরো স্ক্রিন |
+| Search & sharing / hide from search engines | সার্চ ও শেয়ারিং / সার্চ ইঞ্জিন থেকে লুকান | Google, Facebook, WhatsApp stay Latin |
+| Hotspot / add-on (order form) / tick box | হটস্পট / অতিরিক্ত পণ্য / টিক বক্স | default texts an element inserts ("New feature", "Yes, add this to my order") are data |
+| Undo / redo / canvas / layers / toolbar | আনডু / রিডু / ক্যানভাস / লেয়ার / টুলবার | BN3c (FB1) editor shell; keyboard shortcuts: কিবোর্ড শর্টকাট (key caps such as Enter, Esc, Delete stay Latin) |
+| Global section / make global / detach / insert | গ্লোবাল সেকশন / গ্লোবাল বানান / আলাদা করুন / বসান | global section names are data |
+| Duplicate / copy style / paste style / selected | ডুপ্লিকেট করুন / স্টাইল কপি করুন / স্টাইল পেস্ট করুন / সিলেক্ট করা | move up / down: ওপরে / নিচে সরান; on tablets / phones only: শুধু ট্যাবলেটে / ফোনে |
+| Preview on your phone / preview link / site styles | আপনার ফোনে প্রিভিউ / প্রিভিউ লিংক / সাইটের স্টাইল | the canvas page, its texts in Layers and uploaded file names are data |

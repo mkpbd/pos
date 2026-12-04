@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react'
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
 import { envelope, PAGE_DROP_ID, readCanvasMessage, type CanvasMessage, type CanvasProduct, type CanvasSurroundings, type FileDropHover, type ParentMessage, type Rect, type SmallTarget } from '@/storefront/builder/canvas/protocol'
 import type { BuilderData, BuilderMedia, Device, DeviceOrder, PopupSettings, RenderSection, ScrollProgress } from '@/storefront/builder/types'
 import type { StorefrontBootstrap } from '@/storefront/types'
 import type { CanvasThemeSettings } from '@/storefront/builder/canvas/theme-override'
 import type { FontSource } from '@/storefront/fonts'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import { CANVAS_URL, DEVICE_WIDTHS } from './canvas-config'
 import { designNote, previewWidth, usePreviewPrefs } from './preview-size'
@@ -164,6 +165,7 @@ const STATUS_BAR = 24
 
 export function CanvasFrame(props: CanvasFrameProps) {
   const { bootstrap, locale, sections, data, media, pending, selection, selectedIds, deviceOrder, hover, errorIds, device, dragging, indicator, onSelect, onHover, onKey, toolbar, hoverLabel, handleRef, theme, resizeRow, onResize, surroundings = 'page', emptyText, popup, product, previewProduct = null, scrollProgress = null, onEdit, spacing, uploads, fonts, heat, previewAs = null, audienceBadges, arms, pageContext, pageSample = null, pins = null, onCommentAt = null, previewMotion = false, nextStrip = null, onSmallTargets } = props
+  const t = useT()
   const areaRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef<HTMLIFrameElement>(null)
   const [area, setArea] = useState({ w: 0, h: 0 })
@@ -452,7 +454,7 @@ export function CanvasFrame(props: CanvasFrameProps) {
         <iframe
           ref={frameRef}
           src={CANVAS_URL}
-          title="Page canvas: your page as shoppers will see it"
+          title={t('builderEditor.canvas.title')}
           data-testid="builder-canvas"
           className="absolute top-0 left-0 border-0 bg-white shadow-sm"
           style={{ width, height: frameHeight, transform: `scale(${scale})`, transformOrigin: '0 0' }}
@@ -494,13 +496,13 @@ export function CanvasFrame(props: CanvasFrameProps) {
               <div key={id} className="absolute z-20 flex items-center justify-center bg-black/40" style={scaled(r)} data-testid={`upload-${id}`}>
                 <div
                   role="progressbar"
-                  aria-label={`Uploading ${upload.name}`}
+                  aria-label={t('builderEditor.upload.label', { name: upload.name })}
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={percent ?? undefined}
                   className="flex w-48 max-w-[80%] flex-col gap-1 rounded-md bg-white px-3 py-2 text-xs text-neutral-900 shadow"
                 >
-                  <span className="truncate">Uploading {upload.name}…{percent !== null ? ` ${percent} %` : ''}</span>
+                  <span className="truncate">{percent !== null ? t('builderEditor.upload.textPercent', { name: upload.name, percent: String(percent) }) : t('builderEditor.upload.text', { name: upload.name })}</span>
                   <span className="h-1.5 overflow-hidden rounded-full bg-neutral-200" aria-hidden>
                     <span className="block h-full bg-blue-600 transition-[width] motion-reduce:transition-none" style={{ width: `${percent ?? 10}%` }} />
                   </span>
@@ -543,7 +545,10 @@ export function CanvasFrame(props: CanvasFrameProps) {
 
 /** B21: where dragged picture files would land — the node's box or the insertion line, with what happens ("Replace picture"). */
 function FileDropMark({ over, count, scale }: { over: FileDropHover; count?: number; scale: number }) {
-  const label = dropLabel(over, count)
+  // BN3c: the words change with the target, not on every pointer move.
+  const t = useT()
+  const { kind, into } = over
+  const label = useMemo(() => dropLabel({ kind, into }, count, t), [kind, into, count, t])
   const r = over.rect
   const line = over.line === true
   return (

@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Switch } from '@/components/ui/switch'
+import { translate, useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import { useEditorUi } from '../commands'
 import { applyMotionTheme, MOTION_THEME_IDS, MOTION_THEME_INFO, movingCount, type MotionThemeChoice } from '../motion-themes'
@@ -55,6 +56,7 @@ function ThemesForm({ onDone }: { onDone: () => void }) {
   const readOnly = useEditor((s) => s.readOnly)
   const [choice, setChoice] = useState<MotionThemeChoice>(current ?? 'calm')
   const [keepOwn, setKeepOwn] = useState(true)
+  const t = useT()
   const keepId = useId()
   const removing = choice === 'none'
 
@@ -62,11 +64,17 @@ function ThemesForm({ onDone }: { onDone: () => void }) {
     const state = store.getState()
     const result = applyMotionTheme(state.content, choice, { keepOwn })
     if (result.content === state.content || !state.apply(() => result.content)) {
-      toast.info(removing ? 'Nothing on this page moves.' : `The page already has the ${MOTION_THEME_INFO[choice].name} motion.`)
+      toast.info(removing ? translate('builderTools.motion.nothingMoves') : translate('builderTools.motion.already', { name: MOTION_THEME_INFO[choice].name }))
       return onDone()
     }
-    const kept = result.kept > 0 ? ` ${result.kept} ${result.kept === 1 ? 'part keeps its' : 'parts keep their'} own animation.` : ''
-    toast.success(removing ? 'All motion removed. Undo puts it back.' : `${MOTION_THEME_INFO[choice].name} motion applied.${kept} Undo puts it back.`)
+    const name = MOTION_THEME_INFO[choice].name
+    toast.success(
+      removing
+        ? translate('builderTools.motion.removed')
+        : result.kept > 0
+          ? translate('builderTools.motion.appliedKept', { name, count: result.kept })
+          : translate('builderTools.motion.applied', { name }),
+    )
     onDone()
     if (removing) return
     const first = store.getState().content.sections.find((section) => section.type === 'section')
@@ -81,12 +89,10 @@ function ThemesForm({ onDone }: { onDone: () => void }) {
     <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl" data-testid="motion-themes">
       <style>{PREVIEW_CSS}</style>
       <DialogHeader>
-        <DialogTitle>Motion for this page</DialogTitle>
-        <DialogDescription>
-          Pick a style and every section, heading, picture, button and product list gets matching animation. The top of the page always shows at once, so your store stays fast. Shoppers who turned off animations see everything still.
-        </DialogDescription>
+        <DialogTitle>{t('builderTools.motion.title')}</DialogTitle>
+        <DialogDescription>{t('builderTools.motion.text')}</DialogDescription>
       </DialogHeader>
-      <div role="radiogroup" aria-label="Motion style" className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+      <div role="radiogroup" aria-label={t('builderTools.motion.style')} className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         {CHOICES.map((id) => {
           const info = MOTION_THEME_INFO[id]
           const preview = PREVIEW[id]
@@ -104,7 +110,7 @@ function ThemesForm({ onDone }: { onDone: () => void }) {
               <input type="radio" name="motion-theme" value={id} checked={checked} onChange={() => setChoice(id)} className="sr-only" />
               <span aria-hidden className="b18-preview flex h-10 items-end gap-1 rounded bg-muted p-1.5" style={{ ['--b18-anim' as string]: preview.anim, ['--b18-ease' as string]: preview.ease }}>
                 {id === 'none' ? (
-                  <span className="m-auto text-xs text-muted-foreground">No movement</span>
+                  <span className="m-auto text-xs text-muted-foreground">{t('builderTools.motion.noMovement')}</span>
                 ) : (
                   <>
                     <i className="block h-3 w-1/3 rounded-sm bg-primary/70" />
@@ -117,7 +123,7 @@ function ThemesForm({ onDone }: { onDone: () => void }) {
                 {info.name}
                 {current === id && (
                   <span className="rounded-full bg-muted px-1.5 text-[10px] font-normal text-muted-foreground" data-testid="motion-theme-current">
-                    In use
+                    {t('builderTools.motion.inUse')}
                   </span>
                 )}
                 {checked && <CheckIcon className="ml-auto size-4 text-primary" aria-hidden />}
@@ -131,24 +137,22 @@ function ThemesForm({ onDone }: { onDone: () => void }) {
         <div className="flex items-center gap-2">
           <Switch id={keepId} checked={removing ? false : keepOwn} disabled={removing} onCheckedChange={setKeepOwn} aria-describedby={`${keepId}-hint`} data-testid="keep-own-motion" />
           <label htmlFor={keepId} className={cn('text-sm', removing && 'text-muted-foreground')}>
-            Keep my own animations
+            {t('builderTools.motion.keepOwn')}
           </label>
         </div>
         <p id={`${keepId}-hint`} className="text-xs text-muted-foreground">
-          {removing
-            ? 'Remove all motion takes off every animation, also the ones you set yourself.'
-            : 'On: parts you animated yourself stay as they are. Off: the style replaces every animation on the page.'}{' '}
-          {moving > 0 ? `${moving} ${moving === 1 ? 'part moves' : 'parts move'} now.` : 'Nothing moves yet.'}
+          {t(removing ? 'builderTools.motion.removeHint' : 'builderTools.motion.keepHint')}{' '}
+          {moving > 0 ? t('builderTools.motion.moving', { count: moving }) : t('builderTools.motion.still')}
         </p>
       </div>
       <DialogFooter>
-        {readOnly && <p className="mr-auto self-center text-xs text-muted-foreground">Someone else is editing this page.</p>}
+        {readOnly && <p className="mr-auto self-center text-xs text-muted-foreground">{t('builderTools.motion.readOnly')}</p>}
         <Button type="button" variant="outline" onClick={onDone}>
-          Cancel
+          {t('common.cancel')}
         </Button>
         <Button type="button" variant={removing ? 'destructive' : 'default'} disabled={readOnly} onClick={apply} data-testid="apply-motion-theme">
           {!removing && <SparklesIcon data-icon="inline-start" />}
-          {removing ? 'Remove all motion' : `Apply ${MOTION_THEME_INFO[choice].name}`}
+          {removing ? t('builderTools.motion.removeAll') : t('builderTools.motion.apply', { name: MOTION_THEME_INFO[choice].name })}
         </Button>
       </DialogFooter>
     </DialogContent>

@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/use-i18n'
 import type { BuilderContent } from '@/storefront/builder/types'
 import { nodeSummary } from '../commands'
 import { nextTestName } from './experiments-model'
@@ -7,5 +8,5 @@ export function testNameFor(content: BuilderContent, sectionId: string): string 
   const section = content.sections.find((s) => s.id === sectionId)
   const summary = section ? nodeSummary(section) : null
   const base = summary?.split(':')[0]?.trim()
-  return nextTestName(content, base ? `${base} test` : 'Test')
+  return nextTestName(content, base ? translate('builderPanels.ab.nameFor', { base }) : translate('builderPanels.ab.defaultName'))
 }

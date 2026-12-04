@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { errorMessage } from '@/i18n/api-errors'
 import { Loader2Icon, MonitorIcon, SmartphoneIcon, TabletIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -53,7 +54,7 @@ export function ListingColumnsCard({ canManage, canPublish }: { canManage: boole
       } else toast.success(t('columns.savedDraft'))
       setEdited(null)
     } catch (error) {
-      toast.error(error instanceof ApiError && error.status === 409 ? t('columns.conflict') : error instanceof Error ? error.message : t('columns.saveFailed'))
+      toast.error(error instanceof ApiError && error.status === 409 ? t('columns.conflict') : error instanceof Error ? errorMessage(error) : t('columns.saveFailed'))
       if (error instanceof ApiError && error.status === 409) void draft.refetch()
     }
   }

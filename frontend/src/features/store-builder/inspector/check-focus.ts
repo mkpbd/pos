@@ -10,7 +10,11 @@
  * Fields appear after the tab switch / card opening renders, so the search is retried for a few frames.
  */
 
-/** Label texts of the fields the page check points at, by the last part of the key. */
+import { en } from '@/i18n/en'
+import type { AdminMessageKey } from '@/i18n/types'
+import { currentI18n } from '@/i18n/use-i18n'
+
+/** Label texts of the fields the page check points at, by the last part of the key (English; see `onScreen`). */
 const FIELD_LABELS: Record<string, readonly string[]> = {
   alt: ['Description (alt text)', 'Name (alt text)', 'Alt text', 'Description'],
   text: ['Heading text', 'Text'],
@@ -42,6 +46,26 @@ const STYLE_GROUPS: Record<string, readonly string[]> = {
 const FOCUSABLE = 'input:not([type=hidden]):not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]), [contenteditable="true"], [role="combobox"], [tabindex]:not([tabindex="-1"])'
 
 const normalize = (text: string | null | undefined) => (text ?? '').replace(/\s+/g, ' ').trim().toLowerCase()
+
+/** BN3c: the builder's message keys by their English text (built once, on the first "Fix it" in another language). */
+let builderKeysByText: Map<string, AdminMessageKey[]> | null = null
+
+/** The English label names plus what the builder's labels with those texts read in the admin's language now. */
+function onScreen(names: readonly string[]): readonly string[] {
+  const i18n = currentI18n()
+  if (i18n.locale === 'en') return names
+  if (!builderKeysByText) {
+    builderKeysByText = new Map()
+    for (const [key, text] of Object.entries(en)) {
+      if (!key.startsWith('builder') || typeof text !== 'string') continue
+      const keys = builderKeysByText.get(text) ?? []
+      keys.push(key as AdminMessageKey)
+      builderKeysByText.set(text, keys)
+    }
+  }
+  const index = builderKeysByText
+  return [...new Set([...names, ...names.flatMap((name) => (index.get(name) ?? []).map((key) => i18n.t(key)))])]
+}
 
 /** The control a label names (its `for`, a control inside it, or the next control after it). */
 function controlOf(label: HTMLElement): HTMLElement | null {
@@ -131,7 +155,7 @@ export function focusField(root: HTMLElement, field: string | null, final = fals
     const last = parts[parts.length - 1] ?? field
     // `primary.label` → "Button text"; `button.url` → "Link"; a plain key by its own name.
     const names = FIELD_LABELS[last] ?? FIELD_LABELS[parts[parts.length - 2] ?? ''] ?? [last.replace(/_/g, ' ')]
-    const control = byLabel(scope, names)
+    const control = byLabel(scope, onScreen(names))
     if (control) {
       focus(control)
       return 'focused'

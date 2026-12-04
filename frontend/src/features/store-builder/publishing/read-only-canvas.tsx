@@ -3,6 +3,7 @@ import { envelope, readCanvasMessage, type CanvasSurroundings, type ParentMessag
 import type { CanvasThemeSettings } from '@/storefront/builder/canvas/theme-override'
 import type { Device } from '@/storefront/builder/types'
 import type { FontSource } from '@/storefront/fonts'
+import { useT } from '@/i18n/use-i18n'
 import type { StorefrontBootstrap } from '@/storefront/types'
 import { CANVAS_URL, DEVICE_WIDTHS } from '../canvas-config'
 import type { RenderPayload } from '../publishing-api'
@@ -51,6 +52,7 @@ function steps(dy: number): number[] {
 }
 
 export function ReadOnlyCanvas({ label, bootstrap, payload, device, surroundings = 'page', emptyText, highlight = null, theme, fonts, onScroll, handleRef, locale = 'en' }: Props) {
+  const t = useT()
   const areaRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef<HTMLIFrameElement>(null)
   const [area, setArea] = useState({ w: 0, h: 0 })
@@ -147,7 +149,7 @@ export function ReadOnlyCanvas({ label, bootstrap, payload, device, surroundings
         <iframe
           ref={frameRef}
           src={CANVAS_URL}
-          title={`${label}: read-only preview`}
+          title={t('builderPanels.compare.frame', { label })}
           inert
           tabIndex={-1}
           className="absolute top-0 left-0 border-0 bg-white shadow-sm"
@@ -157,8 +159,8 @@ export function ReadOnlyCanvas({ label, bootstrap, payload, device, surroundings
           ref={overlayRef}
           tabIndex={0}
           role="group"
-          aria-roledescription="read-only preview"
-          aria-label={`${label}. Scroll with the arrow keys or Page Up and Page Down.`}
+          aria-roledescription={t('builderPanels.compare.role')}
+          aria-label={t('builderPanels.compare.keys', { label })}
           onKeyDown={onKeyDown}
           className="absolute inset-0 z-10 cursor-default outline-none focus-visible:ring-3 focus-visible:ring-ring/60 focus-visible:ring-inset"
         />

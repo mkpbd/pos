@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode } from 'react'
+import { errorMessage } from '@/i18n/api-errors'
 import { useNavigate } from 'react-router'
 import { EyeIcon, ImageIcon, Loader2Icon, PackageIcon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
@@ -168,7 +169,7 @@ export function NewLandingDialog({ open, onOpenChange }: { open: boolean; onOpen
   const slugError = slugKey ? t(slugKey) : null
   const serverError = create.error instanceof ApiError ? create.error : null
   const productError = serverError?.fieldErrors.product_id ? t('landing.productMissing') : null
-  const otherServerError = serverError && !productError ? (serverError.code === 'DOCUMENT_EXISTS' ? t('landing.exists') : serverError.message) : null
+  const otherServerError = serverError && !productError ? (serverError.code === 'DOCUMENT_EXISTS' ? t('landing.exists') : errorMessage(serverError)) : null
 
   const close = (next: boolean) => {
     if (!next) {

@@ -8,6 +8,8 @@
  * shows placeholders until they are chosen.
  */
 
+import { translate } from '@/i18n/use-i18n'
+import { withLabels } from './b18-motion'
 import type { HorizontalGalleryItem, HorizontalGalleryProps, ScrollStoryStep } from '@/storefront/builder/types'
 import { B19_LIMITS, B19_TEXT_LIMITS, type PropProblem } from '@/storefront/builder/validate'
 import type { Translations } from './bangla'
@@ -18,33 +20,15 @@ export const B19_TYPES: ReadonlySet<string> = new Set(['scroll_story', 'horizont
  * Words
  * -------------------------------------------------------------------------------------------- */
 
-export const MEDIA_SIDES = [
-  { value: 'left', label: 'Picture on the left' },
-  { value: 'right', label: 'Picture on the right' },
-] as const
+export const MEDIA_SIDES = withLabels('builderForms.b19.side', 'value', [{ value: 'left' }, { value: 'right' }] as const)
 
-export const MEDIA_RATIOS = [
-  { value: 'portrait', label: 'Tall (portrait)' },
-  { value: 'square', label: 'Square' },
-  { value: 'landscape', label: 'Wide (landscape)' },
-] as const
+export const MEDIA_RATIOS = withLabels('builderForms.b19.ratio', 'value', [{ value: 'portrait' }, { value: 'square' }, { value: 'landscape' }] as const)
 
-export const STORY_TRANSITIONS = [
-  { value: 'fade', label: 'Fade into the next picture' },
-  { value: 'slide', label: 'Slide up to the next picture' },
-  { value: 'zoom', label: 'Zoom into the next picture' },
-] as const
+export const STORY_TRANSITIONS = withLabels('builderForms.b19.transition', 'value', [{ value: 'fade' }, { value: 'slide' }, { value: 'zoom' }] as const)
 
-export const GALLERY_SOURCES = [
-  { value: 'images', label: 'Pictures' },
-  { value: 'products', label: 'Products' },
-] as const
+export const GALLERY_SOURCES = withLabels('builderForms.b19.source', 'value', [{ value: 'images' }, { value: 'products' }] as const)
 
-export const CARD_WIDTHS = [
-  { value: 'small', label: 'Small' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'large', label: 'Large' },
-] as const
+export const CARD_WIDTHS = withLabels('builderForms.b19.cardWidth', 'value', [{ value: 'small' }, { value: 'medium' }, { value: 'large' }] as const)
 
 /* ----------------------------------------------------------------------------------------------
  * Helpers
@@ -99,7 +83,7 @@ export function withSource(props: HorizontalGalleryProps, source: HorizontalGall
 
 /** The card title of a step. */
 export function stepSummary(step: ScrollStoryStep, index: number): string {
-  return step.heading.trim() || step.kicker.trim() || `Step ${index + 1}`
+  return step.heading.trim() || step.kicker.trim() || translate('builderForms.b19.step.n', { n: index + 1 })
 }
 
 /** How many cards the gallery shows (the list of its source). */
@@ -120,8 +104,8 @@ export function pinIsLong(props: Pick<HorizontalGalleryProps, 'source' | 'items'
 
 /** What a step or picture still needs to look right (shown in its card; never blocks saving). */
 export function pictureWarning(item: { media_id: string | null; alt: string }): string | null {
-  if (!item.media_id) return 'Choose a picture. Until then shoppers see the text without it.'
-  if (item.alt.trim() === '') return 'Describe the picture for people who can’t see it.'
+  if (!item.media_id) return translate('builderForms.b19.problem.noPicture')
+  if (item.alt.trim() === '') return translate('builderForms.b19.problem.noAlt')
   return null
 }
 
@@ -129,7 +113,6 @@ export function pictureWarning(item: { media_id: string | null; alt: string }): 
  * Messages
  * -------------------------------------------------------------------------------------------- */
 
-const LINK_URL = 'Use a page of your store (/…) or an address starting with https://.'
 
 /** A friendly message for a B19 prop problem (paths relative to `props`). */
 export function b19Message(type: string, problem: PropProblem): string {
@@ -140,46 +123,46 @@ export function b19Message(type: string, problem: PropProblem): string {
   const field = isItem ? parts.slice(2).join('.') : path
   if (code === 'too_long') {
     const max = (B19_TEXT_LIMITS as Record<string, Record<string, number>>)[type]?.[isItem ? `${list}.*.${field}` : path]
-    return max ? `At most ${max} characters.` : 'This is too long.'
+    return max ? translate('builderForms.b19.problem.max', { max }) : translate('builderForms.b19.problem.tooLong')
   }
   if (isItem) {
     switch (field) {
       case 'heading':
-        return 'Give the step a heading.'
+        return translate('builderForms.b19.problem.heading')
       case 'link.label':
-        return 'Enter the link text.'
+        return translate('builderForms.b19.problem.linkLabel')
       case 'link':
       case 'link.url':
-        return LINK_URL
+        return translate('builderForms.b19.problem.linkUrl')
       case 'media_id':
-        return 'Choose a picture from the media library.'
+        return translate('builderForms.b19.problem.media')
       case 'id':
-        return code === 'duplicate' ? 'Two items have the same id. Remove one and add it again.' : 'This item is damaged. Remove it and add it again.'
+        return code === 'duplicate' ? translate('builderForms.b19.problem.duplicateId') : translate('builderForms.b19.problem.damaged')
       default:
-        return 'This value isn’t valid.'
+        return translate('builderForms.b19.problem.invalid')
     }
   }
-  const range = (r: { min: number; max: number }, plural: string) => (code === 'too_few' || code === 'too_many' ? `Add ${r.min} to ${r.max} ${plural}.` : null)
+  const range = (r: { min: number; max: number }, list: 'steps' | 'pictures' | 'products') => (code === 'too_few' || code === 'too_many' ? translate(`builderForms.b19.problem.range.${list}`, { min: r.min, max: r.max }) : null)
   switch (`${type}.${list}`) {
     case 'scroll_story.steps':
-      return range(B19_LIMITS.scrollStorySteps, 'steps') ?? 'The steps aren’t valid.'
+      return range(B19_LIMITS.scrollStorySteps, 'steps') ?? translate('builderForms.b19.problem.steps')
     case 'horizontal_gallery.items':
-      return range(B19_LIMITS.horizontalGalleryItems, 'pictures') ?? 'The pictures aren’t valid.'
+      return range(B19_LIMITS.horizontalGalleryItems, 'pictures') ?? translate('builderForms.b19.problem.pictures')
     case 'horizontal_gallery.product_ids':
-      if (code === 'duplicate') return 'A product is in the list twice.'
-      return range(B19_LIMITS.horizontalGalleryProducts, 'products') ?? 'Choose products from your catalogue.'
+      if (code === 'duplicate') return translate('builderForms.b19.problem.productTwice')
+      return range(B19_LIMITS.horizontalGalleryProducts, 'products') ?? translate('builderForms.b19.problem.products')
     case 'scroll_story.media_side':
-      return 'Choose where the picture goes.'
+      return translate('builderForms.b19.problem.side')
     case 'scroll_story.media_ratio':
-      return 'Choose a picture shape.'
+      return translate('builderForms.b19.problem.ratio')
     case 'scroll_story.transition':
-      return 'Choose how the pictures change.'
+      return translate('builderForms.b19.problem.transition')
     case 'horizontal_gallery.source':
-      return 'Choose pictures or products.'
+      return translate('builderForms.b19.problem.source')
     case 'horizontal_gallery.card_width':
-      return 'Choose a card width.'
+      return translate('builderForms.b19.problem.cardWidth')
     default:
-      return 'This value isn’t valid.'
+      return translate('builderForms.b19.problem.invalid')
   }
 }
 

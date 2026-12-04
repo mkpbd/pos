@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { translate } from '@/i18n/use-i18n'
 import { builderAdminKeys } from '../api'
 import { useEditorStoreApi } from '../store'
 import { experimentKeys, runExperimentAction, type ExperimentAction } from './experiments-api'
@@ -13,10 +14,7 @@ import type { ExperimentArm } from './experiments-model'
  * starts again there).
  */
 
-const DONE: Record<'start' | 'stop', string> = {
-  start: 'The test starts when you publish. Shoppers are then split between version A and version B.',
-  stop: 'The test stops when you publish. Until you keep a version, every shopper sees version A.',
-}
+const DONE = { start: 'builderPanels.ab.done.start', stop: 'builderPanels.ab.done.stop' } as const
 
 export function ExperimentsProvider({ autosave, children }: { autosave: ExperimentAutosave; children: ReactNode }) {
   const store = useEditorStoreApi()
@@ -47,7 +45,7 @@ export function ExperimentsProvider({ autosave, children }: { autosave: Experime
       setPending(`${experimentId}:${action.kind}`)
       try {
         if (!(await autosave.flush())) {
-          toast.error('Your latest changes aren’t saved yet. Wait for “Saved”, then try again.')
+          toast.error(translate('builderPanels.ab.notSaved'))
           return false
         }
         const state = store.getState()
@@ -56,8 +54,8 @@ export function ExperimentsProvider({ autosave, children }: { autosave: Experime
         store.getState().load(detail)
         if (action.kind === 'keep') {
           setPicked(({ [experimentId]: _gone, ...rest }) => rest)
-          toast.success(`Version ${action.arm} kept. The other version is gone from the draft — publish to make it live.`)
-        } else toast.success(DONE[action.kind])
+          toast.success(translate('builderPanels.ab.kept', { arm: action.arm }))
+        } else toast.success(translate(DONE[action.kind]))
         void queryClient.invalidateQueries({ queryKey: builderAdminKeys.documents })
         void queryClient.invalidateQueries({ queryKey: experimentKeys.all })
         return true

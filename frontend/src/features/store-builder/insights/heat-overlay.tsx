@@ -1,3 +1,4 @@
+import { useT } from '@/i18n/use-i18n'
 import type { Rect } from '@/storefront/builder/canvas/protocol'
 import { formatCount, formatPercent, GRID, HEAT_COLORS, heatLegend, heatStep } from './insights-model'
 import type { HeatCell } from './insights-api'
@@ -17,6 +18,7 @@ export type HeatLayer = {
 }
 
 export function HeatOverlay({ layer, rects, scale }: { layer: HeatLayer; rects: Record<string, Rect>; scale: number }) {
+  const t = useT()
   const sections = Object.keys(layer.reach)
     .map((id) => ({ id, rect: rects[id] }))
     .filter((s): s is { id: string; rect: Rect } => s.rect !== undefined && s.rect.h > 0)
@@ -51,14 +53,14 @@ export function HeatOverlay({ layer, rects, scale }: { layer: HeatLayer; rects: 
           <div key={`reach-${id}`} className="absolute right-0 left-0 flex -translate-y-1/2 items-center" style={{ top: rect.y * scale }} data-testid={`reach-${id}`}>
             <span className="h-0.5 flex-1 bg-neutral-900/70" />
             <span className="mr-2 rounded-full bg-neutral-900 px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-white shadow">
-              {formatPercent(reach)} reached here
+              {t('builderPanels.insights.reached', { percent: formatPercent(reach) })}
             </span>
           </div>
         )
       })}
       {legend.length > 0 && (
         <div className="absolute bottom-2 left-2 flex items-center gap-1.5 rounded-md bg-white/95 px-2 py-1.5 text-[11px] text-neutral-900 shadow" data-testid="heat-legend">
-          <span className="mr-1">Clicks per spot</span>
+          <span className="mr-1">{t('builderPanels.insights.legend')}</span>
           <span className="tabular-nums">1</span>
           <span className="flex gap-0.5">
             {legend.map((step) => (

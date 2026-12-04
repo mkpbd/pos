@@ -6,6 +6,7 @@ import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { translate, useT } from '@/i18n/use-i18n'
 import type { DocumentContext, Section } from '@/storefront/builder/types'
 import type { GlobalUsage } from './api'
 import { useCommands, useEditorUi } from './commands'
@@ -30,17 +31,19 @@ import { collectIds, findNode, insertSection, newId } from './tree'
 function usedInNames(list: readonly GlobalUsage[], max = 3): string {
   const names = list.slice(0, max).map((u) => u.title)
   const more = list.length - names.length
-  return more > 0 ? `${names.join(', ')} and ${more} more` : names.join(', ')
+  return more > 0 ? translate('builderEditor.gp.namesMore', { names: names.join(', '), count: more }) : names.join(', ')
 }
 
 function StatusBadge({ summary }: { summary: Pick<GlobalSummary, 'published' | 'has_unpublished_changes'> }) {
-  if (!summary.published) return <Badge variant="warning">Not published</Badge>
-  if (summary.has_unpublished_changes) return <Badge variant="warning">Unpublished changes</Badge>
-  return <Badge variant="success">Published</Badge>
+  const t = useT()
+  if (!summary.published) return <Badge variant="warning">{t('builderEditor.gp.notPublished')}</Badge>
+  if (summary.has_unpublished_changes) return <Badge variant="warning">{t('builderEditor.gp.unpublishedChanges')}</Badge>
+  return <Badge variant="success">{t('builderEditor.publish.head')}</Badge>
 }
 
 /** The Global tab of the left panel. */
 export function GlobalSectionsPanel({ context, enabled }: { context: DocumentContext; enabled: boolean }) {
+  const t = useT()
   const store = useEditorStoreApi()
   const commands = useCommands()
   const query = useGlobalsQuery(enabled)
@@ -59,33 +62,34 @@ export function GlobalSectionsPanel({ context, enabled }: { context: DocumentCon
     const ref = referenceFor({ id, hidden: false, schedule: null }, global.id)
     const ok = state.apply((content) => insertSection(content, ref as unknown as Section, index), { select: id })
     if (!ok) {
-      toast.error('There’s no room for another section here.')
+      toast.error(translate('builderEditor.gp.noRoom'))
       return
     }
     commands.reveal(id)
-    if (!global.published) toast.warning(`“${global.title}” isn’t published yet. Shoppers see it only after it is published.`)
+    if (!global.published) toast.warning(translate('builderEditor.gp.notPublishedWarn', { title: global.title }))
   }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2 px-2 pb-2">
       <p className="px-1 text-xs text-muted-foreground">
-        The same section on many pages. Change it once and every page that uses it updates when you publish it. To make one, open a section’s menu (⋯) and choose <span className="font-medium">Make global</span>.
+        {t('builderEditor.gp.intro')} <span className="font-medium">{t('builderEditor.gp.makeGlobal')}</span>
+        {t('builderEditor.gp.end')}
       </p>
       <div className="relative">
         <SearchIcon className="pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-        <Input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search global sections" aria-label="Search global sections" className="pl-8" />
+        <Input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t('builderEditor.gp.search')} aria-label={t('builderEditor.gp.search')} className="pl-8" />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {query.isPending ? (
-          <LoadingState rows={3} label="Loading global sections" />
+          <LoadingState rows={3} label={t('builderEditor.gp.loading')} />
         ) : query.error ? (
-          <ErrorState title="Global sections couldn’t be loaded" error={query.error} onRetry={() => void query.refetch()} />
+          <ErrorState title={t('builderEditor.gp.loadError')} error={query.error} onRetry={() => void query.refetch()} />
         ) : shown.length === 0 ? (
           <p className="p-2 text-sm text-muted-foreground">
-            {usable.length === 0 ? 'No global sections for this yet.' : 'No global section matches your search.'}
+            {usable.length === 0 ? t('builderEditor.gp.none') : t('builderEditor.gp.noMatch')}
           </p>
         ) : (
-          <ul className="flex flex-col gap-2" aria-label="Global sections">
+          <ul className="flex flex-col gap-2" aria-label={t('builderEditor.gp.list')}>
             {shown.map((global) => (
               <li key={global.id} data-testid={`global-${global.id}`} className="flex flex-col gap-1.5 rounded-lg border bg-background p-2">
                 <p className="flex items-center gap-1.5 text-sm font-medium">
@@ -97,11 +101,11 @@ export function GlobalSectionsPanel({ context, enabled }: { context: DocumentCon
                   <StatusBadge summary={global} />
                 </p>
                 <div className="flex items-center gap-1">
-                  <Button type="button" size="sm" variant="outline" className="flex-1" aria-label={`Insert ${global.title}`} onClick={() => insert(global)}>
-                    <PlusIcon aria-hidden /> Insert
+                  <Button type="button" size="sm" variant="outline" className="flex-1" aria-label={t('builderEditor.gp.insertLabel', { title: global.title })} onClick={() => insert(global)}>
+                    <PlusIcon aria-hidden /> {t('builderEditor.gp.insert')}
                   </Button>
                   {commands.openGlobal && (
-                    <Button type="button" size="icon-sm" variant="ghost" aria-label={`Edit ${global.title}`} title="Edit this global section" onClick={() => commands.openGlobal?.(global.id)}>
+                    <Button type="button" size="icon-sm" variant="ghost" aria-label={t('builderEditor.gp.editLabel', { title: global.title })} title={t('builderEditor.gp.editTitle')} onClick={() => commands.openGlobal?.(global.id)}>
                       <PencilIcon />
                     </Button>
                   )}
@@ -117,13 +121,14 @@ export function GlobalSectionsPanel({ context, enabled }: { context: DocumentCon
 
 /** The right panel while a global section reference is selected. */
 export function GlobalRefPanel({ node }: { node: GlobalSectionRef }) {
+  const t = useT()
   const commands = useCommands()
   const { globals, context = 'page' } = useEditorUi()
   const documentId = useEditor((s) => s.document.id)
   const list = useGlobalsQuery()
   const entry = globals?.get(node.ref)
   const summary = list.data?.find((g) => g.id === node.ref)
-  const title = entry?.title || summary?.title || 'Global section'
+  const title = entry?.title || summary?.title || t('builderEditor.type.global')
   const others = (summary?.used_in ?? []).filter((u) => u.id !== documentId)
   const reason = unavailableReason(entry, context)
   const hidden = node.hidden === true
@@ -133,10 +138,10 @@ export function GlobalRefPanel({ node }: { node: GlobalSectionRef }) {
   const audienceErrors = useMemo(() => errorMap(node as unknown as BuilderNode, audienceProblems(node.audience), serverProblems ?? []), [node, serverProblems])
 
   return (
-    <aside aria-label="Inspector" className="flex min-h-0 flex-col gap-4 overflow-y-auto p-4" data-testid="global-ref-panel">
+    <aside aria-label={t('builderEditor.gp.inspector')} className="flex min-h-0 flex-col gap-4 overflow-y-auto p-4" data-testid="global-ref-panel">
       <div className="flex flex-col gap-1">
         <h2 className="flex items-center gap-2 text-base font-semibold">
-          <GlobeIcon className="size-4" aria-hidden /> Global section
+          <GlobeIcon className="size-4" aria-hidden /> {t('builderEditor.type.global')}
         </h2>
         <p className="text-sm font-medium break-words">{title}</p>
         {summary && (
@@ -152,32 +157,32 @@ export function GlobalRefPanel({ node }: { node: GlobalSectionRef }) {
         </p>
       ) : (
         <p className="text-sm text-muted-foreground">
-          Its content is edited in one place. Changes show on every page that uses it once you publish the global section.
-          {others.length > 0 && ` Also on: ${usedInNames(others)}.`}
+          {t('builderEditor.gp.editedOnce')}
+          {others.length > 0 && ` ${t('builderEditor.gp.alsoOn', { names: usedInNames(others) })}`}
         </p>
       )}
       <div className="flex flex-col gap-2">
         {!reason && commands.openGlobal && (
           <Button type="button" onClick={() => commands.openGlobal?.(node.ref)}>
-            <PencilIcon aria-hidden /> Edit global section
+            <PencilIcon aria-hidden /> {t('builderEditor.clip.editGlobal')}
           </Button>
         )}
         {!reason && commands.requestDetach && (
           <Button type="button" variant="outline" onClick={() => commands.requestDetach?.(node.id)}>
-            <UnlinkIcon aria-hidden /> Detach from global
+            <UnlinkIcon aria-hidden /> {t('builderEditor.gp.detach')}
           </Button>
         )}
         <Button type="button" variant="outline" aria-pressed={hidden} onClick={() => commands.toggleHidden(node.id)}>
-          {hidden ? <EyeIcon aria-hidden /> : <EyeOffIcon aria-hidden />} {hidden ? 'Show on this page' : 'Hide on this page'}
+          {hidden ? <EyeIcon aria-hidden /> : <EyeOffIcon aria-hidden />} {hidden ? t('builderEditor.gp.showOnPage') : t('builderEditor.gp.hideOnPage')}
         </Button>
         <Button type="button" variant="ghost" className="text-destructive" onClick={() => commands.requestDelete(node.id)}>
-          <Trash2Icon aria-hidden /> Remove from this page
+          <Trash2Icon aria-hidden /> {t('builderEditor.gp.removeFromPage')}
         </Button>
       </div>
-      {!reason && <p className="text-xs text-muted-foreground">Detach turns it into a normal section of this page only; the other pages keep the global one.</p>}
+      {!reason && <p className="text-xs text-muted-foreground">{t('builderEditor.gp.detachNote')}</p>}
       <WhoSeesThis
         nodeId={node.id}
-        noun="section on this page"
+        noun={t('builderEditor.gp.whoNoun')}
         audience={node.audience}
         errors={audienceErrors}
         onChange={(audience, opts) => {
@@ -193,6 +198,7 @@ export function GlobalRefPanel({ node }: { node: GlobalSectionRef }) {
 
 /** The strip above the canvas of a global's own document. */
 export function GlobalDocBar() {
+  const t = useT()
   const usage = useEditor((s) => s.document.usage)
   const context = useEditor((s) => s.document.context)
   const back = useBackTo()
@@ -202,12 +208,13 @@ export function GlobalDocBar() {
       <GlobeIcon className="size-4 shrink-0" aria-hidden />
       <p role="note" className="min-w-0 flex-1">
         <span className="font-medium">{usageText(count)}</span>
-        {count > 0 && usage ? `: ${usedInNames(usage.used_in)}.` : '.'} When you publish, every {context === 'page' || !context ? 'page' : context} that uses it updates.
+        {count > 0 && usage ? t('builderEditor.gp.barNames', { names: usedInNames(usage.used_in) }) : t('builderEditor.gp.end')}{' '}
+        {t(context === 'header' || context === 'footer' ? `builderEditor.gp.barPublish.${context}` : 'builderEditor.gp.barPublish.page')}
       </p>
       {back && (
         <Button variant="outline" size="sm" asChild>
           <Link to={`/storefront/builder/${back.id}`}>
-            <ArrowLeftIcon aria-hidden /> Back to {back.title}
+            <ArrowLeftIcon aria-hidden /> {t('builderEditor.gp.backTo', { title: back.title })}
           </Link>
         </Button>
       )}
@@ -215,26 +222,26 @@ export function GlobalDocBar() {
   )
 }
 
-const CONTEXT_LABEL: Record<GlobalContext, string> = { page: 'Pages, content pages and shop areas', header: 'The header', footer: 'The footer' }
 
 /** The right panel of a global's own document while nothing is selected. */
 export function GlobalDocPanel({ onOpenSiteStyles }: { onOpenSiteStyles: () => void }) {
+  const t = useT()
   const document = useEditor((s) => s.document)
   const usage = document.usage
   const context = (document.context ?? 'page') as GlobalContext
   return (
-    <aside aria-label="Inspector" className="flex min-h-0 flex-col gap-4 overflow-y-auto p-4">
+    <aside aria-label={t('builderEditor.gp.inspector')} className="flex min-h-0 flex-col gap-4 overflow-y-auto p-4">
       <div>
-        <h2 className="text-base font-semibold">Global section</h2>
-        <p className="text-sm text-muted-foreground">Select something in the section to change it. It always has exactly one section.</p>
+        <h2 className="text-base font-semibold">{t('builderEditor.type.global')}</h2>
+        <p className="text-sm text-muted-foreground">{t('builderEditor.gp.docIntro')}</p>
       </div>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-        <dt className="text-muted-foreground">Name</dt>
+        <dt className="text-muted-foreground">{t('builderEditor.makeGlobal.name')}</dt>
         <dd className="min-w-0 break-words">{document.title}</dd>
-        <dt className="text-muted-foreground">Can be used on</dt>
-        <dd>{CONTEXT_LABEL[context]}</dd>
-        <dt className="text-muted-foreground">Last published</dt>
-        <dd>{document.published ? `Version ${document.published.number}` : 'Not published yet'}</dd>
+        <dt className="text-muted-foreground">{t('builderEditor.gp.usableOn')}</dt>
+        <dd>{t(`builderEditor.gp.context.${context}`)}</dd>
+        <dt className="text-muted-foreground">{t('builderEditor.gp.lastPublished')}</dt>
+        <dd>{document.published ? t('builderEditor.gp.version', { number: String(document.published.number) }) : t('builderEditor.gp.notYet')}</dd>
       </dl>
       <div className="flex flex-col gap-1.5">
         <h3 className="text-sm font-semibold">{usageText(usage?.usage_count ?? 0)}</h3>
@@ -249,12 +256,12 @@ export function GlobalDocPanel({ onOpenSiteStyles }: { onOpenSiteStyles: () => v
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-muted-foreground">Add it to a {context === 'page' ? 'page' : context} from the Global tab of the editor.</p>
+          <p className="text-sm text-muted-foreground">{t(`builderEditor.gp.addIt.${context}`)}</p>
         )}
       </div>
-      <p className="text-sm text-muted-foreground">Changes are saved as a draft automatically. Shoppers see them on every page above once you publish.</p>
+      <p className="text-sm text-muted-foreground">{t('builderEditor.gp.autosave')}</p>
       <Button type="button" variant="outline" size="sm" className="self-start" onClick={onOpenSiteStyles}>
-        Site styles
+        {t('builderEditor.cmd.styles')}
       </Button>
     </aside>
   )
