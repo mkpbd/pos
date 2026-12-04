@@ -22,16 +22,19 @@ import {
   type Promotion,
 } from '@/features/promotions/api'
 import { couponCodeError, generateError, isInUse, MAX_GENERATE, normalizeCode, promotionErrorMap } from '@/features/promotions/promotions'
+import { errorMessage } from '@/i18n/api-errors'
+import { useT } from '@/i18n/use-i18n'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 
 /** Shows freshly generated codes so they can be copied in one go. */
 function GeneratedCodesDialog({ codes, onClose }: { codes: string[]; onClose: () => void }) {
+  const t = useT()
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(codes.join('\n'))
-      toast.success(codes.length === 1 ? 'Code copied.' : `${codes.length} codes copied.`)
+      toast.success(t('promotions.coupons.copied', { count: codes.length }))
     } catch {
-      toast.error('Copying failed. Select the codes and copy them by hand.')
+      toast.error(t('promotions.coupons.copyFailed'))
     }
   }
 
@@ -39,13 +42,13 @@ function GeneratedCodesDialog({ codes, onClose }: { codes: string[]; onClose: ()
     <Dialog open={codes.length > 0} onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{codes.length === 1 ? '1 code generated' : `${codes.length} codes generated`}</DialogTitle>
-          <DialogDescription>Hand them out or paste them into your campaign. They stay listed on this tab.</DialogDescription>
+          <DialogTitle>{t('promotions.coupons.generated', { count: codes.length })}</DialogTitle>
+          <DialogDescription>{t('promotions.coupons.generatedHint')}</DialogDescription>
         </DialogHeader>
-        <Textarea readOnly aria-label="Generated codes" rows={Math.min(12, Math.max(3, codes.length))} className="font-mono" value={codes.join('\n')} onFocus={(e) => e.currentTarget.select()} />
+        <Textarea readOnly aria-label={t('promotions.coupons.generatedCodes')} rows={Math.min(12, Math.max(3, codes.length))} className="font-mono" value={codes.join('\n')} onFocus={(e) => e.currentTarget.select()} />
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>Done</Button>
-          <Button type="button" onClick={() => void copy()}><CopyIcon data-icon="inline-start" /> Copy all</Button>
+          <Button type="button" variant="outline" onClick={onClose}>{t('common.done')}</Button>
+          <Button type="button" onClick={() => void copy()}><CopyIcon data-icon="inline-start" /> {t('promotions.coupons.copyAll')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -53,6 +56,7 @@ function GeneratedCodesDialog({ codes, onClose }: { codes: string[]; onClose: ()
 }
 
 function UsageLimitDialog({ promotionId, coupon, onClose }: { promotionId: string; coupon: Coupon | null; onClose: () => void }) {
+  const t = useT()
   const update = useUpdateCouponMutation(promotionId)
   const [value, setValue] = useState(coupon?.usage_limit == null ? '' : String(coupon.usage_limit))
   const [error, setError] = useState<string>()
@@ -61,12 +65,12 @@ function UsageLimitDialog({ promotionId, coupon, onClose }: { promotionId: strin
     e.preventDefault()
     if (!coupon) return
     const trimmed = value.trim()
-    if (trimmed && (!/^\d{1,9}$/.test(trimmed) || Number(trimmed) < 1)) return setError('A whole number of at least 1, or empty for no limit.')
+    if (trimmed && (!/^\d{1,9}$/.test(trimmed) || Number(trimmed) < 1)) return setError(t('promotions.error.limit'))
     update.mutate(
       { id: coupon.id, input: { usage_limit: trimmed ? Number(trimmed) : null } },
       {
         onSuccess: () => {
-          toast.success(`Limit of ${coupon.code} saved.`)
+          toast.success(t('promotions.coupons.limitSaved', { code: coupon.code }))
           onClose()
         },
         onError: (err) => setError(promotionErrorMap(err).usage_limit ?? promotionErrorMap(err).form),
@@ -79,15 +83,15 @@ function UsageLimitDialog({ promotionId, coupon, onClose }: { promotionId: strin
       <DialogContent>
         <form noValidate onSubmit={submit} className="flex flex-col gap-4">
           <DialogHeader>
-            <DialogTitle>Usage limit of {coupon?.code}</DialogTitle>
-            <DialogDescription>How many orders may use this code in total. Used {coupon?.used_count ?? 0} times so far.</DialogDescription>
+            <DialogTitle>{t('promotions.coupons.limitTitle', { code: coupon?.code ?? '' })}</DialogTitle>
+            <DialogDescription>{t('promotions.coupons.limitHint', { count: coupon?.used_count ?? 0 })}</DialogDescription>
           </DialogHeader>
-          <FormField label="Uses allowed" error={error} hint="Empty: no limit for this code (the offer's own limits still apply).">
+          <FormField label={t('promotions.coupons.usesAllowed')} error={error} hint={t('promotions.coupons.usesAllowedHint')}>
             <Input inputMode="numeric" value={value} onChange={(e) => setValue(e.target.value)} />
           </FormField>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-            <Button type="submit" disabled={update.isPending}>{update.isPending && <Loader2Icon className="animate-spin" data-icon="inline-start" />} Save limit</Button>
+            <Button type="button" variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
+            <Button type="submit" disabled={update.isPending}>{update.isPending && <Loader2Icon className="animate-spin" data-icon="inline-start" />} {t('promotions.coupons.saveLimit')}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -96,6 +100,7 @@ function UsageLimitDialog({ promotionId, coupon, onClose }: { promotionId: strin
 }
 
 function AddCodes({ promotionId, onGenerated }: { promotionId: string; onGenerated: (codes: string[]) => void }) {
+  const t = useT()
   const create = useCreateCouponsMutation(promotionId)
   const [code, setCode] = useState('')
   const [count, setCount] = useState('10')
@@ -114,12 +119,12 @@ function AddCodes({ promotionId, onGenerated }: { promotionId: string; onGenerat
       { code: normalized },
       {
         onSuccess: () => {
-          toast.success(`Code ${normalized} added.`)
+          toast.success(t('promotions.coupons.added', { code: normalized }))
           setCode('')
         },
         onError: (err) => {
           const map = promotionErrorMap(err)
-          setErrors({ code: map.code ?? map.form ?? 'Something went wrong.' })
+          setErrors({ code: map.code ?? map.form ?? t('common.error.generic') })
         },
         onSettled: () => setPending(null),
       },
@@ -148,25 +153,25 @@ function AddCodes({ promotionId, onGenerated }: { promotionId: string; onGenerat
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      <form noValidate onSubmit={addCode} className="flex flex-col gap-3 rounded-md border p-3" aria-label="Add a code">
-        <FormField label="New code" error={errors.code} hint="Letters, digits and hyphens, e.g. WELCOME50.">
+      <form noValidate onSubmit={addCode} className="flex flex-col gap-3 rounded-md border p-3" aria-label={t('promotions.coupons.addForm')}>
+        <FormField label={t('promotions.coupons.newCode')} error={errors.code} hint={t('promotions.coupons.newCodeHint')}>
           <Input value={code} maxLength={40} spellCheck={false} autoCapitalize="characters" className="font-mono uppercase" onChange={(e) => setCode(e.target.value.toUpperCase())} />
         </FormField>
         <Button type="submit" variant="outline" className="self-start" disabled={pending !== null}>
-          {pending === 'code' ? <Loader2Icon className="animate-spin" data-icon="inline-start" /> : <PlusIcon data-icon="inline-start" />} Add code
+          {pending === 'code' ? <Loader2Icon className="animate-spin" data-icon="inline-start" /> : <PlusIcon data-icon="inline-start" />} {t('promotions.coupons.add')}
         </Button>
       </form>
-      <form noValidate onSubmit={generate} className="flex flex-col gap-3 rounded-md border p-3" aria-label="Generate codes">
+      <form noValidate onSubmit={generate} className="flex flex-col gap-3 rounded-md border p-3" aria-label={t('promotions.coupons.generate')}>
         <div className="grid gap-3 sm:grid-cols-2">
-          <FormField label="How many codes" error={errors.generate} hint={`Up to ${MAX_GENERATE} at a time.`}>
+          <FormField label={t('promotions.coupons.howMany')} error={errors.generate} hint={t('promotions.coupons.howManyHint', { max: MAX_GENERATE })}>
             <Input inputMode="numeric" value={count} onChange={(e) => setCount(e.target.value)} />
           </FormField>
-          <FormField label="Prefix (optional)" error={errors.prefix} hint="e.g. EID- gives EID-7K2M9Q.">
+          <FormField label={t('promotions.coupons.prefix')} error={errors.prefix} hint={t('promotions.coupons.prefixHint')}>
             <Input value={prefix} maxLength={20} spellCheck={false} className="font-mono uppercase" onChange={(e) => setPrefix(e.target.value.toUpperCase())} />
           </FormField>
         </div>
         <Button type="submit" variant="outline" className="self-start" disabled={pending !== null}>
-          {pending === 'generate' ? <Loader2Icon className="animate-spin" data-icon="inline-start" /> : <SparklesIcon data-icon="inline-start" />} Generate codes
+          {pending === 'generate' ? <Loader2Icon className="animate-spin" data-icon="inline-start" /> : <SparklesIcon data-icon="inline-start" />} {t('promotions.coupons.generate')}
         </Button>
       </form>
     </div>
@@ -175,6 +180,7 @@ function AddCodes({ promotionId, onGenerated }: { promotionId: string; onGenerat
 
 /** Codes of a coupon promotion: add, generate, switch off, limit and delete unused ones. */
 export function CouponsPanel({ promotion, canManage }: { promotion: Promotion; canManage: boolean }) {
+  const t = useT()
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const term = useDebouncedValue(search.trim().toUpperCase(), 300)
@@ -188,8 +194,8 @@ export function CouponsPanel({ promotion, canManage }: { promotion: Promotion; c
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Coupon codes</CardTitle>
-        <CardDescription>Shoppers enter one of these codes in the cart to get this offer. One code per cart.</CardDescription>
+        <CardTitle>{t('promotions.coupons.title')}</CardTitle>
+        <CardDescription>{t('promotions.coupons.description')}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {canManage && <AddCodes promotionId={promotion.id} onGenerated={setGenerated} />}
@@ -198,8 +204,8 @@ export function CouponsPanel({ promotion, canManage }: { promotion: Promotion; c
           <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             className="pl-8"
-            placeholder="Search codes"
-            aria-label="Search codes"
+            placeholder={t('promotions.coupons.search')}
+            aria-label={t('promotions.coupons.search')}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value)
@@ -209,22 +215,22 @@ export function CouponsPanel({ promotion, canManage }: { promotion: Promotion; c
         </div>
 
         {coupons.isPending ? (
-          <LoadingState label="Loading codes" />
+          <LoadingState label={t('promotions.coupons.loading')} />
         ) : coupons.error ? (
           <ErrorState error={coupons.error} onRetry={() => coupons.refetch()} />
         ) : coupons.data.items.length === 0 ? (
-          <EmptyState title={term ? 'No matching codes' : 'No codes yet'} description={term ? undefined : 'Add a code or generate a batch; the offer cannot be used without one.'} />
+          <EmptyState title={term ? t('promotions.coupons.emptyFiltered') : t('promotions.coupons.empty')} description={term ? undefined : t('promotions.coupons.emptyHint')} />
         ) : (
           <>
             <div className="overflow-x-auto rounded-md border">
-              <Table aria-label="Coupon codes">
+              <Table aria-label={t('promotions.coupons.title')}>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Code</TableHead>
-                    <TableHead className="text-right">Used</TableHead>
-                    <TableHead>Limit</TableHead>
-                    <TableHead>Status</TableHead>
-                    {canManage && <TableHead><span className="sr-only">Actions</span></TableHead>}
+                    <TableHead>{t('promotions.coupons.col.code')}</TableHead>
+                    <TableHead className="text-right">{t('promotions.col.used')}</TableHead>
+                    <TableHead>{t('promotions.coupons.col.limit')}</TableHead>
+                    <TableHead>{t('promotions.col.status')}</TableHead>
+                    {canManage && <TableHead><span className="sr-only">{t('promotions.coupons.col.actions')}</span></TableHead>}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -232,25 +238,25 @@ export function CouponsPanel({ promotion, canManage }: { promotion: Promotion; c
                     <TableRow key={c.id}>
                       <TableCell className="font-mono">{c.code}</TableCell>
                       <TableCell className="text-right">{c.used_count}</TableCell>
-                      <TableCell className="text-sm">{c.usage_limit ?? 'No limit'}</TableCell>
+                      <TableCell className="text-sm">{c.usage_limit ?? t('promotions.coupons.noLimit')}</TableCell>
                       <TableCell>
                         {canManage ? (
                           <Switch
-                            aria-label={`${c.code} active`}
+                            aria-label={t('promotions.coupons.activeAria', { code: c.code })}
                             checked={c.is_active}
                             disabled={update.isPending}
                             onCheckedChange={(is_active) =>
-                              update.mutate({ id: c.id, input: { is_active } }, { onSuccess: () => toast.success(`${c.code} ${is_active ? 'activated' : 'deactivated'}.`), onError: (e) => toast.error(e.message) })
+                              update.mutate({ id: c.id, input: { is_active } }, { onSuccess: () => toast.success(is_active ? t('promotions.coupons.activated', { code: c.code }) : t('promotions.coupons.deactivated', { code: c.code })), onError: (e) => toast.error(errorMessage(e)) })
                             }
                           />
                         ) : (
-                          <Badge variant={c.is_active ? 'success' : 'outline'}>{c.is_active ? 'Active' : 'Off'}</Badge>
+                          <Badge variant={c.is_active ? 'success' : 'outline'}>{c.is_active ? t('promotions.state.active') : t('promotions.coupons.off')}</Badge>
                         )}
                       </TableCell>
                       {canManage && (
                         <TableCell className="text-right whitespace-nowrap">
-                          <Button type="button" variant="ghost" size="icon-sm" aria-label={`Edit limit of ${c.code}`} onClick={() => setLimitOf(c)}><PencilIcon /></Button>
-                          <Button type="button" variant="ghost" size="icon-sm" aria-label={`Delete ${c.code}`} disabled={c.used_count > 0} title={c.used_count > 0 ? 'Used codes cannot be deleted; switch them off instead.' : undefined} onClick={() => setDeleting(c)}><Trash2Icon /></Button>
+                          <Button type="button" variant="ghost" size="icon-sm" aria-label={t('promotions.coupons.editLimit', { code: c.code })} onClick={() => setLimitOf(c)}><PencilIcon /></Button>
+                          <Button type="button" variant="ghost" size="icon-sm" aria-label={t('promotions.coupons.deleteAria', { code: c.code })} disabled={c.used_count > 0} title={c.used_count > 0 ? t('promotions.coupons.usedNoDelete') : undefined} onClick={() => setDeleting(c)}><Trash2Icon /></Button>
                         </TableCell>
                       )}
                     </TableRow>
@@ -268,20 +274,20 @@ export function CouponsPanel({ promotion, canManage }: { promotion: Promotion; c
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}
-        title={`Delete ${deleting?.code ?? 'this code'}?`}
-        description="Shoppers can no longer use it. Codes that were used stay for the record; switch those off instead."
-        confirmLabel="Delete code"
+        title={deleting ? t('promotions.coupons.deleteTitle', { code: deleting.code }) : t('promotions.coupons.deleteThis')}
+        description={t('promotions.coupons.deleteHint')}
+        confirmLabel={t('promotions.coupons.deleteConfirm')}
         pending={remove.isPending}
         onConfirm={() =>
           deleting &&
           remove.mutate(deleting.id, {
             onSuccess: () => {
-              toast.success(`${deleting.code} deleted.`)
+              toast.success(t('promotions.coupons.deleted', { code: deleting.code }))
               setDeleting(null)
             },
             onError: (error) => {
               setDeleting(null)
-              toast.error(isInUse(error) ? `${deleting.code} has been used, so it cannot be deleted. Switch it off instead.` : error.message)
+              toast.error(isInUse(error) ? t('promotions.coupons.inUse', { code: deleting.code }) : errorMessage(error))
             },
           })
         }

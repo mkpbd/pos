@@ -188,3 +188,42 @@ short button labels, and English loanwords where shops use them.
 | Landed cost / voucher / charge | ল্যান্ডেড কস্ট / ভাউচার / চার্জ | freight / duty / insurance / handling: পরিবহন ভাড়া / শুল্ক / বীমা / হ্যান্ডলিং |
 | Expected delivery / follow-up / reminder | সম্ভাব্য ডেলিভারি / ফলো-আপ / রিমাইন্ডার | late: দেরি |
 | Supplier score / fill rate / on time | স্কোর / পূরণের হার / সময়মতো | bands: ভালো / মোটামুটি / দুর্বল; spend: মোট কেনা |
+| Dashboard / KPI / net sales / gross profit | ড্যাশবোর্ড / মূল হিসাব / নিট বিক্রি / মোট লাভ | BN3a (FA1); average ticket: গড় বিল |
+| Report names (server registry) | by key: দৈনিক বিক্রি, পণ্যভিত্তিক বিক্রি, লাভ-ক্ষতি, স্টকের মূল্যায়ন, অচল স্টক, অপচয় … | unknown keys keep the server's English |
+| Output / input VAT, Mushak | আউটপুট / ইনপুট ভ্যাট, মূসক | "মূসক-6.2" with Latin digits |
+| Chart of accounts / account (ledger) | হিসাবের তালিকা / হিসাব | system accounts by key while unrenamed; user accounts are data |
+| Journal / manual / automatic / reverse | জার্নাল / হাতে লেখা / স্বয়ংক্রিয় / উল্টে দিন | reversal: উল্টো এন্ট্রি |
+| Debit / credit / balanced | ডেবিট / ক্রেডিট / মিলেছে | out of balance: মেলেনি |
+| Assets / liabilities / equity | সম্পদ / দায় / মালিকানা স্বত্ব | |
+| Trial balance / balance sheet / profit and loss | ট্রায়াল ব্যালান্স / ব্যালান্স শিট / লাভ-ক্ষতি | |
+| Opening balances | প্রারম্ভিক জের | as in the nav |
+| Money account / transfer money | টাকার হিসাব / টাকা ট্রান্সফার | |
+| Bank reconciliation / statement / cleared | ব্যাংক মিলানো / স্টেটমেন্ট / মিলানো | nav tab: মিলিয়ে দেখা; tick: টিক দিন |
+| Period lock / financial year / posting | হিসাব লক / অর্থবছর / পোস্টিং | re-post: আবার পোস্ট করুন |
+| Redemption (of an offer) / free shipping / flash sale | ব্যবহার / ফ্রি ডেলিভারি / ফ্ল্যাশ সেল | |
+| Money in / money out | টাকা এসেছে / টাকা গেছে | payments ledger |
+| AI Insights / AI assistant | AI বিশ্লেষণ / AI সহকারী | BN3a; "AI" in Latin letters; insights: বিশ্লেষণ |
+| Ask (AI) / question / answer | জিজ্ঞাসা করুন / প্রশ্ন / উত্তর | AI answers and narratives are data, never translated |
+| Summary (AI narrative) | সারসংক্ষেপ | |
+| Token / token budget / usage | টোকেন / টোকেন বাজেট / ব্যবহার | |
+| Customer segment | কাস্টমার সেগমেন্ট | champions / loyal / potential / new / at risk / hibernating: সেরা কাস্টমার / নিয়মিত / সম্ভাবনাময় / নতুন / হারানোর ঝুঁকিতে / নিষ্ক্রিয় |
+| Net sales / gross margin | নিট বিক্রি / মোট মার্জিন | |
+| Slow movers / shortage risk | ধীরে বিক্রি হওয়া পণ্য / ঘাটতির ঝুঁকি | days of cover: যত দিন চলবে |
+| Message (SMS) / message template | বার্তা / বার্তার টেমপ্লেট | `{placeholder}` names stay as typed (template syntax) |
+| SMS gateway / provider / sender ID / API key | SMS গেটওয়ে / প্রোভাইডার / সেন্ডার আইডি / API কি | |
+| Test mode | টেস্ট মোড | |
+| Message log | বার্তার লগ | statuses: অপেক্ষমাণ / পাঠানো হয়েছে / ব্যর্থ / বাদ পড়েছে |
+| Organization | প্রতিষ্ঠান | BN3a; legal name: আইনগত নাম |
+| User / role / permission | ইউজার / রোল / অনুমতি | as in the nav; built-in role: তৈরি রোল (names by system key, custom roles are data) |
+| Two-factor policy: optional / required | ঐচ্ছিক / বাধ্যতামূলক | |
+| Lock / unlock (an account) | লক / আনলক করুন | |
+| Audit log / action / before / after | অডিট লগ / কাজ / আগে / পরে | action codes stay as recorded |
+| Sales floor / warehouse | বিক্রির ফ্লোর / গুদাম | store types |
+| Negative stock | মাইনাস স্টক | |
+| Revoke (a till) | বাতিল করুন | revoked: বাতিল |
+| Suspend / reactivate (a tenant) | স্থগিত করুন / আবার চালু করুন | |
+| Backup / verify / restore | ব্যাকআপ / যাচাই করুন / রিস্টোর | off-site copy: বাইরের কপি |
+| Failed job / queue / scheduler | ব্যর্থ কাজ / কিউ / শিডিউলার | |
+| Application error / resolve / ignore / reopen | অ্যাপ্লিকেশন এরর / সমাধান হয়েছে / উপেক্ষা করুন / আবার খুলুন | classes, paths and traces stay as sent |
+| Cache (server) | ক্যাশ মেমরি | not ক্যাশ (cash) |
+| Alerts & reminders / daily summary | অ্যালার্ট ও রিমাইন্ডার / দৈনিক সারসংক্ষেপ | |

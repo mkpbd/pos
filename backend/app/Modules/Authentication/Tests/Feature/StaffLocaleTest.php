@@ -6,6 +6,7 @@ use App\Modules\Audit\Infrastructure\Models\AuditLog;
 use App\Modules\OnlineCatalog\Tests\Concerns\BuildsOnlineCatalog;
 use App\Modules\Shared\Tests\Concerns\InteractsWithTenancy;
 use App\Modules\Users\Domain\Roles\SystemRole;
+use App\Modules\Users\Infrastructure\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\App;
@@ -126,7 +127,7 @@ class StaffLocaleTest extends TestCase
                 && $errors['shipping_method_id'] === ['ডেলিভারি পদ্ধতি দিতে হবে।']);
         // Courier (COD) remittances
         $this->postJson('/api/v1/cod-remittances', [], $key())->assertStatus(422)
-            ->assertJsonPath('error.details.fee_amount.0', 'কুরিয়ার চার্জ দিতে হবে।');
+            ->assertJsonPath('error.details.fee_amount.0', 'চার্জ দিতে হবে।');
         // Web returns
         $this->getJson('/api/v1/web-order-returns?status=nope')->assertStatus(422)
             ->assertJsonPath('error.details.status.0', 'বেছে নেওয়া অবস্থা সঠিক নয়।');
@@ -201,6 +202,73 @@ class StaffLocaleTest extends TestCase
             ->assertJsonPath('error.details.unit_id.0', 'The unit id field is required.');
         $this->postJson('/api/v1/purchasing/orders', [], $key())->assertStatus(422)
             ->assertJsonPath('error.details.supplier_id.0', 'The supplier id field is required.');
+        $this->assertSame('en', App::getLocale());
+    }
+
+    /** BN3a: one field name per area of the management pages reads in Bangla. */
+    public function test_the_management_field_names_are_in_bangla(): void
+    {
+        ['admin' => $admin] = $this->provisionTenant();
+        $admin->forceFill(['locale' => 'bn'])->save();
+        $this->actingAsUser($admin);
+        $key = fn () => ['Idempotency-Key' => (string) Str::uuid()];
+
+        // Reports (parameters) and accounting
+        $this->getJson('/api/v1/reports/mushak_9_1')->assertStatus(422)
+            ->assertJsonPath('error.details.month.0', 'মাস দিতে হবে।');
+        $this->postJson('/api/v1/accounting/reconciliations', [], $key())->assertStatus(422)
+            ->assertJsonPath('error.details.statement_date.0', 'স্টেটমেন্টের তারিখ দিতে হবে।');
+        $this->postJson('/api/v1/accounting/journals', ['date' => '2026-11-01', 'memo' => 'Fix', 'lines' => [['account_id' => 'nope'], ['account_id' => 'nope']]], $key())
+            ->assertStatus(422)->assertJsonPath('error.details', fn (array $errors) => $errors['lines.1.account_id'] === ['হিসাব একটি সঠিক UUID হতে হবে।']);
+        // Payments
+        $this->getJson('/api/v1/payments?cash_register_session_id=nope')->assertStatus(422)
+            ->assertJsonPath('error.details.cash_register_session_id.0', 'রেজিস্টার সেশন একটি সঠিক UUID হতে হবে।');
+        // Loyalty
+        $this->putJson('/api/v1/loyalty/settings', ['points_per_spend' => 'many'])->assertStatus(422)
+            ->assertJsonPath('error.details.points_per_spend.0', 'প্রতি কেনাকাটায় পয়েন্ট একটি পূর্ণ সংখ্যা হতে হবে।');
+        // Promotions
+        $this->postJson('/api/v1/promotions', [])->assertStatus(422)
+            ->assertJsonPath('error.details.trigger.0', 'প্রয়োগের উপায় দিতে হবে।');
+        // Organization (alert settings)
+        $this->patchJson('/api/v1/settings/alerts', ['daily_summary_hour' => 'noon'])->assertStatus(422)
+            ->assertJsonPath('error.details.daily_summary_hour.0', 'দৈনিক সারসংক্ষেপের সময় (ঘণ্টা) একটি পূর্ণ সংখ্যা হতে হবে।');
+        // Branches
+        $this->postJson('/api/v1/branches', ['code' => 'B2', 'name' => 'Uttara', 'allow_negative_stock' => 'maybe'])->assertStatus(422)
+            ->assertJsonPath('error.details.allow_negative_stock.0', 'মাইনাস স্টকে বিক্রি হ্যাঁ অথবা না হতে হবে।');
+        // Users and roles
+        $this->postJson('/api/v1/users', ['name' => 'Karim', 'email' => 'karim@example.com', 'password' => 'Secret-pass-123', 'branch_ids' => []])
+            ->assertStatus(422)->assertJsonPath('error.details.role_ids.0', 'রোল দিতে হবে।');
+        $this->postJson('/api/v1/roles', ['name' => 'Supervisor'])->assertStatus(422)
+            ->assertJsonPath('error.details.permissions.0', 'অনুমতি থাকতে হবে।');
+        // Tills
+        $this->postJson('/api/v1/pos/terminals', ['name' => 'Counter 2'])->assertStatus(422)
+            ->assertJsonPath('error.details.store_id.0', 'স্টোর দিতে হবে।');
+        // Notifications and the audit log
+        $this->getJson('/api/v1/notifications?unread=maybe')->assertStatus(422)
+            ->assertJsonPath('error.details.unread.0', 'শুধু না-পড়া হ্যাঁ অথবা না হতে হবে।');
+        $this->getJson('/api/v1/audit-logs?subject_id=nope')->assertStatus(422)
+            ->assertJsonPath('error.details.subject_id.0', 'বিষয় একটি সঠিক UUID হতে হবে।');
+        // AI settings
+        $this->patchJson('/api/v1/ai/settings', ['monthly_token_budget' => 'lots'])->assertStatus(422)
+            ->assertJsonPath('error.details.monthly_token_budget.0', 'মাসিক টোকেন বাজেট একটি পূর্ণ সংখ্যা হতে হবে।');
+        // SMS settings and templates (wildcard over the template events)
+        $this->patchJson('/api/v1/sms/settings', ['templates' => ['due_reminder' => ['enabled' => 'maybe']]])->assertStatus(422)
+            ->assertJsonPath('error.details', fn (array $errors) => $errors['templates.due_reminder.enabled'] === ['টেমপ্লেট চালু হ্যাঁ অথবা না হতে হবে।']);
+
+        // Platform (system mail test): the recipient, not the end date of a filter.
+        $platform = User::factory()->platformAdmin()->create();
+        $platform->forceFill(['locale' => 'bn'])->save();
+        $this->actingAsUser($platform);
+        $this->postJson('/api/v1/platform/system/mail-test', [])->assertStatus(422)
+            ->assertJsonPath('error.details.to.0', 'প্রাপকের ঠিকানা দিতে হবে।');
+
+        // An English user still gets Laravel's words.
+        $admin->forceFill(['locale' => 'en'])->save();
+        $this->actingAsUser($admin);
+        $this->postJson('/api/v1/promotions', [])->assertStatus(422)
+            ->assertJsonPath('error.details.trigger.0', 'The trigger field is required.');
+        $this->getJson('/api/v1/payments?cash_register_session_id=nope')->assertStatus(422)
+            ->assertJsonPath('error.details.cash_register_session_id.0', 'The cash register session id field must be a valid UUID.');
         $this->assertSame('en', App::getLocale());
     }
 

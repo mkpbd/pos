@@ -31,6 +31,25 @@ import { purchasing } from './bn/purchasing'
 import { suppliers } from './bn/suppliers'
 import { landedCost } from './bn/landed-cost'
 import { supplierPerformance } from './bn/supplier-performance'
+import { dashboard } from './bn/dashboard'
+import { reports } from './bn/reports'
+import { accounting } from './bn/accounting'
+import { payments } from './bn/payments'
+import { loyalty } from './bn/loyalty'
+import { promotions } from './bn/promotions'
+import { ai } from './bn/ai'
+import { sms } from './bn/sms'
+import { organization } from './bn/organization'
+import { branches } from './bn/branches'
+import { users } from './bn/users'
+import { roles } from './bn/roles'
+import { permissions } from './bn/permissions'
+import { audit } from './bn/audit'
+import { system } from './bn/system'
+import { platform } from './bn/platform'
+import { tills } from './bn/tills'
+import { exportTexts } from './bn/exports'
+import { notifications } from './bn/notifications'
 
 /** The Bangla admin dictionary: every English key (type-checked per namespace and here). */
 export const bn: Translations<typeof en> = {
@@ -65,4 +84,23 @@ export const bn: Translations<typeof en> = {
   ...suppliers,
   ...landedCost,
   ...supplierPerformance,
+  ...dashboard,
+  ...reports,
+  ...accounting,
+  ...payments,
+  ...loyalty,
+  ...promotions,
+  ...ai,
+  ...sms,
+  ...organization,
+  ...branches,
+  ...users,
+  ...roles,
+  ...permissions,
+  ...audit,
+  ...system,
+  ...platform,
+  ...tills,
+  ...exportTexts,
+  ...notifications,
 }

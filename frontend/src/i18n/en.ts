@@ -30,6 +30,25 @@ import { purchasing } from './en/purchasing'
 import { suppliers } from './en/suppliers'
 import { landedCost } from './en/landed-cost'
 import { supplierPerformance } from './en/supplier-performance'
+import { dashboard } from './en/dashboard'
+import { reports } from './en/reports'
+import { accounting } from './en/accounting'
+import { payments } from './en/payments'
+import { loyalty } from './en/loyalty'
+import { promotions } from './en/promotions'
+import { ai } from './en/ai'
+import { sms } from './en/sms'
+import { organization } from './en/organization'
+import { branches } from './en/branches'
+import { users } from './en/users'
+import { roles } from './en/roles'
+import { permissions } from './en/permissions'
+import { audit } from './en/audit'
+import { system } from './en/system'
+import { platform } from './en/platform'
+import { tills } from './en/tills'
+import { exportTexts } from './en/exports'
+import { notifications } from './en/notifications'
 
 /**
  * The English admin dictionary (BN1): one namespace file per area under ./en, keys prefixed with
@@ -67,4 +86,23 @@ export const en = {
   ...suppliers,
   ...landedCost,
   ...supplierPerformance,
+  ...dashboard,
+  ...reports,
+  ...accounting,
+  ...payments,
+  ...loyalty,
+  ...promotions,
+  ...ai,
+  ...sms,
+  ...organization,
+  ...branches,
+  ...users,
+  ...roles,
+  ...permissions,
+  ...audit,
+  ...system,
+  ...platform,
+  ...tills,
+  ...exportTexts,
+  ...notifications,
 }

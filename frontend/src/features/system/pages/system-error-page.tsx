@@ -9,20 +9,23 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useErrorEventQuery, useSetErrorStatusMutation, type ErrorStatus } from '@/features/system/api'
 import { formatCount, formatDateTime, formatRelative, useNow } from '@/features/system/format'
 import { errorStatusLabel, shortClass } from '@/features/system/labels'
+import { errorMessage } from '@/i18n/api-errors'
+import type { AdminMessageKey } from '@/i18n/types'
+import { useT } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 
-const ACTIONS: Record<ErrorStatus, { to: ErrorStatus; label: string; done: string; icon: ReactNode; primary?: boolean }[]> = {
+const ACTIONS: Record<ErrorStatus, { to: ErrorStatus; label: AdminMessageKey; done: AdminMessageKey; icon: ReactNode; primary?: boolean }[]> = {
   open: [
-    { to: 'resolved', label: 'Resolve', done: 'Marked as resolved. It opens again if it happens again.', icon: <CheckCheckIcon data-icon="inline-start" aria-hidden />, primary: true },
-    { to: 'ignored', label: 'Ignore', done: 'Ignored. It is still counted but never alerts.', icon: <EyeOffIcon data-icon="inline-start" aria-hidden /> },
+    { to: 'resolved', label: 'system.error.resolve', done: 'system.error.done.resolvedAgain', icon: <CheckCheckIcon data-icon="inline-start" aria-hidden />, primary: true },
+    { to: 'ignored', label: 'system.error.ignore', done: 'system.error.done.ignored', icon: <EyeOffIcon data-icon="inline-start" aria-hidden /> },
   ],
   resolved: [
-    { to: 'open', label: 'Reopen', done: 'Reopened.', icon: <Undo2Icon data-icon="inline-start" aria-hidden /> },
-    { to: 'ignored', label: 'Ignore', done: 'Ignored. It is still counted but never alerts.', icon: <EyeOffIcon data-icon="inline-start" aria-hidden /> },
+    { to: 'open', label: 'system.error.reopen', done: 'system.error.done.reopened', icon: <Undo2Icon data-icon="inline-start" aria-hidden /> },
+    { to: 'ignored', label: 'system.error.ignore', done: 'system.error.done.ignored', icon: <EyeOffIcon data-icon="inline-start" aria-hidden /> },
   ],
   ignored: [
-    { to: 'open', label: 'Reopen', done: 'Reopened.', icon: <Undo2Icon data-icon="inline-start" aria-hidden /> },
-    { to: 'resolved', label: 'Resolve', done: 'Marked as resolved.', icon: <CheckCheckIcon data-icon="inline-start" aria-hidden /> },
+    { to: 'open', label: 'system.error.reopen', done: 'system.error.done.reopened', icon: <Undo2Icon data-icon="inline-start" aria-hidden /> },
+    { to: 'resolved', label: 'system.error.resolve', done: 'system.error.done.resolved', icon: <CheckCheckIcon data-icon="inline-start" aria-hidden /> },
   ],
 }
 
@@ -47,6 +50,7 @@ function Moment({ iso, now }: { iso: string | null; now: number }) {
 
 /** /system-status/errors/:errorId — one error fingerprint with its trace (platform admins). */
 export function SystemErrorPage() {
+  const t = useT()
   const { errorId = '' } = useParams()
   const now = useNow()
   const event = useErrorEventQuery(errorId)
@@ -56,7 +60,7 @@ export function SystemErrorPage() {
     <Button asChild variant="ghost" size="sm" className="self-start">
       <Link to="/system-status/errors">
         <ArrowLeftIcon data-icon="inline-start" aria-hidden />
-        Application errors
+        {t('system.errors.title')}
       </Link>
     </Button>
   )
@@ -65,7 +69,7 @@ export function SystemErrorPage() {
     return (
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
         {back}
-        <LoadingState rows={5} label="Loading error" />
+        <LoadingState rows={5} label={t('system.error.loading')} />
       </div>
     )
   }
@@ -75,7 +79,7 @@ export function SystemErrorPage() {
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
         {back}
         {event.error instanceof ApiError && event.error.status === 404 ? (
-          <EmptyState title="Error not found" description="It may have been cleaned up by data retention." />
+          <EmptyState title={t('system.error.notFound')} description={t('system.error.notFoundHint')} />
         ) : (
           <ErrorState error={event.error} onRetry={() => event.refetch()} />
         )}
@@ -87,8 +91,8 @@ export function SystemErrorPage() {
   const status = errorStatusLabel(e.status)
   const change = (action: (typeof ACTIONS)[ErrorStatus][number]) =>
     setStatus.mutate(action.to, {
-      onSuccess: () => toast.success(action.done),
-      onError: (error) => toast.error(error.message),
+      onSuccess: () => toast.success(t(action.done)),
+      onError: (error) => toast.error(errorMessage(error)),
     })
 
   return (
@@ -106,7 +110,7 @@ export function SystemErrorPage() {
           {ACTIONS[e.status].map((action) => (
             <Button key={action.to} variant={action.primary ? 'default' : 'outline'} size="sm" disabled={setStatus.isPending} onClick={() => change(action)}>
               {action.icon}
-              {action.label}
+              {t(action.label)}
             </Button>
           ))}
         </div>
@@ -114,7 +118,7 @@ export function SystemErrorPage() {
 
       <section aria-labelledby="error-message-heading" className="rounded-lg border border-destructive/30 bg-destructive/5 p-4">
         <h2 id="error-message-heading" className="sr-only">
-          Message
+          {t('system.error.message')}
         </h2>
         <p className="text-sm break-words whitespace-pre-wrap">{e.message}</p>
       </section>
@@ -122,29 +126,29 @@ export function SystemErrorPage() {
       <Card>
         <CardHeader>
           <CardTitle>
-            <h2>Details</h2>
+            <h2>{t('system.error.details')}</h2>
           </CardTitle>
         </CardHeader>
         <CardContent>
           <dl className="grid gap-4 text-sm sm:grid-cols-2">
-            <Fact label="Where">
+            <Fact label={t('system.error.where')}>
               <span className="font-mono text-xs break-all">{e.file ? `${e.file}${e.line ? `:${e.line}` : ''}` : '—'}</span>
             </Fact>
-            <Fact label="Occurrences">{formatCount(e.occurrences)}</Fact>
-            <Fact label="First seen">
+            <Fact label={t('system.error.occurrences')}>{formatCount(e.occurrences)}</Fact>
+            <Fact label={t('system.error.firstSeen')}>
               <Moment iso={e.first_seen_at} now={now} />
             </Fact>
-            <Fact label="Last seen">
+            <Fact label={t('system.error.lastSeen')}>
               <Moment iso={e.last_seen_at} now={now} />
             </Fact>
-            <Fact label="Last request">
-              <span className="font-mono text-xs break-all">{e.last_path ? `${e.last_method ?? ''} ${e.last_path}`.trim() : '— (not from a web request)'}</span>
+            <Fact label={t('system.error.lastRequest')}>
+              <span className="font-mono text-xs break-all">{e.last_path ? `${e.last_method ?? ''} ${e.last_path}`.trim() : t('system.error.notWeb')}</span>
             </Fact>
-            <Fact label="Request id">
+            <Fact label={t('system.error.requestId')}>
               <span className="font-mono text-xs break-all">{e.last_request_id ?? '—'}</span>
             </Fact>
             {e.resolved_at && (
-              <Fact label="Resolved">
+              <Fact label={t('system.error.resolved')}>
                 <Moment iso={e.resolved_at} now={now} />
               </Fact>
             )}
@@ -155,7 +159,7 @@ export function SystemErrorPage() {
       <Card>
         <CardHeader>
           <CardTitle>
-            <h2 id="error-trace-heading">Stack trace</h2>
+            <h2 id="error-trace-heading">{t('system.error.trace')}</h2>
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -169,7 +173,7 @@ export function SystemErrorPage() {
               {e.trace}
             </pre>
           ) : (
-            <p className="text-sm text-muted-foreground">No trace was recorded.</p>
+            <p className="text-sm text-muted-foreground">{t('system.error.noTrace')}</p>
           )}
         </CardContent>
       </Card>

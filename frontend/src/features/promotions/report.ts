@@ -1,3 +1,5 @@
+import { currentI18n, translate } from '@/i18n/use-i18n'
+
 /** Date helpers for the promotion report: days are calendar days in the organization's timezone. */
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -32,14 +34,14 @@ export function defaultReportRange(timeZone: string | undefined, now = new Date(
 
 /** Error for a date range, or null when both dates are valid and in order. */
 export function rangeError(from: string, to: string): string | null {
-  if (!DATE.test(from) || !DATE.test(to)) return 'Choose both dates.'
-  if (from > to) return 'The start date must be on or before the end date.'
+  if (!DATE.test(from) || !DATE.test(to)) return translate('promotions.report.bothDates')
+  if (from > to) return translate('promotions.report.order')
   return null
 }
 
-/** "2026-11-01" → "1 Nov 2026" in the user's locale (the date is already the organization's day). */
+/** "2026-11-01" → "1 Nov 2026" in the user's locale, in the admin's language (the date is already the organization's day). */
 export function formatDay(date: string): string {
   if (!DATE.test(date)) return date
   const [y, m, d] = date.split('-').map(Number) as [number, number, number]
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(undefined, { timeZone: 'UTC', dateStyle: 'medium' })
+  return currentI18n().date(new Date(Date.UTC(y, m - 1, d)), { timeZone: 'UTC', dateStyle: 'medium' })
 }

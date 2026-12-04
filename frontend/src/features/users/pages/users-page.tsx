@@ -16,20 +16,23 @@ import { useAuth, useCan } from '@/features/auth/use-auth'
 import { useRolesQuery } from '@/features/roles/api'
 import { useClearUserPinMutation, useResetUserTwoFactorMutation, useUnlockUserMutation, useUsersQuery, type ManagedUser, type UserStatus } from '@/features/users/api'
 import { UserFormDialog } from '@/features/users/components/user-form-dialog'
+import { roleName } from '@/features/roles/labels'
+import { errorMessage } from '@/i18n/api-errors'
+import { useI18n, type I18n } from '@/i18n/use-i18n'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 
 const ALL = 'all'
 
-function formatDateTime(iso: string | null): string {
-  return iso ? new Date(iso).toLocaleString() : 'Never'
+function formatDateTime({ t, dateTime }: I18n, iso: string | null): string {
+  return iso ? dateTime(iso) : t('users.never')
 }
 
 /** "Locked until 14:35" today, with the date otherwise. */
-function lockedUntilLabel(iso: string | null | undefined): string {
-  if (!iso) return 'Locked'
+function lockedUntilLabel({ t, time, dateTime }: I18n, iso: string | null | undefined): string {
+  if (!iso) return t('users.locked')
   const until = new Date(iso)
   const sameDay = until.toDateString() === new Date().toDateString()
-  return `Locked until ${sameDay ? until.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : until.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}`
+  return t('users.lockedUntil', { time: sameDay ? time(until, { hour: '2-digit', minute: '2-digit' }) : dateTime(until, { dateStyle: 'medium', timeStyle: 'short' }) })
 }
 
 type PendingAction = { kind: 'unlock' | 'reset'; user: ManagedUser }
@@ -37,6 +40,8 @@ type PendingAction = { kind: 'unlock' | 'reset'; user: ManagedUser }
 export function UsersPage() {
   const me = useAuth()
   const can = useCan()
+  const i18n = useI18n()
+  const { t } = i18n
   const canManage = can('users.manage')
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
@@ -72,11 +77,11 @@ export function UsersPage() {
     const mutation = kind === 'unlock' ? unlock : resetTwoFactor
     mutation.mutate(user.id, {
       onSuccess: () => {
-        toast.success(kind === 'unlock' ? `${user.name} can sign in again.` : `Two-factor sign-in reset for ${user.name}.`)
+        toast.success(kind === 'unlock' ? t('users.unlocked', { name: user.name }) : t('users.twoFactorReset', { name: user.name }))
         setPending(null)
       },
       onError: (error) => {
-        toast.error(error.message)
+        toast.error(errorMessage(error))
         setPending(null)
       },
     })
@@ -85,14 +90,14 @@ export function UsersPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Users"
-        description="People who can sign in to your organization."
+        title={t('users.title')}
+        description={t('users.description')}
         actions={
           <>
             <ExportMenu list="users" query={filters} disabled={!data?.items.length} />
             {canManage && (
               <Button onClick={() => setEditing(null)} disabled={!roles.data}>
-                <PlusIcon data-icon="inline-start" /> New user
+                <PlusIcon data-icon="inline-start" /> {t('users.new')}
               </Button>
             )}
           </>
@@ -103,8 +108,8 @@ export function UsersPage() {
         <div className="relative w-full max-w-sm">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <Input
-            aria-label="Search users"
-            placeholder="Search by name or e-mail"
+            aria-label={t('users.search')}
+            placeholder={t('users.searchPlaceholder')}
             className="pl-8"
             value={search}
             onChange={(e) => {
@@ -114,24 +119,24 @@ export function UsersPage() {
           />
         </div>
         <Select value={status} onValueChange={(v) => { setStatus(v as UserStatus | typeof ALL); setPage(1) }}>
-          <SelectTrigger aria-label="Filter by status" className="w-36">
+          <SelectTrigger aria-label={t('users.filter.status')} className="w-36">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={ALL}>All statuses</SelectItem>
-            <SelectItem value="active">Active</SelectItem>
-            <SelectItem value="inactive">Inactive</SelectItem>
+            <SelectItem value={ALL}>{t('users.filter.allStatuses')}</SelectItem>
+            <SelectItem value="active">{t('users.status.active')}</SelectItem>
+            <SelectItem value="inactive">{t('users.status.inactive')}</SelectItem>
           </SelectContent>
         </Select>
         {roles.data && (
           <Select value={roleId} onValueChange={(v) => { setRoleId(v); setPage(1) }}>
-            <SelectTrigger aria-label="Filter by role" className="w-48">
+            <SelectTrigger aria-label={t('users.filter.role')} className="w-48">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={ALL}>All roles</SelectItem>
+              <SelectItem value={ALL}>{t('users.filter.allRoles')}</SelectItem>
               {roles.data.map((r) => (
-                <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>
+                <SelectItem key={r.id} value={r.id}>{roleName(i18n, r)}</SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -139,77 +144,77 @@ export function UsersPage() {
       </div>
 
       {isPending ? (
-        <LoadingState rows={5} label="Loading users" />
+        <LoadingState rows={5} label={t('users.loading')} />
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <EmptyState title="No users found" description="Adjust the search or filters." />
+        <EmptyState title={t('users.empty')} description={t('users.emptyHint')} />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Roles</TableHead>
-                  <TableHead className="hidden lg:table-cell">Branches</TableHead>
-                  <TableHead className="hidden md:table-cell">Last sign-in</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="w-12 text-right"><span className="sr-only">Actions</span></TableHead>
+                  <TableHead>{t('users.col.name')}</TableHead>
+                  <TableHead>{t('users.col.roles')}</TableHead>
+                  <TableHead className="hidden lg:table-cell">{t('users.col.branches')}</TableHead>
+                  <TableHead className="hidden md:table-cell">{t('users.col.lastSignIn')}</TableHead>
+                  <TableHead>{t('users.col.status')}</TableHead>
+                  <TableHead className="w-12 text-right"><span className="sr-only">{t('users.col.actions')}</span></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {data.items.map((user) => (
                   <TableRow key={user.id}>
                     <TableCell>
-                      <div className="font-medium">{user.name}{user.id === me.user.id && <span className="ml-1 text-xs text-muted-foreground">(you)</span>}</div>
+                      <div className="font-medium">{user.name}{user.id === me.user.id && <span className="ml-1 text-xs text-muted-foreground">{t('users.you')}</span>}</div>
                       <div className="text-xs text-muted-foreground">{user.email}</div>
                     </TableCell>
                     <TableCell>
                       <div className="flex flex-wrap gap-1">
-                        {user.roles.map((r) => <Badge key={r.id} variant="outline">{r.name}</Badge>)}
+                        {user.roles.map((r) => <Badge key={r.id} variant="outline">{roleName(i18n, r)}</Badge>)}
                       </div>
                     </TableCell>
                     <TableCell className="hidden text-sm text-muted-foreground lg:table-cell">
                       {user.branch_ids.map((id) => branchNames.get(id) ?? '—').join(', ') || '—'}
                     </TableCell>
-                    <TableCell className="hidden text-sm text-muted-foreground md:table-cell">{formatDateTime(user.last_login_at)}</TableCell>
+                    <TableCell className="hidden text-sm text-muted-foreground md:table-cell">{formatDateTime(i18n, user.last_login_at)}</TableCell>
                     <TableCell>
                       <div className="flex flex-wrap gap-1">
-                        <Badge variant={user.status === 'active' ? 'success' : 'outline'}>{user.status === 'active' ? 'Active' : 'Inactive'}</Badge>
-                        {user.two_factor_enabled && <Badge variant="info" title="Two-factor sign-in is on">2FA</Badge>}
-                        {user.pin_set && <Badge variant="secondary" title="Has a till PIN">PIN set</Badge>}
-                        {user.is_locked && <Badge variant="destructive">{lockedUntilLabel(user.locked_until)}</Badge>}
+                        <Badge variant={user.status === 'active' ? 'success' : 'outline'}>{user.status === 'active' ? t('users.status.active') : t('users.status.inactive')}</Badge>
+                        {user.two_factor_enabled && <Badge variant="info" title={t('users.twoFactorTitle')}>2FA</Badge>}
+                        {user.pin_set && <Badge variant="secondary" title={t('users.pinTitle')}>{t('users.pinSet')}</Badge>}
+                        {user.is_locked && <Badge variant="destructive">{lockedUntilLabel(i18n, user.locked_until)}</Badge>}
                       </div>
                     </TableCell>
                     <TableCell>
                       <div className="flex justify-end gap-0.5">
                         {canManage && roles.data && (
-                          <Button variant="ghost" size="icon-sm" aria-label={`Edit ${user.name}`} onClick={() => setEditing(user)}>
+                          <Button variant="ghost" size="icon-sm" aria-label={t('users.edit', { name: user.name })} onClick={() => setEditing(user)}>
                             <PencilIcon />
                           </Button>
                         )}
                         {(canUnlock(user) || canResetTwoFactor(user) || canClearPin(user)) && (
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon-sm" aria-label={`More actions for ${user.name}`}>
+                              <Button variant="ghost" size="icon-sm" aria-label={t('users.moreActions', { name: user.name })}>
                                 <EllipsisIcon />
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                               {canUnlock(user) && (
                                 <DropdownMenuItem onSelect={() => setPending({ kind: 'unlock', user })}>
-                                  <LockOpenIcon /> Unlock
+                                  <LockOpenIcon /> {t('users.unlock')}
                                 </DropdownMenuItem>
                               )}
                               {canResetTwoFactor(user) && (
                                 <DropdownMenuItem variant="destructive" onSelect={() => setPending({ kind: 'reset', user })}>
-                                  <ShieldOffIcon /> Reset two-factor
+                                  <ShieldOffIcon /> {t('users.resetTwoFactor')}
                                 </DropdownMenuItem>
                               )}
                               {canClearPin(user) && (
                                 <DropdownMenuItem variant="destructive" onSelect={() => setClearingPin(user)}>
-                                  <KeyRoundIcon /> Clear PIN
+                                  <KeyRoundIcon /> {t('users.clearPin')}
                                 </DropdownMenuItem>
                               )}
                             </DropdownMenuContent>
@@ -229,13 +234,13 @@ export function UsersPage() {
       <ConfirmDialog
         open={pending !== null}
         onOpenChange={(open) => !open && setPending(null)}
-        title={pending?.kind === 'unlock' ? `Unlock ${pending.user.name}?` : `Reset two-factor sign-in for ${pending?.user.name ?? ''}?`}
+        title={pending?.kind === 'unlock' ? t('users.confirm.unlock', { name: pending.user.name }) : t('users.confirm.reset', { name: pending?.user.name ?? '' })}
         description={
           pending?.kind === 'unlock'
-            ? 'They can sign in again straight away and their failed sign-in count starts from zero.'
-            : 'For a lost or replaced phone. Their authenticator and recovery codes stop working; they sign in with their password and, if your organization requires it, set two-factor up again. They are told by e-mail.'
+            ? t('users.confirm.unlockBody')
+            : t('users.confirm.resetBody')
         }
-        confirmLabel={pending?.kind === 'unlock' ? 'Unlock' : 'Reset two-factor'}
+        confirmLabel={pending?.kind === 'unlock' ? t('users.unlock') : t('users.resetTwoFactor')}
         destructive={pending?.kind === 'reset'}
         pending={unlock.isPending || resetTwoFactor.isPending}
         onConfirm={runPending}
@@ -244,16 +249,16 @@ export function UsersPage() {
       <ConfirmDialog
         open={clearingPin !== null}
         onOpenChange={(open) => !open && setClearingPin(null)}
-        title={`Clear the till PIN of ${clearingPin?.name ?? ''}?`}
-        description="For a forgotten or shared PIN. They can no longer sign in or approve at a till with it until they set a new one on their profile."
-        confirmLabel="Clear PIN"
+        title={t('users.confirm.clearPin', { name: clearingPin?.name ?? '' })}
+        description={t('users.confirm.clearPinBody')}
+        confirmLabel={t('users.clearPin')}
         pending={clearPin.isPending}
         onConfirm={() => {
           if (!clearingPin) return
           const user = clearingPin
           clearPin.mutate(user.id, {
-            onSuccess: () => toast.success(`Till PIN cleared for ${user.name}.`),
-            onError: (error) => toast.error(error.message),
+            onSuccess: () => toast.success(t('users.pinCleared', { name: user.name })),
+            onError: (error) => toast.error(errorMessage(error)),
             onSettled: () => setClearingPin(null),
           })
         }}

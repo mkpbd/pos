@@ -16,21 +16,23 @@ import { formatDay } from '@/features/promotions/report'
 import { DateRangeFilter } from '@/features/reports/components/date-range-filter'
 import { changeDirection, formatChange, formatDateCell, formatQuantity, longAxisLabel, percentChange, shortAxisLabel } from '@/features/reports/format'
 import { presetRange, type DatePreset } from '@/features/reports/params'
-import { formatMoney } from '@/lib/money'
+import { enumLabel } from '@/i18n/labels'
+import { useI18n, useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 
 const DASHBOARD_PRESETS: readonly DatePreset[] = ['today', 'yesterday', 'this_week', 'last_30_days', 'this_month', 'last_month', 'this_year']
 const ALL = '__all__'
 
-type KpiSpec = { key: KpiKey; label: string; icon: LucideIcon; kind: 'money' | 'count'; /** An increase is bad news (returns). */ inverse?: boolean; hint: string; cost?: boolean }
+/** Label and hint: `dashboard.kpi.<key>` and `dashboard.kpi.<key>.hint`. */
+type KpiSpec = { key: KpiKey; icon: LucideIcon; kind: 'money' | 'count'; /** An increase is bad news (returns). */ inverse?: boolean; cost?: boolean }
 
 const KPIS: KpiSpec[] = [
-  { key: 'total_sales', label: 'Net sales', icon: BanknoteIcon, kind: 'money', hint: 'POS and delivered online orders, after discounts and returns, excluding tax.' },
-  { key: 'today_revenue', label: "Today's revenue", icon: WalletIcon, kind: 'money', hint: 'Net sales today, compared with yesterday.' },
-  { key: 'orders_count', label: 'Orders', icon: ReceiptTextIcon, kind: 'count', hint: 'POS sales plus delivered web orders.' },
-  { key: 'gross_profit', label: 'Gross profit', icon: TrendingUpIcon, kind: 'money', cost: true, hint: 'Net sales minus the cost of goods sold.' },
-  { key: 'average_ticket', label: 'Average ticket', icon: ShoppingBagIcon, kind: 'money', hint: 'Net sales per order.' },
-  { key: 'returns_amount', label: 'Returns', icon: Undo2Icon, kind: 'money', inverse: true, hint: 'POS returns and online refunds in the period.' },
+  { key: 'total_sales', icon: BanknoteIcon, kind: 'money' },
+  { key: 'today_revenue', icon: WalletIcon, kind: 'money' },
+  { key: 'orders_count', icon: ReceiptTextIcon, kind: 'count' },
+  { key: 'gross_profit', icon: TrendingUpIcon, kind: 'money', cost: true },
+  { key: 'average_ticket', icon: ShoppingBagIcon, kind: 'money' },
+  { key: 'returns_amount', icon: Undo2Icon, kind: 'money', inverse: true },
 ]
 
 const rangeText = (r: { from: string; to: string } | null) => (r ? (r.from === r.to ? formatDay(r.from) : `${formatDay(r.from)} – ${formatDay(r.to)}`) : null)
@@ -39,6 +41,7 @@ const rangeText = (r: { from: string; to: string } | null) => (r ? (r.from === r
 export function DashboardPage() {
   const me = useAuth()
   const can = useCan()
+  const t = useT()
   const timeZone = me.organization?.timezone
   const [search, setSearch] = useSearchParams()
   const fallback = presetRange('last_30_days', timeZone)
@@ -62,19 +65,19 @@ export function DashboardPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Dashboard"
-        description={`Sales and stock ${branchName ? `for ${branchName}` : me.branches.length > 1 ? 'across your branches' : 'at a glance'}.`}
-        actions={canReports ? <Button asChild variant="outline"><Link to="/reports">All reports <ArrowRightIcon data-icon="inline-end" /></Link></Button> : undefined}
+        title={t('dashboard.title')}
+        description={branchName ? t('dashboard.description.branch', { branch: branchName }) : me.branches.length > 1 ? t('dashboard.description.branches') : t('dashboard.description.glance')}
+        actions={canReports ? <Button asChild variant="outline"><Link to="/reports">{t('dashboard.allReports')} <ArrowRightIcon data-icon="inline-end" /></Link></Button> : undefined}
       />
-      <div className="flex flex-wrap items-end gap-3" role="group" aria-label="Dashboard filters">
+      <div className="flex flex-wrap items-end gap-3" role="group" aria-label={t('dashboard.filters')}>
         <DateRangeFilter key={`${from}|${to}`} idPrefix="dashboard" from={from} to={to} timeZone={timeZone} presets={DASHBOARD_PRESETS} onChange={(r) => update({ date_from: r.from, date_to: r.to })} />
         {me.branches.length > 1 && (
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="dashboard-branch">Branch</Label>
+            <Label htmlFor="dashboard-branch">{t('dashboard.branch')}</Label>
             <Select value={branchId || ALL} onValueChange={(v) => update({ branch_id: v === ALL ? null : v })}>
               <SelectTrigger id="dashboard-branch" className="w-48"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value={ALL}>All branches</SelectItem>
+                <SelectItem value={ALL}>{t('dashboard.allBranches')}</SelectItem>
                 {me.branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
               </SelectContent>
             </Select>
@@ -83,7 +86,7 @@ export function DashboardPage() {
       </div>
 
       {isPending ? (
-        <LoadingState rows={6} label="Loading dashboard" />
+        <LoadingState rows={6} label={t('dashboard.loading')} />
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : (
@@ -97,6 +100,7 @@ export function DashboardPage() {
 
 function DashboardBody({ data, currency }: { data: Dashboard; currency: string | null }) {
   const can = useCan()
+  const { t, locale, money: formatMoney } = useI18n()
   const canCost = can('products.view_cost')
   const kpis = KPIS.filter((k) => {
     const kpi = data.kpis[k.key]
@@ -109,65 +113,69 @@ function DashboardBody({ data, currency }: { data: Dashboard; currency: string |
 
   return (
     <>
-      <section aria-label="Key figures">
+      <section aria-label={t('dashboard.keyFigures')}>
         <ul className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 md:grid-cols-3 2xl:grid-cols-6">
-          {kpis.map((spec) => <KpiCard key={spec.key} spec={spec} kpi={data.kpis[spec.key] as Kpi} currency={currency} previousLabel={spec.key === 'today_revenue' ? 'yesterday' : previous ? `previous period (${previous})` : 'previous period'} />)}
+          {kpis.map((spec) => {
+            const today = spec.key === 'today_revenue'
+            const previousLabel = today ? t('dashboard.kpi.yesterday') : previous ? t('dashboard.kpi.previousRange', { range: previous }) : t('dashboard.kpi.previous')
+            return <KpiCard key={spec.key} spec={spec} kpi={data.kpis[spec.key] as Kpi} currency={currency} previousLabel={previousLabel} versus={today ? t('dashboard.kpi.vsYesterday') : t('dashboard.kpi.vsPrevious')} />
+          })}
         </ul>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle><h2>Sales trend</h2></CardTitle>
-            <CardDescription>{hasSplit ? 'Daily net sales, POS and online stacked.' : 'Daily net sales.'}</CardDescription>
+            <CardTitle><h2>{t('dashboard.trend.title')}</h2></CardTitle>
+            <CardDescription>{hasSplit ? t('dashboard.trend.split') : t('dashboard.trend.plain')}</CardDescription>
           </CardHeader>
           <CardContent>
             <TrendChart
-              title="Daily net sales"
+              title={t('dashboard.trend.chart')}
               variant="area"
               stacked={hasSplit}
               data={data.trend.map((p) => ({ key: p.date, label: shortAxisLabel(p.date), longLabel: longAxisLabel(p.date), values: { pos: p.pos, online: p.online, net_sales: p.net_sales, orders: p.orders } }))}
-              series={hasSplit ? [{ key: 'pos', label: 'POS' }, { key: 'online', label: 'Online' }] : [{ key: 'net_sales', label: 'Net sales' }]}
-              total={hasSplit ? { key: 'net_sales', label: 'Net sales' } : undefined}
+              series={hasSplit ? [{ key: 'pos', label: t('dashboard.channel.pos') }, { key: 'online', label: t('dashboard.channel.online') }] : [{ key: 'net_sales', label: t('dashboard.netSales') }]}
+              total={hasSplit ? { key: 'net_sales', label: t('dashboard.netSales') } : undefined}
               formatValue={money}
-              emptyText="No sales in this period."
+              emptyText={t('dashboard.noSales')}
             />
           </CardContent>
         </Card>
         <div className="flex flex-col gap-6">
           <Card>
             <CardHeader>
-              <CardTitle><h2>Sales by channel</h2></CardTitle>
+              <CardTitle><h2>{t('dashboard.channel.title')}</h2></CardTitle>
             </CardHeader>
             <CardContent>
               <BarChart
-                title="Net sales by channel"
-                categoryHeader="Channel"
-                valueHeader="Net sales"
+                title={t('dashboard.channel.chart')}
+                categoryHeader={t('dashboard.channel.header')}
+                valueHeader={t('dashboard.netSales')}
                 formatValue={money}
                 data={data.byChannel.map((c, i) => ({
                   key: c.channel,
-                  label: c.label,
+                  label: locale === 'en' ? c.label : enumLabel(t, 'dashboard.channel', c.channel, c.label),
                   value: c.net_sales,
                   color: c.channel === 'pos' ? SERIES_COLORS[0] : c.channel === 'online' ? SERIES_COLORS[1] : SERIES_COLORS[i % SERIES_COLORS.length],
-                  details: c.orders !== null ? [{ label: 'Orders', value: c.orders.toLocaleString('en-US') }] : undefined,
+                  details: c.orders !== null ? [{ label: t('dashboard.orders'), value: c.orders.toLocaleString('en-US') }] : undefined,
                 }))}
-                emptyText="No sales in this period."
+                emptyText={t('dashboard.noSales')}
               />
             </CardContent>
           </Card>
           {data.byBranch && data.byBranch.length > 1 && (
             <Card>
               <CardHeader>
-                <CardTitle><h2>Sales by branch</h2></CardTitle>
+                <CardTitle><h2>{t('dashboard.byBranch.title')}</h2></CardTitle>
               </CardHeader>
               <CardContent>
                 <BarChart
-                  title="Net sales by branch"
-                  categoryHeader="Branch"
-                  valueHeader="Net sales"
+                  title={t('dashboard.byBranch.chart')}
+                  categoryHeader={t('dashboard.branch')}
+                  valueHeader={t('dashboard.netSales')}
                   formatValue={money}
-                  data={data.byBranch.map((b) => ({ key: b.id, label: b.name, value: b.net_sales, details: b.orders !== null ? [{ label: 'Orders', value: b.orders.toLocaleString('en-US') }] : undefined }))}
+                  data={data.byBranch.map((b) => ({ key: b.id, label: b.name, value: b.net_sales, details: b.orders !== null ? [{ label: t('dashboard.orders'), value: b.orders.toLocaleString('en-US') }] : undefined }))}
                 />
               </CardContent>
             </Card>
@@ -184,21 +192,22 @@ function DashboardBody({ data, currency }: { data: Dashboard; currency: string |
   )
 }
 
-function KpiCard({ spec, kpi, currency, previousLabel }: { spec: KpiSpec; kpi: Kpi; currency: string | null; previousLabel: string }) {
+function KpiCard({ spec, kpi, currency, previousLabel, versus }: { spec: KpiSpec; kpi: Kpi; currency: string | null; previousLabel: string; versus: string }) {
+  const { t, money: formatMoney } = useI18n()
   const format = (v: string | null) => (spec.kind === 'money' ? formatMoney(v, currency ?? undefined) : v === null ? '—' : formatQuantity(v))
   const figure = spec.kind === 'money' ? formatMoney(kpi.value) : format(kpi.value)
   const change = kpi.change ?? percentChange(kpi.value, kpi.previous)
   const direction = changeDirection(change)
   const good = direction === 'flat' || direction === null ? null : (direction === 'up') !== !!spec.inverse
   const Icon = direction === 'up' ? ArrowUpRightIcon : direction === 'down' ? ArrowDownRightIcon : MinusIcon
-  const previous = kpi.previous !== null ? `${format(kpi.previous)} ${previousLabel}` : null
+  const previous = kpi.previous !== null ? t('dashboard.kpi.then', { figure: format(kpi.previous), label: previousLabel }) : null
 
   return (
     <li>
       <Card size="sm" className="h-full" data-testid={`kpi-${spec.key}`}>
         <CardContent className="flex h-full flex-col gap-1.5">
           <div className="flex items-start justify-between gap-2">
-            <h3 className="text-xs font-bold tracking-[0.08rem] text-heading uppercase" title={spec.hint}>{spec.label}</h3>
+            <h3 className="text-xs font-bold tracking-[0.08rem] text-heading uppercase" title={t(`dashboard.kpi.${spec.key}.hint`)}>{t(`dashboard.kpi.${spec.key}`)}</h3>
             <spec.icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
           </div>
           <p className="flex flex-wrap items-baseline gap-x-1.5 text-foreground" aria-label={format(kpi.value)}>
@@ -211,11 +220,11 @@ function KpiCard({ spec, kpi, currency, previousLabel }: { spec: KpiSpec; kpi: K
                 <Icon className="size-3.5" aria-hidden />
                 {formatChange(change)}
               </span>
-              <span>vs {previousLabel.startsWith('previous') ? 'previous period' : previousLabel}</span>
+              <span>{versus}</span>
               {previous && <span className="sr-only">({previous})</span>}
             </p>
           ) : (
-            <p className="text-xs text-muted-foreground">{kpi.previous !== null ? `${format(kpi.previous)} ${previousLabel}` : 'No earlier figures to compare'}</p>
+            <p className="text-xs text-muted-foreground">{previous ?? t('dashboard.kpi.noEarlier')}</p>
           )}
         </CardContent>
       </Card>
@@ -225,23 +234,24 @@ function KpiCard({ spec, kpi, currency, previousLabel }: { spec: KpiSpec; kpi: K
 
 function TopProductsCard({ data, money }: { data: Dashboard; money: (v: string) => string }) {
   const can = useCan()
+  const t = useT()
   return (
     <Card>
       <CardHeader>
-        <CardTitle><h2>Top products</h2></CardTitle>
-        <CardDescription>By net sales in the period.</CardDescription>
+        <CardTitle><h2>{t('dashboard.top.title')}</h2></CardTitle>
+        <CardDescription>{t('dashboard.top.description')}</CardDescription>
         {(can('reports.view') || can('reports.financial')) && (
-          <CardAction><Button asChild variant="link" size="sm" className="px-0"><Link to="/reports/sales_by_product">Full report</Link></Button></CardAction>
+          <CardAction><Button asChild variant="link" size="sm" className="px-0"><Link to="/reports/sales_by_product">{t('dashboard.top.fullReport')}</Link></Button></CardAction>
         )}
       </CardHeader>
       <CardContent>
         <BarChart
-          title="Top products by net sales"
-          categoryHeader="Product"
-          valueHeader="Net sales"
+          title={t('dashboard.top.chart')}
+          categoryHeader={t('dashboard.top.product')}
+          valueHeader={t('dashboard.netSales')}
           formatValue={money}
-          data={data.topProducts.map((p) => ({ key: p.key, label: p.name, value: p.net_sales, details: [{ label: 'Quantity', value: formatQuantity(p.quantity) }, ...(p.orders !== null ? [{ label: 'Orders', value: p.orders.toLocaleString('en-US') }] : []), ...(p.sku ? [{ label: 'SKU', value: p.sku }] : [])] }))}
-          emptyText="No products sold in this period."
+          data={data.topProducts.map((p) => ({ key: p.key, label: p.name, value: p.net_sales, details: [{ label: t('dashboard.top.quantity'), value: formatQuantity(p.quantity) }, ...(p.orders !== null ? [{ label: t('dashboard.orders'), value: p.orders.toLocaleString('en-US') }] : []), ...(p.sku ? [{ label: 'SKU', value: p.sku }] : [])] }))}
+          emptyText={t('dashboard.top.empty')}
         />
       </CardContent>
     </Card>
@@ -250,22 +260,23 @@ function TopProductsCard({ data, money }: { data: Dashboard; money: (v: string) 
 
 function LowStockCard({ data }: { data: Dashboard }) {
   const can = useCan()
+  const t = useT()
   const canReorder = can('purchases.view')
   const { count, items } = data.lowStock
   return (
     <Card>
       <CardHeader>
-        <CardTitle><h2>Low stock</h2></CardTitle>
-        <CardDescription>{count === 0 ? 'Everything is above its reorder point.' : `${count.toLocaleString('en-US')} ${count === 1 ? 'item is' : 'items are'} at or below the reorder point.`}</CardDescription>
+        <CardTitle><h2>{t('dashboard.lowStock.title')}</h2></CardTitle>
+        <CardDescription>{count === 0 ? t('dashboard.lowStock.none') : t('dashboard.lowStock.count', { count })}</CardDescription>
         {canReorder && count > 0 && (
-          <CardAction><Button asChild variant="link" size="sm" className="px-0"><Link to="/purchasing/reorder">Reorder</Link></Button></CardAction>
+          <CardAction><Button asChild variant="link" size="sm" className="px-0"><Link to="/purchasing/reorder">{t('dashboard.lowStock.reorder')}</Link></Button></CardAction>
         )}
       </CardHeader>
       <CardContent>
         {items.length === 0 ? (
-          <p className="flex items-center gap-2 text-sm text-muted-foreground"><PackageXIcon className="size-4" aria-hidden /> No low stock.</p>
+          <p className="flex items-center gap-2 text-sm text-muted-foreground"><PackageXIcon className="size-4" aria-hidden /> {t('dashboard.lowStock.empty')}</p>
         ) : (
-          <ul className="flex flex-col divide-y" aria-label="Low stock items">
+          <ul className="flex flex-col divide-y" aria-label={t('dashboard.lowStock.items')}>
             {items.map((item) => (
               <li key={item.key} className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
                 <span className="min-w-0">
@@ -273,15 +284,15 @@ function LowStockCard({ data }: { data: Dashboard }) {
                   <span className="block truncate text-xs text-muted-foreground">{[item.sku, item.store].filter(Boolean).join(' · ')}</span>
                 </span>
                 <span className="shrink-0 text-right">
-                  <Badge variant={/^-|^0*(\.0*)?$/.test(item.on_hand) ? 'destructive' : 'warning'} className="font-mono">{formatQuantity(item.on_hand)} on hand</Badge>
-                  {item.reorder_point !== null && <span className="block text-xs text-muted-foreground">reorder at {formatQuantity(item.reorder_point)}</span>}
+                  <Badge variant={/^-|^0*(\.0*)?$/.test(item.on_hand) ? 'destructive' : 'warning'} className="font-mono">{t('dashboard.lowStock.onHand', { quantity: formatQuantity(item.on_hand) })}</Badge>
+                  {item.reorder_point !== null && <span className="block text-xs text-muted-foreground">{t('dashboard.lowStock.reorderAt', { quantity: formatQuantity(item.reorder_point) })}</span>}
                 </span>
               </li>
             ))}
           </ul>
         )}
         {canReorder && count > 0 && (
-          <Button asChild variant="outline" size="sm" className="mt-4 w-full"><Link to="/purchasing/reorder">Open reorder suggestions</Link></Button>
+          <Button asChild variant="outline" size="sm" className="mt-4 w-full"><Link to="/purchasing/reorder">{t('dashboard.lowStock.open')}</Link></Button>
         )}
       </CardContent>
     </Card>
@@ -291,34 +302,36 @@ function LowStockCard({ data }: { data: Dashboard }) {
 function RecentCard({ data, currency }: { data: Dashboard; currency: string | null }) {
   const me = useAuth()
   const can = useCan()
+  const { t, locale, money: formatMoney } = useI18n()
   return (
     <Card>
       <CardHeader>
-        <CardTitle><h2>Recent transactions</h2></CardTitle>
-        <CardDescription>Latest POS sales and web orders.</CardDescription>
+        <CardTitle><h2>{t('dashboard.recent.title')}</h2></CardTitle>
+        <CardDescription>{t('dashboard.recent.description')}</CardDescription>
       </CardHeader>
       <CardContent>
         {data.recent.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No transactions yet.</p>
+          <p className="text-sm text-muted-foreground">{t('dashboard.recent.empty')}</p>
         ) : (
-          <ul className="flex flex-col divide-y" aria-label="Recent transactions">
-            {data.recent.map((t) => {
-              const href = t.kind === 'sale' ? (can('sales.view') && t.id ? `/sales/${t.id}` : null) : can('web_orders.view') && t.id ? `/web-orders/${t.id}` : null
-              const label = t.kind === 'sale' ? 'POS sale' : 'Web order'
+          <ul className="flex flex-col divide-y" aria-label={t('dashboard.recent.title')}>
+            {data.recent.map((x) => {
+              const href = x.kind === 'sale' ? (can('sales.view') && x.id ? `/sales/${x.id}` : null) : can('web_orders.view') && x.id ? `/web-orders/${x.id}` : null
+              const label = x.kind === 'sale' ? t('dashboard.recent.sale') : t('dashboard.recent.webOrder')
+              const status = x.status ? (locale === 'en' ? x.status.replace(/_/g, ' ') : enumLabel(t, x.kind === 'sale' ? 'sales.status' : 'webOrders.status', x.status, x.status.replace(/_/g, ' '))) : null
               return (
-                <li key={t.key} className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
+                <li key={x.key} className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
                   <span className="min-w-0">
                     <span className="flex items-center gap-2">
                       {href ? (
-                        <Link to={href} className="truncate font-mono text-sm font-medium underline-offset-4 hover:underline" aria-label={`${label} ${t.number}`}>{t.number}</Link>
+                        <Link to={href} className="truncate font-mono text-sm font-medium underline-offset-4 hover:underline" aria-label={`${label} ${x.number}`}>{x.number}</Link>
                       ) : (
-                        <span className="truncate font-mono text-sm font-medium">{t.number}</span>
+                        <span className="truncate font-mono text-sm font-medium">{x.number}</span>
                       )}
-                      <Badge variant={t.kind === 'sale' ? 'soft' : 'info'}>{t.kind === 'sale' ? 'POS' : 'Online'}</Badge>
+                      <Badge variant={x.kind === 'sale' ? 'soft' : 'info'}>{x.kind === 'sale' ? t('dashboard.channel.pos') : t('dashboard.channel.online')}</Badge>
                     </span>
-                    <span className="block truncate text-xs text-muted-foreground">{[t.customer, t.at ? formatDateCell(t.at, me.organization?.timezone) : null, t.status?.replace(/_/g, ' ')].filter(Boolean).join(' · ')}</span>
+                    <span className="block truncate text-xs text-muted-foreground">{[x.customer, x.at ? formatDateCell(x.at, me.organization?.timezone) : null, status].filter(Boolean).join(' · ')}</span>
                   </span>
-                  <span className="shrink-0 font-mono text-sm">{formatMoney(t.total, currency ?? undefined)}</span>
+                  <span className="shrink-0 font-mono text-sm">{formatMoney(x.total, currency ?? undefined)}</span>
                 </li>
               )
             })}

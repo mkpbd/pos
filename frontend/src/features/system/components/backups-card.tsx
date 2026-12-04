@@ -13,27 +13,31 @@ import { systemKeys, useBackupsQuery, useRunBackupMutation, useVerifyBackupMutat
 import { formatBytes, formatDateTime, formatRelative } from '@/features/system/format'
 import { backupStatusLabel, offsiteLabel, statusLabel, verifyLabel } from '@/features/system/labels'
 import { settledRow, WATCH_TIMEOUT_MS, type BackupWatch } from '@/features/system/backup-watch'
+import { errorMessage } from '@/i18n/api-errors'
+import { translate, useT } from '@/i18n/use-i18n'
 import { ApiError, type Paginated } from '@/lib/api/client'
+import { rich } from '@/lib/i18n/rich'
 
 function announce(watch: BackupWatch, row: Backup) {
   if (watch.kind === 'backup') {
-    if (row.status === 'succeeded') toast.success(`Backup finished: ${row.file_name ?? 'file saved'} (${formatBytes(row.size_bytes)}).`)
-    else toast.error(`Backup failed${row.error ? `: ${row.error}` : '.'}`)
+    if (row.status === 'succeeded') toast.success(translate('system.backups.finished', { file: row.file_name ?? translate('system.backups.fileSaved'), size: formatBytes(row.size_bytes) }))
+    else toast.error(row.error ? translate('system.backups.failedWith', { error: row.error }) : translate('system.backups.failed'))
     return
   }
-  if (row.verify_status === 'passed') toast.success(row.verify_mode === 'restore' ? 'Backup verified: a test restore worked.' : 'Backup verified: the file is complete and readable.')
-  else toast.error(`Verification failed${row.verify_error ? `: ${row.verify_error}` : '.'}`)
+  if (row.verify_status === 'passed') toast.success(translate(row.verify_mode === 'restore' ? 'system.backups.verifiedRestore' : 'system.backups.verifiedFile'))
+  else toast.error(row.verify_error ? translate('system.backups.verifyFailedWith', { error: row.verify_error }) : translate('system.backups.verifyFailed'))
 }
 
 function scheduleText(check: BackupsCheck): string {
-  const when = check.schedule_time ? `every day at ${check.schedule_time}` : 'every day'
-  const keep = check.keep_days ? `, kept for ${check.keep_days} days` : ''
-  return `Automatic backups run ${when}${keep}, then a check reads the newest file.`
+  const when = check.schedule_time ? translate('system.backups.everyDayAt', { time: check.schedule_time }) : translate('system.backups.everyDay')
+  const keep = check.keep_days ? translate('system.backups.keep', { days: String(check.keep_days) }) : ''
+  return translate('system.backups.schedule', { when, keep })
 }
 
 type Confirm = { kind: 'backup' } | { kind: 'verify'; backup: Backup } | null
 
 export function BackupsCard({ check, now }: { check: BackupsCheck; now: number }) {
+  const t = useT()
   const queryClient = useQueryClient()
   const [page, setPage] = useState(1)
   const [watch, setWatch] = useState<BackupWatch | null>(null)
@@ -70,7 +74,7 @@ export function BackupsCard({ check, now }: { check: BackupsCheck; now: number }
     if (!watch) return
     const timer = setTimeout(() => {
       setWatch(null)
-      toast.info('Still working in the background. Refresh the list later to see the result.')
+      toast.info(translate('system.backups.stillWorking'))
     }, WATCH_TIMEOUT_MS)
     return () => clearTimeout(timer)
   }, [watch])
@@ -81,13 +85,13 @@ export function BackupsCard({ check, now }: { check: BackupsCheck; now: number }
     const previousNewestId = firstPage?.items[0]?.id ?? null
     runBackup.mutate(undefined, {
       onSuccess: (queued) => {
-        toast.success('Backup started. This list updates when it finishes.')
+        toast.success(t('system.backups.started'))
         setPage(1)
         setWatch({ kind: 'backup', previousNewestId, backupId: typeof queued?.id === 'string' ? queued.id : null })
       },
       onError: (error) => {
-        if (error instanceof ApiError && error.code === 'BACKUP_RUNNING') toast.info(error.message || 'A backup is already running.')
-        else toast.error(error.message)
+        if (error instanceof ApiError && error.code === 'BACKUP_RUNNING') toast.info(errorMessage(error) || t('system.backups.alreadyRunning'))
+        else toast.error(errorMessage(error))
       },
       onSettled: () => setConfirm(null),
     })
@@ -96,10 +100,10 @@ export function BackupsCard({ check, now }: { check: BackupsCheck; now: number }
   const startVerify = (backup: Backup) => {
     verify.mutate(backup.id, {
       onSuccess: () => {
-        toast.success('Verification started. This list updates when it finishes.')
+        toast.success(t('system.backups.verifyStarted'))
         setWatch({ kind: 'verify', backupId: backup.id, previousVerifiedAt: backup.verified_at })
       },
-      onError: (error) => toast.error(error.message),
+      onError: (error) => toast.error(errorMessage(error)),
       onSettled: () => setConfirm(null),
     })
   }
@@ -110,52 +114,56 @@ export function BackupsCard({ check, now }: { check: BackupsCheck; now: number }
     <Card>
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2">
-          <h2>Backups</h2>
-          <Badge variant={overall.variant}>{check.enabled ? overall.label : 'Automatic backups off'}</Badge>
+          <h2>{t('system.backups.title')}</h2>
+          <Badge variant={overall.variant}>{check.enabled ? overall.label : t('system.backups.off')}</Badge>
         </CardTitle>
         <CardDescription>
-          {check.enabled ? scheduleText(check) : 'Only backups started here are made.'}{' '}
-          Last success: {check.last_success_at ? <time dateTime={check.last_success_at} title={formatDateTime(check.last_success_at)}>{formatRelative(check.last_success_at, now)}</time> : 'never'}.
+          {check.enabled ? scheduleText(check) : t('system.backups.manualOnly')}{' '}
+          {rich(t('system.backups.lastSuccess'), {
+            when: check.last_success_at ? <time dateTime={check.last_success_at} title={formatDateTime(check.last_success_at)}>{formatRelative(check.last_success_at, now)}</time> : t('system.never'),
+          })}
         </CardDescription>
         <CardAction>
           <Button size="sm" onClick={() => setConfirm({ kind: 'backup' })} disabled={busy || runBackup.isPending}>
             {busy ? <Loader2Icon data-icon="inline-start" className="animate-spin" aria-hidden /> : <DatabaseBackupIcon data-icon="inline-start" aria-hidden />}
-            Back up now
+            {t('system.backups.run')}
           </Button>
         </CardAction>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {!check.enabled && (
           <p className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
-            Set <code className="font-mono">POS_BACKUP_ENABLED=true</code> in the server’s environment (and keep the scheduler running) to make a database
-            backup every day. Optional: <code className="font-mono">POS_BACKUP_AFTER_COMMAND</code> copies each file off the server.
+            {rich(t('system.backups.setup'), {
+              enabled: <code className="font-mono">POS_BACKUP_ENABLED=true</code>,
+              after: <code className="font-mono">POS_BACKUP_AFTER_COMMAND</code>,
+            })}
           </p>
         )}
-        <p className="text-sm text-muted-foreground">Backup files stay on the server and cannot be downloaded here; copy them off the server with your own tools.</p>
+        <p className="text-sm text-muted-foreground">{t('system.backups.stayOnServer')}</p>
         <p role="status" aria-live="polite" className="sr-only">
-          {busy ? 'A backup job is running. The list refreshes every few seconds.' : ''}
+          {busy ? t('system.backups.running') : ''}
         </p>
 
         {backups.isPending ? (
-          <LoadingState rows={3} label="Loading backups" />
+          <LoadingState rows={3} label={t('system.backups.loading')} />
         ) : backups.error ? (
           <ErrorState error={backups.error} onRetry={() => backups.refetch()} />
         ) : items.length === 0 ? (
-          <EmptyState title="No backups yet" description="Back up now to make the first one." />
+          <EmptyState title={t('system.backups.empty')} description={t('system.backups.emptyHint')} />
         ) : (
           <>
             <div className="rounded-md border">
-              <Table aria-label="Recent backups">
+              <Table aria-label={t('system.backups.table')}>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Started</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="hidden sm:table-cell">Size</TableHead>
-                    <TableHead className="hidden md:table-cell">Checksum</TableHead>
-                    <TableHead className="hidden md:table-cell">Off-site</TableHead>
-                    <TableHead className="hidden sm:table-cell">Verified</TableHead>
+                    <TableHead>{t('system.backups.col.started')}</TableHead>
+                    <TableHead>{t('system.backups.col.status')}</TableHead>
+                    <TableHead className="hidden sm:table-cell">{t('system.backups.col.size')}</TableHead>
+                    <TableHead className="hidden md:table-cell">{t('system.backups.col.checksum')}</TableHead>
+                    <TableHead className="hidden md:table-cell">{t('system.backups.col.offsite')}</TableHead>
+                    <TableHead className="hidden sm:table-cell">{t('system.backups.col.verified')}</TableHead>
                     <TableHead className="text-right">
-                      <span className="sr-only">Actions</span>
+                      <span className="sr-only">{t('system.backups.col.actions')}</span>
                     </TableHead>
                   </TableRow>
                 </TableHeader>
@@ -169,9 +177,9 @@ export function BackupsCard({ check, now }: { check: BackupsCheck; now: number }
                           <time dateTime={b.started_at} title={formatDateTime(b.started_at)}>
                             {formatRelative(b.started_at, now)}
                           </time>
-                          <span className="block text-xs text-muted-foreground">{b.triggered_by === 'user' ? 'started by hand' : 'scheduled'}</span>
+                          <span className="block text-xs text-muted-foreground">{b.triggered_by === 'user' ? t('system.backups.byHand') : t('system.backups.scheduled')}</span>
                           {b.status === 'succeeded' && <span className="block text-xs text-muted-foreground sm:hidden">{formatBytes(b.size_bytes)}</span>}
-                          {b.file_deleted_at && <span className="block text-xs text-muted-foreground">file removed (older than the keep period)</span>}
+                          {b.file_deleted_at && <span className="block text-xs text-muted-foreground">{t('system.backups.fileRemoved')}</span>}
                         </TableCell>
                         <TableCell>
                           <Badge variant={status.variant}>{status.label}</Badge>
@@ -205,10 +213,10 @@ export function BackupsCard({ check, now }: { check: BackupsCheck; now: number }
                               size="sm"
                               onClick={() => setConfirm({ kind: 'verify', backup: b })}
                               disabled={busy || verify.isPending}
-                              aria-label={`Verify backup ${b.file_name ?? formatDateTime(b.started_at)}`}
+                              aria-label={t('system.backups.verifyLabel', { name: b.file_name ?? formatDateTime(b.started_at) })}
                             >
                               <ShieldCheckIcon data-icon="inline-start" aria-hidden />
-                              <span className="hidden sm:inline">Verify</span>
+                              <span className="hidden sm:inline">{t('system.backups.verify')}</span>
                             </Button>
                           )}
                         </TableCell>
@@ -226,9 +234,9 @@ export function BackupsCard({ check, now }: { check: BackupsCheck; now: number }
       <ConfirmDialog
         open={confirm?.kind === 'backup'}
         onOpenChange={(open) => !open && setConfirm(null)}
-        title="Back up the database now?"
-        description="A full copy of the database is written to the backup folder in the background. The POS keeps working while it runs."
-        confirmLabel="Back up now"
+        title={t('system.backups.confirm.backup')}
+        description={t('system.backups.confirm.backupBody')}
+        confirmLabel={t('system.backups.run')}
         destructive={false}
         pending={runBackup.isPending}
         onConfirm={startBackup}
@@ -236,13 +244,13 @@ export function BackupsCard({ check, now }: { check: BackupsCheck; now: number }
       <ConfirmDialog
         open={confirm?.kind === 'verify'}
         onOpenChange={(open) => !open && setConfirm(null)}
-        title="Verify this backup?"
+        title={t('system.backups.confirm.verify')}
         description={
           confirm?.kind === 'verify'
-            ? `Checks that ${confirm.backup.file_name ?? 'the file'} is complete and readable (and test-restores it into the scratch database when one is configured). The live database is not touched.`
+            ? t('system.backups.confirm.verifyBody', { file: confirm.backup.file_name ?? t('system.backups.theFile') })
             : ''
         }
-        confirmLabel="Verify"
+        confirmLabel={t('system.backups.verify')}
         destructive={false}
         pending={verify.isPending}
         onConfirm={() => confirm?.kind === 'verify' && startVerify(confirm.backup)}

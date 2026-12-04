@@ -17,11 +17,14 @@ import {
 } from '@/features/system/api'
 import { formatDateTime, formatRelative } from '@/features/system/format'
 import { shortClass } from '@/features/system/labels'
+import { errorMessage } from '@/i18n/api-errors'
+import { useT } from '@/i18n/use-i18n'
 
 type Confirm = { kind: 'delete'; job: FailedJob } | { kind: 'retry-all' } | null
 
 /** Background jobs that gave up: retry one, retry all, or delete (the payload itself is never shown). */
 export function FailedJobsCard({ now }: { now: number }) {
+  const t = useT()
   const [page, setPage] = useState(1)
   const [confirm, setConfirm] = useState<Confirm>(null)
   const jobs = useFailedJobsQuery(page)
@@ -33,24 +36,24 @@ export function FailedJobsCard({ now }: { now: number }) {
 
   const retryOne = (job: FailedJob) =>
     retry.mutate(job.uuid, {
-      onSuccess: () => toast.success(`${job.job} is queued again.`),
-      onError: (error) => toast.error(error.message),
+      onSuccess: () => toast.success(t('system.jobs.queued', { job: job.job })),
+      onError: (error) => toast.error(errorMessage(error)),
     })
 
   const deleteOne = (job: FailedJob) =>
     remove.mutate(job.uuid, {
-      onSuccess: () => toast.success(`${job.job} deleted.`),
-      onError: (error) => toast.error(error.message),
+      onSuccess: () => toast.success(t('system.jobs.deleted', { job: job.job })),
+      onError: (error) => toast.error(errorMessage(error)),
       onSettled: () => setConfirm(null),
     })
 
   const retryEverything = () =>
     retryAll.mutate(undefined, {
       onSuccess: () => {
-        toast.success('All failed jobs are queued again.')
+        toast.success(t('system.jobs.allQueued'))
         setPage(1)
       },
-      onError: (error) => toast.error(error.message),
+      onError: (error) => toast.error(errorMessage(error)),
       onSettled: () => setConfirm(null),
     })
 
@@ -58,36 +61,36 @@ export function FailedJobsCard({ now }: { now: number }) {
     <Card>
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2">
-          <h2>Failed jobs</h2>
+          <h2>{t('system.jobs.title')}</h2>
           {total > 0 && <Badge variant="destructive">{total}</Badge>}
         </CardTitle>
-        <CardDescription>Background work (e-mails, exports, image processing) that failed after its retries.</CardDescription>
+        <CardDescription>{t('system.jobs.description')}</CardDescription>
         <CardAction>
           <Button variant="outline" size="sm" disabled={total === 0 || retryAll.isPending} onClick={() => setConfirm({ kind: 'retry-all' })}>
             <RefreshCwIcon data-icon="inline-start" aria-hidden />
-            Retry all
+            {t('system.jobs.retryAll')}
           </Button>
         </CardAction>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {jobs.isPending ? (
-          <LoadingState rows={2} label="Loading failed jobs" />
+          <LoadingState rows={2} label={t('system.jobs.loading')} />
         ) : jobs.error ? (
           <ErrorState error={jobs.error} onRetry={() => jobs.refetch()} />
         ) : jobs.data.items.length === 0 ? (
-          <EmptyState title="No failed jobs" description="Every background job finished." />
+          <EmptyState title={t('system.jobs.empty')} description={t('system.jobs.emptyHint')} />
         ) : (
           <>
             <div className="rounded-md border">
-              <Table aria-label="Failed jobs">
+              <Table aria-label={t('system.jobs.title')}>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Job</TableHead>
-                    <TableHead className="hidden sm:table-cell">Queue</TableHead>
-                    <TableHead className="hidden sm:table-cell">Failed</TableHead>
-                    <TableHead className="hidden md:table-cell">Error</TableHead>
+                    <TableHead>{t('system.jobs.col.job')}</TableHead>
+                    <TableHead className="hidden sm:table-cell">{t('system.jobs.col.queue')}</TableHead>
+                    <TableHead className="hidden sm:table-cell">{t('system.jobs.col.failed')}</TableHead>
+                    <TableHead className="hidden md:table-cell">{t('system.jobs.col.error')}</TableHead>
                     <TableHead className="text-right">
-                      <span className="sr-only">Actions</span>
+                      <span className="sr-only">{t('system.jobs.col.actions')}</span>
                     </TableHead>
                   </TableRow>
                 </TableHeader>
@@ -117,11 +120,11 @@ export function FailedJobsCard({ now }: { now: number }) {
                       <TableCell className="hidden max-w-96 min-w-48 text-xs break-words whitespace-normal md:table-cell">{job.exception}</TableCell>
                       <TableCell>
                         <div className="flex justify-end gap-1">
-                          <Button variant="outline" size="sm" disabled={retry.isPending} onClick={() => retryOne(job)} aria-label={`Retry ${job.job}`}>
+                          <Button variant="outline" size="sm" disabled={retry.isPending} onClick={() => retryOne(job)} aria-label={t('system.jobs.retryLabel', { job: job.job })}>
                             <RefreshCwIcon data-icon="inline-start" aria-hidden />
-                            Retry
+                            {t('system.jobs.retry')}
                           </Button>
-                          <Button variant="ghost" size="icon-sm" onClick={() => setConfirm({ kind: 'delete', job })} aria-label={`Delete ${job.job}`}>
+                          <Button variant="ghost" size="icon-sm" onClick={() => setConfirm({ kind: 'delete', job })} aria-label={t('system.jobs.deleteLabel', { job: job.job })}>
                             <Trash2Icon aria-hidden />
                           </Button>
                         </div>
@@ -139,18 +142,18 @@ export function FailedJobsCard({ now }: { now: number }) {
       <ConfirmDialog
         open={confirm?.kind === 'delete'}
         onOpenChange={(open) => !open && setConfirm(null)}
-        title="Delete this failed job?"
-        description={confirm?.kind === 'delete' ? `${confirm.job.job} will not run again. This cannot be undone.` : ''}
-        confirmLabel="Delete"
+        title={t('system.jobs.confirm.delete')}
+        description={confirm?.kind === 'delete' ? t('system.jobs.confirm.deleteBody', { job: confirm.job.job }) : ''}
+        confirmLabel={t('system.jobs.confirm.deleteAction')}
         pending={remove.isPending}
         onConfirm={() => confirm?.kind === 'delete' && deleteOne(confirm.job)}
       />
       <ConfirmDialog
         open={confirm?.kind === 'retry-all'}
         onOpenChange={(open) => !open && setConfirm(null)}
-        title="Retry every failed job?"
-        description={`All ${total} failed ${total === 1 ? 'job goes' : 'jobs go'} back on the queue. Fix the cause first, or they will fail again.`}
-        confirmLabel="Retry all"
+        title={t('system.jobs.confirm.retryAll')}
+        description={t('system.jobs.confirm.retryAllBody', { count: String(total) })}
+        confirmLabel={t('system.jobs.retryAll')}
         destructive={false}
         pending={retryAll.isPending}
         onConfirm={retryEverything}

@@ -1,4 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { translate } from '@/i18n/use-i18n'
 import { api, type Pagination } from '@/lib/api/client'
 
 /**
@@ -15,12 +16,15 @@ import { api, type Pagination } from '@/lib/api/client'
 export const REPORT_GROUPS = ['sales', 'inventory', 'purchasing', 'finance', 'customers'] as const
 export type ReportGroup = (typeof REPORT_GROUPS)[number]
 
+/** Read in the current language. */
+const groupLabel = (key: ReportGroup) => ({ get title() { return translate(`reports.group.${key}`) }, get description() { return translate(`reports.group.${key}.description`) } })
+
 export const GROUP_LABELS: Record<ReportGroup, { title: string; description: string }> = {
-  sales: { title: 'Sales', description: 'POS and online sales by day, month, product, category, branch and cashier.' },
-  inventory: { title: 'Inventory', description: 'Stock value, movements, low stock and expiring batches.' },
-  purchasing: { title: 'Purchasing', description: 'Goods received from suppliers and what is still owed to them.' },
-  finance: { title: 'Finance', description: 'Profit and loss, tax, expenses and payments collected.' },
-  customers: { title: 'Customers', description: 'Customer balances and how long they have been outstanding.' },
+  sales: groupLabel('sales'),
+  inventory: groupLabel('inventory'),
+  purchasing: groupLabel('purchasing'),
+  finance: groupLabel('finance'),
+  customers: groupLabel('customers'),
 }
 
 export type ColumnType = 'money' | 'quantity' | 'number' | 'percent' | 'date' | 'datetime' | 'text'

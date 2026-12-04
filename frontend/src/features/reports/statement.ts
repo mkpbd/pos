@@ -15,6 +15,9 @@ export type StatementLine = {
   key: string
   label: string
   kind: StatementLineKind
+  /** BN3a: an account line's code and name, shown in the user's language. */
+  code?: string | null
+  name?: string
   /** 0 = section level, 1 = detail line under it. */
   depth: number
   amount: string | null
@@ -73,6 +76,8 @@ function toLine(raw: unknown, index: number, depthHint: number): StatementLine |
   return {
     key: str(r.key ?? r.id) ?? `${index}-${label}`,
     label,
+    code,
+    name,
     kind,
     depth,
     amount,

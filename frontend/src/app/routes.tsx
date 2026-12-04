@@ -9,6 +9,7 @@ import { NotFoundPage, RouteError } from '@/app/route-error'
 import { HrRedirect } from '@/features/hr/components/hr-shell'
 import { HR_PERMISSIONS } from '@/features/hr/sections'
 import { LoadingState } from '@/components/common/state-views'
+import { AdminCloseLabel } from '@/app/admin-close-label'
 import { GuestOnly, RequireAuth, RequirePermission, RequirePlatformAdmin } from '@/features/auth/components/route-guards'
 import { ForgotPasswordPage } from '@/features/auth/pages/forgot-password-page'
 import { LoginPage } from '@/features/auth/pages/login-page'
@@ -237,6 +238,7 @@ const ORGANIZATION_PERMISSIONS = ['organization.view', 'ai.manage']
 
 export const routes: RouteObject[] = [
   {
+    element: <AdminCloseLabel />,
     errorElement: <RouteError />,
     hydrateFallbackElement: (
       <div className="p-6">

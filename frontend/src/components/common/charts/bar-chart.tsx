@@ -1,6 +1,7 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { ChartDataTable } from '@/components/common/charts/chart-data-table'
 import { CHART_THEME_CLASS, plotValue, SERIES_COLORS } from '@/components/common/charts/chart-utils'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 
 export type BarDatum = {
@@ -30,13 +31,14 @@ type Props = {
  * list is one tab stop and Up/Down (Home/End) move between bars, each showing its tooltip on
  * focus as on hover. A visually hidden table repeats the values.
  */
-export function BarChart({ title, data, formatValue, categoryHeader = 'Category', valueHeader = 'Value', className, emptyText = 'No data for this period.' }: Props) {
+export function BarChart({ title, data, formatValue, categoryHeader, valueHeader, className, emptyText }: Props) {
+  const t = useT()
   const [active, setActive] = useState<number | null>(null)
   const [focusIndex, setFocusIndex] = useState(0)
   const refs = useRef<(HTMLLIElement | null)[]>([])
 
   if (data.length === 0) {
-    return <p className={cn('rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground', className)}>{emptyText}</p>
+    return <p className={cn('rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground', className)}>{emptyText ?? t('reports.chart.empty')}</p>
   }
 
   const max = Math.max(...data.map((d) => Math.abs(plotValue(d.value))), 0) || 1
@@ -60,7 +62,7 @@ export function BarChart({ title, data, formatValue, categoryHeader = 'Category'
 
   return (
     <div className={cn('relative flex flex-col', CHART_THEME_CLASS, className)}>
-      <ul role="list" aria-label={`${title}. Use the arrow keys to move between bars.`} className="flex flex-col gap-2.5">
+      <ul role="list" aria-label={t('reports.chart.bars', { title })} className="flex flex-col gap-2.5">
         {data.map((d, i) => {
           const pct = Math.max(0, (Math.abs(plotValue(d.value)) / max) * 100)
           const color = d.color ?? SERIES_COLORS[0]
@@ -107,8 +109,8 @@ export function BarChart({ title, data, formatValue, categoryHeader = 'Category'
       </ul>
       <ChartDataTable
         caption={title}
-        header={categoryHeader}
-        columns={[{ key: '__value', label: valueHeader }, ...uniqueDetailLabels(data).map((l) => ({ key: l, label: l }))]}
+        header={categoryHeader ?? t('reports.chart.category')}
+        columns={[{ key: '__value', label: valueHeader ?? t('reports.chart.value') }, ...uniqueDetailLabels(data).map((l) => ({ key: l, label: l }))]}
         rows={data.map((d) => ({ key: d.key, label: d.label, cells: { __value: display(d), ...Object.fromEntries((d.details ?? []).map((x) => [x.label, x.value])) } }))}
       />
     </div>

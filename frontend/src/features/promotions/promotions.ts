@@ -1,16 +1,21 @@
 import type { Promotion, PromotionChannel, PromotionInput, PromotionScope, PromotionState, PromotionTarget, PromotionTrigger, PromotionType } from '@/features/promotions/api'
 import { fromZonedInput, toZonedInput } from '@/features/promotions/zoned-time'
 import { readBn, toTranslationsInput, validateBn, type BnValues, type TranslationsMap } from '@/features/translations/translations'
+import { errorMessage } from '@/i18n/api-errors'
+import { currentI18n, translate } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
-import { compareDecimal, formatMoney, isZeroDecimal, MONEY_PATTERN, trimDecimal } from '@/lib/money'
+import { compareDecimal, isZeroDecimal, MONEY_PATTERN, trimDecimal } from '@/lib/money'
 
 type BadgeVariant = 'success' | 'info' | 'warning' | 'outline'
 
+/** Labels are read in the current language. */
+const badge = (state: PromotionState, variant: BadgeVariant) => ({ get label() { return translate(`promotions.state.${state}`) }, variant })
+
 export const STATE_BADGES: Record<PromotionState, { label: string; variant: BadgeVariant }> = {
-  active: { label: 'Active', variant: 'success' },
-  scheduled: { label: 'Scheduled', variant: 'info' },
-  expired: { label: 'Expired', variant: 'warning' },
-  inactive: { label: 'Inactive', variant: 'outline' },
+  active: badge('active', 'success'),
+  scheduled: badge('scheduled', 'info'),
+  expired: badge('expired', 'warning'),
+  inactive: badge('inactive', 'outline'),
 }
 
 /** Unknown states from a newer server still render, just unstyled. */
@@ -19,27 +24,27 @@ export function stateBadge(state: string): { label: string; variant: BadgeVarian
 }
 
 export const TYPE_LABELS: Record<PromotionType, string> = {
-  percent: 'Percentage off',
-  fixed: 'Fixed amount off',
-  free_shipping: 'Free shipping',
+  get percent() { return translate('promotions.type.percent') },
+  get fixed() { return translate('promotions.type.fixed') },
+  get free_shipping() { return translate('promotions.type.free_shipping') },
 }
 
 export const SCOPE_LABELS: Record<PromotionScope, string> = {
-  order: 'Whole order',
-  products: 'Selected products',
-  categories: 'Selected categories',
-  brands: 'Selected brands',
+  get order() { return translate('promotions.scope.order') },
+  get products() { return translate('promotions.scope.products') },
+  get categories() { return translate('promotions.scope.categories') },
+  get brands() { return translate('promotions.scope.brands') },
 }
 
 export const TRIGGER_LABELS: Record<PromotionTrigger, string> = {
-  automatic: 'Automatic',
-  coupon: 'Coupon code',
+  get automatic() { return translate('promotions.trigger.automatic') },
+  get coupon() { return translate('promotions.trigger.coupon') },
 }
 
 /** POS1a: "Where it applies". */
 export const CHANNEL_LABELS: Record<PromotionChannel, string> = {
-  online: 'Online store',
-  till: 'Till',
+  get online() { return translate('promotions.channel.online') },
+  get till() { return translate('promotions.channel.till') },
 }
 
 /** A promotion's channels; servers before POS1a send none (online only). */
@@ -47,15 +52,14 @@ export function channelsOf(p: { channels?: PromotionChannel[] }): PromotionChann
   return p.channels?.length ? p.channels : ['online']
 }
 
-/** The rule shoppers' prices follow (mirrors the server's PromotionEngine). */
-export const APPLICATION_RULE =
-  'Shoppers get the single best product offer per item, plus the best order offer. Offers do not stack on the same item; free shipping applies on top when its conditions are met.'
+/** The rule shoppers' prices follow (mirrors the server's PromotionEngine), in the current language. */
+export const applicationRule = () => translate('promotions.rule')
 
 /** "10% off", "BDT 50.00 off" or "Free shipping". */
 export function offerLabel(type: PromotionType, value: string | null, currency?: string): string {
-  if (type === 'free_shipping') return 'Free shipping'
-  if (type === 'percent') return `${trimDecimal(value ?? '0')}% off`
-  return `${formatMoney(value ?? '0', currency)} off`
+  if (type === 'free_shipping') return translate('promotions.offer.freeShipping')
+  if (type === 'percent') return translate('promotions.offer.percent', { value: trimDecimal(value ?? '0') })
+  return translate('promotions.offer.fixed', { amount: currentI18n().money(value ?? '0', currency) })
 }
 
 /** Product-level scopes: a discount per matching item. */
@@ -70,16 +74,16 @@ export const MAX_GENERATE = 500
 export const normalizeCode = (value: string) => value.trim().toUpperCase()
 
 export function couponCodeError(code: string): string | null {
-  if (!code) return 'Enter a code.'
-  if (!COUPON_CODE_PATTERN.test(code)) return '3–40 characters: letters A–Z, digits and hyphens.'
+  if (!code) return translate('promotions.error.codeRequired')
+  if (!COUPON_CODE_PATTERN.test(code)) return translate('promotions.error.codeFormat')
   return null
 }
 
 export function generateError(count: string, prefix: string): Record<string, string> {
   const errors: Record<string, string> = {}
   const n = Number(count)
-  if (!/^\d+$/.test(count.trim()) || n < 1 || n > MAX_GENERATE) errors.generate = `Between 1 and ${MAX_GENERATE}.`
-  if (prefix && !COUPON_PREFIX_PATTERN.test(prefix)) errors.prefix = 'Up to 20 characters: letters A–Z, digits and hyphens.'
+  if (!/^\d+$/.test(count.trim()) || n < 1 || n > MAX_GENERATE) errors.generate = translate('promotions.error.generate', { max: MAX_GENERATE })
+  if (prefix && !COUPON_PREFIX_PATTERN.test(prefix)) errors.prefix = translate('promotions.error.prefix')
   return errors
 }
 
@@ -146,29 +150,29 @@ const LIMIT = /^\d{1,9}$/
 export function validateDraft(d: PromotionDraft): Record<string, string> {
   const errors: Record<string, string> = {}
   const name = d.name.trim()
-  if (!name) errors.name = 'Enter a name.'
-  else if (name.length > 80) errors.name = 'At most 80 characters.'
-  if (d.description.trim().length > 200) errors.description = 'At most 200 characters.'
+  if (!name) errors.name = translate('promotions.error.name')
+  else if (name.length > 80) errors.name = translate('promotions.error.maxLength', { max: 80 })
+  if (d.description.trim().length > 200) errors.description = translate('promotions.error.maxLength', { max: 200 })
 
   if (d.type !== 'free_shipping') {
     const value = d.value.trim()
-    if (!MONEY_PATTERN.test(value) || isZeroDecimal(value)) errors.value = d.type === 'percent' ? 'Enter a percentage from 0.01 to 100.' : 'Enter an amount above zero.'
-    else if (d.type === 'percent' && compareDecimal(value, '100') > 0) errors.value = 'At most 100%.'
+    if (!MONEY_PATTERN.test(value) || isZeroDecimal(value)) errors.value = d.type === 'percent' ? translate('promotions.error.percent') : translate('promotions.error.amount')
+    else if (d.type === 'percent' && compareDecimal(value, '100') > 0) errors.value = translate('promotions.error.percentMax')
   }
-  if (d.type === 'free_shipping' && d.scope !== 'order') errors.scope = 'Free shipping applies to the whole order.'
-  if (isProductScope(d.scope) && d.targets.length === 0) errors.target_ids = `Choose at least one ${d.scope === 'products' ? 'product' : d.scope === 'categories' ? 'category' : 'brand'}.`
+  if (d.type === 'free_shipping' && d.scope !== 'order') errors.scope = translate('promotions.error.freeShippingScope')
+  if (isProductScope(d.scope) && d.targets.length === 0) errors.target_ids = translate(`promotions.error.target.${d.scope as Exclude<PromotionScope, 'order'>}`)
 
-  if (d.minSubtotal.trim() && !MONEY_PATTERN.test(d.minSubtotal.trim())) errors.min_subtotal = 'Enter an amount, e.g. 500.'
-  if (d.type === 'percent' && d.maxDiscount.trim() && (!MONEY_PATTERN.test(d.maxDiscount.trim()) || isZeroDecimal(d.maxDiscount))) errors.max_discount = 'Enter an amount above zero.'
+  if (d.minSubtotal.trim() && !MONEY_PATTERN.test(d.minSubtotal.trim())) errors.min_subtotal = translate('promotions.error.minSubtotal')
+  if (d.type === 'percent' && d.maxDiscount.trim() && (!MONEY_PATTERN.test(d.maxDiscount.trim()) || isZeroDecimal(d.maxDiscount))) errors.max_discount = translate('promotions.error.amount')
 
-  if (d.startsAt && d.endsAt && d.endsAt <= d.startsAt) errors.ends_at = 'The end must be after the start.'
-  if (d.showCountdown && !countdownAllowed(d)) errors.show_countdown = 'A countdown needs an automatic product offer with an end date.'
+  if (d.startsAt && d.endsAt && d.endsAt <= d.startsAt) errors.ends_at = translate('promotions.error.endsAt')
+  if (d.showCountdown && !countdownAllowed(d)) errors.show_countdown = translate('promotions.error.countdown')
 
   for (const [key, value] of [['usage_limit', d.usageLimit], ['usage_limit_per_customer', d.usageLimitPerCustomer]] as const) {
-    if (value.trim() && (!LIMIT.test(value.trim()) || Number(value) < 1)) errors[key] = 'A whole number of at least 1, or empty for no limit.'
+    if (value.trim() && (!LIMIT.test(value.trim()) || Number(value) < 1)) errors[key] = translate('promotions.error.limit')
   }
-  if (d.channels.length === 0) errors.channels = 'Choose at least one: the online store or the till.'
-  else if (d.type === 'free_shipping' && !d.channels.includes('online')) errors.channels = 'Free shipping applies to the online store only.'
+  if (d.channels.length === 0) errors.channels = translate('promotions.error.channels')
+  else if (d.type === 'free_shipping' && !d.channels.includes('online')) errors.channels = translate('promotions.error.freeShippingOnline')
   Object.assign(errors, validateBn(d.bn, PROMOTION_TRANSLATIONS))
   return errors
 }
@@ -218,7 +222,7 @@ export function promotionErrorMap(error: unknown): Record<string, string> {
     }
     if (Object.keys(map).length > 0) return map
   }
-  return { form: error instanceof Error ? error.message : 'Something went wrong.' }
+  return { form: errorMessage(error) }
 }
 
 export const isInUse = (error: unknown) => error instanceof ApiError && error.code === 'IN_USE'

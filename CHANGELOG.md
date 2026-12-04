@@ -21,6 +21,35 @@ The online store can wear four looks — *Default* (unchanged), *Vegan Store*, *
 #### Tests
 - Backend 768 (PostgreSQL: 767 pass, 1 opt-in skip); vitest 900; mocked Playwright `storefront-themes.spec.ts` (each preset, desktop + mobile) and the admin preset mock.
 
+### BN3a — Back office in Bangla, part 3a: dashboard, reports, accounting, settings, users, AI, SMS
+
+No new packages; no behaviour change. English text is unchanged.
+
+#### Added
+- **In Bangla now:**
+  - **Dashboard and reports:** the dashboard; every report (names, filters, columns, totals, P&L and balance-sheet lines).
+  - **Accounting:** chart of accounts, journals, ledger, opening balances, money transfers, bank reconciliation, period lock.
+  - **Money and offers:** payments, loyalty settings, promotions and coupons.
+  - **Settings:** organization settings (security, alerts), branches and stores, users, roles with all 114 permission descriptions, audit log and sign-ins.
+  - **System:** system status and the platform pages (backups, failed jobs, errors), tills, the export menu, notifications.
+  - **AI assistant:** screens, insights and settings. The AI's own answers stay in the language it writes.
+  - **SMS:** gateway, templates, test, message log.
+- **Text the server sends in English** (report names and columns, permission descriptions, built-in role names, built-in account names, AI and SMS labels) is translated in the browser by key. Anything renamed by you or unknown stays as sent.
+- The screen-reader "Close" on every dialog is now translated in the back office (the online store is unchanged).
+- Dates on charts and reports follow the language.
+- **Errors:** 30 more business-rule codes have Bangla messages.
+- **Server validation:** 118 more field names in Bangla.
+
+#### Not yet
+- **Online store admin pages (BN3b);** the page-builder editor stays English.
+- **Server-side text (BN4):** printed and exported files (report PDFs, books exports), and about 47 custom server messages in these areas.
+
+#### Tests
+- Backend: full run 2381 tests, 2380 passed, 1 skipped (PostgreSQL); Pint clean.
+- vitest 3758 passed, 3 skipped; typecheck, lint, build clean.
+- 35 new Bangla tests that also fail on leftover English UI words.
+- Browser tests not run (owner's instruction).
+
 ### BN2b — Back office in Bangla, part 2b: products, stock, purchasing, suppliers
 
 Completes BN2: every daily-operations page is now bilingual. No new packages; no behaviour change. English text is unchanged.

@@ -19,9 +19,14 @@ import { Card, CardAction, CardDescription, CardHeader, CardTitle } from '@/comp
 import { useCan } from '@/features/auth/use-auth'
 import { useDeleteRoleMutation, usePermissionCatalogQuery, useRolesQuery, type Role } from '@/features/roles/api'
 import { RoleFormDialog } from '@/features/roles/components/role-form-dialog'
+import { roleDescription, roleName } from '@/features/roles/labels'
+import { errorMessage } from '@/i18n/api-errors'
+import { useI18n } from '@/i18n/use-i18n'
 
 export function RolesPage() {
   const can = useCan()
+  const i18n = useI18n()
+  const { t } = i18n
   const canManage = can('roles.manage')
   const roles = useRolesQuery()
   const catalog = usePermissionCatalogQuery()
@@ -35,8 +40,8 @@ export function RolesPage() {
   const confirmDelete = () => {
     if (!deleting) return
     deleteRole.mutate(deleting.id, {
-      onSuccess: () => toast.success(`Role ${deleting.name} deleted.`),
-      onError: (e) => toast.error(e.message),
+      onSuccess: () => toast.success(t('roles.deleted', { name: deleting.name })),
+      onError: (e) => toast.error(errorMessage(e)),
       onSettled: () => setDeleting(null),
     })
   }
@@ -44,19 +49,19 @@ export function RolesPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Roles & permissions"
-        description="Built-in roles cover common jobs; create custom roles for anything else."
+        title={t('roles.title')}
+        description={t('roles.description')}
         actions={
           canManage && (
             <Button onClick={() => setEditing(null)} disabled={!catalog.data}>
-              <PlusIcon data-icon="inline-start" /> New role
+              <PlusIcon data-icon="inline-start" /> {t('roles.new')}
             </Button>
           )
         }
       />
 
       {loading ? (
-        <LoadingState rows={4} label="Loading roles" />
+        <LoadingState rows={4} label={t('roles.loading')} />
       ) : error ? (
         <ErrorState error={error} onRetry={() => { void roles.refetch(); void catalog.refetch() }} />
       ) : (
@@ -65,29 +70,29 @@ export function RolesPage() {
             <Card key={role.id}>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  {role.is_system && <LockIcon className="size-3.5 text-muted-foreground" aria-label="Built-in role" />}
-                  {role.name}
+                  {role.is_system && <LockIcon className="size-3.5 text-muted-foreground" aria-label={t('roles.builtIn')} />}
+                  {roleName(i18n, role)}
                 </CardTitle>
-                <CardDescription>{role.description ?? 'No description.'}</CardDescription>
+                <CardDescription>{roleDescription(i18n, role) ?? t('roles.noDescription')}</CardDescription>
                 <CardAction className="flex gap-1">
                   {role.is_system || !canManage ? (
-                    <Button variant="ghost" size="icon-sm" aria-label={`View ${role.name}`} onClick={() => setEditing(role)}>
+                    <Button variant="ghost" size="icon-sm" aria-label={t('roles.view', { name: roleName(i18n, role) })} onClick={() => setEditing(role)}>
                       <EyeIcon />
                     </Button>
                   ) : (
                     <>
-                      <Button variant="ghost" size="icon-sm" aria-label={`Edit ${role.name}`} onClick={() => setEditing(role)}>
+                      <Button variant="ghost" size="icon-sm" aria-label={t('roles.edit', { name: role.name })} onClick={() => setEditing(role)}>
                         <PencilIcon />
                       </Button>
-                      <Button variant="ghost" size="icon-sm" aria-label={`Delete ${role.name}`} onClick={() => setDeleting(role)}>
+                      <Button variant="ghost" size="icon-sm" aria-label={t('roles.delete', { name: role.name })} onClick={() => setDeleting(role)}>
                         <Trash2Icon />
                       </Button>
                     </>
                   )}
                 </CardAction>
                 <div className="col-span-full flex flex-wrap gap-2 pt-2">
-                  <Badge variant="secondary">{role.users_count} {role.users_count === 1 ? 'user' : 'users'}</Badge>
-                  <Badge variant="outline">{role.permissions.length} permissions</Badge>
+                  <Badge variant="secondary">{t('roles.users', { count: role.users_count })}</Badge>
+                  <Badge variant="outline">{t('roles.permissionCount', { count: role.permissions.length })}</Badge>
                 </div>
               </CardHeader>
             </Card>
@@ -108,17 +113,17 @@ export function RolesPage() {
       <AlertDialog open={deleting !== null} onOpenChange={(open) => !open && setDeleting(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete role “{deleting?.name}”?</AlertDialogTitle>
+            <AlertDialogTitle>{t('roles.confirm.delete', { name: deleting?.name ?? '' })}</AlertDialogTitle>
             <AlertDialogDescription>
               {deleting && deleting.users_count > 0
-                ? `${deleting.users_count} user(s) still have this role. Remove it from them first.`
-                : 'This cannot be undone.'}
+                ? t('roles.confirm.inUse', { count: deleting.users_count })
+                : t('roles.confirm.final')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction variant="destructive" onClick={confirmDelete} disabled={deleteRole.isPending || (deleting?.users_count ?? 0) > 0}>
-              Delete
+              {t('roles.confirm.action')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

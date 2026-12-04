@@ -7,6 +7,8 @@
  * (UCS-2): 70 characters in one SMS, parts of 67, counted in UTF-16 code units like the phone does.
  */
 
+import { translate } from '@/i18n/use-i18n'
+
 export type SmsEncoding = 'gsm' | 'unicode'
 
 export type SmsAnalysis = { encoding: SmsEncoding; length: number; segments: number }
@@ -41,12 +43,13 @@ export function analyzeSms(text: string): SmsAnalysis {
   return { encoding: 'unicode', length: text.length, segments: parts(text.length, UNICODE_SINGLE, UNICODE_PART) }
 }
 
-const numberFormat = new Intl.NumberFormat('en-US')
-
-/** "45 characters · 1 SMS · GSM" */
+/** "45 characters · 1 SMS · GSM", in the current language. */
 export function describeSms(analysis: SmsAnalysis): string {
-  const chars = `${numberFormat.format(analysis.length)} ${analysis.length === 1 ? 'character' : 'characters'}`
-  return `${chars} · ${analysis.segments} SMS · ${analysis.encoding === 'gsm' ? 'GSM' : 'Unicode'}`
+  return translate('sms.counter', {
+    chars: translate('sms.chars', { count: analysis.length }),
+    segments: String(analysis.segments),
+    encoding: translate(analysis.encoding === 'gsm' ? 'sms.encoding.gsm' : 'sms.encoding.unicode'),
+  })
 }
 
 /**

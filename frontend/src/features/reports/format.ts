@@ -1,7 +1,8 @@
 import type { ColumnType } from '@/features/reports/api'
 import { formatDay } from '@/features/promotions/report'
 import { formatMonth, formatRate } from '@/features/supplier-performance/performance'
-import { formatMoney, trimDecimal } from '@/lib/money'
+import { currentI18n } from '@/i18n/use-i18n'
+import { trimDecimal } from '@/lib/money'
 
 /** Display helpers for report cells. Values are decimal strings from the server; nothing is summed here. */
 
@@ -42,10 +43,11 @@ export function formatDateCell(value: unknown, timeZone?: string): string {
   if (/^\d{4}-\d{2}$/.test(value)) return formatMonth(value)
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
+  const { dateTime } = currentI18n()
   try {
-    return date.toLocaleString(undefined, { timeZone, dateStyle: 'medium', timeStyle: 'short' })
+    return dateTime(date, { timeZone, dateStyle: 'medium', timeStyle: 'short' })
   } catch {
-    return date.toLocaleString()
+    return dateTime(date)
   }
 }
 
@@ -54,7 +56,7 @@ export function formatCell(type: ColumnType, value: unknown, options: { timeZone
   if (value === null || value === undefined || value === '') return '—'
   switch (type) {
     case 'money':
-      return typeof value === 'string' || typeof value === 'number' ? formatMoney(String(value)) : displayText(value)
+      return typeof value === 'string' || typeof value === 'number' ? currentI18n().money(String(value)) : displayText(value)
     case 'quantity':
       return typeof value === 'string' || typeof value === 'number' ? formatQuantity(value) : displayText(value)
     case 'number':
@@ -111,20 +113,27 @@ export function changeDirection(change: string | null | undefined): 'up' | 'down
   return change.trim().startsWith('-') ? 'down' : 'up'
 }
 
+/** Day / month names: British English, or Bangla (Latin digits) when the admin is in Bangla. */
+function axisDate(date: Date, options: Intl.DateTimeFormatOptions): string {
+  return currentI18n().locale === 'bn'
+    ? date.toLocaleDateString('bn-BD', { ...options, timeZone: 'UTC', numberingSystem: 'latn' })
+    : date.toLocaleDateString('en-GB', { ...options, timeZone: 'UTC' })
+}
+
 /** "2026-11-03" → "3 Nov"; "2026-11" → "Nov 26" (axis labels). */
 export function shortAxisLabel(value: string): string {
   const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
-  if (day) return new Date(Date.UTC(Number(day[1]), Number(day[2]) - 1, Number(day[3]))).toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' })
+  if (day) return axisDate(new Date(Date.UTC(Number(day[1]), Number(day[2]) - 1, Number(day[3]))), { day: 'numeric', month: 'short' })
   const month = /^(\d{4})-(\d{2})$/.exec(value)
-  if (month) return new Date(Date.UTC(Number(month[1]), Number(month[2]) - 1, 1)).toLocaleDateString('en-GB', { timeZone: 'UTC', month: 'short', year: '2-digit' })
+  if (month) return axisDate(new Date(Date.UTC(Number(month[1]), Number(month[2]) - 1, 1)), { month: 'short', year: '2-digit' })
   return value
 }
 
 /** Full label for a day or month ("Tue, 3 Nov 2026" / "November 2026"). */
 export function longAxisLabel(value: string): string {
   const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
-  if (day) return new Date(Date.UTC(Number(day[1]), Number(day[2]) - 1, Number(day[3]))).toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+  if (day) return axisDate(new Date(Date.UTC(Number(day[1]), Number(day[2]) - 1, Number(day[3]))), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
   const month = /^(\d{4})-(\d{2})$/.exec(value)
-  if (month) return new Date(Date.UTC(Number(month[1]), Number(month[2]) - 1, 1)).toLocaleDateString('en-GB', { timeZone: 'UTC', month: 'long', year: 'numeric' })
+  if (month) return axisDate(new Date(Date.UTC(Number(month[1]), Number(month[2]) - 1, 1)), { month: 'long', year: 'numeric' })
   return value
 }

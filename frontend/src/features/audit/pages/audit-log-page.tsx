@@ -13,16 +13,17 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useAuditLogQuery, type AuditEntry } from '@/features/audit/api'
 import { SectionTabs } from '@/features/inventory/components/inventory-tabs'
 import { AUDIT_TABS } from '@/features/inventory/sections'
+import { useI18n, useT } from '@/i18n/use-i18n'
 
 const ACTION_FILTERS = [
-  { value: 'all', label: 'All actions' },
-  { value: 'auth.*', label: 'Sign-ins & security' },
-  { value: 'user.*', label: 'Users' },
-  { value: 'role.*', label: 'Roles' },
-  { value: 'branch.*', label: 'Branches' },
-  { value: 'store.*', label: 'Stores' },
-  { value: 'organization.*', label: 'Organization' },
-]
+  { value: 'all', label: 'audit.filter.all' },
+  { value: 'auth.*', label: 'audit.filter.auth' },
+  { value: 'user.*', label: 'audit.filter.user' },
+  { value: 'role.*', label: 'audit.filter.role' },
+  { value: 'branch.*', label: 'audit.filter.branch' },
+  { value: 'store.*', label: 'audit.filter.store' },
+  { value: 'organization.*', label: 'audit.filter.organization' },
+] as const
 
 function ValuesTable({ title, values }: { title: string; values: Record<string, unknown> | null }) {
   if (!values || Object.keys(values).length === 0) return null
@@ -43,21 +44,23 @@ function ValuesTable({ title, values }: { title: string; values: Record<string, 
 }
 
 function EntryDetails({ entry }: { entry: AuditEntry }) {
+  const t = useT()
   return (
     <div className="flex flex-col gap-3 bg-muted/40 p-3 sm:flex-row">
-      <ValuesTable title="Before" values={entry.old_values} />
-      <ValuesTable title="After" values={entry.new_values} />
-      <ValuesTable title="Context" values={entry.context} />
+      <ValuesTable title={t('audit.before')} values={entry.old_values} />
+      <ValuesTable title={t('audit.after')} values={entry.new_values} />
+      <ValuesTable title={t('audit.context')} values={entry.context} />
       <div className="text-xs text-muted-foreground sm:w-56">
-        <p>IP: {entry.ip_address ?? '—'}</p>
-        <p className="break-all">Request: {entry.request_id ?? '—'}</p>
-        {entry.subject_id && <p className="break-all">Subject: {entry.subject_type} {entry.subject_id}</p>}
+        <p>{t('audit.ip', { ip: entry.ip_address ?? '—' })}</p>
+        <p className="break-all">{t('audit.request', { id: entry.request_id ?? '—' })}</p>
+        {entry.subject_id && <p className="break-all">{t('audit.subject', { type: entry.subject_type ?? '', id: entry.subject_id })}</p>}
       </div>
     </div>
   )
 }
 
 export function AuditLogPage() {
+  const { t, dateTime } = useI18n()
   const [page, setPage] = useState(1)
   const [action, setAction] = useState('all')
   const [from, setFrom] = useState('')
@@ -74,48 +77,48 @@ export function AuditLogPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Audit log"
-        description="Append-only record of sensitive changes in your organization."
+        title={t('audit.title')}
+        description={t('audit.description')}
         actions={<ExportMenu list="auditLog" query={filters} disabled={!data?.items.length} />}
       />
-      <SectionTabs tabs={AUDIT_TABS} label="Audit log sections" />
+      <SectionTabs tabs={AUDIT_TABS} label={t('audit.sections')} />
 
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="audit-action">Action</Label>
+          <Label htmlFor="audit-action">{t('audit.action')}</Label>
           <Select value={action} onValueChange={(v) => { setAction(v); setPage(1) }}>
             <SelectTrigger id="audit-action" className="w-52"><SelectValue /></SelectTrigger>
             <SelectContent>
-              {ACTION_FILTERS.map((f) => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}
+              {ACTION_FILTERS.map((f) => <SelectItem key={f.value} value={f.value}>{t(f.label)}</SelectItem>)}
             </SelectContent>
           </Select>
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="audit-from">From</Label>
+          <Label htmlFor="audit-from">{t('audit.from')}</Label>
           <Input id="audit-from" type="date" value={from} max={to || undefined} onChange={(e) => { setFrom(e.target.value); setPage(1) }} />
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="audit-to">To</Label>
+          <Label htmlFor="audit-to">{t('audit.to')}</Label>
           <Input id="audit-to" type="date" value={to} min={from || undefined} onChange={(e) => { setTo(e.target.value); setPage(1) }} />
         </div>
       </div>
 
       {isPending ? (
-        <LoadingState rows={6} label="Loading audit log" />
+        <LoadingState rows={6} label={t('audit.loading')} />
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <EmptyState title="No entries" description="Nothing matches these filters." />
+        <EmptyState title={t('audit.empty')} description={t('audit.emptyHint')} />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-10"><span className="sr-only">Details</span></TableHead>
-                  <TableHead>When</TableHead>
-                  <TableHead>Action</TableHead>
-                  <TableHead className="hidden md:table-cell">Subject</TableHead>
+                  <TableHead className="w-10"><span className="sr-only">{t('audit.col.details')}</span></TableHead>
+                  <TableHead>{t('audit.col.when')}</TableHead>
+                  <TableHead>{t('audit.col.action')}</TableHead>
+                  <TableHead className="hidden md:table-cell">{t('audit.col.subject')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -125,11 +128,11 @@ export function AuditLogPage() {
                     <Fragment key={entry.id}>
                       <TableRow>
                         <TableCell>
-                          <Button variant="ghost" size="icon-sm" aria-expanded={open} aria-label={open ? 'Hide details' : 'Show details'} onClick={() => setExpanded(open ? null : entry.id)}>
+                          <Button variant="ghost" size="icon-sm" aria-expanded={open} aria-label={open ? t('audit.hideDetails') : t('audit.showDetails')} onClick={() => setExpanded(open ? null : entry.id)}>
                             {open ? <ChevronDownIcon /> : <ChevronRightIcon />}
                           </Button>
                         </TableCell>
-                        <TableCell className="whitespace-nowrap text-sm">{new Date(entry.created_at).toLocaleString()}</TableCell>
+                        <TableCell className="whitespace-nowrap text-sm">{dateTime(entry.created_at)}</TableCell>
                         <TableCell><Badge variant="outline" className="font-mono">{entry.action}</Badge></TableCell>
                         <TableCell className="hidden text-sm text-muted-foreground md:table-cell">{entry.subject_type ?? '—'}</TableCell>
                       </TableRow>

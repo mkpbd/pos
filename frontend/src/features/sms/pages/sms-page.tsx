@@ -6,13 +6,15 @@ import { GatewayCard } from '@/features/sms/components/gateway-card'
 import { MessageLogCard } from '@/features/sms/components/message-log-card'
 import { TemplatesCard } from '@/features/sms/components/templates-card'
 import { TestSmsCard } from '@/features/sms/components/test-sms-card'
+import { useT } from '@/i18n/use-i18n'
 
 const numberFormat = new Intl.NumberFormat('en-US')
 
 function UsageLine({ usage }: { usage: SmsSettings['usage'] }) {
+  const t = useT()
   return (
     <p className="text-sm text-muted-foreground" data-testid="sms-usage">
-      This month: {numberFormat.format(usage.month_sent)} sent, {numberFormat.format(usage.month_failed)} failed, {numberFormat.format(usage.month_segments)} SMS parts
+      {t('sms.usage', { sent: numberFormat.format(usage.month_sent), failed: numberFormat.format(usage.month_failed), parts: numberFormat.format(usage.month_segments) })}
     </p>
   )
 }
@@ -20,14 +22,15 @@ function UsageLine({ usage }: { usage: SmsSettings['usage'] }) {
 /** /settings/sms (sms.view): gateway, test message, order message templates and the message log (BD1a). Changes need sms.manage. */
 export function SmsPage() {
   const can = useCan()
+  const t = useT()
   const canManage = can(SMS_PERMISSIONS.manage)
   const settings = useSmsSettingsQuery()
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
-      <PageHeader title="SMS" description="Order messages to customers and the codes for phone sign-in and checkout." />
+      <PageHeader title={t('sms.title')} description={t('sms.description')} />
       {settings.isPending ? (
-        <LoadingState rows={6} label="Loading SMS settings" />
+        <LoadingState rows={6} label={t('sms.loading')} />
       ) : settings.error ? (
         <ErrorState error={settings.error} onRetry={() => settings.refetch()} />
       ) : (

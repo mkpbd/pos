@@ -9,21 +9,11 @@ import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/features/auth/use-auth'
 import { BATCH_RECALL_EVENT, BATCH_RECALL_EXAMPLES, BATCH_RECALL_PLACEHOLDERS, CART_REMINDER_EVENT, DUE_REMINDER_EVENT, SALE_RECEIPT_EVENT, templateEvents, useSaveSmsSettingsMutation, type SmsSettings, type SmsTemplate, type SmsTemplates, type TemplateEvent } from '@/features/sms/api'
 import { analyzeSms, describeSms, EXAMPLE_VALUES, insertAt, renderSmsTemplate } from '@/features/sms/sms-text'
+import { useT } from '@/i18n/use-i18n'
 import { fieldErrorMap } from '@/lib/forms'
 
 export const MAX_TEMPLATE = 480
 
-const EVENTS: Record<TemplateEvent, { title: string; hint: string }> = {
-  order_placed: { title: 'Order placed', hint: 'Right after the customer places an online order.' },
-  order_confirmed: { title: 'Payment received', hint: 'When an online payment for an order is confirmed.' },
-  order_shipped: { title: 'Order shipped', hint: 'When the parcel is handed to the courier.' },
-  order_delivered: { title: 'Order delivered', hint: 'When the order is marked delivered.' },
-  order_cancelled: { title: 'Order cancelled', hint: 'When the order is cancelled.' },
-  sale_receipt: { title: 'Sale receipt', hint: 'When a shop sale’s receipt is sent by SMS from the till or the sale’s page.' },
-  due_reminder: { title: 'Due reminder', hint: 'When a customer who owes money is reminded — on the schedule in Organization → Alerts & reminders, or from the customer’s account.' },
-  cart_reminder: { title: 'Cart reminder', hint: 'When a signed-in shopper with no e-mail address left items in the cart — switch cart reminders on in Online store settings.' },
-  batch_recall: { title: 'Batch recall', hint: 'When a batch is recalled with “Text customers” — to every customer who bought from it. The recall can replace the text.' },
-}
 
 /** POS1d: the sale receipt knows the invoice, not an order or a courier. */
 const SALE_RECEIPT_PLACEHOLDERS = ['shop', 'name', 'invoice', 'total', 'link']
@@ -50,10 +40,7 @@ const EMPTY: SmsTemplate = { enabled: false, en: '', bn: '' }
 const templateOf = (templates: SmsTemplates, event: TemplateEvent): SmsTemplate => templates[event] ?? EMPTY
 
 type Lang = 'en' | 'bn'
-const LANGS: { value: Lang; label: string }[] = [
-  { value: 'en', label: 'English' },
-  { value: 'bn', label: 'Bangla' },
-]
+const LANGS: Lang[] = ['en', 'bn']
 
 const sameTemplates = (a: SmsTemplates, b: SmsTemplates) =>
   templateEvents(a).every((e) => {
@@ -65,20 +52,21 @@ const sameTemplates = (a: SmsTemplates, b: SmsTemplates) =>
 export function TemplatesCard({ settings, canManage }: { settings: SmsSettings; canManage: boolean }) {
   const save = useSaveSmsSettingsMutation()
   const me = useAuth()
+  const t = useT()
   const [draft, setDraft] = useState<SmsTemplates>(settings.templates)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const dirty = !sameTemplates(draft, settings.templates)
-  const vars = { ...EXAMPLE_VALUES, shop: me.organization?.name ?? 'Your shop' }
+  const vars = { ...EXAMPLE_VALUES, shop: me.organization?.name ?? t('sms.templates.yourShop') }
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault()
     const found: Record<string, string> = {}
     for (const event of templateEvents(draft)) {
       const template = templateOf(draft, event)
-      for (const { value: lang } of LANGS) {
-        if (template[lang].length > MAX_TEMPLATE) found[`templates.${event}.${lang}`] = `Up to ${MAX_TEMPLATE} characters.`
+      for (const lang of LANGS) {
+        if (template[lang].length > MAX_TEMPLATE) found[`templates.${event}.${lang}`] = t('sms.templates.tooLong', { max: MAX_TEMPLATE })
       }
-      if (template.enabled && template.en.trim() === '') found[`templates.${event}.en`] = 'Write the English text, or switch this message off.'
+      if (template.enabled && template.en.trim() === '') found[`templates.${event}.en`] = t('sms.templates.englishRequired')
     }
     setErrors(found)
     if (Object.keys(found).length > 0) return
@@ -87,7 +75,7 @@ export function TemplatesCard({ settings, canManage }: { settings: SmsSettings; 
       {
         onSuccess: (saved) => {
           setDraft(saved.templates)
-          toast.success('Message templates saved.')
+          toast.success(t('sms.templates.saved'))
         },
         onError: (error) => setErrors(fieldErrorMap(error)),
       },
@@ -98,14 +86,12 @@ export function TemplatesCard({ settings, canManage }: { settings: SmsSettings; 
     <Card>
       <CardHeader>
         <CardTitle>
-          <h2>Message templates</h2>
+          <h2>{t('sms.templates.title')}</h2>
         </CardTitle>
-        <CardDescription>
-          Texts sent to customers about their online orders, shop receipts and what they owe, in the language they shopped in. Bangla texts use Unicode, so fewer characters fit in one SMS — each SMS part is charged.
-        </CardDescription>
+        <CardDescription>{t('sms.templates.description')}</CardDescription>
       </CardHeader>
       <CardContent>
-        <form noValidate onSubmit={onSubmit} aria-label="Message templates" className="flex flex-col gap-6">
+        <form noValidate onSubmit={onSubmit} aria-label={t('sms.templates.form')} className="flex flex-col gap-6">
           {templateEvents(draft).map((event) => (
             <TemplateEditor
               key={event}
@@ -122,11 +108,11 @@ export function TemplatesCard({ settings, canManage }: { settings: SmsSettings; 
           {canManage && (
             <div className="flex flex-wrap justify-end gap-2">
               <Button type="button" variant="outline" disabled={!dirty || save.isPending} onClick={() => { setDraft(settings.templates); setErrors({}) }}>
-                Discard
+                {t('sms.discard')}
               </Button>
               <Button type="submit" disabled={!dirty || save.isPending}>
                 {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-                Save templates
+                {t('sms.templates.save')}
               </Button>
             </div>
           )}
@@ -149,7 +135,9 @@ type EditorProps = {
 
 function TemplateEditor({ event, value, fallback, placeholders, vars, canManage, errors, onChange }: EditorProps) {
   const id = useId()
-  const { title, hint } = EVENTS[event]
+  const t = useT()
+  const title = t(`sms.purpose.${event}`)
+  const hint = t(`sms.eventHint.${event}`)
   const refs = { en: useRef<HTMLTextAreaElement>(null), bn: useRef<HTMLTextAreaElement>(null) }
   const [target, setTarget] = useState<Lang>('en')
   const isDefault = value.en === fallback.en && value.bn === fallback.bn
@@ -175,12 +163,12 @@ function TemplateEditor({ event, value, fallback, placeholders, vars, canManage,
         <div className="flex items-center gap-2">
           <Switch id={`${id}-enabled`} checked={value.enabled} disabled={!canManage} onCheckedChange={(on) => onChange({ ...value, enabled: on })} />
           <Label htmlFor={`${id}-enabled`}>
-            Send <span className="sr-only">“{title}”</span>
+            {t('sms.template.send')} <span className="sr-only">{t('sms.template.sendFor', { title })}</span>
           </Label>
         </div>
       </div>
 
-      {LANGS.map(({ value: lang, label }) => {
+      {LANGS.map((lang) => {
         const text = value[lang]
         const error = errors[`templates.${event}.${lang}`]
         const preview = renderSmsTemplate(text, vars, placeholders)
@@ -188,7 +176,7 @@ function TemplateEditor({ event, value, fallback, placeholders, vars, canManage,
         return (
           <div key={lang} className="flex flex-col gap-1.5">
             <Label htmlFor={`${id}-${lang}`}>
-              {label} <span className="sr-only">text for “{title}”</span>
+              {t(`sms.lang.${lang}`)} <span className="sr-only">{t('sms.template.textFor', { title })}</span>
             </Label>
             <Textarea
               id={`${id}-${lang}`}
@@ -197,7 +185,7 @@ function TemplateEditor({ event, value, fallback, placeholders, vars, canManage,
               lang={lang}
               maxLength={MAX_TEMPLATE}
               readOnly={!canManage}
-              placeholder={lang === 'bn' ? 'Empty: Bangla shoppers get the English text.' : undefined}
+              placeholder={lang === 'bn' ? t('sms.template.bnPlaceholder') : undefined}
               value={text}
               aria-invalid={error ? true : undefined}
               aria-describedby={`${id}-${lang}-count`}
@@ -205,7 +193,7 @@ function TemplateEditor({ event, value, fallback, placeholders, vars, canManage,
               onChange={(e) => onChange({ ...value, [lang]: e.target.value })}
             />
             <p id={`${id}-${lang}-count`} className={error ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'} data-testid={`template-${event}-${lang}-count`}>
-              {error ?? (text.trim() === '' ? (lang === 'bn' ? 'Uses the English text.' : 'Empty.') : `${describeSms(count)} with example values`)}
+              {error ?? (text.trim() === '' ? (lang === 'bn' ? t('sms.template.usesEnglish') : t('sms.template.empty')) : t('sms.template.withExamples', { counter: describeSms(count) }))}
             </p>
           </div>
         )
@@ -213,7 +201,7 @@ function TemplateEditor({ event, value, fallback, placeholders, vars, canManage,
 
       {canManage && (
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-xs text-muted-foreground">Insert into the {target === 'en' ? 'English' : 'Bangla'} text:</span>
+          <span className="text-xs text-muted-foreground">{t(`sms.template.insertInto.${target}`)}</span>
           {placeholders.map((name) => (
             <Button
               key={name}
@@ -221,7 +209,7 @@ function TemplateEditor({ event, value, fallback, placeholders, vars, canManage,
               variant="outline"
               size="xs"
               className="font-mono"
-              aria-label={`Insert {${name}} into the ${target === 'en' ? 'English' : 'Bangla'} text of “${title}”`}
+              aria-label={t(`sms.template.insertAria.${target}`, { token: `{${name}}`, title })}
               // Keep the caret in the text area while clicking.
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => insert(name)}
@@ -235,10 +223,10 @@ function TemplateEditor({ event, value, fallback, placeholders, vars, canManage,
             size="xs"
             className="ml-auto"
             disabled={isDefault}
-            aria-label={`Reset “${title}” to default`}
+            aria-label={t('sms.template.resetAria', { title })}
             onClick={() => onChange({ ...value, en: fallback.en, bn: fallback.bn })}
           >
-            <RotateCcwIcon data-icon="inline-start" /> Reset to default
+            <RotateCcwIcon data-icon="inline-start" /> {t('sms.template.reset')}
           </Button>
         </div>
       )}

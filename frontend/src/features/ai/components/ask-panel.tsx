@@ -12,21 +12,17 @@ import { SafeMarkdown } from '@/features/ai/components/safe-markdown'
 import { useAuth, useCan } from '@/features/auth/use-auth'
 import { ReportTable } from '@/features/reports/components/report-table'
 import { displayText } from '@/features/reports/format'
+import { useT } from '@/i18n/use-i18n'
 
-/** Starting points; questions in Bangla work the same way (sent as typed). */
-const EXAMPLE_QUESTIONS = [
-  'What were my best-selling products last week?',
-  'How do this month’s sales compare with last month?',
-  'Which items are low on stock?',
-  'Show sales by branch for last month',
-  'গত সপ্তাহে সবচেয়ে বেশি বিক্রি হওয়া পণ্য কোনগুলো?',
-]
+/** Starting points in the screen's language, the last one in the other (questions are sent as typed). */
+const EXAMPLE_QUESTIONS = ['ai.ask.example1', 'ai.ask.example2', 'ai.ask.example3', 'ai.ask.example4', 'ai.ask.example5'] as const
 
 const numberFormat = new Intl.NumberFormat('en-US')
 
 /** Ask tab: one question at a time, answered from the organization's reports. */
 export function AskPanel() {
   const me = useAuth()
+  const t = useT()
   const ask = useAskMutation()
   const [question, setQuestion] = useState('')
   const [branchId, setBranchId] = useState<string | null>(null)
@@ -40,12 +36,12 @@ export function AskPanel() {
   const submit = (text: string) => {
     const trimmed = text.trim()
     if (trimmed.length < 2) {
-      setValidation('Type a question first.')
+      setValidation(t('ai.ask.empty'))
       inputRef.current?.focus()
       return
     }
     if (trimmed.length > MAX_QUESTION_LENGTH) {
-      setValidation(`Keep the question under ${MAX_QUESTION_LENGTH} characters.`)
+      setValidation(t('ai.ask.tooLong', { max: MAX_QUESTION_LENGTH }))
       return
     }
     setValidation(null)
@@ -75,15 +71,13 @@ export function AskPanel() {
     <div className="flex flex-col gap-6">
       <Card>
         <CardHeader>
-          <CardTitle><h2>Ask about your business</h2></CardTitle>
-          <CardDescription>
-            Answers come only from your reports (sales, stock, purchasing, finance and customers you may see). Ask in English or Bangla.
-          </CardDescription>
+          <CardTitle><h2>{t('ai.ask.title')}</h2></CardTitle>
+          <CardDescription>{t('ai.ask.description')}</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3" aria-label="Ask AI">
+          <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3" aria-label={t('ai.ask.form')}>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor={`${id}-question`}>Your question</Label>
+              <Label htmlFor={`${id}-question`}>{t('ai.ask.question')}</Label>
               <Textarea
                 id={`${id}-question`}
                 ref={inputRef}
@@ -92,7 +86,7 @@ export function AskPanel() {
                 dir="auto"
                 value={question}
                 maxLength={MAX_QUESTION_LENGTH}
-                placeholder="e.g. What were my best-selling products last week?"
+                placeholder={t('ai.ask.placeholder')}
                 aria-invalid={validation ? true : undefined}
                 aria-describedby={`${id}-hint`}
                 onChange={(e) => {
@@ -102,21 +96,21 @@ export function AskPanel() {
                 onKeyDown={onKeyDown}
               />
               <p id={`${id}-hint`} className={validation ? 'text-sm text-destructive' : 'text-xs text-muted-foreground'}>
-                {validation ?? 'Press Enter to ask, Shift+Enter for a new line.'}
+                {validation ?? t('ai.ask.hint')}
               </p>
             </div>
             <div className="flex flex-wrap items-end justify-between gap-3">
               <AiBranchSelect id={`${id}-branch`} value={branchId} onChange={setBranchId} />
               <Button type="submit" disabled={ask.isPending} className="ml-auto">
                 {ask.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <SendHorizontalIcon data-icon="inline-start" />}
-                Ask
+                {t('ai.ask.submit')}
               </Button>
             </div>
           </form>
           <div className="mt-4 flex flex-col gap-2">
-            <p className="text-xs font-medium text-muted-foreground" id={`${id}-examples`}>Try one of these</p>
+            <p className="text-xs font-medium text-muted-foreground" id={`${id}-examples`}>{t('ai.ask.examples')}</p>
             <ul className="flex flex-wrap gap-2" aria-labelledby={`${id}-examples`}>
-              {EXAMPLE_QUESTIONS.map((q) => (
+              {EXAMPLE_QUESTIONS.map((key) => t(key)).map((q) => (
                 <li key={q}>
                   <Button type="button" variant="outline" size="sm" className="h-auto min-h-8 py-1 text-left whitespace-normal" disabled={ask.isPending} onClick={() => askExample(q)}>
                     {q}
@@ -129,10 +123,10 @@ export function AskPanel() {
       </Card>
 
       {/* Answers are announced to screen readers when they arrive. */}
-      <section aria-label="Answer" aria-live="polite" aria-busy={ask.isPending} className="flex flex-col gap-4">
+      <section aria-label={t('ai.ask.answerSection')} aria-live="polite" aria-busy={ask.isPending} className="flex flex-col gap-4">
         {ask.isPending ? (
           <div role="status" className="flex items-center gap-2 rounded-lg border p-4 text-sm text-muted-foreground">
-            <Loader2Icon className="size-4 animate-spin" aria-hidden /> Looking through your reports…
+            <Loader2Icon className="size-4 animate-spin" aria-hidden /> {t('ai.ask.thinking')}
           </div>
         ) : ask.isError ? (
           <AiErrorAlert error={ask.error} />
@@ -146,13 +140,14 @@ export function AskPanel() {
 
 function AskUnavailable() {
   const can = useCan()
+  const t = useT()
   return (
     <div role="note" data-testid="ask-unavailable" className="flex gap-3 rounded-lg border border-dashed p-6 text-sm">
       <BotOffIcon className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
       <div className="flex flex-col gap-1">
-        <p className="font-medium">The AI assistant is turned off for your organization</p>
-        <p className="text-muted-foreground">Reports and the dashboard answer the same questions without AI. {can(AI_PERMISSIONS.insights) ? 'Business and customer insights on this page still show their figures.' : ''}</p>
-        {can(AI_PERMISSIONS.manage) && <p><Link to="/organization#ai-settings" className="font-medium underline underline-offset-4">Turn on AI in Organization settings</Link></p>}
+        <p className="font-medium">{t('ai.ask.off.title')}</p>
+        <p className="text-muted-foreground">{t('ai.ask.off.text')} {can(AI_PERMISSIONS.insights) ? t('ai.ask.off.insights') : ''}</p>
+        {can(AI_PERMISSIONS.manage) && <p><Link to="/organization#ai-settings" className="font-medium underline underline-offset-4">{t('ai.off.turnOn')}</Link></p>}
       </div>
     </div>
   )
@@ -160,20 +155,21 @@ function AskUnavailable() {
 
 function AnswerCard({ question, answer }: { question: string; answer: AskAnswer }) {
   const me = useAuth()
+  const t = useT()
   return (
     <Card data-testid="ai-answer">
       <CardHeader>
-        <CardTitle><h2 className="text-base">Answer</h2></CardTitle>
-        <CardDescription dir="auto">You asked: “{question}”</CardDescription>
+        <CardTitle><h2 className="text-base">{t('ai.answer.title')}</h2></CardTitle>
+        <CardDescription dir="auto">{t('ai.answer.youAsked', { question })}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        {answer.answer ? <SafeMarkdown text={answer.answer} /> : <p className="text-sm text-muted-foreground">The assistant did not return an answer. Try rephrasing the question.</p>}
-        {answer.truncated && <p className="text-xs text-muted-foreground">The answer reached its length limit and may be cut short; ask a narrower question for the rest.</p>}
+        {answer.answer ? <SafeMarkdown text={answer.answer} /> : <p className="text-sm text-muted-foreground">{t('ai.answer.empty')}</p>}
+        {answer.truncated && <p className="text-xs text-muted-foreground">{t('ai.answer.truncated')}</p>}
         {answer.report && <AnswerReportView report={answer.report} timeZone={me.organization?.timezone} currency={me.organization?.base_currency} />}
         {answer.tools_used.length > 0 && <ToolsUsed tools={answer.tools_used} />}
         {answer.usage && (
           <p className="text-xs text-muted-foreground" data-testid="ai-usage">
-            Used {numberFormat.format(answer.usage.input_tokens)} input and {numberFormat.format(answer.usage.output_tokens)} output tokens of your organization’s AI budget.
+            {t('ai.answer.usage', { input: numberFormat.format(answer.usage.input_tokens), output: numberFormat.format(answer.usage.output_tokens) })}
           </p>
         )}
       </CardContent>
@@ -183,6 +179,7 @@ function AnswerCard({ question, answer }: { question: string; answer: AskAnswer 
 
 function AnswerReportView({ report, timeZone, currency }: { report: AnswerReport; timeZone?: string; currency?: string }) {
   const can = useCan()
+  const t = useT()
   const canOpen = can('reports.view') || can('reports.financial')
   if (report.columns.length === 0) return null
   const more = report.total_rows !== null && report.total_rows > report.rows.length
@@ -192,18 +189,18 @@ function AnswerReportView({ report, timeZone, currency }: { report: AnswerReport
         <h3 className="text-sm font-medium">{report.title}</h3>
         {canOpen && report.link && (
           <Button asChild variant="outline" size="sm">
-            <Link to={report.link}>Open full report <ArrowRightIcon data-icon="inline-end" /></Link>
+            <Link to={report.link}>{t('ai.answer.openReport')} <ArrowRightIcon data-icon="inline-end" /></Link>
           </Button>
         )}
       </div>
       {report.rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">The report has no rows for this period.</p>
+        <p className="text-sm text-muted-foreground">{t('ai.answer.noRows')}</p>
       ) : (
-        <ReportTable title={report.title} columns={report.columns} rows={report.rows} totals={report.totals} sort={null} onSort={() => undefined} timeZone={timeZone} note={currency ? `Amounts in ${currency}` : undefined} />
+        <ReportTable title={report.title} columns={report.columns} rows={report.rows} totals={report.totals} sort={null} onSort={() => undefined} timeZone={timeZone} note={currency ? t('ai.answer.amountsIn', { currency }) : undefined} />
       )}
       <p className="text-xs text-muted-foreground">
-        {currency ? `Amounts in ${currency}. ` : ''}
-        {more ? `Showing the first ${report.rows.length} of ${report.total_rows} rows.` : report.rows.length >= 50 ? `Showing the first ${report.rows.length} rows.` : ''}
+        {currency ? t('ai.answer.amountsInSentence', { currency }) : ''}
+        {more ? t('ai.answer.showingOf', { shown: String(report.rows.length), total: String(report.total_rows) }) : report.rows.length >= 50 ? t('ai.answer.showing', { shown: String(report.rows.length) }) : ''}
       </p>
     </div>
   )
@@ -216,17 +213,18 @@ function paramText(value: unknown): string {
 }
 
 function ToolsUsed({ tools }: { tools: ToolUse[] }) {
+  const t = useT()
   return (
     <details className="group rounded-md border px-3 py-2 text-sm" data-testid="ai-tools-used">
       <summary className="cursor-pointer font-medium select-none">
-        How this was answered ({tools.length} {tools.length === 1 ? 'lookup' : 'lookups'})
+        {t('ai.tools.summary', { count: tools.length })}
       </summary>
       <ul className="mt-2 flex flex-col gap-2">
         {tools.map((tool, i) => (
           <li key={i} className="flex flex-col gap-1">
             <span className="flex flex-wrap items-center gap-2">
               <code className="w-fit rounded bg-muted px-1 py-0.5 font-mono text-xs">{tool.name}</code>
-              {!tool.ok && <Badge variant="warning">Not run</Badge>}
+              {!tool.ok && <Badge variant="warning">{t('ai.tools.notRun')}</Badge>}
             </span>
             {Object.keys(tool.params).length > 0 && (
               <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
@@ -241,7 +239,7 @@ function ToolsUsed({ tools }: { tools: ToolUse[] }) {
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-xs text-muted-foreground">The assistant can only run the organization’s predefined reports with your permissions; it never changes data.</p>
+      <p className="mt-2 text-xs text-muted-foreground">{t('ai.tools.note')}</p>
     </details>
   )
 }

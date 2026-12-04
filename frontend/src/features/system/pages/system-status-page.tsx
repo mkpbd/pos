@@ -6,75 +6,74 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { useCurrentUserQuery } from '@/features/auth/api'
 import { useHealthQuery } from '@/features/system/api'
 import { OperationsView } from '@/features/system/components/operations-view'
-
-const CHECK_LABELS: Record<string, string> = {
-  database: 'Database (PostgreSQL)',
-  cache: 'Cache',
-}
+import { enumLabel } from '@/i18n/labels'
+import { useI18n, useT } from '@/i18n/use-i18n'
 
 /** /system-status — backend health for everyone; platform admins get the operations view (G1b). */
 export function SystemStatusPage() {
+  const t = useT()
   const { data: me, isPending } = useCurrentUserQuery()
 
   // Inside the app the session is already loaded (RequireAuth); never show the wrong view while it loads.
-  if (isPending) return <LoadingState rows={2} label="Loading system status" />
+  if (isPending) return <LoadingState rows={2} label={t('system.loading')} />
   if (me?.user.is_platform_admin) return <OperationsView adminEmail={me.user.email} />
   return <BackendHealth />
 }
 
 function BackendHealth() {
+  const { t, time } = useI18n()
   const { data, error, isPending, isFetching, refetch, dataUpdatedAt } = useHealthQuery()
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <div>
-        <h1 className="font-heading text-2xl font-semibold tracking-tight">System status</h1>
-        <p className="text-sm text-muted-foreground">Live connectivity of the POS backend and its dependencies.</p>
+        <h1 className="font-heading text-2xl font-semibold tracking-tight">{t('system.title')}</h1>
+        <p className="text-sm text-muted-foreground">{t('system.backend.description')}</p>
       </div>
 
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            Backend
+            {t('system.backend.title')}
             {data && (
               <Badge variant={data.status === 'ok' ? 'success' : 'destructive'}>
-                {data.status === 'ok' ? 'Operational' : 'Degraded'}
+                {data.status === 'ok' ? t('system.backend.operational') : t('system.backend.degraded')}
               </Badge>
             )}
           </CardTitle>
           <CardDescription>
-            {dataUpdatedAt ? `Last checked ${new Date(dataUpdatedAt).toLocaleTimeString()}` : 'Checking…'}
+            {dataUpdatedAt ? t('system.backend.lastChecked', { time: time(dataUpdatedAt) }) : t('system.backend.checking')}
           </CardDescription>
           <CardAction>
             <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
               <RotateCwIcon data-icon="inline-start" className={isFetching ? 'animate-spin' : undefined} />
-              Refresh
+              {t('system.refresh')}
             </Button>
           </CardAction>
         </CardHeader>
         <CardContent>
           {isPending ? (
-            <LoadingState rows={2} label="Checking system health" />
+            <LoadingState rows={2} label={t('system.backend.loading')} />
           ) : error ? (
-            <ErrorState title="Backend unreachable" error={error} onRetry={() => refetch()} />
+            <ErrorState title={t('system.backend.unreachable')} error={error} onRetry={() => refetch()} />
           ) : (
             <ul className="divide-y rounded-md border">
               {Object.entries(data.checks).map(([name, status]) => (
                 <li key={name} className="flex items-center justify-between px-4 py-3 text-sm">
-                  <span>{CHECK_LABELS[name] ?? name}</span>
+                  <span>{enumLabel(t, 'system.backend.check', name)}</span>
                   {status === 'ok' ? (
                     <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
-                      <CheckCircle2Icon className="size-4" aria-hidden /> OK
+                      <CheckCircle2Icon className="size-4" aria-hidden /> {t('system.status.ok')}
                     </span>
                   ) : (
                     <span className="flex items-center gap-1.5 text-destructive">
-                      <XCircleIcon className="size-4" aria-hidden /> Failing
+                      <XCircleIcon className="size-4" aria-hidden /> {t('system.status.fail')}
                     </span>
                   )}
                 </li>
               ))}
               <li className="flex items-center justify-between px-4 py-3 text-sm text-muted-foreground">
-                <span>Environment</span>
+                <span>{t('system.backend.environment')}</span>
                 <span className="font-mono">{data.environment}</span>
               </li>
             </ul>

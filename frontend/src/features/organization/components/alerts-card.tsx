@@ -13,28 +13,25 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { useAlertSettingsQuery, useSaveAlertSettingsMutation, type AlertSettings, type DueReminderSchedule } from '@/features/organization/api'
+import { useT } from '@/i18n/use-i18n'
 import { handleFormError } from '@/lib/forms'
 
 const HOURS = Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: `${String(h).padStart(2, '0')}:00` }))
-const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((label, i) => ({ value: String(i + 1), label }))
-const SCHEDULES: { value: DueReminderSchedule; label: string }[] = [
-  { value: 'off', label: 'Off' },
-  { value: 'weekly', label: 'Weekly' },
-  { value: 'monthly', label: 'Monthly (on the 1st)' },
-]
+const WEEKDAYS = ['1', '2', '3', '4', '5', '6', '7'] as const
+const SCHEDULES: DueReminderSchedule[] = ['off', 'weekly', 'monthly']
 
 const whole = (max: number, message: string) => z.string().trim().regex(/^\d{1,4}$/, message).refine((v) => Number(v) <= max, message)
 
 const schema = z.object({
   daily_summary: z.boolean(),
   daily_summary_hour: z.string(),
-  expiry_alert_days: whole(365, 'Whole days, 0–365.'),
-  register_open_hours: whole(168, 'Whole hours, 0–168.'),
+  expiry_alert_days: whole(365, 'organization.alerts.validation.days365'),
+  register_open_hours: whole(168, 'organization.alerts.validation.hours168'),
   due_reminders: z.enum(['off', 'weekly', 'monthly']),
   due_reminder_weekday: z.string(),
-  due_reminder_min: z.string().trim().regex(/^\d{1,10}(\.\d{1,2})?$/, 'An amount, e.g. 100 or 250.50.'),
+  due_reminder_min: z.string().trim().regex(/^\d{1,10}(\.\d{1,2})?$/, 'organization.alerts.validation.amount'),
   supplier_bills_due: z.boolean(),
-  supplier_bills_days_ahead: whole(14, 'Whole days, 1–14.').refine((v) => Number(v) >= 1, 'Whole days, 1–14.'),
+  supplier_bills_days_ahead: whole(14, 'organization.alerts.validation.days14').refine((v) => Number(v) >= 1, 'organization.alerts.validation.days14'),
   purchase_orders_overdue: z.boolean(),
   write_offs_pending: z.boolean(),
 })
@@ -78,6 +75,7 @@ function ChoiceField({ label, value, options, onChange, disabled }: { label: str
  * Hours and days are in the organization's timezone.
  */
 export function AlertsCard() {
+  const t = useT()
   const switchId = useId()
   const settings = useAlertSettingsQuery()
   const save = useSaveAlertSettingsMutation()
@@ -110,7 +108,7 @@ export function AlertsCard() {
       {
         onSuccess: (saved) => {
           form.reset(toValues(saved))
-          toast.success('Alert settings saved.')
+          toast.success(t('organization.alerts.saved'))
         },
         onError: (e) => handleFormError(e, form.setError, [...FIELDS]),
       },
@@ -120,83 +118,83 @@ export function AlertsCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Alerts & reminders</CardTitle>
-        <CardDescription>In-app alerts for owners and managers, and SMS reminders to customers who owe money. Times are in the organization’s timezone.</CardDescription>
+        <CardTitle>{t('organization.alerts.title')}</CardTitle>
+        <CardDescription>{t('organization.alerts.description')}</CardDescription>
       </CardHeader>
       {settings.isPending ? (
-        <CardContent><LoadingState rows={3} label="Loading alert settings" /></CardContent>
+        <CardContent><LoadingState rows={3} label={t('organization.alerts.loading')} /></CardContent>
       ) : settings.error ? (
         <CardContent><ErrorState error={settings.error} onRetry={() => settings.refetch()} /></CardContent>
       ) : (
-        <form onSubmit={onSubmit} noValidate aria-label="Alerts and reminders">
+        <form onSubmit={onSubmit} noValidate aria-label={t('organization.alerts.form')}>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5 sm:col-span-2">
               <div className="flex items-center gap-2">
                 <Controller control={form.control} name="daily_summary" render={({ field }) => <Switch id={switchId} checked={field.value} onCheckedChange={field.onChange} />} />
-                <Label htmlFor={switchId}>Daily summary</Label>
+                <Label htmlFor={switchId}>{t('organization.alerts.dailySummary')}</Label>
               </div>
-              <p className="text-sm text-muted-foreground">Today’s sales, cash, refunds, web orders, best sellers and low stock — in the app and by e-mail to people who see the dashboard.</p>
+              <p className="text-sm text-muted-foreground">{t('organization.alerts.dailySummaryHelp')}</p>
             </div>
             <Controller
               control={form.control}
               name="daily_summary_hour"
-              render={({ field }) => <ChoiceField label="Summary time" value={field.value} options={HOURS} onChange={field.onChange} disabled={!summaryOn} />}
+              render={({ field }) => <ChoiceField label={t('organization.alerts.summaryTime')} value={field.value} options={HOURS} onChange={field.onChange} disabled={!summaryOn} />}
             />
             <span className="hidden sm:block" />
-            <FormField label="Expiry alert (days ahead)" error={errors.expiry_alert_days?.message} hint="Batches in stock expiring this soon, each morning. 0 turns it off.">
+            <FormField label={t('organization.alerts.expiryDays')} error={errors.expiry_alert_days?.message} hint={t('organization.alerts.expiryHelp')}>
               <Input inputMode="numeric" {...form.register('expiry_alert_days')} />
             </FormField>
-            <FormField label="Open register alert (hours)" error={errors.register_open_hours?.message} hint="Registers left open longer than this. 0 turns it off.">
+            <FormField label={t('organization.alerts.registerHours')} error={errors.register_open_hours?.message} hint={t('organization.alerts.registerHelp')}>
               <Input inputMode="numeric" {...form.register('register_open_hours')} />
             </FormField>
             <Controller
               control={form.control}
               name="due_reminders"
-              render={({ field }) => <ChoiceField label="Due reminders (SMS)" value={field.value} options={SCHEDULES} onChange={field.onChange} />}
+              render={({ field }) => <ChoiceField label={t('organization.alerts.dueReminders')} value={field.value} options={SCHEDULES.map((value) => ({ value, label: t(`organization.alerts.schedule.${value}`) }))} onChange={field.onChange} />}
             />
             {schedule === 'weekly' ? (
               <Controller
                 control={form.control}
                 name="due_reminder_weekday"
-                render={({ field }) => <ChoiceField label="Day of the week" value={field.value} options={WEEKDAYS} onChange={field.onChange} />}
+                render={({ field }) => <ChoiceField label={t('organization.alerts.weekday')} value={field.value} options={WEEKDAYS.map((value) => ({ value, label: t(`organization.alerts.weekday.${value}`) }))} onChange={field.onChange} />}
               />
             ) : (
               <span className="hidden sm:block" />
             )}
             {schedule !== 'off' && (
-              <FormField label="Minimum amount owed" error={errors.due_reminder_min?.message} hint="Customers owing less are not reminded.">
+              <FormField label={t('organization.alerts.minimum')} error={errors.due_reminder_min?.message} hint={t('organization.alerts.minimumHelp')}>
                 <Input inputMode="decimal" {...form.register('due_reminder_min')} />
               </FormField>
             )}
             <div className="flex flex-col gap-1.5 sm:col-span-2">
               <div className="flex items-center gap-2">
                 <Controller control={form.control} name="supplier_bills_due" render={({ field }) => <Switch id={billsSwitchId} checked={field.value} onCheckedChange={field.onChange} />} />
-                <Label htmlFor={billsSwitchId}>Supplier bills due</Label>
+                <Label htmlFor={billsSwitchId}>{t('organization.alerts.supplierBills')}</Label>
               </div>
-              <p className="text-sm text-muted-foreground">Each morning, supplier bills that are overdue or due soon — to people who pay suppliers.</p>
+              <p className="text-sm text-muted-foreground">{t('organization.alerts.supplierBillsHelp')}</p>
             </div>
-            <FormField label="Bills due within (days)" error={errors.supplier_bills_days_ahead?.message} hint="1–14 days ahead.">
+            <FormField label={t('organization.alerts.billsDays')} error={errors.supplier_bills_days_ahead?.message} hint={t('organization.alerts.billsDaysHelp')}>
               <Input inputMode="numeric" {...form.register('supplier_bills_days_ahead')} />
             </FormField>
             <div className="flex flex-col gap-1.5 sm:col-span-2">
               <div className="flex items-center gap-2">
                 <Controller control={form.control} name="purchase_orders_overdue" render={({ field }) => <Switch id={overdueSwitchId} checked={field.value} onCheckedChange={field.onChange} />} />
-                <Label htmlFor={overdueSwitchId}>Overdue purchase orders</Label>
+                <Label htmlFor={overdueSwitchId}>{t('organization.alerts.overduePos')}</Label>
               </div>
-              <p className="text-sm text-muted-foreground">Each morning, purchase orders past their expected delivery date and follow-ups due today — to people who manage purchasing.</p>
+              <p className="text-sm text-muted-foreground">{t('organization.alerts.overduePosHelp')}</p>
             </div>
             <div className="flex flex-col gap-1.5 sm:col-span-2">
               <div className="flex items-center gap-2">
                 <Controller control={form.control} name="write_offs_pending" render={({ field }) => <Switch id={writeOffSwitchId} checked={field.value} onCheckedChange={field.onChange} />} />
-                <Label htmlFor={writeOffSwitchId}>Pending write-offs</Label>
+                <Label htmlFor={writeOffSwitchId}>{t('organization.alerts.writeOffs')}</Label>
               </div>
-              <p className="text-sm text-muted-foreground">Each morning, stock write-offs waiting for approval for more than a day — to people who approve them.</p>
+              <p className="text-sm text-muted-foreground">{t('organization.alerts.writeOffsHelp')}</p>
             </div>
           </CardContent>
           <CardFooter className="justify-end pt-4">
             <Button type="submit" disabled={save.isPending || !isDirty}>
               {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-              Save alerts
+              {t('organization.alerts.save')}
             </Button>
           </CardFooter>
         </form>

@@ -6,6 +6,7 @@ import type { ReportColumn, ReportRow } from '@/features/reports/api'
 import { documentLink } from '@/features/reports/columns'
 import { formatCell, isNumericType } from '@/features/reports/format'
 import { parseSort } from '@/features/reports/params'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 
 type Props = {
@@ -24,6 +25,7 @@ type Props = {
 export function ReportTable({ title, columns, rows, totals, sort, onSort, timeZone, note }: Props) {
   const current = parseSort(sort)
   const can = useCan()
+  const t = useT()
 
   const toggle = (column: ReportColumn) => {
     // Numbers sort high-to-low first; text and dates A–Z / oldest first.
@@ -52,7 +54,7 @@ export function ReportTable({ title, columns, rows, totals, sort, onSort, timeZo
                     <button type="button" className="inline-flex items-center gap-1 font-medium hover:text-foreground" onClick={() => toggle(c)}>
                       {c.label}
                       <Icon className={cn('size-3.5', !active && 'text-muted-foreground/60')} aria-hidden />
-                      <span className="sr-only">{active ? (current.desc ? ', sorted high to low' : ', sorted low to high') : ', sort'}</span>
+                      <span className="sr-only">{active ? (current.desc ? t('reports.table.sortedDesc') : t('reports.table.sortedAsc')) : t('reports.table.sort')}</span>
                     </button>
                   ) : (
                     c.label
@@ -82,7 +84,7 @@ export function ReportTable({ title, columns, rows, totals, sort, onSort, timeZo
             <TableRow data-testid="report-totals">
               {columns.map((c, i) => {
                 const value = totals[c.key]
-                const text = value === undefined || value === null ? (i === 0 ? 'Total' : '') : formatCell(c.type, value, { timeZone })
+                const text = value === undefined || value === null ? (i === 0 ? t('reports.table.total') : '') : formatCell(c.type, value, { timeZone })
                 return i === 0 ? (
                   <TableHead key={c.key} scope="row" className="sticky left-0 z-[1] bg-muted font-semibold text-foreground">{text}</TableHead>
                 ) : (

@@ -6,18 +6,21 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { useSendTestMailMutation } from '@/features/system/api'
+import { errorMessage } from '@/i18n/api-errors'
+import { useT } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /** POST /platform/system/mail-test — sent synchronously, so a mail server failure shows up right here. */
 export function MailTestDialog({ open, onOpenChange, defaultTo }: { open: boolean; onOpenChange: (open: boolean) => void; defaultTo: string }) {
+  const t = useT()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Send a test e-mail</DialogTitle>
-          <DialogDescription>Sends a short plain e-mail right now with the configured mailer, so you can see whether e-mail works.</DialogDescription>
+          <DialogTitle>{t('system.mail.title')}</DialogTitle>
+          <DialogDescription>{t('system.mail.description')}</DialogDescription>
         </DialogHeader>
         {/* Mounted only while open: every opening starts from a clean form. */}
         {open && <MailTestForm defaultTo={defaultTo} onDone={() => onOpenChange(false)} onCancel={() => onOpenChange(false)} />}
@@ -27,6 +30,7 @@ export function MailTestDialog({ open, onOpenChange, defaultTo }: { open: boolea
 }
 
 function MailTestForm({ defaultTo, onDone, onCancel }: { defaultTo: string; onDone: () => void; onCancel: () => void }) {
+  const t = useT()
   const send = useSendTestMailMutation()
   const [to, setTo] = useState(defaultTo)
   const [fieldError, setFieldError] = useState<string | undefined>()
@@ -37,13 +41,13 @@ function MailTestForm({ defaultTo, onDone, onCancel }: { defaultTo: string; onDo
     const address = to.trim()
     setFailure(null)
     if (!EMAIL.test(address)) {
-      setFieldError('Enter a valid e-mail address.')
+      setFieldError(t('system.mail.invalid'))
       return
     }
     setFieldError(undefined)
     send.mutate(address, {
       onSuccess: () => {
-        toast.success(`Test e-mail sent to ${address}.`)
+        toast.success(t('system.mail.sent', { address }))
         onDone()
       },
       onError: (error) => {
@@ -52,14 +56,14 @@ function MailTestForm({ defaultTo, onDone, onCancel }: { defaultTo: string; onDo
           return
         }
         // MAIL_FAILED already reads "The test e-mail could not be sent: <reason>".
-        setFailure(error.message)
+        setFailure(errorMessage(error))
       },
     })
   }
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-      <FormField label="Send to" error={fieldError}>
+      <FormField label={t('system.mail.to')} error={fieldError}>
         <Input type="email" autoComplete="email" value={to} onChange={(e) => setTo(e.target.value)} />
       </FormField>
       {failure && (
@@ -69,11 +73,11 @@ function MailTestForm({ defaultTo, onDone, onCancel }: { defaultTo: string; onDo
       )}
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onCancel}>
-          Cancel
+          {t('common.cancel')}
         </Button>
         <Button type="submit" disabled={send.isPending}>
           {send.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" aria-hidden />}
-          Send test e-mail
+          {t('system.mail.send')}
         </Button>
       </DialogFooter>
     </form>

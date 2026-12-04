@@ -1,4 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { errorMessage } from '@/i18n/api-errors'
+import type { AdminMessageKey } from '@/i18n/types'
+import { currentI18n, translate } from '@/i18n/use-i18n'
 import { api, ApiError, toPaginated, type Paginated } from '@/lib/api/client'
 import { fieldErrorMap } from '@/lib/forms'
 import { downloadFile } from '@/lib/api/download'
@@ -12,13 +15,14 @@ import { addDecimal, compareDecimal, isZeroDecimal, MONEY_PATTERN, subtractDecim
 
 export type AccountType = 'asset' | 'liability' | 'equity' | 'income' | 'expense'
 
-export const ACCOUNT_TYPES: Record<AccountType, string> = {
-  asset: 'Asset',
-  liability: 'Liability',
-  equity: 'Equity',
-  income: 'Income',
-  expense: 'Expense',
+/** BN3a: labels read in the current language (`<prefix>.<key>`), enumerable like a plain record. */
+function labels<K extends string>(prefix: string, keys: readonly K[]): Record<K, string> {
+  const out = {} as Record<K, string>
+  for (const key of keys) Object.defineProperty(out, key, { enumerable: true, get: () => translate(`${prefix}.${key}` as AdminMessageKey) })
+  return out
 }
+
+export const ACCOUNT_TYPES: Record<AccountType, string> = labels('accounting.type', ['asset', 'liability', 'equity', 'income', 'expense'])
 
 export type Account = {
   id: string
@@ -54,12 +58,7 @@ export type JournalSource = { type: string; id: string | null; number: string | 
 
 export type JournalKind = 'post' | 'reversal' | 'manual' | 'opening'
 
-export const JOURNAL_KINDS: Record<JournalKind, string> = {
-  post: 'Automatic',
-  reversal: 'Reversal',
-  manual: 'Manual',
-  opening: 'Opening',
-}
+export const JOURNAL_KINDS: Record<JournalKind, string> = labels('accounting.kind', ['post', 'reversal', 'manual', 'opening'])
 
 export type JournalLine = {
   id: string
@@ -161,40 +160,14 @@ export type PostingFailure = {
 export type PostingStatus = { failures: PostingFailure[]; unposted_counts: Record<string, number>; posted_from?: string | null }
 
 /** Source documents the poster knows, for filters and labels. */
-export const SOURCE_TYPES: Record<string, string> = {
-  sale: 'Sale',
-  sale_cancellation: 'Sale cancellation',
-  sale_return: 'Sale return',
-  customer_payment: 'Customer payment',
-  goods_receipt: 'Goods receipt',
-  purchase_return: 'Purchase return',
-  supplier_payment: 'Supplier payment',
-  supplier_payment_void: 'Supplier payment void',
-  supplier_refund: 'Supplier refund',
-  supplier_refund_void: 'Supplier refund void',
-  expense: 'Expense',
-  expense_void: 'Expense void',
-  stock_adjustment: 'Stock adjustment',
-  stocktake: 'Stocktake',
-  web_order: 'Web order',
-  web_order_payment: 'Web order payment',
-  web_order_refund: 'Web order refund',
-  web_order_return: 'Web order return',
-  web_order_cancellation: 'Web order cancellation',
-  cod_remittance: 'COD remittance',
-  landed_cost_voucher: 'Landed cost voucher',
-  store_credit_top_up: 'Store credit advance',
-  store_credit_withdrawal: 'Store credit pay-out',
-  store_credit_adjustment: 'Store credit adjustment',
-  gift_card_sale: 'Gift card sale',
-  gift_card_issue: 'Voucher issued',
-  gift_card_void: 'Gift card void',
-  cash_in: 'Cash in',
-  cash_out: 'Cash out',
-  register_close: 'Register close',
-}
+export const SOURCE_TYPES: Record<string, string> = labels('accounting.source', [
+  'sale', 'sale_cancellation', 'sale_return', 'customer_payment', 'goods_receipt', 'purchase_return', 'supplier_payment', 'supplier_payment_void',
+  'supplier_refund', 'supplier_refund_void', 'expense', 'expense_void', 'stock_adjustment', 'stocktake', 'web_order', 'web_order_payment',
+  'web_order_refund', 'web_order_return', 'web_order_cancellation', 'cod_remittance', 'landed_cost_voucher', 'store_credit_top_up',
+  'store_credit_withdrawal', 'store_credit_adjustment', 'gift_card_sale', 'gift_card_issue', 'gift_card_void', 'cash_in', 'cash_out', 'register_close',
+])
 
-export const sourceLabel = (type: string | null | undefined) => (type ? (SOURCE_TYPES[type] ?? type.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())) : 'Manual')
+export const sourceLabel = (type: string | null | undefined) => (type ? (SOURCE_TYPES[type] ?? type.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())) : translate('accounting.kind.manual'))
 
 /** Where a journal's source document opens in the SPA (list pages where there is no detail page), with its permission. */
 export function sourceLink(type: string | null | undefined, id: string | null | undefined): { to: string; permission: string } | null {
@@ -456,12 +429,10 @@ export function useRepostMutation() {
 export function bookErrors(error: unknown): Record<string, string> {
   if (error instanceof ApiError && error.code === 'PERIOD_LOCKED') {
     const through = [error.details.locked_through, error.details.lock_date, error.details.date].find((v) => typeof v === 'string')
-    return {
-      form: through
-        ? `The books are locked through ${through}. Date it after that day, or ask an accountant to move the lock under Accounting → Settings.`
-        : 'The books are locked for this date. Date it later, or ask an accountant to move the lock under Accounting → Settings.',
-    }
+    return { form: through ? translate('accounting.error.lockedThrough', { date: through }) : translate('accounting.error.locked') }
   }
+  // ACCOUNT_INACTIVE is also the code of a deactivated user: here it is a ledger account.
+  if (error instanceof ApiError && error.code === 'ACCOUNT_INACTIVE' && currentI18n().locale !== 'en') return { form: translate('accounting.error.accountInactive') }
   return fieldErrorMap(error)
 }
 
@@ -481,15 +452,15 @@ export type TransferDraft = { date: string; fromId: string; toId: string; amount
 /** Client checks of a transfer before sending (the server checks again): keys are the request fields. */
 export function transferErrors(d: TransferDraft): Record<string, string> {
   const errors: Record<string, string> = {}
-  if (!d.date) errors.date = 'Choose the date.'
-  if (!d.fromId) errors.from_account_id = 'Choose the account the money leaves.'
-  if (!d.toId) errors.to_account_id = 'Choose the account the money goes to.'
-  else if (d.toId === d.fromId) errors.to_account_id = 'Choose a different account from the one the money leaves.'
-  if (!positive(d.amount)) errors.amount = 'Enter an amount above zero (up to 2 decimals).'
-  if (!d.memo.trim()) errors.memo = 'Say what the transfer is for.'
+  if (!d.date) errors.date = translate('accounting.transfer.error.date')
+  if (!d.fromId) errors.from_account_id = translate('accounting.transfer.error.from')
+  if (!d.toId) errors.to_account_id = translate('accounting.transfer.error.to')
+  else if (d.toId === d.fromId) errors.to_account_id = translate('accounting.transfer.error.same')
+  if (!positive(d.amount)) errors.amount = translate('accounting.transfer.error.amount')
+  if (!d.memo.trim()) errors.memo = translate('accounting.transfer.error.memo')
   if (d.feeAmount.trim()) {
-    if (!positive(d.feeAmount)) errors.fee_amount = 'Enter a fee above zero (up to 2 decimals), or leave it empty.'
-    else if (!d.feeAccountId) errors.fee_account_id = 'Choose the expense account the fee goes to.'
+    if (!positive(d.feeAmount)) errors.fee_amount = translate('accounting.transfer.error.fee')
+    else if (!d.feeAccountId) errors.fee_account_id = translate('accounting.transfer.error.feeAccount')
   }
   return errors
 }
@@ -549,21 +520,17 @@ export type ReconciliationDetail = Reconciliation & {
 
 /** The ACC2 reconciliation refusals as sentences (else the server's message). */
 export function reconcileErrorText(error: unknown): string {
-  if (!(error instanceof ApiError)) return 'Something went wrong.'
+  if (!(error instanceof ApiError)) return translate('common.error.generic')
   switch (error.code) {
     case 'RECONCILIATION_FINISHED':
-      return 'This reconciliation is finished. Undo it first to change it.'
     case 'RECONCILIATION_NOT_LATEST':
-      return 'Only the latest finished reconciliation of this account can be undone.'
     case 'RECONCILIATION_NOT_FINISHED':
-      return 'Only a finished reconciliation can be undone.'
     case 'RECONCILIATION_OPEN':
-      return 'This account already has a reconciliation in progress. Finish or delete it first.'
     case 'RECONCILIATION_NOT_BALANCED':
-      return 'The cleared balance does not match the statement yet: the difference must be zero to finish.'
+      return translate(`accounting.reconcile.error.${error.code as 'RECONCILIATION_FINISHED' | 'RECONCILIATION_NOT_LATEST' | 'RECONCILIATION_NOT_FINISHED' | 'RECONCILIATION_OPEN' | 'RECONCILIATION_NOT_BALANCED'}`)
   }
-  if (error.status === 403) return 'Bank reconciliation covers every branch, so it needs access to all branches. Ask an administrator.'
-  return error.message
+  if (error.status === 403) return translate('accounting.reconcile.error.allBranches')
+  return errorMessage(error)
 }
 
 /**

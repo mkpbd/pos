@@ -12,6 +12,7 @@ import { DateRangeFilter } from '@/features/reports/components/date-range-filter
 import { EntityFilter } from '@/features/reports/components/entity-filter'
 import { ENTITY_SOURCES } from '@/features/reports/entity-sources'
 import { isRanged } from '@/features/reports/params'
+import { useT } from '@/i18n/use-i18n'
 import { api, toPaginated } from '@/lib/api/client'
 
 const ALL = '__all__'
@@ -32,11 +33,12 @@ const RANGE_KEYS = new Set(['date_from', 'date_to'])
  */
 export function ReportFilters({ definition, values, onChange }: Props) {
   const me = useAuth()
+  const t = useT()
   const timeZone = me.organization?.timezone
   const params = definition.params.filter((p) => !RANGE_KEYS.has(p.key))
 
   return (
-    <div className="flex flex-col gap-3 rounded-md border bg-card p-3 sm:p-4" role="group" aria-label="Report filters">
+    <div className="flex flex-col gap-3 rounded-md border bg-card p-3 sm:p-4" role="group" aria-label={t('reports.filters')}>
       {isRanged(definition) && (
         <DateRangeFilter
           key={`${values.date_from}|${values.date_to}`}
@@ -59,6 +61,7 @@ export function ReportFilters({ definition, values, onChange }: Props) {
 function ParamControl({ param, values, onChange }: { param: ReportParam; values: Record<string, string>; onChange: Props['onChange'] }) {
   const me = useAuth()
   const can = useCan()
+  const t = useT()
   const value = values[param.key] ?? ''
   const id = `report-${param.key}`
   const set = (v: string | null) => onChange({ [param.key]: v })
@@ -71,7 +74,7 @@ function ParamControl({ param, values, onChange }: { param: ReportParam; values:
         id={id}
         label={param.label}
         value={value}
-        allLabel={param.required ? null : 'All branches'}
+        allLabel={param.required ? null : t('reports.filter.allBranches')}
         options={me.branches.map((b) => ({ value: b.id, label: b.name }))}
         onChange={(v) => onChange({ [param.key]: v, ...(values.store_id ? { store_id: null } : {}) })}
       />
@@ -90,7 +93,7 @@ function ParamControl({ param, values, onChange }: { param: ReportParam; values:
   if (param.type === 'enum' || param.options.length > 0) {
     // A choice with a default (e.g. channel = all) always has a value; others may be cleared.
     const clearable = !param.required && param.default === null && !param.options.some((o) => o.value === 'all')
-    return <ChoiceField id={id} label={param.label} value={value} allLabel={clearable ? 'Any' : null} options={param.options} onChange={set} />
+    return <ChoiceField id={id} label={param.label} value={value} allLabel={clearable ? t('reports.filter.any') : null} options={param.options} onChange={set} />
   }
   if (param.type === 'date') {
     return (
@@ -129,11 +132,12 @@ function ChoiceField({ id, label, value, options, allLabel, onChange }: {
   allLabel: string | null
   onChange: (value: string | null) => void
 }) {
+  const t = useT()
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={id}>{label}</Label>
       <Select value={value || (allLabel ? ALL : undefined)} onValueChange={(v) => onChange(v === ALL ? null : v)}>
-        <SelectTrigger id={id} className="w-full sm:w-44"><SelectValue placeholder="Choose…" /></SelectTrigger>
+        <SelectTrigger id={id} className="w-full sm:w-44"><SelectValue placeholder={t('reports.filter.choose')} /></SelectTrigger>
         <SelectContent>
           {allLabel && <SelectItem value={ALL}>{allLabel}</SelectItem>}
           {options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
@@ -145,6 +149,7 @@ function ChoiceField({ id, label, value, options, allLabel, onChange }: {
 
 function StoreField({ id, label, value, branchId, required, onChange }: { id: string; label: string; value: string; branchId: string; required: boolean; onChange: (v: string | null) => void }) {
   const can = useCan()
+  const t = useT()
   const allowed = can('branches.view')
   const params = { page: 1, per_page: 100, is_active: true }
   const branches = useQuery({
@@ -162,9 +167,9 @@ function StoreField({ id, label, value, branchId, required, onChange }: { id: st
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={id}>{label}</Label>
       <Select value={value || (required ? undefined : ALL)} onValueChange={(v) => onChange(v === ALL ? null : v)}>
-        <SelectTrigger id={id} className="w-full sm:w-48"><SelectValue placeholder={branches.isPending ? 'Loading stores…' : 'Choose a store'} /></SelectTrigger>
+        <SelectTrigger id={id} className="w-full sm:w-48"><SelectValue placeholder={branches.isPending ? t('common.store.loading') : t('common.store.placeholder')} /></SelectTrigger>
         <SelectContent>
-          {!required && <SelectItem value={ALL}>All stores</SelectItem>}
+          {!required && <SelectItem value={ALL}>{t('reports.filter.allStores')}</SelectItem>}
           {groups.map(({ branch, stores }) => (
             <SelectGroup key={branch.id}>
               <SelectLabel>{branch.name}</SelectLabel>
@@ -178,6 +183,7 @@ function StoreField({ id, label, value, branchId, required, onChange }: { id: st
 }
 
 function TaxonomyField({ id, kind, label, value, required, onChange }: { id: string; kind: 'categories' | 'brands'; label: string; value: string; required: boolean; onChange: (v: string | null) => void }) {
+  const t = useT()
   const categories = useCatalogList('categories', kind === 'categories')
   const brands = useCatalogList('brands', kind === 'brands')
   const options = useMemo(
@@ -187,7 +193,7 @@ function TaxonomyField({ id, kind, label, value, required, onChange }: { id: str
         : (brands.data ?? []).map((b) => ({ value: b.id, label: b.name })),
     [kind, categories.data, brands.data],
   )
-  return <ChoiceField id={id} label={label} value={value} options={options} allLabel={required ? null : kind === 'categories' ? 'All categories' : 'All brands'} onChange={onChange} />
+  return <ChoiceField id={id} label={label} value={value} options={options} allLabel={required ? null : kind === 'categories' ? t('reports.filter.allCategories') : t('reports.filter.allBrands')} onChange={onChange} />
 }
 
 /** Free text / number params apply on Enter or when the field loses focus. */
@@ -219,11 +225,12 @@ function TextField({ id, param, value, onChange }: { id: string; param: ReportPa
 }
 
 function EntityChip({ label, onClear }: { label: string; onClear: () => void }) {
+  const t = useT()
   return (
     <div className="flex flex-col gap-1.5">
       <span className="text-sm leading-none font-medium">{label}</span>
-      <button type="button" className="flex h-9 items-center gap-2 rounded-md border px-3 text-sm text-muted-foreground hover:bg-muted" onClick={onClear} aria-label={`Clear ${label.toLowerCase()} filter`}>
-        Filtered · clear
+      <button type="button" className="flex h-9 items-center gap-2 rounded-md border px-3 text-sm text-muted-foreground hover:bg-muted" onClick={onClear} aria-label={t('reports.filter.clear', { label: label.toLowerCase() })}>
+        {t('reports.filter.filtered')}
       </button>
     </div>
   )

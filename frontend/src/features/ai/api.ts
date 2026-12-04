@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError } from '@/lib/api/client'
 import type { CurrentUser } from '@/features/auth/types'
 import { normalizeColumns, type ReportColumn, type ReportRow } from '@/features/reports/api'
+import { errorMessage } from '@/i18n/api-errors'
+import { translate } from '@/i18n/use-i18n'
 
 /**
  * Phase 8 (AI1): Ask AI, business insights, customer insights, reorder explanations and the
@@ -175,7 +177,8 @@ export type InsightMover = { key: string; name: string; direction: 'up' | 'down'
 export type InsightAnomaly = { date: string; net_sales: string | null; mean: string | null; z_score: string | null; direction: 'high' | 'low' }
 
 /** A flagged margin drop or return spike; `value` / `previous` are percentages. */
-export type InsightSignal = { key: string; kind: 'margin' | 'returns'; label: string; value: string | null; previous: string | null; amount: string | null }
+/** `label` is the English text; `points` (a margin drop) lets the screen word it in the current language. */
+export type InsightSignal = { key: string; kind: 'margin' | 'returns'; label: string; points?: string | null; value: string | null; previous: string | null; amount: string | null }
 
 export type SlowMover = { key: string; name: string; on_hand: string | null; stock_value: string | null; variants_in_stock: number | null }
 
@@ -236,7 +239,7 @@ function normalizeKpis(raw: unknown): InsightKpi[] {
   return []
 }
 
-const productName = (r: Obj): string => nameOf(r.product ?? r.name ?? r.product_name) ?? 'Unnamed item'
+const productName = (r: Obj): string => nameOf(r.product ?? r.name ?? r.product_name) ?? translate('ai.unnamedItem')
 
 function normalizeMovers(raw: unknown): InsightMover[] {
   const groups: [InsightMover['direction'], unknown][] = isObj(raw) ? [['up', raw.up], ['down', raw.down]] : [['up', raw]]
@@ -271,7 +274,8 @@ function normalizeSignals(f: Obj): InsightSignal[] {
   const margin = f.margin_drop
   if (isObj(margin) && margin.flagged === true) {
     const points = str(margin.change_points)
-    signals.push({ key: 'margin', kind: 'margin', label: points ? `Gross margin fell ${points.replace(/^-/, '')} points` : 'Gross margin fell', value: str(margin.current), previous: str(margin.previous), amount: null })
+    const fell = points ? points.replace(/^-/, '') : null
+    signals.push({ key: 'margin', kind: 'margin', label: fell ? `Gross margin fell ${fell} points` : 'Gross margin fell', points: fell, value: str(margin.current), previous: str(margin.previous), amount: null })
   }
   const returns = f.return_spike
   if (isObj(returns) && returns.flagged === true) {
@@ -600,31 +604,23 @@ export function useAiUsageQuery(enabled = true) {
 
 export type AiErrorInfo = { kind: 'unavailable' | 'budget' | 'rate' | 'validation' | 'other'; title: string; message: string }
 
-/** Plain-language explanation of an AI request failure. */
+/** Plain-language explanation of an AI request failure, in the current language. */
 export function describeAiError(error: unknown): AiErrorInfo {
   if (error instanceof ApiError) {
     if (error.code === 'AI_UNAVAILABLE' || error.status === 503) {
-      return {
-        kind: 'unavailable',
-        title: 'The AI assistant is unavailable',
-        message: 'AI is turned off for your organization or the AI service cannot be reached right now. Reports, the dashboard and everything else keep working.',
-      }
+      return { kind: 'unavailable', title: translate('ai.error.unavailable.title'), message: translate('ai.error.unavailable.message') }
     }
     if (error.code === 'AI_BUDGET_EXCEEDED') {
-      return {
-        kind: 'budget',
-        title: 'Monthly AI budget used up',
-        message: 'Your organization has used its AI token budget for this month. An administrator can raise it under Organization → AI assistant, or it resets next month.',
-      }
+      return { kind: 'budget', title: translate('ai.error.budget.title'), message: translate('ai.error.budget.message') }
     }
     if (error.status === 429) {
-      return { kind: 'rate', title: 'Too many questions at once', message: 'Please wait a minute before asking again.' }
+      return { kind: 'rate', title: translate('ai.error.rate.title'), message: translate('ai.error.rate.message') }
     }
     if (error.code === 'VALIDATION_FAILED') {
       const first = Object.values(error.fieldErrors)[0]?.[0]
-      return { kind: 'validation', title: 'Check your question', message: first ?? error.message }
+      return { kind: 'validation', title: translate('ai.error.validation.title'), message: first ?? error.message }
     }
-    return { kind: 'other', title: 'Something went wrong', message: error.message }
+    return { kind: 'other', title: translate('ai.error.other.title'), message: errorMessage(error) }
   }
-  return { kind: 'other', title: 'Something went wrong', message: error instanceof Error ? error.message : 'An unexpected error occurred.' }
+  return { kind: 'other', title: translate('ai.error.other.title'), message: error instanceof Error ? error.message : translate('ai.error.unexpected') }
 }

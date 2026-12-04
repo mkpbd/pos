@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { ENTITY_SOURCES, type EntitySource, type Hit } from '@/features/reports/entity-sources'
+import { useT } from '@/i18n/use-i18n'
 import { api } from '@/lib/api/client'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { cn } from '@/lib/utils'
@@ -24,6 +25,7 @@ type Props = {
 
 export function EntityFilter({ paramKey, entity, label, value, onChange, canSearch }: Props) {
   const source = ENTITY_SOURCES[entity] as EntitySource
+  const t = useT()
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
   const term = useDebouncedValue(search.trim(), 250)
@@ -42,7 +44,7 @@ export function EntityFilter({ paramKey, entity, label, value, onChange, canSear
     staleTime: 5 * 60_000,
   })
   const current = value ? (picked?.id === value ? picked : selected.data ?? null) : null
-  const triggerText = value ? current?.name ?? (selected.isPending && canSearch ? 'Loading…' : `Selected ${source.noun}`) : `All ${source.noun}s`
+  const triggerText = value ? current?.name ?? (selected.isPending && canSearch ? t('common.loadingEllipsis') : source.selected) : source.all
   const id = `report-${paramKey}`
 
   return (
@@ -58,10 +60,10 @@ export function EntityFilter({ paramKey, entity, label, value, onChange, canSear
               </Button>
             </PopoverTrigger>
             <PopoverContent className="w-[min(20rem,calc(100vw-2rem))] p-0" align="start">
-              <Command shouldFilter={false} label={`Search ${source.noun}s`}>
-                <CommandInput placeholder={source.placeholder} value={search} onValueChange={setSearch} aria-label={`Search ${source.noun}s`} />
+              <Command shouldFilter={false} label={source.search}>
+                <CommandInput placeholder={source.placeholder} value={search} onValueChange={setSearch} aria-label={source.search} />
                 <CommandList>
-                  <CommandEmpty>{results.isFetching ? 'Searching…' : `No ${source.noun}s found.`}</CommandEmpty>
+                  <CommandEmpty>{results.isFetching ? t('reports.entity.searching') : source.none}</CommandEmpty>
                   <CommandGroup>
                     {(results.data ?? []).map((hit) => (
                       <CommandItem
@@ -90,7 +92,7 @@ export function EntityFilter({ paramKey, entity, label, value, onChange, canSear
           <span className="flex h-9 items-center rounded-md border px-3 text-sm text-muted-foreground">{triggerText}</span>
         )}
         {value && (
-          <Button type="button" variant="ghost" size="icon-sm" aria-label={`Clear ${label.toLowerCase()} filter`} onClick={() => onChange(null)}>
+          <Button type="button" variant="ghost" size="icon-sm" aria-label={t('reports.filter.clear', { label: label.toLowerCase() })} onClick={() => onChange(null)}>
             <XIcon />
           </Button>
         )}

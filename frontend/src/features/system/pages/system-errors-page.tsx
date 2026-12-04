@@ -13,27 +13,19 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useErrorEventsQuery, type ErrorSort, type ErrorStatus } from '@/features/system/api'
 import { formatCount, formatDateTime, formatRelative, useNow } from '@/features/system/format'
 import { shortClass } from '@/features/system/labels'
+import { useT } from '@/i18n/use-i18n'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 
-const STATUS_TABS: { value: ErrorStatus; label: string }[] = [
-  { value: 'open', label: 'Open' },
-  { value: 'resolved', label: 'Resolved' },
-  { value: 'ignored', label: 'Ignored' },
-]
+const STATUS_TABS: ErrorStatus[] = ['open', 'resolved', 'ignored']
 
-const SORTS: { value: ErrorSort; label: string }[] = [
-  { value: '-last_seen_at', label: 'Last seen' },
-  { value: '-occurrences', label: 'Most frequent' },
-]
-
-const EMPTY: Record<ErrorStatus, string> = {
-  open: 'No open errors. New unexpected errors appear here.',
-  resolved: 'Nothing marked as resolved.',
-  ignored: 'Nothing ignored.',
-}
+const SORTS = [
+  { value: '-last_seen_at', label: 'system.errors.sort.lastSeen' },
+  { value: '-occurrences', label: 'system.errors.sort.frequent' },
+] as const satisfies readonly { value: ErrorSort; label: string }[]
 
 /** /system-status/errors — the built-in error log (platform admins). */
 export function SystemErrorsPage() {
+  const t = useT()
   const now = useNow()
   const [status, setStatus] = useState<ErrorStatus>('open')
   const [sort, setSort] = useState<ErrorSort>('-last_seen_at')
@@ -47,10 +39,10 @@ export function SystemErrorsPage() {
       <Button asChild variant="ghost" size="sm" className="self-start">
         <Link to="/system-status">
           <ArrowLeftIcon data-icon="inline-start" aria-hidden />
-          System status
+          {t('system.title')}
         </Link>
       </Button>
-      <PageHeader title="Application errors" description="Unexpected server errors, grouped by where they happen. Resolve them once fixed; a resolved error that comes back opens again." />
+      <PageHeader title={t('system.errors.title')} description={t('system.errors.description')} />
 
       <div className="flex flex-wrap items-end gap-3">
         <Tabs
@@ -60,23 +52,23 @@ export function SystemErrorsPage() {
             setPage(1)
           }}
         >
-          <TabsList aria-label="Error status">
-            {STATUS_TABS.map((t) => (
-              <TabsTrigger key={t.value} value={t.value}>
-                {t.label}
+          <TabsList aria-label={t('system.errors.statusTabs')}>
+            {STATUS_TABS.map((value) => (
+              <TabsTrigger key={value} value={value}>
+                {t(`system.errorStatus.${value}`)}
               </TabsTrigger>
             ))}
           </TabsList>
         </Tabs>
         <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:max-w-80">
-          <Label htmlFor="errors-search">Search</Label>
+          <Label htmlFor="errors-search">{t('system.errors.search')}</Label>
           <div className="relative">
             <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
             <Input
               id="errors-search"
               type="search"
               className="pl-8"
-              placeholder="Class or message"
+              placeholder={t('system.errors.searchPlaceholder')}
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value)
@@ -86,7 +78,7 @@ export function SystemErrorsPage() {
           </div>
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="errors-sort">Sort by</Label>
+          <Label htmlFor="errors-sort">{t('system.errors.sortBy')}</Label>
           <Select
             value={sort}
             onValueChange={(v) => {
@@ -100,7 +92,7 @@ export function SystemErrorsPage() {
             <SelectContent>
               {SORTS.map((s) => (
                 <SelectItem key={s.value} value={s.value}>
-                  {s.label}
+                  {t(s.label)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -109,21 +101,21 @@ export function SystemErrorsPage() {
       </div>
 
       {errors.isPending ? (
-        <LoadingState rows={5} label="Loading errors" />
+        <LoadingState rows={5} label={t('system.errors.loading')} />
       ) : errors.error ? (
         <ErrorState error={errors.error} onRetry={() => errors.refetch()} />
       ) : errors.data.items.length === 0 ? (
-        <EmptyState title="No errors" description={term ? 'Nothing matches this search.' : EMPTY[status]} />
+        <EmptyState title={t('system.errors.empty')} description={term ? t('system.errors.noMatch') : t(`system.errors.empty.${status}`)} />
       ) : (
         <>
           <div className="rounded-md border">
-            <Table aria-label={`${STATUS_TABS.find((t) => t.value === status)?.label} errors`}>
+            <Table aria-label={t('system.errors.table', { status: t(`system.errorStatus.${status}`) })}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Error</TableHead>
-                  <TableHead className="text-right">Count</TableHead>
-                  <TableHead>Last seen</TableHead>
-                  <TableHead className="hidden md:table-cell">First seen</TableHead>
+                  <TableHead>{t('system.errors.col.error')}</TableHead>
+                  <TableHead className="text-right">{t('system.errors.col.count')}</TableHead>
+                  <TableHead>{t('system.errors.col.lastSeen')}</TableHead>
+                  <TableHead className="hidden md:table-cell">{t('system.errors.col.firstSeen')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

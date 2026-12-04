@@ -9,10 +9,13 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { ACCOUNT_TYPES, bookErrors, draftInput, draftTotals, useAccountsQuery, useCurrentOpeningQuery, useOpeningBalancesMutation, type AccountRow, type DraftLine, type JournalDetail } from '@/features/accounting/api'
+import { accountName } from '@/features/accounting/labels'
 import { AccountingHeader } from '@/features/accounting/pages/accounts-page'
 import { useAuth } from '@/features/auth/use-auth'
 import { isRetryable } from '@/features/returns/api'
-import { compareDecimal, formatMoney, isZeroDecimal } from '@/lib/money'
+import { useI18n, useT } from '@/i18n/use-i18n'
+import { rich } from '@/lib/i18n/rich'
+import { compareDecimal, isZeroDecimal } from '@/lib/money'
 
 const NONE = 'none'
 const todayIso = () => new Date().toLocaleDateString('en-CA')
@@ -31,10 +34,11 @@ function amountsOf(current: JournalDetail | null): Amounts {
 /** /accounting/opening-balances — balances carried in from before, posted as one `opening` journal per branch (or the organization). */
 export function OpeningBalancesPage() {
   const accounts = useAccountsQuery()
+  const t = useT()
   const [branchId, setBranchId] = useState(NONE)
   const current = useCurrentOpeningQuery(branchId === NONE ? null : branchId)
 
-  if (accounts.isPending || current.isPending) return <LoadingState rows={8} label="Loading opening balances" />
+  if (accounts.isPending || current.isPending) return <LoadingState rows={8} label={t('accounting.opening.loading')} />
   if (accounts.error) return <ErrorState error={accounts.error} onRetry={() => accounts.refetch()} />
   if (current.error) return <ErrorState error={current.error} onRetry={() => current.refetch()} />
   // Keyed by branch and journal: switching branch (or posting) starts the grid from what is in force.
@@ -44,6 +48,8 @@ export function OpeningBalancesPage() {
 function OpeningForm({ accounts, current, branchId, onBranch }: { accounts: AccountRow[]; current: JournalDetail | null; branchId: string; onBranch: (id: string) => void }) {
   const me = useAuth()
   const navigate = useNavigate()
+  const i18n = useI18n()
+  const { t, money: formatMoney } = i18n
   const currency = me.organization?.base_currency
   const save = useOpeningBalancesMutation()
   const [date, setDate] = useState(current?.date ?? todayIso())
@@ -74,9 +80,9 @@ function OpeningForm({ accounts, current, branchId, onBranch }: { accounts: Acco
       onSuccess: (j) => {
         pending.current = null
         if (j) {
-          toast.success(`Opening balances posted as ${j.number}.`)
+          toast.success(t('accounting.opening.posted', { number: j.number }))
           void navigate(`/accounting/journals/${j.id}`)
-        } else toast.success('Opening balances cleared.')
+        } else toast.success(t('accounting.opening.cleared'))
       },
       onError: (err) => { if (!isRetryable(err)) pending.current = null; setErrors(bookErrors(err)) },
     })
@@ -84,22 +90,22 @@ function OpeningForm({ accounts, current, branchId, onBranch }: { accounts: Acco
 
   return (
     <div className="flex flex-col gap-6">
-      <AccountingHeader description="What each account held on the day you start keeping the books here. The difference is balanced against opening balance equity." />
+      <AccountingHeader description={t('accounting.opening.description')} />
       {current && (
         <p className="text-sm text-muted-foreground" data-testid="opening-current">
-          In force: <Link to={`/accounting/journals/${current.id}`} className="font-mono underline underline-offset-4">{current.number}</Link> of {current.date}. Posting again reverses it and replaces it with these amounts.
+          {rich(t('accounting.opening.inForce', { date: current.date }), { journal: <Link to={`/accounting/journals/${current.id}`} className="font-mono underline underline-offset-4">{current.number}</Link> })}
         </p>
       )}
       <form noValidate onSubmit={submit} className="flex flex-col gap-4">
         <div className="grid gap-4 sm:max-w-xl sm:grid-cols-2">
-          <FormField label="As of" error={errors.date}>
+          <FormField label={t('accounting.opening.asOf')} error={errors.date}>
             <Input type="date" value={date} onChange={(e) => setDate(e.target.value || date)} />
           </FormField>
-          <FormField label="Branch" error={errors.branch_id}>
+          <FormField label={t('accounting.branch')} error={errors.branch_id}>
             <Select value={branchId} onValueChange={onBranch}>
-              <SelectTrigger className="w-full" aria-label="Branch"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="w-full" aria-label={t('accounting.branch')}><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value={NONE}>No branch (organization)</SelectItem>
+                <SelectItem value={NONE}>{t('accounting.noBranch')}</SelectItem>
                 {me.branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
               </SelectContent>
             </Select>
@@ -107,42 +113,42 @@ function OpeningForm({ accounts, current, branchId, onBranch }: { accounts: Acco
         </div>
 
         <div className="overflow-x-auto rounded-md border">
-          <Table aria-label="Opening balances">
+          <Table aria-label={t('accounting.opening.table')}>
             <TableHeader>
               <TableRow>
-                <TableHead>Account</TableHead>
-                <TableHead className="hidden sm:table-cell">Type</TableHead>
-                <TableHead className="w-36 text-right">Debit</TableHead>
-                <TableHead className="w-36 text-right">Credit</TableHead>
+                <TableHead>{t('accounting.col.account')}</TableHead>
+                <TableHead className="hidden sm:table-cell">{t('accounting.account.type')}</TableHead>
+                <TableHead className="w-36 text-right">{t('accounting.col.debit')}</TableHead>
+                <TableHead className="w-36 text-right">{t('accounting.col.credit')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {rows.map((a) => (
                 <TableRow key={a.id}>
-                  <TableCell className="text-sm"><span className="font-mono">{a.code}</span> {a.name}</TableCell>
+                  <TableCell className="text-sm"><span className="font-mono">{a.code}</span> {accountName(i18n, a)}</TableCell>
                   <TableCell className="hidden text-sm sm:table-cell">{ACCOUNT_TYPES[a.type] ?? a.type}</TableCell>
-                  <TableCell><Input aria-label={`${a.code} debit`} inputMode="decimal" className="text-right font-mono" value={amounts[a.id]?.debit ?? ''} onChange={(e) => set(a.id, { debit: e.target.value, ...(e.target.value.trim() ? { credit: '' } : {}) })} /></TableCell>
-                  <TableCell><Input aria-label={`${a.code} credit`} inputMode="decimal" className="text-right font-mono" value={amounts[a.id]?.credit ?? ''} onChange={(e) => set(a.id, { credit: e.target.value, ...(e.target.value.trim() ? { debit: '' } : {}) })} /></TableCell>
+                  <TableCell><Input aria-label={t('accounting.opening.debitOf', { code: a.code })} inputMode="decimal" className="text-right font-mono" value={amounts[a.id]?.debit ?? ''} onChange={(e) => set(a.id, { debit: e.target.value, ...(e.target.value.trim() ? { credit: '' } : {}) })} /></TableCell>
+                  <TableCell><Input aria-label={t('accounting.opening.creditOf', { code: a.code })} inputMode="decimal" className="text-right font-mono" value={amounts[a.id]?.credit ?? ''} onChange={(e) => set(a.id, { credit: e.target.value, ...(e.target.value.trim() ? { debit: '' } : {}) })} /></TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         </div>
 
-        <div role="status" aria-label="Balancing preview" className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-md border bg-muted/40 p-3 text-sm">
-          <span>Debits <span className="font-mono font-semibold" data-testid="opening-debit">{formatMoney(totals.debit, currency)}</span></span>
-          <span>Credits <span className="font-mono font-semibold" data-testid="opening-credit">{formatMoney(totals.credit, currency)}</span></span>
+        <div role="status" aria-label={t('accounting.opening.preview')} className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-md border bg-muted/40 p-3 text-sm">
+          <span>{t('accounting.balance.debits')} <span className="font-mono font-semibold" data-testid="opening-debit">{formatMoney(totals.debit, currency)}</span></span>
+          <span>{t('accounting.balance.credits')} <span className="font-mono font-semibold" data-testid="opening-credit">{formatMoney(totals.credit, currency)}</span></span>
           <span data-testid="opening-balancing">
             {isZeroDecimal(totals.difference)
-              ? 'Balanced: nothing goes to opening balance equity.'
-              : `${equity ? `${equity.code} ${equity.name}` : 'Opening balance equity'} is ${side} ${formatMoney(totals.difference.replace(/^-/, ''), currency)}.`}
+              ? t('accounting.opening.balanced')
+              : t(side === 'credited' ? 'accounting.opening.credited' : 'accounting.opening.debited', { account: equity ? `${equity.code} ${accountName(i18n, equity)}` : t('accounting.opening.equity'), amount: formatMoney(totals.difference.replace(/^-/, ''), currency) })}
           </span>
         </div>
-        {totals.invalid && <p className="text-sm text-muted-foreground">Amounts go on one side only, with up to 2 decimals.</p>}
+        {totals.invalid && <p className="text-sm text-muted-foreground">{t('accounting.opening.rule')}</p>}
         {(errors.form || errors.lines) && <p role="alert" className="text-sm text-destructive">{errors.form ?? errors.lines}</p>}
         <Button type="submit" className="self-start" disabled={!ready || save.isPending}>
           {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-          Post opening balances
+          {t('accounting.opening.post')}
         </Button>
       </form>
     </div>

@@ -15,14 +15,16 @@ import { passwordRule } from '@/features/auth/schemas'
 import type { BranchSummary } from '@/features/auth/types'
 import type { Role } from '@/features/roles/api'
 import { useSaveUserMutation, type ManagedUser } from '@/features/users/api'
+import { roleDescription, roleName } from '@/features/roles/labels'
+import { useI18n } from '@/i18n/use-i18n'
 import { handleFormError } from '@/lib/forms'
 
 const baseSchema = z.object({
-  name: z.string().trim().min(1, 'Required.').max(255),
-  email: z.email('Enter a valid e-mail address.'),
+  name: z.string().trim().min(1, 'users.validation.required').max(255),
+  email: z.email('users.validation.email'),
   phone: z.string().trim().max(32),
   status: z.enum(['active', 'inactive']),
-  role_ids: z.array(z.string()).min(1, 'Assign at least one role.'),
+  role_ids: z.array(z.string()).min(1, 'users.validation.roles'),
   branch_ids: z.array(z.string()),
 })
 const createSchema = baseSchema.extend({ password: passwordRule })
@@ -57,6 +59,8 @@ type Props = {
 }
 
 export function UserFormDialog({ open, onOpenChange, user, roles, branches, isSelf }: Props) {
+  const i18n = useI18n()
+  const { t, message } = i18n
   const save = useSaveUserMutation()
   const form = useForm<Values>({ resolver: zodResolver(user ? editSchema : createSchema), defaultValues: toValues(user) })
   const { errors } = form.formState
@@ -80,7 +84,7 @@ export function UserFormDialog({ open, onOpenChange, user, roles, branches, isSe
       { id: user?.id, input },
       {
         onSuccess: (saved) => {
-          toast.success(user ? `${saved.name} updated.` : `${saved.name} can now sign in.`)
+          toast.success(user ? t('users.form.updated', { name: saved.name }) : t('users.form.created', { name: saved.name }))
           onOpenChange(false)
         },
         onError: (error) => handleFormError(error, form.setError, FIELDS),
@@ -92,38 +96,38 @@ export function UserFormDialog({ open, onOpenChange, user, roles, branches, isSe
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{user ? `Edit ${user.name}` : 'New user'}</DialogTitle>
+          <DialogTitle>{user ? t('users.edit', { name: user.name }) : t('users.new')}</DialogTitle>
           <DialogDescription>
-            {user ? 'Changing the password or deactivating signs the user out everywhere.' : 'The user signs in with this e-mail and password.'}
+            {user ? t('users.form.editDescription') : t('users.form.newDescription')}
           </DialogDescription>
         </DialogHeader>
         <form id="user-form" onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
-          <FormField label="Full name" error={errors.name?.message}>
+          <FormField label={t('users.form.name')} error={errors.name?.message}>
             <Input autoComplete="off" {...form.register('name')} />
           </FormField>
-          <FormField label="E-mail" error={errors.email?.message}>
+          <FormField label={t('users.form.email')} error={errors.email?.message}>
             <Input type="email" autoComplete="off" {...form.register('email')} />
           </FormField>
-          <FormField label="Phone" error={errors.phone?.message}>
+          <FormField label={t('users.form.phone')} error={errors.phone?.message}>
             <Input type="tel" {...form.register('phone')} />
           </FormField>
-          <FormField label={user ? 'New password' : 'Password'} error={errors.password?.message} hint={user ? 'Leave empty to keep the current password.' : undefined}>
+          <FormField label={user ? t('users.form.newPassword') : t('users.form.password')} error={errors.password?.message} hint={user ? t('users.form.keepPassword') : undefined}>
             <Input type="password" autoComplete="new-password" {...form.register('password')} />
           </FormField>
-          <FormField label="Status" error={errors.status?.message} hint={isSelf ? 'You cannot change your own status.' : undefined}>
+          <FormField label={t('users.form.status')} error={errors.status?.message} hint={isSelf ? t('users.form.ownStatus') : undefined}>
             <Select value={status} onValueChange={(v) => form.setValue('status', v as Values['status'])} disabled={isSelf}>
               <SelectTrigger className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="active">Active</SelectItem>
-                <SelectItem value="inactive">Inactive</SelectItem>
+                <SelectItem value="active">{t('users.status.active')}</SelectItem>
+                <SelectItem value="inactive">{t('users.status.inactive')}</SelectItem>
               </SelectContent>
             </Select>
           </FormField>
 
           <fieldset className="flex flex-col gap-2 sm:col-span-2" disabled={isSelf}>
-            <legend className="mb-1 text-sm font-medium">Roles {isSelf && <span className="font-normal text-muted-foreground">(you cannot change your own roles)</span>}</legend>
+            <legend className="mb-1 text-sm font-medium">{t('users.form.roles')} {isSelf && <span className="font-normal text-muted-foreground">{t('users.form.ownRoles')}</span>}</legend>
             <div className="grid gap-2 sm:grid-cols-2">
               {roles.map((role) => (
                 <div key={role.id} className="flex items-start gap-2 rounded-md border p-2">
@@ -133,18 +137,18 @@ export function UserFormDialog({ open, onOpenChange, user, roles, branches, isSe
                     onCheckedChange={(checked) => form.setValue('role_ids', toggle(roleIds, role.id, checked === true), { shouldValidate: form.formState.isSubmitted })}
                   />
                   <Label htmlFor={`role-${role.id}`} className="flex flex-col items-start gap-0.5 font-normal">
-                    <span className="font-medium">{role.name}</span>
-                    {role.description && <span className="text-xs text-muted-foreground">{role.description}</span>}
+                    <span className="font-medium">{roleName(i18n, role)}</span>
+                    {role.description && <span className="text-xs text-muted-foreground">{roleDescription(i18n, role)}</span>}
                   </Label>
                 </div>
               ))}
             </div>
-            {errors.role_ids?.message && <p className="text-sm text-destructive">{errors.role_ids.message}</p>}
+            {errors.role_ids?.message && <p className="text-sm text-destructive">{message(errors.role_ids.message)}</p>}
           </fieldset>
 
           <fieldset className="flex flex-col gap-2 sm:col-span-2">
-            <legend className="mb-1 text-sm font-medium">Branches</legend>
-            <p className="text-xs text-muted-foreground">Roles with “work in every branch” access ignore this list.</p>
+            <legend className="mb-1 text-sm font-medium">{t('users.form.branches')}</legend>
+            <p className="text-xs text-muted-foreground">{t('users.form.branchesHint')}</p>
             <div className="grid gap-2 sm:grid-cols-2">
               {branches.map((branch) => (
                 <div key={branch.id} className="flex items-center gap-2">
@@ -159,14 +163,14 @@ export function UserFormDialog({ open, onOpenChange, user, roles, branches, isSe
                 </div>
               ))}
             </div>
-            {errors.branch_ids?.message && <p className="text-sm text-destructive">{errors.branch_ids.message}</p>}
+            {errors.branch_ids?.message && <p className="text-sm text-destructive">{message(errors.branch_ids.message)}</p>}
           </fieldset>
         </form>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{t('common.cancel')}</Button>
           <Button type="submit" form="user-form" disabled={save.isPending}>
             {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            {user ? 'Save changes' : 'Create user'}
+            {user ? t('users.form.saveChanges') : t('users.form.create')}
           </Button>
         </DialogFooter>
       </DialogContent>

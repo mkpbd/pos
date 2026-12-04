@@ -3,6 +3,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { DATE_PRESETS, matchPreset, PRESET_LABELS, presetRange, rangeProblem, type DatePreset } from '@/features/reports/params'
+import { useT } from '@/i18n/use-i18n'
 
 const CUSTOM = 'custom'
 
@@ -22,6 +23,7 @@ type Props = {
  * screen and the problem is announced. Remount (key) it when the applied range changes.
  */
 export function DateRangeFilter({ idPrefix, from: appliedFrom, to: appliedTo, timeZone, onChange, presets = DATE_PRESETS }: Props) {
+  const t = useT()
   const [from, setFrom] = useState(appliedFrom)
   const [to, setTo] = useState(appliedTo)
   const problem = rangeProblem(from, to)
@@ -37,7 +39,7 @@ export function DateRangeFilter({ idPrefix, from: appliedFrom, to: appliedTo, ti
     <div className="flex flex-col gap-1">
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${idPrefix}-period`}>Period</Label>
+          <Label htmlFor={`${idPrefix}-period`}>{t('reports.range.period')}</Label>
           <Select
             value={preset ?? CUSTOM}
             onValueChange={(v) => {
@@ -49,16 +51,16 @@ export function DateRangeFilter({ idPrefix, from: appliedFrom, to: appliedTo, ti
             <SelectTrigger id={`${idPrefix}-period`} className="w-40"><SelectValue /></SelectTrigger>
             <SelectContent>
               {presets.map((p) => <SelectItem key={p} value={p}>{PRESET_LABELS[p]}</SelectItem>)}
-              <SelectItem value={CUSTOM}>Custom dates</SelectItem>
+              <SelectItem value={CUSTOM}>{t('reports.range.custom')}</SelectItem>
             </SelectContent>
           </Select>
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${idPrefix}-from`}>From</Label>
+          <Label htmlFor={`${idPrefix}-from`}>{t('reports.range.from')}</Label>
           <Input id={`${idPrefix}-from`} type="date" className="w-40" value={from} max={to || undefined} onChange={(e) => change(e.target.value, to)} aria-invalid={!!problem || undefined} />
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${idPrefix}-to`}>To</Label>
+          <Label htmlFor={`${idPrefix}-to`}>{t('reports.range.to')}</Label>
           <Input id={`${idPrefix}-to`} type="date" className="w-40" value={to} min={from || undefined} onChange={(e) => change(from, e.target.value)} aria-invalid={!!problem || undefined} />
         </div>
       </div>

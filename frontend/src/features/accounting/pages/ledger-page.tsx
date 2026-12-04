@@ -9,10 +9,12 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { sourceLabel, useAccountsQuery, useLedgerQuery } from '@/features/accounting/api'
+import { accountName } from '@/features/accounting/labels'
 import { AccountingHeader } from '@/features/accounting/pages/accounts-page'
 import { TransferDialog } from '@/features/accounting/pages/transfer-dialog'
 import { useAuth, useCan } from '@/features/auth/use-auth'
-import { formatMoney, isZeroDecimal } from '@/lib/money'
+import { useI18n } from '@/i18n/use-i18n'
+import { isZeroDecimal } from '@/lib/money'
 
 const ALL = 'all'
 const todayIso = () => new Date().toLocaleDateString('en-CA')
@@ -21,6 +23,8 @@ const monthStartIso = () => `${todayIso().slice(0, 8)}01`
 /** /accounting/ledger?account= — one account's lines with a running balance. */
 export function LedgerPage() {
   const me = useAuth()
+  const i18n = useI18n()
+  const { t, money: formatMoney } = i18n
   const currency = me.organization?.base_currency
   const [search, setSearch] = useSearchParams()
   const accountId = search.get('account')
@@ -39,60 +43,60 @@ export function LedgerPage() {
   return (
     <div className="flex flex-col gap-6">
       <AccountingHeader
-        description="Every posting to one account, with the balance after each line."
+        description={t('accounting.ledger.description')}
         actions={accountId && (
           <>
-            {isMoney && can('accounting.manage') && <Button variant="outline" onClick={() => setTransferring(true)}><ArrowLeftRightIcon data-icon="inline-start" /> Transfer money</Button>}
+            {isMoney && can('accounting.manage') && <Button variant="outline" onClick={() => setTransferring(true)}><ArrowLeftRightIcon data-icon="inline-start" /> {t('accounting.transfer.title')}</Button>}
             <ExportMenu list="accountLedger" pathParams={{ account: accountId }} query={params} disabled={!ledger.data || ledger.isFetching} />
           </>
         )}
       />
       <div className="flex flex-wrap items-end gap-3">
         <Select value={accountId ?? ''} onValueChange={(v) => setSearch({ account: v }, { replace: true })}>
-          <SelectTrigger className="w-64" aria-label="Ledger account"><SelectValue placeholder={accounts.isPending ? 'Loading…' : 'Choose an account'} /></SelectTrigger>
-          <SelectContent>{(accounts.data ?? []).map((a) => <SelectItem key={a.id} value={a.id}>{a.code} {a.name}</SelectItem>)}</SelectContent>
+          <SelectTrigger className="w-64" aria-label={t('accounting.ledger.account')}><SelectValue placeholder={accounts.isPending ? t('common.loadingEllipsis') : t('accounting.chooseAccount')} /></SelectTrigger>
+          <SelectContent>{(accounts.data ?? []).map((a) => <SelectItem key={a.id} value={a.id}>{a.code} {accountName(i18n, a)}</SelectItem>)}</SelectContent>
         </Select>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="ledger-from">From</Label>
+          <Label htmlFor="ledger-from">{t('accounting.from')}</Label>
           <Input id="ledger-from" type="date" className="w-40" value={from} max={to} onChange={(e) => setFrom(e.target.value || from)} />
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="ledger-to">To</Label>
+          <Label htmlFor="ledger-to">{t('accounting.to')}</Label>
           <Input id="ledger-to" type="date" className="w-40" value={to} min={from} onChange={(e) => setTo(e.target.value || to)} />
         </div>
         <Select value={branchId} onValueChange={setBranchId}>
-          <SelectTrigger className="w-48" aria-label="Ledger branch"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-48" aria-label={t('accounting.ledger.branch')}><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value={ALL}>All branches</SelectItem>
+            <SelectItem value={ALL}>{t('accounting.allBranches')}</SelectItem>
             {me.branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>
 
       {!accountId ? (
-        <EmptyState title="Choose an account" description="Pick an account above, or open one from the chart of accounts." />
+        <EmptyState title={t('accounting.chooseAccount')} description={t('accounting.ledger.chooseHint')} />
       ) : ledger.isPending ? (
-        <LoadingState rows={6} label="Loading ledger" />
+        <LoadingState rows={6} label={t('accounting.ledger.loading')} />
       ) : ledger.error ? (
         <ErrorState error={ledger.error} onRetry={() => ledger.refetch()} />
       ) : (
         <div className="overflow-x-auto rounded-md border">
-          <Table aria-label={`Ledger of ${ledger.data.account.code} ${ledger.data.account.name}`}>
-            {currency && <caption className="sr-only">Amounts in {currency}</caption>}
+          <Table aria-label={t('accounting.ledger.of', { account: `${ledger.data.account.code} ${accountName(i18n, ledger.data.account)}` })}>
+            {currency && <caption className="sr-only">{t('accounting.amountsIn', { currency })}</caption>}
             <TableHeader>
               <TableRow>
-                <TableHead>Date</TableHead>
-                <TableHead>Journal</TableHead>
-                <TableHead className="hidden md:table-cell">Details</TableHead>
-                <TableHead className="text-right">Debit</TableHead>
-                <TableHead className="text-right">Credit</TableHead>
-                <TableHead className="text-right">Balance</TableHead>
-                {isMoney && <TableHead className="text-center">Reconciled</TableHead>}
+                <TableHead>{t('accounting.col.date')}</TableHead>
+                <TableHead>{t('accounting.col.journal')}</TableHead>
+                <TableHead className="hidden md:table-cell">{t('accounting.col.details')}</TableHead>
+                <TableHead className="text-right">{t('accounting.col.debit')}</TableHead>
+                <TableHead className="text-right">{t('accounting.col.credit')}</TableHead>
+                <TableHead className="text-right">{t('accounting.col.balance')}</TableHead>
+                {isMoney && <TableHead className="text-center">{t('accounting.ledger.reconciled')}</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
               <TableRow className="bg-muted/40">
-                <TableCell colSpan={5} className="font-medium">Opening balance</TableCell>
+                <TableCell colSpan={5} className="font-medium">{t('accounting.ledger.opening')}</TableCell>
                 <TableCell className="text-right font-mono font-medium" data-testid="ledger-opening">{formatMoney(ledger.data.opening_balance)}</TableCell>
                 {isMoney && <TableCell />}
               </TableRow>
@@ -109,18 +113,18 @@ export function LedgerPage() {
                   <TableCell className="text-right font-mono">{formatMoney(l.balance)}</TableCell>
                   {isMoney && (
                     <TableCell className="text-center" data-testid={`reconciled-${l.id}`}>
-                      {l.reconciled && <><CheckIcon className="inline size-4 text-success-soft-foreground" aria-hidden /><span className="sr-only">Reconciled</span></>}
+                      {l.reconciled && <><CheckIcon className="inline size-4 text-success-soft-foreground" aria-hidden /><span className="sr-only">{t('accounting.ledger.reconciled')}</span></>}
                     </TableCell>
                   )}
                 </TableRow>
               ))}
               {ledger.data.lines.length === 0 && (
-                <TableRow><TableCell colSpan={6 + extra} className="text-center text-sm text-muted-foreground">No postings in this period.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={6 + extra} className="text-center text-sm text-muted-foreground">{t('accounting.ledger.empty')}</TableCell></TableRow>
               )}
             </TableBody>
             <TableFooter>
               <TableRow>
-                <TableCell colSpan={3} className="font-semibold">Closing balance</TableCell>
+                <TableCell colSpan={3} className="font-semibold">{t('accounting.ledger.closing')}</TableCell>
                 <TableCell className="text-right font-mono" data-testid="ledger-total-debit">{formatMoney(ledger.data.total_debit)}</TableCell>
                 <TableCell className="text-right font-mono" data-testid="ledger-total-credit">{formatMoney(ledger.data.total_credit)}</TableCell>
                 <TableCell className="text-right font-mono font-semibold" data-testid="ledger-closing">{formatMoney(ledger.data.closing_balance, currency)}</TableCell>

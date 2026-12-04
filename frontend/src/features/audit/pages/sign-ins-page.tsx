@@ -13,18 +13,20 @@ import { deviceSummary } from '@/features/audit/device'
 import { failureReasonLabel } from '@/features/audit/failure-reasons'
 import { SectionTabs } from '@/features/inventory/components/inventory-tabs'
 import { AUDIT_TABS } from '@/features/inventory/sections'
+import { useI18n } from '@/i18n/use-i18n'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 
 type Result = 'all' | 'succeeded' | 'failed'
 
-const RESULTS: { value: Result; label: string }[] = [
-  { value: 'all', label: 'All sign-ins' },
-  { value: 'succeeded', label: 'Successful' },
-  { value: 'failed', label: 'Failed' },
-]
+const RESULTS = [
+  { value: 'all', label: 'audit.signIns.all' },
+  { value: 'succeeded', label: 'audit.signIns.succeeded' },
+  { value: 'failed', label: 'audit.signIns.failed' },
+] as const satisfies readonly { value: Result; label: string }[]
 
 /** /audit-log/sign-ins — every sign-in attempt in the organization (GET /login-activities, audit.view). */
 export function SignInsPage() {
+  const { t, dateTime } = useI18n()
   const [page, setPage] = useState(1)
   const [result, setResult] = useState<Result>('all')
   const [search, setSearch] = useState('')
@@ -37,21 +39,21 @@ export function SignInsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Audit log" description="Who signed in, when and from where — including failed attempts." />
-      <SectionTabs tabs={AUDIT_TABS} label="Audit log sections" />
+      <PageHeader title={t('audit.title')} description={t('audit.signIns.description')} />
+      <SectionTabs tabs={AUDIT_TABS} label={t('audit.sections')} />
 
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="sign-ins-result">Result</Label>
+          <Label htmlFor="sign-ins-result">{t('audit.signIns.result')}</Label>
           <Select value={result} onValueChange={(v) => { setResult(v as Result); setPage(1) }}>
             <SelectTrigger id="sign-ins-result" className="w-44"><SelectValue /></SelectTrigger>
             <SelectContent>
-              {RESULTS.map((r) => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}
+              {RESULTS.map((r) => <SelectItem key={r.value} value={r.value}>{t(r.label)}</SelectItem>)}
             </SelectContent>
           </Select>
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="sign-ins-search">E-mail or IP address</Label>
+          <Label htmlFor="sign-ins-search">{t('audit.signIns.search')}</Label>
           <div className="relative">
             <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
             <Input id="sign-ins-search" type="search" className="w-64 pl-8" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
@@ -60,35 +62,35 @@ export function SignInsPage() {
       </div>
 
       {isPending ? (
-        <LoadingState rows={6} label="Loading sign-ins" />
+        <LoadingState rows={6} label={t('audit.signIns.loading')} />
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <EmptyState title="No sign-ins" description="Nothing matches these filters." />
+        <EmptyState title={t('audit.signIns.empty')} description={t('audit.emptyHint')} />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
-            <Table aria-label="Sign-ins">
+            <Table aria-label={t('audit.signIns.table')}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>When</TableHead>
-                  <TableHead>Who</TableHead>
-                  <TableHead>Result</TableHead>
-                  <TableHead className="hidden md:table-cell">Device</TableHead>
-                  <TableHead className="hidden sm:table-cell">IP address</TableHead>
+                  <TableHead>{t('audit.col.when')}</TableHead>
+                  <TableHead>{t('audit.signIns.who')}</TableHead>
+                  <TableHead>{t('audit.signIns.result')}</TableHead>
+                  <TableHead className="hidden md:table-cell">{t('audit.signIns.device')}</TableHead>
+                  <TableHead className="hidden sm:table-cell">{t('audit.signIns.ip')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {data.items.map((a) => (
                   <TableRow key={a.id}>
-                    <TableCell className="whitespace-nowrap text-sm">{new Date(a.created_at).toLocaleString()}</TableCell>
+                    <TableCell className="whitespace-nowrap text-sm">{dateTime(a.created_at)}</TableCell>
                     <TableCell className="text-sm break-all">{a.email ?? '—'}</TableCell>
                     <TableCell>
-                      {a.succeeded ? <Badge variant="success">Signed in</Badge> : <Badge variant="destructive">{failureReasonLabel(a.failure_reason)}</Badge>}
+                      {a.succeeded ? <Badge variant="success">{t('audit.signIns.signedIn')}</Badge> : <Badge variant="destructive">{failureReasonLabel(a.failure_reason)}</Badge>}
                     </TableCell>
                     <TableCell className="hidden text-sm md:table-cell" title={a.user_agent ?? undefined}>
                       {deviceSummary(a.user_agent)}
-                      <span className="text-muted-foreground"> · {a.channel === 'session' ? 'web' : 'device token'}</span>
+                      <span className="text-muted-foreground"> · {a.channel === 'session' ? t('audit.signIns.web') : t('audit.signIns.deviceToken')}</span>
                     </TableCell>
                     <TableCell className="hidden font-mono text-xs sm:table-cell">{a.ip_address ?? '—'}</TableCell>
                   </TableRow>

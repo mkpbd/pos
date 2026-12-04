@@ -19,21 +19,18 @@ import {
   type SmsSettings,
   type SmsSettingsInput,
 } from '@/features/sms/api'
+import type { AdminTranslate } from '@/i18n/types'
+import { useT } from '@/i18n/use-i18n'
 import { fieldErrorMap } from '@/lib/forms'
 
 export const MAX_EXTRA_PARAMS = 10
 const PARAM_NAME = /^[A-Za-z0-9_.\-[\]]{1,40}$/
-const PARAM_HINT = 'Letters, digits and _ . - [ ] only, up to 40.'
+const DRIVERS: SmsDriver[] = ['log', 'http']
 
-const DRIVERS: { value: SmsDriver; label: string; hint: string }[] = [
-  { value: 'log', label: 'Test mode (write to the server log)', hint: 'Nothing reaches phones. Use it to try order messages before you have an SMS provider.' },
-  { value: 'http', label: 'HTTP SMS gateway', hint: 'Your SMS provider’s web address. Works with most Bangladeshi bulk SMS providers.' },
-]
-
-const PHONE_FORMATS: { value: SmsPhoneFormat; label: string; example: string }[] = [
-  { value: 'local', label: 'Local', example: '01712345678' },
-  { value: '880', label: 'With country code', example: '8801712345678' },
-  { value: 'plus880', label: 'With + and country code', example: '+8801712345678' },
+const PHONE_FORMATS: { value: SmsPhoneFormat; example: string }[] = [
+  { value: 'local', example: '01712345678' },
+  { value: '880', example: '8801712345678' },
+  { value: 'plus880', example: '+8801712345678' },
 ]
 
 type ExtraRow = { id: number; key: string; value: string }
@@ -109,8 +106,9 @@ function changes(draft: Draft, s: SmsSettings, apiKey: string): SmsSettingsInput
   return input
 }
 
-function validate(draft: Draft): Errors {
+function validate(draft: Draft, t: AdminTranslate): Errors {
   const found: Errors = {}
+  const PARAM_HINT = t('sms.validate.paramName')
   const url = draft.http_url.trim()
   if (url !== '') {
     let parsed: URL | null = null
@@ -119,49 +117,40 @@ function validate(draft: Draft): Errors {
     } catch {
       parsed = null
     }
-    if (!parsed || !['https:', 'http:'].includes(parsed.protocol) || url.length > 500) found.http_url = 'Enter the full address, starting with https://.'
+    if (!parsed || !['https:', 'http:'].includes(parsed.protocol) || url.length > 500) found.http_url = t('sms.validate.url')
   } else if (draft.driver === 'http' && draft.is_enabled) {
-    found.http_url = 'Enter your SMS provider’s address to use the HTTP gateway.'
+    found.http_url = t('sms.validate.urlRequired')
   }
   if (!PARAM_NAME.test(draft.param_to.trim())) found.param_to = PARAM_HINT
   if (!PARAM_NAME.test(draft.param_message.trim())) found.param_message = PARAM_HINT
   if (draft.param_sender.trim() !== '' && !PARAM_NAME.test(draft.param_sender.trim())) found.param_sender = PARAM_HINT
   if (draft.param_api_key.trim() !== '' && !PARAM_NAME.test(draft.param_api_key.trim())) found.param_api_key = PARAM_HINT
-  if (draft.sender_id.trim().length > 20) found.sender_id = 'Up to 20 characters.'
+  if (draft.sender_id.trim().length > 20) found.sender_id = t('sms.validate.senderId')
   const rows = draft.extra.filter((r) => r.key.trim() !== '' || r.value.trim() !== '')
   const keys = rows.map((r) => r.key.trim())
-  if (rows.length > MAX_EXTRA_PARAMS) found.extra_params = `Up to ${MAX_EXTRA_PARAMS} extra parameters.`
-  else if (keys.some((k) => !PARAM_NAME.test(k))) found.extra_params = `Every extra parameter needs a name. ${PARAM_HINT}`
-  else if (new Set(keys).size !== keys.length) found.extra_params = 'Each parameter name can be used once.'
-  else if (rows.some((r) => r.value.trim().length > 255)) found.extra_params = 'Values can be up to 255 characters.'
-  if (draft.success_contains.trim().length > 100) found.success_contains = 'Up to 100 characters.'
+  if (rows.length > MAX_EXTRA_PARAMS) found.extra_params = t('sms.validate.extraMax', { max: MAX_EXTRA_PARAMS })
+  else if (keys.some((k) => !PARAM_NAME.test(k))) found.extra_params = t('sms.validate.extraName')
+  else if (new Set(keys).size !== keys.length) found.extra_params = t('sms.validate.extraUnique')
+  else if (rows.some((r) => r.value.trim().length > 255)) found.extra_params = t('sms.validate.extraValue')
+  if (draft.success_contains.trim().length > 100) found.success_contains = t('sms.validate.success')
   const limit = draft.monthly_limit.trim()
-  if (limit !== '' && (!/^\d+$/.test(limit) || Number(limit) < 1 || Number(limit) > 1_000_000)) found.monthly_limit = 'A whole number from 1 to 1,000,000, or empty for no limit.'
+  if (limit !== '' && (!/^\d+$/.test(limit) || Number(limit) < 1 || Number(limit) > 1_000_000)) found.monthly_limit = t('sms.validate.limit')
   return found
 }
 
 /** Whether SMS can go out now, in plain words (from the saved settings). */
 export function ReadyState({ settings }: { settings: SmsSettings }) {
+  const t = useT()
   const [badge, variant, text] = !settings.ready
-    ? (['Not sending', 'warning', settings.is_enabled ? 'Add your SMS provider’s address to start sending.' : 'SMS is switched off. Customers get no order messages or sign-in codes.'] as const)
+    ? ([t('sms.ready.notSending'), 'warning', t(settings.is_enabled ? 'sms.ready.noAddress' : 'sms.ready.off')] as const)
     : settings.driver === 'log'
-      ? ([
-          'Test mode',
-          'info',
-          settings.otp_ready
-            ? 'Messages are written to the server log, not sent to phones. Sign-in and checkout codes also go to the log — fine for trying things out.'
-            : 'Messages are written to the server log, not sent to phones. Sign-in and checkout codes cannot be sent in test mode on a live server — choose an HTTP SMS gateway.',
-        ] as const)
-      : ([
-          'Sending',
-          'success',
-          settings.otp_ready ? 'Order messages and sign-in codes go out through your SMS gateway.' : 'Order messages go out through your SMS gateway. Sign-in codes are not available yet.',
-        ] as const)
+      ? ([t('sms.ready.testMode'), 'info', t(settings.otp_ready ? 'sms.ready.logWithCodes' : 'sms.ready.logNoCodes')] as const)
+      : ([t('sms.ready.sending'), 'success', t(settings.otp_ready ? 'sms.ready.httpWithCodes' : 'sms.ready.httpNoCodes')] as const)
   return (
     <div className="flex flex-col gap-1 rounded-md border p-3 text-sm" data-testid="sms-ready">
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant={variant}>{badge}</Badge>
-        <Badge variant={settings.otp_ready ? 'success' : 'outline'}>{settings.otp_ready ? 'Codes can be sent' : 'Codes cannot be sent'}</Badge>
+        <Badge variant={settings.otp_ready ? 'success' : 'outline'}>{settings.otp_ready ? t('sms.ready.codesYes') : t('sms.ready.codesNo')}</Badge>
       </div>
       <p className="text-muted-foreground">{text}</p>
     </div>
@@ -171,6 +160,7 @@ export function ReadyState({ settings }: { settings: SmsSettings }) {
 /** SMS → Gateway: switch, test mode or an HTTP gateway with its parameter names, write-only API key. */
 export function GatewayCard({ settings, canManage }: { settings: SmsSettings; canManage: boolean }) {
   const id = useId()
+  const t = useT()
   const save = useSaveSmsSettingsMutation()
   const [draft, setDraft] = useState<Draft>(() => toDraft(settings))
   const [apiKey, setApiKey] = useState('')
@@ -195,14 +185,14 @@ export function GatewayCard({ settings, canManage }: { settings: SmsSettings; ca
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault()
-    const found = validate(draft)
+    const found = validate(draft, t)
     setErrors(found)
     if (Object.keys(found).length > 0) return
     save.mutate(input, {
       onSuccess: (saved) => {
         setApiKey('')
         setDraft(toDraft(saved))
-        toast.success(saved.ready ? 'SMS settings saved.' : 'SMS settings saved. Nothing is sent until SMS is on and a gateway is set.')
+        toast.success(saved.ready ? t('sms.gateway.saved') : t('sms.gateway.savedNotReady'))
       },
       onError,
     })
@@ -212,7 +202,7 @@ export function GatewayCard({ settings, canManage }: { settings: SmsSettings; ca
     save.mutate(
       { api_key: null },
       {
-        onSuccess: () => toast.success('API key removed.'),
+        onSuccess: () => toast.success(t('sms.gateway.keyRemoved')),
         onError,
         onSettled: () => setRemoving(false),
       },
@@ -224,41 +214,41 @@ export function GatewayCard({ settings, canManage }: { settings: SmsSettings; ca
     <Card>
       <CardHeader>
         <CardTitle>
-          <h2>Gateway</h2>
+          <h2>{t('sms.gateway.title')}</h2>
         </CardTitle>
-        <CardDescription>How messages leave the shop: your SMS provider’s web address, or test mode while you set things up.</CardDescription>
+        <CardDescription>{t('sms.gateway.description')}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
         <ReadyState settings={settings} />
-        <form noValidate onSubmit={onSubmit} aria-label="SMS gateway settings" className="flex flex-col gap-5">
+        <form noValidate onSubmit={onSubmit} aria-label={t('sms.gateway.form')} className="flex flex-col gap-5">
           <fieldset disabled={!canManage} className="contents">
             <div className="flex items-start justify-between gap-4">
               <div className="flex flex-col gap-1">
-                <Label htmlFor={`${id}-enabled`}>Send SMS</Label>
+                <Label htmlFor={`${id}-enabled`}>{t('sms.gateway.enabled')}</Label>
                 <p className="text-sm text-muted-foreground" id={`${id}-enabled-hint`}>
-                  Order messages to customers, and sign-in and checkout codes when the online store asks for them.
+                  {t('sms.gateway.enabledHint')}
                 </p>
               </div>
               <Switch id={`${id}-enabled`} checked={draft.is_enabled} disabled={!canManage} onCheckedChange={(on) => set('is_enabled', on)} aria-describedby={`${id}-enabled-hint`} />
             </div>
 
             <fieldset className="flex flex-col gap-3">
-              <legend className="mb-1 text-sm font-medium">Send through</legend>
+              <legend className="mb-1 text-sm font-medium">{t('sms.gateway.sendThrough')}</legend>
               {DRIVERS.map((d) => (
-                <div key={d.value} className="flex items-start gap-2">
+                <div key={d} className="flex items-start gap-2">
                   <input
                     type="radio"
                     name={`${id}-driver`}
-                    id={`${id}-driver-${d.value}`}
-                    value={d.value}
-                    checked={draft.driver === d.value}
-                    onChange={() => set('driver', d.value)}
-                    aria-describedby={`${id}-driver-${d.value}-hint`}
+                    id={`${id}-driver-${d}`}
+                    value={d}
+                    checked={draft.driver === d}
+                    onChange={() => set('driver', d)}
+                    aria-describedby={`${id}-driver-${d}-hint`}
                     className="mt-0.5 size-4 accent-primary"
                   />
                   <div className="flex flex-col">
-                    <Label htmlFor={`${id}-driver-${d.value}`}>{d.label}</Label>
-                    <span id={`${id}-driver-${d.value}-hint`} className="text-sm text-muted-foreground">{d.hint}</span>
+                    <Label htmlFor={`${id}-driver-${d}`}>{t(`sms.driver.${d}`)}</Label>
+                    <span id={`${id}-driver-${d}-hint`} className="text-sm text-muted-foreground">{t(`sms.driver.${d}.hint`)}</span>
                   </div>
                 </div>
               ))}
@@ -266,26 +256,26 @@ export function GatewayCard({ settings, canManage }: { settings: SmsSettings; ca
 
             {http && (
               <div className="flex flex-col gap-5 rounded-md border p-4">
-                <FormField label="Gateway address" error={errors.http_url} hint="From your SMS provider’s API page, e.g. https://api.provider.com.bd/sms/send">
+                <FormField label={t('sms.gateway.url')} error={errors.http_url} hint={t('sms.gateway.urlHint')}>
                   <Input type="url" inputMode="url" spellCheck={false} autoComplete="off" maxLength={500} value={draft.http_url} onChange={(e) => set('http_url', e.target.value)} />
                 </FormField>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="flex flex-col gap-1.5">
-                    <Label htmlFor={`${id}-method`}>Request method</Label>
+                    <Label htmlFor={`${id}-method`}>{t('sms.gateway.method')}</Label>
                     <Select value={draft.http_method} onValueChange={(v) => set('http_method', v as SmsHttpMethod)} disabled={!canManage}>
                       <SelectTrigger id={`${id}-method`} className="w-full"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="POST">POST</SelectItem>
-                        <SelectItem value="GET">GET (values in the address)</SelectItem>
+                        <SelectItem value="GET">{t('sms.gateway.methodGet')}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                   <div className="flex flex-col gap-1.5">
-                    <Label htmlFor={`${id}-body`}>Body format</Label>
+                    <Label htmlFor={`${id}-body`}>{t('sms.gateway.body')}</Label>
                     <Select value={draft.http_body} onValueChange={(v) => set('http_body', v as SmsHttpBody)} disabled={!canManage || draft.http_method === 'GET'}>
                       <SelectTrigger id={`${id}-body`} className="w-full"><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="form">Form fields</SelectItem>
+                        <SelectItem value="form">{t('sms.gateway.bodyForm')}</SelectItem>
                         <SelectItem value="json">JSON</SelectItem>
                       </SelectContent>
                     </Select>
@@ -293,19 +283,19 @@ export function GatewayCard({ settings, canManage }: { settings: SmsSettings; ca
                 </div>
 
                 <fieldset className="flex flex-col gap-3">
-                  <legend className="mb-1 text-sm font-medium">Parameter names</legend>
-                  <p className="text-sm text-muted-foreground">What your provider calls each value. Copy them from its API page.</p>
+                  <legend className="mb-1 text-sm font-medium">{t('sms.gateway.params')}</legend>
+                  <p className="text-sm text-muted-foreground">{t('sms.gateway.paramsHint')}</p>
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <FormField label="Phone number parameter" error={errors.param_to}>
+                    <FormField label={t('sms.gateway.paramTo')} error={errors.param_to}>
                       <Input spellCheck={false} autoComplete="off" maxLength={40} value={draft.param_to} onChange={(e) => set('param_to', e.target.value)} />
                     </FormField>
-                    <FormField label="Message parameter" error={errors.param_message}>
+                    <FormField label={t('sms.gateway.paramMessage')} error={errors.param_message}>
                       <Input spellCheck={false} autoComplete="off" maxLength={40} value={draft.param_message} onChange={(e) => set('param_message', e.target.value)} />
                     </FormField>
-                    <FormField label="Sender ID parameter" error={errors.param_sender} hint="Leave empty if your provider has none.">
+                    <FormField label={t('sms.gateway.paramSender')} error={errors.param_sender} hint={t('sms.gateway.paramSenderHint')}>
                       <Input spellCheck={false} autoComplete="off" maxLength={40} value={draft.param_sender} onChange={(e) => set('param_sender', e.target.value)} />
                     </FormField>
-                    <FormField label="API key parameter" error={errors.param_api_key} hint="Leave empty if the key is part of the address.">
+                    <FormField label={t('sms.gateway.paramApiKey')} error={errors.param_api_key} hint={t('sms.gateway.paramApiKeyHint')}>
                       <Input spellCheck={false} autoComplete="off" maxLength={40} value={draft.param_api_key} onChange={(e) => set('param_api_key', e.target.value)} />
                     </FormField>
                   </div>
@@ -314,11 +304,11 @@ export function GatewayCard({ settings, canManage }: { settings: SmsSettings; ca
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="flex flex-col gap-1.5">
                     <div className="flex items-center gap-2">
-                      <Label htmlFor={`${id}-key`}>API key</Label>
-                      {settings.api_key_set && <Badge variant="success">Saved</Badge>}
+                      <Label htmlFor={`${id}-key`}>{t('sms.gateway.apiKey')}</Label>
+                      {settings.api_key_set && <Badge variant="success">{t('sms.gateway.apiKeySaved')}</Badge>}
                       {settings.api_key_set && canManage && (
                         <Button type="button" variant="ghost" size="sm" className="ml-auto" onClick={() => setRemoving(true)}>
-                          Remove
+                          {t('sms.gateway.apiKeyRemove')}
                         </Button>
                       )}
                     </div>
@@ -327,23 +317,23 @@ export function GatewayCard({ settings, canManage }: { settings: SmsSettings; ca
                       type="password"
                       autoComplete="new-password"
                       spellCheck={false}
-                      placeholder={settings.api_key_set ? 'Type a new key to replace it' : 'Paste the API key'}
+                      placeholder={settings.api_key_set ? t('sms.gateway.apiKeyReplace') : t('sms.gateway.apiKeyPaste')}
                       value={apiKey}
                       aria-invalid={errors.api_key ? true : undefined}
                       aria-describedby={`${id}-key-help`}
                       onChange={(e) => setApiKey(e.target.value)}
                     />
                     <p id={`${id}-key-help`} className={errors.api_key ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>
-                      {errors.api_key ?? 'Kept encrypted and never shown again. Leave empty to keep the saved one.'}
+                      {errors.api_key ?? t('sms.gateway.apiKeyHelp')}
                     </p>
                   </div>
-                  <FormField label="Sender ID" error={errors.sender_id} hint="The name or number customers see, as approved by your provider.">
+                  <FormField label={t('sms.gateway.senderId')} error={errors.sender_id} hint={t('sms.gateway.senderIdHint')}>
                     <Input spellCheck={false} autoComplete="off" maxLength={20} value={draft.sender_id} onChange={(e) => set('sender_id', e.target.value)} />
                   </FormField>
                 </div>
 
                 <fieldset className="flex flex-col gap-3">
-                  <legend className="mb-1 text-sm font-medium">Phone number format</legend>
+                  <legend className="mb-1 text-sm font-medium">{t('sms.gateway.phoneFormat')}</legend>
                   {PHONE_FORMATS.map((f) => (
                     <div key={f.value} className="flex items-center gap-2">
                       <input
@@ -356,22 +346,22 @@ export function GatewayCard({ settings, canManage }: { settings: SmsSettings; ca
                         className="size-4 accent-primary"
                       />
                       <Label htmlFor={`${id}-phone-format-${f.value}`}>
-                        {f.label} <span className="font-mono font-normal text-muted-foreground">{f.example}</span>
+                        {t(`sms.phoneFormat.${f.value}`)} <span className="font-mono font-normal text-muted-foreground">{f.example}</span>
                       </Label>
                     </div>
                   ))}
                 </fieldset>
 
                 <fieldset className="flex flex-col gap-2" aria-describedby={`${id}-extra-help`}>
-                  <legend className="mb-1 text-sm font-medium">Extra parameters</legend>
+                  <legend className="mb-1 text-sm font-medium">{t('sms.gateway.extra')}</legend>
                   <p id={`${id}-extra-help`} className={errors.extra_params ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>
-                    {errors.extra_params ?? `Fixed values some providers need, e.g. type = text. Not for secrets — use the API key field. Up to ${MAX_EXTRA_PARAMS}.`}
+                    {errors.extra_params ?? t('sms.gateway.extraHelp', { max: MAX_EXTRA_PARAMS })}
                   </p>
                   {draft.extra.map((row, index) => (
                     <div key={row.id} className="flex flex-wrap items-center gap-2">
                       <Input
-                        aria-label={`Extra parameter ${index + 1} name`}
-                        placeholder="Name"
+                        aria-label={t('sms.gateway.extraName', { n: index + 1 })}
+                        placeholder={t('sms.gateway.extraNamePlaceholder')}
                         spellCheck={false}
                         maxLength={40}
                         className="w-40 flex-1"
@@ -379,8 +369,8 @@ export function GatewayCard({ settings, canManage }: { settings: SmsSettings; ca
                         onChange={(e) => updateRow(row.id, { key: e.target.value })}
                       />
                       <Input
-                        aria-label={`Extra parameter ${index + 1} value`}
-                        placeholder="Value"
+                        aria-label={t('sms.gateway.extraValue', { n: index + 1 })}
+                        placeholder={t('sms.gateway.extraValuePlaceholder')}
                         spellCheck={false}
                         maxLength={255}
                         className="w-40 flex-1"
@@ -388,7 +378,7 @@ export function GatewayCard({ settings, canManage }: { settings: SmsSettings; ca
                         onChange={(e) => updateRow(row.id, { value: e.target.value })}
                       />
                       {canManage && (
-                        <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove extra parameter ${index + 1}`} onClick={() => set('extra', draft.extra.filter((r) => r.id !== row.id))}>
+                        <Button type="button" variant="ghost" size="icon-sm" aria-label={t('sms.gateway.extraRemove', { n: index + 1 })} onClick={() => set('extra', draft.extra.filter((r) => r.id !== row.id))}>
                           <Trash2Icon />
                         </Button>
                       )}
@@ -403,18 +393,18 @@ export function GatewayCard({ settings, canManage }: { settings: SmsSettings; ca
                       disabled={draft.extra.length >= MAX_EXTRA_PARAMS}
                       onClick={() => set('extra', [...draft.extra, { id: ++rowId, key: '', value: '' }])}
                     >
-                      <PlusIcon data-icon="inline-start" /> Add parameter
+                      <PlusIcon data-icon="inline-start" /> {t('sms.gateway.extraAdd')}
                     </Button>
                   )}
                 </fieldset>
 
-                <FormField label="Success text" error={errors.success_contains} hint="Optional. Counted as sent only when the provider’s reply contains this text, e.g. SUCCESS or 1000.">
+                <FormField label={t('sms.gateway.success')} error={errors.success_contains} hint={t('sms.gateway.successHint')}>
                   <Input spellCheck={false} autoComplete="off" maxLength={100} value={draft.success_contains} onChange={(e) => set('success_contains', e.target.value)} />
                 </FormField>
               </div>
             )}
 
-            <FormField label="Monthly limit (messages)" error={errors.monthly_limit} hint="Optional safety cap. Messages over it this month are skipped, not sent." className="sm:max-w-xs">
+            <FormField label={t('sms.gateway.limit')} error={errors.monthly_limit} hint={t('sms.gateway.limitHint')} className="sm:max-w-xs">
               <Input inputMode="numeric" autoComplete="off" value={draft.monthly_limit} onChange={(e) => set('monthly_limit', e.target.value)} />
             </FormField>
           </fieldset>
@@ -432,11 +422,11 @@ export function GatewayCard({ settings, canManage }: { settings: SmsSettings; ca
                   setErrors({})
                 }}
               >
-                Discard
+                {t('sms.discard')}
               </Button>
               <Button type="submit" disabled={!dirty || save.isPending}>
                 {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-                Save gateway settings
+                {t('sms.gateway.save')}
               </Button>
             </div>
           )}
@@ -446,9 +436,9 @@ export function GatewayCard({ settings, canManage }: { settings: SmsSettings; ca
       <ConfirmDialog
         open={removing}
         onOpenChange={setRemoving}
-        title="Remove the saved API key?"
-        description="Messages through the HTTP gateway will fail until you save a new key (unless your provider needs none)."
-        confirmLabel="Remove key"
+        title={t('sms.gateway.removeTitle')}
+        description={t('sms.gateway.removeDescription')}
+        confirmLabel={t('sms.gateway.removeConfirm')}
         pending={save.isPending}
         onConfirm={removeKey}
       />

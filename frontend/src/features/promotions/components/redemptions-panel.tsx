@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useAuth, useCan } from '@/features/auth/use-auth'
 import { useRedemptionsQuery, type Promotion, type Redemption } from '@/features/promotions/api'
 import { formatDateTime } from '@/features/web-orders/orders'
-import { formatMoney } from '@/lib/money'
+import { useI18n } from '@/i18n/use-i18n'
 
 /** The customer's name when the order belongs to an account, else null. */
 function customerName(r: Redemption): string | null {
@@ -20,6 +20,7 @@ function customerName(r: Redemption): string | null {
 export function RedemptionsPanel({ promotion }: { promotion: Promotion }) {
   const me = useAuth()
   const can = useCan()
+  const { t, money } = useI18n()
   const timeZone = me.organization?.timezone
   const currency = me.organization?.base_currency
   const [page, setPage] = useState(1)
@@ -30,26 +31,26 @@ export function RedemptionsPanel({ promotion }: { promotion: Promotion }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Redemptions</CardTitle>
-        <CardDescription>Every order and till sale that received this offer, with the discount it got. Cancelled orders keep their redemption; a cancelled till sale gives it back.</CardDescription>
+        <CardTitle>{t('promotions.redemptions.title')}</CardTitle>
+        <CardDescription>{t('promotions.redemptions.description')}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {redemptions.isPending ? (
-          <LoadingState label="Loading redemptions" />
+          <LoadingState label={t('promotions.redemptions.loading')} />
         ) : redemptions.error ? (
           <ErrorState error={redemptions.error} onRetry={() => redemptions.refetch()} />
         ) : redemptions.data.items.length === 0 ? (
-          <EmptyState title="Not used yet" description="Orders that get this offer appear here." />
+          <EmptyState title={t('promotions.redemptions.empty')} description={t('promotions.redemptions.emptyHint')} />
         ) : (
           <>
             <div className="overflow-x-auto rounded-md border">
-              <Table aria-label="Redemptions">
+              <Table aria-label={t('promotions.redemptions.title')}>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Order</TableHead>
-                    <TableHead>Customer</TableHead>
-                    <TableHead className="text-right">Discount</TableHead>
-                    <TableHead className="hidden sm:table-cell">Date</TableHead>
+                    <TableHead>{t('promotions.redemptions.col.order')}</TableHead>
+                    <TableHead>{t('promotions.redemptions.col.customer')}</TableHead>
+                    <TableHead className="text-right">{t('promotions.redemptions.col.discount')}</TableHead>
+                    <TableHead className="hidden sm:table-cell">{t('promotions.redemptions.col.date')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -61,9 +62,9 @@ export function RedemptionsPanel({ promotion }: { promotion: Promotion }) {
                           {r.sale_id ? (
                             // POS1a: a sale at the till.
                             canOpenSales ? (
-                              <Link to={`/sales/${r.sale_id}`} className="font-mono text-sm underline-offset-4 hover:underline">{r.sale_number ?? r.order_number ?? 'Till sale'}</Link>
+                              <Link to={`/sales/${r.sale_id}`} className="font-mono text-sm underline-offset-4 hover:underline">{r.sale_number ?? r.order_number ?? t('promotions.redemptions.tillSale')}</Link>
                             ) : (
-                              <span className="font-mono text-sm">{r.sale_number ?? r.order_number ?? 'Till sale'}</span>
+                              <span className="font-mono text-sm">{r.sale_number ?? r.order_number ?? t('promotions.redemptions.tillSale')}</span>
                             )
                           ) : canOpenOrders ? (
                             <Link to={`/web-orders/${r.order_id}`} className="font-mono text-sm underline-offset-4 hover:underline">{r.order_number}</Link>
@@ -73,10 +74,10 @@ export function RedemptionsPanel({ promotion }: { promotion: Promotion }) {
                           {r.coupon_code && <div className="font-mono text-xs text-muted-foreground">{r.coupon_code}</div>}
                         </TableCell>
                         <TableCell className="text-sm">
-                          {name ?? <span className="text-muted-foreground">Guest</span>}
+                          {name ?? <span className="text-muted-foreground">{t('promotions.redemptions.guest')}</span>}
                           {r.email && <div className="text-xs break-all text-muted-foreground">{r.email}</div>}
                         </TableCell>
-                        <TableCell className="text-right font-mono whitespace-nowrap">{formatMoney(r.amount, currency)}</TableCell>
+                        <TableCell className="text-right font-mono whitespace-nowrap">{money(r.amount, currency)}</TableCell>
                         <TableCell className="hidden text-sm whitespace-nowrap sm:table-cell">{formatDateTime(r.created_at, timeZone)}</TableCell>
                       </TableRow>
                     )

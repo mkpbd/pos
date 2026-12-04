@@ -11,6 +11,9 @@ import { Switch } from '@/components/ui/switch'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { FEATURE_LABELS, useAiSettingsQuery, useAiUsageQuery, useUpdateAiSettingsMutation, type AiSettings, type AiUsage } from '@/features/ai/api'
 import { formatMonth } from '@/features/supplier-performance/performance'
+import { errorMessage } from '@/i18n/api-errors'
+import { enumLabel } from '@/i18n/labels'
+import { useI18n, useT } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 
 const numberFormat = new Intl.NumberFormat('en-US')
@@ -20,6 +23,7 @@ const MAX_BUDGET = 10_000_000_000
 export function AiSettingsCard() {
   const settings = useAiSettingsQuery()
   const usage = useAiUsageQuery()
+  const t = useT()
   const ref = useRef<HTMLDivElement>(null)
   const location = useLocation()
   const ready = !settings.isPending
@@ -32,23 +36,21 @@ export function AiSettingsCard() {
   return (
     <Card id="ai-settings" ref={ref} className="scroll-mt-20">
       <CardHeader>
-        <CardTitle><h2>AI assistant</h2></CardTitle>
-        <CardDescription>
-          Optional. AI answers questions and writes summaries from aggregated report figures only — it reads, never changes data. Customer names and phone numbers are never sent to the AI service.
-        </CardDescription>
+        <CardTitle><h2>{t('ai.settings.title')}</h2></CardTitle>
+        <CardDescription>{t('ai.settings.description')}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
         {settings.isPending ? (
-          <LoadingState rows={3} label="Loading AI settings" />
+          <LoadingState rows={3} label={t('ai.settings.loading')} />
         ) : settings.error ? (
           <ErrorState error={settings.error} onRetry={() => settings.refetch()} />
         ) : (
           <SettingsForm key={JSON.stringify(settings.data)} settings={settings.data} />
         )}
         <section aria-labelledby="ai-usage-heading" className="flex flex-col gap-3">
-          <h3 id="ai-usage-heading" className="text-sm font-semibold">Usage this month</h3>
+          <h3 id="ai-usage-heading" className="text-sm font-semibold">{t('ai.usage.title')}</h3>
           {usage.isPending ? (
-            <LoadingState rows={2} label="Loading AI usage" />
+            <LoadingState rows={2} label={t('ai.usage.loading')} />
           ) : usage.error ? (
             <ErrorState error={usage.error} onRetry={() => usage.refetch()} />
           ) : (
@@ -62,6 +64,7 @@ export function AiSettingsCard() {
 
 function SettingsForm({ settings }: { settings: AiSettings }) {
   const id = useId()
+  const t = useT()
   const update = useUpdateAiSettingsMutation()
   const [enabled, setEnabled] = useState(settings.enabled)
   const [budget, setBudget] = useState(settings.monthly_token_budget === null ? '' : String(settings.monthly_token_budget))
@@ -74,40 +77,40 @@ function SettingsForm({ settings }: { settings: AiSettings }) {
   const onSubmit = (e: FormEvent) => {
     e.preventDefault()
     if (parsed !== null && (!Number.isInteger(parsed) || parsed > MAX_BUDGET)) {
-      setError(`Enter a whole number of tokens between 0 and ${numberFormat.format(MAX_BUDGET)}, or leave it empty.`)
+      setError(t('ai.settings.budgetInvalid', { max: numberFormat.format(MAX_BUDGET) }))
       return
     }
     setError(null)
     update.mutate(
       { enabled, monthly_token_budget: parsed },
       {
-        onSuccess: () => toast.success('AI settings saved.'),
-        onError: (err) => setError(err instanceof ApiError ? (err.fieldErrors.monthly_token_budget?.[0] ?? err.fieldErrors.enabled?.[0] ?? err.message) : 'Could not save the AI settings.'),
+        onSuccess: () => toast.success(t('ai.settings.saved')),
+        onError: (err) => setError(err instanceof ApiError ? (err.fieldErrors.monthly_token_budget?.[0] ?? err.fieldErrors.enabled?.[0] ?? errorMessage(err)) : t('ai.settings.saveFailed')),
       },
     )
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4" aria-label="AI settings">
+    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4" aria-label={t('ai.settings.form')}>
       {!settings.available && (
         <p role="note" className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
-          AI is switched off for this installation (no AI provider is configured). The organization setting takes effect once the administrator of the server enables it.
+          {t('ai.settings.notAvailable')}
         </p>
       )}
       <div className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <Label htmlFor={`${id}-enabled`}>Enable AI for this organization</Label>
-          <p className="text-sm text-muted-foreground" id={`${id}-enabled-hint`}>When off, Ask AI and reorder explanations are unavailable; insight figures still show without the AI summary.</p>
+          <Label htmlFor={`${id}-enabled`}>{t('ai.settings.enable')}</Label>
+          <p className="text-sm text-muted-foreground" id={`${id}-enabled-hint`}>{t('ai.settings.enableHint')}</p>
         </div>
         <Switch id={`${id}-enabled`} checked={enabled} onCheckedChange={setEnabled} aria-describedby={`${id}-enabled-hint`} />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${id}-budget`}>Monthly token budget</Label>
+          <Label htmlFor={`${id}-budget`}>{t('ai.settings.budget')}</Label>
           <Input
             id={`${id}-budget`}
             inputMode="numeric"
-            placeholder={defaultBudget !== null ? `Default: ${numberFormat.format(defaultBudget)}` : 'Application default'}
+            placeholder={defaultBudget !== null ? t('ai.settings.budgetDefault', { budget: numberFormat.format(defaultBudget) }) : t('ai.settings.budgetAppDefault')}
             value={budget}
             aria-invalid={error ? true : undefined}
             aria-describedby={`${id}-budget-hint`}
@@ -117,21 +120,21 @@ function SettingsForm({ settings }: { settings: AiSettings }) {
             }}
           />
           <p id={`${id}-budget-hint`} className={error ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>
-            {error ?? 'Leave empty for the application default; 0 means no limit. Requests stop for the rest of the month once it is used up.'}
+            {error ?? t('ai.settings.budgetHint')}
           </p>
         </div>
         <div className="flex flex-col gap-1.5">
-          <span className="text-sm leading-none font-medium">Data shared with the AI service</span>
-          <p className="text-sm text-muted-foreground">{settings.data_sharing_level === 'aggregates' ? 'Aggregates only — totals, top-N lists and trends. No customer contact details or full ledgers.' : settings.data_sharing_level}</p>
+          <span className="text-sm leading-none font-medium">{t('ai.settings.sharing')}</span>
+          <p className="text-sm text-muted-foreground">{settings.data_sharing_level === 'aggregates' ? t('ai.settings.sharing.aggregates') : settings.data_sharing_level}</p>
         </div>
       </div>
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" disabled={!dirty || update.isPending} onClick={() => { setEnabled(settings.enabled); setBudget(settings.monthly_token_budget === null ? '' : String(settings.monthly_token_budget)); setError(null) }}>
-          Discard
+          {t('ai.settings.discard')}
         </Button>
         <Button type="submit" disabled={!dirty || update.isPending}>
           {update.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-          Save AI settings
+          {t('ai.settings.save')}
         </Button>
       </div>
     </form>
@@ -139,46 +142,47 @@ function SettingsForm({ settings }: { settings: AiSettings }) {
 }
 
 function UsageView({ usage }: { usage: AiUsage }) {
+  const { t, locale } = useI18n()
   const limited = usage.budget !== null && usage.budget > 0
   const percent = limited ? Math.min(100, Math.round((usage.total_tokens / (usage.budget as number)) * 100)) : null
   return (
     <div className="flex flex-col gap-3">
       <dl className="grid grid-cols-1 gap-3 text-sm min-[400px]:grid-cols-3">
         <div className="rounded-md border p-3">
-          <dt className="text-xs text-muted-foreground">Tokens used{usage.month ? ` in ${formatMonth(usage.month)}` : ''}</dt>
+          <dt className="text-xs text-muted-foreground">{usage.month ? t('ai.usage.tokensIn', { month: formatMonth(usage.month, locale === 'bn') }) : t('ai.usage.tokens')}</dt>
           <dd className="font-mono text-lg font-semibold" data-testid="ai-usage-tokens">{numberFormat.format(usage.total_tokens)}</dd>
         </div>
         <div className="rounded-md border p-3">
-          <dt className="text-xs text-muted-foreground">Budget</dt>
-          <dd className="font-mono text-lg font-semibold">{limited ? numberFormat.format(usage.budget as number) : 'No limit'}</dd>
+          <dt className="text-xs text-muted-foreground">{t('ai.usage.budget')}</dt>
+          <dd className="font-mono text-lg font-semibold">{limited ? numberFormat.format(usage.budget as number) : t('ai.usage.noLimit')}</dd>
         </div>
         <div className="rounded-md border p-3">
-          <dt className="text-xs text-muted-foreground">Requests</dt>
+          <dt className="text-xs text-muted-foreground">{t('ai.usage.requests')}</dt>
           <dd className="font-mono text-lg font-semibold">{numberFormat.format(usage.requests)}</dd>
         </div>
       </dl>
       {percent !== null && (
         <div className="flex flex-col gap-1">
-          <div role="progressbar" aria-label="Monthly token budget used" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="h-2 overflow-hidden rounded-full bg-muted">
+          <div role="progressbar" aria-label={t('ai.usage.progress')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="h-2 overflow-hidden rounded-full bg-muted">
             <div className={percent >= 90 ? 'h-full bg-destructive' : percent >= 75 ? 'h-full bg-warning' : 'h-full bg-primary'} style={{ width: `${percent}%` }} />
           </div>
-          <p className="text-xs text-muted-foreground">{percent}% of this month’s budget used ({numberFormat.format(usage.input_tokens)} input, {numberFormat.format(usage.output_tokens)} output tokens).</p>
+          <p className="text-xs text-muted-foreground">{t('ai.usage.percent', { percent: String(percent), input: numberFormat.format(usage.input_tokens), output: numberFormat.format(usage.output_tokens) })}</p>
         </div>
       )}
       {usage.by_feature.length > 0 ? (
         <div className="overflow-x-auto rounded-md border">
-          <Table aria-label="AI usage by feature">
+          <Table aria-label={t('ai.usage.byFeature')}>
             <TableHeader>
               <TableRow>
-                <TableHead scope="col">Feature</TableHead>
-                <TableHead scope="col" className="text-right">Requests</TableHead>
-                <TableHead scope="col" className="text-right">Tokens</TableHead>
+                <TableHead scope="col">{t('ai.usage.feature')}</TableHead>
+                <TableHead scope="col" className="text-right">{t('ai.usage.requests')}</TableHead>
+                <TableHead scope="col" className="text-right">{t('ai.usage.tokensCol')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {usage.by_feature.map((f) => (
                 <TableRow key={f.feature}>
-                  <TableCell>{FEATURE_LABELS[f.feature] ?? f.feature.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())}</TableCell>
+                  <TableCell>{enumLabel(t, 'ai.feature', f.feature, FEATURE_LABELS[f.feature] ?? f.feature.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase()))}</TableCell>
                   <TableCell className="text-right font-mono">{numberFormat.format(f.requests)}</TableCell>
                   <TableCell className="text-right font-mono">{numberFormat.format(f.tokens)}</TableCell>
                 </TableRow>
@@ -187,7 +191,7 @@ function UsageView({ usage }: { usage: AiUsage }) {
           </Table>
         </div>
       ) : (
-        <p className="text-sm text-muted-foreground">No AI requests this month.</p>
+        <p className="text-sm text-muted-foreground">{t('ai.usage.none')}</p>
       )}
     </div>
   )

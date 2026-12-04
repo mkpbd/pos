@@ -16,38 +16,45 @@ import { ReportTrendChart } from '@/features/reports/components/report-chart'
 import { ReportFilters } from '@/features/reports/components/report-filters'
 import { ReportTable } from '@/features/reports/components/report-table'
 import { formatDateCell, formatQuantity } from '@/features/reports/format'
+import { localizeColumns, localizeDefinition } from '@/features/reports/labels'
 import { DEFAULT_PER_PAGE, missingDefaults, pageValues, paramsProblem, paramValues, PER_PAGE_OPTIONS, runQuery, sortValue, withChanges } from '@/features/reports/params'
 import { toStatement } from '@/features/reports/statement'
+import { errorMessage } from '@/i18n/api-errors'
+import { enumLabel } from '@/i18n/labels'
+import { translate, useI18n, useT } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
-import { formatMoney } from '@/lib/money'
 import { cn } from '@/lib/utils'
 
 function runErrorMessage(error: unknown): { title: string; message: string } {
   if (error instanceof ApiError) {
-    if (error.code === 'RANGE_TOO_LARGE') return { title: 'That period is too long for this report', message: error.message || 'Choose a shorter period, or group by month.' }
+    if (error.code === 'RANGE_TOO_LARGE') return { title: translate('reports.run.tooLong'), message: errorMessage(error) || translate('reports.run.tooLongHint') }
     if (error.code === 'VALIDATION_FAILED') {
       const messages = Object.values(error.fieldErrors).flat()
-      return { title: 'Check the filters', message: messages.join(' ') || error.message }
+      return { title: translate('reports.run.checkFilters'), message: messages.join(' ') || errorMessage(error) }
     }
-    if (error.status === 403) return { title: 'Not allowed', message: 'You do not have permission to run this report.' }
+    if (error.status === 403) return { title: translate('reports.run.notAllowed'), message: translate('reports.run.notAllowedHint') }
   }
-  return { title: 'The report could not be loaded', message: error instanceof Error ? error.message : 'An unexpected error occurred.' }
+  return { title: translate('reports.run.failed'), message: error instanceof Error ? errorMessage(error) : translate('common.error.unexpected') }
 }
 
 /** /reports/:reportKey — any registry report, rendered from its definition. */
 export function ReportPage() {
   const { reportKey = '' } = useParams()
+  const i18n = useI18n()
+  const { t } = i18n
   const registry = useReportRegistryQuery()
+  const found = registry.data?.find((d) => d.key === reportKey)
+  // Translated once per definition and language, so the view's memoised query stays put.
+  const definition = useMemo(() => (found ? localizeDefinition(i18n, found) : undefined), [found, i18n])
 
-  if (registry.isPending) return <LoadingState rows={4} label="Loading report" />
+  if (registry.isPending) return <LoadingState rows={4} label={t('reports.loadingOne')} />
   if (registry.error) return <ErrorState error={registry.error} onRetry={() => registry.refetch()} />
 
-  const definition = registry.data.find((d) => d.key === reportKey)
   if (!definition) {
     return (
       <div className="flex flex-col gap-6">
         <BackLink />
-        <EmptyState title="Report not found" description="This report does not exist or you may not run it." action={<Button asChild variant="outline"><Link to="/reports">All reports</Link></Button>} />
+        <EmptyState title={t('reports.notFound')} description={t('reports.notFoundHint')} action={<Button asChild variant="outline"><Link to="/reports">{t('reports.all')}</Link></Button>} />
       </div>
     )
   }
@@ -55,9 +62,10 @@ export function ReportPage() {
 }
 
 function BackLink() {
+  const t = useT()
   return (
     <Link to="/reports" className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
-      <ArrowLeftIcon className="size-4" aria-hidden /> All reports
+      <ArrowLeftIcon className="size-4" aria-hidden /> {t('reports.all')}
     </Link>
   )
 }
@@ -65,6 +73,8 @@ function BackLink() {
 function ReportView({ definition }: { definition: ReportDefinition }) {
   const me = useAuth()
   const can = useCan()
+  const i18n = useI18n()
+  const { t } = i18n
   const timeZone = me.organization?.timezone
   const [search, setSearch] = useSearchParams()
 
@@ -82,7 +92,9 @@ function ReportView({ definition }: { definition: ReportDefinition }) {
   const problem = paramsProblem(definition, values)
   const query = useMemo(() => runQuery(definition, search, timeZone), [definition, search, timeZone])
   const run = useReportRunQuery(definition.key, query, problem === null)
-  const { columns, hiddenCost } = visibleColumns(definition, run.data, can('products.view_cost'))
+  const visible = visibleColumns(definition, run.data, can('products.view_cost'))
+  const columns = localizeColumns(i18n, definition.key, visible.columns, values.group_by)
+  const hiddenCost = localizeColumns(i18n, definition.key, visible.hiddenCost, values.group_by)
   const statement = definition.layout === 'statement' && run.data ? toStatement(run.data) : null
   const currency = run.data?.currency ?? me.organization?.base_currency ?? null
   const isEmpty = statement ? statement.lines.length === 0 : (run.data?.rows.length ?? 0) === 0
@@ -113,7 +125,7 @@ function ReportView({ definition }: { definition: ReportDefinition }) {
       {problem ? (
         <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">{problem}</p>
       ) : run.isPending ? (
-        <LoadingState rows={6} label={`Loading ${definition.title}`} />
+        <LoadingState rows={6} label={t('reports.loadingNamed', { title: definition.title })} />
       ) : run.error ? (
         <RunError error={run.error} onRetry={() => run.refetch()} />
       ) : (
@@ -122,7 +134,7 @@ function ReportView({ definition }: { definition: ReportDefinition }) {
             <RunNotes run={run.data} currency={currency} hiddenCost={hiddenCost} timeZone={timeZone} />
             <BalanceCheck run={run.data} currency={currency} />
             {isEmpty ? (
-              <EmptyState title="Nothing to report" description="No records match these filters. Try a longer period or fewer filters." />
+              <EmptyState title={t('reports.empty')} description={t('reports.emptyHint')} />
             ) : statement ? (
               <PnlStatement title={definition.title} statement={statement} currency={currency} />
             ) : (
@@ -137,12 +149,12 @@ function ReportView({ definition }: { definition: ReportDefinition }) {
                   sort={sortValue(definition, search)}
                   onSort={(sort) => update({ sort })}
                   timeZone={timeZone}
-                  note={currency ? `Amounts in ${currency}` : undefined}
+                  note={currency ? t('reports.amountsIn', { currency }) : undefined}
                 />
                 {pagination && pagination.total > 0 && (
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-center gap-2 text-sm">
-                      <Label htmlFor="report-per-page" className="font-normal text-muted-foreground">Rows per page</Label>
+                      <Label htmlFor="report-per-page" className="font-normal text-muted-foreground">{t('reports.perPage')}</Label>
                       <Select value={String(per_page)} onValueChange={(v) => update({ per_page: Number(v) === DEFAULT_PER_PAGE ? null : v })}>
                         <SelectTrigger id="report-per-page" size="sm" className="w-20"><SelectValue /></SelectTrigger>
                         <SelectContent>{PER_PAGE_OPTIONS.map((n) => <SelectItem key={n} value={String(n)}>{n}</SelectItem>)}</SelectContent>
@@ -168,14 +180,15 @@ function RunError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
 }
 
 function RunNotes({ run, currency, hiddenCost, timeZone }: { run: ReportRun; currency: string | null; hiddenCost: ReportColumn[]; timeZone?: string }) {
-  const parts = [currency ? `Amounts in ${currency}` : null, run.generated_at ? `Generated ${formatDateCell(run.generated_at, timeZone)}` : null].filter(Boolean)
+  const t = useT()
+  const parts = [currency ? t('reports.amountsIn', { currency }) : null, run.generated_at ? t('reports.generated', { date: formatDateCell(run.generated_at, timeZone) }) : null].filter(Boolean)
   return (
     <div className="flex flex-col gap-2 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
       {parts.length > 0 && <p>{parts.join(' · ')}</p>}
       {hiddenCost.length > 0 && (
         <p className="flex items-center gap-1.5" data-testid="cost-hidden-note">
           <EyeOffIcon className="size-3.5" aria-hidden />
-          {hiddenCost.map((c) => c.label).join(', ')} {hiddenCost.length === 1 ? 'is' : 'are'} hidden — showing cost and profit needs permission to view cost prices.
+          {t('reports.costHidden', { count: hiddenCost.length, columns: hiddenCost.map((c) => c.label).join(', ') })}
         </p>
       )}
     </div>
@@ -189,12 +202,13 @@ const str = (v: unknown) => (typeof v === 'string' ? v : null)
  * figures it compares (debits vs credits, or assets vs liabilities + equity).
  */
 function BalanceCheck({ run, currency }: { run: ReportRun; currency: string | null }) {
+  const { t, money } = useI18n()
   if (typeof run.meta.balanced !== 'boolean') return null
   const summary = (run.meta.summary ?? {}) as Record<string, unknown>
   const assets = str(summary.total_assets)
   const [left, right] = assets !== null
-    ? [`Assets ${formatMoney(assets, currency ?? undefined)}`, `Liabilities + equity ${formatMoney(str(summary.total_liabilities_and_equity), currency ?? undefined)}`]
-    : [`Debits ${formatMoney(str(run.totals?.debit), currency ?? undefined)}`, `Credits ${formatMoney(str(run.totals?.credit), currency ?? undefined)}`]
+    ? [t('reports.balance.assets', { amount: money(assets, currency ?? undefined) }), t('reports.balance.liabilitiesEquity', { amount: money(str(summary.total_liabilities_and_equity), currency ?? undefined) })]
+    : [t('reports.balance.debits', { amount: money(str(run.totals?.debit), currency ?? undefined) }), t('reports.balance.credits', { amount: money(str(run.totals?.credit), currency ?? undefined) })]
   const ok = run.meta.balanced
   return (
     <p
@@ -206,30 +220,24 @@ function BalanceCheck({ run, currency }: { run: ReportRun; currency: string | nu
       <span className="font-mono">{left}</span>
       <span aria-hidden>{ok ? '=' : '≠'}</span>
       <span className="font-mono">{right}</span>
-      <span className="font-medium">{ok ? 'Balanced' : 'Out of balance — check the posting status under Accounting → Settings.'}</span>
+      <span className="font-medium">{ok ? t('reports.balance.ok') : t('reports.balance.off')}</span>
     </p>
   )
 }
 
-const AGING_LABELS: Record<string, string> = {
-  days_0_30: '0–30 days',
-  days_31_60: '31–60 days',
-  days_61_90: '61–90 days',
-  days_91_180: '91–180 days',
-  days_over_180: 'Over 180 days',
-}
 
 /** R1 dead stock: the listed stock by days since it was last received (`meta.aging`; value only with cost permission). */
 function AgingSummary({ aging, currency }: { aging: unknown; currency: string | null }) {
+  const { t, money } = useI18n()
   if (!Array.isArray(aging) || aging.length === 0) return null
   const buckets = aging as { key: string; items?: number; quantity?: string; value?: string }[]
   return (
-    <dl aria-label="Stock aging by last received" className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-5">
+    <dl aria-label={t('reports.aging.label')} className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-5">
       {buckets.map((b) => (
         <div key={b.key} className="rounded-md border bg-card p-3" data-testid={`aging-${b.key}`}>
-          <dt className="text-muted-foreground">{AGING_LABELS[b.key] ?? b.key}</dt>
-          <dd className="font-mono font-semibold tabular-nums">{b.value !== undefined ? formatMoney(b.value, currency ?? undefined) : formatQuantity(b.quantity ?? '0')}</dd>
-          <dd className="text-xs text-muted-foreground">{b.items ?? 0} {b.items === 1 ? 'item' : 'items'}</dd>
+          <dt className="text-muted-foreground">{enumLabel(t, 'reports.aging', b.key, b.key)}</dt>
+          <dd className="font-mono font-semibold tabular-nums">{b.value !== undefined ? money(b.value, currency ?? undefined) : formatQuantity(b.quantity ?? '0')}</dd>
+          <dd className="text-xs text-muted-foreground">{t('reports.aging.items', { count: b.items ?? 0 })}</dd>
         </div>
       ))}
     </dl>

@@ -8,15 +8,17 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useSendTestSmsMutation, type SmsSettings, type SmsTestResult } from '@/features/sms/api'
 import { analyzeSms, describeSms } from '@/features/sms/sms-text'
+import { errorMessage } from '@/i18n/api-errors'
+import { useT } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 import { BD_MOBILE, normalizeBdPhone } from '@/storefront/account/schemas'
 
-const DEFAULT_MESSAGE = '{shop}: test message from your POS.'
 const MAX_MESSAGE = 480
 
 /** SMS → Send a test SMS (sms.manage): sends synchronously and shows the provider's answer. */
 export function TestSmsCard({ settings }: { settings: SmsSettings }) {
   const id = useId()
+  const t = useT()
   const send = useSendTestSmsMutation()
   const [phone, setPhone] = useState('')
   const [message, setMessage] = useState('')
@@ -28,7 +30,7 @@ export function TestSmsCard({ settings }: { settings: SmsSettings }) {
     e.preventDefault()
     const normalized = normalizeBdPhone(phone.trim())
     if (!BD_MOBILE.test(normalized)) {
-      setPhoneError('Enter a Bangladeshi mobile number, e.g. 01712345678.')
+      setPhoneError(t('sms.test.phoneInvalid'))
       return
     }
     setPhoneError(null)
@@ -39,12 +41,12 @@ export function TestSmsCard({ settings }: { settings: SmsSettings }) {
       {
         onSuccess: setResult,
         onError: (error) => {
-          if (error instanceof ApiError && error.code === 'SMS_UNAVAILABLE') setFormError('SMS is not ready: switch it on and choose a gateway, then save.')
+          if (error instanceof ApiError && error.code === 'SMS_UNAVAILABLE') setFormError(t('sms.test.unavailable'))
           else if (error instanceof ApiError && error.code === 'VALIDATION_FAILED') {
             setPhoneError(error.fieldErrors.phone?.[0] ?? null)
-            setFormError(error.fieldErrors.message?.[0] ?? (error.fieldErrors.phone ? null : error.message))
-          } else if (error instanceof ApiError && error.status === 429) setFormError('Too many test messages. Wait a minute and try again.')
-          else setFormError(error instanceof Error ? error.message : 'Could not send the test message.')
+            setFormError(error.fieldErrors.message?.[0] ?? (error.fieldErrors.phone ? null : errorMessage(error)))
+          } else if (error instanceof ApiError && error.status === 429) setFormError(t('sms.test.tooMany'))
+          else setFormError(error instanceof Error ? errorMessage(error) : t('sms.test.failed'))
         },
       },
     )
@@ -54,19 +56,19 @@ export function TestSmsCard({ settings }: { settings: SmsSettings }) {
     <Card>
       <CardHeader>
         <CardTitle>
-          <h2>Send a test SMS</h2>
+          <h2>{t('sms.test.title')}</h2>
         </CardTitle>
-        <CardDescription>Check the gateway with your own phone. Saved settings are used — save changes first.</CardDescription>
+        <CardDescription>{t('sms.test.description')}</CardDescription>
       </CardHeader>
       <CardContent>
-        <form noValidate onSubmit={onSubmit} aria-label="Send a test SMS" className="flex flex-col gap-4">
+        <form noValidate onSubmit={onSubmit} aria-label={t('sms.test.title')} className="flex flex-col gap-4">
           {!settings.ready && (
             <p role="note" className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
-              Switch SMS on and choose a gateway first.
+              {t('sms.test.notReady')}
             </p>
           )}
           <div className="flex flex-col gap-1.5 sm:max-w-xs">
-            <Label htmlFor={`${id}-phone`}>Mobile number</Label>
+            <Label htmlFor={`${id}-phone`}>{t('sms.test.phone')}</Label>
             <Input
               id={`${id}-phone`}
               type="tel"
@@ -81,25 +83,25 @@ export function TestSmsCard({ settings }: { settings: SmsSettings }) {
             {phoneError && <p id={`${id}-phone-error`} className="text-sm text-destructive">{phoneError}</p>}
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor={`${id}-message`}>Message</Label>
+            <Label htmlFor={`${id}-message`}>{t('sms.test.message')}</Label>
             <Textarea
               id={`${id}-message`}
               rows={2}
               maxLength={MAX_MESSAGE}
-              placeholder={DEFAULT_MESSAGE}
+              placeholder={t('sms.test.messagePlaceholder')}
               value={message}
               aria-describedby={`${id}-message-count`}
               onChange={(e) => setMessage(e.target.value)}
             />
             <p id={`${id}-message-count`} className="text-xs text-muted-foreground" data-testid="sms-test-counter">
-              {message.trim() === '' ? 'Leave empty to send the default test message.' : describeSms(analyzeSms(message))}
+              {message.trim() === '' ? t('sms.test.messageEmpty') : describeSms(analyzeSms(message))}
             </p>
           </div>
           {formError && <p role="alert" className="text-sm text-destructive">{formError}</p>}
           <div className="flex justify-end">
             <Button type="submit" disabled={send.isPending || !settings.ready}>
               {send.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <SendIcon data-icon="inline-start" />}
-              Send test SMS
+              {t('sms.test.send')}
             </Button>
           </div>
           {result && <TestResult result={result} />}
@@ -110,19 +112,20 @@ export function TestSmsCard({ settings }: { settings: SmsSettings }) {
 }
 
 function TestResult({ result }: { result: SmsTestResult }) {
+  const t = useT()
   return (
-    <section aria-label="Test result" className="flex flex-col gap-2 rounded-md border p-3 text-sm" aria-live="polite">
+    <section aria-label={t('sms.test.result')} className="flex flex-col gap-2 rounded-md border p-3 text-sm" aria-live="polite">
       <div className="flex flex-wrap items-center gap-2">
-        {result.status === 'sent' ? <Badge variant="success">Sent</Badge> : <Badge variant="destructive">Failed</Badge>}
+        {result.status === 'sent' ? <Badge variant="success">{t('sms.status.sent')}</Badge> : <Badge variant="destructive">{t('sms.status.failed')}</Badge>}
         <span className="text-muted-foreground">
-          {result.segments} SMS · {result.encoding === 'gsm' ? 'GSM' : 'Unicode'}
+          {result.segments} SMS · {t(result.encoding === 'gsm' ? 'sms.encoding.gsm' : 'sms.encoding.unicode')}
         </span>
       </div>
       {result.error && <p className="text-destructive">{result.error}</p>}
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-        <dt className="text-muted-foreground">Provider status</dt>
+        <dt className="text-muted-foreground">{t('sms.test.providerStatus')}</dt>
         <dd className="font-mono">{result.provider_status ?? '—'}</dd>
-        <dt className="text-muted-foreground">Provider response</dt>
+        <dt className="text-muted-foreground">{t('sms.test.providerResponse')}</dt>
         <dd className="font-mono text-xs break-all whitespace-pre-wrap">{result.provider_response || '—'}</dd>
       </dl>
     </section>

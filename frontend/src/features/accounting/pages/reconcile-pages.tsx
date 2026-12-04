@@ -25,12 +25,14 @@ import {
   useUpdateReconciliationMutation,
   type ReconciliationDetail,
 } from '@/features/accounting/api'
+import { accountName } from '@/features/accounting/labels'
 import { AccountingHeader } from '@/features/accounting/pages/accounts-page'
 import { SourceCell } from '@/features/accounting/pages/journal-pages'
 import { useAuth, useCan } from '@/features/auth/use-auth'
+import { translate, useI18n, useT } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 import { fieldErrorMap } from '@/lib/forms'
-import { formatMoney, isZeroDecimal } from '@/lib/money'
+import { isZeroDecimal } from '@/lib/money'
 
 const todayIso = () => new Date().toLocaleDateString('en-CA')
 const SIGNED_MONEY = /^-?\d+(\.\d{1,2})?$/
@@ -39,13 +41,15 @@ const errorText = reconcileErrorText
 /** A 403 here means the user is limited to some branches: reconciliation covers them all. */
 function ReconcileError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   return error instanceof ApiError && error.status === 403
-    ? <ErrorState title="Needs access to all branches" error={new Error(reconcileErrorText(error))} />
+    ? <ErrorState title={translate('accounting.reconcile.allBranchesTitle')} error={new Error(reconcileErrorText(error))} />
     : <ErrorState error={error} onRetry={onRetry} />
 }
 
 /** Mounted with the money accounts loaded: opens a draft and goes to it. */
 function StartForm({ accounts }: { accounts: { id: string; code: string; name: string }[] }) {
   const navigate = useNavigate()
+  const i18n = useI18n()
+  const { t } = i18n
   const start = useStartReconciliationMutation()
   const [accountId, setAccountId] = useState('')
   const [date, setDate] = useState(todayIso)
@@ -56,8 +60,8 @@ function StartForm({ accounts }: { accounts: { id: string; code: string; name: s
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Start reconciliation</CardTitle>
-        <CardDescription>Enter the closing balance and date of the bank statement, then tick the lines that appear on it.</CardDescription>
+        <CardTitle>{t('accounting.reconcile.start')}</CardTitle>
+        <CardDescription>{t('accounting.reconcile.startHint')}</CardDescription>
       </CardHeader>
       <CardContent>
         <form
@@ -72,21 +76,21 @@ function StartForm({ accounts }: { accounts: { id: string; code: string; name: s
             })
           }}
         >
-          <FormField label="Account" error={errors.account_id}>
+          <FormField label={t('accounting.col.account')} error={errors.account_id}>
             <Select value={accountId} onValueChange={setAccountId}>
-              <SelectTrigger className="w-full" aria-label="Account to reconcile"><SelectValue placeholder="Choose a money account" /></SelectTrigger>
-              <SelectContent>{accounts.map((a) => <SelectItem key={a.id} value={a.id}>{a.code} {a.name}</SelectItem>)}</SelectContent>
+              <SelectTrigger className="w-full" aria-label={t('accounting.reconcile.accountAria')}><SelectValue placeholder={t('accounting.reconcile.chooseAccount')} /></SelectTrigger>
+              <SelectContent>{accounts.map((a) => <SelectItem key={a.id} value={a.id}>{a.code} {accountName(i18n, a)}</SelectItem>)}</SelectContent>
             </Select>
           </FormField>
-          <FormField label="Statement date" error={errors.statement_date}>
+          <FormField label={t('accounting.reconcile.statementDate')} error={errors.statement_date}>
             <Input type="date" className="w-40" max={todayIso()} value={date} onChange={(e) => setDate(e.target.value)} />
           </FormField>
-          <FormField label="Statement balance" error={errors.statement_balance}>
+          <FormField label={t('accounting.reconcile.statementBalance')} error={errors.statement_balance}>
             <Input inputMode="decimal" className="w-40 text-right font-mono" value={balance} onChange={(e) => setBalance(e.target.value)} />
           </FormField>
           <Button type="submit" className="sm:mt-[1.375rem]" disabled={!valid || start.isPending}>
             {start.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            Start
+            {t('accounting.reconcile.startButton')}
           </Button>
           {errors.form && <p role="alert" className="text-sm text-destructive sm:col-span-4">{errors.form}</p>}
         </form>
@@ -99,6 +103,8 @@ function StartForm({ accounts }: { accounts: { id: string; code: string; name: s
 export function ReconciliationsPage() {
   const me = useAuth()
   const can = useCan()
+  const i18n = useI18n()
+  const { t, money: formatMoney } = i18n
   const currency = me.organization?.base_currency
   const accounts = useAccountsQuery()
   const list = useReconciliationsQuery()
@@ -106,23 +112,23 @@ export function ReconciliationsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <AccountingHeader description="Match each money account against its bank statement: tick the lines the bank shows until the difference is zero." />
+      <AccountingHeader description={t('accounting.reconcile.description')} />
       {accounts.isPending || list.isPending ? (
-        <LoadingState rows={4} label="Loading reconciliations" />
+        <LoadingState rows={4} label={t('accounting.reconcile.loadingAll')} />
       ) : accounts.error || list.error ? (
         <ReconcileError error={accounts.error ?? list.error} onRetry={() => { void accounts.refetch(); void list.refetch() }} />
       ) : money.length === 0 ? (
-        <EmptyState title="No money accounts" description="Mark a cash or bank account as a money account in the chart of accounts." />
+        <EmptyState title={t('accounting.reconcile.noMoney')} description={t('accounting.reconcile.noMoneyHint')} />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
-            <Table aria-label="Money accounts">
+            <Table aria-label={t('accounting.reconcile.moneyAccounts')}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Account</TableHead>
-                  <TableHead>Last reconciled</TableHead>
-                  <TableHead className="text-right">Statement balance</TableHead>
-                  <TableHead>Draft</TableHead>
+                  <TableHead>{t('accounting.col.account')}</TableHead>
+                  <TableHead>{t('accounting.reconcile.last')}</TableHead>
+                  <TableHead className="text-right">{t('accounting.reconcile.statementBalance')}</TableHead>
+                  <TableHead>{t('accounting.reconcile.draft')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -131,10 +137,10 @@ export function ReconciliationsPage() {
                   const draft = list.data.find((r) => r.account.id === a.id && r.status === 'draft')
                   return (
                     <TableRow key={a.id} data-testid={`reconcile-${a.code}`}>
-                      <TableCell className="text-sm"><span className="font-mono">{a.code}</span> {a.name}{a.account_number && <div className="font-mono text-xs text-muted-foreground">{a.account_number}</div>}</TableCell>
-                      <TableCell className="text-sm">{last ? <Link to={`/accounting/reconciliations/${last.id}`} className="underline underline-offset-4">{last.statement_date}</Link> : 'Never'}</TableCell>
+                      <TableCell className="text-sm"><span className="font-mono">{a.code}</span> {accountName(i18n, a)}{a.account_number && <div className="font-mono text-xs text-muted-foreground">{a.account_number}</div>}</TableCell>
+                      <TableCell className="text-sm">{last ? <Link to={`/accounting/reconciliations/${last.id}`} className="underline underline-offset-4">{last.statement_date}</Link> : t('accounting.reconcile.never')}</TableCell>
                       <TableCell className="text-right font-mono">{last ? formatMoney(last.statement_balance, currency) : ''}</TableCell>
-                      <TableCell className="text-sm">{draft ? <Link to={`/accounting/reconciliations/${draft.id}`} className="underline underline-offset-4">Continue ({draft.statement_date})</Link> : '—'}</TableCell>
+                      <TableCell className="text-sm">{draft ? <Link to={`/accounting/reconciliations/${draft.id}`} className="underline underline-offset-4">{t('accounting.reconcile.continue', { date: draft.statement_date })}</Link> : '—'}</TableCell>
                     </TableRow>
                   )
                 })}
@@ -152,7 +158,8 @@ export function ReconciliationsPage() {
 export function ReconcilePage() {
   const { reconciliationId = '' } = useParams()
   const rec = useReconciliationQuery(reconciliationId)
-  if (rec.isPending) return <LoadingState rows={8} label="Loading reconciliation" />
+  const t = useT()
+  if (rec.isPending) return <LoadingState rows={8} label={t('accounting.reconcile.loading')} />
   if (rec.error) return <ReconcileError error={rec.error} onRetry={() => void rec.refetch()} />
   // Keyed by status and statement date: finishing, undoing or moving the date (which unticks later
   // lines on the server) starts the ticks again from the server.
@@ -167,6 +174,8 @@ function ReconcileView({ rec }: { rec: ReconciliationDetail }) {
   const me = useAuth()
   const can = useCan()
   const navigate = useNavigate()
+  const i18n = useI18n()
+  const { t, money: formatMoney, dateTime } = i18n
   const currency = me.organization?.base_currency
   const saveLines = useSaveReconciliationLinesMutation()
   const update = useUpdateReconciliationMutation()
@@ -189,8 +198,8 @@ function ReconcileView({ rec }: { rec: ReconciliationDetail }) {
   const statementChanged = statementDate !== rec.statement_date || statementBalance.trim() !== rec.statement_balance
 
   const tick = (ids: string[], on: boolean) =>
-    setTicked((t) => {
-      const next = new Set(t)
+    setTicked((current) => {
+      const next = new Set(current)
       for (const id of ids) if (on) next.add(id); else next.delete(id)
       return next
     })
@@ -201,13 +210,13 @@ function ReconcileView({ rec }: { rec: ReconciliationDetail }) {
     setSaved(new Set(ids))
   }
 
-  const onSave = () => save().then(() => toast.success('Ticked lines saved.'), (err) => toast.error(errorText(err)))
+  const onSave = () => save().then(() => toast.success(t('accounting.reconcile.saved')), (err) => toast.error(errorText(err)))
 
   const onFinish = async () => {
     try {
       if (dirty) await save()
       await act.mutateAsync({ id: rec.id, action: 'finish' })
-      toast.success('Reconciliation finished.')
+      toast.success(t('accounting.reconcile.finished'))
     } catch (err) {
       toast.error(errorText(err))
     }
@@ -216,37 +225,37 @@ function ReconcileView({ rec }: { rec: ReconciliationDetail }) {
   return (
     <div className="flex flex-col gap-6">
       <AccountingHeader
-        description={`Reconcile ${account.code} ${account.name} against its statement.`}
+        description={t('accounting.reconcile.of', { account: `${account.code} ${accountName(i18n, account)}` })}
         actions={(
           <>
-            {editable && <Button variant="outline" disabled={busy} onClick={() => setConfirm('delete')}>Delete draft</Button>}
-            {editable && <Button variant="outline" disabled={busy || !dirty} onClick={() => void onSave()}>Save</Button>}
+            {editable && <Button variant="outline" disabled={busy} onClick={() => setConfirm('delete')}>{t('accounting.reconcile.deleteDraft')}</Button>}
+            {editable && <Button variant="outline" disabled={busy || !dirty} onClick={() => void onSave()}>{t('common.save')}</Button>}
             {editable && (
-              <Button disabled={busy || !live.balanced || statementChanged} onClick={() => void onFinish()} title={live.balanced ? undefined : 'The difference must be zero'}>
+              <Button disabled={busy || !live.balanced || statementChanged} onClick={() => void onFinish()} title={live.balanced ? undefined : t('accounting.reconcile.mustBeZero')}>
                 {act.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-                Finish
+                {t('accounting.reconcile.finish')}
               </Button>
             )}
-            {canUndo && <Button variant="outline" disabled={busy} onClick={() => setConfirm('undo')}>Undo</Button>}
+            {canUndo && <Button variant="outline" disabled={busy} onClick={() => setConfirm('undo')}>{t('accounting.reconcile.undo')}</Button>}
           </>
         )}
       />
       <Link to="/accounting/reconciliations" className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
-        <ArrowLeftIcon className="size-4" aria-hidden /> All reconciliations
+        <ArrowLeftIcon className="size-4" aria-hidden /> {t('accounting.reconcile.all')}
       </Link>
 
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <Badge variant={rec.status === 'draft' ? 'warning' : 'success'}>{rec.status === 'draft' ? 'Draft' : 'Finished'}</Badge>
-        {rec.status === 'finished' && <span className="text-muted-foreground">{[rec.finished_by, rec.finished_at && new Date(rec.finished_at).toLocaleString()].filter(Boolean).join(', ')}</span>}
+        <Badge variant={rec.status === 'draft' ? 'warning' : 'success'}>{rec.status === 'draft' ? t('accounting.reconcile.draft') : t('accounting.reconcile.statusFinished')}</Badge>
+        {rec.status === 'finished' && <span className="text-muted-foreground">{[rec.finished_by, rec.finished_at && dateTime(rec.finished_at)].filter(Boolean).join(', ')}</span>}
       </div>
 
-      <div role="status" aria-label="Reconciliation figures" className="grid gap-3 rounded-md border bg-muted/40 p-3 text-sm sm:grid-cols-4">
-        <div>Opening <div className="font-mono font-semibold" data-testid="rec-opening">{formatMoney(rec.opening_balance, currency)}</div></div>
-        <div>Cleared <div className="font-mono font-semibold" data-testid="rec-cleared">{formatMoney(figures.cleared, currency)}</div></div>
-        <div>Statement ({rec.statement_date}) <div className="font-mono font-semibold" data-testid="rec-statement">{formatMoney(rec.statement_balance, currency)}</div></div>
+      <div role="status" aria-label={t('accounting.reconcile.figures')} className="grid gap-3 rounded-md border bg-muted/40 p-3 text-sm sm:grid-cols-4">
+        <div>{t('accounting.reconcile.opening')} <div className="font-mono font-semibold" data-testid="rec-opening">{formatMoney(rec.opening_balance, currency)}</div></div>
+        <div>{t('accounting.reconcile.cleared')} <div className="font-mono font-semibold" data-testid="rec-cleared">{formatMoney(figures.cleared, currency)}</div></div>
+        <div>{t('accounting.reconcile.statement', { date: rec.statement_date })} <div className="font-mono font-semibold" data-testid="rec-statement">{formatMoney(rec.statement_balance, currency)}</div></div>
         <div>
-          Difference <div className="font-mono font-semibold" data-testid="rec-difference">{formatMoney(figures.difference, currency)}</div>
-          {figures.balanced ? <Badge variant="success">Matches the statement</Badge> : <Badge variant="destructive">Not yet matched</Badge>}
+          {t('accounting.reconcile.difference')} <div className="font-mono font-semibold" data-testid="rec-difference">{formatMoney(figures.difference, currency)}</div>
+          {figures.balanced ? <Badge variant="success">{t('accounting.reconcile.matches')}</Badge> : <Badge variant="destructive">{t('accounting.reconcile.notMatched')}</Badge>}
         </div>
       </div>
 
@@ -258,52 +267,52 @@ function ReconcileView({ rec }: { rec: ReconciliationDetail }) {
             e.preventDefault()
             if (!SIGNED_MONEY.test(statementBalance.trim()) || !statementDate) return
             update.mutate({ id: rec.id, input: { statement_date: statementDate, statement_balance: statementBalance.trim() } }, {
-              onSuccess: () => toast.success('Statement updated.'),
+              onSuccess: () => toast.success(t('accounting.reconcile.statementUpdated')),
               onError: (err) => toast.error(errorText(err)),
             })
           }}
         >
-          <FormField label="Statement date">
+          <FormField label={t('accounting.reconcile.statementDate')}>
             <Input type="date" className="w-40" max={todayIso()} value={statementDate} onChange={(e) => setStatementDate(e.target.value)} />
           </FormField>
-          <FormField label="Statement balance">
+          <FormField label={t('accounting.reconcile.statementBalance')}>
             <Input inputMode="decimal" className="w-40 text-right font-mono" value={statementBalance} onChange={(e) => setStatementBalance(e.target.value)} />
           </FormField>
-          <Button type="submit" variant="outline" disabled={busy || !statementChanged || dirty} title={dirty ? 'Save the ticks first' : undefined}>Update statement</Button>
+          <Button type="submit" variant="outline" disabled={busy || !statementChanged || dirty} title={dirty ? t('accounting.reconcile.saveTicksFirst') : undefined}>{t('accounting.reconcile.updateStatement')}</Button>
         </form>
       )}
 
       <div className="flex flex-wrap items-center gap-3">
         <Select value={filter} onValueChange={(v) => setFilter(v as Filter)}>
-          <SelectTrigger className="w-44" aria-label="Show lines"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-44" aria-label={t('accounting.reconcile.showLines')}><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All lines</SelectItem>
-            <SelectItem value="in">Money in</SelectItem>
-            <SelectItem value="out">Money out</SelectItem>
+            <SelectItem value="all">{t('accounting.reconcile.allLines')}</SelectItem>
+            <SelectItem value="in">{t('accounting.reconcile.moneyIn')}</SelectItem>
+            <SelectItem value="out">{t('accounting.reconcile.moneyOut')}</SelectItem>
           </SelectContent>
         </Select>
         {editable && (
           <>
-            <Button variant="outline" size="sm" onClick={() => tick(visible.map((c) => c.id), true)}>Tick all</Button>
-            <Button variant="outline" size="sm" onClick={() => tick(visible.map((c) => c.id), false)}>Tick none</Button>
+            <Button variant="outline" size="sm" onClick={() => tick(visible.map((c) => c.id), true)}>{t('accounting.reconcile.tickAll')}</Button>
+            <Button variant="outline" size="sm" onClick={() => tick(visible.map((c) => c.id), false)}>{t('accounting.reconcile.tickNone')}</Button>
           </>
         )}
-        {dirty && <span className="text-sm text-muted-foreground">Unsaved changes</span>}
+        {dirty && <span className="text-sm text-muted-foreground">{t('accounting.reconcile.unsaved')}</span>}
       </div>
 
       {rec.candidates.length === 0 ? (
-        <EmptyState title="No lines to reconcile" description={`Every posting to this account up to ${rec.statement_date} is already reconciled.`} />
+        <EmptyState title={t('accounting.reconcile.noLines')} description={t('accounting.reconcile.noLinesHint', { date: rec.statement_date })} />
       ) : (
         <div className="overflow-x-auto rounded-md border">
-          <Table aria-label="Statement lines">
+          <Table aria-label={t('accounting.reconcile.lines')}>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-10"><span className="sr-only">Ticked</span></TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead>Journal</TableHead>
-                <TableHead className="hidden md:table-cell">Details</TableHead>
-                <TableHead className="text-right">Money in</TableHead>
-                <TableHead className="text-right">Money out</TableHead>
+                <TableHead className="w-10"><span className="sr-only">{t('accounting.reconcile.ticked')}</span></TableHead>
+                <TableHead>{t('accounting.col.date')}</TableHead>
+                <TableHead>{t('accounting.col.journal')}</TableHead>
+                <TableHead className="hidden md:table-cell">{t('accounting.col.details')}</TableHead>
+                <TableHead className="text-right">{t('accounting.reconcile.moneyIn')}</TableHead>
+                <TableHead className="text-right">{t('accounting.reconcile.moneyOut')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -314,9 +323,9 @@ function ReconcileView({ rec }: { rec: ReconciliationDetail }) {
                   <TableRow key={c.id} data-state={on ? 'selected' : undefined}>
                     <TableCell>
                       {editable ? (
-                        <Checkbox checked={on} aria-label={`Tick ${number} of ${c.date}`} onCheckedChange={(v) => tick([c.id], v === true)} />
+                        <Checkbox checked={on} aria-label={t('accounting.reconcile.tick', { number, date: c.date })} onCheckedChange={(v) => tick([c.id], v === true)} />
                       ) : on ? (
-                        <><CheckIcon className="size-4" aria-hidden /><span className="sr-only">Ticked</span></>
+                        <><CheckIcon className="size-4" aria-hidden /><span className="sr-only">{t('accounting.reconcile.ticked')}</span></>
                       ) : null}
                     </TableCell>
                     <TableCell className="text-sm whitespace-nowrap">{c.date}</TableCell>
@@ -335,9 +344,9 @@ function ReconcileView({ rec }: { rec: ReconciliationDetail }) {
       <ConfirmDialog
         open={confirm !== null}
         onOpenChange={(o) => !o && setConfirm(null)}
-        title={confirm === 'undo' ? 'Undo this reconciliation?' : 'Delete this draft?'}
-        description={confirm === 'undo' ? 'It returns to draft and its lines become unreconciled until it is finished again.' : 'The ticks are discarded; the journals are not touched.'}
-        confirmLabel={confirm === 'undo' ? 'Undo' : 'Delete'}
+        title={confirm === 'undo' ? t('accounting.reconcile.undoTitle') : t('accounting.reconcile.deleteTitle')}
+        description={confirm === 'undo' ? t('accounting.reconcile.undoHint') : t('accounting.reconcile.deleteHint')}
+        confirmLabel={confirm === 'undo' ? t('accounting.reconcile.undo') : t('accounting.reconcile.delete')}
         destructive={confirm === 'delete'}
         pending={act.isPending}
         onConfirm={() => {
@@ -345,7 +354,7 @@ function ReconcileView({ rec }: { rec: ReconciliationDetail }) {
           if (!action) return
           act.mutate({ id: rec.id, action }, {
             onSuccess: () => {
-              if (action === 'delete') { toast.success('Draft deleted.'); void navigate('/accounting/reconciliations') } else toast.success('Reconciliation reopened as a draft.')
+              if (action === 'delete') { toast.success(t('accounting.reconcile.draftDeleted')); void navigate('/accounting/reconciliations') } else toast.success(t('accounting.reconcile.reopened'))
             },
             onError: (err) => toast.error(errorText(err)),
             onSettled: () => setConfirm(null),

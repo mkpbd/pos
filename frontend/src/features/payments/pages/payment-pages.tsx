@@ -15,7 +15,8 @@ import { customerPaymentsListQuery, useCustomerPaymentsQuery } from '@/features/
 import { SectionTabs } from '@/features/inventory/components/inventory-tabs'
 import { PAYMENTS_TABS } from '@/features/inventory/sections'
 import { PAYMENT_SOURCES, usePaymentsLedgerQuery, type PaymentDirection, type PaymentEntry } from '@/features/payments/api'
-import { formatMoney } from '@/lib/money'
+import { enumLabel, methodLabel } from '@/i18n/labels'
+import { useI18n, useT } from '@/i18n/use-i18n'
 import { MONEY_METHODS, type MoneyMethod } from '@/lib/payment-methods'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 
@@ -33,14 +34,15 @@ function sourceLink(entry: PaymentEntry): string | null {
 }
 
 function DateRange({ from, to, onChange }: { from: string; to: string; onChange: (from: string, to: string) => void }) {
+  const t = useT()
   return (
     <div className="flex items-end gap-2">
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="range-from">From</Label>
+        <Label htmlFor="range-from">{t('payments.filter.from')}</Label>
         <Input id="range-from" type="date" className="w-40" value={from} max={to} onChange={(e) => onChange(e.target.value || from, to)} />
       </div>
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="range-to">To</Label>
+        <Label htmlFor="range-to">{t('payments.filter.to')}</Label>
         <Input id="range-to" type="date" className="w-40" value={to} min={from} max={todayIso()} onChange={(e) => onChange(from, e.target.value || to)} />
       </div>
     </div>
@@ -49,6 +51,7 @@ function DateRange({ from, to, onChange }: { from: string; to: string; onChange:
 
 export function PaymentsPage() {
   const me = useAuth()
+  const { t, money, dateTime, locale } = useI18n()
   const currency = me.organization?.base_currency
   const [page, setPage] = useState(1)
   const [from, setFrom] = useState(monthStartIso)
@@ -72,45 +75,45 @@ export function PaymentsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Payments"
-        description="Every amount of money received or paid out, from sales, refunds, collections, expenses and cash movements."
+        title={t('payments.title')}
+        description={t('payments.ledger.description')}
         actions={<ExportMenu list="payments" query={filters} disabled={!data?.items.length} />}
       />
-      <SectionTabs tabs={PAYMENTS_TABS} label="Payments sections" />
+      <SectionTabs tabs={PAYMENTS_TABS} label={t('payments.sections')} />
       <div className="flex flex-wrap items-end gap-3">
-        <DateRange from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t); reset() }} />
+        <DateRange from={from} to={to} onChange={(f, until) => { setFrom(f); setTo(until); reset() }} />
         <Select value={direction} onValueChange={(v) => { setDirection(v as PaymentDirection | typeof ALL); reset() }}>
-          <SelectTrigger className="w-36" aria-label="Filter by direction"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-36" aria-label={t('payments.filter.direction')}><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value={ALL}>In and out</SelectItem>
-            <SelectItem value="in">Money in</SelectItem>
-            <SelectItem value="out">Money out</SelectItem>
+            <SelectItem value={ALL}>{t('payments.direction.all')}</SelectItem>
+            <SelectItem value="in">{t('payments.direction.in')}</SelectItem>
+            <SelectItem value="out">{t('payments.direction.out')}</SelectItem>
           </SelectContent>
         </Select>
         <Select value={method} onValueChange={(v) => { setMethod(v as MoneyMethod | typeof ALL); reset() }}>
-          <SelectTrigger className="w-44" aria-label="Filter by method"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-44" aria-label={t('payments.filter.method')}><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value={ALL}>All methods</SelectItem>
-            {(Object.keys(MONEY_METHODS) as MoneyMethod[]).map((m) => <SelectItem key={m} value={m}>{MONEY_METHODS[m]}</SelectItem>)}
+            <SelectItem value={ALL}>{t('payments.filter.allMethods')}</SelectItem>
+            {(Object.keys(MONEY_METHODS) as MoneyMethod[]).map((m) => <SelectItem key={m} value={m}>{methodLabel(t, m)}</SelectItem>)}
           </SelectContent>
         </Select>
         <Select value={source} onValueChange={(v) => { setSource(v); reset() }}>
-          <SelectTrigger className="w-48" aria-label="Filter by type"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-48" aria-label={t('payments.filter.type')}><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value={ALL}>All types</SelectItem>
-            {Object.entries(PAYMENT_SOURCES).map(([k, label]) => <SelectItem key={k} value={k}>{label}</SelectItem>)}
+            <SelectItem value={ALL}>{t('payments.filter.allTypes')}</SelectItem>
+            {Object.entries(PAYMENT_SOURCES).map(([k, label]) => <SelectItem key={k} value={k}>{enumLabel(t, 'payments.source', k, label)}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Input aria-label="Search payments" placeholder="Document no. or reference" className="max-w-xs" value={search} onChange={(e) => { setSearch(e.target.value); reset() }} />
+        <Input aria-label={t('payments.search')} placeholder={t('payments.searchPlaceholder')} className="max-w-xs" value={search} onChange={(e) => { setSearch(e.target.value); reset() }} />
       </div>
 
       {data?.totals && (
-        <div className="grid grid-cols-3 gap-3" aria-label="Totals">
-          {([['Money in', data.totals.in], ['Money out', data.totals.out], ['Net', data.totals.net]] as const).map(([label, value]) => (
-            <Card key={label} size="sm">
+        <div className="grid grid-cols-3 gap-3" aria-label={t('payments.totals')}>
+          {([['in', data.totals.in], ['out', data.totals.out], ['net', data.totals.net]] as const).map(([key, value]) => (
+            <Card key={key} size="sm">
               <CardContent>
-                <CardTitle className="mb-2">{label}</CardTitle>
-                <div className="font-mono text-xl font-bold text-primary">{formatMoney(value, currency)}</div>
+                <CardTitle className="mb-2">{t(`payments.total.${key}`)}</CardTitle>
+                <div className="font-mono text-xl font-bold text-primary">{money(value, currency)}</div>
               </CardContent>
             </Card>
           ))}
@@ -118,23 +121,23 @@ export function PaymentsPage() {
       )}
 
       {isPending ? (
-        <LoadingState rows={6} label="Loading payments" />
+        <LoadingState rows={6} label={t('payments.loading')} />
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <EmptyState title="No payments in this period" />
+        <EmptyState title={t('payments.empty')} />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Entry</TableHead>
-                  <TableHead>Method</TableHead>
-                  <TableHead className="hidden lg:table-cell">Session</TableHead>
-                  <TableHead className="hidden md:table-cell">By</TableHead>
-                  <TableHead className="text-right">Amount</TableHead>
+                  <TableHead>{t('payments.col.date')}</TableHead>
+                  <TableHead>{t('payments.col.entry')}</TableHead>
+                  <TableHead>{t('payments.col.method')}</TableHead>
+                  <TableHead className="hidden lg:table-cell">{t('payments.col.session')}</TableHead>
+                  <TableHead className="hidden md:table-cell">{t('payments.col.by')}</TableHead>
+                  <TableHead className="text-right">{t('payments.col.amount')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -142,20 +145,20 @@ export function PaymentsPage() {
                   const link = sourceLink(e)
                   return (
                     <TableRow key={e.id}>
-                      <TableCell className="text-sm whitespace-nowrap">{new Date(e.created_at).toLocaleString()}</TableCell>
+                      <TableCell className="text-sm whitespace-nowrap">{dateTime(e.created_at)}</TableCell>
                       <TableCell className="text-sm">
-                        {e.source_label}{' '}
+                        {locale === 'en' ? e.source_label : enumLabel(t, 'payments.source', e.source_type, e.source_label)}{' '}
                         {e.source_number && (link ? <Link to={link} className="font-mono text-xs underline-offset-4 hover:underline">{e.source_number}</Link> : <span className="font-mono text-xs text-muted-foreground">{e.source_number}</span>)}
                         {(e.reference || e.description) && <div className="text-xs text-muted-foreground">{[e.reference, e.description].filter(Boolean).join(' · ')}</div>}
                       </TableCell>
-                      <TableCell className="text-sm">{e.method_label}</TableCell>
+                      <TableCell className="text-sm">{locale === 'en' ? e.method_label : methodLabel(t, e.method)}</TableCell>
                       <TableCell className="hidden lg:table-cell">
                         {e.session ? <Link to={`/cash-registers/sessions/${e.session.id}`} className="font-mono text-xs underline-offset-4 hover:underline">{e.session.number}</Link> : <span className="text-muted-foreground">—</span>}
                       </TableCell>
                       <TableCell className="hidden text-sm md:table-cell">{e.created_by?.name ?? '—'}</TableCell>
                       <TableCell className="text-right">
                         <Badge variant={e.direction === 'in' ? 'success' : 'destructive'} className="font-mono">
-                          {e.direction === 'in' ? '+' : '−'}{formatMoney(e.amount)}
+                          {e.direction === 'in' ? '+' : '−'}{money(e.amount)}
                         </Badge>
                       </TableCell>
                     </TableRow>
@@ -172,6 +175,7 @@ export function PaymentsPage() {
 }
 
 export function CustomerPaymentsPage() {
+  const { t, money, dateTime, locale } = useI18n()
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const term = useDebouncedValue(search.trim())
@@ -181,42 +185,42 @@ export function CustomerPaymentsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Payments"
-        description="Money customers paid against their balance. Record one from the customer's statement on the Customers page."
+        title={t('payments.title')}
+        description={t('payments.customers.description')}
         actions={<ExportMenu list="customerPayments" query={customerPaymentsListQuery(filters)} disabled={!data?.items.length} />}
       />
-      <SectionTabs tabs={PAYMENTS_TABS} label="Payments sections" />
-      <Input aria-label="Search customer payments" placeholder="Receipt number or reference" className="max-w-xs" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
+      <SectionTabs tabs={PAYMENTS_TABS} label={t('payments.sections')} />
+      <Input aria-label={t('payments.customers.search')} placeholder={t('payments.customers.searchPlaceholder')} className="max-w-xs" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
 
       {isPending ? (
-        <LoadingState rows={5} label="Loading customer payments" />
+        <LoadingState rows={5} label={t('payments.customers.loading')} />
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <EmptyState title="No customer payments" />
+        <EmptyState title={t('payments.customers.empty')} />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Receipt</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Customer</TableHead>
-                  <TableHead>Method</TableHead>
-                  <TableHead className="hidden md:table-cell">By</TableHead>
-                  <TableHead className="text-right">Amount</TableHead>
+                  <TableHead>{t('payments.col.receipt')}</TableHead>
+                  <TableHead>{t('payments.col.date')}</TableHead>
+                  <TableHead>{t('payments.col.customer')}</TableHead>
+                  <TableHead>{t('payments.col.method')}</TableHead>
+                  <TableHead className="hidden md:table-cell">{t('payments.col.by')}</TableHead>
+                  <TableHead className="text-right">{t('payments.col.amount')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {data.items.map((p) => (
                   <TableRow key={p.id}>
                     <TableCell className="font-mono text-sm">{p.number}</TableCell>
-                    <TableCell className="text-sm whitespace-nowrap">{new Date(p.created_at).toLocaleString()}</TableCell>
+                    <TableCell className="text-sm whitespace-nowrap">{dateTime(p.created_at)}</TableCell>
                     <TableCell className="text-sm">{p.customer?.name ?? '—'} <span className="font-mono text-xs text-muted-foreground">{p.customer?.code}</span></TableCell>
-                    <TableCell className="text-sm">{p.method_label}{p.reference && <div className="text-xs text-muted-foreground">{p.reference}</div>}</TableCell>
+                    <TableCell className="text-sm">{locale === 'en' ? p.method_label : methodLabel(t, p.method)}{p.reference && <div className="text-xs text-muted-foreground">{p.reference}</div>}</TableCell>
                     <TableCell className="hidden text-sm md:table-cell">{p.created_by?.name ?? '—'}</TableCell>
-                    <TableCell className="text-right font-mono">{formatMoney(p.amount, p.currency)}</TableCell>
+                    <TableCell className="text-right font-mono">{money(p.amount, p.currency)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

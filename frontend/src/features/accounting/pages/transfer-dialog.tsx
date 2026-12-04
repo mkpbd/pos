@@ -7,19 +7,23 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { bookErrors, transferErrors, transferInput, useAccountsQuery, useTransferMutation, type AccountRow, type TransferDraft } from '@/features/accounting/api'
+import { accountName } from '@/features/accounting/labels'
 import { useAuth } from '@/features/auth/use-auth'
 import { isRetryable } from '@/features/returns/api'
+import { useI18n, type I18n } from '@/i18n/use-i18n'
 import { useSessionStore } from '@/stores/session-store'
 
 const NONE = 'none'
 
 /** Active accounts as "code name" options. */
-const options = (accounts: AccountRow[]) => accounts.filter((a) => a.is_active).map((a) => <SelectItem key={a.id} value={a.id}>{a.code} {a.name}</SelectItem>)
+const options = (accounts: AccountRow[], lang: Pick<I18n, 't' | 'locale'>) => accounts.filter((a) => a.is_active).map((a) => <SelectItem key={a.id} value={a.id}>{a.code} {accountName(lang, a)}</SelectItem>)
 const todayIso = () => new Date().toLocaleDateString('en-CA')
 
 /** Mounted inside DialogContent, so each opening starts blank (from the given account, if any). */
 function TransferForm({ fromId, onDone }: { fromId?: string; onDone: () => void }) {
   const me = useAuth()
+  const i18n = useI18n()
+  const { t } = i18n
   const activeBranch = useSessionStore((s) => s.activeBranchId)
   const accounts = useAccountsQuery()
   const transfer = useTransferMutation()
@@ -39,7 +43,7 @@ function TransferForm({ fromId, onDone }: { fromId?: string; onDone: () => void 
     const fingerprint = JSON.stringify(input)
     if (pending.current?.fingerprint !== fingerprint) pending.current = { fingerprint, key: crypto.randomUUID() }
     transfer.mutate({ input, idempotencyKey: pending.current.key }, {
-      onSuccess: (j) => { pending.current = null; toast.success(`Transfer posted as ${j.number}.`); onDone() },
+      onSuccess: (j) => { pending.current = null; toast.success(t('accounting.transfer.posted', { number: j.number })); onDone() },
       onError: (err) => { if (!isRetryable(err)) pending.current = null; setErrors(bookErrors(err)) },
     })
   }
@@ -47,56 +51,56 @@ function TransferForm({ fromId, onDone }: { fromId?: string; onDone: () => void 
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Transfer money</DialogTitle>
-        <DialogDescription>Moves money between two money accounts — a deposit, a card settlement, cash drawn from the bank — as one journal. A bank fee goes to an expense account.</DialogDescription>
+        <DialogTitle>{t('accounting.transfer.title')}</DialogTitle>
+        <DialogDescription>{t('accounting.transfer.description')}</DialogDescription>
       </DialogHeader>
       <form id="transfer-form" noValidate onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
-        <FormField label="From" error={errors.from_account_id}>
+        <FormField label={t('accounting.transfer.from')} error={errors.from_account_id}>
           <Select value={draft.fromId} onValueChange={(v) => set({ fromId: v })}>
-            <SelectTrigger className="w-full" aria-label="From account"><SelectValue placeholder={accounts.isPending ? 'Loading…' : 'Money leaves'} /></SelectTrigger>
-            <SelectContent>{options(money)}</SelectContent>
+            <SelectTrigger className="w-full" aria-label={t('accounting.transfer.fromAccount')}><SelectValue placeholder={accounts.isPending ? t('common.loadingEllipsis') : t('accounting.transfer.leaves')} /></SelectTrigger>
+            <SelectContent>{options(money, i18n)}</SelectContent>
           </Select>
         </FormField>
-        <FormField label="To" error={errors.to_account_id}>
+        <FormField label={t('accounting.transfer.to')} error={errors.to_account_id}>
           <Select value={draft.toId} onValueChange={(v) => set({ toId: v })}>
-            <SelectTrigger className="w-full" aria-label="To account"><SelectValue placeholder={accounts.isPending ? 'Loading…' : 'Money goes to'} /></SelectTrigger>
-            <SelectContent>{options(money)}</SelectContent>
+            <SelectTrigger className="w-full" aria-label={t('accounting.transfer.toAccount')}><SelectValue placeholder={accounts.isPending ? t('common.loadingEllipsis') : t('accounting.transfer.goesTo')} /></SelectTrigger>
+            <SelectContent>{options(money, i18n)}</SelectContent>
           </Select>
         </FormField>
-        <FormField label="Amount" error={errors.amount}>
+        <FormField label={t('accounting.transfer.amount')} error={errors.amount}>
           <Input inputMode="decimal" className="text-right font-mono" value={draft.amount} onChange={(e) => set({ amount: e.target.value })} />
         </FormField>
-        <FormField label="Date" error={errors.date}>
+        <FormField label={t('accounting.col.date')} error={errors.date}>
           <Input type="date" value={draft.date} onChange={(e) => set({ date: e.target.value })} />
         </FormField>
-        <FormField label="Branch" error={errors.branch_id}>
+        <FormField label={t('accounting.branch')} error={errors.branch_id}>
           <Select value={draft.branchId ?? NONE} onValueChange={(v) => set({ branchId: v === NONE ? null : v })}>
-            <SelectTrigger className="w-full" aria-label="Branch"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="w-full" aria-label={t('accounting.branch')}><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value={NONE}>No branch (organization)</SelectItem>
+              <SelectItem value={NONE}>{t('accounting.noBranch')}</SelectItem>
               {me.branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
             </SelectContent>
           </Select>
         </FormField>
-        <FormField label="Memo" error={errors.memo}>
-          <Input maxLength={255} value={draft.memo} onChange={(e) => set({ memo: e.target.value })} placeholder="e.g. Cash deposited at City Bank" />
+        <FormField label={t('accounting.memo')} error={errors.memo}>
+          <Input maxLength={255} value={draft.memo} onChange={(e) => set({ memo: e.target.value })} placeholder={t('accounting.transfer.memoPlaceholder')} />
         </FormField>
-        <FormField label="Fee (optional)" error={errors.fee_amount}>
+        <FormField label={t('accounting.transfer.fee')} error={errors.fee_amount}>
           <Input inputMode="decimal" className="text-right font-mono" value={draft.feeAmount} onChange={(e) => set({ feeAmount: e.target.value })} />
         </FormField>
-        <FormField label="Fee account" error={errors.fee_account_id}>
+        <FormField label={t('accounting.transfer.feeAccount')} error={errors.fee_account_id}>
           <Select value={draft.feeAccountId} disabled={!draft.feeAmount.trim()} onValueChange={(v) => set({ feeAccountId: v })}>
-            <SelectTrigger className="w-full" aria-label="Fee account"><SelectValue placeholder="Bank charges…" /></SelectTrigger>
-            <SelectContent>{options(expenses)}</SelectContent>
+            <SelectTrigger className="w-full" aria-label={t('accounting.transfer.feeAccount')}><SelectValue placeholder={t('accounting.transfer.feePlaceholder')} /></SelectTrigger>
+            <SelectContent>{options(expenses, i18n)}</SelectContent>
           </Select>
         </FormField>
         {errors.form && <p role="alert" className="text-sm text-destructive sm:col-span-2">{errors.form}</p>}
       </form>
       <DialogFooter>
-        <Button variant="outline" onClick={onDone} disabled={transfer.isPending}>Cancel</Button>
+        <Button variant="outline" onClick={onDone} disabled={transfer.isPending}>{t('common.cancel')}</Button>
         <Button type="submit" form="transfer-form" disabled={transfer.isPending}>
           {transfer.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-          Transfer
+          {t('accounting.transfer.submit')}
         </Button>
       </DialogFooter>
     </>

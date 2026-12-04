@@ -1,5 +1,6 @@
 import type { ReportDefinition, ReportParam } from '@/features/reports/api'
 import { shiftDate, todayIn } from '@/features/promotions/report'
+import { translate } from '@/i18n/use-i18n'
 
 /**
  * Report params live in the URL (shareable links): every definition param, plus `sort`,
@@ -14,14 +15,15 @@ export type DatePreset = 'today' | 'yesterday' | 'this_week' | 'last_30_days' | 
 /** Presets offered on report pages. */
 export const DATE_PRESETS: readonly DatePreset[] = ['today', 'yesterday', 'this_week', 'this_month', 'last_month', 'this_year']
 
+/** Read in the current language. */
 export const PRESET_LABELS: Record<DatePreset, string> = {
-  today: 'Today',
-  yesterday: 'Yesterday',
-  this_week: 'This week',
-  last_30_days: 'Last 30 days',
-  this_month: 'This month',
-  last_month: 'Last month',
-  this_year: 'This year',
+  get today() { return translate('reports.preset.today') },
+  get yesterday() { return translate('reports.preset.yesterday') },
+  get this_week() { return translate('reports.preset.this_week') },
+  get last_30_days() { return translate('reports.preset.last_30_days') },
+  get this_month() { return translate('reports.preset.this_month') },
+  get last_month() { return translate('reports.preset.last_month') },
+  get this_year() { return translate('reports.preset.this_year') },
 }
 
 const DAILY_MAX_DAYS = 366
@@ -75,8 +77,8 @@ export function matchPreset(from: string, to: string, timeZone: string | undefin
 }
 
 export function rangeProblem(from: string, to: string): string | null {
-  if (!DATE.test(from) || !DATE.test(to)) return 'Choose both dates.'
-  if (from > to) return 'The start date must be on or before the end date.'
+  if (!DATE.test(from) || !DATE.test(to)) return translate('reports.problem.bothDates')
+  if (from > to) return translate('reports.problem.order')
   return null
 }
 
@@ -154,12 +156,12 @@ export function paramsProblem(def: ReportDefinition, values: Record<string, stri
     const limit = values.group_by === 'day' ? Math.min(def.max_range_days ?? DAILY_MAX_DAYS, DAILY_MAX_DAYS) : def.max_range_days
     if (limit !== null && days > limit) {
       return limit <= DAILY_MAX_DAYS
-        ? `With one row per day the period can be at most ${limit} days (this one is ${days}). Choose a shorter period${hasParam(def, 'group_by') ? ' or group by month' : ''}.`
-        : `The period can be at most ${limit} days (this one is ${days}).`
+        ? translate(hasParam(def, 'group_by') ? 'reports.problem.dailyGrouped' : 'reports.problem.daily', { limit: String(limit), days: String(days) })
+        : translate('reports.problem.tooLong', { limit: String(limit), days: String(days) })
     }
   }
   const missing = def.params.filter((p) => p.required && !values[p.key])
-  if (missing.length > 0) return `Choose ${missing.map((p) => p.label.toLowerCase()).join(', ')}.`
+  if (missing.length > 0) return translate('reports.problem.choose', { params: missing.map((p) => p.label.toLowerCase()).join(', ') })
   return null
 }
 

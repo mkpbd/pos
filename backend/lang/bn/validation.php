@@ -173,6 +173,8 @@ return [
             'email' => 'প্রাপকের ইমেইল ঠিকানা সঠিক নয়।',
             'string' => 'প্রাপকের ঠিকানা লেখা (টেক্সট) হতে হবে।',
             'max' => 'প্রাপকের ঠিকানা :max অক্ষরের বেশি হতে পারবে না।',
+            // BN3a: the platform's test e-mail is the only request where `to` is required.
+            'required' => 'প্রাপকের ঠিকানা দিতে হবে।',
         ],
     ],
 
@@ -364,7 +366,7 @@ return [
 
         // Courier (COD) remittances
         'received_at' => 'টাকা পাওয়ার তারিখ',
-        'fee_amount' => 'কুরিয়ার চার্জ',
+        'fee_amount' => 'চার্জ', // BN3a: was কুরিয়ার চার্জ; also the fee of an accounting money transfer
 
         /*
          * BN2b: the stock side of the back office. Generic keys (`parent_id`, `title`, `scope`,
@@ -607,6 +609,151 @@ return [
         'uplift_percent' => 'চাহিদা বৃদ্ধি (%)',
         'category_ids' => 'ক্যাটাগরি',
         'category_ids.*' => 'ক্যাটাগরি',
+
+        /*
+         * BN3a: the management pages. Keys are global, so the ones already named above (`code`,
+         * `name`, `type`, `status`, `from`, `to`, `date_from`, `branch_id`…) keep their word and
+         * the new generic ones (`value`, `month`, `period`, `enabled`, `settings`) stay neutral.
+         */
+        // Reports and the dashboard (report parameters)
+        'month' => 'মাস',
+        'product_id' => 'পণ্য',
+        'group_by' => 'গ্রুপ করার ভিত্তি',
+        'show' => 'দেখানোর ধরন',
+        'include_expired' => 'মেয়াদোত্তীর্ণসহ',
+        'only_over_tolerance' => 'শুধু সহনসীমার বাইরে',
+
+        // Accounting: accounts, journals, opening balances, transfers, reconciliation, settings
+        'account_id' => 'হিসাব',
+        'is_money' => 'টাকার হিসাব (ক্যাশ / ব্যাংক)',
+        'bank_name' => 'ব্যাংকের নাম',
+        'account_number' => 'অ্যাকাউন্ট নম্বর',
+        'bank_branch' => 'ব্যাংকের শাখা',
+        'source_type' => 'উৎসের ধরন',
+        'memo' => 'বিবরণ',
+        'lines.*.account_id' => 'হিসাব',
+        'lines.*.debit' => 'ডেবিট',
+        'lines.*.credit' => 'ক্রেডিট',
+        'lines.*.description' => 'বিবরণ',
+        'lines.*.party' => 'কাস্টমার / সাপ্লায়ার',
+        'lines.*.party.type' => 'কাস্টমার / সাপ্লায়ারের ধরন',
+        'lines.*.party.id' => 'কাস্টমার / সাপ্লায়ার',
+        'from_account_id' => 'যে হিসাব থেকে',
+        'to_account_id' => 'যে হিসাবে',
+        'fee_account_id' => 'চার্জের খরচের হিসাব',
+        'statement_date' => 'স্টেটমেন্টের তারিখ',
+        'statement_balance' => 'স্টেটমেন্টের ব্যালান্স',
+        'journal_line_ids' => 'জার্নালের লাইন',
+        'journal_line_ids.*' => 'জার্নালের লাইন',
+        'fiscal_year_start_month' => 'অর্থবছরের শুরুর মাস',
+        'posting_enabled' => 'স্বয়ংক্রিয় পোস্টিং',
+        'posted_from' => 'পোস্টিং শুরুর তারিখ',
+        'locked_through' => 'হিসাব লকের তারিখ',
+
+        // Payments and cash registers
+        'cash_register_id' => 'ক্যাশ রেজিস্টার',
+        'cash_register_session_id' => 'রেজিস্টার সেশন',
+        'opened_by' => 'যিনি খুলেছেন',
+
+        // Loyalty
+        'is_enabled' => 'চালু',
+        'spend_amount' => 'কেনাকাটার টাকা',
+        'points_per_spend' => 'প্রতি কেনাকাটায় পয়েন্ট',
+        'point_value' => 'প্রতি পয়েন্টের মূল্য',
+        'min_redeem_points' => 'খরচ করার সর্বনিম্ন পয়েন্ট',
+        'points' => 'পয়েন্ট',
+
+        // Promotions and coupons
+        'value' => 'মান',
+        'target_ids' => 'প্রযোজ্য আইটেম',
+        'target_ids.*' => 'প্রযোজ্য আইটেম',
+        'min_subtotal' => 'সর্বনিম্ন কেনাকাটা',
+        'max_discount' => 'সর্বোচ্চ ছাড়',
+        'trigger' => 'প্রয়োগের উপায়',
+        'starts_at' => 'শুরুর সময়',
+        'ends_at' => 'শেষের সময়',
+        'show_countdown' => 'কাউন্টডাউন দেখানো',
+        'usage_limit' => 'ব্যবহারের সীমা',
+        'usage_limit_per_customer' => 'কাস্টমারপ্রতি ব্যবহারের সীমা',
+        'channels' => 'বিক্রির মাধ্যম',
+        'channels.*' => 'বিক্রির মাধ্যম',
+        'generate' => 'তৈরি করা কোডের সংখ্যা',
+        'translations' => 'অনুবাদ',
+        'translations.*' => 'অনুবাদ',
+        'translations.*.name' => 'নামের অনুবাদ',
+        'translations.*.description' => 'বিবরণের অনুবাদ',
+
+        // Organization: profile, receipt settings, alerts
+        'legal_name' => 'আইনগত নাম',
+        'base_currency' => 'মূল মুদ্রা',
+        'settings' => 'সেটিংস',
+        'settings.receipt_header' => 'রসিদের উপরের লেখা',
+        'settings.receipt_footer' => 'রসিদের নিচের লেখা',
+        'settings.invoice_prefix' => 'ইনভয়েস প্রিফিক্স',
+        'settings.two_factor_policy' => 'টু-ফ্যাক্টর সাইন ইনের নিয়ম',
+        'daily_summary' => 'দৈনিক সারসংক্ষেপ',
+        'daily_summary_hour' => 'দৈনিক সারসংক্ষেপের সময় (ঘণ্টা)',
+        'expiry_alert_days' => 'মেয়াদ শেষের সতর্কতার দিন',
+        'register_open_hours' => 'রেজিস্টার খোলা থাকার ঘণ্টা',
+        'due_reminders' => 'বাকির রিমাইন্ডার',
+        'due_reminder_min' => 'রিমাইন্ডারের সর্বনিম্ন বাকি',
+        'due_reminder_weekday' => 'রিমাইন্ডারের বার',
+        'supplier_bills_due' => 'সাপ্লায়ারের বিলের সতর্কতা',
+        'supplier_bills_days_ahead' => 'কত দিন আগে বিলের সতর্কতা',
+        'purchase_orders_overdue' => 'দেরির ক্রয় অর্ডারের সতর্কতা',
+        'write_offs_pending' => 'অনুমোদনের অপেক্ষায় থাকা বাদ দেওয়া স্টক',
+
+        // Branches and stores
+        'allow_negative_stock' => 'মাইনাস স্টকে বিক্রি',
+
+        // Users, roles and permissions; audit log and sign-in activity
+        'role_id' => 'রোল',
+        'role_ids' => 'রোল',
+        'role_ids.*' => 'রোল',
+        'branch_ids' => 'ব্রাঞ্চ',
+        'branch_ids.*' => 'ব্রাঞ্চ',
+        'permissions' => 'অনুমতি',
+        'permissions.*' => 'অনুমতি',
+        'subject_type' => 'বিষয়ের ধরন',
+        'subject_id' => 'বিষয়',
+        'succeeded' => 'সফল',
+
+        // Notifications
+        'unread' => 'শুধু না-পড়া',
+
+        // AI: assistant, insights, settings and usage, shop-assistant conversations
+        'question' => 'প্রশ্ন',
+        'history' => 'আগের কথোপকথন',
+        'history.*' => 'আগের কথোপকথন',
+        'history.*.role' => 'কথোপকথনের পক্ষ',
+        'history.*.content' => 'কথোপকথনের লেখা',
+        'period' => 'সময়কাল',
+        'enabled' => 'চালু',
+        'monthly_token_budget' => 'মাসিক টোকেন বাজেট',
+        'data_sharing_level' => 'ডেটা শেয়ারের মাত্রা',
+        'handed_off' => 'কর্মীর কাছে হস্তান্তর',
+
+        // SMS: gateway settings, templates, message log and test send
+        'driver' => 'SMS পাঠানোর মাধ্যম',
+        'http_url' => 'গেটওয়ের ঠিকানা (URL)',
+        'http_method' => 'HTTP মেথড',
+        'http_body' => 'রিকোয়েস্ট বডির ধরন',
+        'param_to' => 'প্রাপকের প্যারামিটার',
+        'param_message' => 'বার্তার প্যারামিটার',
+        'param_sender' => 'প্রেরকের প্যারামিটার',
+        'param_api_key' => 'API কী-এর প্যারামিটার',
+        'api_key' => 'API কী',
+        'sender_id' => 'সেন্ডার আইডি',
+        'extra_params' => 'অতিরিক্ত প্যারামিটার',
+        'success_contains' => 'সফলতার চিহ্ন',
+        'phone_format' => 'ফোন নম্বরের ফরম্যাট',
+        'monthly_limit' => 'মাসিক সীমা',
+        'templates' => 'SMS টেমপ্লেট',
+        'templates.*' => 'SMS টেমপ্লেট',
+        'templates.*.enabled' => 'টেমপ্লেট চালু',
+        'templates.*.en' => 'ইংরেজি টেমপ্লেট',
+        'templates.*.bn' => 'বাংলা টেমপ্লেট',
+        'purpose' => 'উদ্দেশ্য',
     ],
 
 ];

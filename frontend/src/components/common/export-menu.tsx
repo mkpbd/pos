@@ -6,6 +6,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { exportErrorMessage } from '@/features/exports/errors'
 import { DEFAULT_EXPORT_FORMATS, EXPORTABLE_LISTS, exportEndpoint, fallbackExportFilename, type ExportFormat, type ExportListKey } from '@/features/exports/lists'
 import { downloadFile, type DownloadQuery } from '@/lib/api/download'
+import { enumLabel } from '@/i18n/labels'
 import { useT } from '@/i18n/use-i18n'
 
 /** Paging belongs to the screen; an export always covers every matching row. */
@@ -38,7 +39,7 @@ export function ExportMenu({ list, query, pathParams, disabled = false, size = '
   const t = useT()
   const [busy, setBusy] = useState<ExportFormat | null>(null)
   const controller = useRef<AbortController | null>(null)
-  const label = title ?? EXPORTABLE_LISTS[list].label
+  const label = title ?? enumLabel(t, 'exports.list', list, EXPORTABLE_LISTS[list].label)
 
   useEffect(() => () => controller.current?.abort(), [])
 

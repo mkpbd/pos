@@ -12,12 +12,13 @@ import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { useSaveBranchMutation, type Branch } from '@/features/branches/api'
+import { useT } from '@/i18n/use-i18n'
 import { handleFormError } from '@/lib/forms'
 
 const schema = z.object({
-  code: z.string().trim().min(1, 'Required.').max(20).regex(/^[A-Za-z0-9\-_]+$/, 'Letters, digits, - and _ only.'),
-  name: z.string().trim().min(1, 'Required.').max(255),
-  email: z.union([z.email('Invalid e-mail.'), z.literal('')]),
+  code: z.string().trim().min(1, 'branches.validation.required').max(20).regex(/^[A-Za-z0-9\-_]+$/, 'branches.validation.code'),
+  name: z.string().trim().min(1, 'branches.validation.required').max(255),
+  email: z.union([z.email('branches.validation.email'), z.literal('')]),
   phone: z.string().trim().max(32),
   address: z.string().trim().max(1000),
   timezone: z.string().trim().max(64),
@@ -41,6 +42,7 @@ function toValues(branch: Branch | null): Values {
 }
 
 export function BranchFormDialog({ open, onOpenChange, branch }: { open: boolean; onOpenChange: (open: boolean) => void; branch: Branch | null }) {
+  const t = useT()
   const save = useSaveBranchMutation()
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: toValues(branch) })
   const { errors } = form.formState
@@ -63,7 +65,7 @@ export function BranchFormDialog({ open, onOpenChange, branch }: { open: boolean
       { id: branch?.id, input },
       {
         onSuccess: (saved) => {
-          toast.success(branch ? `Branch ${saved.name} updated.` : `Branch ${saved.name} created with its main store.`)
+          toast.success(branch ? t('branches.form.updated', { name: saved.name }) : t('branches.form.created', { name: saved.name }))
           onOpenChange(false)
         },
         onError: (error) => handleFormError(error, form.setError, FIELDS),
@@ -75,50 +77,50 @@ export function BranchFormDialog({ open, onOpenChange, branch }: { open: boolean
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{branch ? `Edit ${branch.name}` : 'New branch'}</DialogTitle>
-          <DialogDescription>{branch ? 'Update branch details and trading rules.' : 'A main store is created automatically.'}</DialogDescription>
+          <DialogTitle>{branch ? t('branches.edit', { name: branch.name }) : t('branches.new')}</DialogTitle>
+          <DialogDescription>{branch ? t('branches.form.editDescription') : t('branches.form.newDescription')}</DialogDescription>
         </DialogHeader>
         <form id="branch-form" onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
-          <FormField label="Code" error={errors.code?.message}>
+          <FormField label={t('branches.form.code')} error={errors.code?.message}>
             <Input className="uppercase" {...form.register('code')} />
           </FormField>
-          <FormField label="Name" error={errors.name?.message}>
+          <FormField label={t('branches.form.name')} error={errors.name?.message}>
             <Input {...form.register('name')} />
           </FormField>
-          <FormField label="E-mail" error={errors.email?.message}>
+          <FormField label={t('branches.form.email')} error={errors.email?.message}>
             <Input type="email" {...form.register('email')} />
           </FormField>
-          <FormField label="Phone" error={errors.phone?.message}>
+          <FormField label={t('branches.form.phone')} error={errors.phone?.message}>
             <Input type="tel" {...form.register('phone')} />
           </FormField>
-          <FormField label="Address" error={errors.address?.message} className="sm:col-span-2">
+          <FormField label={t('branches.form.address')} error={errors.address?.message} className="sm:col-span-2">
             <Textarea rows={2} {...form.register('address')} />
           </FormField>
-          <FormField label="Timezone" error={errors.timezone?.message} hint="Leave empty to use the organization timezone." className="sm:col-span-2">
+          <FormField label={t('branches.form.timezone')} error={errors.timezone?.message} hint={t('branches.form.timezoneHint')} className="sm:col-span-2">
             <Input placeholder="Asia/Dhaka" {...form.register('timezone')} />
           </FormField>
           <div className="flex items-center justify-between gap-3 rounded-md border p-3 sm:col-span-2">
             <div>
-              <Label htmlFor="allow-negative">Allow negative stock</Label>
-              <p className="text-xs text-muted-foreground">Permit selling items beyond recorded stock in this branch.</p>
+              <Label htmlFor="allow-negative">{t('branches.form.allowNegative')}</Label>
+              <p className="text-xs text-muted-foreground">{t('branches.form.allowNegativeHint')}</p>
             </div>
             <Switch id="allow-negative" checked={watchedAllowNegativeStock} onCheckedChange={(v) => form.setValue('allow_negative_stock', v)} />
           </div>
           {branch && (
             <div className="flex items-center justify-between gap-3 rounded-md border p-3 sm:col-span-2">
               <div>
-                <Label htmlFor="branch-active">Active</Label>
-                <p className="text-xs text-muted-foreground">Inactive branches cannot be selected for work.</p>
+                <Label htmlFor="branch-active">{t('branches.form.active')}</Label>
+                <p className="text-xs text-muted-foreground">{t('branches.form.activeHint')}</p>
               </div>
               <Switch id="branch-active" checked={watchedIsActive} onCheckedChange={(v) => form.setValue('is_active', v)} />
             </div>
           )}
         </form>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{t('common.cancel')}</Button>
           <Button type="submit" form="branch-form" disabled={save.isPending}>
             {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            {branch ? 'Save changes' : 'Create branch'}
+            {branch ? t('branches.form.saveChanges') : t('branches.form.create')}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -1,12 +1,12 @@
 /**
  * BN2: common English UI words that must not be left on a screen rendered in Bangla. No
  * allowlist: tests keep their fixture data (names, numbers) free of these words, so any hit is
- * an untranslated label, button, header, state or toast. ("Close" is left out: the shared dialog / sheet X button,
- * also used by the storefront, keeps its English screen-reader text.)
+ * an untranslated label, button, header, state or toast. (BN3a: "Close" is checked too — the shared
+ * dialog / sheet X button reads the admin's language through CloseLabelContext.)
  */
 export const ENGLISH_UI_WORDS = [
   'Add', 'Active', 'Actions', 'All', 'Amount', 'Approve', 'Approved', 'Archive', 'Archived', 'Back', 'Balance', 'Cancel',
-  'Cancelled', 'Cash', 'Category', 'Change', 'Completed', 'Customer', 'Customers', 'Date', 'Delete', 'Discount',
+  'Cancelled', 'Cash', 'Category', 'Change', 'Close', 'Completed', 'Customer', 'Customers', 'Date', 'Delete', 'Discount',
   'Due', 'Edit', 'Entry', 'Export', 'Filter', 'From', 'Group', 'Inactive', 'Invoice', 'Issue', 'Issued', 'Loading', 'Method',
   'Name', 'New', 'No', 'None', 'Notes', 'Paid', 'Payment', 'Payments', 'Pending', 'Phone', 'Points', 'Price', 'Print',
   'Reason', 'Receipt', 'Reference', 'Refund', 'Refunds', 'Reject', 'Rejected', 'Remove', 'Return', 'Returns', 'Sale',

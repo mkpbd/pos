@@ -4,6 +4,8 @@ import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { useCan } from '@/features/auth/use-auth'
 import { GROUP_LABELS, REPORT_GROUPS, useReportRegistryQuery, type ReportGroup } from '@/features/reports/api'
+import { localizeDefinition } from '@/features/reports/labels'
+import { useI18n } from '@/i18n/use-i18n'
 
 const GROUP_ICONS: Record<ReportGroup, LucideIcon> = {
   sales: ReceiptTextIcon,
@@ -16,20 +18,22 @@ const GROUP_ICONS: Record<ReportGroup, LucideIcon> = {
 /** /reports — the reports this user may run (from the server's registry), grouped. */
 export function ReportsPage() {
   const can = useCan()
+  const i18n = useI18n()
+  const { t } = i18n
   const { data, error, isPending, refetch } = useReportRegistryQuery()
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Reports" description="Sales, stock, purchasing and finance reports for your branches — filter, sort and export to Excel, CSV or PDF." />
+      <PageHeader title={t('reports.title')} description={t('reports.description')} />
       {isPending ? (
-        <LoadingState rows={4} label="Loading reports" />
+        <LoadingState rows={4} label={t('reports.loading')} />
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : (
         (() => {
           // The server lists only what the user may run; the check here only guards a stale cache.
-          const runnable = data.filter((d) => !d.permission || can(d.permission))
-          if (runnable.length === 0) return <EmptyState title="No reports available" description="Your role does not include any reports. Ask an administrator for access." />
+          const runnable = data.filter((d) => !d.permission || can(d.permission)).map((d) => localizeDefinition(i18n, d))
+          if (runnable.length === 0) return <EmptyState title={t('reports.none')} description={t('reports.noneHint')} />
           return REPORT_GROUPS.map((group) => {
             const reports = runnable.filter((d) => d.group === group)
             if (reports.length === 0) return null

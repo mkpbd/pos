@@ -1,6 +1,7 @@
 import { useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { ChartDataTable } from '@/components/common/charts/chart-data-table'
 import { CHART_THEME_CLASS, compactNumber, labelledIndexes, niceTicks, plotValue, SERIES_COLORS, useElementWidth } from '@/components/common/charts/chart-utils'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 
 export type TrendSeries = { key: string; label: string; color?: string }
@@ -48,7 +49,8 @@ const asText = (value: string | number | null | undefined): string | null =>
  * visually hidden table carries every value. Colours come from CSS variables that follow the
  * light/dark theme; series are named in a legend, never by colour alone.
  */
-export function TrendChart({ title, data, series, formatValue, variant = 'line', stacked = false, total, xHeader = 'Date', height = 240, className, emptyText = 'No data for this period.' }: Props) {
+export function TrendChart({ title, data, series, formatValue, variant = 'line', stacked = false, total, xHeader, height = 240, className, emptyText }: Props) {
+  const t = useT()
   const [wrapRef, width] = useElementWidth<HTMLDivElement>()
   const tooltipId = useId()
   const [active, setActive] = useState<number | null>(null)
@@ -120,7 +122,7 @@ export function TrendChart({ title, data, series, formatValue, variant = 'line',
   if (n === 0) {
     return (
       <div className={cn('flex items-center justify-center rounded-md border border-dashed text-sm text-muted-foreground', className)} style={{ minHeight: Math.min(height, 160) }}>
-        {emptyText}
+        {emptyText ?? t('reports.chart.empty')}
       </div>
     )
   }
@@ -143,7 +145,7 @@ export function TrendChart({ title, data, series, formatValue, variant = 'line',
   return (
     <div className={cn('relative flex flex-col gap-2', CHART_THEME_CLASS, className)}>
       {colored.length > 1 && (
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-label={`${title} legend`}>
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-label={t('reports.chart.legend', { title })}>
           {colored.map((s) => (
             <li key={s.key} className="flex items-center gap-1.5">
               <svg width="14" height="10" aria-hidden className="shrink-0">
@@ -157,7 +159,7 @@ export function TrendChart({ title, data, series, formatValue, variant = 'line',
       <div ref={wrapRef} className="relative w-full">
         <svg
           role="group"
-          aria-label={`${title}. Use the arrow keys to move between points.`}
+          aria-label={t('reports.chart.points', { title })}
           width={width}
           height={height}
           viewBox={`0 0 ${width} ${height}`}
@@ -165,11 +167,11 @@ export function TrendChart({ title, data, series, formatValue, variant = 'line',
           onPointerMove={onPointerMove}
           onPointerLeave={() => setActive(hasFocus ? focusIndex : null)}
         >
-          {layout.ticks.map((t) => (
-            <g key={t}>
-              <line x1={MARGIN.left} x2={MARGIN.left + plotW} y1={y(t)} y2={y(t)} stroke="var(--viz-grid)" strokeWidth={1} shapeRendering="crispEdges" />
-              <text x={MARGIN.left - 6} y={y(t)} dy="0.32em" textAnchor="end" className="fill-muted-foreground text-[11px]" aria-hidden>
-                {compactNumber(t)}
+          {layout.ticks.map((tick) => (
+            <g key={tick}>
+              <line x1={MARGIN.left} x2={MARGIN.left + plotW} y1={y(tick)} y2={y(tick)} stroke="var(--viz-grid)" strokeWidth={1} shapeRendering="crispEdges" />
+              <text x={MARGIN.left - 6} y={y(tick)} dy="0.32em" textAnchor="end" className="fill-muted-foreground text-[11px]" aria-hidden>
+                {compactNumber(tick)}
               </text>
             </g>
           ))}
@@ -253,7 +255,7 @@ export function TrendChart({ title, data, series, formatValue, variant = 'line',
       </div>
       <ChartDataTable
         caption={title}
-        header={xHeader}
+        header={xHeader ?? t('reports.chart.date')}
         columns={[...colored.map((s) => ({ key: s.key, label: s.label })), ...(total ? [{ key: total.key, label: total.label }] : [])]}
         rows={data.map((p) => ({
           key: p.key,

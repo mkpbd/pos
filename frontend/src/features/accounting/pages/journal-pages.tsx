@@ -35,12 +35,15 @@ import {
   type DraftLine,
   type JournalSource,
 } from '@/features/accounting/api'
+import { accountName } from '@/features/accounting/labels'
 import { AccountingHeader } from '@/features/accounting/pages/accounts-page'
 import { useAuth, useCan } from '@/features/auth/use-auth'
 import { exportErrorMessage } from '@/features/exports/errors'
 import { isRetryable } from '@/features/returns/api'
+import { errorMessage } from '@/i18n/api-errors'
+import { useI18n, useT } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
-import { formatMoney, isZeroDecimal } from '@/lib/money'
+import { isZeroDecimal } from '@/lib/money'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { useSessionStore } from '@/stores/session-store'
 
@@ -51,7 +54,8 @@ const monthStartIso = () => `${todayIso().slice(0, 8)}01`
 
 /** Active accounts as "code name" options. */
 export function AccountOptions({ accounts }: { accounts: AccountRow[] }) {
-  return accounts.filter((a) => a.is_active).map((a) => <SelectItem key={a.id} value={a.id}>{a.code} {a.name}</SelectItem>)
+  const i18n = useI18n()
+  return accounts.filter((a) => a.is_active).map((a) => <SelectItem key={a.id} value={a.id}>{a.code} {accountName(i18n, a)}</SelectItem>)
 }
 
 /** The source document, linked to its page when the user may open it ("Manual" for hand-entered journals). */
@@ -64,15 +68,16 @@ export function SourceCell({ source }: { source: JournalSource }) {
 
 /** "Export books": the journals of the range as Tally XML, QuickBooks CSV or a flat CSV (GET /accounting/export). */
 export function ExportBooksMenu({ query }: { query: { date_from: string; date_to: string; branch_id?: string } }) {
+  const t = useT()
   const [busy, setBusy] = useState(false)
   const run = async (format: BookExportFormat) => {
     setBusy(true)
     try {
       const file = await exportBooks(format, query)
-      toast.success(`Downloaded ${file.filename}`)
+      toast.success(t('common.export.downloaded', { file: file.filename }))
     } catch (error) {
       // The server's EXPORT_TOO_LARGE text names the line count and limit of the books export.
-      toast.error(error instanceof ApiError && error.code === 'EXPORT_TOO_LARGE' ? error.message : exportErrorMessage(error, 'csv'))
+      toast.error(error instanceof ApiError && error.code === 'EXPORT_TOO_LARGE' ? errorMessage(error) : exportErrorMessage(error, 'csv'))
     } finally {
       setBusy(false)
     }
@@ -82,11 +87,11 @@ export function ExportBooksMenu({ query }: { query: { date_from: string; date_to
       <DropdownMenuTrigger asChild>
         <Button variant="outline" disabled={busy} aria-busy={busy}>
           {busy ? <Loader2Icon data-icon="inline-start" className="animate-spin" aria-hidden /> : <DownloadIcon data-icon="inline-start" aria-hidden />}
-          Export books
+          {t('accounting.export.books')}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-auto min-w-44">
-        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Journals {query.date_from} – {query.date_to}</DropdownMenuLabel>
+        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{t('accounting.export.range', { from: query.date_from, to: query.date_to })}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {BOOK_EXPORTS.map((f) => <DropdownMenuItem key={f.format} onSelect={() => void run(f.format)}>{f.label}</DropdownMenuItem>)}
       </DropdownMenuContent>
@@ -98,6 +103,8 @@ export function ExportBooksMenu({ query }: { query: { date_from: string; date_to
 export function JournalsPage() {
   const me = useAuth()
   const can = useCan()
+  const i18n = useI18n()
+  const { t, money: formatMoney } = i18n
   const currency = me.organization?.base_currency
   const [page, setPage] = useState(1)
   const [from, setFrom] = useState(monthStartIso)
@@ -119,82 +126,82 @@ export function JournalsPage() {
     ...(branch ? { branch_id: branch } : {}),
   })
   const reset = <T,>(set: (v: T) => void) => (v: T) => { set(v); setPage(1) }
-  const branchName = (id: string) => me.branches.find((b) => b.id === id)?.name ?? 'Other branch'
+  const branchName = (id: string) => me.branches.find((b) => b.id === id)?.name ?? t('accounting.otherBranch')
 
   return (
     <div className="flex flex-col gap-6">
       <AccountingHeader
-        description="Double-entry journals: posted automatically from sales, purchases, payments, expenses and stock, or entered by hand."
+        description={t('accounting.journals.description')}
         actions={(
           <>
             <ExportBooksMenu query={{ date_from: from, date_to: to, branch_id: branch }} />
-            {can('accounting.manage') && <Button asChild><Link to="/accounting/journals/new"><PlusIcon data-icon="inline-start" /> New journal</Link></Button>}
+            {can('accounting.manage') && <Button asChild><Link to="/accounting/journals/new"><PlusIcon data-icon="inline-start" /> {t('accounting.journals.new')}</Link></Button>}
           </>
         )}
       />
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="journals-from">From</Label>
+          <Label htmlFor="journals-from">{t('accounting.from')}</Label>
           <Input id="journals-from" type="date" className="w-40" value={from} max={to} onChange={(e) => reset(setFrom)(e.target.value || from)} />
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="journals-to">To</Label>
+          <Label htmlFor="journals-to">{t('accounting.to')}</Label>
           <Input id="journals-to" type="date" className="w-40" value={to} min={from} onChange={(e) => reset(setTo)(e.target.value || to)} />
         </div>
         <Select value={source} onValueChange={reset(setSource)}>
-          <SelectTrigger className="w-48" aria-label="Filter by source document"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-48" aria-label={t('accounting.journals.filterSource')}><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value={ALL}>All sources</SelectItem>
+            <SelectItem value={ALL}>{t('accounting.journals.allSources')}</SelectItem>
             {Object.entries(SOURCE_TYPES).map(([k, label]) => <SelectItem key={k} value={k}>{label}</SelectItem>)}
           </SelectContent>
         </Select>
         <Select value={accountId} onValueChange={reset(setAccountId)}>
-          <SelectTrigger className="w-56" aria-label="Filter by account"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-56" aria-label={t('accounting.journals.filterAccount')}><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value={ALL}>All accounts</SelectItem>
-            {(accounts.data ?? []).map((a) => <SelectItem key={a.id} value={a.id}>{a.code} {a.name}</SelectItem>)}
+            <SelectItem value={ALL}>{t('accounting.journals.allAccounts')}</SelectItem>
+            {(accounts.data ?? []).map((a) => <SelectItem key={a.id} value={a.id}>{a.code} {accountName(i18n, a)}</SelectItem>)}
           </SelectContent>
         </Select>
         <Select value={branchId} onValueChange={reset(setBranchId)}>
-          <SelectTrigger className="w-48" aria-label="Filter by branch"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-48" aria-label={t('accounting.journals.filterBranch')}><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value={ALL}>All branches</SelectItem>
+            <SelectItem value={ALL}>{t('accounting.allBranches')}</SelectItem>
             {me.branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Input aria-label="Search journals" placeholder="Number, memo or document" className="max-w-xs" value={search} onChange={(e) => reset(setSearch)(e.target.value)} />
+        <Input aria-label={t('accounting.journals.search')} placeholder={t('accounting.journals.searchPlaceholder')} className="max-w-xs" value={search} onChange={(e) => reset(setSearch)(e.target.value)} />
       </div>
 
       {isPending ? (
-        <LoadingState rows={6} label="Loading journals" />
+        <LoadingState rows={6} label={t('accounting.journals.loading')} />
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <EmptyState title="No journals in this period" />
+        <EmptyState title={t('accounting.journals.empty')} />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
-            <Table aria-label="Journals">
+            <Table aria-label={t('accounting.journals.table')}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Number</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Memo</TableHead>
-                  <TableHead className="hidden md:table-cell">Source</TableHead>
-                  <TableHead className="hidden sm:table-cell">Kind</TableHead>
-                  <TableHead className="text-right">Amount</TableHead>
+                  <TableHead>{t('accounting.col.number')}</TableHead>
+                  <TableHead>{t('accounting.col.date')}</TableHead>
+                  <TableHead>{t('accounting.memo')}</TableHead>
+                  <TableHead className="hidden md:table-cell">{t('accounting.col.source')}</TableHead>
+                  <TableHead className="hidden sm:table-cell">{t('accounting.col.kind')}</TableHead>
+                  <TableHead className="text-right">{t('accounting.col.amount')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {data.items.map((j) => (
                   <TableRow key={j.id}>
                     <TableCell className="font-mono text-sm"><Link to={`/accounting/journals/${j.id}`} className="underline underline-offset-4">{j.number}</Link></TableCell>
-                    <TableCell className="text-sm whitespace-nowrap">{j.date}{j.document_date && j.document_date !== j.date && <div className="text-xs text-muted-foreground">Document date {j.document_date}</div>}</TableCell>
+                    <TableCell className="text-sm whitespace-nowrap">{j.date}{j.document_date && j.document_date !== j.date && <div className="text-xs text-muted-foreground">{t('accounting.journals.documentDate', { date: j.document_date })}</div>}</TableCell>
                     <TableCell className="text-sm">{j.memo || '—'}{j.branch_id && <div className="text-xs text-muted-foreground">{branchName(j.branch_id)}</div>}</TableCell>
                     <TableCell className="hidden text-sm md:table-cell"><SourceCell source={j.source} /></TableCell>
                     <TableCell className="hidden sm:table-cell">
                       <Badge variant="outline">{JOURNAL_KINDS[j.kind] ?? j.kind}</Badge>
-                      {j.reversed_by_number && <div className="text-xs text-muted-foreground">Reversed by {j.reversed_by_number}</div>}
+                      {j.reversed_by_number && <div className="text-xs text-muted-foreground">{t('accounting.journals.reversedBy', { number: j.reversed_by_number })}</div>}
                     </TableCell>
                     <TableCell className="text-right font-mono">{formatMoney(j.total, currency)}</TableCell>
                   </TableRow>
@@ -214,6 +221,8 @@ export function JournalPage() {
   const { journalId = '' } = useParams()
   const me = useAuth()
   const can = useCan()
+  const i18n = useI18n()
+  const { t, money: formatMoney } = i18n
   const currency = me.organization?.base_currency
   const navigate = useNavigate()
   const journal = useJournalQuery(journalId)
@@ -222,51 +231,51 @@ export function JournalPage() {
   const [reverseDate, setReverseDate] = useState(todayIso)
   const reverseKey = useRef<{ fingerprint: string; key: string } | null>(null)
 
-  if (journal.isPending) return <LoadingState rows={6} label="Loading journal" />
+  if (journal.isPending) return <LoadingState rows={6} label={t('accounting.journal.loading')} />
   if (journal.error) return <ErrorState error={journal.error} onRetry={() => journal.refetch()} />
   const j = journal.data
   const lines = j.lines
   const canReverse = can('accounting.manage') && j.can_reverse
-  const branch = j.branch_id ? (me.branches.find((b) => b.id === j.branch_id)?.name ?? 'Other branch') : 'No branch (organization)'
+  const branch = j.branch_id ? (me.branches.find((b) => b.id === j.branch_id)?.name ?? t('accounting.otherBranch')) : t('accounting.noBranch')
 
   return (
     <div className="flex flex-col gap-6">
       <AccountingHeader
-        description={`${JOURNAL_KINDS[j.kind] ?? j.kind} journal`}
-        actions={canReverse && <Button variant="outline" onClick={() => { setReverseDate(todayIso()); setReversing(true) }}><Undo2Icon data-icon="inline-start" /> Reverse</Button>}
+        description={t('accounting.journal.kindJournal', { kind: JOURNAL_KINDS[j.kind] ?? j.kind })}
+        actions={canReverse && <Button variant="outline" onClick={() => { setReverseDate(todayIso()); setReversing(true) }}><Undo2Icon data-icon="inline-start" /> {t('accounting.journal.reverse')}</Button>}
       />
       <Link to="/accounting/journals" className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
-        <ArrowLeftIcon className="size-4" aria-hidden /> All journals
+        <ArrowLeftIcon className="size-4" aria-hidden /> {t('accounting.journals.all')}
       </Link>
       <Card size="sm">
         <CardContent>
           <h2 className="font-mono text-lg font-bold">{j.number}</h2>
           <dl className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
-            <dt className="text-muted-foreground">Date</dt><dd>{j.date}</dd>
-            {j.document_date && j.document_date !== j.date && <><dt className="text-muted-foreground">Document date</dt><dd data-testid="journal-document-date">{j.document_date} <span className="text-muted-foreground">— the books were locked, so it posted on the first open day</span></dd></>}
-            <dt className="text-muted-foreground">Memo</dt><dd>{j.memo || '—'}</dd>
-            <dt className="text-muted-foreground">Branch</dt><dd>{branch}</dd>
-            <dt className="text-muted-foreground">Source</dt><dd data-testid="journal-source"><SourceCell source={j.source} /></dd>
-            {j.reverses && <><dt className="text-muted-foreground">Reverses</dt><dd><Link to={`/accounting/journals/${j.reverses.id}`} className="font-mono underline underline-offset-4">{j.reverses.number}</Link></dd></>}
-            {j.reversed_by && <><dt className="text-muted-foreground">Reversed by</dt><dd><Link to={`/accounting/journals/${j.reversed_by.id}`} className="font-mono underline underline-offset-4">{j.reversed_by.number}</Link></dd></>}
-            <dt className="text-muted-foreground">Recorded by</dt><dd>{j.created_by ?? 'Automatic posting'}</dd>
+            <dt className="text-muted-foreground">{t('accounting.col.date')}</dt><dd>{j.date}</dd>
+            {j.document_date && j.document_date !== j.date && <><dt className="text-muted-foreground">{t('accounting.journal.documentDate')}</dt><dd data-testid="journal-document-date">{j.document_date} <span className="text-muted-foreground">{t('accounting.journal.lockedNote')}</span></dd></>}
+            <dt className="text-muted-foreground">{t('accounting.memo')}</dt><dd>{j.memo || '—'}</dd>
+            <dt className="text-muted-foreground">{t('accounting.branch')}</dt><dd>{branch}</dd>
+            <dt className="text-muted-foreground">{t('accounting.col.source')}</dt><dd data-testid="journal-source"><SourceCell source={j.source} /></dd>
+            {j.reverses && <><dt className="text-muted-foreground">{t('accounting.journal.reverses')}</dt><dd><Link to={`/accounting/journals/${j.reverses.id}`} className="font-mono underline underline-offset-4">{j.reverses.number}</Link></dd></>}
+            {j.reversed_by && <><dt className="text-muted-foreground">{t('accounting.journal.reversedBy')}</dt><dd><Link to={`/accounting/journals/${j.reversed_by.id}`} className="font-mono underline underline-offset-4">{j.reversed_by.number}</Link></dd></>}
+            <dt className="text-muted-foreground">{t('accounting.journal.recordedBy')}</dt><dd>{j.created_by ?? t('accounting.journal.automatic')}</dd>
           </dl>
         </CardContent>
       </Card>
       <div className="overflow-x-auto rounded-md border">
-        <Table aria-label="Journal lines">
+        <Table aria-label={t('accounting.journal.lines')}>
           <TableHeader>
             <TableRow>
-              <TableHead>Account</TableHead>
-              <TableHead className="hidden md:table-cell">Description</TableHead>
-              <TableHead className="text-right">Debit</TableHead>
-              <TableHead className="text-right">Credit</TableHead>
+              <TableHead>{t('accounting.col.account')}</TableHead>
+              <TableHead className="hidden md:table-cell">{t('accounting.col.description')}</TableHead>
+              <TableHead className="text-right">{t('accounting.col.debit')}</TableHead>
+              <TableHead className="text-right">{t('accounting.col.credit')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {lines.map((l) => (
               <TableRow key={l.id}>
-                <TableCell className="text-sm"><span className="font-mono">{l.account.code}</span> {l.account.name}{l.party?.name && <div className="text-xs text-muted-foreground">{l.party.name}</div>}</TableCell>
+                <TableCell className="text-sm"><span className="font-mono">{l.account.code}</span> {accountName(i18n, l.account)}{l.party?.name && <div className="text-xs text-muted-foreground">{l.party.name}</div>}</TableCell>
                 <TableCell className="hidden text-sm md:table-cell">{l.description ?? '—'}</TableCell>
                 <TableCell className="text-right font-mono">{isZeroDecimal(l.debit) ? '' : formatMoney(l.debit)}</TableCell>
                 <TableCell className="text-right font-mono">{isZeroDecimal(l.credit) ? '' : formatMoney(l.credit)}</TableCell>
@@ -276,7 +285,7 @@ export function JournalPage() {
           {lines.length > 0 && (
             <TableFooter>
               <TableRow>
-                <TableCell colSpan={1} className="font-semibold">Total{currency ? ` (${currency})` : ''}</TableCell>
+                <TableCell colSpan={1} className="font-semibold">{currency ? t('accounting.journal.totalIn', { currency }) : t('accounting.journal.total')}</TableCell>
                 <TableCell className="hidden md:table-cell" />
                 <TableCell className="text-right font-mono font-semibold">{formatMoney(j.total)}</TableCell>
                 <TableCell className="text-right font-mono font-semibold">{formatMoney(j.total)}</TableCell>
@@ -289,8 +298,8 @@ export function JournalPage() {
       <Dialog open={reversing} onOpenChange={(o) => { if (!reverse.isPending) setReversing(o) }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Reverse {j.number}?</DialogTitle>
-            <DialogDescription>A new journal with every debit and credit swapped is posted on the date below. The original stays as it is.</DialogDescription>
+            <DialogTitle>{t('accounting.journal.reverseTitle', { number: j.number })}</DialogTitle>
+            <DialogDescription>{t('accounting.journal.reverseHint')}</DialogDescription>
           </DialogHeader>
           <form
             id="reverse-journal-form"
@@ -300,17 +309,17 @@ export function JournalPage() {
               const fingerprint = `${j.id}:${reverseDate}`
               if (reverseKey.current?.fingerprint !== fingerprint) reverseKey.current = { fingerprint, key: crypto.randomUUID() }
               reverse.mutate({ id: j.id, date: reverseDate, idempotencyKey: reverseKey.current.key }, {
-                onSuccess: (r) => { reverseKey.current = null; toast.success(`${r.number} reverses ${j.number}.`); setReversing(false); void navigate(`/accounting/journals/${r.id}`) },
-                onError: (err) => { if (!isRetryable(err)) reverseKey.current = null; toast.error(err instanceof ApiError ? (bookErrors(err).form ?? err.message) : 'Could not reverse the journal.') },
+                onSuccess: (r) => { reverseKey.current = null; toast.success(t('accounting.journal.reversed', { number: r.number, original: j.number })); setReversing(false); void navigate(`/accounting/journals/${r.id}`) },
+                onError: (err) => { if (!isRetryable(err)) reverseKey.current = null; toast.error(err instanceof ApiError ? (bookErrors(err).form ?? errorMessage(err)) : t('accounting.journal.reverseFailed')) },
               })
             }}
           >
-            <Label htmlFor="reverse-date">Reversal date</Label>
+            <Label htmlFor="reverse-date">{t('accounting.journal.reverseDate')}</Label>
             <Input id="reverse-date" type="date" value={reverseDate} onChange={(e) => setReverseDate(e.target.value || reverseDate)} />
           </form>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setReversing(false)} disabled={reverse.isPending}>Keep</Button>
-            <Button type="submit" form="reverse-journal-form" disabled={reverse.isPending}>Reverse</Button>
+            <Button variant="outline" onClick={() => setReversing(false)} disabled={reverse.isPending}>{t('accounting.journal.keep')}</Button>
+            <Button type="submit" form="reverse-journal-form" disabled={reverse.isPending}>{t('accounting.journal.reverse')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -320,14 +329,15 @@ export function JournalPage() {
 
 /** Debit / credit totals of a draft and what is still off. */
 export function BalanceSummary({ totals, currency }: { totals: ReturnType<typeof draftTotals>; currency?: string }) {
+  const { t, money: formatMoney } = useI18n()
   return (
-    <div role="status" aria-label="Journal balance" className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-md border bg-muted/40 p-3 text-sm">
-      <span>Debits <span className="font-mono font-semibold" data-testid="total-debit">{formatMoney(totals.debit, currency)}</span></span>
-      <span>Credits <span className="font-mono font-semibold" data-testid="total-credit">{formatMoney(totals.credit, currency)}</span></span>
+    <div role="status" aria-label={t('accounting.balance.label')} className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-md border bg-muted/40 p-3 text-sm">
+      <span>{t('accounting.balance.debits')} <span className="font-mono font-semibold" data-testid="total-debit">{formatMoney(totals.debit, currency)}</span></span>
+      <span>{t('accounting.balance.credits')} <span className="font-mono font-semibold" data-testid="total-credit">{formatMoney(totals.credit, currency)}</span></span>
       {totals.balanced ? (
-        <Badge variant={isZeroDecimal(totals.debit) ? 'outline' : 'success'}>Balanced</Badge>
+        <Badge variant={isZeroDecimal(totals.debit) ? 'outline' : 'success'}>{t('accounting.balance.balanced')}</Badge>
       ) : (
-        <Badge variant="destructive">Out of balance by {formatMoney(totals.difference.replace(/^-/, ''))}</Badge>
+        <Badge variant="destructive">{t('accounting.balance.off', { amount: formatMoney(totals.difference.replace(/^-/, '')) })}</Badge>
       )}
     </div>
   )
@@ -337,6 +347,7 @@ export function BalanceSummary({ totals, currency }: { totals: ReturnType<typeof
 export function NewJournalPage() {
   const me = useAuth()
   const navigate = useNavigate()
+  const t = useT()
   const currency = me.organization?.base_currency
   const activeBranch = useSessionStore((s) => s.activeBranchId)
   const accounts = useAccountsQuery()
@@ -357,42 +368,42 @@ export function NewJournalPage() {
     const fingerprint = JSON.stringify(input)
     if (pending.current?.fingerprint !== fingerprint) pending.current = { fingerprint, key: crypto.randomUUID() }
     create.mutate({ input, idempotencyKey: pending.current.key }, {
-      onSuccess: (j) => { pending.current = null; toast.success(`${j.number} posted.`); void navigate(`/accounting/journals/${j.id}`) },
+      onSuccess: (j) => { pending.current = null; toast.success(t('accounting.journal.posted', { number: j.number })); void navigate(`/accounting/journals/${j.id}`) },
       onError: (err) => { if (!isRetryable(err)) pending.current = null; setErrors(bookErrors(err)) },
     })
   }
 
   return (
     <div className="flex flex-col gap-6">
-      <AccountingHeader description="A manual journal: corrections, accruals, owner's money in or out. It posts only when debits equal credits." />
+      <AccountingHeader description={t('accounting.journal.newDescription')} />
       <form noValidate onSubmit={submit} className="flex flex-col gap-4">
         <div className="grid gap-4 sm:grid-cols-3">
-          <FormField label="Date" error={errors.date}>
+          <FormField label={t('accounting.col.date')} error={errors.date}>
             <Input type="date" value={date} onChange={(e) => setDate(e.target.value || date)} />
           </FormField>
-          <FormField label="Branch" error={errors.branch_id}>
+          <FormField label={t('accounting.branch')} error={errors.branch_id}>
             <Select value={branchId} onValueChange={setBranchId}>
-              <SelectTrigger className="w-full" aria-label="Branch"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="w-full" aria-label={t('accounting.branch')}><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value={NONE}>No branch (organization)</SelectItem>
+                <SelectItem value={NONE}>{t('accounting.noBranch')}</SelectItem>
                 {me.branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
               </SelectContent>
             </Select>
           </FormField>
-          <FormField label="Memo" error={errors.memo}>
-            <Input maxLength={255} value={memo} onChange={(e) => setMemo(e.target.value)} placeholder="What this journal records" />
+          <FormField label={t('accounting.memo')} error={errors.memo}>
+            <Input maxLength={255} value={memo} onChange={(e) => setMemo(e.target.value)} placeholder={t('accounting.journal.memoPlaceholder')} />
           </FormField>
         </div>
 
         <div className="overflow-x-auto rounded-md border">
-          <Table aria-label="Lines">
+          <Table aria-label={t('accounting.journal.linesShort')}>
             <TableHeader>
               <TableRow>
-                <TableHead className="min-w-56">Account</TableHead>
-                <TableHead className="w-36 text-right">Debit</TableHead>
-                <TableHead className="w-36 text-right">Credit</TableHead>
-                <TableHead className="min-w-40">Description</TableHead>
-                <TableHead><span className="sr-only">Remove</span></TableHead>
+                <TableHead className="min-w-56">{t('accounting.col.account')}</TableHead>
+                <TableHead className="w-36 text-right">{t('accounting.col.debit')}</TableHead>
+                <TableHead className="w-36 text-right">{t('accounting.col.credit')}</TableHead>
+                <TableHead className="min-w-40">{t('accounting.col.description')}</TableHead>
+                <TableHead><span className="sr-only">{t('accounting.journal.remove')}</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -400,33 +411,33 @@ export function NewJournalPage() {
                 <TableRow key={i}>
                   <TableCell>
                     <Select value={l.accountId} onValueChange={(v) => setLine(i, { accountId: v })}>
-                      <SelectTrigger className="w-full" aria-label={`Account of line ${i + 1}`}><SelectValue placeholder={accounts.isPending ? 'Loading…' : 'Choose an account'} /></SelectTrigger>
+                      <SelectTrigger className="w-full" aria-label={t('accounting.journal.lineAccount', { n: i + 1 })}><SelectValue placeholder={accounts.isPending ? t('common.loadingEllipsis') : t('accounting.chooseAccount')} /></SelectTrigger>
                       <SelectContent><AccountOptions accounts={accounts.data ?? []} /></SelectContent>
                     </Select>
                   </TableCell>
-                  <TableCell><Input aria-label={`Debit of line ${i + 1}`} inputMode="decimal" className="text-right font-mono" value={l.debit} onChange={(e) => setLine(i, { debit: e.target.value, credit: e.target.value.trim() ? '' : l.credit })} /></TableCell>
-                  <TableCell><Input aria-label={`Credit of line ${i + 1}`} inputMode="decimal" className="text-right font-mono" value={l.credit} onChange={(e) => setLine(i, { credit: e.target.value, debit: e.target.value.trim() ? '' : l.debit })} /></TableCell>
-                  <TableCell><Input aria-label={`Note on line ${i + 1}`} maxLength={255} value={l.description} onChange={(e) => setLine(i, { description: e.target.value })} /></TableCell>
+                  <TableCell><Input aria-label={t('accounting.journal.lineDebit', { n: i + 1 })} inputMode="decimal" className="text-right font-mono" value={l.debit} onChange={(e) => setLine(i, { debit: e.target.value, credit: e.target.value.trim() ? '' : l.credit })} /></TableCell>
+                  <TableCell><Input aria-label={t('accounting.journal.lineCredit', { n: i + 1 })} inputMode="decimal" className="text-right font-mono" value={l.credit} onChange={(e) => setLine(i, { credit: e.target.value, debit: e.target.value.trim() ? '' : l.debit })} /></TableCell>
+                  <TableCell><Input aria-label={t('accounting.journal.lineNote', { n: i + 1 })} maxLength={255} value={l.description} onChange={(e) => setLine(i, { description: e.target.value })} /></TableCell>
                   <TableCell>
-                    <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove line ${i + 1}`} disabled={lines.length <= 2} onClick={() => setLines((ls) => ls.filter((_, k) => k !== i))}><Trash2Icon /></Button>
+                    <Button type="button" variant="ghost" size="icon-sm" aria-label={t('accounting.journal.lineRemove', { n: i + 1 })} disabled={lines.length <= 2} onClick={() => setLines((ls) => ls.filter((_, k) => k !== i))}><Trash2Icon /></Button>
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         </div>
-        <Button type="button" variant="outline" className="self-start" onClick={() => setLines((ls) => [...ls, emptyDraftLine()])}><PlusIcon data-icon="inline-start" /> Add line</Button>
+        <Button type="button" variant="outline" className="self-start" onClick={() => setLines((ls) => [...ls, emptyDraftLine()])}><PlusIcon data-icon="inline-start" /> {t('accounting.journal.addLine')}</Button>
 
         <BalanceSummary totals={totals} currency={currency} />
-        {totals.invalid && <p className="text-sm text-muted-foreground">Each line needs an account and an amount on one side only (up to 2 decimals).</p>}
+        {totals.invalid && <p className="text-sm text-muted-foreground">{t('accounting.journal.lineRule')}</p>}
         {(errors.form || errors.lines) && <p role="alert" className="text-sm text-destructive">{errors.form ?? errors.lines}</p>}
 
         <div className="flex gap-2">
           <Button type="submit" disabled={!totals.ready || !memo.trim() || create.isPending}>
             {create.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            Post journal
+            {t('accounting.journal.post')}
           </Button>
-          <Button type="button" variant="outline" asChild><Link to="/accounting/journals">Cancel</Link></Button>
+          <Button type="button" variant="outline" asChild><Link to="/accounting/journals">{t('common.cancel')}</Link></Button>
         </div>
       </form>
     </div>
