@@ -73,7 +73,7 @@ class MoveStoreCreditMoney
         $organizationId = $this->context->organizationId();
         $customer = $this->customers->find($customerId, $organizationId) ?? throw new NotFoundHttpException;
         if ($in && ($customer['archived'] || ! $customer['is_active'])) {
-            throw ValidationException::withMessages(['customer' => ["{$customer['name']} is archived or inactive; an advance cannot be taken."]]);
+            throw ValidationException::withMessages(['customer' => [__(':customer is archived or inactive; an advance cannot be taken.', ['customer' => $customer['name']])]]);
         }
         $store = $this->stores->require($actor, (string) $data['store_id']);
         $currency = $this->context->currency();

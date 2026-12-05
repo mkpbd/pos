@@ -1,47 +1,46 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ app()->getLocale() }}">
 <head>
 <meta charset="utf-8">
-<title>Salary sheet {{ $run->number }}</title>
+<title>{{ __('documents.sheet.title') }} {{ $run->number }}</title>
 <style>
 @include('documents.styles')
 table { font-size: 8px; }
 </style>
 </head>
 <body>
-@include('documents.letterhead', ['title' => 'Salary sheet', 'number' => $run->number, 'meta' => [$title.' — '.$month, 'Branch: '.$branch, 'Status: '.ucfirst($run->status)]])
+@include('documents.letterhead', ['title' => __('documents.sheet.title'), 'number' => $run->number, 'meta' => [$title.' — '.$month, __('documents.branch_line', ['branch' => $branch]), __('documents.status_line', ['status' => \App\Modules\Shared\Infrastructure\Export\DocumentText::word('payroll_status', $run->status, ucfirst($run->status))])]])
 
 @php
     $bonus = $run->kind === 'bonus';
-    $methods = ['cash' => 'Cash', 'bank' => 'Bank', 'mobile' => 'Mobile'];
 @endphp
 <table>
     <thead>
         <tr>
             <th class="right">#</th>
-            <th>Employee</th>
+            <th>{{ __('documents.sheet.employee') }}</th>
             @if (! $bonus)
-                <th class="right">Gross</th>
-                <th class="right">Days</th>
-                <th class="right">Unpaid days</th>
-                <th class="right">Absence</th>
-                <th class="right">Overtime</th>
+                <th class="right">{{ __('documents.sheet.gross') }}</th>
+                <th class="right">{{ __('documents.sheet.days') }}</th>
+                <th class="right">{{ __('documents.sheet.unpaid_days') }}</th>
+                <th class="right">{{ __('documents.sheet.absence') }}</th>
+                <th class="right">{{ __('documents.sheet.overtime') }}</th>
             @else
-                <th class="right">Basic</th>
-                <th class="right">Bonus</th>
+                <th class="right">{{ __('documents.sheet.basic') }}</th>
+                <th class="right">{{ __('documents.sheet.bonus') }}</th>
             @endif
-            <th class="right">Additions</th>
-            <th class="right">Gross earned</th>
-            <th class="right">TDS</th>
+            <th class="right">{{ __('documents.sheet.additions') }}</th>
+            <th class="right">{{ __('documents.sheet.gross_earned') }}</th>
+            <th class="right">{{ __('documents.sheet.tds') }}</th>
             @if (! $bonus)
-                <th class="right">PF</th>
-                <th class="right">Advance</th>
+                <th class="right">{{ __('documents.sheet.pf') }}</th>
+                <th class="right">{{ __('documents.sheet.advance') }}</th>
             @endif
-            <th class="right">Other</th>
-            <th class="right">Net pay</th>
-            <th class="right">Paid</th>
-            <th>Paid by</th>
-            <th>Signature</th>
+            <th class="right">{{ __('documents.sheet.other') }}</th>
+            <th class="right">{{ __('documents.sheet.net_pay') }}</th>
+            <th class="right">{{ __('documents.sheet.paid') }}</th>
+            <th>{{ __('documents.sheet.paid_by') }}</th>
+            <th>{{ __('documents.sheet.signature') }}</th>
         </tr>
     </thead>
     <tbody>
@@ -69,13 +68,13 @@ table { font-size: 8px; }
                 <td class="right">{{ $money($line->other_deductions) }}</td>
                 <td class="right"><strong>{{ $money($line->net_pay) }}</strong></td>
                 <td class="right">{{ $money($line->paid_amount) }}</td>
-                <td>{{ $methods[$line->payment_method] ?? $line->payment_method }}@if ($line->account_masked) {{ $line->account_masked }}@endif</td>
+                <td>{{ \App\Modules\Shared\Infrastructure\Export\DocumentText::word('payment_method_short', $line->payment_method, (string) $line->payment_method) }}@if ($line->account_masked) {{ $line->account_masked }}@endif</td>
                 <td></td>
             </tr>
         @endforeach
         <tr>
             <td></td>
-            <td><strong>Total ({{ count($lines) }})</strong></td>
+            <td><strong>{{ __('documents.sheet.total', ['count' => count($lines)]) }}</strong></td>
             @if (! $bonus)
                 <td class="right">{{ $money($totals['structure_gross']) }}</td>
                 <td></td>
@@ -103,8 +102,8 @@ table { font-size: 8px; }
 </table>
 
 <section class="signatures">
-    <div>Prepared by</div>
-    <div>Approved by</div>
+    <div>{{ __('documents.prepared_by') }}</div>
+    <div>{{ __('documents.sheet.approved_by') }}</div>
 </section>
 </body>
 </html>

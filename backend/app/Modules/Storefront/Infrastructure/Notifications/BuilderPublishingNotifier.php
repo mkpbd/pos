@@ -2,6 +2,7 @@
 
 namespace App\Modules\Storefront\Infrastructure\Notifications;
 
+use App\Modules\Shared\Application\Localization\LocalizedText;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Storefront\Infrastructure\Models\BuilderDocument;
 use App\Modules\Storefront\Infrastructure\Models\BuilderReview;
@@ -38,8 +39,10 @@ class BuilderPublishingNotifier
         }
         $link = '/storefront/pages?review='.$review->id;
         Notification::send($recipients, new BuilderPublishingNotification(BuilderPublishingNotification::REVIEW_SUBMITTED, [
-            'title' => "Waiting for your approval: {$document->title}",
-            'message' => ($submitterName ?? 'Someone').' sent changes to this page for review.'.($review->note === null ? '' : ' Note: '.$review->note),
+            'title' => new LocalizedText('notifications.builder.review_submitted.title', ['page' => $document->title]),
+            'message' => new LocalizedText('notifications.builder.review_submitted.'.($review->note === null ? 'message' : 'message_with_note'), [
+                'name' => $submitterName ?? new LocalizedText('notifications.fallback.someone'), 'note' => (string) $review->note,
+            ]),
             'document_id' => $document->id,
             'document_title' => $document->title,
             'review_id' => $review->id,
@@ -62,11 +65,11 @@ class BuilderPublishingNotifier
         Notification::send($recipients, new BuilderPublishingNotification(
             $approved ? BuilderPublishingNotification::REVIEW_APPROVED : BuilderPublishingNotification::REVIEW_SENT_BACK,
             [
-                'title' => ($approved ? 'Approved: ' : 'Sent back: ').$document->title,
+                'title' => new LocalizedText('notifications.builder.review_'.($approved ? 'approved' : 'sent_back').'.title', ['page' => $document->title]),
                 'message' => match (true) {
-                    ! $approved => 'Your changes need more work: '.$review->comment,
-                    $schedule !== null => 'Your changes were approved and will be published at the scheduled time ('.$schedule->publish_at->toIso8601String().').',
-                    default => 'Your changes were approved and are now live.',
+                    ! $approved => new LocalizedText('notifications.builder.review_sent_back.message', ['comment' => (string) $review->comment]),
+                    $schedule !== null => new LocalizedText('notifications.builder.review_approved.message_scheduled', ['at' => $schedule->publish_at->toIso8601String()]),
+                    default => new LocalizedText('notifications.builder.review_approved.message'),
                 },
                 'document_id' => $document->id,
                 'document_title' => $document->title,
@@ -91,8 +94,10 @@ class BuilderPublishingNotifier
         $theme = $document->kind === BuilderDocument::KIND_THEME;
         $link = $theme ? '/storefront/theme' : '/storefront/builder/'.$document->id;
         Notification::send($recipients, new BuilderPublishingNotification(BuilderPublishingNotification::SCHEDULE_FAILED, [
-            'title' => 'Scheduled publish failed: '.($theme ? 'Theme' : $document->title),
-            'message' => ($schedule->failure['message'] ?? 'The changes could not be published.').' Nothing was changed on the store.',
+            'title' => new LocalizedText('notifications.builder.schedule_failed.title', ['page' => $theme ? new LocalizedText('notifications.fallback.theme') : $document->title]),
+            'message' => new LocalizedText('notifications.builder.schedule_failed.message', [
+                'reason' => $schedule->failure['message'] ?? new LocalizedText('notifications.builder.schedule_failed.reason'),
+            ]),
             'document_id' => $document->id,
             'document_title' => $theme ? 'Theme' : $document->title,
             'schedule_id' => $schedule->id,

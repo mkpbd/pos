@@ -53,7 +53,7 @@ class SellGiftCard
             $paid = $paid->plus(Money::of((string) $payment['amount'], $currency));
         }
         if (! $paid->equals($amount)) {
-            throw ValidationException::withMessages(['payments' => ["The payments add up to {$paid->amount()}; they must equal the card amount {$amount->amount()}."]]);
+            throw ValidationException::withMessages(['payments' => [__('The payments add up to :paid; they must equal the card amount :amount.', ['paid' => $paid->amount(), 'amount' => $amount->amount()])]]);
         }
         $customer = $this->context->customer($data['customer_id'] ?? null);
         $code = filled($data['code'] ?? null) ? GiftCardCode::prePrinted((string) $data['code']) : null;

@@ -408,9 +408,9 @@ class PostGoodsReceipt
             $reason = Decimal::isZero($rejected) ? null : ($line['rejection_reason'] ?? null);
             $variant = $variants[$line['variant_id']] ?? null;
             if (Decimal::compare($rejected, $delivered) > 0) {
-                $errors["{$key}.rejected_quantity"] = ["At most the delivered quantity ({$delivered}) can be rejected."];
+                $errors["{$key}.rejected_quantity"] = [__('At most the delivered quantity (:delivered) can be rejected.', ['delivered' => $delivered])];
             } elseif ($variant !== null && ! $variant['allow_decimal'] && ! Decimal::isWhole($rejected)) {
-                $errors["{$key}.rejected_quantity"] = ["{$variant['product_name']} is counted in whole units ({$variant['unit_code']})."];
+                $errors["{$key}.rejected_quantity"] = [__(':product is counted in whole units (:unit).', ['product' => $variant['product_name'], 'unit' => $variant['unit_code']])];
             }
             if (! Decimal::isZero($rejected) && ! filled($reason)) {
                 $errors["{$key}.rejection_reason"] = ['Choose why the goods were rejected.'];
@@ -462,7 +462,7 @@ class PostGoodsReceipt
                 $delivered = array_map('mb_strtolower', $line->serials);
                 $unknown = array_values(array_filter($serials, fn (string $s) => ! in_array(mb_strtolower($s), $delivered, true)));
                 if ($unknown !== []) {
-                    $errors["lines.{$row['index']}.serials"] = ['Serial '.$unknown[0].' was not delivered on this line.'];
+                    $errors["lines.{$row['index']}.serials"] = [__('Serial :serial was not delivered on this line.', ['serial' => $unknown[0]])];
                 }
             }
             $data[] = [
@@ -619,7 +619,7 @@ class PostGoodsReceipt
         $net = array_reduce($nets, fn (string $sum, string $n) => Decimal::add($sum, $n, 2), '0');
         $total = PurchaseTotals::billDiscountTotal($type, $value, $net, $currency);
         if (Decimal::compare($total, $net) > 0) {
-            throw ValidationException::withMessages(['bill_discount.value' => ["The bill discount cannot be more than the lines' total ({$net})."]]);
+            throw ValidationException::withMessages(['bill_discount.value' => [__('The bill discount cannot be more than the lines\' total (:net).', ['net' => $net])]]);
         }
         $shares = PurchaseTotals::billDiscountShares($nets, $total, $currency);
         foreach ($lines as $i => $line) {
@@ -785,7 +785,7 @@ class PostGoodsReceipt
             $receiving[$orderLine->id] = Decimal::add($receiving[$orderLine->id] ?? '0', $line['quantity'], 3);
             $open = Decimal::sub($orderLine->quantity, $orderLine->received_quantity, 3);
             if ($checkOpen && Decimal::compare($receiving[$orderLine->id], $open) > 0) {
-                $errors[($line['error_key'] ?? "lines.{$i}").'.quantity'] = ["Only {$open} still open on the order."];
+                $errors[($line['error_key'] ?? "lines.{$i}").'.quantity'] = [__('Only :open still open on the order.', ['open' => $open])];
             }
         }
         if ($errors !== []) {

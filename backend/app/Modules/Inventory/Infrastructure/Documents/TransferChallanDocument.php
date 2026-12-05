@@ -9,6 +9,7 @@ use App\Modules\Inventory\Infrastructure\Models\StockTransferLine;
 use App\Modules\Products\Application\Contracts\ProductDirectory;
 use App\Modules\Shared\Application\Contracts\DocumentLetterhead;
 use App\Modules\Shared\Application\Export\PdfRenderer;
+use App\Modules\Shared\Infrastructure\Export\DocumentText;
 use App\Modules\Shared\Infrastructure\Export\ExportValues;
 use App\Modules\Shared\Infrastructure\Export\PdfFonts;
 use App\Modules\Users\Application\Contracts\UserDirectory;
@@ -44,7 +45,7 @@ class TransferChallanDocument
         $organizationId = $transfer->organization_id;
         $letterhead = $this->letterhead->forOrganization($organizationId);
         $timezone = $letterhead['timezone'] !== '' ? $letterhead['timezone'] : (string) config('app.timezone');
-        $at = fn (?Carbon $value) => $value === null ? null : CarbonImmutable::instance($value)->setTimezone($timezone)->format('d M Y H:i');
+        $at = fn (?Carbon $value) => $value === null ? null : DocumentText::date(CarbonImmutable::instance($value)->setTimezone($timezone), 'd M Y H:i');
         $stores = $this->branches->storeSummaries($organizationId, [$transfer->from_store_id, $transfer->to_store_id]);
         $lines = $transfer->lines()->get();
         $variants = $this->products->variants($organizationId, $lines->pluck('variant_id')->all());
@@ -68,7 +69,7 @@ class TransferChallanDocument
             'to' => $party($transfer->to_store_id, $transfer->to_branch_id),
             'transfer' => [
                 'number' => $transfer->number,
-                'status' => ExportValues::status($transfer->status),
+                'status' => DocumentText::word('transfer_status', $transfer->status, (string) ExportValues::status($transfer->status)),
                 'dispatched_at' => $at($transfer->dispatched_at),
                 'received_at' => $at($transfer->completed_at),
                 'dispatched_by' => $transfer->dispatched_by === null ? null : ($names[$transfer->dispatched_by] ?? null),
@@ -86,7 +87,7 @@ class TransferChallanDocument
                     'name' => $variant === null ? '' : $variant['product_name'].($variant['variant_name'] ? ' — '.$variant['variant_name'] : ''),
                     'unit' => $variant['unit_code'] ?? '',
                     'batch' => $batch?->batch_number,
-                    'expires_on' => $batch?->expires_on?->format('d M Y'),
+                    'expires_on' => DocumentText::date($batch?->expires_on),
                     'quantity' => ExportValues::quantity($line->quantity),
                     'received' => $line->received_quantity === null ? null : ExportValues::quantity($line->received_quantity),
                     'damaged' => ExportValues::quantity($line->damaged_quantity ?? '0'),
@@ -104,6 +105,6 @@ class TransferChallanDocument
     private static function footer(string $number): string
     {
         return '<div style="width:100%;font-size:8px;color:#555;padding:0 10mm;font-family:sans-serif;display:flex;justify-content:space-between">'
-            .'<span>'.e($number).'</span><span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span></div>';
+            .'<span>'.e($number).'</span><span>'.DocumentText::pages().'</span></div>';
     }
 }

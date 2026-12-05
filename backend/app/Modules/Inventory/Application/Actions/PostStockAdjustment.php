@@ -98,7 +98,7 @@ class PostStockAdjustment
             foreach ($counted as $i => $line) {
                 $variant = $info[$line['variant_id']] ?? null;
                 if ($variant !== null && $variant['track_batches'] && ($line['batch_id'] ?? null) === null && blank($line['batch_number'] ?? null)) {
-                    $errors["lines.{$i}.batch_id"] = ["{$variant['product_name']} is counted per batch: choose the batch you counted (one line per batch)."];
+                    $errors["lines.{$i}.batch_id"] = [__(':product is counted per batch: choose the batch you counted (one line per batch).', ['product' => $variant['product_name']])];
                 }
             }
         }

@@ -146,7 +146,7 @@ class SaveLandedCostVoucher
             }
             // SC5: a receipt awaiting inspection has no stock to carry the cost yet.
             if ($receipt->status !== GoodsReceiptStatus::Posted) {
-                $errors["receipt_ids.{$i}"] = ["Goods receipt {$receipt->number} is awaiting inspection."];
+                $errors["receipt_ids.{$i}"] = [__('Goods receipt :number is awaiting inspection.', ['number' => $receipt->number])];
 
                 continue;
             }

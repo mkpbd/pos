@@ -6,6 +6,7 @@ use App\Modules\Organizations\Application\Contracts\OrganizationDirectory;
 use App\Modules\Payments\Domain\SessionStatus;
 use App\Modules\Payments\Infrastructure\Models\RegisterSession;
 use App\Modules\Payments\Infrastructure\Notifications\RegisterOpenNotification;
+use App\Modules\Shared\Application\Localization\LocalizedText;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Shared\Infrastructure\Persistence\AlertRun;
 use App\Modules\Users\Application\Contracts\UserDirectory;
@@ -74,11 +75,12 @@ class SendOpenRegisterRemindersCommand extends Command
 
         $openedAt = CarbonImmutable::instance($session->opened_at)->setTimezone($local->getTimezone());
         $hours = (int) $openedAt->diffInHours($local);
-        $register = $session->register->name ?? 'Register';
+        $register = $session->register->name ?? new LocalizedText('notifications.fallback.register');
         Notification::send($recipients, new RegisterOpenNotification([
-            'title' => 'Register still open: '.$register,
-            'message' => sprintf('Session %s on %s has been open for %d hours (since %s). Count the cash and close it.',
-                $session->number, $register, $hours, $openedAt->format('j M, g:i A')),
+            'title' => new LocalizedText('notifications.register_open.title', ['register' => $register]),
+            'message' => new LocalizedText('notifications.register_open.message', [
+                'number' => $session->number, 'register' => $register, 'hours' => $hours, 'since' => LocalizedText::dateTime($openedAt),
+            ]),
             'session_id' => $session->id,
             'number' => $session->number,
             'cash_register_id' => $session->cash_register_id,

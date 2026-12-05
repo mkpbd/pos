@@ -185,7 +185,7 @@ class PlaceDirectOrder
             if ($productId !== null && $productId === $form['product_id']) {
                 $main++;
                 if (preg_match('/^\d+(\.0+)?$/', $quantity) !== 1 || (int) $quantity < 1 || (int) $quantity > $form['quantity_max']) {
-                    $errors["lines.{$i}.quantity"] = ["Choose a quantity from 1 to {$form['quantity_max']}."];
+                    $errors["lines.{$i}.quantity"] = [__('Choose a quantity from 1 to :max.', ['max' => $form['quantity_max']])];
                 }
             } elseif ($productId !== null && $productId === $form['upsell_product_id']) {
                 $upsell++;

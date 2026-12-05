@@ -5,6 +5,7 @@ namespace App\Modules\Inventory\Infrastructure\Documents;
 use App\Modules\Inventory\Application\Queries\TransferPickList;
 use App\Modules\Shared\Application\Contracts\DocumentLetterhead;
 use App\Modules\Shared\Application\Export\PdfRenderer;
+use App\Modules\Shared\Infrastructure\Export\DocumentText;
 use App\Modules\Shared\Infrastructure\Export\ExportValues;
 use App\Modules\Shared\Infrastructure\Export\PdfFonts;
 use Carbon\CarbonImmutable;
@@ -30,7 +31,7 @@ class TransferPickListDocument
     public function render(string $organizationId, array $pickList): string
     {
         $footer = '<div style="width:100%;font-size:8px;color:#555;padding:0 10mm;font-family:sans-serif;display:flex;justify-content:space-between">'
-            .'<span>'.e($pickList['transfer']['number']).'</span><span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span></div>';
+            .'<span>'.e($pickList['transfer']['number']).'</span><span>'.DocumentText::pages().'</span></div>';
 
         return $this->renderer->render($this->html($organizationId, $pickList), false, $footer);
     }
@@ -45,12 +46,12 @@ class TransferPickListDocument
         return $this->views->make('documents.pick-list', [
             'fontCss' => PdfFonts::css(),
             'letterhead' => $this->letterhead->forOrganization($organizationId),
-            'title' => 'Transfer pick list',
+            'title' => __('documents.pick.transfer_title'),
             'number' => $pickList['transfer']['number'],
             'meta' => [
-                'Status: '.ExportValues::status($pickList['transfer']['status']),
-                'From: '.$store($pickList['from_store']),
-                'To: '.$store($pickList['to_store']),
+                __('documents.status_line', ['status' => DocumentText::word('transfer_status', $pickList['transfer']['status'], (string) ExportValues::status($pickList['transfer']['status']))]),
+                __('documents.from_line', ['name' => $store($pickList['from_store'])]),
+                __('documents.to_line', ['name' => $store($pickList['to_store'])]),
             ],
             'lines' => array_map(fn (array $l) => [
                 'location' => $l['location_label'],
@@ -59,7 +60,7 @@ class TransferPickListDocument
                 'sku' => $l['sku'],
                 'barcode' => $l['barcode'],
                 'batch' => $l['batch']['batch_number'] ?? null,
-                'expires_on' => isset($l['batch']['expires_on']) ? CarbonImmutable::parse($l['batch']['expires_on'])->format('d M Y') : null,
+                'expires_on' => isset($l['batch']['expires_on']) ? DocumentText::date(CarbonImmutable::parse($l['batch']['expires_on'])) : null,
                 'quantity' => trim(ExportValues::quantity($l['quantity']).' '.($l['unit'] ?? '')),
             ], $pickList['lines']),
             'orders' => null,

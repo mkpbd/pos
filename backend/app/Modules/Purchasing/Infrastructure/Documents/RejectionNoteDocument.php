@@ -11,6 +11,7 @@ use App\Modules\Purchasing\Infrastructure\Models\PurchaseOrder;
 use App\Modules\Shared\Application\Contracts\DocumentLetterhead;
 use App\Modules\Shared\Application\Export\PdfRenderer;
 use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
+use App\Modules\Shared\Infrastructure\Export\DocumentText;
 use App\Modules\Shared\Infrastructure\Export\ExportValues;
 use App\Modules\Shared\Infrastructure\Export\PdfFonts;
 use App\Modules\Suppliers\Application\Contracts\SupplierDirectory;
@@ -62,7 +63,7 @@ class RejectionNoteDocument
             'store' => $store === null ? '' : $store['name'].' — '.$store['branch_name'],
             'receipt' => [
                 'number' => $receipt->number,
-                'date' => $receipt->invoice_date->format('d M Y'),
+                'date' => DocumentText::date($receipt->invoice_date),
                 'order_number' => $receipt->purchase_order_id === null ? null : PurchaseOrder::query()->whereKey($receipt->purchase_order_id)->value('number'),
                 'invoice_number' => $receipt->supplier_invoice_number,
             ],
@@ -77,7 +78,7 @@ class RejectionNoteDocument
                     'delivered' => ExportValues::quantity($line->quantity),
                     'accepted' => ExportValues::quantity($line->accepted_quantity),
                     'rejected' => ExportValues::quantity($line->rejected_quantity),
-                    'reason' => $line->rejection_reason?->label() ?? '',
+                    'reason' => $line->rejection_reason === null ? '' : DocumentText::word('rejection_reason', $line->rejection_reason, $line->rejection_reason->label()),
                     'note' => $line->rejection_note,
                 ];
             })->values()->all(),

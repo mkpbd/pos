@@ -5,6 +5,7 @@ namespace App\Modules\Orders\Infrastructure\Documents;
 use App\Modules\Orders\Application\Actions\BuildOrderPickList;
 use App\Modules\Shared\Application\Contracts\DocumentLetterhead;
 use App\Modules\Shared\Application\Export\PdfRenderer;
+use App\Modules\Shared\Infrastructure\Export\DocumentText;
 use App\Modules\Shared\Infrastructure\Export\PdfFonts;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\Factory as ViewFactory;
@@ -30,7 +31,7 @@ class OrderPickListDocument
     public function render(string $organizationId, array $pickList): string
     {
         $footer = '<div style="width:100%;font-size:8px;color:#555;padding:0 10mm;font-family:sans-serif;display:flex;justify-content:space-between">'
-            .'<span>Pick list</span><span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span></div>';
+            .'<span>'.e(__('documents.pick.footer')).'</span><span>'.DocumentText::pages().'</span></div>';
 
         return $this->renderer->render($this->html($organizationId, $pickList), false, $footer);
     }
@@ -47,11 +48,11 @@ class OrderPickListDocument
         return $this->views->make('documents.pick-list', [
             'fontCss' => PdfFonts::css(),
             'letterhead' => $letterhead,
-            'title' => 'Pick list',
+            'title' => __('documents.pick.title'),
             'number' => trim(($store['name'] ?? '').(($store['branch_name'] ?? null) ? ' — '.$store['branch_name'] : '')),
             'meta' => [
-                $pickList['order_count'].' '.($pickList['order_count'] === 1 ? 'order' : 'orders'),
-                'Printed: '.CarbonImmutable::parse($pickList['generated_at'])->setTimezone($timezone)->format('d M Y H:i'),
+                trans_choice('documents.pick.orders_count', $pickList['order_count'], ['count' => $pickList['order_count']]),
+                __('documents.pick.printed', ['at' => DocumentText::date(CarbonImmutable::parse($pickList['generated_at'])->setTimezone($timezone), 'd M Y H:i')]),
             ],
             'lines' => array_map(fn (array $l) => [
                 'location' => $l['location_label'],
@@ -60,7 +61,7 @@ class OrderPickListDocument
                 'sku' => $l['sku'],
                 'barcode' => $l['barcode'],
                 'batch' => $l['batch']['batch_number'] ?? null,
-                'expires_on' => isset($l['batch']['expires_on']) ? CarbonImmutable::parse($l['batch']['expires_on'])->format('d M Y') : null,
+                'expires_on' => isset($l['batch']['expires_on']) ? DocumentText::date(CarbonImmutable::parse($l['batch']['expires_on'])) : null,
                 'quantity' => $l['quantity'],
                 'breakdown' => implode(', ', array_map(fn (array $o) => $o['number'].' × '.$o['quantity'], $l['orders'])),
             ], $pickList['lines']),

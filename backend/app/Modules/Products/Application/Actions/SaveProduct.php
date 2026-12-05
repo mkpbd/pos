@@ -179,7 +179,7 @@ class SaveProduct
 
             foreach ($data->variants as $i => $variant) {
                 if ($variant->sku !== null && in_array(mb_strtolower($variant->sku), $taken, true)) {
-                    $errors["variants.{$i}.sku"] = "SKU \"{$variant->sku}\" is already used by another product.";
+                    $errors["variants.{$i}.sku"] = __('SKU ":sku" is already used by another product.', ['sku' => $variant->sku]);
                 }
             }
         }
@@ -197,7 +197,7 @@ class SaveProduct
             foreach ($data->variants as $i => $variant) {
                 foreach ($variant->barcodes as $j => $barcode) {
                     if (in_array($barcode, $taken, true)) {
-                        $errors["variants.{$i}.barcodes.{$j}"] = "Barcode \"{$barcode}\" is already assigned to another product.";
+                        $errors["variants.{$i}.barcodes.{$j}"] = __('Barcode ":barcode" is already assigned to another product.', ['barcode' => $barcode]);
                     }
                 }
             }

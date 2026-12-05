@@ -2,6 +2,7 @@
 
 namespace App\Modules\Storefront\Infrastructure\Notifications;
 
+use App\Modules\Shared\Application\Localization\LocalizedText;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Storefront\Application\Events\FormSubmitted;
 use App\Modules\Storefront\Application\Queries\StorefrontConfig;
@@ -40,7 +41,7 @@ class SendFormSubmissionNotifications implements ShouldQueue
             if ($recipients->isNotEmpty()) {
                 $link = '/content/forms/'.$submission->id;
                 Notification::send($recipients, new FormSubmissionNotification([
-                    'title' => "New form submission: {$submission->form_title}",
+                    'title' => new LocalizedText('notifications.form_submission.title', ['form' => $submission->form_title]),
                     'message' => FormAnswers::summary($submission->fields, $submission->values),
                     'submission_id' => $submission->id,
                     'document_id' => $submission->document_id,

@@ -195,7 +195,7 @@ class ManageStorageLocations
             $count *= max(0, (int) $range[1] - (int) $range[0] + 1);
         }
         if ($count > self::MAX_GENERATED) {
-            throw ValidationException::withMessages(['aisles' => ["That makes {$count} locations: at most ".self::MAX_GENERATED.' can be generated at once.']]);
+            throw ValidationException::withMessages(['aisles' => [__('That makes :count locations: at most :max can be generated at once.', ['count' => $count, 'max' => self::MAX_GENERATED])]]);
         }
 
         $codes = [$prefix === '' ? [] : [$prefix]];

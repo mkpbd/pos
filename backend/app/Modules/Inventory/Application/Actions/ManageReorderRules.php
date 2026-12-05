@@ -47,14 +47,14 @@ class ManageReorderRules
                 continue;
             }
             if (! $variant['track_stock']) {
-                $errors["rules.{$i}.variant_id"] = ["{$variant['product_name']} does not track stock."];
+                $errors["rules.{$i}.variant_id"] = [__(':product does not track stock.', ['product' => $variant['product_name']])];
             }
             if (isset($rule['max_qty']) && Decimal::compare($rule['max_qty'], $rule['min_qty']) < 0) {
                 $errors["rules.{$i}.max_qty"] = ['The maximum must be at least the minimum.'];
             }
             foreach (['min_qty', 'max_qty'] as $field) {
                 if (! $variant['allow_decimal'] && isset($rule[$field]) && ! Decimal::isWhole($rule[$field])) {
-                    $errors["rules.{$i}.{$field}"] = ["{$variant['product_name']} is counted in whole units ({$variant['unit_code']})."];
+                    $errors["rules.{$i}.{$field}"] = [__(':product is counted in whole units (:unit).', ['product' => $variant['product_name'], 'unit' => $variant['unit_code']])];
                 }
             }
         }

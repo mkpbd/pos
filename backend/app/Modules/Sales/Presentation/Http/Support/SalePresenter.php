@@ -199,6 +199,8 @@ class SalePresenter
                 'is_tax_invoice' => $taxNumber !== null,
                 'header' => $organization['receipt_header'] ?? null,
                 'footer' => $organization['receipt_footer'] ?? null,
+                // BN4: the store's receipt language (en / bn), independent of the cashier's screen language.
+                'language' => $organization['receipt_language'] ?? 'en',
                 'branch' => $branch,
                 'timezone' => $organization['timezone'] ?? null,
                 // POS1b: what the customer has left in store credit (now).

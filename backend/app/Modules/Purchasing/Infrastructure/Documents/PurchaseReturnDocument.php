@@ -9,6 +9,7 @@ use App\Modules\Purchasing\Infrastructure\Models\PurchaseReturn;
 use App\Modules\Purchasing\Infrastructure\Models\PurchaseReturnLine;
 use App\Modules\Shared\Application\Contracts\DocumentLetterhead;
 use App\Modules\Shared\Application\Export\PdfRenderer;
+use App\Modules\Shared\Infrastructure\Export\DocumentText;
 use App\Modules\Shared\Infrastructure\Export\ExportValues;
 use App\Modules\Shared\Infrastructure\Export\PdfFonts;
 use App\Modules\Suppliers\Application\Contracts\SupplierDirectory;
@@ -35,9 +36,10 @@ class PurchaseReturnDocument
     ) {}
 
     /** PDF bytes; throws PdfUnavailable (503) when no renderer can run. */
-    public function render(PurchaseReturn $return): string
+    public function render(PurchaseReturn $return, ?string $locale = null): string
     {
-        return $this->renderer->render($this->html($return), false, PurchaseOrderDocument::footer($return->number));
+        // BN4: in the staff user's language, or $locale (supplier e-mails attach the English document).
+        return DocumentText::in($locale, fn () => $this->renderer->render($this->html($return), false, PurchaseOrderDocument::footer($return->number)));
     }
 
     public function html(PurchaseReturn $return): string
@@ -58,7 +60,7 @@ class PurchaseReturnDocument
             'supplier' => $this->suppliers->contacts($organizationId, [$return->supplier_id])[$return->supplier_id] ?? null,
             'return' => [
                 'number' => $return->number,
-                'date' => CarbonImmutable::instance($return->created_at)->setTimezone($timezone)->format('d M Y'),
+                'date' => DocumentText::date(CarbonImmutable::instance($return->created_at)->setTimezone($timezone)),
                 'receipt_number' => $receipt?->number,
                 'invoice_number' => $receipt?->supplier_invoice_number,
                 'reason' => $return->reason,

@@ -102,7 +102,7 @@ class SaveKitComponents
             $variant = $info[$component['variant_id']] ?? null;
             $this->assertKitable($variant, $component['variant_id'], 'A component');
             if (! $variant['allow_decimal'] && ! Decimal::isWhole((string) $component['quantity'])) {
-                $errors["components.{$i}.quantity"] = ["{$variant['product_name']} is counted in whole units ({$variant['unit_code']})."];
+                $errors["components.{$i}.quantity"] = [__(':product is counted in whole units (:unit).', ['product' => $variant['product_name'], 'unit' => $variant['unit_code']])];
             }
         }
         if ($errors !== []) {

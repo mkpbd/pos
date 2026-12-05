@@ -115,7 +115,7 @@ class RecordSupplierQuote
             $variant = $variants[$rfqLine->variant_id] ?? null;
             $offered = $line['quantity_offered'] ?? null;
             if ($offered !== null && $variant !== null && ! $variant['allow_decimal'] && ! Decimal::isWhole((string) $offered)) {
-                $errors["lines.{$i}.quantity_offered"] = ["{$variant['product_name']} is bought in whole units ({$variant['unit_code']})."];
+                $errors["lines.{$i}.quantity_offered"] = [__(':product is bought in whole units (:unit).', ['product' => $variant['product_name'], 'unit' => $variant['unit_code']])];
             }
         }
         if ($errors !== []) {

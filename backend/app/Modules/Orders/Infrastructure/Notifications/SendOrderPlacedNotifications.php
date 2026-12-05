@@ -6,6 +6,7 @@ use App\Modules\Orders\Application\Events\OrderPlaced;
 use App\Modules\Orders\Infrastructure\Models\Order;
 use App\Modules\Orders\Presentation\Http\Support\OrderPresenter;
 use App\Modules\Organizations\Application\Contracts\OrganizationDirectory;
+use App\Modules\Shared\Application\Localization\LocalizedText;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Storefront\Application\Queries\StorefrontConfig;
 use App\Modules\Users\Application\Contracts\UserDirectory;
@@ -46,8 +47,10 @@ class SendOrderPlacedNotifications
             $recipients = $this->users->withPermission($event->organizationId, 'web_orders.view');
             if ($recipients->isNotEmpty()) {
                 Notification::send($recipients, new NewOnlineOrderNotification([
-                    'title' => "New online order {$order->number}",
-                    'message' => sprintf('%s ordered %s %s (%s).', $order->contact_name, $view['total'], $order->currency, $view['payment_method_label']),
+                    'title' => new LocalizedText('notifications.new_online_order.title', ['number' => $order->number]),
+                    'message' => new LocalizedText('notifications.new_online_order.message', [
+                        'name' => $order->contact_name, 'total' => $view['total'], 'currency' => $order->currency, 'method' => $view['payment_method_label'],
+                    ]),
                     'order_id' => $order->id,
                     'number' => $order->number,
                     'total' => $view['total'],

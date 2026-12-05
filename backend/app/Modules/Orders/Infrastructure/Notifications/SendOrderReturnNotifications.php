@@ -6,6 +6,7 @@ use App\Modules\Orders\Application\Events\OrderReturnRequested;
 use App\Modules\Orders\Application\Events\OrderReturnUpdated;
 use App\Modules\Orders\Infrastructure\Models\OrderReturn;
 use App\Modules\Orders\Presentation\Http\Support\ReturnPresenter;
+use App\Modules\Shared\Application\Localization\LocalizedText;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Storefront\Application\Queries\StorefrontConfig;
 use App\Modules\Users\Application\Contracts\UserDirectory;
@@ -38,8 +39,12 @@ class SendOrderReturnNotifications
                 return;
             }
             Notification::send($recipients, new OrderReturnRequestedNotification([
-                'title' => "Return {$return->number} requested for order {$return->order->number}",
-                'message' => "{$return->order->contact_name} asked to return items ({$return->reason_code->label()}) worth {$return->refund_amount} {$return->currency}.",
+                'title' => new LocalizedText('notifications.return_requested.title', ['number' => $return->number, 'order' => $return->order->number]),
+                'message' => new LocalizedText('notifications.return_requested.message', [
+                    'name' => $return->order->contact_name,
+                    'reason' => LocalizedText::label('notifications.labels.return_reason.'.$return->reason_code->value, $return->reason_code->label()),
+                    'amount' => (string) $return->refund_amount, 'currency' => $return->currency,
+                ]),
                 'return_id' => $return->id,
                 'number' => $return->number,
                 'order_id' => $return->order_id,

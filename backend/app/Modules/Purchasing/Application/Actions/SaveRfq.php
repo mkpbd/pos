@@ -303,7 +303,7 @@ class SaveRfq
             if ($supplier === null || $supplier['archived']) {
                 $errors["{$field}.{$i}"] = ['The selected supplier does not exist.'];
             } elseif (! $supplier['is_active']) {
-                $errors["{$field}.{$i}"] = ["{$supplier['name']} is inactive."];
+                $errors["{$field}.{$i}"] = [__(':supplier is inactive.', ['supplier' => $supplier['name']])];
             }
         }
         if ($errors !== []) {

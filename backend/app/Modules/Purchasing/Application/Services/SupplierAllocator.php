@@ -87,10 +87,10 @@ class SupplierAllocator
                 ?? throw ValidationException::withMessages(["allocations.{$i}.debit_id" => ['The selected bill does not exist.']]);
             $open = Decimal::round((string) $bill->open, 2);
             if (Decimal::compare($amount, $open) > 0) {
-                throw ValidationException::withMessages(["allocations.{$i}.amount" => ["More than the bill's open amount ({$open})."]]);
+                throw ValidationException::withMessages(["allocations.{$i}.amount" => [__('More than the bill\'s open amount (:open).', ['open' => $open])]]);
             }
             if (Decimal::compare($amount, $left) > 0) {
-                throw ValidationException::withMessages(["allocations.{$i}.amount" => ["The allocations add up to more than the credit's unallocated amount ({$credit->number})."]]);
+                throw ValidationException::withMessages(["allocations.{$i}.amount" => [__('The allocations add up to more than the credit\'s unallocated amount (:number).', ['number' => $credit->number])]]);
             }
             $created[] = $this->create($supplierId, $creditType, $creditId, $bill->type, $bill->id, $amount, $on, $userId, $source);
             $left = Decimal::sub($left, $amount, 2);

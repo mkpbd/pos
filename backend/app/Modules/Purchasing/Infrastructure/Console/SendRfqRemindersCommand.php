@@ -8,6 +8,7 @@ use App\Modules\Purchasing\Infrastructure\Models\Rfq;
 use App\Modules\Purchasing\Infrastructure\Models\RfqReminderRun;
 use App\Modules\Purchasing\Infrastructure\Models\RfqSupplier;
 use App\Modules\Purchasing\Infrastructure\Notifications\ProcurementNotification;
+use App\Modules\Shared\Application\Localization\LocalizedText;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Users\Application\Contracts\UserDirectory;
 use Carbon\CarbonImmutable;
@@ -83,8 +84,10 @@ class SendRfqRemindersCommand extends Command
 
             $count = $missing->count();
             Notification::send($recipients, new ProcurementNotification('purchasing.rfq_replies_overdue', [
-                'title' => "Quotes overdue: {$rfq->number}",
-                'message' => sprintf('%d %s not answered %s (reply by %s).', $count, $count === 1 ? 'supplier has' : 'suppliers have', $rfq->number, $rfq->reply_by?->toDateString()),
+                'title' => new LocalizedText('notifications.procurement.rfq_replies_overdue.title', ['number' => $rfq->number]),
+                'message' => LocalizedText::choice('notifications.procurement.rfq_replies_overdue.message', $count, [
+                    'number' => $rfq->number, 'date' => (string) $rfq->reply_by?->toDateString(),
+                ]),
                 'rfq_id' => $rfq->id,
                 'number' => $rfq->number,
                 'missing' => $count,

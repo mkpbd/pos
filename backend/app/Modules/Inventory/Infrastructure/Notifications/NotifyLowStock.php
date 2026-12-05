@@ -5,6 +5,7 @@ namespace App\Modules\Inventory\Infrastructure\Notifications;
 use App\Modules\Branches\Application\Contracts\BranchDirectory;
 use App\Modules\Inventory\Application\Events\StockFellBelowReorderLevel;
 use App\Modules\Products\Application\Contracts\ProductDirectory;
+use App\Modules\Shared\Application\Localization\LocalizedText;
 use App\Modules\Users\Application\Contracts\UserDirectory;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Notification;
@@ -32,10 +33,12 @@ class NotifyLowStock implements ShouldQueue
         $store = $this->branches->storeSummaries($event->organizationId, [$event->storeId])[$event->storeId] ?? null;
 
         Notification::send($recipients, new LowStockNotification([
-            'title' => 'Low stock: '.($variant['product_name'] ?? 'product'),
-            'message' => sprintf('%s (%s) is at %s %s in %s — reorder level %s.',
-                $variant['product_name'] ?? '?', $variant['sku'] ?? '?', $event->quantity, $variant['unit_code'] ?? '',
-                $store['name'] ?? 'a store', $event->reorderLevel),
+            'title' => new LocalizedText('notifications.low_stock.title', ['product' => $variant['product_name'] ?? new LocalizedText('notifications.fallback.product')]),
+            'message' => new LocalizedText('notifications.low_stock.message', [
+                'product' => $variant['product_name'] ?? '?', 'sku' => $variant['sku'] ?? '?', 'quantity' => $event->quantity,
+                'unit' => $variant['unit_code'] ?? '', 'store' => $store['name'] ?? new LocalizedText('notifications.fallback.a_store'),
+                'level' => $event->reorderLevel,
+            ]),
             'variant_id' => $event->variantId,
             'store_id' => $event->storeId,
             'branch_id' => $event->branchId,

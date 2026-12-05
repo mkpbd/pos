@@ -8,6 +8,7 @@ use App\Modules\Purchasing\Infrastructure\Models\Rfq;
 use App\Modules\Purchasing\Infrastructure\Models\RfqLine;
 use App\Modules\Shared\Application\Contracts\DocumentLetterhead;
 use App\Modules\Shared\Application\Export\PdfRenderer;
+use App\Modules\Shared\Infrastructure\Export\DocumentText;
 use App\Modules\Shared\Infrastructure\Export\ExportValues;
 use App\Modules\Shared\Infrastructure\Export\PdfFonts;
 use App\Modules\Suppliers\Application\Contracts\SupplierDirectory;
@@ -32,10 +33,13 @@ class RfqDocument
         private readonly SupplierDirectory $suppliers,
     ) {}
 
-    /** PDF bytes; throws PdfUnavailable (503) when no renderer can run. */
-    public function render(Rfq $rfq, string $supplierId): string
+    /**
+     * PDF bytes; throws PdfUnavailable (503) when no renderer can run. BN4: in the staff user's
+     * language, or $locale (supplier e-mails attach the English document).
+     */
+    public function render(Rfq $rfq, string $supplierId, ?string $locale = null): string
     {
-        return $this->renderer->render($this->html($rfq, $supplierId), false, self::footer($rfq->number));
+        return DocumentText::in($locale, fn () => $this->renderer->render($this->html($rfq, $supplierId), false, self::footer($rfq->number)));
     }
 
     public function html(Rfq $rfq, string $supplierId): string
@@ -61,9 +65,9 @@ class RfqDocument
             'rfq' => [
                 'number' => $rfq->number,
                 'title' => $rfq->title,
-                'date' => CarbonImmutable::instance($rfq->sent_at ?? now())->setTimezone($timezone)->format('d M Y'),
-                'reply_by' => $rfq->reply_by?->format('d M Y'),
-                'needed_by' => $rfq->needed_by?->format('d M Y'),
+                'date' => DocumentText::date(CarbonImmutable::instance($rfq->sent_at ?? now())->setTimezone($timezone)),
+                'reply_by' => DocumentText::date($rfq->reply_by),
+                'needed_by' => DocumentText::date($rfq->needed_by),
                 'notes' => $rfq->notes,
             ],
             'lines' => $lines->map(function (RfqLine $line) use ($variants) {
@@ -91,6 +95,6 @@ class RfqDocument
     private static function footer(string $number): string
     {
         return '<div style="width:100%;font-size:8px;color:#555;padding:0 10mm;font-family:sans-serif;display:flex;justify-content:space-between">'
-            .'<span>'.e($number).'</span><span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span></div>';
+            .'<span>'.e($number).'</span><span>'.DocumentText::pages().'</span></div>';
     }
 }

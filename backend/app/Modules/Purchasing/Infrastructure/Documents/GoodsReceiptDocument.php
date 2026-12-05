@@ -11,6 +11,7 @@ use App\Modules\Purchasing\Infrastructure\Models\PurchaseOrder;
 use App\Modules\Shared\Application\Contracts\DocumentLetterhead;
 use App\Modules\Shared\Application\Export\PdfRenderer;
 use App\Modules\Shared\Domain\ValueObjects\Decimal;
+use App\Modules\Shared\Infrastructure\Export\DocumentText;
 use App\Modules\Shared\Infrastructure\Export\ExportValues;
 use App\Modules\Shared\Infrastructure\Export\PdfFonts;
 use App\Modules\Suppliers\Application\Contracts\SupplierDirectory;
@@ -57,16 +58,18 @@ class GoodsReceiptDocument
             'store' => $store === null ? '' : $store['name'].' — '.$store['branch_name'],
             'receipt' => [
                 'number' => $receipt->number,
-                'date' => CarbonImmutable::instance($receipt->created_at)->setTimezone($timezone)->format('d M Y'),
+                'date' => DocumentText::date(CarbonImmutable::instance($receipt->created_at)->setTimezone($timezone)),
                 'order_number' => $receipt->purchase_order_id === null ? null : PurchaseOrder::query()->whereKey($receipt->purchase_order_id)->value('number'),
                 'invoice_number' => $receipt->supplier_invoice_number,
-                'invoice_date' => $receipt->invoice_date->format('d M Y'),
-                'due_date' => $receipt->due_date?->format('d M Y'),
+                'invoice_date' => DocumentText::date($receipt->invoice_date),
+                'due_date' => DocumentText::date($receipt->due_date),
                 'currency' => $receipt->currency,
                 'subtotal' => $money($receipt->subtotal),
                 // SC4b: the whole-bill discount, taken off the goods before tax.
                 'bill_discount_total' => Decimal::isZero($receipt->bill_discount_total) ? null : $money($receipt->bill_discount_total),
-                'bill_discount_label' => $receipt->bill_discount_type === 'percent' ? 'Bill discount ('.PurchaseOrderDocument::percent($receipt->bill_discount_value).' %)' : 'Bill discount',
+                'bill_discount_label' => $receipt->bill_discount_type === 'percent'
+                    ? __('documents.grn.bill_discount_percent', ['percent' => PurchaseOrderDocument::percent($receipt->bill_discount_value)])
+                    : __('documents.grn.bill_discount'),
                 'gross_subtotal' => $money(Decimal::add($receipt->subtotal, $receipt->bill_discount_total, 2)),
                 'tax_total' => $money($receipt->tax_total),
                 'total' => $money($receipt->total),
@@ -85,7 +88,7 @@ class GoodsReceiptDocument
                     // SC5: the accepted quantity (what was billed); the rejected part beside it.
                     'quantity' => ExportValues::quantity($line->accepted_quantity),
                     'rejected' => Decimal::isZero($line->rejected_quantity) ? null : ExportValues::quantity($line->rejected_quantity),
-                    'rejection_reason' => $line->rejection_reason?->label(),
+                    'rejection_reason' => $line->rejection_reason === null ? null : DocumentText::word('rejection_reason', $line->rejection_reason, $line->rejection_reason->label()),
                     'bonus' => ExportValues::quantity($line->bonus_quantity),
                     'unit_cost' => PurchaseOrderDocument::cost($line->unit_cost),
                     // SC8: the delivered packs ("10 Carton × 24 = 240 pcs") and the price per pack when given.
@@ -98,7 +101,7 @@ class GoodsReceiptDocument
                 ];
             })->values()->all(),
             'charges' => $receipt->charges()->get()->map(fn (GoodsReceiptCharge $c) => [
-                'type' => $c->type->label(),
+                'type' => DocumentText::word('charge_type', $c->type, $c->type->label()),
                 'description' => $c->description,
                 'amount' => $money($c->amount),
                 'tax' => $money($c->tax_amount),

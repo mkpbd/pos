@@ -49,7 +49,7 @@ final class PdfExportWriter
             'rows' => $rows,
             'landscape' => count($document->columns) > self::LANDSCAPE_ABOVE_COLUMNS,
             'fontCss' => PdfFonts::css(),
-            'generatedAt' => $document->generatedAt->format('d M Y, H:i').' ('.$document->timezone.')',
+            'generatedAt' => DocumentText::date($document->generatedAt, 'd M Y, H:i').' ('.$document->timezone.')',
         ])->render();
 
         return [$html, count($rows)];
@@ -89,6 +89,6 @@ final class PdfExportWriter
     private static function footer(): string
     {
         return '<div style="width:100%;font-size:8px;color:#555;text-align:right;padding:0 10mm;font-family:sans-serif">'
-            .'Page <span class="pageNumber"></span> of <span class="totalPages"></span></div>';
+            .DocumentText::pages().'</div>';
     }
 }

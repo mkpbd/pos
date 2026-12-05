@@ -2,6 +2,7 @@
 
 namespace App\Modules\Authentication\Infrastructure\Notifications;
 
+use App\Modules\Shared\Infrastructure\Notifications\StaffMailMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -26,10 +27,10 @@ class AccountLockedNotification extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
-            ->subject('Your account was locked')
-            ->line("Your account was locked after many failed sign-ins. You can try again in {$this->minutes} minutes, or ask your administrator to unlock it.")
-            ->line("If this wasn't you, someone may know your e-mail address: reset your password and consider turning on two-factor sign-in.")
-            ->action('Reset your password', rtrim((string) config('pos.frontend_url'), '/').'/admin/forgot-password');
+        return (new StaffMailMessage)
+            ->subject(__('notifications.account_locked.subject'))
+            ->line(__('notifications.account_locked.locked', ['minutes' => $this->minutes]))
+            ->line(__('notifications.account_locked.not_you'))
+            ->action(__('notifications.account_locked.action'), rtrim((string) config('pos.frontend_url'), '/').'/admin/forgot-password');
     }
 }

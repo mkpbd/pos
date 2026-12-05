@@ -153,6 +153,8 @@ export type Sale = SaleHeader & {
     is_tax_invoice?: boolean
     header: string | null
     footer: string | null
+    /** BN4: the store's receipt language (organization setting; absent on older servers = English). */
+    language?: 'en' | 'bn'
     branch: { id: string; code: string; name: string; address: string | null; phone: string | null; email: string | null } | null
     timezone: string | null
     /** POS1b: the customer's store credit after the sale (null / absent for walk-in sales). */

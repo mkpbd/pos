@@ -100,7 +100,7 @@ class PostPurchaseReturn
                 // SC5: only accepted (and free) units came into stock.
                 $returnable = Decimal::sub(Decimal::add($receiptLine->accepted_quantity, $receiptLine->bonus_quantity, 3), $receiptLine->returned_quantity, 3);
                 if (Decimal::compare($returning[$receiptLine->id], $returnable) > 0) {
-                    $errors["lines.{$i}.quantity"] = ["Only {$returnable} can still be returned."];
+                    $errors["lines.{$i}.quantity"] = [__('Only :returnable can still be returned.', ['returnable' => $returnable])];
                 }
                 if (! ($variants[$receiptLine->variant_id]['allow_decimal'] ?? false) && ! Decimal::isWhole($line['quantity'])) {
                     $errors["lines.{$i}.quantity"] = ['This product is returned in whole units.'];
@@ -326,7 +326,7 @@ class PostPurchaseReturn
             }
             $unknown = array_values(array_filter($given, fn (string $s) => ! isset($byKey[mb_strtolower($s)])));
             if ($unknown !== []) {
-                $errors["lines.{$i}.serials"] = ['Not received on this line: '.implode(', ', $unknown).'.'];
+                $errors["lines.{$i}.serials"] = [__('Not received on this line: :serials.', ['serials' => implode(', ', $unknown)])];
 
                 continue;
             }

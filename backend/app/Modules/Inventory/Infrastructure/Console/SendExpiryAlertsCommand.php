@@ -7,6 +7,7 @@ use App\Modules\Inventory\Infrastructure\Models\StockLevel;
 use App\Modules\Inventory\Infrastructure\Notifications\ExpiryAlertNotification;
 use App\Modules\Organizations\Application\Contracts\OrganizationDirectory;
 use App\Modules\Products\Application\Contracts\ProductDirectory;
+use App\Modules\Shared\Application\Localization\LocalizedText;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Shared\Infrastructure\Persistence\AlertRun;
 use App\Modules\Users\Application\Contracts\UserDirectory;
@@ -92,9 +93,8 @@ class SendExpiryAlertsCommand extends Command
         }
 
         Notification::send($recipients, new ExpiryAlertNotification([
-            'title' => 'Expiring stock: '.$store['name'],
-            'message' => sprintf('%d %s at %s %s expired or expire%s within %d days.', $count, $count === 1 ? 'batch' : 'batches', $store['name'],
-                $count === 1 ? 'has' : 'have', $count === 1 ? 's' : '', $days),
+            'title' => new LocalizedText('notifications.expiry_alert.title', ['store' => $store['name']]),
+            'message' => LocalizedText::choice('notifications.expiry_alert.message', $count, ['store' => $store['name'], 'days' => $days]),
             'store_id' => $store['id'],
             'branch_id' => $store['branch_id'],
             'count' => $count,
@@ -105,7 +105,7 @@ class SendExpiryAlertsCommand extends Command
 
                 return [
                     'variant_id' => $row->variant_id,
-                    'product' => $variant === null ? 'Unknown product'
+                    'product' => $variant === null ? new LocalizedText('notifications.fallback.unknown_product')
                         : $variant['product_name'].(filled($variant['variant_name']) ? ' — '.$variant['variant_name'] : ''),
                     'batch' => $row->batch_number,
                     'expires_on' => substr((string) $row->expires_on, 0, 10),

@@ -31,6 +31,7 @@ const schema = z.object({
   tax_mode: z.enum(['exclusive', 'inclusive']),
   receipt_header: z.string().max(500),
   receipt_footer: z.string().max(500),
+  receipt_language: z.enum(['en', 'bn']),
   invoice_prefix: z.string().max(10).regex(/^[A-Z0-9-]*$/, 'organization.validation.prefix'),
 })
 type Values = z.infer<typeof schema>
@@ -48,6 +49,7 @@ function toValues(o: Organization): Values {
     tax_mode: o.tax_mode,
     receipt_header: o.settings.receipt_header ?? '',
     receipt_footer: o.settings.receipt_footer ?? '',
+    receipt_language: o.settings.receipt_language === 'bn' ? 'bn' : 'en',
     invoice_prefix: o.settings.invoice_prefix ?? '',
   }
 }
@@ -58,10 +60,11 @@ function OrganizationForm({ organization, readOnly }: { organization: Organizati
   const { errors, isDirty } = form.formState
   const t = useT()
   const watchedTaxMode = useWatch({ control: form.control, name: 'tax_mode' })
+  const watchedReceiptLanguage = useWatch({ control: form.control, name: 'receipt_language' })
 
   useEffect(() => form.reset(toValues(organization)), [organization, form])
 
-  const onSubmit = form.handleSubmit(({ receipt_header, receipt_footer, invoice_prefix, ...v }) =>
+  const onSubmit = form.handleSubmit(({ receipt_header, receipt_footer, receipt_language, invoice_prefix, ...v }) =>
     update.mutate(
       {
         ...v,
@@ -70,7 +73,7 @@ function OrganizationForm({ organization, readOnly }: { organization: Organizati
         email: v.email || null,
         phone: v.phone || null,
         address: v.address || null,
-        settings: { receipt_header: receipt_header || null, receipt_footer: receipt_footer || null, invoice_prefix: invoice_prefix || null },
+        settings: { receipt_header: receipt_header || null, receipt_footer: receipt_footer || null, receipt_language, invoice_prefix: invoice_prefix || null },
       },
       {
         onSuccess: () => toast.success(translate('organization.saved')),
@@ -123,7 +126,15 @@ function OrganizationForm({ organization, readOnly }: { organization: Organizati
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             <FormField label={t('organization.field.invoicePrefix')} error={errors.invoice_prefix?.message}><Input className="uppercase" {...form.register('invoice_prefix', { setValueAs: (v: string) => v.toUpperCase() })} /></FormField>
-            <div className="hidden sm:block" />
+            <FormField label={t('organization.field.receiptLanguage')} hint={t('organization.receiptLanguage.help')} error={errors.receipt_language?.message}>
+              <Select value={watchedReceiptLanguage} onValueChange={(v) => form.setValue('receipt_language', v as Values['receipt_language'], { shouldDirty: true })} disabled={readOnly}>
+                <SelectTrigger className="w-full" aria-label={t('organization.field.receiptLanguage')}><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="en">{t('organization.receiptLanguage.en')}</SelectItem>
+                  <SelectItem value="bn">{t('organization.receiptLanguage.bn')}</SelectItem>
+                </SelectContent>
+              </Select>
+            </FormField>
             <FormField label={t('organization.field.receiptHeader')} error={errors.receipt_header?.message}><Textarea rows={3} {...form.register('receipt_header')} /></FormField>
             <FormField label={t('organization.field.receiptFooter')} error={errors.receipt_footer?.message}><Textarea rows={3} {...form.register('receipt_footer')} /></FormField>
           </CardContent>

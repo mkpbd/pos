@@ -73,12 +73,12 @@ class SaveOptionImages
             foreach (array_values($data['values'] ?? []) as $i => $entry) {
                 $value = $knownValues[mb_strtolower(trim((string) $entry['value']))] ?? null;
                 if ($value === null) {
-                    $errors["values.{$i}.value"] = ["\"{$entry['value']}\" is not a value of {$photoOption['name']}."];
+                    $errors["values.{$i}.value"] = [__('":value" is not a value of :option.', ['value' => $entry['value'], 'option' => $photoOption['name']])];
 
                     continue;
                 }
                 if (isset($seenValues[$value])) {
-                    $errors["values.{$i}.value"] = ["\"{$value}\" is listed twice."];
+                    $errors["values.{$i}.value"] = [__('":value" is listed twice.', ['value' => $value])];
 
                     continue;
                 }

@@ -77,7 +77,7 @@ class SaveRequisition
             if ($supplier === null || $supplier['archived']) {
                 $errors["lines.{$i}.suggested_supplier_id"] = ['The selected supplier does not exist.'];
             } elseif (! $supplier['is_active']) {
-                $errors["lines.{$i}.suggested_supplier_id"] = ["{$supplier['name']} is inactive."];
+                $errors["lines.{$i}.suggested_supplier_id"] = [__(':supplier is inactive.', ['supplier' => $supplier['name']])];
             }
         }
         if ($errors !== []) {

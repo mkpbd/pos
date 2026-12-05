@@ -7,6 +7,7 @@ use App\Modules\Organizations\Application\Contracts\OrganizationDirectory;
 use App\Modules\Purchasing\Application\Queries\ReorderSuggestions;
 use App\Modules\Purchasing\Infrastructure\Models\ReorderNotificationRun;
 use App\Modules\Purchasing\Infrastructure\Notifications\ReorderNeededNotification;
+use App\Modules\Shared\Application\Localization\LocalizedText;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Users\Application\Contracts\UserDirectory;
 use Carbon\CarbonImmutable;
@@ -87,8 +88,8 @@ class SendReorderNotificationsCommand extends Command
         }
 
         Notification::send($recipients, new ReorderNeededNotification([
-            'title' => 'Reorder needed: '.$store['name'],
-            'message' => sprintf('%d %s need%s reordering at %s.', $items, $items === 1 ? 'item' : 'items', $items === 1 ? 's' : '', $store['name']),
+            'title' => new LocalizedText('notifications.reorder_needed.title', ['store' => $store['name']]),
+            'message' => LocalizedText::choice('notifications.reorder_needed.message', $items, ['store' => $store['name']]),
             'store_id' => $store['id'],
             'branch_id' => $store['branch_id'],
             'items' => $items,

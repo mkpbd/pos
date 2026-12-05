@@ -127,7 +127,7 @@ class PreparePayrollRun
                 }
                 $remaining = $this->advances->remaining($line->employee_id);
                 if (Decimal::compare($changes['advance_recovery'], $remaining) > 0) {
-                    throw ValidationException::withMessages(['advance_recovery' => ["At most what the employee still owes ({$remaining})."]]);
+                    throw ValidationException::withMessages(['advance_recovery' => [__('At most what the employee still owes (:remaining).', ['remaining' => $remaining])]]);
                 }
             }
             foreach (['additions', 'other_deductions'] as $key) {

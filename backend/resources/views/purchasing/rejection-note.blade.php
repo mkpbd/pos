@@ -1,56 +1,56 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ app()->getLocale() }}">
 <head>
 <meta charset="utf-8">
-<title>Rejection note {{ $receipt['number'] }}</title>
+<title>{{ __('documents.rejection.title') }} {{ $receipt['number'] }}</title>
 <style>
 @include('documents.styles')
 </style>
 </head>
 <body>
-@include('documents.letterhead', ['title' => 'Rejection note', 'number' => $receipt['number'], 'meta' => ['Date: '.$receipt['date']]])
+@include('documents.letterhead', ['title' => __('documents.rejection.title'), 'number' => $receipt['number'], 'meta' => [__('documents.date_line', ['date' => $receipt['date']])]])
 
 <section class="parties">
     <div>
-        <p class="label">Supplier</p>
+        <p class="label">{{ __('documents.supplier') }}</p>
         @if ($supplier)
             <p class="value"><strong>{{ $supplier['name'] }}</strong> ({{ $supplier['code'] }})</p>
             @if (! empty($supplier['address']))
                 <p class="value">{{ $supplier['address'] }}</p>
             @endif
             @if (! empty($supplier['tax_number']))
-                <p class="value">BIN: {{ $supplier['tax_number'] }}</p>
+                <p class="value">{{ __('documents.bin', ['number' => $supplier['tax_number']]) }}</p>
             @endif
         @endif
     </div>
     <div>
-        <p class="label">Delivery</p>
-        <p class="value">Goods receipt <strong>{{ $receipt['number'] }}</strong></p>
+        <p class="label">{{ __('documents.rejection.delivery') }}</p>
+        <p class="value">{{ __('documents.goods_receipt') }} <strong>{{ $receipt['number'] }}</strong></p>
         @if ($receipt['order_number'])
-            <p class="value">Purchase order <strong>{{ $receipt['order_number'] }}</strong></p>
+            <p class="value">{{ __('documents.purchase_order') }} <strong>{{ $receipt['order_number'] }}</strong></p>
         @endif
         @if ($receipt['invoice_number'])
-            <p class="value">Supplier invoice <strong>{{ $receipt['invoice_number'] }}</strong></p>
+            <p class="value">{{ __('documents.supplier_invoice') }} <strong>{{ $receipt['invoice_number'] }}</strong></p>
         @endif
     </div>
     <div>
-        <p class="label">Received at</p>
+        <p class="label">{{ __('documents.rejection.received_at') }}</p>
         <p class="value">{{ $store }}</p>
     </div>
 </section>
 
-<p>The goods below were refused at the quality check and are returned with the delivery. They are not billed.</p>
+<p>{{ __('documents.rejection.intro') }}</p>
 
 <table>
     <thead>
         <tr>
             <th class="right">#</th>
-            <th>SKU</th>
-            <th>Item</th>
-            <th class="right">Delivered</th>
-            <th class="right">Accepted</th>
-            <th class="right">Rejected</th>
-            <th>Reason</th>
+            <th>{{ __('documents.sku') }}</th>
+            <th>{{ __('documents.item') }}</th>
+            <th class="right">{{ __('documents.rejection.delivered') }}</th>
+            <th class="right">{{ __('documents.rejection.accepted') }}</th>
+            <th class="right">{{ __('documents.rejection.rejected') }}</th>
+            <th>{{ __('documents.reason') }}</th>
         </tr>
     </thead>
     <tbody>
@@ -61,7 +61,7 @@
                 <td>
                     {{ $line['name'] }}
                     @if ($line['batch'])
-                        <br><span style="color:#52606d">Batch {{ $line['batch'] }}</span>
+                        <br><span style="color:#52606d">{{ __('documents.batch', ['number' => $line['batch']]) }}</span>
                     @endif
                 </td>
                 <td class="right">{{ $line['delivered'] }} {{ $line['unit'] }}</td>
@@ -79,8 +79,8 @@
 </table>
 
 <section class="signatures">
-    <div>Returned to (driver)</div>
-    <div>Checked by (store)</div>
+    <div>{{ __('documents.rejection.returned_to') }}</div>
+    <div>{{ __('documents.rejection.checked_by_store') }}</div>
 </section>
 </body>
 </html>

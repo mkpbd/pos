@@ -2,6 +2,7 @@
 
 namespace App\Modules\Authentication\Infrastructure\Notifications;
 
+use App\Modules\Shared\Infrastructure\Notifications\StaffMailMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -37,21 +38,21 @@ class TwoFactorChangedNotification extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         $message = match ($this->change) {
-            self::ENABLED => (new MailMessage)
-                ->subject('Two-factor sign-in was turned on')
-                ->line('Two-factor sign-in was turned on for your account. From now on you sign in with your password and a code from your authenticator app.')
-                ->line('Keep your recovery codes somewhere safe: each one lets you sign in once if you lose your phone.'),
-            self::DISABLED => (new MailMessage)
-                ->subject('Two-factor sign-in was turned off')
-                ->line('Two-factor sign-in was turned off for your account. You now sign in with your password only.'),
-            default => (new MailMessage)
-                ->subject('Your two-factor sign-in was reset')
-                ->line('An administrator reset two-factor sign-in for your account. Your authenticator app and recovery codes no longer work.')
-                ->line('If your organization requires two-factor sign-in, you will be asked to set it up again the next time you sign in.'),
+            self::ENABLED => (new StaffMailMessage)
+                ->subject(__('notifications.two_factor.enabled_subject'))
+                ->line(__('notifications.two_factor.enabled'))
+                ->line(__('notifications.two_factor.recovery_codes')),
+            self::DISABLED => (new StaffMailMessage)
+                ->subject(__('notifications.two_factor.disabled_subject'))
+                ->line(__('notifications.two_factor.disabled')),
+            default => (new StaffMailMessage)
+                ->subject(__('notifications.two_factor.reset_subject'))
+                ->line(__('notifications.two_factor.reset'))
+                ->line(__('notifications.two_factor.set_up_again')),
         };
 
         return $message
-            ->line("If this wasn't you, change your password and contact your administrator right away.")
-            ->action('Open your profile', rtrim((string) config('pos.frontend_url'), '/').'/admin/profile');
+            ->line(__('notifications.two_factor.not_you'))
+            ->action(__('notifications.two_factor.action'), rtrim((string) config('pos.frontend_url'), '/').'/admin/profile');
     }
 }

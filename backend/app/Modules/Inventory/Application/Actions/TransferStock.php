@@ -168,7 +168,7 @@ class TransferStock
                 if ($line === null) {
                     $errors["lines.{$i}.line_id"] = ['This line is not on the transfer.'];
                 } elseif (Decimal::compare($entry['quantity'], $line->requested_quantity ?? $line->quantity) > 0) {
-                    $errors["lines.{$i}.quantity"] = ['Dispatch at most the '.($line->requested_quantity ?? $line->quantity).' requested.'];
+                    $errors["lines.{$i}.quantity"] = [__('Dispatch at most the :quantity requested.', ['quantity' => $line->requested_quantity ?? $line->quantity])];
                 }
                 $given[$entry['line_id']] = $i;
             }
@@ -255,12 +255,12 @@ class TransferStock
                 $path = 'lines.'.($i ?? 0);
 
                 if (Decimal::compare(Decimal::add($received, $damaged, 3), $line->quantity) > 0) {
-                    $errors["{$path}.received_quantity"] = ["Received and damaged together cannot exceed the {$line->quantity} sent."];
+                    $errors["{$path}.received_quantity"] = [__('Received and damaged together cannot exceed the :quantity sent.', ['quantity' => $line->quantity])];
                 } elseif ($variant !== null && ! $variant['allow_decimal'] && (! Decimal::isWhole($received) || ! Decimal::isWhole($damaged))) {
-                    $errors["{$path}.received_quantity"] = ["{$variant['product_name']} is counted in whole units ({$variant['unit_code']})."];
+                    $errors["{$path}.received_quantity"] = [__(':product is counted in whole units (:unit).', ['product' => $variant['product_name'], 'unit' => $variant['unit_code']])];
                 } elseif ($variant !== null && $variant['track_serials'] && Decimal::compare($received, $line->quantity) !== 0) {
                     // ST2b/ST2d: serial-numbered lines are received in full (every dispatched serial arrives).
-                    $errors["{$path}.received_quantity"] = ["{$variant['product_name']} is serial-numbered and must be received in full."];
+                    $errors["{$path}.received_quantity"] = [__(':product is serial-numbered and must be received in full.', ['product' => $variant['product_name']])];
                 }
                 $plan[] = [$line, $received, $damaged, $i === null ? null : ($lines[$i]['note'] ?? null)];
             }

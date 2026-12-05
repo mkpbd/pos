@@ -270,7 +270,7 @@ class CompleteSaleReturn
             }
             $byMethod[$method->value] = ($byMethod[$method->value] ?? Money::zero($currency))->plus($amount);
             if ($limits[$method->value] !== null && $byMethod[$method->value]->greaterThan(Money::of($limits[$method->value], $currency))) {
-                $errors["refunds.{$i}.amount"] = ["At most {$limits[$method->value]} can be refunded by {$method->label()}."];
+                $errors["refunds.{$i}.amount"] = [__('At most :amount can be refunded by :method.', ['amount' => $limits[$method->value], 'method' => __($method->label())])];
             }
             $total = $total->plus($amount);
             $result[] = ['method' => $method, 'amount' => $amount->amount(), 'reference' => filled($refund['reference'] ?? null) ? trim((string) $refund['reference']) : null];

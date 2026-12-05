@@ -328,7 +328,7 @@ class CompleteSale
 
             if (! $variant['track_serials']) {
                 if ($given !== []) {
-                    $errors["lines.{$i}.serials"] = ["{$variant['product_name']} does not track serial numbers."];
+                    $errors["lines.{$i}.serials"] = [__(':product does not track serial numbers.', ['product' => $variant['product_name']])];
                 }
 
                 continue;
@@ -336,14 +336,14 @@ class CompleteSale
 
             $quantity = Decimal::round((string) $line['quantity'], 3);
             if (! Decimal::isWhole($quantity) || count($given) !== (int) Decimal::round($quantity, 0)) {
-                $errors["lines.{$i}.serials"] = ["Scan one serial number per unit of {$variant['product_name']} (".Decimal::round($quantity, 0).' needed).'];
+                $errors["lines.{$i}.serials"] = [__('Scan one serial number per unit of :product (:needed needed).', ['product' => $variant['product_name'], 'needed' => Decimal::round($quantity, 0)])];
 
                 continue;
             }
             foreach ($given as $serial) {
                 $key = $variant['variant_id'].'|'.mb_strtolower($serial);
                 if (isset($seen[$key])) {
-                    $errors["lines.{$i}.serials"] = ["Serial {$serial} is entered twice."];
+                    $errors["lines.{$i}.serials"] = [__('Serial :serial is entered twice.', ['serial' => $serial])];
                 }
                 $seen[$key] = true;
             }
@@ -388,7 +388,7 @@ class CompleteSale
                 ->pluck('serial')
                 ->all();
             if ($sold !== []) {
-                $errors["lines.{$i}.serials"] = ['Already sold: '.implode(', ', $sold).'.'];
+                $errors["lines.{$i}.serials"] = [__('Already sold: :serials.', ['serials' => implode(', ', $sold)])];
             }
         }
         if ($errors !== []) {

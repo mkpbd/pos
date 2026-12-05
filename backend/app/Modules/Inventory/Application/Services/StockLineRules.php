@@ -42,13 +42,13 @@ class StockLineRules
                 continue;
             }
             if ($requireSellable && ! $variant['sellable']) {
-                $errors["{$path}.variant_id"] = "{$variant['product_name']} is archived or inactive.";
+                $errors["{$path}.variant_id"] = __(':product is archived or inactive.', ['product' => $variant['product_name']]);
             }
             if ($requireTracked && ! $variant['track_stock']) {
-                $errors["{$path}.variant_id"] = "{$variant['product_name']} does not track stock.";
+                $errors["{$path}.variant_id"] = __(':product does not track stock.', ['product' => $variant['product_name']]);
             }
             if (! $variant['allow_decimal'] && ! Decimal::isWhole($line['quantity'])) {
-                $errors["{$path}.quantity"] = "{$variant['product_name']} is sold in whole units ({$variant['unit_code']}).";
+                $errors["{$path}.quantity"] = __(':product is sold in whole units (:unit).', ['product' => $variant['product_name'], 'unit' => $variant['unit_code']]);
             }
 
             if (! $checkBatches) {
@@ -59,12 +59,12 @@ class StockLineRules
             $batchNumber = $line['batch_number'] ?? null;
             if (! $variant['track_batches']) {
                 if ($batchId !== null || $batchNumber !== null) {
-                    $errors["{$path}.batch_number"] = "{$variant['product_name']} does not track batches.";
+                    $errors["{$path}.batch_number"] = __(':product does not track batches.', ['product' => $variant['product_name']]);
                 }
             } elseif ($direction === 'in' && blank($batchNumber) && $batchId === null) {
-                $errors["{$path}.batch_number"] = "Enter the batch number for {$variant['product_name']}.";
+                $errors["{$path}.batch_number"] = __('Enter the batch number for :product.', ['product' => $variant['product_name']]);
             } elseif ($direction === 'out' && $batchId === null) {
-                $errors["{$path}.batch_id"] = "Choose the batch of {$variant['product_name']}.";
+                $errors["{$path}.batch_id"] = __('Choose the batch of :product.', ['product' => $variant['product_name']]);
             } elseif ($batchId !== null && ! Batch::query()->whereKey($batchId)->where('variant_id', $variant['variant_id'])->exists()) {
                 $errors["{$path}.batch_id"] = 'This batch does not belong to the product.';
             }
@@ -98,7 +98,7 @@ class StockLineRules
             $path = "{$prefix}.{$i}.serials";
             if ($variant === null || ! $variant['track_serials']) {
                 if ($given !== []) {
-                    $errors[$path] = [($variant['product_name'] ?? 'This product').' does not track serial numbers.'];
+                    $errors[$path] = [isset($variant['product_name']) ? __(':product does not track serial numbers.', ['product' => $variant['product_name']]) : __('This product does not track serial numbers.')];
                 }
 
                 continue;
@@ -106,14 +106,14 @@ class StockLineRules
 
             $quantity = Decimal::round(ltrim((string) $line['quantity'], '-'), 3);
             if (! Decimal::isWhole($quantity) || count($given) !== (int) Decimal::round($quantity, 0)) {
-                $errors[$path] = ["Enter one serial number per unit of {$variant['product_name']} (".Decimal::round($quantity, 0).' needed, '.count($given).' given).'];
+                $errors[$path] = [__('Enter one serial number per unit of :product (:needed needed, :given given).', ['product' => $variant['product_name'], 'needed' => Decimal::round($quantity, 0), 'given' => count($given)])];
 
                 continue;
             }
             foreach ($given as $serial) {
                 $key = $line['variant_id'].'|'.mb_strtolower($serial);
                 if (isset($seen[$key])) {
-                    $errors[$path] = ["Serial {$serial} is entered twice."];
+                    $errors[$path] = [__('Serial :serial is entered twice.', ['serial' => $serial])];
                 }
                 if (mb_strlen($serial) > 100) {
                     $errors[$path] = ['A serial number has at most 100 characters.'];

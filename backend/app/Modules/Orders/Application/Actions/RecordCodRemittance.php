@@ -100,7 +100,7 @@ class RecordCodRemittance
             $sorted = $orders->values();
             $gross = $sorted->reduce(fn (Money $sum, Order $o) => $sum->plus(self::collected($o, $currency)), Money::zero($currency));
             if ($fee->greaterThan($gross)) {
-                throw ValidationException::withMessages(['fee_amount' => ["The courier fee cannot be more than the collected amount ({$gross->amount()})."]]);
+                throw ValidationException::withMessages(['fee_amount' => [__('The courier fee cannot be more than the collected amount (:gross).', ['gross' => $gross->amount()])]]);
             }
 
             $number = $this->sequences->next($organizationId, 'cod_remittance', 'REM-');

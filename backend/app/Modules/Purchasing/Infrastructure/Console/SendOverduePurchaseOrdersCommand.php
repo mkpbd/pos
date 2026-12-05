@@ -6,6 +6,7 @@ use App\Modules\Organizations\Application\Contracts\OrganizationDirectory;
 use App\Modules\Purchasing\Application\Queries\ExpectedDeliveries;
 use App\Modules\Purchasing\Infrastructure\Notifications\OverduePurchaseOrdersNotification;
 use App\Modules\Shared\Application\Contracts\TenantUser;
+use App\Modules\Shared\Application\Localization\LocalizedText;
 use App\Modules\Shared\Infrastructure\Persistence\AlertRun;
 use App\Modules\Suppliers\Application\Contracts\SupplierDirectory;
 use App\Modules\Users\Application\Contracts\UserDirectory;
@@ -83,11 +84,12 @@ class SendOverduePurchaseOrdersCommand extends Command
         $followUps = $digest['follow_ups_due_count'];
 
         return [
-            'title' => 'Overdue purchase orders',
-            'message' => sprintf('%d purchase order%s overdue%s; %d follow-up%s due.',
-                $orders, $orders === 1 ? '' : 's',
-                $orders > 0 ? sprintf(' (up to %d day%s late)', $digest['most_days_late'], $digest['most_days_late'] === 1 ? '' : 's') : '',
-                $followUps, $followUps === 1 ? '' : 's'),
+            'title' => new LocalizedText('notifications.overdue_purchase_orders.title'),
+            'message' => new LocalizedText('notifications.overdue_purchase_orders.'.($orders > 0 ? 'message' : 'message_none_late'), [
+                'orders' => LocalizedText::choice('notifications.overdue_purchase_orders.orders', $orders),
+                'late' => LocalizedText::choice('notifications.overdue_purchase_orders.late', (int) ($digest['most_days_late'] ?? 0)),
+                'follow_ups' => LocalizedText::choice('notifications.overdue_purchase_orders.follow_ups', $followUps),
+            ]),
         ] + $digest + ['date' => $day, 'link' => '/purchasing/expected-deliveries'];
     }
 }

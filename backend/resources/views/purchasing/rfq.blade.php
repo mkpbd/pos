@@ -5,16 +5,16 @@
     $supplierContact = array_values(array_filter([$supplier['contact_person'] ?? null, $supplier['email'] ?? null, $supplier['phone'] ?? null]));
 @endphp
 <!doctype html>
-<html lang="en">
+<html lang="{{ app()->getLocale() }}">
 <head>
 <meta charset="utf-8">
-<title>Request for quotation {{ $rfq['number'] }}</title>
+<title>{{ __('documents.rfq.title') }} {{ $rfq['number'] }}</title>
 <style>
 {!! $fontCss !!}
 @page { size: A4 portrait; }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
-body { font-family: 'Poppins', 'Hind Siliguri', sans-serif; font-size: 9.5pt; color: #1f2933; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font-family: 'Poppins', 'Hind Siliguri', 'Noto Sans Bengali', 'Nirmala UI', Vrinda, sans-serif; font-size: 9.5pt; color: #1f2933; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .letterhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; border-bottom: 2px solid #1f3a5f; padding-bottom: 6px; margin-bottom: 10px; }
 .letterhead .org { display: flex; gap: 10px; align-items: center; }
 .letterhead img { max-height: 42px; max-width: 120px; object-fit: contain; }
@@ -27,6 +27,7 @@ body { font-family: 'Poppins', 'Hind Siliguri', sans-serif; font-size: 9.5pt; co
 .parties > div { flex: 1; border: 1px solid #e4e7eb; border-radius: 4px; padding: 6px 8px; }
 .label { font-size: 7.5pt; text-transform: uppercase; letter-spacing: .04em; color: #52606d; margin: 0 0 2px; }
 .value { margin: 0; }
+:lang(bn) .label { text-transform: none; letter-spacing: 0; }
 .subject { font-weight: 600; margin: 0 0 8px; }
 table { width: 100%; border-collapse: collapse; }
 thead { display: table-header-group; }
@@ -55,20 +56,20 @@ td { border-bottom: 1px solid #e4e7eb; }
                 <p class="org-meta">{{ implode(' · ', $contact) }}</p>
             @endif
             @if (! empty($letterhead['tax_number']))
-                <p class="org-meta">Tax no. {{ $letterhead['tax_number'] }}</p>
+                <p class="org-meta">{{ __('documents.tax_no', ['number' => $letterhead['tax_number']]) }}</p>
             @endif
         </div>
     </div>
     <div class="doc-title">
-        <h1>Request for quotation</h1>
+        <h1>{{ __('documents.rfq.title') }}</h1>
         <p>{{ $rfq['number'] }}</p>
-        <p>Date: {{ $rfq['date'] }}</p>
+        <p>{{ __('documents.date_line', ['date' => $rfq['date']]) }}</p>
     </div>
 </header>
 
 <section class="parties">
     <div>
-        <p class="label">To</p>
+        <p class="label">{{ __('documents.rfq.to') }}</p>
         <p class="value"><strong>{{ $supplier['name'] }}</strong> ({{ $supplier['code'] }})</p>
         @if ($supplierContact !== [])
             <p class="value">{{ implode(' · ', $supplierContact) }}</p>
@@ -78,7 +79,7 @@ td { border-bottom: 1px solid #e4e7eb; }
         @endif
     </div>
     <div>
-        <p class="label">Deliver to</p>
+        <p class="label">{{ __('documents.deliver_to') }}</p>
         <p class="value"><strong>{{ $deliverTo['name'] }}</strong></p>
         @if (! empty($deliverTo['address']))
             <p class="value">{{ $deliverTo['address'] }}</p>
@@ -88,9 +89,9 @@ td { border-bottom: 1px solid #e4e7eb; }
         @endif
     </div>
     <div>
-        <p class="label">Please reply by</p>
+        <p class="label">{{ __('documents.rfq.reply_by') }}</p>
         <p class="value"><strong>{{ $rfq['reply_by'] ?? '—' }}</strong></p>
-        <p class="label" style="margin-top:4px">Needed by</p>
+        <p class="label" style="margin-top:4px">{{ __('documents.rfq.needed_by') }}</p>
         <p class="value">{{ $rfq['needed_by'] ?? '—' }}</p>
     </div>
 </section>
@@ -101,12 +102,12 @@ td { border-bottom: 1px solid #e4e7eb; }
     <thead>
         <tr>
             <th class="right">#</th>
-            <th>SKU</th>
-            <th>Item</th>
-            <th class="right">Quantity</th>
-            <th>Unit</th>
-            <th class="right">Your unit price</th>
-            <th class="right">Lead time (days)</th>
+            <th>{{ __('documents.sku') }}</th>
+            <th>{{ __('documents.item') }}</th>
+            <th class="right">{{ __('documents.quantity') }}</th>
+            <th>{{ __('documents.rfq.unit') }}</th>
+            <th class="right">{{ __('documents.rfq.your_price') }}</th>
+            <th class="right">{{ __('documents.rfq.lead_time') }}</th>
         </tr>
     </thead>
     <tbody>
@@ -125,12 +126,16 @@ td { border-bottom: 1px solid #e4e7eb; }
 </table>
 
 @if (! empty($rfq['notes']))
-    <div class="notes"><p class="label">Notes</p>{{ $rfq['notes'] }}</div>
+    <div class="notes"><p class="label">{{ __('documents.notes') }}</p>{{ $rfq['notes'] }}</div>
 @endif
 
 <p class="instructions">
-    Please quote your unit price (excluding tax) and lead time for each item, how long your prices are valid,
-    and any quantity you cannot supply. Reply by {{ $rfq['reply_by'] ?? 'return' }} quoting {{ $rfq['number'] }}@if (! empty($letterhead['email'])) to {{ $letterhead['email'] }}@endif.
+    {{ __('documents.rfq.instructions') }}
+    {{ __('documents.rfq.reply', [
+        'when' => $rfq['reply_by'] === null ? __('documents.rfq.when_return') : __('documents.rfq.when_date', ['date' => $rfq['reply_by']]),
+        'number' => $rfq['number'],
+        'to' => empty($letterhead['email']) ? '' : __('documents.rfq.to_email', ['email' => $letterhead['email']]),
+    ]) }}
 </p>
 </body>
 </html>

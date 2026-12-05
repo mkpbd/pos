@@ -73,6 +73,54 @@ class PurchaseDocumentsTest extends TestCase
         }
     }
 
+    public function test_documents_print_in_the_staff_users_language_and_supplier_emails_stay_english(): void
+    {
+        // BN4: Bangla labels, terms, dates (Bangla month, Latin digits) and charge words; English unchanged.
+        $pdf = $this->fakePdfRenderer();
+        Notification::fake();
+        ['admin' => $admin, 'org' => $org, 'store' => $store, 'variant' => $juice] = $this->procurementWorld();
+        $pran = $this->supplier($org, 'Pran', ['email' => 'sales@pran.test', 'payment_terms_days' => 30]);
+        $admin->forceFill(['locale' => 'bn'])->save();
+        $this->actingAsUser($admin);
+        $order = $this->order($pran->id, $store, $juice->id, ['order_date' => '2026-11-20']);
+
+        $this->get("/api/v1/purchasing/orders/{$order['id']}/pdf")->assertOk();
+        foreach (['<html lang="bn">', 'ক্রয় অর্ডার', 'তারিখ: 20 নভে 2026', 'সাপ্লায়ার', 'ফ্রি পরিমাণ', 'ছাড় %', '30 দিনের মধ্যে পরিশোধ', 'মোট (BDT)', '202.11', 'Pran', 'Mango Juice'] as $text) {
+            $this->assertStringContainsString($text, $pdf->lastHtml());
+        }
+        foreach (['Purchase order', 'Free qty', 'Net 30 days', 'Nov'] as $text) {
+            $this->assertStringNotContainsString($text, Str::after($pdf->lastHtml(), '<body>'));
+        }
+        $this->assertStringContainsString('<span><span class="pageNumber"></span> / <span class="totalPages"></span></span>', $pdf->rendered[0]['footer']);
+
+        $receipt = $this->postJson('/api/v1/purchasing/receipts', [
+            'supplier_id' => $pran->id, 'store_id' => $store, 'invoice_date' => '2026-11-20', 'supplier_invoice_number' => 'INV-5521',
+            'lines' => [['variant_id' => $juice->id, 'quantity' => '10', 'unit_cost' => '18.50', 'tax_rate' => '15']],
+            'charges' => [['type' => 'freight', 'description' => 'Truck', 'amount' => '100', 'tax_amount' => '15', 'allocation' => 'value']],
+        ])->assertCreated()->json('data');
+        $this->get("/api/v1/purchasing/receipts/{$receipt['id']}/pdf")->assertOk();
+        foreach (['মাল গ্রহণ রসিদ', 'ইনভয়েসের তারিখ: 20 নভে 2026', 'প্রকৃত ক্রয়মূল্য', 'পরিবহন ভাড়া', 'Truck', 'সাপ্লায়ারকে দেয় (BDT)', 'গ্রহণকারী'] as $text) {
+            $this->assertStringContainsString($text, $pdf->lastHtml());
+        }
+
+        // The supplier's e-mailed copy stays English whatever the sender's language.
+        $this->postJson("/api/v1/purchasing/orders/{$order['id']}/place")->assertOk();
+        $this->postJson("/api/v1/purchasing/orders/{$order['id']}/email")->assertOk();
+        $this->assertStringContainsString('<html lang="en">', $pdf->lastHtml());
+        $this->assertStringContainsString('Net 30 days', $pdf->lastHtml());
+        $this->assertStringNotContainsString('ক্রয় অর্ডার', $pdf->lastHtml());
+        $this->assertSame('bn', $admin->fresh()->locale);
+
+        // An English user's document is as before.
+        $admin->forceFill(['locale' => 'en'])->save();
+        $this->actingAsUser($admin);
+        $this->get("/api/v1/purchasing/orders/{$order['id']}/pdf")->assertOk();
+        foreach (['<html lang="en">', 'Purchase order', 'Date: 20 Nov 2026', 'Free qty', 'Net 30 days', 'Total (BDT)', 'Please quote '.$order['number'].' on your delivery note and invoice.'] as $text) {
+            $this->assertStringContainsString($text, $pdf->lastHtml());
+        }
+        $this->assertStringContainsString('<span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span>', $pdf->rendered[array_key_last($pdf->rendered)]['footer']);
+    }
+
     public function test_email_sends_the_pdf_to_the_supplier_and_records_it(): void
     {
         $this->fakePdfRenderer();

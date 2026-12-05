@@ -21,6 +21,51 @@ The online store can wear four looks — *Default* (unchanged), *Vegan Store*, *
 #### Tests
 - Backend 768 (PostgreSQL: 767 pass, 1 opt-in skip); vitest 900; mocked Playwright `storefront-themes.spec.ts` (each preset, desktop + mobile) and the admin preset mock.
 
+### BN4 — Back office in Bangla, part 4: what the server says and prints
+
+Finishes the Bangla back office, except the page-builder editor. English output is unchanged. No new packages, no migration.
+
+#### Added
+- **Server messages in Bangla:**
+  - All 367 error codes the server sends now have an `errors.<CODE>` message (97 new).
+  - `backend-error-codes.test.ts` reads the backend source. It fails when a new code has no message or the checked-in list (`backend-error-codes.txt`) is stale; refresh the list with `-u`.
+- **Field messages:**
+  - `ApiExceptionRenderer` runs every validation field message through `__()` while the staff locale is active. Static messages need an entry in `lang/bn.json` (now 335 entries).
+  - About 90 messages with names, SKUs or amounts are thrown as `__('… :name …', [...])`.
+  - This covers POS, sales, payments, stock, purchasing, accounting, HR / payroll, online orders, stored value, expenses, customers, products, promotions, catalog, users, shipping, SMS, media and online payments.
+- **Notifications and staff e-mails in each recipient's language:**
+  - `User` implements `HasLocalePreference`, so each recipient's copy is written in their `users.locale`, also when queued.
+  - Senders pass `LocalizedText` (key, replacements, plurals, enum labels, dates). Bangla dates use Bangla month names with Latin digits.
+  - Staff mails use `StaffMailMessage` (Bangla mail frame).
+  - The staff password-reset mail is in Bangla too.
+  - Notifications stored before BN4 keep their English text.
+- **Printed documents in the printing user's language:**
+  - PO, GRN, RFQ, debit note, rejection note, transfer challan, put-away, pick lists, payslip, salary sheet and the PDF list export (labels).
+  - Texts live in `lang/{en,bn}/documents.php`, with a Bangla font stack.
+  - Copies e-mailed to suppliers stay English.
+- **Bangla amount in words:** `Shared\Domain\BanglaAmountInWords::taka()` (lakh / crore, "… টাকা … পয়সা মাত্র", NUMERIC strings only). The payslip uses it in Bangla.
+- **Receipt language:**
+  - A store setting `settings.receipt_language` (English by default) under *Organization → Receipts*, exposed on the sale as `receipt.language`.
+  - The 80 mm receipt, the Mushak-6.3 A4 and the thermal receipt follow it, whatever language the cashier's screen is in.
+  - Thermal printers print Bangla as a picture.
+
+#### Left in English
+- Page-builder messages (the builder stays English for now); marketing, social, online catalog and AI field messages.
+- Import row errors and other job-built messages; product-definition messages that name a SKU, barcode or option.
+- Shopper and supplier e-mails (order, shipping, cart reminder, password reset, supplier PO / RFQ / return).
+- CSV exports; the web-order Mushak print.
+
+#### Tests
+- New backend tests:
+  - `ServerMessagesLanguageTest`;
+  - `StaffNotificationLanguageTest` (Bangla and English recipients of one notification, queued mail, plurals);
+  - `ReceiptLanguageTest`;
+  - `BanglaAmountInWordsTest`.
+  - Bangla and English document tests were added to the payroll, purchase documents, transfer challan and list export suites.
+- New vitest tests: error-code coverage, receipt language (receipt + settings).
+- Backend full run 2459 tests: 2458 passed, 1 skipped (PostgreSQL); Pint clean.
+- vitest 3877 passed, 3 skipped; typecheck, lint, build and the builder bundle budget clean.
+
 ### B23c — Page builder: new design power
 
 Last of the three page-builder improvement phases. No new packages, no migration.

@@ -6,6 +6,7 @@ use App\Modules\Inventory\Application\Contracts\PendingWriteOffs;
 use App\Modules\Inventory\Infrastructure\Notifications\PendingWriteOffsNotification;
 use App\Modules\Organizations\Application\Contracts\OrganizationDirectory;
 use App\Modules\Shared\Application\Contracts\TenantUser;
+use App\Modules\Shared\Application\Localization\LocalizedText;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Shared\Infrastructure\Persistence\AlertRun;
 use App\Modules\Users\Application\Contracts\UserDirectory;
@@ -87,8 +88,8 @@ class SendPendingWriteOffsCommand extends Command
         $count = count($rows);
 
         return [
-            'title' => 'Write-offs waiting for approval',
-            'message' => sprintf('%d write-off%s waiting for your approval for more than a day.', $count, $count === 1 ? ' is' : 's are'),
+            'title' => new LocalizedText('notifications.write_offs_pending.title'),
+            'message' => LocalizedText::choice('notifications.write_offs_pending.message', $count),
             'count' => $count,
             'items' => array_map(fn (array $r) => [
                 'id' => $r['id'], 'number' => $r['number'], 'reason' => $r['reason'], 'submitted_at' => $r['created_at'],

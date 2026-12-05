@@ -9,6 +9,7 @@ use App\Modules\Purchasing\Infrastructure\Models\PurchaseOrder;
 use App\Modules\Purchasing\Infrastructure\Models\PurchaseOrderLine;
 use App\Modules\Shared\Application\Contracts\DocumentLetterhead;
 use App\Modules\Shared\Application\Export\PdfRenderer;
+use App\Modules\Shared\Infrastructure\Export\DocumentText;
 use App\Modules\Shared\Infrastructure\Export\ExportValues;
 use App\Modules\Shared\Infrastructure\Export\PdfFonts;
 use App\Modules\Suppliers\Application\Contracts\SupplierDirectory;
@@ -31,10 +32,13 @@ class PurchaseOrderDocument
         private readonly SupplierDirectory $suppliers,
     ) {}
 
-    /** PDF bytes; throws PdfUnavailable (503) when no renderer can run. */
-    public function render(PurchaseOrder $order): string
+    /**
+     * PDF bytes; throws PdfUnavailable (503) when no renderer can run. BN4: in the staff user's
+     * language, or $locale (supplier e-mails attach the English document).
+     */
+    public function render(PurchaseOrder $order, ?string $locale = null): string
     {
-        return $this->renderer->render($this->html($order), false, self::footer($order->number));
+        return DocumentText::in($locale, fn () => $this->renderer->render($this->html($order), false, self::footer($order->number)));
     }
 
     public function html(PurchaseOrder $order): string
@@ -58,14 +62,14 @@ class PurchaseOrderDocument
             ],
             'order' => [
                 'number' => $order->number,
-                'date' => $order->order_date->format('d M Y'),
-                'expected' => $order->expected_date?->format('d M Y'),
+                'date' => DocumentText::date($order->order_date),
+                'expected' => DocumentText::date($order->expected_date),
                 'currency' => $order->currency,
                 'subtotal' => ExportValues::grouped($order->subtotal, 2),
                 'tax_total' => ExportValues::grouped($order->tax_total, 2),
                 'total' => ExportValues::grouped($order->total, 2),
                 'notes' => $order->notes,
-                'payment_terms' => $terms > 0 ? "Net {$terms} days" : 'Due on receipt',
+                'payment_terms' => $terms > 0 ? __('documents.po.net_days', ['days' => $terms]) : __('documents.po.due_on_receipt'),
             ],
             'lines' => $lines->map(function (PurchaseOrderLine $line) use ($variants) {
                 $variant = $variants[$line->variant_id] ?? null;
@@ -114,14 +118,14 @@ class PurchaseOrderDocument
             return null;
         }
 
-        return ExportValues::quantity($line->pack_quantity).' '.($line->pack_name ?? 'pack').' × '.ExportValues::quantity($line->units_per_pack)
+        return ExportValues::quantity($line->pack_quantity).' '.($line->pack_name ?? __('documents.pack')).' × '.ExportValues::quantity($line->units_per_pack)
             .' = '.trim(ExportValues::quantity($quantity).' '.$unit);
     }
 
     /** SC8: "432.00 / Carton" when the line's price per pack was given; null otherwise. */
     public static function packCost(PurchaseOrderLine|GoodsReceiptLine $line): ?string
     {
-        return $line->pack_unit_cost === null || $line->units_per_pack === null ? null : self::cost($line->pack_unit_cost).' / '.($line->pack_name ?? 'pack');
+        return $line->pack_unit_cost === null || $line->units_per_pack === null ? null : self::cost($line->pack_unit_cost).' / '.($line->pack_name ?? __('documents.pack'));
     }
 
     public static function percent(string $value): string
@@ -132,6 +136,6 @@ class PurchaseOrderDocument
     public static function footer(string $number): string
     {
         return '<div style="width:100%;font-size:8px;color:#555;padding:0 10mm;font-family:sans-serif;display:flex;justify-content:space-between">'
-            .'<span>'.e($number).'</span><span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span></div>';
+            .'<span>'.e($number).'</span><span>'.DocumentText::pages().'</span></div>';
     }
 }

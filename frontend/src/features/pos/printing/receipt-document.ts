@@ -5,15 +5,11 @@ import { addDecimal, compareDecimal, formatMoney, isZeroDecimal, subtractDecimal
 import type { SlipData } from '@/features/pos/components/stored-value-slip'
 import type { PrinterSettings } from '@/features/pos/printing/printer-settings'
 import { lineLabel, type Sale, type SaleExchange } from '@/features/sales/api'
-import { paymentRowLabel } from '@/features/sales/payment-label'
+import { receiptLanguage, receiptText, type ReceiptText } from '@/features/sales/receipt-text'
 
 const rule: PrintBlock = { kind: 'rule' }
 const row = (left: string, right: string, bold = false): PrintBlock => ({ kind: 'columns', left, right, bold })
 const text = (value: string, extra: Omit<Extract<PrintBlock, { kind: 'text' }>, 'kind' | 'text'> = {}): PrintBlock => ({ kind: 'text', text: value, ...extra })
-
-function formatDate(iso: string, timezone: string | null): string {
-  return new Date(iso).toLocaleString(undefined, { timeZone: timezone ?? undefined, dateStyle: 'medium', timeStyle: 'short' })
-}
 
 /** POS1d: how long the till waits for the receipt link before printing without its QR code. */
 const LINK_TIMEOUT_MS = 3000
@@ -41,9 +37,12 @@ export function tookCash(sale: Sale): boolean {
  * The sale receipt for the printer: the same content as the on-screen thermal receipt (header,
  * lines, exchange, totals, payments, change, store credit left, footer) and, when the sale has a
  * public link, its QR code. VAT1: with a Mushak-6.3 block, the "Mushak-6.3" heading, the buyer's
- * BIN and each line's VAT.
+ * BIN and each line's VAT. BN4: in the store's receipt language; Bangla text cannot go through the
+ * printer's code page, so a Bangla receipt prints as a picture (raster mode, chosen automatically).
  */
 export function saleDocument(sale: Sale, link: string | null = null): PrintBlock[] {
+  const rt = receiptText(receiptLanguage(sale.receipt))
+  const { t } = rt
   const blocks: PrintBlock[] = []
   const c = sale.currency
   const r = sale.receipt
@@ -56,75 +55,75 @@ export function saleDocument(sale: Sale, link: string | null = null): PrintBlock
   const discount = addDecimal(sale.item_discount_total, sale.invoice_discount_total, 2)
 
   if (r.organization_name) blocks.push(text(r.organization_name, { align: 'center', bold: true, large: true }))
-  if (bin) blocks.push(text(`BIN: ${bin}`, { align: 'center' }))
+  if (bin) blocks.push(text(t('bin', { bin }), { align: 'center' }))
   if (branch) blocks.push(text(branch.name, { align: 'center' }))
   if (branch?.address) blocks.push(text(branch.address, { align: 'center' }))
-  if (branch?.phone) blocks.push(text(`Tel: ${branch.phone}`, { align: 'center' }))
+  if (branch?.phone) blocks.push(text(t('tel', { phone: branch.phone }), { align: 'center' }))
   if (r.header) blocks.push(text(r.header, { align: 'center' }))
   blocks.push(rule)
 
-  if (mushak) blocks.push(text('Mushak-6.3', { bold: true }))
-  blocks.push(text(`${taxInvoice ? 'Tax invoice' : 'Receipt'}: ${sale.number}`, { bold: true }))
-  blocks.push(text(formatDate(sale.sold_at, r.timezone)))
-  if (sale.cashier?.name) blocks.push(text(`Cashier: ${sale.cashier.name}`))
-  blocks.push(text(`Customer: ${sale.customer ? `${sale.customer.name}${sale.customer.phone ? ` (${sale.customer.phone})` : ''}` : 'Walk-in'}`))
-  if (mushak?.buyer.bin) blocks.push(text(`Buyer BIN: ${mushak.buyer.bin}`))
-  if (sale.status === 'cancelled') blocks.push(text('*** CANCELLED ***', { align: 'center', bold: true }))
+  if (mushak) blocks.push(text(t('mushak'), { bold: true }))
+  blocks.push(text(`${taxInvoice ? t('taxInvoice') : t('receipt')}: ${sale.number}`, { bold: true }))
+  blocks.push(text(rt.date(sale.sold_at, r.timezone)))
+  if (sale.cashier?.name) blocks.push(text(t('cashier', { name: sale.cashier.name })))
+  blocks.push(text(t('customer', { name: sale.customer ? `${sale.customer.name}${sale.customer.phone ? ` (${sale.customer.phone})` : ''}` : t('walkIn') })))
+  if (mushak?.buyer.bin) blocks.push(text(t('buyerBin', { bin: mushak.buyer.bin })))
+  if (sale.status === 'cancelled') blocks.push(text(t('cancelledBanner'), { align: 'center', bold: true }))
   blocks.push(rule)
 
   if (sale.exchange) {
-    blocks.push(...exchangeBlocks(sale.exchange, c))
+    blocks.push(...exchangeBlocks(sale.exchange, c, rt))
     blocks.push(rule)
-    blocks.push(text('New items', { bold: true }))
+    blocks.push(text(t('newItems'), { bold: true }))
   }
 
   for (const l of sale.lines) {
     blocks.push(text(lineLabel(l)))
     const changed = l.price_source === 'override' && l.list_price != null && compareDecimal(l.list_price, l.unit_price) !== 0
-    blocks.push(row(`  ${trimDecimal(l.quantity)}${l.unit_code ? ` ${l.unit_code}` : ''} x ${formatMoney(l.unit_price)}${changed ? ` (was ${formatMoney(l.list_price)})` : ''}`, formatMoney(l.line_total)))
-    if (changed && l.price_approved_by?.name) blocks.push(text(`  price approved by ${l.price_approved_by.name}`))
-    if (!isZeroDecimal(l.discount_amount)) blocks.push(row(`  ${l.promotion ? l.promotion.name : 'discount'}`, `-${formatMoney(l.discount_amount)}`))
-    if (mushak) blocks.push(row(`  ${mushak.prices_include_tax ? 'incl. VAT' : 'VAT'} ${trimDecimal(l.tax_rate)}%`, formatMoney(l.tax_amount)))
-    if (l.serials.length > 0) blocks.push(text(`  S/N: ${l.serials.join(', ')}`))
-    for (const b of l.batches) blocks.push(text(`  Batch ${b.batch_number ?? ''}${b.expires_on ? ` exp ${b.expires_on}` : ''}`))
+    blocks.push(row(`  ${trimDecimal(l.quantity)}${l.unit_code ? ` ${l.unit_code}` : ''} x ${formatMoney(l.unit_price)}${changed ? ` (${t('was', { price: formatMoney(l.list_price) })})` : ''}`, formatMoney(l.line_total)))
+    if (changed && l.price_approved_by?.name) blocks.push(text(`  ${t('priceApprovedLine', { name: l.price_approved_by.name })}`))
+    if (!isZeroDecimal(l.discount_amount)) blocks.push(row(`  ${l.promotion ? l.promotion.name : t('lineDiscount')}`, `-${formatMoney(l.discount_amount)}`))
+    if (mushak) blocks.push(row(`  ${mushak.prices_include_tax ? t('inclVat') : t('vat')} ${trimDecimal(l.tax_rate)}%`, formatMoney(l.tax_amount)))
+    if (l.serials.length > 0) blocks.push(text(`  ${t('serials')}: ${l.serials.join(', ')}`))
+    for (const b of l.batches) blocks.push(text(`  ${t('batch', { number: b.batch_number ?? '' })}${b.expires_on ? ` ${t('exp', { date: b.expires_on })}` : ''}`))
   }
   blocks.push(rule)
 
-  blocks.push(row('Subtotal', formatMoney(sale.subtotal)))
-  if (!isZeroDecimal(discount)) blocks.push(row('Discount', `-${formatMoney(discount)}`))
-  for (const p of (sale.promotions ?? []).filter((p) => !isZeroDecimal(p.amount))) blocks.push(row(`  incl. ${p.name}`, `-${formatMoney(p.amount)}`))
-  if (sale.coupon_code) blocks.push(row('Coupon', sale.coupon_code))
-  blocks.push(row(sale.tax_mode === 'inclusive' ? 'Tax (included)' : 'Tax', formatMoney(sale.tax_total)))
-  blocks.push(row('TOTAL', formatMoney(sale.total, c), true))
+  blocks.push(row(t('subtotal'), formatMoney(sale.subtotal)))
+  if (!isZeroDecimal(discount)) blocks.push(row(t('discount'), `-${formatMoney(discount)}`))
+  for (const p of (sale.promotions ?? []).filter((p) => !isZeroDecimal(p.amount))) blocks.push(row(`  ${t('inclPromotion', { name: p.name })}`, `-${formatMoney(p.amount)}`))
+  if (sale.coupon_code) blocks.push(row(t('coupon'), sale.coupon_code))
+  blocks.push(row(sale.tax_mode === 'inclusive' ? t('taxIncluded') : t('tax'), formatMoney(sale.tax_total)))
+  blocks.push(row(t('total'), formatMoney(sale.total, c), true))
   for (const p of payments) {
-    const { label, reference } = paymentRowLabel(p)
+    const { label, reference } = rt.paymentRow(p)
     blocks.push(row(`${label}${reference ? ` (${reference})` : ''}`, formatMoney(p.tendered ?? p.amount)))
   }
-  if (!isZeroDecimal(sale.change_total)) blocks.push(row('Change', formatMoney(sale.change_total)))
-  if (!isZeroDecimal(sale.due_total)) blocks.push(row('Balance due', formatMoney(sale.due_total, c), true))
-  if (sale.savings_total && compareDecimal(sale.savings_total, '0') > 0) blocks.push(row('You saved', formatMoney(sale.savings_total, c), true))
+  if (!isZeroDecimal(sale.change_total)) blocks.push(row(t('change'), formatMoney(sale.change_total)))
+  if (!isZeroDecimal(sale.due_total)) blocks.push(row(t('balanceDue'), formatMoney(sale.due_total, c), true))
+  if (sale.savings_total && compareDecimal(sale.savings_total, '0') > 0) blocks.push(row(t('youSaved'), formatMoney(sale.savings_total, c), true))
   const credit = r.customer_store_credit_balance
-  if (sale.customer && credit != null && (!isZeroDecimal(credit) || payments.some((p) => p.method === 'store_credit'))) blocks.push(row('Store credit left', formatMoney(credit, c)))
+  if (sale.customer && credit != null && (!isZeroDecimal(credit) || payments.some((p) => p.method === 'store_credit'))) blocks.push(row(t('storeCreditLeft'), formatMoney(credit, c)))
   blocks.push(rule)
 
-  blocks.push(text(r.footer || 'Thank you for shopping with us!', { align: 'center' }))
+  blocks.push(text(r.footer || t('thanks'), { align: 'center' }))
   if (link) {
     blocks.push({ kind: 'feed', lines: 1 })
-    blocks.push(text('Your receipt online:', { align: 'center' }))
+    blocks.push(text(t('online'), { align: 'center' }))
     blocks.push({ kind: 'qr', data: link })
   }
   return blocks
 }
 
-function exchangeBlocks(exchange: SaleExchange, currency: string): PrintBlock[] {
+function exchangeBlocks(exchange: SaleExchange, currency: string, { t }: ReceiptText): PrintBlock[] {
   const returned = sumDecimals(exchange.lines.map((l) => l.line_total))
   const owed = subtractDecimal(returned, exchange.value, 2)
   const refunded = subtractDecimal(exchange.value, exchange.applied, 2)
-  const blocks: PrintBlock[] = [text(`Exchange for ${exchange.original_sale_number} (${exchange.return_number})`, { bold: true })]
+  const blocks: PrintBlock[] = [text(t('exchangeFor', { sale: exchange.original_sale_number, return: exchange.return_number }), { bold: true })]
   for (const l of exchange.lines) blocks.push(row(`${trimDecimal(l.quantity)} x ${lineLabel(l)}`, `-${formatMoney(l.line_total)}`))
-  if (compareDecimal(owed, '0') > 0) blocks.push(row('Against amount owed', formatMoney(owed)))
-  blocks.push(row('Returned value', `-${formatMoney(exchange.value, currency)}`, true))
-  if (compareDecimal(refunded, '0') > 0) blocks.push(row('Refunded to customer', formatMoney(refunded, currency)))
+  if (compareDecimal(owed, '0') > 0) blocks.push(row(t('againstOwed'), formatMoney(owed)))
+  blocks.push(row(t('returnedValue'), `-${formatMoney(exchange.value, currency)}`, true))
+  if (compareDecimal(refunded, '0') > 0) blocks.push(row(t('refunded'), formatMoney(refunded, currency)))
   return blocks
 }
 

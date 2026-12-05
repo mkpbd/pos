@@ -96,10 +96,10 @@ class CartPricer
                 continue;
             }
             if (! $variant['sellable']) {
-                $errors["lines.{$i}.variant_id"] = ["{$variant['product_name']} is not for sale (archived or inactive)."];
+                $errors["lines.{$i}.variant_id"] = [__(':product is not for sale (archived or inactive).', ['product' => $variant['product_name']])];
             }
             if (! $variant['allow_decimal'] && ! Decimal::isWhole($quantity)) {
-                $errors["lines.{$i}.quantity"] = ["{$variant['product_name']} is sold in whole units ({$variant['unit_code']})."];
+                $errors["lines.{$i}.quantity"] = [__(':product is sold in whole units (:unit).', ['product' => $variant['product_name'], 'unit' => $variant['unit_code']])];
             }
 
             // POS1a: list (ST2c: catalog / branch, wholesale, tier), open (typed) or overridden price.

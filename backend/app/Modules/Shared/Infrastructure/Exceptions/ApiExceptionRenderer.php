@@ -30,7 +30,7 @@ final class ApiExceptionRenderer
 
         return match (true) {
             $e instanceof ValidationException => ApiResponse::error(
-                'VALIDATION_FAILED', 'The given data was invalid.', 422, $e->errors(),
+                'VALIDATION_FAILED', 'The given data was invalid.', 422, self::translated($e->errors()),
             ),
             $e instanceof AuthenticationException => ApiResponse::error(
                 'UNAUTHENTICATED', 'Authentication is required.', 401,
@@ -61,6 +61,24 @@ final class ApiExceptionRenderer
                 config('app.debug') ? ['exception' => $e::class] : [],
             ),
         };
+    }
+
+    /**
+     * BN4: field messages the application writes in English (ValidationException::withMessages,
+     * custom rules) in the request's language: `lang/bn.json` holds their Bangla (a message with
+     * details is built with `__('… :name …', [...])` where it is thrown). Laravel's own messages
+     * are already translated, and a text without an entry comes back unchanged.
+     *
+     * @param  array<string, mixed>  $errors
+     * @return array<string, mixed>
+     */
+    private static function translated(array $errors): array
+    {
+        return array_map(fn (mixed $messages) => is_array($messages) ? array_map(function (mixed $message): mixed {
+            $translated = is_string($message) ? __($message) : $message;
+
+            return is_string($translated) ? $translated : $message;
+        }, $messages) : $messages, $errors);
     }
 
     private static function httpCode(int $status): string

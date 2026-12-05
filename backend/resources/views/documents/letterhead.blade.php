@@ -17,7 +17,7 @@
                 <p class="org-meta">{{ implode(' · ', $contact) }}</p>
             @endif
             @if (! empty($letterhead['tax_number']))
-                <p class="org-meta">Tax no. {{ $letterhead['tax_number'] }}</p>
+                <p class="org-meta">{{ __('documents.tax_no', ['number' => $letterhead['tax_number']]) }}</p>
             @endif
         </div>
     </div>

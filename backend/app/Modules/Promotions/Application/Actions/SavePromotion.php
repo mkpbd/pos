@@ -135,7 +135,7 @@ class SavePromotion
             } elseif (count($targetIds) > self::MAX_TARGETS) {
                 $errors['target_ids'][] = 'Choose at most '.self::MAX_TARGETS.' '.$scope->value.'.';
             } elseif (($missing = $this->missingTargets($scope, $targetIds)) !== []) {
-                $errors['target_ids'][] = 'Some selected '.$scope->value.' do not exist: '.implode(', ', $missing).'.';
+                $errors['target_ids'][] = __('Some selected '.$scope->value.' do not exist: :ids.', ['ids' => implode(', ', $missing)]);
             }
         }
 

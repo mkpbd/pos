@@ -92,7 +92,7 @@ class CountStocktake
             throw new BusinessRuleViolation('NOT_STOCK_TRACKED', "{$variant['product_name']} does not track stock.", ['variant' => $summary]);
         }
         if (! $variant['allow_decimal'] && ! Decimal::isWhole($quantity)) {
-            throw ValidationException::withMessages(['quantity' => ["{$variant['product_name']} is counted in whole units ({$variant['unit_code']})."]]);
+            throw ValidationException::withMessages(['quantity' => [__(':product is counted in whole units (:unit).', ['product' => $variant['product_name'], 'unit' => $variant['unit_code']])]]);
         }
         if ($variant['track_batches'] && $batchId === null) {
             $batches = Batch::query()->where('variant_id', $variantId)->orderByRaw('expires_on IS NULL')->orderBy('expires_on')->orderBy('batch_number')
@@ -160,15 +160,15 @@ class CountStocktake
                 continue;
             }
             if (! $variant['track_stock']) {
-                $errors["lines.{$i}.variant_id"] = ["{$variant['product_name']} does not track stock."];
+                $errors["lines.{$i}.variant_id"] = [__(':product does not track stock.', ['product' => $variant['product_name']])];
 
                 continue;
             }
             if (! $variant['allow_decimal'] && ! Decimal::isWhole((string) $line['counted_quantity'])) {
-                $errors["lines.{$i}.counted_quantity"] = ["{$variant['product_name']} is counted in whole units ({$variant['unit_code']})."];
+                $errors["lines.{$i}.counted_quantity"] = [__(':product is counted in whole units (:unit).', ['product' => $variant['product_name'], 'unit' => $variant['unit_code']])];
             }
             if ($variant['track_batches'] && $batchId === null) {
-                $errors["lines.{$i}.batch_id"] = ["{$variant['product_name']} is counted per batch: choose the batch you counted."];
+                $errors["lines.{$i}.batch_id"] = [__(':product is counted per batch: choose the batch you counted.', ['product' => $variant['product_name']])];
             } else {
                 try {
                     $this->assertBatch($variant, $batchId, "lines.{$i}.batch_id");
@@ -196,7 +196,7 @@ class CountStocktake
             return;
         }
         if (! $variant['track_batches']) {
-            throw ValidationException::withMessages([$field => ["{$variant['product_name']} does not track batches."]]);
+            throw ValidationException::withMessages([$field => [__(':product does not track batches.', ['product' => $variant['product_name']])]]);
         }
         if (! Batch::query()->whereKey($batchId)->where('variant_id', $variant['variant_id'])->exists()) {
             throw ValidationException::withMessages([$field => ['This batch does not belong to the product.']]);

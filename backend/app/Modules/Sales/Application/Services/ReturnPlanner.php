@@ -62,7 +62,7 @@ class ReturnPlanner
                 continue;
             }
             if (isset($seen[$saleLine->id])) {
-                $errors["lines.{$i}.sale_line_id"] = ["{$saleLine->product_name} is listed twice."];
+                $errors["lines.{$i}.sale_line_id"] = [__(':product is listed twice.', ['product' => $saleLine->product_name])];
 
                 continue;
             }
@@ -77,7 +77,7 @@ class ReturnPlanner
                 continue;
             }
             if (Decimal::compare($quantity, $remaining) > 0) {
-                $errors["lines.{$i}.quantity"] = [Decimal::isZero($remaining) ? 'This line has already been returned.' : "Only {$remaining} can still be returned."];
+                $errors["lines.{$i}.quantity"] = [Decimal::isZero($remaining) ? 'This line has already been returned.' : __('Only :remaining can still be returned.', ['remaining' => $remaining])];
 
                 continue;
             }
@@ -95,14 +95,14 @@ class ReturnPlanner
                 foreach ($given as $serial) {
                     $key = mb_strtolower($serial);
                     if (! isset($available[$key]) || isset($matched[$key])) {
-                        $errors["lines.{$i}.serials"] = ["Serial {$serial} was not sold on this line or is already being returned."];
+                        $errors["lines.{$i}.serials"] = [__('Serial :serial was not sold on this line or is already being returned.', ['serial' => $serial])];
 
                         continue 2;
                     }
                     $matched[$key] = $available[$key];
                 }
                 if (! Decimal::isWhole($quantity) || count($matched) !== (int) Decimal::round($quantity, 0)) {
-                    $errors["lines.{$i}.serials"] = ['Name one serial number per unit returned ('.Decimal::round($quantity, 0).' needed).'];
+                    $errors["lines.{$i}.serials"] = [__('Name one serial number per unit returned (:needed needed).', ['needed' => Decimal::round($quantity, 0)])];
 
                     continue;
                 }

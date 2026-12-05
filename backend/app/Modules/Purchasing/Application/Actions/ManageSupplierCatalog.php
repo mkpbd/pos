@@ -46,7 +46,7 @@ class ManageSupplierCatalog
             throw ValidationException::withMessages(['variant_id' => ['This product does not exist.']]);
         }
         if (! $variant['sellable']) {
-            throw ValidationException::withMessages(['variant_id' => ["{$variant['product_name']} is archived or inactive."]]);
+            throw ValidationException::withMessages(['variant_id' => [__(':product is archived or inactive.', ['product' => $variant['product_name']])]]);
         }
         if (SupplierProduct::query()->where('supplier_id', $data['supplier_id'])->where('variant_id', $data['variant_id'])->exists()) {
             throw ValidationException::withMessages(['variant_id' => ['This product is already in the supplier\'s catalog.']]);
@@ -146,7 +146,7 @@ class ManageSupplierCatalog
             foreach (['pack_size', 'min_order_qty'] as $field) {
                 $value = $values[$field] ?? ($row->exists ? $row->{$field} : null);
                 if ($value !== null && ! Decimal::isWhole((string) $value)) {
-                    $errors[$field] = ["{$variant['product_name']} is bought in whole units ({$variant['unit_code']})."];
+                    $errors[$field] = [__(':product is bought in whole units (:unit).', ['product' => $variant['product_name'], 'unit' => $variant['unit_code']])];
                 }
             }
         }

@@ -1,6 +1,6 @@
 {{-- SC7: a pick list (web orders or a stock transfer) in walking order: $title, $number, $meta, $lines and, for web orders, the per-order breakdown and $orders. --}}
 <!doctype html>
-<html lang="en">
+<html lang="{{ app()->getLocale() }}">
 <head>
 <meta charset="utf-8">
 <title>{{ $title }} {{ $number }}</title>
@@ -20,13 +20,13 @@ h2 { font-size: 11pt; font-weight: 600; margin: 14px 0 6px; }
     <thead>
         <tr>
             <th class="check"></th>
-            <th>Location</th>
-            <th>Item</th>
-            <th>SKU / barcode</th>
-            <th>Batch / expiry</th>
-            <th class="right">Quantity</th>
+            <th>{{ __('documents.location') }}</th>
+            <th>{{ __('documents.item') }}</th>
+            <th>{{ __('documents.pick.sku_barcode') }}</th>
+            <th>{{ __('documents.batch_expiry') }}</th>
+            <th class="right">{{ __('documents.quantity') }}</th>
             @if ($orders !== null)
-                <th>Orders</th>
+                <th>{{ __('documents.pick.orders') }}</th>
             @endif
         </tr>
     </thead>
@@ -34,10 +34,10 @@ h2 { font-size: 11pt; font-weight: 600; margin: 14px 0 6px; }
         @foreach ($lines as $line)
             <tr>
                 <td class="check"><span class="box"></span></td>
-                <td><span class="location">{{ $line['location'] }}</span>@if ($line['overflow'] !== '')<br><small class="muted">Also: {{ $line['overflow'] }}</small>@endif</td>
+                <td><span class="location">{{ $line['location'] }}</span>@if ($line['overflow'] !== '')<br><small class="muted">{{ __('documents.pick.also', ['locations' => $line['overflow']]) }}</small>@endif</td>
                 <td>{{ $line['name'] }}</td>
                 <td>{{ $line['sku'] }}@if ($line['barcode'])<br><small class="muted">{{ $line['barcode'] }}</small>@endif</td>
-                <td>{{ $line['batch'] ?? '' }}@if ($line['expires_on'])<br><small>Exp. {{ $line['expires_on'] }}</small>@endif</td>
+                <td>{{ $line['batch'] ?? '' }}@if ($line['expires_on'])<br><small>{{ __('documents.exp', ['date' => $line['expires_on']]) }}</small>@endif</td>
                 <td class="right">{{ $line['quantity'] }}</td>
                 @if ($orders !== null)
                     <td><small>{{ $line['breakdown'] }}</small></td>
@@ -48,14 +48,14 @@ h2 { font-size: 11pt; font-weight: 600; margin: 14px 0 6px; }
 </table>
 
 @if ($orders !== null)
-    <h2>Orders</h2>
+    <h2>{{ __('documents.pick.orders') }}</h2>
     <table>
         <thead>
             <tr>
                 <th class="check"></th>
-                <th>Order</th>
-                <th>Customer</th>
-                <th class="right">Items</th>
+                <th>{{ __('documents.pick.order') }}</th>
+                <th>{{ __('documents.pick.customer') }}</th>
+                <th class="right">{{ __('documents.pick.items') }}</th>
             </tr>
         </thead>
         <tbody>
@@ -72,12 +72,12 @@ h2 { font-size: 11pt; font-weight: 600; margin: 14px 0 6px; }
 @endif
 
 @if (! empty($note))
-    <div class="notes"><p class="label">Note</p>{{ $note }}</div>
+    <div class="notes"><p class="label">{{ __('documents.note') }}</p>{{ $note }}</div>
 @endif
 
 <section class="signatures">
-    <div>Picked by</div>
-    <div>Checked by</div>
+    <div>{{ __('documents.pick.picked_by') }}</div>
+    <div>{{ __('documents.checked_by') }}</div>
 </section>
 </body>
 </html>

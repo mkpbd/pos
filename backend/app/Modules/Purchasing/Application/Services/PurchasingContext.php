@@ -65,7 +65,7 @@ class PurchasingContext
             $lines[$i]['bonus_quantity'] = Decimal::round((string) ($line['bonus_quantity'] ?? $defaults[$i]['bonus_quantity'] ?? '0'), 3);
             $variant = $variants[$line['variant_id']] ?? null;
             if ($variant !== null && ! $variant['allow_decimal'] && ! Decimal::isWhole($lines[$i]['bonus_quantity'])) {
-                $errors["lines.{$i}.bonus_quantity"] = ["{$variant['product_name']} is sold in whole units ({$variant['unit_code']})."];
+                $errors["lines.{$i}.bonus_quantity"] = [__(':product is sold in whole units (:unit).', ['product' => $variant['product_name'], 'unit' => $variant['unit_code']])];
             }
         }
         if ($errors !== []) {

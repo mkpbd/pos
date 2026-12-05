@@ -51,7 +51,7 @@ class CreateReorderPurchaseOrders
             if ($supplier === null || $supplier['archived']) {
                 $errors["lines.{$i}.supplier_id"] = ['The selected supplier does not exist.'];
             } elseif (! $supplier['is_active']) {
-                $errors["lines.{$i}.supplier_id"] = ["{$supplier['name']} is inactive."];
+                $errors["lines.{$i}.supplier_id"] = [__(':supplier is inactive.', ['supplier' => $supplier['name']])];
             }
             $groups[$line['supplier_id']][] = $line;
         }

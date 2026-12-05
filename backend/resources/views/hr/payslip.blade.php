@@ -1,26 +1,26 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ app()->getLocale() }}">
 <head>
 <meta charset="utf-8">
-<title>Payslip {{ $line->employee_code }} {{ $run->period }}</title>
+<title>{{ __('documents.payslip.title') }} {{ $line->employee_code }} {{ $run->period }}</title>
 <style>
 @include('documents.styles')
 </style>
 </head>
 <body>
-@include('documents.letterhead', ['title' => 'Payslip', 'number' => $title.' — '.$month, 'meta' => ['Run: '.$run->number, 'Branch: '.$branch]])
+@include('documents.letterhead', ['title' => __('documents.payslip.title'), 'number' => $title.' — '.$month, 'meta' => [__('documents.payslip.run', ['number' => $run->number]), __('documents.branch_line', ['branch' => $branch])]])
 
 <section class="parties">
     <div>
-        <p class="label">Employee</p>
+        <p class="label">{{ __('documents.payslip.employee') }}</p>
         <p class="value"><strong>{{ $line->employee_name }}</strong> ({{ $line->employee_code }})</p>
         @if ($line->designation)
             <p class="value">{{ $line->designation }}</p>
         @endif
     </div>
     <div>
-        <p class="label">Paid by</p>
-        <p class="value">{{ ['cash' => 'Cash', 'bank' => 'Bank', 'mobile' => 'Mobile wallet'][$line->payment_method] ?? $line->payment_method }}</p>
+        <p class="label">{{ __('documents.payslip.paid_by') }}</p>
+        <p class="value">{{ \App\Modules\Shared\Infrastructure\Export\DocumentText::word('payment_method', $line->payment_method, (string) $line->payment_method) }}</p>
         @if ($line->bank_name)
             <p class="value">{{ $line->bank_name }}</p>
         @endif
@@ -30,34 +30,34 @@
     </div>
     @if ($run->kind === 'salary')
         <div>
-            <p class="label">Attendance</p>
-            <p class="value">Days in month {{ $line->days_in_month }}, employed {{ $line->employment_days }}</p>
-            <p class="value">Present {{ ($line->attendance['present'] ?? 0) + ($line->attendance['late'] ?? 0) }} (late {{ $line->attendance['late'] ?? 0 }}), half days {{ $line->attendance['half_day'] ?? 0 }}, absent {{ $line->attendance['absent'] ?? 0 }}</p>
-            <p class="value">Leave {{ $line->attendance['leave_paid'] ?? '0' }} paid / {{ $line->attendance['leave_unpaid'] ?? '0' }} unpaid, unpaid days {{ $line->unpaid_days }}</p>
-            <p class="value">Overtime {{ $line->overtime_hours }} h</p>
+            <p class="label">{{ __('documents.payslip.attendance') }}</p>
+            <p class="value">{{ __('documents.payslip.days', ['days' => $line->days_in_month, 'employed' => $line->employment_days]) }}</p>
+            <p class="value">{{ __('documents.payslip.present', ['present' => ($line->attendance['present'] ?? 0) + ($line->attendance['late'] ?? 0), 'late' => $line->attendance['late'] ?? 0, 'half' => $line->attendance['half_day'] ?? 0, 'absent' => $line->attendance['absent'] ?? 0]) }}</p>
+            <p class="value">{{ __('documents.payslip.leave', ['paid' => $line->attendance['leave_paid'] ?? '0', 'unpaid' => $line->attendance['leave_unpaid'] ?? '0', 'days' => $line->unpaid_days]) }}</p>
+            <p class="value">{{ __('documents.payslip.overtime_hours', ['hours' => $line->overtime_hours]) }}</p>
         </div>
     @endif
 </section>
 
 <table>
     <thead>
-        <tr><th>Earnings</th><th class="right">Amount</th><th>Deductions</th><th class="right">Amount</th></tr>
+        <tr><th>{{ __('documents.payslip.earnings') }}</th><th class="right">{{ __('documents.payslip.amount') }}</th><th>{{ __('documents.payslip.deductions') }}</th><th class="right">{{ __('documents.payslip.amount') }}</th></tr>
     </thead>
     @php
         $earnings = $run->kind === 'salary'
-            ? [['Basic', $line->basic], ['House rent', $line->house_rent], ['Medical', $line->medical], ['Conveyance', $line->conveyance], ['Other allowance', $line->other_allowance]]
-            : [['Festival bonus', $line->bonus]];
+            ? [[__('documents.payslip.basic'), $line->basic], [__('documents.payslip.house_rent'), $line->house_rent], [__('documents.payslip.medical'), $line->medical], [__('documents.payslip.conveyance'), $line->conveyance], [__('documents.payslip.other_allowance'), $line->other_allowance]]
+            : [[__('documents.payslip.festival_bonus'), $line->bonus]];
         if ($run->kind === 'salary' && $line->employment_days < $line->days_in_month) {
-            $earnings[] = ['Prorated gross ('.$line->employment_days.'/'.$line->days_in_month.' days)', $line->prorated_gross];
+            $earnings[] = [__('documents.payslip.prorated', ['employed' => $line->employment_days, 'days' => $line->days_in_month]), $line->prorated_gross];
         }
-        if ($nonZero($line->overtime_pay)) { $earnings[] = ['Overtime', $line->overtime_pay]; }
-        if ($nonZero($line->additions)) { $earnings[] = ['Additions'.($line->additions_note ? ': '.$line->additions_note : ''), $line->additions]; }
+        if ($nonZero($line->overtime_pay)) { $earnings[] = [__('documents.payslip.overtime'), $line->overtime_pay]; }
+        if ($nonZero($line->additions)) { $earnings[] = [__('documents.payslip.additions').($line->additions_note ? ': '.$line->additions_note : ''), $line->additions]; }
         $deductions = array_values(array_filter([
-            ['Absence ('.$line->unpaid_days.' unpaid days)', $line->absence_deduction],
-            ['Tax deducted at source', $line->tds],
-            ['Provident fund', $line->pf_employee],
-            ['Advance recovery', $line->advance_recovery],
-            ['Other'.($line->other_deductions_note ? ': '.$line->other_deductions_note : ''), $line->other_deductions],
+            [__('documents.payslip.absence', ['days' => $line->unpaid_days]), $line->absence_deduction],
+            [__('documents.payslip.tds'), $line->tds],
+            [__('documents.payslip.pf'), $line->pf_employee],
+            [__('documents.payslip.advance'), $line->advance_recovery],
+            [__('documents.payslip.other').($line->other_deductions_note ? ': '.$line->other_deductions_note : ''), $line->other_deductions],
         ], fn ($d) => $nonZero($d[1])));
         $rows = max(count($earnings), count($deductions));
     @endphp
@@ -74,23 +74,23 @@
 </table>
 
 <table class="totals">
-    <tr><td>Gross earned</td><td class="right">{{ $money($line->gross_earned) }}</td></tr>
-    <tr><td>Total deductions</td><td class="right">{{ $money($line->total_deductions) }}</td></tr>
+    <tr><td>{{ __('documents.payslip.gross_earned') }}</td><td class="right">{{ $money($line->gross_earned) }}</td></tr>
+    <tr><td>{{ __('documents.payslip.total_deductions') }}</td><td class="right">{{ $money($line->total_deductions) }}</td></tr>
     @if ($nonZero($line->rounding))
-        <tr><td>Rounding</td><td class="right">{{ $money($line->rounding) }}</td></tr>
+        <tr><td>{{ __('documents.payslip.rounding') }}</td><td class="right">{{ $money($line->rounding) }}</td></tr>
     @endif
-    <tr class="grand"><td>Net pay</td><td class="right">{{ $money($line->net_pay) }}</td></tr>
-    <tr><td>Paid</td><td class="right">{{ $money($line->paid_amount) }}</td></tr>
+    <tr class="grand"><td>{{ __('documents.payslip.net_pay') }}</td><td class="right">{{ $money($line->net_pay) }}</td></tr>
+    <tr><td>{{ __('documents.payslip.paid') }}</td><td class="right">{{ $money($line->paid_amount) }}</td></tr>
 </table>
 
-<p class="notes">In words: {{ $words }}</p>
+<p class="notes">{{ __('documents.payslip.in_words', ['words' => $words]) }}</p>
 @if ($nonZero($line->pf_employer))
-    <p class="notes">Employer's provident fund contribution: {{ $money($line->pf_employer) }}</p>
+    <p class="notes">{{ __('documents.payslip.employer_pf', ['amount' => $money($line->pf_employer)]) }}</p>
 @endif
 
 <section class="signatures">
-    <div>Employee</div>
-    <div>Authorised signature</div>
+    <div>{{ __('documents.payslip.employee') }}</div>
+    <div>{{ __('documents.payslip.authorised_signature') }}</div>
 </section>
 </body>
 </html>

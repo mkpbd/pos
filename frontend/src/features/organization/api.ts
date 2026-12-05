@@ -18,6 +18,8 @@ export type Organization = {
   settings: {
     receipt_header?: string | null
     receipt_footer?: string | null
+    /** BN4: the language printed sale receipts use, whatever the cashier's screen language. Absent = English. */
+    receipt_language?: 'en' | 'bn'
     invoice_prefix?: string | null
     /** G1a: who must use two-factor sign-in. Absent = optional. */
     two_factor_policy?: TwoFactorPolicy

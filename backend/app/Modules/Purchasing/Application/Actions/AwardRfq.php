@@ -184,9 +184,9 @@ class AwardRfq
             if ($rfqSupplier === null) {
                 $errors["lines.{$i}.supplier_id"] = ['This supplier was not invited to the RFQ.'];
             } elseif ($price === null) {
-                $errors["lines.{$i}.supplier_id"] = [($supplier['name'] ?? 'This supplier').' did not quote this line.'];
+                $errors["lines.{$i}.supplier_id"] = [isset($supplier['name']) ? __(':supplier did not quote this line.', ['supplier' => $supplier['name']]) : __('This supplier did not quote this line.')];
             } elseif ($supplier === null || $supplier['archived'] || ! $supplier['is_active']) {
-                $errors["lines.{$i}.supplier_id"] = [($supplier['name'] ?? 'This supplier').' is inactive or archived.'];
+                $errors["lines.{$i}.supplier_id"] = [isset($supplier['name']) ? __(':supplier is inactive or archived.', ['supplier' => $supplier['name']]) : __('This supplier is inactive or archived.')];
             } elseif (isset($seen[$pair])) {
                 $errors["lines.{$i}.supplier_id"] = ['Each supplier may be awarded a line only once.'];
             }
@@ -194,11 +194,11 @@ class AwardRfq
 
             $quantity = Decimal::round((string) $line['quantity'], 3);
             if ($variant !== null && ! $variant['allow_decimal'] && ! Decimal::isWhole($quantity)) {
-                $errors["lines.{$i}.quantity"] = ["{$variant['product_name']} is bought in whole units ({$variant['unit_code']})."];
+                $errors["lines.{$i}.quantity"] = [__(':product is bought in whole units (:unit).', ['product' => $variant['product_name'], 'unit' => $variant['unit_code']])];
             }
             $totals[$rfqLine->id] = Decimal::add($totals[$rfqLine->id] ?? '0', $quantity, 3);
             if (Decimal::compare($totals[$rfqLine->id], $rfqLine->quantity) > 0) {
-                $errors["lines.{$i}.quantity"] = ["Only {$rfqLine->quantity} requested on the RFQ for this line."];
+                $errors["lines.{$i}.quantity"] = [__('Only :quantity requested on the RFQ for this line.', ['quantity' => $rfqLine->quantity])];
             }
 
             if ($price !== null) {

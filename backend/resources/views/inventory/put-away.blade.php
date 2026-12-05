@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ app()->getLocale() }}">
 <head>
 <meta charset="utf-8">
-<title>Put-away list {{ $number }}</title>
+<title>{{ __('documents.put_away.title') }} {{ $number }}</title>
 <style>
 @include('documents.styles')
 .location { font-weight: bold; white-space: nowrap; }
@@ -12,14 +12,14 @@
 </head>
 <body>
 @include('documents.letterhead', [
-    'title' => 'Put-away list',
+    'title' => __('documents.put_away.title'),
     'number' => $number,
     'meta' => $meta,
 ])
 
 <section class="parties">
     <div>
-        <p class="label">Store</p>
+        <p class="label">{{ __('documents.store') }}</p>
         <p class="value"><strong>{{ $store }}</strong></p>
     </div>
     <div>
@@ -32,24 +32,24 @@
     <thead>
         <tr>
             <th class="right">#</th>
-            <th>Location</th>
-            <th>Overflow</th>
-            <th>SKU</th>
-            <th>Item</th>
-            <th>Batch / expiry</th>
-            <th class="right">Quantity</th>
-            <th>Done</th>
+            <th>{{ __('documents.location') }}</th>
+            <th>{{ __('documents.put_away.overflow') }}</th>
+            <th>{{ __('documents.sku') }}</th>
+            <th>{{ __('documents.item') }}</th>
+            <th>{{ __('documents.batch_expiry') }}</th>
+            <th class="right">{{ __('documents.quantity') }}</th>
+            <th>{{ __('documents.put_away.done') }}</th>
         </tr>
     </thead>
     <tbody>
         @foreach ($lines as $i => $line)
             <tr>
                 <td class="right">{{ $i + 1 }}</td>
-                <td>@if ($line['location'])<span class="location">{{ $line['location'] }}</span>@else<span class="none">No location</span>@endif</td>
+                <td>@if ($line['location'])<span class="location">{{ $line['location'] }}</span>@else<span class="none">{{ __('documents.put_away.no_location') }}</span>@endif</td>
                 <td>{{ $line['overflow'] }}</td>
                 <td>{{ $line['sku'] }}</td>
                 <td>{{ $line['name'] }}</td>
-                <td>{{ $line['batch'] ?? '' }}@if ($line['expires_on'])<br><small>Exp. {{ $line['expires_on'] }}</small>@endif</td>
+                <td>{{ $line['batch'] ?? '' }}@if ($line['expires_on'])<br><small>{{ __('documents.exp', ['date' => $line['expires_on']]) }}</small>@endif</td>
                 <td class="right">{{ $line['quantity'] }} {{ $line['unit'] }}</td>
                 <td><span class="check"></span></td>
             </tr>
@@ -58,8 +58,8 @@
 </table>
 
 <section class="signatures">
-    <div>Put away by</div>
-    <div>Checked by</div>
+    <div>{{ __('documents.put_away.by') }}</div>
+    <div>{{ __('documents.checked_by') }}</div>
 </section>
 </body>
 </html>

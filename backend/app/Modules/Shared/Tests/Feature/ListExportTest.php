@@ -125,6 +125,34 @@ class ListExportTest extends TestCase
         $this->assertStringContainsString('Search: &quot;করিম&quot;', $pdf->lastHtml());
     }
 
+    public function test_pdf_export_labels_follow_the_staff_users_language(): void
+    {
+        // BN4: the letterhead / footer labels in Bangla; the export's own title, filters and columns are untouched.
+        $pdf = $this->fakePdfRenderer();
+        ['admin' => $admin, 'organization' => $org] = $this->provisionTenant('Dhaka Traders');
+        Organization::query()->whereKey($org->id)->update(['tax_number' => 'BIN-000123456']);
+        $this->customer($org, 'করিম স্টোর');
+        $admin->forceFill(['locale' => 'bn'])->save();
+        $this->actingAsUser($admin);
+
+        $this->get('/api/v1/customers?export=pdf')->assertOk();
+        $html = $pdf->lastHtml();
+        foreach (['<html lang="bn">', 'কর নং BIN-000123456', 'তৈরি: ', 'তৈরি করেছেন '.e($admin->name), '1টি রেকর্ড', 'করিম স্টোর', '<h1>Customers</h1>'] as $text) {
+            $this->assertStringContainsString($text, $html);
+        }
+        $this->assertStringContainsString('<span class="pageNumber"></span> / <span class="totalPages"></span>', $pdf->rendered[0]['footer']);
+        $this->get('/api/v1/cms/newsletter-subscribers?export=pdf')->assertOk();
+        $this->assertStringContainsString('এই ফিল্টারে কোনো রেকর্ড নেই।', $pdf->lastHtml());
+
+        $admin->forceFill(['locale' => 'en'])->save();
+        $this->actingAsUser($admin);
+        $this->get('/api/v1/customers?export=pdf')->assertOk();
+        foreach (['<html lang="en">', 'Tax no. BIN-000123456', 'Generated ', 'by '.e($admin->name), '1 record</p>'] as $text) {
+            $this->assertStringContainsString($text, $pdf->lastHtml());
+        }
+        $this->assertStringContainsString('Page <span class="pageNumber"></span> of <span class="totalPages"></span>', $pdf->rendered[2]['footer']);
+    }
+
     public function test_narrow_lists_print_in_portrait(): void
     {
         $pdf = $this->fakePdfRenderer();

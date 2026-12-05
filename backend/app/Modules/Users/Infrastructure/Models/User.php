@@ -7,6 +7,7 @@ use App\Modules\Shared\Infrastructure\Persistence\Concerns\BelongsToOrganization
 use App\Modules\Shared\Infrastructure\Persistence\Concerns\TracksAuthor;
 use App\Modules\Users\Domain\Enums\UserStatus;
 use App\Modules\Users\Infrastructure\Database\Factories\UserFactory;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -44,7 +45,7 @@ use Laravel\Sanctum\HasApiTokens;
 #[UseFactory(UserFactory::class)]
 #[Fillable(['organization_id', 'name', 'email', 'phone', 'password', 'status'])]
 #[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes', 'two_factor_last_step', 'pin_hash'])]
-class User extends Authenticatable implements TenantUser
+class User extends Authenticatable implements HasLocalePreference, TenantUser
 {
     /** @use HasFactory<UserFactory> */
     use BelongsToOrganization, HasApiTokens, HasFactory, HasUuids, Notifiable, TracksAuthor;
@@ -81,6 +82,16 @@ class User extends Authenticatable implements TenantUser
             'pin_failed_count' => 'integer',
             'pin_locked_until' => 'datetime',
         ];
+    }
+
+    /**
+     * BN4: mail and database notifications to this user are written in their admin language
+     * (Laravel switches the locale per recipient, also for queued notifications).
+     */
+    public function preferredLocale(): string
+    {
+        // getAttributes(): a user loaded without the column (strict models) reads in English.
+        return $this->getAttributes()['locale'] ?? 'en';
     }
 
     /** Two-factor sign-in is on once the first authenticator code was confirmed. */

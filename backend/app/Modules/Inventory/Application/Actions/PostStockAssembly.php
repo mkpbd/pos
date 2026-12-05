@@ -368,7 +368,7 @@ class PostStockAssembly
 
         $errors = [];
         if ($checkUnits && ! $kit['allow_decimal'] && ! Decimal::isWhole($quantity)) {
-            $errors['quantity'] = ["{$kit['product_name']} is counted in whole units ({$kit['unit_code']})."];
+            $errors['quantity'] = [__(':product is counted in whole units (:unit).', ['product' => $kit['product_name'], 'unit' => $kit['unit_code']])];
         }
         $components = [];
         foreach ([$kit, ...array_map(fn (array $c) => $info[$c['variant_id']], $bom)] as $variant) {
@@ -380,7 +380,7 @@ class PostStockAssembly
             $needed = Decimal::mul($c['quantity'], $quantity, 3);
             $variant = $info[$c['variant_id']];
             if ($checkUnits && ! $variant['allow_decimal'] && ! Decimal::isWhole($needed)) {
-                $errors['quantity'] = ["{$quantity} kits need {$needed} {$variant['unit_code']} of {$variant['product_name']}, which is counted in whole units."];
+                $errors['quantity'] = [__(':quantity kits need :needed :unit of :product, which is counted in whole units.', ['quantity' => $quantity, 'needed' => $needed, 'unit' => $variant['unit_code'], 'product' => $variant['product_name']])];
             }
             $components[] = ['variant_id' => $c['variant_id'], 'bom_quantity' => $c['quantity'], 'needed' => $needed, 'info' => $variant];
         }

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Hr\Infrastructure\Notifications;
 
+use App\Modules\Shared\Application\Localization\LocalizedText;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;
 
@@ -32,7 +33,7 @@ class HrNotification extends Notification
      */
     public function toArray(object $notifiable): array
     {
-        return $this->payload;
+        return LocalizedText::resolveIn($this->payload);
     }
 
     public function databaseType(object $notifiable): string

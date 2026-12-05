@@ -2,6 +2,7 @@
 
 namespace App\Modules\Storefront\Infrastructure\Notifications;
 
+use App\Modules\Shared\Application\Localization\LocalizedText;
 use App\Modules\Storefront\Infrastructure\Models\BuilderComment;
 use App\Modules\Storefront\Infrastructure\Models\BuilderDocument;
 use App\Modules\Users\Application\Contracts\UserDirectory;
@@ -26,16 +27,16 @@ class BuilderCollaborationNotifier
     public function tookOver(BuilderDocument $document, string $previousUserId, string $byName): void
     {
         $this->send([$previousUserId], BuilderCollaborationNotification::LOCK_TAKEN_OVER, $document, [
-            'title' => "{$byName} took over editing {$document->title}",
-            'message' => 'Your editor is now view-only. Changes you had not saved are kept in your browser: use "Copy my changes" to keep them.',
+            'title' => new LocalizedText('notifications.builder.lock_taken_over.title', ['name' => $byName, 'page' => $document->title]),
+            'message' => new LocalizedText('notifications.builder.lock_taken_over.message'),
         ]);
     }
 
     public function editRequested(BuilderDocument $document, string $holderId, string $byName): void
     {
         $this->send([$holderId], BuilderCollaborationNotification::EDIT_REQUESTED, $document, [
-            'title' => "{$byName} asks to edit {$document->title}",
-            'message' => 'Save your changes and close the editor (or stop editing) so they can take over.',
+            'title' => new LocalizedText('notifications.builder.edit_requested.title', ['name' => $byName, 'page' => $document->title]),
+            'message' => new LocalizedText('notifications.builder.edit_requested.message'),
         ]);
     }
 
@@ -45,8 +46,8 @@ class BuilderCollaborationNotifier
     public function mentioned(BuilderDocument $document, BuilderComment $comment, array $userIds, string $byName): void
     {
         $this->send($userIds, BuilderCollaborationNotification::COMMENT_MENTION, $document, [
-            'title' => "{$byName} mentioned you on {$document->title}",
-            'message' => 'Open the page to read the comment and reply.',
+            'title' => new LocalizedText('notifications.builder.comment_mention.title', ['name' => $byName, 'page' => $document->title]),
+            'message' => new LocalizedText('notifications.builder.comment_mention.message'),
         ], $comment);
     }
 
@@ -56,14 +57,14 @@ class BuilderCollaborationNotifier
     public function replied(BuilderDocument $document, BuilderComment $comment, array $userIds, string $byName): void
     {
         $this->send($userIds, BuilderCollaborationNotification::COMMENT_REPLY, $document, [
-            'title' => "{$byName} replied on {$document->title}",
-            'message' => 'Open the page to read the reply.',
+            'title' => new LocalizedText('notifications.builder.comment_reply.title', ['name' => $byName, 'page' => $document->title]),
+            'message' => new LocalizedText('notifications.builder.comment_reply.message'),
         ], $comment);
     }
 
     /**
      * @param  list<string>  $userIds
-     * @param  array{title: string, message: string}  $text
+     * @param  array{title: LocalizedText, message: LocalizedText}  $text
      */
     private function send(array $userIds, string $type, BuilderDocument $document, array $text, ?BuilderComment $comment = null): void
     {

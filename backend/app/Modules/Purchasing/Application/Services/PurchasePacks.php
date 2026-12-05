@@ -70,7 +70,7 @@ class PurchasePacks
                 $packQuantity = Decimal::round((string) $line['pack_quantity'], 3);
                 $derived = Decimal::mul($packQuantity, $units, 3);
                 if ($quantity !== null && Decimal::compare($quantity, $derived) !== 0) {
-                    $errors["{$key}.quantity"] = ["The quantity must be {$derived} ({$packQuantity} × {$units}), or leave it out."];
+                    $errors["{$key}.quantity"] = [__('The quantity must be :derived (:pack_quantity × :units), or leave it out.', ['derived' => $derived, 'pack_quantity' => $packQuantity, 'units' => $units])];
 
                     continue;
                 }
@@ -95,7 +95,7 @@ class PurchasePacks
             if ($packUnitCost !== null) {
                 $perUnit = Decimal::div($packUnitCost, $units, 4);
                 if ($unitCost !== null && Decimal::compare($unitCost, $perUnit) !== 0) {
-                    $errors["{$key}.unit_cost"] = ["The unit cost must be {$perUnit} ({$packUnitCost} ÷ {$units}), or leave it out."];
+                    $errors["{$key}.unit_cost"] = [__('The unit cost must be :per_unit (:pack_unit_cost ÷ :units), or leave it out.', ['per_unit' => $perUnit, 'pack_unit_cost' => $packUnitCost, 'units' => $units])];
 
                     continue;
                 }

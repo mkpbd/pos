@@ -92,9 +92,9 @@ class ConvertRequisition
                     if (Decimal::compare($quantity, '0') <= 0) {
                         $errors["{$prefix}.{$i}.quantity"] = [Decimal::compare($open, '0') <= 0 ? 'This line is already fully converted.' : 'Enter a quantity greater than zero.'];
                     } elseif (Decimal::compare($quantity, $open) > 0) {
-                        $errors["{$prefix}.{$i}.quantity"] = ["Only {$open} still open on this line."];
+                        $errors["{$prefix}.{$i}.quantity"] = [__('Only :open still open on this line.', ['open' => $open])];
                     } elseif ($variant !== null && ! $variant['allow_decimal'] && ! Decimal::isWhole($quantity)) {
-                        $errors["{$prefix}.{$i}.quantity"] = ["{$variant['product_name']} is bought in whole units ({$variant['unit_code']})."];
+                        $errors["{$prefix}.{$i}.quantity"] = [__(':product is bought in whole units (:unit).', ['product' => $variant['product_name'], 'unit' => $variant['unit_code']])];
                     }
                     $used[$line->id] = Decimal::add($used[$line->id] ?? '0', $quantity, 3);
                     $out[] = ['line' => $line, 'quantity' => $quantity, 'index' => $i, 'supplier_id' => $entry['supplier_id'] ?? null];
@@ -111,7 +111,7 @@ class ConvertRequisition
                 $supplierId = $r['supplier_id'] ?? $r['line']->suggested_supplier_id ?? ($preferred[$r['line']->variant_id]['supplier_id'] ?? null);
                 if ($supplierId === null) {
                     $name = $variants[$r['line']->variant_id]['product_name'] ?? 'this line';
-                    $errors["purchase_orders.lines.{$r['index']}.supplier_id"] = ["Choose a supplier for {$name}."];
+                    $errors["purchase_orders.lines.{$r['index']}.supplier_id"] = [__('Choose a supplier for :name.', ['name' => $name])];
                 }
                 $poResolved[$k]['supplier_id'] = $supplierId;
             }
@@ -124,7 +124,7 @@ class ConvertRequisition
                 if ($supplier === null || $supplier['archived']) {
                     $errors["purchase_orders.lines.{$r['index']}.supplier_id"] = ['The selected supplier does not exist.'];
                 } elseif (! $supplier['is_active']) {
-                    $errors["purchase_orders.lines.{$r['index']}.supplier_id"] = ["{$supplier['name']} is inactive."];
+                    $errors["purchase_orders.lines.{$r['index']}.supplier_id"] = [__(':supplier is inactive.', ['supplier' => $supplier['name']])];
                 }
             }
             if ($errors !== []) {

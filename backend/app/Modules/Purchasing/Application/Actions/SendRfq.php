@@ -95,7 +95,8 @@ class SendRfq
                         'line_count' => $lineCount,
                     ],
                     filename: RfqDocument::filename($rfq, $contact),
-                    pdfBase64: base64_encode($this->document->render($rfq, $target->supplier_id)),
+                    // BN4: the supplier's copy stays English (suppliers have no language of their own).
+                    pdfBase64: base64_encode($this->document->render($rfq, $target->supplier_id, 'en')),
                 )];
             }
             $target->forceFill([

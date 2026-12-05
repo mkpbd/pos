@@ -61,7 +61,7 @@ class ManageVariantLocations
                 }
                 // An inactive location may stay where it is, but cannot be newly assigned.
                 if (! $location->is_active && ! $current->contains('location_id', $location->id)) {
-                    throw ValidationException::withMessages(["locations.{$i}.location_id" => ["Location {$location->code} is inactive."]]);
+                    throw ValidationException::withMessages(["locations.{$i}.location_id" => [__('Location :code is inactive.', ['code' => $location->code])]]);
                 }
             }
 
@@ -106,7 +106,7 @@ class ManageVariantLocations
                 throw ValidationException::withMessages(['location_id' => ['This location does not exist in the store.']]);
             }
             if (! $location->is_active) {
-                throw ValidationException::withMessages(['location_id' => ["Location {$location->code} is inactive."]]);
+                throw ValidationException::withMessages(['location_id' => [__('Location :code is inactive.', ['code' => $location->code])]]);
             }
 
             $counts = ['primary' => 0, 'overflow' => 0, 'skipped' => 0];

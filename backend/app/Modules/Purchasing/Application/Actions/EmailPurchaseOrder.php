@@ -40,7 +40,7 @@ class EmailPurchaseOrder
             $contact = $this->suppliers->contacts($locked->organization_id, [$locked->supplier_id])[$locked->supplier_id];
             $address = filled($to) ? (string) $to : $contact['email'];
             if ($address === null || filter_var($address, FILTER_VALIDATE_EMAIL) === false) {
-                throw ValidationException::withMessages(['to' => [filled($to) ? 'Enter a valid e-mail address.' : "{$contact['name']} has no e-mail address; enter one."]]);
+                throw ValidationException::withMessages(['to' => [filled($to) ? 'Enter a valid e-mail address.' : __(':contact has no e-mail address; enter one.', ['contact' => $contact['name']])]]);
             }
             $letterhead = $this->letterhead->forOrganization($locked->organization_id);
 
@@ -55,7 +55,8 @@ class EmailPurchaseOrder
                     'currency' => $locked->currency,
                 ],
                 filename: PurchaseOrderDocument::filename($locked, $contact),
-                pdfBase64: base64_encode($this->document->render($locked)),
+                // BN4: the supplier's copy stays English (suppliers have no language of their own).
+                pdfBase64: base64_encode($this->document->render($locked, 'en')),
             );
             $previous = $locked->emailed_to;
             $locked->forceFill(['emailed_at' => now(), 'emailed_to' => $address])->save();

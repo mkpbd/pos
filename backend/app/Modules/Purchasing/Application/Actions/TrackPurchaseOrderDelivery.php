@@ -45,7 +45,7 @@ class TrackPurchaseOrderDelivery
             $locked = $this->lockOpen($order);
             $from = $locked->expected_date?->toDateString();
             if ($date < $locked->order_date->toDateString()) {
-                throw ValidationException::withMessages(['expected_date' => ['The expected date cannot be before the order date ('.$locked->order_date->toDateString().').']]);
+                throw ValidationException::withMessages(['expected_date' => [__('The expected date cannot be before the order date (:date).', ['date' => $locked->order_date->toDateString()])]]);
             }
             if ($date === $from) {
                 throw ValidationException::withMessages(['expected_date' => ['The order is already expected on that date.']]);
@@ -101,7 +101,7 @@ class TrackPurchaseOrderDelivery
             $contact = $this->suppliers->contacts($locked->organization_id, [$locked->supplier_id])[$locked->supplier_id];
             $address = filled($to) ? (string) $to : $contact['email'];
             if ($address === null || filter_var($address, FILTER_VALIDATE_EMAIL) === false) {
-                throw ValidationException::withMessages(['to' => [filled($to) ? 'Enter a valid e-mail address.' : "{$contact['name']} has no e-mail address; enter one."]]);
+                throw ValidationException::withMessages(['to' => [filled($to) ? 'Enter a valid e-mail address.' : __(':contact has no e-mail address; enter one.', ['contact' => $contact['name']])]]);
             }
             $letterhead = $this->letterhead->forOrganization($locked->organization_id);
             $mail = new PurchaseOrderReminderMail(
@@ -111,7 +111,8 @@ class TrackPurchaseOrderDelivery
                 order: ['number' => $locked->number, 'due_date' => $locked->expected_date?->format('d M Y')],
                 message: filled($message) ? (string) $message : null,
                 filename: PurchaseOrderDocument::filename($locked, $contact),
-                pdfBase64: base64_encode($this->document->render($locked)),
+                // BN4: the supplier's copy stays English (suppliers have no language of their own).
+                pdfBase64: base64_encode($this->document->render($locked, 'en')),
             );
 
             $followUp = $this->followUp($locked, PurchaseOrderFollowUp::REMINDER, "Reminder e-mailed to {$address}.", null);

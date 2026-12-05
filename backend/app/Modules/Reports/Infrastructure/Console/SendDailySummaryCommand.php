@@ -10,6 +10,7 @@ use App\Modules\Reports\Application\ReportRunner;
 use App\Modules\Reports\Application\Reports\PaymentCollectionsReport;
 use App\Modules\Reports\Infrastructure\Notifications\DailySummaryNotification;
 use App\Modules\Shared\Application\Contracts\TenantUser;
+use App\Modules\Shared\Application\Localization\LocalizedText;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Shared\Infrastructure\Persistence\AlertRun;
 use App\Modules\Suppliers\Application\Contracts\SupplierDirectory;
@@ -125,13 +126,14 @@ class SendDailySummaryCommand extends Command
         ];
 
         return [
-            'title' => 'Daily summary for '.CarbonImmutable::parse($day)->format('j M Y'),
-            'message' => sprintf(
-                'Sales %s %s from %d sale%s and %d web order%s; cash collected %s %s; refunds %s %s; %d item%s low on stock.',
-                $figures['sales_total'], $currency, $figures['sales_count'], $figures['sales_count'] === 1 ? '' : 's',
-                $figures['web_orders'], $figures['web_orders'] === 1 ? '' : 's', $cash, $currency, $figures['refunds'], $currency,
-                $figures['low_stock_count'], $figures['low_stock_count'] === 1 ? '' : 's',
-            ),
+            'title' => new LocalizedText('notifications.daily_summary.title', ['date' => LocalizedText::date(CarbonImmutable::parse($day))]),
+            'message' => new LocalizedText('notifications.daily_summary.message', [
+                'total' => (string) $figures['sales_total'], 'currency' => $currency,
+                'sales' => LocalizedText::choice('notifications.daily_summary.sales', $figures['sales_count']),
+                'web' => LocalizedText::choice('notifications.daily_summary.web_orders', $figures['web_orders']),
+                'cash' => (string) $cash, 'refunds' => (string) $figures['refunds'],
+                'low' => LocalizedText::choice('notifications.daily_summary.items', $figures['low_stock_count']),
+            ]),
         ] + $figures + ['link' => '/dashboard'];
     }
 }

@@ -6,6 +6,7 @@ use App\Modules\Organizations\Application\Contracts\OrganizationDirectory;
 use App\Modules\Purchasing\Application\Queries\SupplierBillsDue;
 use App\Modules\Purchasing\Infrastructure\Notifications\SupplierBillsDueNotification;
 use App\Modules\Shared\Application\Contracts\TenantUser;
+use App\Modules\Shared\Application\Localization\LocalizedText;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Shared\Infrastructure\Persistence\AlertRun;
 use App\Modules\Suppliers\Application\Contracts\SupplierDirectory;
@@ -82,12 +83,15 @@ class SendSupplierBillsDueCommand extends Command
      */
     public static function payload(array $digest, string $day, int $days): array
     {
-        $bills = fn (int $n) => $n.' bill'.($n === 1 ? '' : 's');
+        $bills = fn (int $n) => LocalizedText::choice('notifications.supplier_bills_due.bills', $n);
 
         return [
-            'title' => 'Supplier bills due',
-            'message' => sprintf('%s overdue (%s); %s due within %d day%s (%s).', $bills($digest['overdue_count']), $digest['overdue_amount'],
-                $bills($digest['due_soon_count']), $days, $days === 1 ? '' : 's', $digest['due_soon_amount']),
+            'title' => new LocalizedText('notifications.supplier_bills_due.title'),
+            'message' => new LocalizedText('notifications.supplier_bills_due.message', [
+                'overdue' => $bills($digest['overdue_count']), 'overdue_amount' => $digest['overdue_amount'],
+                'due_soon' => $bills($digest['due_soon_count']), 'due_soon_amount' => $digest['due_soon_amount'],
+                'days' => LocalizedText::choice('notifications.supplier_bills_due.days', $days),
+            ]),
             'days_ahead' => $days,
         ] + $digest + ['date' => $day, 'link' => '/purchasing/bills'];
     }

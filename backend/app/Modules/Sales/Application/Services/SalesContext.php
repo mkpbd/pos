@@ -62,7 +62,7 @@ class SalesContext
             throw ValidationException::withMessages(['customer_id' => ['The selected customer does not exist.']]);
         }
         if (! $customer['is_active']) {
-            throw ValidationException::withMessages(['customer_id' => ["{$customer['name']} is inactive."]]);
+            throw ValidationException::withMessages(['customer_id' => [__(':customer is inactive.', ['customer' => $customer['name']])]]);
         }
 
         return $customer;

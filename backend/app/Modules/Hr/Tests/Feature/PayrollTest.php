@@ -514,6 +514,44 @@ class PayrollTest extends TestCase
     /**
      * @return array<string, string>
      */
+    public function test_payslip_and_salary_sheet_print_in_the_staff_users_language(): void
+    {
+        // BN4: a Bangla user gets Bangla labels, month and amount in words (Latin digits); English is unchanged.
+        ['org' => $org, 'admin' => $admin, 'branch' => $branch] = $this->payrollShop();
+        $run = $this->approvedRun($org, $admin, $branch->id);
+        $karim = collect($run['lines'])->firstWhere('employee.code', 'EMP-000001')['id'];
+        $pdf = $this->fakePdfRenderer();
+
+        $admin->forceFill(['locale' => 'bn'])->save();
+        $this->actingAsUser($admin);
+        $this->get("/api/v1/hr/payroll-runs/{$run['id']}/lines/{$karim}/payslip")->assertOk();
+        $html = $pdf->lastHtml();
+        foreach (['<html lang="bn">', 'পে-স্লিপ', 'বেতন — নভেম্বর 2026', 'মূল বেতন', 'বাড়িভাড়া', 'উৎসে কর কর্তন', 'ভবিষ্য তহবিল', 'নিট বেতন', '13,195.00',
+            'কথায়: তেরো হাজার এক শত পঁচানব্বই টাকা মাত্র', 'ব্যাংক', 'হাজিরা', 'অনুমোদিত স্বাক্ষর'] as $text) {
+            $this->assertStringContainsString($text, $html);
+        }
+        foreach (['Net pay', 'In words', 'Taka', 'November'] as $text) {
+            $this->assertStringNotContainsString($text, Str::after($html, '<body>'));
+        }
+        $this->assertStringContainsString('<span class="pageNumber"></span> / <span class="totalPages"></span>', $pdf->rendered[0]['footer']);
+        $this->get("/api/v1/hr/payroll-runs/{$run['id']}/salary-sheet")->assertOk();
+        foreach (['বেতন শিট', 'অবস্থা: অনুমোদিত', 'মোট (2 জন)', 'নিট বেতন', 'মোবাইল'] as $text) {
+            $this->assertStringContainsString($text, $pdf->lastHtml());
+        }
+
+        $admin->forceFill(['locale' => 'en'])->save();
+        $this->actingAsUser($admin);
+        $this->get("/api/v1/hr/payroll-runs/{$run['id']}/lines/{$karim}/payslip")->assertOk();
+        foreach (['<html lang="en">', 'Payslip', 'Salary — November 2026', 'Net pay', 'In words: Taka thirteen thousand one hundred ninety-five only', 'Bank', 'Authorised signature'] as $text) {
+            $this->assertStringContainsString($text, $pdf->lastHtml());
+        }
+        $this->assertStringContainsString('<span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span>', $pdf->rendered[2]['footer']);
+        $this->get("/api/v1/hr/payroll-runs/{$run['id']}/salary-sheet")->assertOk();
+        foreach (['Salary sheet', 'Status: Approved', 'Total (2)', 'Mobile'] as $text) {
+            $this->assertStringContainsString($text, $pdf->lastHtml());
+        }
+    }
+
     private function key(): array
     {
         return ['Idempotency-Key' => (string) Str::uuid()];

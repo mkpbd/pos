@@ -44,7 +44,7 @@ class GenerateBarcodes
                 ->whereKey($variantIds)->with('barcodes')->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             $missing = array_values(array_diff($variantIds, $variants->keys()->all()));
             if ($missing !== []) {
-                throw ValidationException::withMessages(['variant_ids' => ['Some products do not exist: '.implode(', ', $missing).'.']]);
+                throw ValidationException::withMessages(['variant_ids' => [__('Some products do not exist: :ids.', ['ids' => implode(', ', $missing)])]]);
             }
 
             $results = [];

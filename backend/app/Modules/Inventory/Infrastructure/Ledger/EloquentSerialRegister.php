@@ -244,7 +244,7 @@ class EloquentSerialRegister implements SerialRegister
             }
             $key = mb_strtolower($serial);
             if (isset($keys[$key])) {
-                throw ValidationException::withMessages(['serials' => ["Serial {$serial} is entered twice."]]);
+                throw ValidationException::withMessages(['serials' => [__('Serial :serial is entered twice.', ['serial' => $serial])]]);
             }
             $keys[$key] = $serial;
         }

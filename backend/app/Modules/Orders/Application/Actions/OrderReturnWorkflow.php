@@ -190,7 +190,7 @@ class OrderReturnWorkflow
                 $seen[$id] = true;
                 $quantity = Decimal::round((string) $change['quantity'], 3);
                 if (Decimal::isNegative($quantity) || Decimal::compare($quantity, (string) $line->requested_quantity) > 0) {
-                    $errors["lines.{$i}.quantity"] = ['Between 0 and the requested '.self::quantity((string) $line->requested_quantity).'.'];
+                    $errors["lines.{$i}.quantity"] = [__('Between 0 and the requested :quantity.', ['quantity' => self::quantity((string) $line->requested_quantity)])];
 
                     continue;
                 }
@@ -203,7 +203,7 @@ class OrderReturnWorkflow
             $shipping = Money::of($shippingRefund ?? '0', $r->currency);
             $shippingLeft = Money::of((string) $order->shipping_total, $r->currency)->minus(Money::of($this->policy->shippingRefunded($order, $r->id), $r->currency));
             if ($shipping->isNegative() || $shipping->greaterThan($shippingLeft)) {
-                $errors['shipping_refund'] = ["At most {$shippingLeft->amount()} of the delivery fee can be refunded."];
+                $errors['shipping_refund'] = [__('At most :shipping_left of the delivery fee can be refunded.', ['shipping_left' => $shippingLeft->amount()])];
             }
             if ($errors !== []) {
                 throw ValidationException::withMessages($errors);
@@ -451,7 +451,7 @@ class OrderReturnWorkflow
                 continue;
             }
             if (isset($seen[$id])) {
-                $errors["lines.{$i}.order_line_id"] = ["{$line->product_name} is listed twice."];
+                $errors["lines.{$i}.order_line_id"] = [__(':product is listed twice.', ['product' => $line->product_name])];
 
                 continue;
             }

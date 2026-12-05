@@ -149,7 +149,7 @@ class GoodsReceiptController
                 'number' => $receipt->number,
                 'store' => $store === null ? '' : $store['name'].' — '.$store['branch_name'],
                 'source_label' => 'Supplier',
-                'source' => trim(($supplier['name'] ?? '').($receipt->supplier_invoice_number ? ' · Invoice '.$receipt->supplier_invoice_number : '')),
+                'source' => trim(($supplier['name'] ?? '').($receipt->supplier_invoice_number ? ' · '.__('documents.invoice').' '.$receipt->supplier_invoice_number : '')),
                 'date' => $receipt->created_at,
             ], $lines), 200, [
                 'Content-Type' => 'application/pdf',

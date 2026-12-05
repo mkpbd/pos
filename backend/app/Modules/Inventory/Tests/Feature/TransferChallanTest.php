@@ -52,6 +52,44 @@ class TransferChallanTest extends TestCase
         }
     }
 
+    public function test_challan_and_pick_list_print_in_the_staff_users_language(): void
+    {
+        // BN4: Bangla labels, status word and Bangla month with Latin digits; English unchanged.
+        $pdf = $this->fakePdfRenderer();
+        ['admin' => $admin, 'organization' => $org] = $this->provisionTenant();
+        $north = $this->createBranch($org, 'NORTH');
+        $pills = $this->stockedVariant($org, 'Paracetamol', ['track_batches' => true]);
+        $from = $this->mainStoreId($org);
+        $this->actingAsUser($admin)->adjust($from, 'opening', ['variant_id' => $pills->id, 'quantity' => '10', 'unit_cost' => '6.75', 'batch_number' => 'B-77', 'expires_on' => '2027-03-31']);
+        $transfer = $this->postJson('/api/v1/inventory/transfers', [
+            'from_store_id' => $from, 'to_store_id' => $north->stores()->firstOrFail()->id,
+            'lines' => [['variant_id' => $pills->id, 'quantity' => '4', 'batch_id' => $this->getJson('/api/v1/inventory/batches')->json('data.0.batch.id')]],
+        ])->assertCreated()->json('data');
+
+        $admin->forceFill(['locale' => 'bn'])->save();
+        $this->actingAsUser($admin);
+        $this->get("/api/v1/inventory/transfers/{$transfer['id']}/challan.pdf")->assertOk();
+        foreach (['<html lang="bn">', 'ডেলিভারি চালান', 'অবস্থা: পথে আছে', 'প্রেরক', 'প্রাপক', 'পাঠানো পরিমাণ', 'মেয়াদ 31 মার্চ 2027', 'B-77', 'Paracetamol', 'প্রেরণকারী', 'গ্রহণকারী'] as $text) {
+            $this->assertStringContainsString($text, $pdf->lastHtml());
+        }
+        $this->assertStringNotContainsString('Delivery challan', $pdf->lastHtml());
+        $this->get("/api/v1/inventory/transfers/{$transfer['id']}/pick-list?format=pdf")->assertOk();
+        foreach (['ট্রান্সফারের পিক লিস্ট', 'অবস্থা: পথে আছে', 'প্রেরক: Main Store', 'লোকেশন', 'SKU / বারকোড', 'সংগ্রহকারী', 'যাচাইকারী'] as $text) {
+            $this->assertStringContainsString($text, $pdf->lastHtml());
+        }
+
+        $admin->forceFill(['locale' => 'en'])->save();
+        $this->actingAsUser($admin);
+        $this->get("/api/v1/inventory/transfers/{$transfer['id']}/challan.pdf")->assertOk();
+        foreach (['<html lang="en">', 'Delivery challan', 'Status: In transit', 'From', 'Quantity sent', 'Exp. 31 Mar 2027', 'Dispatched by'] as $text) {
+            $this->assertStringContainsString($text, $pdf->lastHtml());
+        }
+        $this->get("/api/v1/inventory/transfers/{$transfer['id']}/pick-list?format=pdf")->assertOk();
+        foreach (['Transfer pick list', 'Status: In transit', 'From: Main Store', 'SKU / barcode', 'Picked by'] as $text) {
+            $this->assertStringContainsString($text, $pdf->lastHtml());
+        }
+    }
+
     public function test_challan_follows_branch_access_and_tenant_isolation(): void
     {
         $this->fakePdfRenderer();

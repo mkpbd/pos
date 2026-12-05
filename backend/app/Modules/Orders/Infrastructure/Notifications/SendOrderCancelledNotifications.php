@@ -5,6 +5,7 @@ namespace App\Modules\Orders\Infrastructure\Notifications;
 use App\Modules\Orders\Application\Events\OrderCancelledByCustomer;
 use App\Modules\Orders\Infrastructure\Models\Order;
 use App\Modules\Orders\Presentation\Http\Support\OrderPresenter;
+use App\Modules\Shared\Application\Localization\LocalizedText;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Storefront\Application\Queries\StorefrontConfig;
 use App\Modules\Users\Application\Contracts\UserDirectory;
@@ -43,10 +44,10 @@ class SendOrderCancelledNotifications
             $recipients = $this->users->withPermission($event->organizationId, 'web_orders.view');
             if ($recipients->isNotEmpty()) {
                 Notification::send($recipients, new OrderCancelledNotification([
-                    'title' => "Order {$order->number} cancelled by the customer",
+                    'title' => new LocalizedText('notifications.order_cancelled.title', ['number' => $order->number]),
                     'message' => $order->cancel_reason === null
-                        ? "{$order->contact_name} cancelled the order."
-                        : "{$order->contact_name} cancelled the order: {$order->cancel_reason}",
+                        ? new LocalizedText('notifications.order_cancelled.message', ['name' => $order->contact_name])
+                        : new LocalizedText('notifications.order_cancelled.message_with_reason', ['name' => $order->contact_name, 'reason' => $order->cancel_reason]),
                     'order_id' => $order->id,
                     'number' => $order->number,
                     'reason' => $order->cancel_reason,

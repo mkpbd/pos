@@ -5,6 +5,7 @@ namespace App\Modules\Inventory\Infrastructure\Documents;
 use App\Modules\Inventory\Application\Queries\PutAwayList;
 use App\Modules\Shared\Application\Contracts\DocumentLetterhead;
 use App\Modules\Shared\Application\Export\PdfRenderer;
+use App\Modules\Shared\Infrastructure\Export\DocumentText;
 use App\Modules\Shared\Infrastructure\Export\ExportValues;
 use App\Modules\Shared\Infrastructure\Export\PdfFonts;
 use Carbon\CarbonImmutable;
@@ -48,9 +49,13 @@ class PutAwayDocument
             'fontCss' => PdfFonts::css(),
             'letterhead' => $letterhead,
             'number' => $header['number'],
-            'meta' => [CarbonImmutable::instance($header['date'])->setTimezone($timezone)->format('d M Y'), count($lines).' '.(count($lines) === 1 ? 'line' : 'lines')],
+            'meta' => [DocumentText::date(CarbonImmutable::instance($header['date'])->setTimezone($timezone)), trans_choice('documents.put_away.lines', count($lines), ['count' => count($lines)])],
             'store' => $header['store'],
-            'sourceLabel' => $header['source_label'],
+            'sourceLabel' => match ($header['source_label']) {
+                'Supplier' => __('documents.supplier'),
+                'Transfer from' => __('documents.transfer_from'),
+                default => $header['source_label'],
+            },
             'source' => $header['source'],
             'lines' => array_map(fn (array $line) => [
                 'location' => $line['location']['code'] ?? null,
@@ -59,7 +64,7 @@ class PutAwayDocument
                 'name' => $line['variant'] === null ? '' : $line['variant']['product_name'].($line['variant']['variant_name'] ? ' — '.$line['variant']['variant_name'] : ''),
                 'unit' => $line['variant']['unit_code'] ?? '',
                 'batch' => $line['batch']['batch_number'] ?? null,
-                'expires_on' => isset($line['batch']['expires_on']) ? CarbonImmutable::parse($line['batch']['expires_on'])->format('d M Y') : null,
+                'expires_on' => isset($line['batch']['expires_on']) ? DocumentText::date(CarbonImmutable::parse($line['batch']['expires_on'])) : null,
                 'quantity' => ExportValues::quantity($line['quantity']),
             ], $lines),
         ])->render();
@@ -73,6 +78,6 @@ class PutAwayDocument
     private static function footer(string $number): string
     {
         return '<div style="width:100%;font-size:8px;color:#555;padding:0 10mm;font-family:sans-serif;display:flex;justify-content:space-between">'
-            .'<span>'.e($number).' · Put-away list</span><span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span></div>';
+            .'<span>'.e(__('documents.put_away.footer', ['number' => $number])).'</span><span>'.DocumentText::pages().'</span></div>';
     }
 }

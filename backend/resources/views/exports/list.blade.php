@@ -5,7 +5,7 @@
     $contact = array_values(array_filter([$letterhead['address'] ?? null, $letterhead['phone'] ?? null, $letterhead['email'] ?? null]));
 @endphp
 <!doctype html>
-<html lang="en">
+<html lang="{{ app()->getLocale() }}">
 <head>
 <meta charset="utf-8">
 <title>{{ $document->title }}</title>
@@ -14,7 +14,7 @@
 @page { size: A4 {{ $landscape ? 'landscape' : 'portrait' }}; }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
-body { font-family: 'Poppins', 'Hind Siliguri', sans-serif; font-size: 9pt; color: #1f2933; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font-family: 'Poppins', 'Hind Siliguri', 'Noto Sans Bengali', 'Nirmala UI', Vrinda, sans-serif; font-size: 9pt; color: #1f2933; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .letterhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; border-bottom: 2px solid #1f3a5f; padding-bottom: 6px; margin-bottom: 8px; }
 .letterhead .org { display: flex; gap: 10px; align-items: center; }
 .letterhead img { max-height: 42px; max-width: 120px; object-fit: contain; }
@@ -52,14 +52,14 @@ tbody tr:nth-child(even) td { background: #f8fafc; }
                 <p class="org-meta">{{ implode(' · ', $contact) }}</p>
             @endif
             @if (! empty($letterhead['tax_number']))
-                <p class="org-meta">Tax no. {{ $letterhead['tax_number'] }}</p>
+                <p class="org-meta">{{ __('documents.tax_no', ['number' => $letterhead['tax_number']]) }}</p>
             @endif
         </div>
     </div>
     <div class="doc-meta">
-        <div>Generated {{ $generatedAt }}</div>
+        <div>{{ __('documents.export.generated', ['at' => $generatedAt]) }}</div>
         @if ($document->generatedBy)
-            <div>by {{ $document->generatedBy }}</div>
+            <div>{{ __('documents.export.by', ['name' => $document->generatedBy]) }}</div>
         @endif
     </div>
 </header>
@@ -81,10 +81,10 @@ tbody tr:nth-child(even) td { background: #f8fafc; }
                 @endforeach
             </tr>
         @empty
-            <tr><td class="empty" colspan="{{ count($columns) }}">No records match these filters.</td></tr>
+            <tr><td class="empty" colspan="{{ count($columns) }}">{{ __('documents.export.empty') }}</td></tr>
         @endforelse
     </tbody>
 </table>
-<p class="count">{{ number_format(count($rows)) }} {{ count($rows) === 1 ? 'record' : 'records' }}</p>
+<p class="count">{{ trans_choice('documents.export.count', count($rows), ['count' => number_format(count($rows))]) }}</p>
 </body>
 </html>

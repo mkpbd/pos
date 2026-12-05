@@ -8,6 +8,7 @@ use App\Modules\Reviews\Application\Events\ProductQuestionAsked;
 use App\Modules\Reviews\Domain\QuestionStatus;
 use App\Modules\Reviews\Infrastructure\Models\ProductQuestion;
 use App\Modules\Shared\Application\Localization\LocaleContext;
+use App\Modules\Shared\Application\Localization\LocalizedText;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Storefront\Application\Queries\StorefrontConfig;
 use App\Modules\Users\Application\Contracts\UserDirectory;
@@ -47,11 +48,14 @@ class SendProductQuestionNotifications implements ShouldQueue
             if ($recipients->isEmpty()) {
                 return;
             }
-            $product = app(StorefrontCatalog::class)->productSummaries([$question->product_id])[$question->product_id]['name'] ?? 'a product';
+            $product = app(StorefrontCatalog::class)->productSummaries([$question->product_id])[$question->product_id]['name']
+                ?? new LocalizedText('notifications.fallback.a_product');
 
             Notification::send($recipients, new ProductQuestionNotification([
-                'title' => 'New product question',
-                'message' => "{$question->name} asked about {$product}: ".Str::limit($question->question, 120),
+                'title' => new LocalizedText('notifications.product_question.title'),
+                'message' => new LocalizedText('notifications.product_question.message', [
+                    'name' => $question->name, 'product' => $product, 'question' => Str::limit($question->question, 120),
+                ]),
                 'question_id' => $question->id,
                 'product_id' => $question->product_id,
                 'url' => self::LINK,
