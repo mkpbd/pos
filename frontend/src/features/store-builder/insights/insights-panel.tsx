@@ -181,9 +181,9 @@ function Figures({ data, noun }: { data: DocumentInsights; noun: string }) {
       <p className="text-base leading-snug font-semibold" data-testid="insights-headline">{headline(t, noun)}</p>
       <ul className="grid grid-cols-2 gap-2" aria-label={tr('builderPanels.insights.keyFigures')}>
         {tiles.map((tile) => (
-          <li key={tile.key} className="flex flex-col gap-0.5 rounded-md border p-2.5" data-testid={`insights-${tile.key}`}>
+          <li key={tile.key} className="flex min-w-0 flex-col gap-0.5 rounded-lg border p-2.5" data-testid={`insights-${tile.key}`}>
             <span className="text-xs text-muted-foreground">{tile.label}</span>
-            <span className="text-lg font-semibold">{tile.value}</span>
+            <span className="text-lg font-semibold break-words">{tile.value}</span>
             <span className="text-xs text-muted-foreground">{tile.detail}</span>
           </li>
         ))}
@@ -198,7 +198,7 @@ function DailyFigures({ data, timeZone }: { data: DocumentInsights; timeZone: st
   const title = t(metric === 'views' ? 'builderPanels.insights.visitsEachDay' : 'builderPanels.insights.ordersEachDay')
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <SectionTitle>{t('builderPanels.insights.eachDay')}</SectionTitle>
         <Tabs value={metric} onValueChange={(v) => setMetric(v as 'views' | 'orders')}>
           <TabsList aria-label={t('builderPanels.insights.metric')} className="h-8">

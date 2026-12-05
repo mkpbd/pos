@@ -21,6 +21,70 @@ The online store can wear four looks — *Default* (unchanged), *Vegan Store*, *
 #### Tests
 - Backend 768 (PostgreSQL: 767 pass, 1 opt-in skip); vitest 900; mocked Playwright `storefront-themes.spec.ts` (each preset, desktop + mobile) and the admin preset mock.
 
+### B23b — Page builder: UI design and ease of use ("compact pro")
+
+Second of three page-builder improvement phases. Layout, look and interaction only: no behaviour change, no new packages, no backend change.
+
+#### Changed
+- **One look:**
+  - 32 px controls with one focus ring;
+  - uppercase section titles and one `PanelHeader` (`features/store-builder/panel-header.tsx`) on every side panel;
+  - status colours use the `warning` / `info` / `success` tokens and `Badge` variants, so dark mode works in tips, comments, publish, wizard, Layers and the inspector.
+- **Builder accent tokens:** `--builder-accent`, `--builder-spacing` and `--builder-comment` in `index.css` (light + dark).
+  - They are used for canvas selection, hover, handles, drop lines and Layers selection.
+  - The canvas iframe mirrors `--builder-accent` in its own CSS.
+  - Canvas chrome on the (always light) store page uses the light values.
+- **Left icon rail** (44 px):
+  - Add, Layers, Templates, Global | Check, Comments, Insights, A/B, with count badges;
+  - arrow-key navigation;
+  - the left panel is a fixed 288 px, so the canvas no longer jumps;
+  - clicking the active item hides the panel.
+- **Toolbar in three zones:**
+  - left: title and save status;
+  - centre: devices, width, a zoom % readout (readout only) and a **View** menu (language, preview as + sample, motion);
+  - right: undo / redo, Preview, Publish, ⋯.
+- **Mini toolbar:** at most about 6 inline actions; the rest (timeline, layouts, save template, hide, select parent, clipboard) sit under ⋯.
+- **Inspector:**
+  - a compact top: a one-row device banner, the Easy switch moved out of the header, "AI is off" on one line;
+  - collapsible groups everywhere (Content / Items / Link / Effects / More settings; Bangla closed by default), remembered per group for the session; a problem opens its group;
+  - hints are `text-xs`, and long ones move into a HelpTip;
+  - inspector tabs use the `line` variant (AA contrast);
+  - 24 px reset and help targets.
+- **Spacing box** is a box model: a margin ring around a padding ring, four typed inputs each, linked toggles kept. Alignment options are icons instead of ↔ / ⇹.
+- **Layers:**
+  - sections, rows and columns collapse (chevron, ← / →), with the state per page for the session;
+  - no "Column 1 of 1" row;
+  - indent guides; faint row actions;
+  - screen readers get the full tree size and position even with windowed rows.
+- **Empty and loading states:**
+  - the shared `EmptyState` is used in the Layers, Add, Global, Templates, Comments, Insights and A/B panels;
+  - the editor route shows a skeleton (toolbar, rail, panels) instead of a bare spinner;
+  - the placement note over the canvas is one line, with details in a popover.
+- **Publish dialog:** page check first, then Now / Later, then the note.
+- **Start screen:**
+  - sticky "Go to a group" chips with counts, and collapsible groups;
+  - the guide shrinks to a one-line progress strip that still offers the next step.
+- **Templates panel and wizard:** use the shared Segmented control and Select primitive.
+
+#### Tests
+- New tests:
+  - `b23b-shell` (rail, collapse, toolbar zoom / View, mini-toolbar overflow, skeleton);
+  - `b23b-layers` (collapse, aria tree position);
+  - `b23b-publish-dialog` (section order);
+  - `inspector-group` (remembered groups).
+- About 25 existing tests were updated only where the structure changed on purpose (left tabs became rail buttons, View menu, Select primitive, box-model spacing).
+- vitest 3857 passed, 3 skipped; typecheck, lint, build and the bundle budget clean:
+  - editor 352.1 kB gzip (budget 385.3);
+  - first chunk 93.7 kB (budget 100.7);
+  - canvas 419.2 kB (budget 463.6).
+- Browser tests not run (owner's instruction); "no sideways scroll at 1280 px" is reasoned from widths, not measured.
+
+#### Known limits
+- Builder buttons mostly stay the Button `sm` size (28 px).
+- A/B arm, avatar and heat-map colours stay hard-coded (identity colours, or they sit on store content).
+- The Layers chevron is mouse-only; the keyboard uses ← / →.
+- The popup settings and SEO panels were not restyled.
+
 ### B23a — Page builder: faster and lighter, known rough edges fixed
 
 First of three page-builder improvement phases (B23a speed and rough edges; B23b UI design and ease of use; B23c new design power). No new packages, no migration.

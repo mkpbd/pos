@@ -80,7 +80,7 @@ export function LengthControl({ label, value, onChange, units = ['px', 'rem', '%
             setAmount(next)
             commit(next, unit)
           }}
-          className="h-8 w-full min-w-0 rounded-l-md border bg-transparent px-2 text-sm tabular-nums shadow-xs outline-none focus-visible:z-10 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60 aria-invalid:border-destructive dark:bg-input/30"
+          className="h-8 w-full min-w-0 rounded-l-lg border border-input bg-transparent px-2 text-sm tabular-nums shadow-xs outline-none focus-visible:z-10 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60 aria-invalid:border-destructive dark:bg-input/30"
         />
         <select
           aria-label={t('builderTools.control.unit', { label })}
@@ -97,7 +97,7 @@ export function LengthControl({ label, value, onChange, units = ['px', 'rem', '%
             setAmount(nextAmount)
             commit(nextAmount, nextUnit)
           }}
-          className="h-8 shrink-0 rounded-r-md border border-l-0 bg-muted/40 px-1 text-xs shadow-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="h-8 shrink-0 rounded-r-lg border border-l-0 border-input bg-muted/40 px-1 text-xs shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
         >
           {units.map((u) => <option key={u} value={u}>{u}</option>)}
           {allowAuto && <option value="auto">auto</option>}

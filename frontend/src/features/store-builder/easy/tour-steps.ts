@@ -34,8 +34,8 @@ export const TOUR_STEPS: readonly TourStep[] = [
   },
   {
     target: 'motion',
-    en: { title: 'Add some movement', body: 'The Motion menu gives the whole page a ready-made animation theme in one click.' },
-    bn: { title: 'নড়াচড়া যোগ করুন', body: 'মোশন মেনু থেকে এক ক্লিকে পুরো পাতায় তৈরি একটি অ্যানিমেশন থিম দিন।' },
+    en: { title: 'Add some movement', body: 'Motion, in the View menu, gives the whole page a ready-made animation theme in one click.' },
+    bn: { title: 'নড়াচড়া যোগ করুন', body: 'ভিউ মেনুর মোশন থেকে এক ক্লিকে পুরো পাতায় তৈরি একটি অ্যানিমেশন থিম দিন।' },
   },
   {
     target: 'publish',

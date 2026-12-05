@@ -149,7 +149,20 @@ export function StartGuide({ documents, canPublish }: { documents: DocumentSumma
         <p className={cn('text-sm font-medium', state.pending > 0 ? 'text-warning-soft-foreground' : 'text-muted-foreground')} data-testid="guide-pending">
           {state.pending > 0 ? tc('guide.3.pending', state.pending) : t('guide.3.none')}
         </p>
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ml-auto flex flex-wrap items-center gap-1">
+          {/* The next step's action stays one click away. */}
+          {current === 2 && (
+            <Button size="sm" disabled={create.isPending} onClick={openHome}>
+              {create.isPending && <Loader2Icon className="animate-spin" aria-hidden />}
+              {state.home ? t('guide.2.action') : t('guide.2.actionCreate')}
+            </Button>
+          )}
+          {current === 3 && state.pending > 0 && canPublish && (
+            <Button size="sm" disabled={publishAll.isPending} onClick={() => setConfirming(true)}>
+              {publishAll.isPending ? <Loader2Icon className="animate-spin" aria-hidden /> : <SendIcon aria-hidden />}
+              {t('guide.3.action')}
+            </Button>
+          )}
           <Button variant="outline" size="sm" aria-expanded={false} onClick={() => setExpanded(true)}>
             <ChevronDownIcon aria-hidden /> {t('guide.showSteps')}
           </Button>
@@ -157,6 +170,7 @@ export function StartGuide({ documents, canPublish }: { documents: DocumentSumma
             {t('guide.hide')}
           </Button>
         </div>
+        {confirm}
       </section>
     )
   }

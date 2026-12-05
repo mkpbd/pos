@@ -118,8 +118,16 @@ describe('page builder in Bangla (BN3c, FB2)', () => {
     expect(within(panel).getAllByText('মিষ্টির ব্যানার')).not.toHaveLength(0)
     expect(within(panel).getByText('তাজা সবজি আর স্মুদি বোলের ছবির ওপর শিরোনাম ও বাটনসহ পুরো চওড়া দুটি স্লাইড।')).toBeInTheDocument()
     expect(within(panel).getByRole('button', { name: 'খামার-তাজা হিরো স্লাইডার বসান' })).toBeInTheDocument()
-    expect(within(panel).getByRole('combobox', { name: 'ক্যাটাগরি' })).toHaveTextContent('হিরো')
+    // B23b: the Select primitive shows the chosen category (all); the categories are its options.
+    expect(within(panel).getByRole('combobox', { name: 'ক্যাটাগরি' })).toHaveTextContent('সব ক্যাটাগরি')
     expect(englishLeftovers(screenText(panel))).toEqual([])
+    await user.click(within(panel).getByRole('combobox', { name: 'ক্যাটাগরি' }))
+    await user.click(screen.getByRole('option', { name: 'হিরো' }))
+    expect(within(panel).getByRole('combobox', { name: 'ক্যাটাগরি' })).toHaveTextContent('হিরো')
+    expect(within(panel).getAllByText('খামার-তাজা হিরো স্লাইডার')).not.toHaveLength(0)
+    expect(within(panel).queryAllByText('মিষ্টির ব্যানার')).toHaveLength(0)
+    await user.click(within(panel).getByRole('combobox', { name: 'ক্যাটাগরি' }))
+    await user.click(screen.getByRole('option', { name: 'সব ক্যাটাগরি' }))
 
     await user.click(within(panel).getByRole('button', { name: 'মিষ্টির ব্যানার টেমপ্লেট মুছুন' }))
     const confirm = await screen.findByRole('alertdialog')

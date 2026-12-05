@@ -83,7 +83,9 @@ describe('Page builder tools in Bangla (BN3c)', () => {
     expect(screen.getByText('লেয়ার 1')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'লেয়ার যোগ করুন' })).toBeInTheDocument()
     expect(screen.getByRole('group', { name: 'বাইরের ফাঁকা জায়গা (মার্জিন)' })).toBeInTheDocument()
-    expect(screen.getAllByText('উপরে').length).toBeGreaterThan(0)
+    // B23b: the box model places the sides; each side's box names it (no visible side words).
+    expect(screen.getByLabelText('মার্জিন উপরে')).toHaveValue('4')
+    expect(screen.getByText('মার্জিন')).toBeInTheDocument()
     expect(screen.getAllByText('রং (5টির মধ্যে 2টি)')).toHaveLength(2)
     expect(screen.getByText('পয়েন্টার রাখলে নড়াচড়া')).toBeInTheDocument()
     noLeftovers(container)

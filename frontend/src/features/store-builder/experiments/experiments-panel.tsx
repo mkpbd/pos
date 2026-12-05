@@ -463,36 +463,39 @@ function ResultFigures({ results, goal }: { results: ExperimentResults; goal: Ex
         <p className="text-xs text-muted-foreground">{progressText(results, goal)}</p>
       </div>
       {!empty && (
-        <table className={cn('w-full text-xs', CHART_THEME_CLASS)} aria-label={t('builderPanels.ab.table')}>
-          <thead>
-            <tr className="text-left text-muted-foreground">
-              <th scope="col" className="py-1 pr-2 font-medium">{t('builderPanels.ab.col.version')}</th>
-              <th scope="col" className="px-1 py-1 text-right font-medium">{t('builderPanels.ab.col.visitors')}</th>
-              <th scope="col" className="px-1 py-1 text-right font-medium capitalize">{words.noun}</th>
-              <th scope="col" className="px-1 py-1 text-right font-medium">{t('builderPanels.ab.col.rate')}</th>
-              <th scope="col" className="py-1 pl-1 text-right font-medium">{t('builderPanels.ab.col.sales')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(['A', 'B'] as const).map((arm) => {
-              const a = results.arms[arm]
-              return (
-                <tr key={arm} className="border-t" data-testid={`ab-row-${arm}`}>
-                  <th scope="row" className="py-1 pr-2 text-left font-semibold">
-                    <span className="flex items-center gap-1.5">
-                      <svg width="10" height="4" aria-hidden className="shrink-0"><line x1="0" x2="10" y1="2" y2="2" stroke={arm === 'A' ? 'var(--viz-1)' : 'var(--viz-2)'} strokeWidth="2" strokeLinecap="round" /></svg>
-                      {arm}
-                    </span>
-                  </th>
-                  <td className="px-1 py-1 text-right tabular-nums">{formatCount(a.visitors)}</td>
-                  <td className="px-1 py-1 text-right tabular-nums">{formatCount(a.goal_count)}</td>
-                  <td className="px-1 py-1 text-right tabular-nums" title={rateText(a.rate, goal)}>{a.rate === null ? '—' : formatPercent(a.rate)}</td>
-                  <td className="py-1 pl-1 text-right tabular-nums">{money(a.revenue, results.currency ?? undefined)}</td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
+        // B23b: the panel is 288 px wide now; the table scrolls sideways rather than overflow.
+        <div className="overflow-x-auto">
+          <table className={cn('w-full text-xs', CHART_THEME_CLASS)} aria-label={t('builderPanels.ab.table')}>
+            <thead>
+              <tr className="text-left text-muted-foreground">
+                <th scope="col" className="py-1 pr-2 font-medium">{t('builderPanels.ab.col.version')}</th>
+                <th scope="col" className="px-1 py-1 text-right font-medium">{t('builderPanels.ab.col.visitors')}</th>
+                <th scope="col" className="px-1 py-1 text-right font-medium capitalize">{words.noun}</th>
+                <th scope="col" className="px-1 py-1 text-right font-medium">{t('builderPanels.ab.col.rate')}</th>
+                <th scope="col" className="py-1 pl-1 text-right font-medium">{t('builderPanels.ab.col.sales')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(['A', 'B'] as const).map((arm) => {
+                const a = results.arms[arm]
+                return (
+                  <tr key={arm} className="border-t" data-testid={`ab-row-${arm}`}>
+                    <th scope="row" className="py-1 pr-2 text-left font-semibold">
+                      <span className="flex items-center gap-1.5">
+                        <svg width="10" height="4" aria-hidden className="shrink-0"><line x1="0" x2="10" y1="2" y2="2" stroke={arm === 'A' ? 'var(--viz-1)' : 'var(--viz-2)'} strokeWidth="2" strokeLinecap="round" /></svg>
+                        {arm}
+                      </span>
+                    </th>
+                    <td className="px-1 py-1 text-right tabular-nums">{formatCount(a.visitors)}</td>
+                    <td className="px-1 py-1 text-right tabular-nums">{formatCount(a.goal_count)}</td>
+                    <td className="px-1 py-1 text-right tabular-nums" title={rateText(a.rate, goal)}>{a.rate === null ? '—' : formatPercent(a.rate)}</td>
+                    <td className="py-1 pl-1 text-right tabular-nums">{money(a.revenue, results.currency ?? undefined)}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
       {!empty && results.daily.length > 0 && (
         <div className="flex flex-col gap-1">
