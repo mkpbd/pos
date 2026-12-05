@@ -4,6 +4,7 @@ import { Label } from '@/components/ui/label'
 import { useT } from '@/i18n/use-i18n'
 import { formatStoreTime, scheduleBounds, storeTimeLabel } from './schedule-time'
 import type { PublishWhen } from './use-publish-when'
+import { SECTION_TITLE_CLASS } from '../panel-header'
 
 /*
  * B11 "When should it go live?" — shared by the page publish dialog and the theme publish dialog
@@ -21,7 +22,7 @@ export function PublishWhenFields({ when, noun }: { when: PublishWhen; noun: str
   return (
     <>
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-sm font-medium">{t('builderPanels.publish.when')}</legend>
+        <legend className={`mb-1 ${SECTION_TITLE_CLASS}`}>{t('builderPanels.publish.when')}</legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {(
             [
@@ -29,7 +30,7 @@ export function PublishWhenFields({ when, noun }: { when: PublishWhen; noun: str
               { value: 'later', label: t('builderPanels.publish.later'), hint: t('builderPanels.publish.laterHint') },
             ] as const
           ).map((option) => (
-            <label key={option.value} className="flex cursor-pointer items-start gap-2 rounded-md border p-2.5 has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
+            <label key={option.value} className="flex cursor-pointer items-start gap-2 rounded-lg border p-2.5 has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
               <input type="radio" name={`${id}-when`} value={option.value} checked={when.mode === option.value} onChange={() => when.setMode(option.value)} className="mt-1 accent-primary" />
               <span className="flex flex-col">
                 <span className="text-sm font-medium">{option.label}</span>
@@ -40,7 +41,7 @@ export function PublishWhenFields({ when, noun }: { when: PublishWhen; noun: str
         </div>
       </fieldset>
       {scheduling && (
-        <div className="flex flex-col gap-1.5 rounded-md border bg-muted/30 p-3" data-testid="publish-later">
+        <div className="flex flex-col gap-1.5 rounded-lg border bg-muted/30 p-3" data-testid="publish-later">
           <Label htmlFor={`${id}-at`}>{t('builderPanels.publish.dateTime')}</Label>
           <Input
             id={`${id}-at`}
@@ -73,7 +74,7 @@ export function PublishWhenFields({ when, noun }: { when: PublishWhen; noun: str
         </div>
       )}
       {!scheduling && replaces && (
-        <div className="flex flex-col gap-1 rounded-md border border-info/40 bg-info/5 p-3 text-sm" data-testid="publish-pending-schedule">
+        <div className="flex flex-col gap-1 rounded-lg border border-info/40 bg-info/5 p-3 text-sm" data-testid="publish-pending-schedule">
           <p>{t('builderPanels.publish.planned', { when: formatStoreTime(replaces.publish_at, later.timeZone) })}</p>
           <label className="flex items-start gap-2">
             <input type="checkbox" checked={when.cancelPlanned} onChange={(e) => when.setCancelPlanned(e.target.checked)} className="mt-0.5 accent-primary" />

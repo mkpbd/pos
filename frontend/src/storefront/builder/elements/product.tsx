@@ -1,7 +1,7 @@
 import { useContext, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { BuyForm } from '../../cart/add-to-cart'
-import { useProductsBySlugsQuery, useRelatedProductsQuery } from '../../catalog/api'
+import { useProductsBySlugsQuery } from '../../catalog/api'
 import { Breadcrumbs } from '../../catalog/breadcrumbs'
 import { DeliveryNote } from '../../catalog/delivery-note'
 import { FrequentlyBought } from '../../catalog/frequently-bought'
@@ -23,6 +23,7 @@ import { WishlistButton } from '../../wishlist/wishlist-button'
 import { DraftPlaceholder } from '../preview-mark'
 import { elementMeta } from '../registry'
 import { isProductElementType, ProductTitleH1Ctx } from './product-types'
+import { useWidgetRecentlyViewedSample, useWidgetRelated, useWidgetReviewsSeed } from './product-preview-data'
 import type { ProductDetailsSectionKey, ProductMetaField, ProductPageElement, RenderElement } from '../types'
 import { oneOf } from '../validate'
 import { bool, str, type El } from './shared'
@@ -228,6 +229,8 @@ function DetailsBlock({ element, page }: BlockProps<'product_details'>) {
   const mode = oneOf(element.props?.layout, ['tabs', 'accordion', 'stacked'] as const) ?? 'tabs'
   const keys = listOf(element.props?.sections, DETAIL_KEYS, DETAIL_KEYS)
   const sections = keys.flatMap((key) => page.sections.filter((section) => section.id === DETAIL_IDS[key]))
+  // B23a: in the editor canvas the reviews part draws the preview product's real reviews.
+  useWidgetReviewsSeed(page.product.slug, sections.some((section) => section.id === REVIEWS_TAB_ID))
   if (sections.length === 0) return <DraftPlaceholder element={element} />
   return (
     <section data-b={element.id} id={REVIEWS_SECTION_ID} aria-label={t('catalog.product.information')} className="scroll-mt-24">
@@ -249,9 +252,9 @@ function DetailsBlock({ element, page }: BlockProps<'product_details'>) {
 const titleOf = (value: unknown) => str(value).trim() || undefined
 
 function RelatedBlock({ element, page }: BlockProps<'product_related'>) {
-  const related = useRelatedProductsQuery(page.product.slug)
+  const related = useWidgetRelated(page.product.slug)
   const { t } = useLocale()
-  const cards = Array.isArray(related.data?.related) ? related.data.related : []
+  const cards = Array.isArray(related?.related) ? related.related : []
   if (cards.length === 0) return <DraftPlaceholder element={element} />
   return (
     <div data-b={element.id} className="min-w-0">
@@ -261,24 +264,31 @@ function RelatedBlock({ element, page }: BlockProps<'product_related'>) {
 }
 
 function FrequentlyBoughtBlock({ element, page }: BlockProps<'product_frequently_bought'>) {
-  const related = useRelatedProductsQuery(page.product.slug)
-  const cards = Array.isArray(related.data?.frequently_bought) ? related.data.frequently_bought : []
+  const related = useWidgetRelated(page.product.slug)
+  const cards = Array.isArray(related?.frequently_bought) ? related.frequently_bought : []
   if (cards.length === 0) return <DraftPlaceholder element={element} />
   return (
     <div data-b={element.id}>
-      <FrequentlyBought product={page.product} variant={page.variant} cards={cards} source={related.data?.frequently_bought_source ?? null} onChooseOptions={page.chooseOptions} />
+      <FrequentlyBought product={page.product} variant={page.variant} cards={cards} source={related?.frequently_bought_source ?? null} onChooseOptions={page.chooseOptions} />
     </div>
   )
 }
 
 function RecentlyViewedBlock({ element, page }: BlockProps<'product_recently_viewed'>) {
-  const [slugs] = useState(() => readRecentlyViewed().filter((s) => s !== page.product.slug).slice(0, 8))
+  // B23a: the editor canvas has no shopper history — a few sample products stand in, with a note.
+  const sample = useWidgetRecentlyViewedSample(page.product.slug)
+  const [slugs] = useState(() => (sample.inCanvas ? [] : readRecentlyViewed().filter((s) => s !== page.product.slug).slice(0, 8)))
   const products = useProductsBySlugsQuery(slugs)
   const { t } = useLocale()
-  const cards = products.data ?? []
+  const cards = (sample.inCanvas ? sample.products : products.data) ?? []
   if (cards.length === 0) return <DraftPlaceholder element={element} />
   return (
     <div data-b={element.id} className="min-w-0">
+      {sample.inCanvas && (
+        <p className="mb-2 text-xs text-sf-text" data-testid="recently-viewed-sample">
+          Sample products — each shopper sees the ones they viewed.
+        </p>
+      )}
       <ProductRow title={titleOf(element.props?.title) ?? t('catalog.product.recentlyViewed')} products={cards} className="" />
     </div>
   )

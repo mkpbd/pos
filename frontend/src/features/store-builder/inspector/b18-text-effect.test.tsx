@@ -19,6 +19,10 @@ import {
   wordProblems,
 } from './b18-text-effect'
 import { translationLimit, validateNode } from './validate'
+import { preloadInspectorForms } from './lazy-forms'
+
+// B23a: the element forms load on demand; fetch them first so they render straight away.
+beforeAll(() => preloadInspectorForms())
 
 const registry: ElementsMetadata = { types: [...ELEMENT_REGISTRY], limits: {}, enums: {} }
 const common = { visibility: { desktop: true, tablet: true, mobile: true }, hidden: false, schedule: null, style: {} }

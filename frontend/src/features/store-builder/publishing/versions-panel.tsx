@@ -273,7 +273,7 @@ export function VersionHistoryDialog({ documentId, open, onOpenChange, liveVersi
                     key={entry.id}
                     tabIndex={-1}
                     data-version-id={entry.id}
-                    className={cn('flex flex-wrap items-center gap-3 py-3 outline-none', highlight === entry.id && 'rounded-md bg-blue-50 px-2 ring-2 ring-blue-600/40 dark:bg-blue-950')}
+                    className={cn('flex flex-wrap items-center gap-3 py-3 outline-none', highlight === entry.id && 'rounded-lg bg-info/10 px-2 ring-2 ring-info/40')}
                     data-testid={numbered ? `version-${entry.number}` : `checkpoint-${entry.id}`}
                   >
                     <div className="min-w-0 flex-1">

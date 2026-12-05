@@ -41,7 +41,7 @@ export function DeviceStatus({ origin, breakpoint, label, inheritsFrom, onReset 
         aria-label={t('builderInspector.status.resetLabel', { label, target })}
         title={t('builderInspector.status.resetTitle', { target })}
         onClick={onReset}
-        className="flex size-5 items-center justify-center rounded text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3"
+        className="flex size-6 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-3.5"
       >
         <RotateCcwIcon aria-hidden />
       </button>

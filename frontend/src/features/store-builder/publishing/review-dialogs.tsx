@@ -67,7 +67,7 @@ export function SubmitReviewDialog({ open, onOpenChange, pending, error, onSubmi
           }}
         >
           {current?.status === 'sent_back' && current.comment && (
-            <div className="rounded-md border border-amber-500/40 bg-amber-500/5 p-3 text-sm" data-testid="sent-back-comment">
+            <div className="rounded-lg border border-warning/40 bg-warning/8 p-3 text-sm" data-testid="sent-back-comment">
               <p className="font-medium">{current.decided_by?.name ? t('builderPanels.review.lastSentBackBy', { name: current.decided_by.name }) : t('builderPanels.review.lastSentBack')}</p>
               <p className="mt-1 whitespace-pre-line">{current.comment}</p>
             </div>
@@ -351,8 +351,8 @@ export function ReviewScreen({ reviewId, onClose, onDecided }: { reviewId: strin
           </Button>
         </DialogHeader>
         {data?.draft_changed && data.status === 'pending' && (
-          <p role="note" className="flex items-start gap-2 border-b border-amber-500/40 bg-amber-500/10 px-4 py-2 text-sm" data-testid="draft-changed">
-            <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden />
+          <p role="note" className="flex items-start gap-2 border-b border-warning/40 bg-warning/10 px-4 py-2 text-sm" data-testid="draft-changed">
+            <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-warning-soft-foreground" aria-hidden />
             {t('builderPanels.review.draftChanged')}
           </p>
         )}

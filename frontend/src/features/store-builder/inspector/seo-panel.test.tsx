@@ -7,6 +7,10 @@ import { ELEMENT_REGISTRY } from '@/storefront/builder/registry'
 import { mockApi, ok, renderWithQuery } from '@/test/utils'
 import { Inspector, withSeo, type BuilderContent, type ElementsMetadata, type InspectorCommand, type InspectorProps } from './index'
 import { breadcrumb, hasSeo, readSeo, storeDomain, toSeo, truncate } from './seo-panel-model'
+import { preloadInspectorForms } from './lazy-forms'
+
+// B23a: the element forms load on demand; fetch them first so they render straight away.
+beforeAll(() => preloadInspectorForms())
 
 const registry: ElementsMetadata = { types: [...ELEMENT_REGISTRY], limits: {}, enums: {} }
 const UUID = '0b6f2e3c-1a2b-4c3d-8e9f-0123456789ab'

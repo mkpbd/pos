@@ -21,7 +21,12 @@ import { runPageCheck } from './page-check'
 import { coreInsertRefusal, elementsOfType } from './store-page-core'
 import { sampleOptions, summaryTemplate, templateCreateInput } from './store-pages-api'
 import { SamplePicker } from './template-sample'
-import { sampleFieldText, sampleLabel, TemplateSampleContext, type TemplateSample } from './template-sample-state'
+import { sampleLabel, TemplateSampleContext, type TemplateSample } from './template-sample-state'
+import { sampleFieldText } from './template-sample-text'
+import { preloadInspectorForms } from './inspector/lazy-forms'
+
+// B23a: the element forms load on demand; fetch them first so they render straight away.
+beforeAll(() => preloadInspectorForms())
 
 /*
  * B14 editor: store page designs — which elements a design may hold (its main part once), the

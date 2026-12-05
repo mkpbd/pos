@@ -39,6 +39,7 @@ import { itemErrors, limitIn, patch, setList, type ElementFormProps } from './fo
 import { useItemReveal } from './item-reveal'
 import { ItemList } from './item-list'
 import { ChoiceField, TextField, ToggleField } from './pickers'
+import { FormGroup, FormGroups } from './inspector-group'
 
 export type B19FormProps<N> = ElementFormProps<N> & {
   /** GET /elements `limits` (`horizontal_gallery_pin_warn`). */
@@ -72,90 +73,94 @@ export function ScrollStoryForm(props: B19FormProps<ScrollStoryElement>) {
     setList(node, onChange, 'steps', steps.map((x) => (x.id === step.id ? step : x)), typing ? { typing: `${step.id}.${typing}` } : undefined, media)
 
   return (
-    <div className="flex flex-col gap-4">
-      <ItemList<ScrollStoryStep>
-        label={t('builderForms.b6.list.step')}
-        noun={t('builderForms.noun.step')}
-        items={steps}
-        min={B19_LIMITS.scrollStorySteps.min}
-        max={B19_LIMITS.scrollStorySteps.max}
-        errors={errors}
-        errorPrefix="steps"
-        reveal={reveal}
-        create={(id) => newStep(id, steps.length + 1)}
-        summary={stepSummary}
-        lead={(step) => <ImageThumb id={step.media_id} byId={byId} />}
-        onChange={(next, change) => setList(node, onChange, 'steps', next, change)}
-      >
-        {(step, i, update) => {
-          const e = itemErrors(errors, 'steps', i)
-          const warning = pictureWarning(step)
-          return (
-            <>
-              <fieldset className="flex flex-col gap-1.5" data-check-field={`steps.${step.id}.media_id`}>
-                <legend className="mb-1.5 text-sm font-medium">{t('builderForms.b6.category.picture')}</legend>
-                <ImageChooser
-                  title={t('builderForms.b19.step.choose')}
-                  value={step.media_id}
-                  error={e.media_id}
-                  onChange={(media_id, ref) => replace({ ...step, media_id, alt: step.alt || ref?.alt || '' }, undefined, ref ? { [ref.id]: ref } : undefined)}
+    <FormGroups>
+      <FormGroup part="items" errors={errors} errorKeys={['steps']}>
+        <ItemList<ScrollStoryStep>
+          label={t('builderForms.b6.list.step')}
+          noun={t('builderForms.noun.step')}
+          items={steps}
+          min={B19_LIMITS.scrollStorySteps.min}
+          max={B19_LIMITS.scrollStorySteps.max}
+          errors={errors}
+          errorPrefix="steps"
+          reveal={reveal}
+          create={(id) => newStep(id, steps.length + 1)}
+          summary={stepSummary}
+          lead={(step) => <ImageThumb id={step.media_id} byId={byId} />}
+          onChange={(next, change) => setList(node, onChange, 'steps', next, change)}
+        >
+          {(step, i, update) => {
+            const e = itemErrors(errors, 'steps', i)
+            const warning = pictureWarning(step)
+            return (
+              <>
+                <fieldset className="flex flex-col gap-1.5" data-check-field={`steps.${step.id}.media_id`}>
+                  <legend className="mb-1.5 text-sm font-medium">{t('builderForms.b6.category.picture')}</legend>
+                  <ImageChooser
+                    title={t('builderForms.b19.step.choose')}
+                    value={step.media_id}
+                    error={e.media_id}
+                    onChange={(media_id, ref) => replace({ ...step, media_id, alt: step.alt || ref?.alt || '' }, undefined, ref ? { [ref.id]: ref } : undefined)}
+                  />
+                </fieldset>
+                <TextField
+                  label={t('builderForms.b6.alt')}
+                  hint={t('builderForms.b19.altHint')}
+                  value={step.alt}
+                  max={limit('scroll_story', 'steps.*.alt')}
+                  error={e.alt}
+                  onChange={(alt) => update({ alt }, 'alt')}
                 />
-              </fieldset>
-              <TextField
-                label={t('builderForms.b6.alt')}
-                hint={t('builderForms.b19.altHint')}
-                value={step.alt}
-                max={limit('scroll_story', 'steps.*.alt')}
-                error={e.alt}
-                onChange={(alt) => update({ alt }, 'alt')}
-              />
-              {warning && <Warning testId="step-picture-warning">{warning}</Warning>}
-              <TextField label={t('builderForms.b19.step.kicker')} hint={t('builderForms.b19.step.kickerHint')} value={step.kicker} max={limit('scroll_story', 'steps.*.kicker')} error={e.kicker} onChange={(kicker) => update({ kicker }, 'kicker')} />
-              <TextField label={t('builderForms.b14.name.heading')} value={step.heading} max={limit('scroll_story', 'steps.*.heading')} error={e.heading} onChange={(heading) => update({ heading }, 'heading')} />
-              <TextField label={t('builderForms.common.text')} multiline hint={t('builderForms.b19.step.textHint')} value={step.text} max={limit('scroll_story', 'steps.*.text')} error={e.text} onChange={(text) => update({ text }, 'text')} />
-              <LinkField
-                label={t('builderForms.common.link')}
-                value={step.link?.url ?? null}
-                error={e['link.url'] ?? e.link}
-                hint={t('builderForms.b19.step.linkHint')}
-                onChange={(url) => {
-                  const next = withStepLink(step, url)
-                  if (next.link) return replace(next, 'link')
-                  onChange({ ...node, props: { ...p, steps: steps.map((x) => (x.id === step.id ? next : x)) }, translations: withoutTranslation(node.translations, `steps.${step.id}.link.label`) })
-                }}
-              />
-              {step.link && (
-                <TextField label={t('builderForms.b19.step.linkText')} value={step.link.label} max={limit('scroll_story', 'steps.*.link.label')} error={e['link.label']} onChange={(label) => replace(withStepLinkLabel(step, label), 'link.label')} />
-              )}
-              <ItemBangla
-                {...props}
-                list="steps"
-                itemId={step.id}
-                fields={[
-                  { name: 'alt', label: t('builderForms.b6.alt'), base: step.alt },
-                  { name: 'kicker', label: t('builderForms.b19.step.kicker'), base: step.kicker },
-                  { name: 'heading', label: t('builderForms.b14.name.heading'), base: step.heading },
-                  { name: 'text', label: t('builderForms.common.text'), base: step.text, kind: 'textarea' },
-                  ...(step.link ? [{ name: 'link.label', label: t('builderForms.b19.step.linkText'), base: step.link.label }] : []),
-                ]}
-              />
-            </>
-          )
-        }}
-      </ItemList>
-      <ChoiceField label={t('builderForms.b19.side.label')} value={p.media_side} error={errors.media_side} options={MEDIA_SIDES} onChange={(media_side) => patch(node, onChange, { media_side })} />
-      <ChoiceField label={t('builderForms.b19.ratio.label')} value={p.media_ratio} error={errors.media_ratio} options={MEDIA_RATIOS} onChange={(media_ratio) => patch(node, onChange, { media_ratio })} />
-      <ChoiceField label={t('builderForms.b19.transition.label')} value={p.transition} error={errors.transition} options={STORY_TRANSITIONS} onChange={(transition) => patch(node, onChange, { transition })} />
-      <ToggleField
-        label={t('builderForms.b19.dots')}
-        hint={t('builderForms.b19.dotsHint')}
-        checked={p.progress_dots}
-        onChange={(progress_dots) => patch(node, onChange, { progress_dots })}
-      />
-      <Note>
-        {t('builderForms.b19.story.note')}
-      </Note>
-    </div>
+                {warning && <Warning testId="step-picture-warning">{warning}</Warning>}
+                <TextField label={t('builderForms.b19.step.kicker')} hint={t('builderForms.b19.step.kickerHint')} value={step.kicker} max={limit('scroll_story', 'steps.*.kicker')} error={e.kicker} onChange={(kicker) => update({ kicker }, 'kicker')} />
+                <TextField label={t('builderForms.b14.name.heading')} value={step.heading} max={limit('scroll_story', 'steps.*.heading')} error={e.heading} onChange={(heading) => update({ heading }, 'heading')} />
+                <TextField label={t('builderForms.common.text')} multiline hint={t('builderForms.b19.step.textHint')} value={step.text} max={limit('scroll_story', 'steps.*.text')} error={e.text} onChange={(text) => update({ text }, 'text')} />
+                <LinkField
+                  label={t('builderForms.common.link')}
+                  value={step.link?.url ?? null}
+                  error={e['link.url'] ?? e.link}
+                  hint={t('builderForms.b19.step.linkHint')}
+                  onChange={(url) => {
+                    const next = withStepLink(step, url)
+                    if (next.link) return replace(next, 'link')
+                    onChange({ ...node, props: { ...p, steps: steps.map((x) => (x.id === step.id ? next : x)) }, translations: withoutTranslation(node.translations, `steps.${step.id}.link.label`) })
+                  }}
+                />
+                {step.link && (
+                  <TextField label={t('builderForms.b19.step.linkText')} value={step.link.label} max={limit('scroll_story', 'steps.*.link.label')} error={e['link.label']} onChange={(label) => replace(withStepLinkLabel(step, label), 'link.label')} />
+                )}
+                <ItemBangla
+                  {...props}
+                  list="steps"
+                  itemId={step.id}
+                  fields={[
+                    { name: 'alt', label: t('builderForms.b6.alt'), base: step.alt },
+                    { name: 'kicker', label: t('builderForms.b19.step.kicker'), base: step.kicker },
+                    { name: 'heading', label: t('builderForms.b14.name.heading'), base: step.heading },
+                    { name: 'text', label: t('builderForms.common.text'), base: step.text, kind: 'textarea' },
+                    ...(step.link ? [{ name: 'link.label', label: t('builderForms.b19.step.linkText'), base: step.link.label }] : []),
+                  ]}
+                />
+              </>
+            )
+          }}
+        </ItemList>
+      </FormGroup>
+      <FormGroup part="advanced" errors={errors} errorKeys={['media_ratio', 'media_side', 'transition']}>
+        <ChoiceField label={t('builderForms.b19.side.label')} value={p.media_side} error={errors.media_side} options={MEDIA_SIDES} onChange={(media_side) => patch(node, onChange, { media_side })} />
+        <ChoiceField label={t('builderForms.b19.ratio.label')} value={p.media_ratio} error={errors.media_ratio} options={MEDIA_RATIOS} onChange={(media_ratio) => patch(node, onChange, { media_ratio })} />
+        <ChoiceField label={t('builderForms.b19.transition.label')} value={p.transition} error={errors.transition} options={STORY_TRANSITIONS} onChange={(transition) => patch(node, onChange, { transition })} />
+        <ToggleField
+          label={t('builderForms.b19.dots')}
+          hint={t('builderForms.b19.dotsHint')}
+          checked={p.progress_dots}
+          onChange={(progress_dots) => patch(node, onChange, { progress_dots })}
+        />
+        <Note>
+          {t('builderForms.b19.story.note')}
+        </Note>
+      </FormGroup>
+    </FormGroups>
   )
 }
 
@@ -213,63 +218,67 @@ export function HorizontalGalleryForm(props: B19FormProps<HorizontalGalleryEleme
   const productError = errors.product_ids ?? Object.entries(errors).find(([key]) => key.startsWith('product_ids.'))?.[1]
 
   return (
-    <div className="flex flex-col gap-4">
-      <ChoiceField
-        label={t('builderForms.b8a.plan.show')}
-        value={p.source}
-        error={errors.source}
-        options={GALLERY_SOURCES}
-        hint={p.source === 'products' ? t('builderForms.b19.source.productsHint') : t('builderForms.b19.source.imagesHint')}
-        onChange={switchSource}
-      />
-      {p.source === 'products' ? (
-        <GalleryProducts ids={productIds} error={productError} onChange={(product_ids) => patch(node, onChange, { product_ids })} />
-      ) : (
-        <ImageListField<HorizontalGalleryItem>
-          label={t('builderForms.b19.list.pictures')}
-          noun={t('builderForms.noun.picture')}
-          list="items"
-          items={items}
-          range={B19_LIMITS.horizontalGalleryItems}
-          errors={errors}
-          reveal={reveal}
-          make={(id, media, mediaId) => newGalleryItem(id, mediaId, media?.alt ?? '')}
-          onChange={(next, change, media) => setList(node, onChange, 'items', next, change, media)}
-        >
-          {(item, i, update) => {
-            const e = itemErrors(errors, 'items', i)
-            const warning = pictureWarning(item)
-            return (
-              <>
-                <TextField label={t('builderForms.b6.alt')} hint={t('builderForms.b19.altHint')} value={item.alt} max={limit('horizontal_gallery', 'items.*.alt')} error={e.alt} onChange={(alt) => update({ alt }, 'alt')} />
-                {warning && <Warning testId="gallery-picture-warning">{warning}</Warning>}
-                <TextField label={t('builderForms.b6.caption')} hint={t('builderForms.b19.captionHint')} value={item.caption} max={limit('horizontal_gallery', 'items.*.caption')} error={e.caption} onChange={(caption) => update({ caption }, 'caption')} />
-                <LinkField
-                  label={t('builderForms.common.link')}
-                  value={item.link?.url ?? null}
-                  error={e.link ?? e['link.url']}
-                  hint={t('builderForms.b19.linkHint')}
-                  onChange={(url) => setList(node, onChange, 'items', items.map((x) => (x.id === item.id ? withItemLink(x, url) : x)), { typing: `${item.id}.link` })}
-                />
-                <ImageListBangla {...props} list="items" item={item} />
-              </>
-            )
-          }}
-        </ImageListField>
-      )}
-      <ChoiceField label={t('builderForms.b19.cardWidth.label')} value={p.card_width} error={errors.card_width} options={CARD_WIDTHS} onChange={(card_width) => patch(node, onChange, { card_width })} />
-      <ToggleField
-        label={t('builderForms.b19.pin')}
-        hint={t('builderForms.b19.pinHint')}
-        checked={p.pin}
-        onChange={(pin) => patch(node, onChange, { pin })}
-      />
-      {pinIsLong({ ...p, items, product_ids: productIds }, pinLimit) && (
-        <Warning testId="gallery-pin-hint">{t('builderForms.b19.pinLong', { count: galleryCount({ ...p, items, product_ids: productIds }), limit: pinLimit })}</Warning>
-      )}
-      <ToggleField label={t('builderForms.b19.progress')} hint={t('builderForms.b19.progressHint')} checked={p.show_progress} onChange={(show_progress) => patch(node, onChange, { show_progress })} />
-      <Note>{t('builderForms.b19.gallery.note')}</Note>
-    </div>
+    <FormGroups>
+      <FormGroup part="content" errors={errors} errorKeys={['card_width', 'items', 'source']}>
+        <ChoiceField
+          label={t('builderForms.b8a.plan.show')}
+          value={p.source}
+          error={errors.source}
+          options={GALLERY_SOURCES}
+          hint={p.source === 'products' ? t('builderForms.b19.source.productsHint') : t('builderForms.b19.source.imagesHint')}
+          onChange={switchSource}
+        />
+        {p.source === 'products' ? (
+          <GalleryProducts ids={productIds} error={productError} onChange={(product_ids) => patch(node, onChange, { product_ids })} />
+        ) : (
+          <ImageListField<HorizontalGalleryItem>
+            label={t('builderForms.b19.list.pictures')}
+            noun={t('builderForms.noun.picture')}
+            list="items"
+            items={items}
+            range={B19_LIMITS.horizontalGalleryItems}
+            errors={errors}
+            reveal={reveal}
+            make={(id, media, mediaId) => newGalleryItem(id, mediaId, media?.alt ?? '')}
+            onChange={(next, change, media) => setList(node, onChange, 'items', next, change, media)}
+          >
+            {(item, i, update) => {
+              const e = itemErrors(errors, 'items', i)
+              const warning = pictureWarning(item)
+              return (
+                <>
+                  <TextField label={t('builderForms.b6.alt')} hint={t('builderForms.b19.altHint')} value={item.alt} max={limit('horizontal_gallery', 'items.*.alt')} error={e.alt} onChange={(alt) => update({ alt }, 'alt')} />
+                  {warning && <Warning testId="gallery-picture-warning">{warning}</Warning>}
+                  <TextField label={t('builderForms.b6.caption')} hint={t('builderForms.b19.captionHint')} value={item.caption} max={limit('horizontal_gallery', 'items.*.caption')} error={e.caption} onChange={(caption) => update({ caption }, 'caption')} />
+                  <LinkField
+                    label={t('builderForms.common.link')}
+                    value={item.link?.url ?? null}
+                    error={e.link ?? e['link.url']}
+                    hint={t('builderForms.b19.linkHint')}
+                    onChange={(url) => setList(node, onChange, 'items', items.map((x) => (x.id === item.id ? withItemLink(x, url) : x)), { typing: `${item.id}.link` })}
+                  />
+                  <ImageListBangla {...props} list="items" item={item} />
+                </>
+              )
+            }}
+          </ImageListField>
+        )}
+        <ChoiceField label={t('builderForms.b19.cardWidth.label')} value={p.card_width} error={errors.card_width} options={CARD_WIDTHS} onChange={(card_width) => patch(node, onChange, { card_width })} />
+        <ToggleField
+          label={t('builderForms.b19.pin')}
+          hint={t('builderForms.b19.pinHint')}
+          checked={p.pin}
+          onChange={(pin) => patch(node, onChange, { pin })}
+        />
+        {pinIsLong({ ...p, items, product_ids: productIds }, pinLimit) && (
+          <Warning testId="gallery-pin-hint">{t('builderForms.b19.pinLong', { count: galleryCount({ ...p, items, product_ids: productIds }), limit: pinLimit })}</Warning>
+        )}
+      </FormGroup>
+      <FormGroup part="advanced" errors={errors} errorKeys={[]}>
+        <ToggleField label={t('builderForms.b19.progress')} hint={t('builderForms.b19.progressHint')} checked={p.show_progress} onChange={(show_progress) => patch(node, onChange, { show_progress })} />
+        <Note>{t('builderForms.b19.gallery.note')}</Note>
+      </FormGroup>
+    </FormGroups>
   )
 }
 

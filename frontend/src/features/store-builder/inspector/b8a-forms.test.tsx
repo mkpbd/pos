@@ -11,6 +11,10 @@ import { ELEMENT_HINTS, ELEMENT_ICONS } from '../catalogue'
 import { buildElement } from './create-element'
 import { createElement, Inspector, type BuilderContent, type BuilderNode, type ElementsMetadata } from './index'
 import { validateNode } from './validate'
+import { preloadInspectorForms } from './lazy-forms'
+
+// B23a: the element forms load on demand; fetch them first so they render straight away.
+beforeAll(() => preloadInspectorForms())
 
 /*
  * B8a inspector forms: pricing plans with nested features, before / after, the comparison grid,

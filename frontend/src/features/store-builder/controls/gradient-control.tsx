@@ -68,7 +68,7 @@ export function GradientControl({ label, value, onChange, themeColors, palette, 
                 title={t(d.label)}
                 aria-pressed={angle === d.angle}
                 onClick={() => write({ ...gradient, angle: d.angle })}
-                className="flex size-7 items-center justify-center rounded-md border text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-primary aria-pressed:bg-primary/10"
+                className="flex size-7 items-center justify-center rounded-md border text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:border-primary aria-pressed:bg-primary/10"
               >
                 {d.arrow}
               </button>

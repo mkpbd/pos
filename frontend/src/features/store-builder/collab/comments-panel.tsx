@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { CheckIcon, EllipsisIcon, FileTextIcon, Loader2Icon, MapPinIcon, MapPinOffIcon, MessageSquarePlusIcon, PencilIcon, ReplyIcon, RotateCcwIcon, Trash2Icon, XIcon } from 'lucide-react'
+import { CheckIcon, EllipsisIcon, FileTextIcon, Loader2Icon, MapPinIcon, MapPinOffIcon, MessageSquarePlusIcon, PencilIcon, ReplyIcon, RotateCcwIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
-import { ErrorState, LoadingState } from '@/components/common/state-views'
+import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -14,6 +14,7 @@ import { formatStoreTime } from '../publishing/schedule-time'
 import { COMMENT_MAX, createComment, deleteComment, editComment, resolveComment, type BuilderComment, type Person } from './collab-api'
 import { avatarColor, canStillEdit, initials, isOpen, mentionedIds, mentionParts } from './collab-model'
 import { MentionTextarea } from './mention-textarea'
+import { PanelHeader } from '../panel-header'
 import type { CommentsUi } from './use-comments'
 
 /*
@@ -49,7 +50,7 @@ function errorText(error: unknown, fallback: string): string {
 
 function Avatar({ person }: { person: Person | null }) {
   return (
-    <span aria-hidden className={cn('flex size-6 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold text-white', person ? avatarColor(person.id) : 'bg-neutral-600')}>
+    <span aria-hidden className={cn('flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-white', person ? avatarColor(person.id) : 'bg-neutral-600')}>
       {initials(person?.name ?? '?')}
     </span>
   )
@@ -60,7 +61,7 @@ function Body({ comment }: { comment: BuilderComment }) {
     <p className="text-sm break-words whitespace-pre-wrap">
       {mentionParts(comment.body, comment.mentions).map((part, i) =>
         part.mention ? (
-          <span key={i} className="rounded-sm bg-blue-100 px-0.5 font-medium text-blue-900 dark:bg-blue-950 dark:text-blue-100">
+          <span key={i} className="rounded-sm bg-info/15 px-0.5 font-medium text-info-soft-foreground">
             {part.text}
           </span>
         ) : (
@@ -257,12 +258,12 @@ function Thread({ thread, number, active, documentId, label, timeZone, onActivat
       aria-labelledby={titleId}
       data-testid={`comment-thread-${thread.id}`}
       data-active={active || undefined}
-      className={cn('flex flex-col gap-2 rounded-md border p-3', active && 'border-blue-600 ring-2 ring-blue-600/30', !open && 'bg-muted/40')}
+      className={cn('flex flex-col gap-2 rounded-md border p-3', active && 'border-builder-accent ring-2 ring-builder-accent/30', !open && 'bg-muted/40')}
       onFocusCapture={onActivate}
       onClick={onActivate}
     >
       <h3 id={titleId} className="flex flex-wrap items-center gap-2 text-xs">
-        <span className={cn('flex size-5 items-center justify-center rounded-full text-[11px] font-bold', open ? 'bg-blue-700 text-white' : 'bg-muted-foreground/30 text-foreground')} aria-label={t('builderPanels.comments.number', { number: String(number) })}>
+        <span className={cn('flex size-5 items-center justify-center rounded-full text-[11px] font-bold', open ? 'bg-builder-accent text-builder-accent-foreground' : 'bg-muted-foreground/30 text-foreground')} aria-label={t('builderPanels.comments.number', { number: String(number) })}>
           {number}
         </span>
         {thread.node_id === null ? (
@@ -339,14 +340,7 @@ export function CommentsPanel({ ui, documentId, labelOf, onShowNode, selection, 
 
   return (
     <section aria-labelledby="comments-title" className="flex min-h-0 flex-1 flex-col" data-testid="comments-panel">
-      <div className="flex items-center gap-2 border-b px-3 py-2">
-        <h2 id="comments-title" ref={headingRef} tabIndex={-1} className="flex-1 text-sm font-semibold outline-none">
-          {t('builderPanels.comments.title')}
-        </h2>
-        <Button type="button" variant="ghost" size="icon-sm" aria-label={t('builderPanels.comments.close')} title={t('common.close')} onClick={onClose}>
-          <XIcon />
-        </Button>
-      </div>
+      <PanelHeader id="comments-title" headingRef={headingRef} title={t('builderPanels.comments.title')} closeLabel={t('builderPanels.comments.close')} onClose={onClose} />
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-3">
         <p className="text-sm text-muted-foreground">{t('builderPanels.comments.intro')}</p>
         <div className="flex flex-col gap-2">
@@ -354,14 +348,14 @@ export function CommentsPanel({ ui, documentId, labelOf, onShowNode, selection, 
             <MessageSquarePlusIcon data-icon="inline-start" /> {t(ui.mode ? 'builderPanels.comments.modeOn' : 'builderPanels.comments.modeOff')}
           </Button>
           {ui.mode && (
-            <p role="status" className="rounded-md bg-blue-50 p-2 text-xs text-blue-950 dark:bg-blue-950 dark:text-blue-50">
+            <p role="status" className="rounded-lg bg-info/10 p-2 text-xs text-info-soft-foreground">
               {t('builderPanels.comments.modeHint')}
             </p>
           )}
           {selection && !draft && (
             <Button type="button" variant="ghost" size="sm" className="justify-start" onClick={() => ui.startDraft({ nodeId: selection.id, anchor: null })} aria-keyshortcuts="C">
               <MapPinIcon data-icon="inline-start" /> <span className="truncate">{t('builderPanels.comments.onSelected', { label: selection.label })}</span>
-              <kbd className="ml-auto rounded border px-1 text-[10px] text-muted-foreground">C</kbd>
+              <kbd className="ml-auto rounded border px-1 text-[11px] text-muted-foreground">C</kbd>
             </Button>
           )}
           {!draft && (
@@ -371,7 +365,7 @@ export function CommentsPanel({ ui, documentId, labelOf, onShowNode, selection, 
           )}
         </div>
         {draft && (
-          <div className="flex flex-col gap-2 rounded-md border border-blue-600 p-3" data-testid="comment-draft">
+          <div className="flex flex-col gap-2 rounded-lg border border-builder-accent p-3" data-testid="comment-draft">
             <p className="text-xs font-medium">{draftLabel ? t('builderPanels.comments.newOn', { label: draftLabel }) : t('builderPanels.comments.newOnPage')}</p>
             <Composer
               label={draftLabel ? t('builderPanels.comments.boxOn', { label: draftLabel }) : t('builderPanels.comments.onPage')}
@@ -401,9 +395,9 @@ export function CommentsPanel({ ui, documentId, labelOf, onShowNode, selection, 
         ) : ui.error ? (
           <ErrorState title={t('builderPanels.comments.loadError')} error={ui.error} onRetry={ui.retry} />
         ) : shown.length === 0 ? (
-          <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground" data-testid="comments-empty">
-            {t(ui.filter === 'open' ? 'builderPanels.comments.emptyOpen' : 'builderPanels.comments.emptyResolved')}
-          </p>
+          <div data-testid="comments-empty">
+            <EmptyState title={t(ui.filter === 'open' ? 'builderPanels.comments.emptyOpen' : 'builderPanels.comments.emptyResolved')} />
+          </div>
         ) : (
           <ul className="flex flex-col gap-2" aria-label={t(ui.filter === 'open' ? 'builderPanels.comments.listOpen' : 'builderPanels.comments.listResolved')}>
             {shown.map((thread) => (

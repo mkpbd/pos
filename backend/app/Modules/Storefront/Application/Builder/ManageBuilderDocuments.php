@@ -288,7 +288,7 @@ class ManageBuilderDocuments
      * @param  array<string, mixed>  $before  the stored draft
      * @param  array<string, mixed>  $after  the prepared new draft
      */
-    private function assertCustomHtmlUnchanged(array $before, array $after): void
+    private function assertCustomHtmlUnchanged(array $before, array $after, string $message = 'You may not add or change custom HTML.'): void
     {
         $existing = [];
         BuilderDocumentSchema::walk($before, function (array $node, string $path, string $kind) use (&$existing) {
@@ -316,7 +316,7 @@ class ManageBuilderDocuments
         });
 
         if ($errors !== []) {
-            throw new BusinessRuleViolation('CUSTOM_HTML_FORBIDDEN', 'You may not add or change custom HTML.', ['errors' => $errors], 403);
+            throw new BusinessRuleViolation('CUSTOM_HTML_FORBIDDEN', $message, ['errors' => $errors], 403);
         }
     }
 
@@ -446,13 +446,22 @@ class ManageBuilderDocuments
 
     /**
      * Copies a version into the draft; it goes live only when published.
+     *
+     * B23a: checked like a draft save — without `$mayEditCustomHtml` (storefront.custom_html) a
+     * version whose custom HTML is not in the current draft (added, or different HTML) is 403
+     * CUSTOM_HTML_FORBIDDEN naming the nodes, and nothing is restored. A version that only lacks
+     * custom HTML the draft has (deleting it) restores.
      */
-    public function restore(BuilderDocument $document, BuilderVersion $version): BuilderDocument
+    public function restore(BuilderDocument $document, BuilderVersion $version, bool $mayEditCustomHtml = true): BuilderDocument
     {
         $this->editLock->assertCanWrite($document);
 
-        return DB::transaction(function () use ($document, $version) {
-            $locked = $this->writeDraft($this->lock($document), $version->content);
+        return DB::transaction(function () use ($document, $version, $mayEditCustomHtml) {
+            $locked = $this->lock($document);
+            if (! $mayEditCustomHtml) {
+                $this->assertCustomHtmlUnchanged($locked->draft, $version->content, 'This version has custom HTML that is not on the page now. Restoring it needs the "Edit custom HTML" permission.');
+            }
+            $locked = $this->writeDraft($locked, $version->content);
             // B11: a draft checkpoint restores the same way (kind checkpoint, no number).
             $this->audit->record('storefront.builder_restored', $locked, [], ['version_id' => $version->id, 'number' => $version->number]
                 + ($version->isCheckpoint() ? ['kind' => BuilderVersion::KIND_CHECKPOINT, 'name' => $version->name] : []));

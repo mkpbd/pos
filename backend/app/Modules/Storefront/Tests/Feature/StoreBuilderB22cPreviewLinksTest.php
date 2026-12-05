@@ -14,8 +14,8 @@ use Tests\TestCase;
 
 /**
  * B22c: "Preview on your phone" — share links of one builder document's draft: the URL per kind,
- * only the token's hash stored, 24 h expiry, revoke, at most 5 live links, the draft of that one
- * document only (everything else published, nothing cached), silent fallback, no-store /
+ * only the token's hash stored, 24 h expiry, revoke, at most 5 live links, the drafts of the
+ * link's store (B23a: every page, not only the link's own; nothing cached), silent fallback, no-store /
  * noindex, permission, tenant isolation and an audit trail without the token.
  */
 class StoreBuilderB22cPreviewLinksTest extends TestCase
@@ -152,7 +152,7 @@ class StoreBuilderB22cPreviewLinksTest extends TestCase
         $this->assertDatabaseMissing('builder_preview_links', ['builder_document_id' => $global]);
     }
 
-    public function test_a_link_shows_the_draft_of_its_document_only_and_nothing_is_cached(): void
+    public function test_a_link_shows_the_drafts_of_its_store_and_nothing_is_cached(): void
     {
         $home = $this->create('page', 'home', 'Home');
         $this->draft($home, 'Draft home', 'Live home');
@@ -165,19 +165,19 @@ class StoreBuilderB22cPreviewLinksTest extends TestCase
         $headerLink = $this->link($header)['token'];
         $this->asVisitor();
 
-        // The home page's link: its draft; the header stays published.
+        // The home page's link: its draft; B23a: the header's and the other pages' drafts too.
         $this->assertSame('Draft home', self::heading($this->page('home', $homeLink)->assertOk()->json('data')));
         $this->page('home', $homeLink)->assertJsonPath('data.document.source', 'draft');
-        $this->bootstrap($homeLink)->assertJsonPath('data.builder.header.document.source', 'published')
+        $this->bootstrap($homeLink)->assertJsonPath('data.builder.header.document.source', 'draft')
             ->assertJsonPath('data.builder.home', true)
             ->assertJsonMissingPath('data.theme_source');
-        $this->page('eid-sale', $homeLink)->assertNotFound();
+        $this->assertSame('Draft sale', self::heading($this->page('eid-sale', $homeLink)->assertOk()->json('data')));
 
-        // The header's link: the header's draft, the home page published.
+        // The header's link: the header's draft, and the home page's.
         $this->bootstrap($headerLink)->assertJsonPath('data.builder.header.document.source', 'draft');
-        $this->assertSame('Live home', self::heading($this->page('home', $headerLink)->assertOk()->json('data')));
+        $this->assertSame('Draft home', self::heading($this->page('home', $headerLink)->assertOk()->json('data')));
 
-        // A landing page never published opens with its link only (API and HTML shell).
+        // A landing page never published opens with a link only (API and HTML shell).
         $this->assertSame('Draft sale', self::heading($this->page('eid-sale', $landingLink)->assertOk()->json('data')));
         $this->get('http://berry.test/p/eid-sale?preview=draft&preview_token='.$landingLink)->assertOk()
             ->assertSee('<title>Eid sale | Berry Kids</title>', false)

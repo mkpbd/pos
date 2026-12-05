@@ -169,7 +169,7 @@ export function HotspotEditor({ mediaId, imageUrl, hotspots, onChange, errors = 
               aria-pressed={h.id === selected}
               onClick={() => setSelected(h.id)}
               className={cn(
-                'flex h-7 items-center gap-1 rounded-full border px-2.5 text-xs outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring',
+                'flex h-7 items-center gap-1 rounded-full border px-2.5 text-xs outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50',
                 h.id === selected && 'border-primary bg-primary/10',
                 !h.product_id && 'border-destructive/60 text-destructive',
               )}
@@ -196,7 +196,7 @@ export function HotspotEditor({ mediaId, imageUrl, hotspots, onChange, errors = 
             type="button"
             disabled={hotspots.length <= HOTSPOT_LIMITS.min}
             onClick={() => remove(current.id)}
-            className="flex items-center gap-1.5 self-start rounded text-sm text-destructive outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
+            className="flex items-center gap-1.5 self-start rounded text-sm text-destructive outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-40"
           >
             <Trash2Icon className="size-4" aria-hidden /> {t('builderInspector.hotspot.remove', { n: String(currentIndex + 1) })}
           </button>

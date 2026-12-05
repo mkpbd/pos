@@ -117,6 +117,9 @@ export const builderTools = {
   'builderTools.spacing.paddingAll': 'Padding on all sides',
   'builderTools.spacing.marginSide': 'Margin {side}',
   'builderTools.spacing.paddingSide': 'Padding {side}',
+  'builderTools.spacing.marginShort': 'Margin',
+  'builderTools.spacing.paddingShort': 'Padding',
+  'builderTools.spacing.content': 'Content',
 
   'builderTools.border.line': 'Line',
   'builderTools.border.solid': 'Solid',

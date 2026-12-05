@@ -36,7 +36,7 @@ async function openLayers() {
   const user = userEvent.setup()
   renderRoutes(routes, '/storefront/builder/doc-1')
   await screen.findByTitle(/Page canvas/)
-  await user.click(screen.getByRole('tab', { name: 'Layers' }))
+  await user.click(screen.getByRole('button', { name: 'Layers' }))
   return user
 }
 
@@ -119,7 +119,8 @@ describe('Layers panel (B12)', () => {
     expect(screen.getByText('2 selected items')).toBeInTheDocument()
     expect(screen.getByRole('menuitem', { name: 'Move up' })).toHaveAttribute('aria-disabled', 'true')
     await user.click(screen.getByRole('menuitem', { name: 'Move down' }))
-    const story = () => within(tree()).getAllByRole('treeitem').filter((r) => r.getAttribute('aria-level') === '3').map((r) => r.dataset.testid!.replace('layer-', '')).slice(1, 4)
+    // B23b: the story's only column has no row of its own, so its elements are found by id (not level).
+    const story = () => within(tree()).getAllByRole('treeitem').map((r) => r.dataset.testid!.replace('layer-', '')).filter((id) => ['e_heading', 'e_text', 'e_button'].includes(id))
     await waitFor(() => expect(story()).toEqual(['e_button', 'e_heading', 'e_text']))
     rowButton('e_text').focus()
     await user.keyboard('{Alt>}{ArrowUp}{/Alt}')

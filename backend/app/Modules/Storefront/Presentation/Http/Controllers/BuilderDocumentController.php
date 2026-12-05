@@ -283,11 +283,15 @@ class BuilderDocumentController
     /**
      * Restore a version
      *
-     * Copies it into the draft; it goes live when published.
+     * Copies it into the draft; it goes live when published. Like saving a draft, a version whose
+     * custom HTML is not on the page now needs storefront.custom_html: 403 CUSTOM_HTML_FORBIDDEN
+     * with `details.errors[]` {path, node_id, message, code}; nothing is restored.
      */
-    public function restore(BuilderDocument $document, BuilderVersion $version, ManageBuilderDocuments $documents): JsonResponse
+    public function restore(Request $request, BuilderDocument $document, BuilderVersion $version, ManageBuilderDocuments $documents): JsonResponse
     {
-        return ApiResponse::success(BuilderPresenter::document($documents->restore($document, $version)->load('publishedVersion')));
+        $restored = $documents->restore($document, $version, (bool) $request->user()?->can('storefront.custom_html'));
+
+        return ApiResponse::success(BuilderPresenter::document($restored->load('publishedVersion')));
     }
 
     /**

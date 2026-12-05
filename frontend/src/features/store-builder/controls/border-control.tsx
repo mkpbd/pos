@@ -61,7 +61,7 @@ export function BorderControl({ value, onChange, statusFor, parts = ['width', 's
                   aria-label={t('builderTools.border.same')}
                   title={t(linked ? 'builderTools.border.linked' : 'builderTools.border.unlinked')}
                   onClick={() => setLinked(!linked)}
-                  className="flex size-6 items-center justify-center rounded-md border text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-primary aria-pressed:text-primary [&_svg]:size-3.5"
+                  className="flex size-6 items-center justify-center rounded-md border text-muted-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:border-primary aria-pressed:text-primary [&_svg]:size-3.5"
                 >
                   {linked ? <Link2Icon aria-hidden /> : <Unlink2Icon aria-hidden />}
                 </button>

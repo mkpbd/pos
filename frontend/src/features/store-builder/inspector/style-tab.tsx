@@ -7,11 +7,11 @@
  */
 
 import { useState, type ReactNode } from 'react'
-import { ChevronRightIcon, MonitorIcon, SmartphoneIcon, TabletIcon } from 'lucide-react'
+import { MonitorIcon, SmartphoneIcon, TabletIcon } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import type { AdminMessageKey } from '@/i18n/types'
 import { useT } from '@/i18n/use-i18n'
-import { cn } from '@/lib/utils'
 import type { Background, BackgroundFx, BackgroundParallax, BackgroundScroll, BackgroundVideo, Breakpoint, HoverStyle, Column, Device, ResponsiveStyle, ScrollStyle, Section, Shadow, Sides, Typography } from '@/storefront/builder/types'
 import type { MediaRef } from '@/storefront/types'
 import {
@@ -41,7 +41,8 @@ import { ScrollControl } from './b19-scroll-control'
 import { hasBackgroundPicture, withBackgroundScroll, withoutBackgroundScroll } from './b19-scroll'
 import { canParallax, canStagger } from './b9-motion'
 import { DeviceStatus } from './device-status'
-import { GROUP_TIPS, GROUP_TITLES, groupsFor, type GroupId } from './style-groups'
+import { InspectorGroup } from './inspector-group'
+import { alignOptions, GROUP_TIPS, GROUP_TITLES, groupsFor, justifyOptions, type GroupId } from './style-groups'
 import { BREAKPOINT, CASCADE, DEVICE_KEY, effectiveGroup, getAt, resolveStyleValue, sameJson, styleIsValid, widthAt, writeStyleValue, type Resolved, type StylePath } from './style-model'
 import type { BuilderNode, InspectorChangeOptions, InspectorCommand } from './types'
 import { useEaseUi } from '../easy/ease-context'
@@ -62,59 +63,43 @@ const BANNER: Record<Device, AdminMessageKey> = {
   mobile: 'builderInspector.banner.mobile',
 }
 
+/** B23b: one 32 px row: "Styling for Tablet", the explanation in a HelpTip, and the device buttons. */
 export function DeviceBanner({ device, onDevice }: { device: Device; onDevice?: (device: Device) => void }) {
   const t = useT()
-  const Icon = DEVICES.find((d) => d.device === device)!.Icon
+  const styling = t('builderInspector.banner.styling', { device: t(DEVICE_KEY[device]) })
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-primary/30 bg-primary/5 p-3" data-testid="style-device-banner">
-      <div className="flex items-center gap-2">
-        <Icon className="size-4 shrink-0 text-primary" aria-hidden />
-        <p className="text-sm font-medium" role="status">{t('builderInspector.banner.styling', { device: t(DEVICE_KEY[device]) })}</p>
-        {onDevice && (
-          <div className="ml-auto flex gap-0.5" role="group" aria-label={t('builderInspector.banner.deviceGroup')}>
-            {DEVICES.map(({ device: d, Icon: DIcon }) => (
-              <button
-                key={d}
-                type="button"
-                aria-pressed={d === device}
-                aria-label={t('builderInspector.banner.styleFor', { device: t(DEVICE_KEY[d]) })}
-                title={t('builderInspector.banner.styleFor', { device: t(DEVICE_KEY[d]) })}
-                onClick={() => onDevice(d)}
-                className="flex size-6 items-center justify-center rounded text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-primary aria-pressed:text-primary-foreground [&_svg]:size-3.5"
-              >
-                <DIcon aria-hidden />
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-      <p className="text-xs text-muted-foreground">{t(BANNER[device])}</p>
+    <div className="flex h-8 items-center gap-1.5" data-testid="style-device-banner">
+      <p className="min-w-0 truncate text-sm font-medium" role="status">{styling}</p>
+      <HelpTip label={styling} text={t(BANNER[device])} />
+      {onDevice && (
+        <div className="ml-auto flex h-8 shrink-0 rounded-lg border border-input bg-muted/50 p-0.5 dark:bg-input/30" role="group" aria-label={t('builderInspector.banner.deviceGroup')}>
+          {DEVICES.map(({ device: d, Icon: DIcon }) => (
+            <button
+              key={d}
+              type="button"
+              aria-pressed={d === device}
+              aria-label={t('builderInspector.banner.styleFor', { device: t(DEVICE_KEY[d]) })}
+              title={t('builderInspector.banner.styleFor', { device: t(DEVICE_KEY[d]) })}
+              onClick={() => onDevice(d)}
+              className="flex w-8 items-center justify-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-xs aria-pressed:ring-1 aria-pressed:ring-border dark:aria-pressed:bg-input/60 [&_svg]:size-4"
+            >
+              <DIcon aria-hidden />
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
 
+/** A Style tab group (the shared InspectorGroup; its open state is remembered per group for the session). */
 export function StyleGroup({ id, title, open, setHere, children }: { id: GroupId; title: string; open: boolean; setHere: boolean; children: ReactNode }) {
   const t = useT()
-  const [expanded, setExpanded] = useState(open)
   const tipKey = GROUP_TIPS[id]
-  const tip = tipKey ? t(tipKey) : undefined
   return (
-    <section className="border-b last:border-b-0" data-testid={`style-group-${id}`} aria-label={title}>
-      <h3 className="flex items-center gap-1.5">
-        <button
-          type="button"
-          aria-expanded={expanded}
-          onClick={() => setExpanded(!expanded)}
-          className="flex flex-1 items-center gap-1.5 py-2.5 text-left text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <ChevronRightIcon className={cn('size-4 shrink-0 text-muted-foreground transition-transform', expanded && 'rotate-90')} aria-hidden />
-          {title}
-          {setHere && <span role="img" className="size-1.5 rounded-full bg-primary" aria-label={t('builderInspector.style.hasValues')} />}
-        </button>
-        {tip && <HelpTip label={title} text={tip} />}
-      </h3>
-      {expanded && <div className="flex flex-col gap-4 pb-4">{children}</div>}
-    </section>
+    <InspectorGroup id={`style:${id}`} title={title} defaultOpen={open} setHere={setHere} tip={tipKey ? t(tipKey) : undefined} testId={`style-group-${id}`}>
+      {children}
+    </InspectorGroup>
   )
 }
 
@@ -445,7 +430,7 @@ export function StyleTab({ node, device, onChange, onCommand, theme }: StyleTabP
       ) : (
         <div>
           {groups.map((g) => (
-            // Re-mounted per node so open/closed resets for each selection.
+            // B23b: open / closed is remembered per group (InspectorGroup), not reset per selection.
             <StyleGroup key={`${node.id}:${g.id}`} id={g.id} title={t(GROUP_TITLES[g.id])} open={g.open === true} setHere={setHere(g.id)}>
               {sections[g.id]()}
             </StyleGroup>
@@ -584,7 +569,7 @@ function ColumnWidthField({ column, bp, device, onCommand }: { column: Column; b
         </span>
       </div>
       <div className="flex items-center gap-2">
-        <span className="flex items-center rounded-md border shadow-xs">
+        <span className="flex h-8 items-center rounded-lg border border-input shadow-xs focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 has-aria-invalid:border-destructive dark:bg-input/30">
           <input
             id={`width-${column.id}`}
             type="text"
@@ -602,17 +587,13 @@ function ColumnWidthField({ column, bp, device, onCommand }: { column: Column; b
                 commit(String(next))
               }
             }}
-            className="h-8 w-16 bg-transparent px-2 text-sm tabular-nums outline-none"
+            className="h-full w-16 bg-transparent px-2 text-sm tabular-nums outline-none"
           />
           <span className="pr-2 text-sm text-muted-foreground">%</span>
         </span>
-        <button
-          type="button"
-          onClick={() => onCommand({ type: 'set-column-width', columnId: column.id, device, width: 100 })}
-          className="h-8 rounded-md border px-2 text-xs outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
-        >
+        <Button type="button" variant="outline" size="sm" className="h-8" onClick={() => onCommand({ type: 'set-column-width', columnId: column.id, device, width: 100 })}>
           {t('builderInspector.column.fullRow')}
-        </button>
+        </Button>
       </div>
       {error && <p className="text-xs text-destructive">{error}</p>}
     </div>
@@ -649,11 +630,7 @@ function LayoutGroup({ node, get, set, status, easy = false }: { node: BuilderNo
         label={t(isColumn ? 'builderInspector.layout.alignElements' : 'builderInspector.layout.alignColumns')}
         tooltip={t(isColumn ? 'builderInspector.layout.alignElementsTip' : 'builderInspector.layout.alignColumnsTip')}
         value={get<'start' | 'center' | 'end' | 'stretch'>(['layout', 'align']).value}
-        options={
-          isColumn
-            ? [{ value: 'start', label: t('builderInspector.layout.left') }, { value: 'center', label: t('builderInspector.layout.centre') }, { value: 'end', label: t('builderInspector.layout.right') }, { value: 'stretch', label: t('builderInspector.layout.stretch') }]
-            : [{ value: 'start', label: t('builderInspector.layout.top') }, { value: 'center', label: t('builderInspector.layout.middle') }, { value: 'end', label: t('builderInspector.layout.bottom') }, { value: 'stretch', label: t('builderInspector.layout.stretch') }]
-        }
+        options={alignOptions(t, isColumn)}
         onChange={(v) => set(['layout', 'align'], v)}
         status={status(['layout', 'align'], t(isColumn ? 'builderInspector.layout.alignElements' : 'builderInspector.layout.alignColumns'))}
       />
@@ -661,13 +638,7 @@ function LayoutGroup({ node, get, set, status, easy = false }: { node: BuilderNo
         label={t(isColumn ? 'builderInspector.layout.spreadVertical' : 'builderInspector.layout.spreadAcross')}
         tooltip={t(isColumn ? 'builderInspector.layout.spreadVerticalTip' : 'builderInspector.layout.spreadAcrossTip')}
         value={get<'start' | 'center' | 'end' | 'between' | 'around'>(['layout', 'justify']).value}
-        options={[
-          { value: 'start', label: t('builderInspector.layout.start'), title: t(isColumn ? 'builderInspector.layout.top' : 'builderInspector.layout.left') },
-          { value: 'center', label: t('builderInspector.layout.centre'), title: t('builderInspector.layout.centre') },
-          { value: 'end', label: t('builderInspector.layout.end'), title: t(isColumn ? 'builderInspector.layout.bottom' : 'builderInspector.layout.right') },
-          { value: 'between', label: '↔', title: t('builderInspector.layout.between') },
-          { value: 'around', label: '⇹', title: t('builderInspector.layout.around') },
-        ]}
+        options={justifyOptions(t, isColumn)}
         onChange={(v) => set(['layout', 'justify'], v)}
         status={status(['layout', 'justify'], t(isColumn ? 'builderInspector.layout.spreadVertical' : 'builderInspector.layout.spreadAcross'))}
       />

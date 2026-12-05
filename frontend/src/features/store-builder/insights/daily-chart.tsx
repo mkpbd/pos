@@ -123,7 +123,7 @@ export function DailyChart({ title, points, publishes, timeZone, height = 150, c
             return list ? (
               <g key={`v-${p.day}`} aria-hidden data-testid="publish-marker">
                 <line x1={center(i)} x2={center(i)} y1={MARGIN.top - 4} y2={MARGIN.top + plotH} stroke="var(--muted-foreground)" strokeOpacity={0.6} strokeWidth={1} />
-                <text x={Math.min(Math.max(center(i), MARGIN.left + 8), MARGIN.left + plotW - 8)} y={MARGIN.top - 6} textAnchor="middle" className="fill-muted-foreground text-[10px]">
+                <text x={Math.min(Math.max(center(i), MARGIN.left + 8), MARGIN.left + plotW - 8)} y={MARGIN.top - 6} textAnchor="middle" className="fill-muted-foreground text-[11px]">
                   v{list[list.length - 1]}
                 </text>
               </g>

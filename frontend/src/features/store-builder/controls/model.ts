@@ -8,6 +8,11 @@ import { translate } from '@/i18n/use-i18n'
 import { normalizeLength } from '@/storefront/builder/validate'
 import { resolveColor } from './color-utils'
 
+/** B23b: the one focus ring of the builder's controls (the shadcn primitives' recipe). */
+export const FOCUS_RING = 'outline-none focus-visible:ring-3 focus-visible:ring-ring/50'
+/** B23b: a 32 px native field (input / select) that matches the Input and Select primitives. */
+export const FIELD = 'h-8 rounded-lg border border-input bg-transparent text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 dark:bg-input/30'
+
 export type LengthUnit = 'px' | 'rem' | 'em' | '%' | 'vh' | 'vw'
 
 /** The largest number per unit (the builder's length rule). */
@@ -50,6 +55,24 @@ export function buildLength(amount: string, unit: LengthUnit | 'auto', rules: Le
   const value = `${Object.is(rounded, -0) ? 0 : rounded}${unit}`
   const valid = normalizeLength(value, { auto: rules.allowAuto, nonNegative: !rules.allowNegative, units: rules.units, max: rules.max })
   return valid === undefined ? { error: translate('builderTools.length.notAllowed') } : { value: valid }
+}
+
+/**
+ * B23b: a length typed in one box (`16`, `16px`, `2rem`, `-8`, `auto`): a bare number is pixels.
+ * Empty → `undefined` (unset); anything else unreadable → an error for people.
+ */
+export function parseTypedLength(text: string, rules: LengthRules = {}): { value: string | undefined } | { error: string } {
+  const typed = text.trim().toLowerCase()
+  if (typed === 'auto') return buildLength('', 'auto', rules)
+  const match = /^(-?\d*[.,]?\d+)\s*(px|rem|em|%|vh|vw)?$/.exec(typed)
+  if (typed !== '' && !match) return { error: translate('builderTools.length.number') }
+  return buildLength(match?.[1] ?? '', (match?.[2] as LengthUnit | undefined) ?? 'px', rules)
+}
+
+/** B23b: how a stored length shows in one box (pixels as the bare number). */
+export function typedLength(value: string | undefined): string {
+  if (!value) return ''
+  return value.endsWith('px') ? value.slice(0, -2) : value
 }
 
 export const MAX_STOPS = 5

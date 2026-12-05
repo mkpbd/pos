@@ -138,7 +138,7 @@ export function MentionTextarea({ value, onChange, onPick, onSubmit, onCancel, l
               }}
               onMouseEnter={() => setActive(index)}
             >
-              <span aria-hidden className={cn('flex size-6 items-center justify-center rounded-full text-[10px] font-semibold text-white', avatarColor(person.id))}>
+              <span aria-hidden className={cn('flex size-6 items-center justify-center rounded-full text-[11px] font-semibold text-white', avatarColor(person.id))}>
                 {initials(person.name)}
               </span>
               {person.name}

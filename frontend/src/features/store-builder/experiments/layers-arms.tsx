@@ -56,7 +56,7 @@ export function ArmTag({ nodeId }: { nodeId: string }) {
         data-testid={`arm-tag-${nodeId}`}
         title={t(shown ? 'builderPanels.ab.layers.tag' : 'builderPanels.ab.layers.tagHidden', { arm: arm.arm })}
         className={cn(
-          'shrink-0 rounded px-1 py-0.5 text-[10px] leading-none font-semibold',
+          'shrink-0 rounded px-1 py-0.5 text-[11px] leading-none font-semibold',
           !shown
             ? 'border border-dashed border-current bg-transparent text-foreground'
             : arm.arm === 'A'

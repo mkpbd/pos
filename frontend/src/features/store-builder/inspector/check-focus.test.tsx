@@ -7,6 +7,10 @@ import type { Column, Element, Section } from '@/storefront/builder/types'
 import { mockApi, ok, renderWithQuery } from '@/test/utils'
 import { focusField } from './check-focus'
 import { Inspector, type BuilderContent, type BuilderNode, type ElementsMetadata, type InspectorFocus, type InspectorProps } from './index'
+import { preloadInspectorForms } from './lazy-forms'
+
+// B23a: the element forms load on demand; fetch them first so they render straight away.
+beforeAll(() => preloadInspectorForms())
 
 vi.mock('@/features/content/components/rich-text-editor', () => ({
   RichTextEditor: ({ id, label, value, onChange }: { id?: string; label: string; value: string; onChange: (html: string) => void }) => (

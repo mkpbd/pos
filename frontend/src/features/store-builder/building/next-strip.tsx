@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { LayoutTemplateIcon, Loader2Icon, PlusIcon, WandSparklesIcon } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { useT } from '@/i18n/use-i18n'
 import type { Rect } from '@/storefront/builder/canvas/protocol'
 import { cn } from '@/lib/utils'
@@ -36,7 +37,7 @@ function Chip({ suggestion, pending, disabled, onInsert }: { suggestion: NextSug
       aria-busy={pending || undefined}
       onClick={onInsert}
       data-testid={`next-${suggestion.role}`}
-      className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-white px-2.5 py-1 text-xs font-medium whitespace-nowrap text-blue-800 hover:bg-blue-50 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:outline-none disabled:opacity-60"
+      className="inline-flex h-7 items-center gap-1 rounded-full border border-builder-accent/40 bg-popover px-2.5 text-xs font-medium whitespace-nowrap text-popover-foreground outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60"
     >
       {pending ? <Loader2Icon className="size-3 animate-spin motion-reduce:animate-none" aria-hidden /> : <PlusIcon className="size-3" aria-hidden />}
       <span className="sr-only">{t('builderTools.next.add')}</span>{' '}
@@ -55,7 +56,7 @@ export function NextStrip({ place, suggestions, pendingId, onInsert, onMore, onB
   }
   const chips = suggestions.map((s) => <Chip key={s.templateId} suggestion={s} pending={pending && busy === s.templateId} disabled={pending} onInsert={() => insert(s)} />)
   const more = (
-    <button type="button" onClick={onMore} className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium text-blue-800 underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:outline-none">
+    <button type="button" onClick={onMore} className="inline-flex h-7 items-center gap-1 rounded-full px-2 text-xs font-medium text-popover-foreground underline-offset-2 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
       <LayoutTemplateIcon className="size-3" aria-hidden /> {t('builderTools.next.more')}
     </button>
   )
@@ -68,22 +69,17 @@ export function NextStrip({ place, suggestions, pendingId, onInsert, onMore, onB
       <section
         aria-label={t('builderTools.next.start')}
         data-testid="next-empty"
-        className="pointer-events-auto absolute left-1/2 flex w-[min(30rem,calc(100%-2rem))] -translate-x-1/2 flex-col gap-3 rounded-lg border bg-white p-4 text-neutral-900 shadow-lg"
+        className="pointer-events-auto absolute left-1/2 flex w-[min(30rem,calc(100%-2rem))] -translate-x-1/2 flex-col gap-3 rounded-lg border bg-popover p-4 text-popover-foreground shadow-lg"
         style={{ top }}
       >
         <div>
           <h2 className="text-sm font-semibold">{t('builderTools.next.start')}</h2>
-          <p className="text-xs text-neutral-600">{t('builderTools.next.startText')}</p>
+          <p className="text-xs text-muted-foreground">{t('builderTools.next.startText')}</p>
         </div>
         {onBuild && (
-          <button
-            type="button"
-            onClick={onBuild}
-            data-testid="next-build"
-            className="inline-flex items-center justify-center gap-2 self-start rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 focus-visible:outline-none"
-          >
-            <WandSparklesIcon className="size-4" aria-hidden /> {t('builderTools.next.build')}
-          </button>
+          <Button type="button" onClick={onBuild} data-testid="next-build" className="self-start">
+            <WandSparklesIcon aria-hidden /> {t('builderTools.next.build')}
+          </Button>
         )}
         {suggestions.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('builderTools.next.firstSections')}>
@@ -104,10 +100,10 @@ export function NextStrip({ place, suggestions, pendingId, onInsert, onMore, onB
     <section
       aria-label={t('builderTools.next.strip')}
       data-testid="next-strip"
-      className={cn('pointer-events-auto absolute left-1/2 flex max-w-[calc(100%-1rem)] -translate-x-1/2 flex-wrap items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50/95 px-2 py-1.5 shadow')}
+      className={cn('pointer-events-auto absolute left-1/2 flex max-w-[calc(100%-1rem)] -translate-x-1/2 flex-wrap items-center gap-1.5 rounded-full border border-builder-accent/40 bg-popover/95 px-2 py-1 text-popover-foreground shadow')}
       style={{ top: Math.max(4, Math.min(bottom + 8, max)) }}
     >
-      <span className="px-1 text-xs font-semibold text-blue-900">{t('builderTools.next.title')}</span>
+      <span className="px-1 text-xs font-semibold">{t('builderTools.next.title')}</span>
       {chips}
       {more}
     </section>

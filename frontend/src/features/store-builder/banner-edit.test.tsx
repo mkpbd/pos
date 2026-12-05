@@ -74,7 +74,7 @@ const sliderResolves = (resolves: ResolveBody[]) => resolves.filter((body) => bo
 async function openBannerEdit(user: ReturnType<typeof userEvent.setup>) {
   renderRoutes(routes, '/storefront/builder/doc-1')
   expect(await screen.findByTitle(/Page canvas/)).toBeInTheDocument()
-  await user.click(screen.getByRole('tab', { name: 'Layers' }))
+  await user.click(screen.getByRole('button', { name: 'Layers' }))
   await user.click(within(screen.getByRole('tree', { name: 'Page layers' })).getByRole('button', { name: /^Hero slider/ }))
   const inspector = screen.getByRole('complementary', { name: 'Inspector' })
   await user.click(await within(inspector).findByRole('button', { name: 'Edit Men' }))

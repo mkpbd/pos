@@ -513,6 +513,12 @@ const en = {
   // Loading the screen
   'screen.loading': 'Loading pages',
   'screen.error': 'Could not load your pages',
+
+  // B23b: the jump chips and the guide's one-line strip
+  'screen.jump': 'Go to a group',
+  'guide.progress': 'Step {n} of 3: {title}',
+  'guide.allDone': 'All 3 steps are done.',
+  'guide.showSteps': 'Show the steps',
 }
 
 export type MessageKey = keyof typeof en
@@ -1004,6 +1010,11 @@ const bn: Record<MessageKey, string> = {
 
   'screen.loading': 'পেজগুলো লোড হচ্ছে',
   'screen.error': 'আপনার পেজগুলো লোড করা যায়নি',
+
+  'screen.jump': 'একটি অংশে যান',
+  'guide.progress': 'ধাপ {n} / ৩: {title}',
+  'guide.allDone': '৩টি ধাপই শেষ।',
+  'guide.showSteps': 'ধাপগুলো দেখুন',
 }
 
 export const MESSAGES: Record<ScreenLang, Record<MessageKey, string>> = { en, bn }

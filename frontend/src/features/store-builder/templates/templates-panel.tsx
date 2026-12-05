@@ -4,13 +4,16 @@ import { useDraggable } from '@dnd-kit/core'
 import { Loader2Icon, PlusIcon, SearchIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
-import { ErrorState, LoadingState } from '@/components/common/state-views'
+import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 import type { DocumentContext } from '@/storefront/builder/types'
+import { Segmented } from '../controls/primitives'
 import type { Dragged } from '../drop-targets'
+import { SectionTitle } from '../panel-header'
 import { isTemplatePreset, useDeleteTemplateMutation, useTemplatesQuery, type BuilderTemplate } from './api'
 import { categoryLabel, filterTemplates, PRESET_LABELS, templateCategories, templateName, templateText, usableIn, type TemplateFilter } from './model'
 import { useT } from '@/i18n/use-i18n'
@@ -65,21 +68,8 @@ function TemplateCard({ template, pending, disabled, onInsert, onDelete }: { tem
   )
 }
 
-function FilterButton({ pressed, onClick, children }: { pressed: boolean; onClick: () => void; children: string }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={pressed}
-      onClick={onClick}
-      className={cn(
-        'flex-1 rounded px-2 py-1 text-xs font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-        pressed ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
-      )}
-    >
-      {children}
-    </button>
-  )
-}
+/** The category picker's "all" (a Select item can't have an empty value). */
+const ALL_CATEGORIES = '__all__'
 
 export function TemplatesPanel({ context, currentPreset, inserter, enabled = true }: { context: DocumentContext; currentPreset: string | null | undefined; inserter: TemplateInserter; enabled?: boolean }) {
   const query = useTemplatesQuery(context, enabled)
@@ -121,13 +111,15 @@ export function TemplatesPanel({ context, currentPreset, inserter, enabled = tru
   else if (query.error) body = <ErrorState title={t('builderChecks.templates.loadError')} error={query.error} onRetry={() => void query.refetch()} />
   else if (shown.length === 0) {
     body = (
-      <p className="py-6 text-center text-sm text-muted-foreground">
-        {search.trim()
-          ? t('builderChecks.templates.noMatch', { search: search.trim() })
-          : effectiveFilter === 'mine'
-            ? t('builderChecks.templates.noMine')
-            : t('builderChecks.templates.none')}
-      </p>
+      <EmptyState
+        title={
+          search.trim()
+            ? t('builderChecks.templates.noMatch', { search: search.trim() })
+            : effectiveFilter === 'mine'
+              ? t('builderChecks.templates.noMine')
+              : t('builderChecks.templates.none')
+        }
+      />
     )
   } else {
     body = (
@@ -135,18 +127,14 @@ export function TemplatesPanel({ context, currentPreset, inserter, enabled = tru
         {sections.length > 0 && (
           <section aria-label={t('builderChecks.templates.sectionsAria')} className="mb-4">
             {pages.length > 0 && (
-              <h3 className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                {t('builderChecks.templates.sections')}
-              </h3>
+              <SectionTitle className="mb-2">{t('builderChecks.templates.sections')}</SectionTitle>
             )}
             {list(sections)}
           </section>
         )}
         {pages.length > 0 && (
           <section aria-label={t('builderChecks.templates.pagesAria')} className="mb-4">
-            <h3 className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-              {t('builderChecks.templates.pages')}
-            </h3>
+            <SectionTitle className="mb-2">{t('builderChecks.templates.pages')}</SectionTitle>
             {list(pages)}
           </section>
         )}
@@ -157,37 +145,35 @@ export function TemplatesPanel({ context, currentPreset, inserter, enabled = tru
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-testid="templates-panel">
       <div className="flex flex-col gap-2 px-3 pt-3 pb-2">
-        <div role="group" aria-label={t('builderChecks.templates.showAria')} className="flex gap-0.5 rounded-md bg-muted p-0.5">
-          <FilterButton pressed={effectiveFilter === 'all'} onClick={() => setFilter('all')}>
-            {t('builderChecks.templates.all')}
-          </FilterButton>
-          {hasLook && (
-            <FilterButton pressed={effectiveFilter === 'look'} onClick={() => setFilter('look')}>
-              {t('builderChecks.templates.look', { name: PRESET_LABELS[preset] })}
-            </FilterButton>
-          )}
-          <FilterButton pressed={effectiveFilter === 'mine'} onClick={() => setFilter('mine')}>
-            {t('builderChecks.templates.mine')}
-          </FilterButton>
-        </div>
+        <Segmented<TemplateFilter>
+          hideLabel
+          label={t('builderChecks.templates.showAria')}
+          value={effectiveFilter}
+          onChange={setFilter}
+          options={[
+            { value: 'all', label: t('builderChecks.templates.all') },
+            ...(hasLook ? [{ value: 'look' as const, label: t('builderChecks.templates.look', { name: PRESET_LABELS[preset] }) }] : []),
+            { value: 'mine', label: t('builderChecks.templates.mine') },
+          ]}
+        />
         <div className="relative">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('builderChecks.templates.search')} aria-label={t('builderChecks.templates.search')} className="pl-8" />
+          <Input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('builderChecks.templates.search')} aria-label={t('builderChecks.templates.search')} className="h-8 pl-8" />
         </div>
         {categories.length > 1 && (
-          <select
-            aria-label={t('builderChecks.templates.category')}
-            value={effectiveCategory ?? ''}
-            onChange={(e) => setCategory(e.target.value)}
-            className="h-8 w-full rounded-md border border-input bg-transparent px-2 text-sm shadow-xs focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none dark:bg-input/30"
-          >
-            <option value="">{t('builderChecks.templates.allCategories')}</option>
-            {categories.map((c) => (
-              <option key={c} value={c}>
-                {categoryLabel(c)}
-              </option>
-            ))}
-          </select>
+          <Select value={effectiveCategory ?? ALL_CATEGORIES} onValueChange={(value) => setCategory(value === ALL_CATEGORIES ? '' : value)}>
+            <SelectTrigger aria-label={t('builderChecks.templates.category')} className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_CATEGORIES}>{t('builderChecks.templates.allCategories')}</SelectItem>
+              {categories.map((c) => (
+                <SelectItem key={c} value={c}>
+                  {categoryLabel(c)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         )}
       </div>
       <p className="px-3 pb-2 text-xs text-muted-foreground">{t('builderChecks.templates.help')}</p>

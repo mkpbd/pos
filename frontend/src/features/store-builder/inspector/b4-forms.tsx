@@ -49,6 +49,7 @@ import { textEffectBanglaFields } from './b18-text-effect'
 import { counter } from './format-text'
 import { ChoiceField, CouponPreview, IconPicker, ManageLink, MenuPicker, PixelField, PromotionPicker, SingleProductPicker, TextField, ToggleField, ZonedDateTimeField } from './pickers'
 import { B4_BOUNDS, B4_TEXT_LIMITS } from './validate'
+import { FormGroup, FormGroups } from './inspector-group'
 
 export type B4FormProps<N> = FormProps<N> & {
   /** Where the document shows (menus offer different sub-item styles in the header and footer). */
@@ -154,15 +155,19 @@ export function IconForm(props: B4FormProps<IconElement>) {
   const { node, onChange, errors, theme, icons = ICON_NAMES } = props
   const p = node.props
   return (
-    <div className="flex flex-col gap-4">
-      <IconPicker value={p.name} icons={icons} error={errors.name} onChange={(name) => patch(node, onChange, { name })} />
-      <PixelField label={t('builderForms.common.size')} value={p.size} min={B4_BOUNDS.iconSize.min} max={B4_BOUNDS.iconSize.max} error={errors.size} onChange={(size) => patch(node, onChange, { size }, 'size')} />
-      <ColorControl label={t('builderForms.common.colour')} value={p.color} onChange={(color) => patch(node, onChange, { color }, 'color')} themeColors={theme?.colors} palette={theme?.palette} allowTokens allowClear placeholder={t('builderForms.common.sameAsText')} />
-      <FieldError message={errors.color} />
-      <TextField label={t('builderForms.b4.icon.label')} hint={t('builderForms.b4.icon.labelHint')} value={p.label} max={limit('icon', 'label')} error={errors.label} onChange={(label) => patch(node, onChange, { label }, 'label')} />
-      <LinkField key={node.id} label={t('builderForms.common.link')} value={p.link?.url ?? null} error={errors.link} hint={t('builderForms.b4.icon.linkHint')} onChange={(url) => patch(node, onChange, { link: url === null ? null : { url } }, 'link')} />
+    <FormGroups>
+      <FormGroup part="content" errors={errors} errorKeys={['color', 'label', 'name', 'size']}>
+        <IconPicker value={p.name} icons={icons} error={errors.name} onChange={(name) => patch(node, onChange, { name })} />
+        <PixelField label={t('builderForms.common.size')} value={p.size} min={B4_BOUNDS.iconSize.min} max={B4_BOUNDS.iconSize.max} error={errors.size} onChange={(size) => patch(node, onChange, { size }, 'size')} />
+        <ColorControl label={t('builderForms.common.colour')} value={p.color} onChange={(color) => patch(node, onChange, { color }, 'color')} themeColors={theme?.colors} palette={theme?.palette} allowTokens allowClear placeholder={t('builderForms.common.sameAsText')} />
+        <FieldError message={errors.color} />
+        <TextField label={t('builderForms.b4.icon.label')} hint={t('builderForms.b4.icon.labelHint')} value={p.label} max={limit('icon', 'label')} error={errors.label} onChange={(label) => patch(node, onChange, { label }, 'label')} />
+      </FormGroup>
+      <FormGroup part="link" errors={errors} errorKeys={['link']}>
+        <LinkField key={node.id} label={t('builderForms.common.link')} value={p.link?.url ?? null} error={errors.link} hint={t('builderForms.b4.icon.linkHint')} onChange={(url) => patch(node, onChange, { link: url === null ? null : { url } }, 'link')} />
+      </FormGroup>
       <Bangla {...props} fields={[{ name: 'label', label: t('builderForms.b4.icon.label'), base: p.label }]} />
-    </div>
+    </FormGroups>
   )
 }
 
@@ -175,34 +180,38 @@ export function CountdownForm(props: B4FormProps<CountdownElement>) {
   const { node, onChange, errors } = props
   const p = node.props
   return (
-    <div className="flex flex-col gap-4">
-      <ChoiceField
-        label={t('builderForms.b4.countdown.source')}
-        value={p.source}
-        error={errors.source}
-        options={[
-          { value: 'date', label: t('builderForms.b4.countdown.source.date') },
-          { value: 'promotion', label: t('builderForms.b4.countdown.source.promotion') },
-        ]}
-        onChange={(source) => patch(node, onChange, { source })}
-      />
-      {p.source === 'date' ? (
-        <ZonedDateTimeField label={t('builderForms.b4.countdown.endsAt')} value={p.ends_at} error={errors.ends_at} onChange={(ends_at) => patch(node, onChange, { ends_at }, 'ends_at')} />
-      ) : (
-        <PromotionPicker kind="countdown" label={t('builderForms.b4.countdown.sale')} value={p.promotion_id} error={errors.promotion_id} onChange={(promotion_id) => patch(node, onChange, { promotion_id })} />
-      )}
-      <TextField label={t('builderForms.common.title')} hint={t('builderForms.b4.countdown.titleHint')} value={p.title} max={limit('countdown', 'title')} error={errors.title} onChange={(title) => patch(node, onChange, { title }, 'title')} />
-      <TextField label={t('builderForms.b4.countdown.expired')} hint={t('builderForms.b4.countdown.expiredHint')} value={p.expired_text} max={limit('countdown', 'expired_text')} error={errors.expired_text} onChange={(expired_text) => patch(node, onChange, { expired_text }, 'expired_text')} />
-      <ChoiceField
-        label={t('builderForms.common.look')}
-        value={p.style}
-        error={errors.style}
-        options={[
-          { value: 'boxes', label: t('builderForms.b4.countdown.style.boxes') },
-          { value: 'inline', label: t('builderForms.b4.countdown.style.inline') },
-        ]}
-        onChange={(style) => patch(node, onChange, { style })}
-      />
+    <FormGroups>
+      <FormGroup part="content" errors={errors} errorKeys={['ends_at', 'expired_text', 'promotion_id', 'source', 'title']}>
+        <ChoiceField
+          label={t('builderForms.b4.countdown.source')}
+          value={p.source}
+          error={errors.source}
+          options={[
+            { value: 'date', label: t('builderForms.b4.countdown.source.date') },
+            { value: 'promotion', label: t('builderForms.b4.countdown.source.promotion') },
+          ]}
+          onChange={(source) => patch(node, onChange, { source })}
+        />
+        {p.source === 'date' ? (
+          <ZonedDateTimeField label={t('builderForms.b4.countdown.endsAt')} value={p.ends_at} error={errors.ends_at} onChange={(ends_at) => patch(node, onChange, { ends_at }, 'ends_at')} />
+        ) : (
+          <PromotionPicker kind="countdown" label={t('builderForms.b4.countdown.sale')} value={p.promotion_id} error={errors.promotion_id} onChange={(promotion_id) => patch(node, onChange, { promotion_id })} />
+        )}
+        <TextField label={t('builderForms.common.title')} hint={t('builderForms.b4.countdown.titleHint')} value={p.title} max={limit('countdown', 'title')} error={errors.title} onChange={(title) => patch(node, onChange, { title }, 'title')} />
+        <TextField label={t('builderForms.b4.countdown.expired')} hint={t('builderForms.b4.countdown.expiredHint')} value={p.expired_text} max={limit('countdown', 'expired_text')} error={errors.expired_text} onChange={(expired_text) => patch(node, onChange, { expired_text }, 'expired_text')} />
+      </FormGroup>
+      <FormGroup part="advanced" errors={errors} errorKeys={['style']}>
+        <ChoiceField
+          label={t('builderForms.common.look')}
+          value={p.style}
+          error={errors.style}
+          options={[
+            { value: 'boxes', label: t('builderForms.b4.countdown.style.boxes') },
+            { value: 'inline', label: t('builderForms.b4.countdown.style.inline') },
+          ]}
+          onChange={(style) => patch(node, onChange, { style })}
+        />
+      </FormGroup>
       <Bangla
         {...props}
         fields={[
@@ -210,7 +219,7 @@ export function CountdownForm(props: B4FormProps<CountdownElement>) {
           { name: 'expired_text', label: t('builderForms.b4.countdown.expired'), base: p.expired_text },
         ]}
       />
-    </div>
+    </FormGroups>
   )
 }
 
@@ -219,15 +228,19 @@ export function DiscountForm(props: B4FormProps<DiscountElement>) {
   const { node, onChange, errors } = props
   const p = node.props
   return (
-    <div className="flex flex-col gap-4">
-      <PromotionPicker kind="discount" label={t('builderForms.b4.discount.promotion')} value={p.promotion_id} error={errors.promotion_id} onChange={(promotion_id) => patch(node, onChange, { promotion_id })} />
-      <ToggleField label={t('builderForms.b4.discount.showCode')} hint={t('builderForms.b4.discount.showCodeHint')} checked={p.show_code} onChange={(show_code) => patch(node, onChange, { show_code })} />
-      <CouponPreview promotionId={p.promotion_id} show={p.show_code} />
-      <TextField label={t('builderForms.common.title')} hint={t('builderForms.b4.discount.titleHint')} value={p.title} max={limit('discount', 'title')} error={errors.title} onChange={(title) => patch(node, onChange, { title }, 'title')} />
-      <TextField label={t('builderForms.common.text')} multiline value={p.text} max={limit('discount', 'text')} error={errors.text} onChange={(text) => patch(node, onChange, { text }, 'text')} />
-      <TextField label={t('builderForms.common.buttonText')} hint={t('builderForms.b4.discount.buttonHint')} value={p.button_label} max={limit('discount', 'button_label')} error={errors.button_label} onChange={(button_label) => patch(node, onChange, { button_label }, 'button_label')} />
-      <LinkField key={node.id} label={t('builderForms.b4.discount.buttonOpens')} value={p.link?.url ?? null} error={errors.link} onChange={(url) => patch(node, onChange, { link: url === null ? null : { url } }, 'link')} />
-      <p className="text-sm text-muted-foreground">{t('builderForms.b4.discount.note')}</p>
+    <FormGroups>
+      <FormGroup part="content" errors={errors} errorKeys={['button_label', 'promotion_id', 'text', 'title']}>
+        <PromotionPicker kind="discount" label={t('builderForms.b4.discount.promotion')} value={p.promotion_id} error={errors.promotion_id} onChange={(promotion_id) => patch(node, onChange, { promotion_id })} />
+        <ToggleField label={t('builderForms.b4.discount.showCode')} hint={t('builderForms.b4.discount.showCodeHint')} checked={p.show_code} onChange={(show_code) => patch(node, onChange, { show_code })} />
+        <CouponPreview promotionId={p.promotion_id} show={p.show_code} />
+        <TextField label={t('builderForms.common.title')} hint={t('builderForms.b4.discount.titleHint')} value={p.title} max={limit('discount', 'title')} error={errors.title} onChange={(title) => patch(node, onChange, { title }, 'title')} />
+        <TextField label={t('builderForms.common.text')} multiline value={p.text} max={limit('discount', 'text')} error={errors.text} onChange={(text) => patch(node, onChange, { text }, 'text')} />
+        <TextField label={t('builderForms.common.buttonText')} hint={t('builderForms.b4.discount.buttonHint')} value={p.button_label} max={limit('discount', 'button_label')} error={errors.button_label} onChange={(button_label) => patch(node, onChange, { button_label }, 'button_label')} />
+      </FormGroup>
+      <FormGroup part="link" errors={errors} errorKeys={['link']}>
+        <LinkField key={node.id} label={t('builderForms.b4.discount.buttonOpens')} value={p.link?.url ?? null} error={errors.link} onChange={(url) => patch(node, onChange, { link: url === null ? null : { url } }, 'link')} />
+        <p className="text-sm text-muted-foreground">{t('builderForms.b4.discount.note')}</p>
+      </FormGroup>
       <Bangla
         {...props}
         fields={[
@@ -236,7 +249,7 @@ export function DiscountForm(props: B4FormProps<DiscountElement>) {
           { name: 'button_label', label: t('builderForms.common.buttonText'), base: p.button_label },
         ]}
       />
-    </div>
+    </FormGroups>
   )
 }
 
@@ -249,28 +262,34 @@ export function CtaForm(props: B4FormProps<CtaElement>) {
   const { node, onChange, errors } = props
   const p = node.props
   return (
-    <div className="flex flex-col gap-4">
-      <TextField label={t('builderForms.common.title')} value={p.title} max={limit('cta', 'title')} error={errors.title} onChange={(title) => patch(node, onChange, { title }, 'title')} />
-      <TextField label={t('builderForms.common.text')} multiline value={p.text} max={limit('cta', 'text')} error={errors.text} onChange={(text) => patch(node, onChange, { text }, 'text')} />
-      <fieldset className="flex flex-col gap-3 rounded-md border p-3">
-        <legend className="px-1 text-sm font-medium">{t('builderForms.b4.cta.main')}</legend>
-        <TextField label={t('builderForms.common.buttonText')} value={p.primary.label} max={limit('cta', 'primary.label')} error={errors['primary.label']} onChange={(label) => patch(node, onChange, { primary: { ...p.primary, label } }, 'primary.label')} />
-        <LinkField key={`${node.id}-primary`} required label={t('builderForms.b4.cta.opens')} value={p.primary.link.url} error={errors['primary.link']} onChange={(url) => patch(node, onChange, { primary: { ...p.primary, link: { url: url ?? '' } } }, 'primary.link')} />
-      </fieldset>
-      <ToggleField
-        label={t('builderForms.b4.cta.second')}
-        checked={p.secondary !== null}
-        onChange={(on) => patch(node, onChange, { secondary: on ? { label: 'Learn more', link: { url: '/' } } : null })}
-      />
-      {p.secondary && (
+    <FormGroups>
+      <FormGroup part="content" errors={errors} errorKeys={['primary.label', 'primary.link', 'secondary.label', 'secondary.link', 'text', 'title']}>
+        <TextField label={t('builderForms.common.title')} value={p.title} max={limit('cta', 'title')} error={errors.title} onChange={(title) => patch(node, onChange, { title }, 'title')} />
+        <TextField label={t('builderForms.common.text')} multiline value={p.text} max={limit('cta', 'text')} error={errors.text} onChange={(text) => patch(node, onChange, { text }, 'text')} />
         <fieldset className="flex flex-col gap-3 rounded-md border p-3">
-          <legend className="px-1 text-sm font-medium">{t('builderForms.b4.cta.second')}</legend>
-          <TextField label={t('builderForms.b4.cta.secondText')} value={p.secondary.label} max={limit('cta', 'secondary.label')} error={errors['secondary.label']} onChange={(label) => p.secondary && patch(node, onChange, { secondary: { ...p.secondary, label } }, 'secondary.label')} />
-          <LinkField key={`${node.id}-secondary`} required label={t('builderForms.b4.cta.secondOpens')} value={p.secondary.link.url} error={errors['secondary.link']} onChange={(url) => p.secondary && patch(node, onChange, { secondary: { ...p.secondary, link: { url: url ?? '' } } }, 'secondary.link')} />
+          <legend className="px-1 text-sm font-medium">{t('builderForms.b4.cta.main')}</legend>
+          <TextField label={t('builderForms.common.buttonText')} value={p.primary.label} max={limit('cta', 'primary.label')} error={errors['primary.label']} onChange={(label) => patch(node, onChange, { primary: { ...p.primary, label } }, 'primary.label')} />
+          <LinkField key={`${node.id}-primary`} required label={t('builderForms.b4.cta.opens')} value={p.primary.link.url} error={errors['primary.link']} onChange={(url) => patch(node, onChange, { primary: { ...p.primary, link: { url: url ?? '' } } }, 'primary.link')} />
         </fieldset>
-      )}
-      <ChoiceField label={t('builderForms.common.alignment')} value={p.align} error={errors.align} options={alignOptions(t)} onChange={(align) => patch(node, onChange, { align })} />
-      <TextEffectForm node={node} onChange={onChange} errors={errors} />
+        <ToggleField
+          label={t('builderForms.b4.cta.second')}
+          checked={p.secondary !== null}
+          onChange={(on) => patch(node, onChange, { secondary: on ? { label: 'Learn more', link: { url: '/' } } : null })}
+        />
+        {p.secondary && (
+          <fieldset className="flex flex-col gap-3 rounded-md border p-3">
+            <legend className="px-1 text-sm font-medium">{t('builderForms.b4.cta.second')}</legend>
+            <TextField label={t('builderForms.b4.cta.secondText')} value={p.secondary.label} max={limit('cta', 'secondary.label')} error={errors['secondary.label']} onChange={(label) => p.secondary && patch(node, onChange, { secondary: { ...p.secondary, label } }, 'secondary.label')} />
+            <LinkField key={`${node.id}-secondary`} required label={t('builderForms.b4.cta.secondOpens')} value={p.secondary.link.url} error={errors['secondary.link']} onChange={(url) => p.secondary && patch(node, onChange, { secondary: { ...p.secondary, link: { url: url ?? '' } } }, 'secondary.link')} />
+          </fieldset>
+        )}
+      </FormGroup>
+      <FormGroup part="advanced" errors={errors} errorKeys={['align']}>
+        <ChoiceField label={t('builderForms.common.alignment')} value={p.align} error={errors.align} options={alignOptions(t)} onChange={(align) => patch(node, onChange, { align })} />
+      </FormGroup>
+      <FormGroup part="effects" errors={errors} errorKeys={[]}>
+        <TextEffectForm node={node} onChange={onChange} errors={errors} />
+      </FormGroup>
       <Bangla
         {...props}
         fields={[
@@ -281,7 +300,7 @@ export function CtaForm(props: B4FormProps<CtaElement>) {
           ...textEffectBanglaFields(p.text_effect),
         ]}
       />
-    </div>
+    </FormGroups>
   )
 }
 

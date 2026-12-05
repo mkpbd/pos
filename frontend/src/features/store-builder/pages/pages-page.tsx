@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from 'react'
 import { errorMessage } from '@/i18n/api-errors'
 import { useNavigate, useSearchParams } from 'react-router'
-import { FilePlusIcon, FileUpIcon, HouseIcon, Loader2Icon, MegaphoneIcon, PlusIcon, Trash2Icon } from 'lucide-react'
+import { ChevronRightIcon, FilePlusIcon, FileUpIcon, HouseIcon, Loader2Icon, MegaphoneIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -36,6 +37,8 @@ import { ScreenConfirm } from './screen-ui'
 import { StartGuide } from './start-guide'
 import { StorePagesCard } from './store-pages-card'
 import { BuildForMeButton } from '../wizard/wizard-dialog'
+import { useGlobalsQuery } from '../global-api'
+import type { MessageKey } from './messages'
 
 /*
  * Online store → Page builder (/admin/storefront/pages), in three groups (B4):
@@ -145,9 +148,9 @@ function PagesTabs({ canPublish, tab, onTab, count, reviews, children }: { canPu
         <TabsTrigger value="reviews" data-testid="reviews-tab">
           {t('tabs.reviews')}
           {count !== null && count > 0 && (
-            <span data-testid="reviews-count" className="ml-1.5 rounded-full bg-amber-500 px-1.5 text-xs font-semibold text-amber-950 tabular-nums">
+            <Badge variant="warning" data-testid="reviews-count" className="ml-1.5 tabular-nums">
               {num(count)}
-            </span>
+            </Badge>
           )}
         </TabsTrigger>
       </TabsList>
@@ -161,14 +164,66 @@ function PagesTabs({ canPublish, tab, onTab, count, reviews, children }: { canPu
   )
 }
 
-function GroupHeading({ id, title, description }: { id: string; title: string; description: string }) {
+/* B23b: the screen's groups — jump chips with counts under the title, and each group can collapse (for the session). */
+const GROUPS = [
+  { id: 'group-pages', title: 'group.pages.title', text: 'group.pages.text' },
+  { id: 'group-store', title: 'group.store.title', text: 'group.store.text' },
+  { id: 'group-parts', title: 'group.parts.title', text: 'group.parts.text' },
+  { id: 'group-globals', title: 'group.globals.title', text: 'group.globals.text' },
+  { id: 'group-shop', title: 'group.shop.title', text: 'group.shop.text' },
+  { id: 'group-popups', title: 'group.popups.title', text: 'group.popups.text' },
+] as const satisfies readonly { id: string; title: MessageKey; text: MessageKey }[]
+type GroupId = (typeof GROUPS)[number]['id']
+const closedGroups = new Set<GroupId>()
+
+function Group({ id, open, onToggle, children }: { id: GroupId; open: boolean; onToggle: () => void; children: ReactNode }) {
+  const { t } = useScreenText()
+  const group = GROUPS.find((g) => g.id === id)!
   return (
-    <div>
-      <h2 id={id} className="text-lg font-semibold">
-        {title}
-      </h2>
-      <p className="text-sm text-muted-foreground">{description}</p>
-    </div>
+    <section aria-labelledby={id} className="flex scroll-mt-16 flex-col gap-4" data-testid={id}>
+      <div>
+        <h2 id={id} className="text-lg font-semibold">
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={open ? `${id}-body` : undefined}
+            onClick={onToggle}
+            className="-ml-1 flex items-center gap-1.5 rounded-lg px-1 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <ChevronRightIcon className={cn('size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none', open && 'rotate-90')} aria-hidden />
+            {t(group.title)}
+          </button>
+        </h2>
+        <p className="text-sm text-muted-foreground">{t(group.text)}</p>
+      </div>
+      {open && (
+        <div id={`${id}-body`} className="flex flex-col gap-4">
+          {children}
+        </div>
+      )}
+    </section>
+  )
+}
+
+function GroupChips({ counts, onJump }: { counts: Record<GroupId, number | null>; onJump: (id: GroupId) => void }) {
+  const { t, num } = useScreenText()
+  return (
+    <nav aria-label={t('screen.jump')} className="sticky top-0 z-10 -my-2 bg-background/95 py-2" data-testid="group-chips">
+      <ul className="flex flex-wrap gap-1.5">
+        {GROUPS.map((group) => (
+          <li key={group.id}>
+            <Button type="button" variant="outline" size="sm" className="rounded-full" onClick={() => onJump(group.id)}>
+              {t(group.title)}{' '}
+              {counts[group.id] !== null && (
+                <Badge variant="secondary" className="tabular-nums">
+                  {num(counts[group.id]!)}
+                </Badge>
+              )}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </nav>
   )
 }
 
@@ -199,6 +254,23 @@ function PagesScreen() {
   const [statsRange] = useState(() => presetPeriod('30', timeZone))
   const stats = useInsightsSummaryQuery(statsRange, can('storefront.view'))
   const [landingSort, setLandingSort] = useState<PageSort>('name')
+  const globals = useGlobalsQuery()
+  const [closed, setClosed] = useState<ReadonlySet<GroupId>>(() => new Set(closedGroups))
+  const setOpen = (id: GroupId, open: boolean) => {
+    if (open) closedGroups.delete(id)
+    else closedGroups.add(id)
+    setClosed(new Set(closedGroups))
+  }
+  const group = (id: GroupId) => ({ id, open: !closed.has(id), onToggle: () => setOpen(id, closed.has(id)) })
+  // A chip opens its group and goes to it (the heading's button gets the focus).
+  const jump = (id: GroupId) => {
+    setOpen(id, true)
+    requestAnimationFrame(() => {
+      const heading = document.getElementById(id)
+      heading?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+      heading?.querySelector('button')?.focus({ preventScroll: true })
+    })
+  }
   const setReview = (id: string | null) =>
     setParams(
       (current) => {
@@ -226,6 +298,14 @@ function PagesScreen() {
   const productLayouts = all.filter((d) => d.kind === 'product_layout')
   const popups = all.filter((d) => d.kind === 'popup')
   const storePages = pages.filter((d) => d.key.startsWith('template:'))
+  const counts: Record<GroupId, number | null> = {
+    'group-pages': (home ? 1 : 0) + cmsDocs.length + landings.length,
+    'group-store': storePages.length,
+    'group-parts': parts.length,
+    'group-globals': globals.data?.length ?? null,
+    'group-shop': zones.length + productLayouts.length,
+    'group-popups': popups.length,
+  }
 
   const deleteLanding = (summary: DocumentSummary) =>
     setRemoving({
@@ -262,10 +342,10 @@ function PagesScreen() {
           <PageStatsContext value={stats.data ?? null}>
           <PagesTabs canPublish={canPublish} tab={tab} onTab={setTab} count={reviews.data ? reviewCount : null} reviews={<ReviewsCard reviews={reviews} onOpen={(review) => setReview(review.id)} />}>
             <>
+            <GroupChips counts={counts} onJump={jump} />
             {canManage && <StartGuide documents={all} canPublish={canPublish} />}
             <DemoLooksCard documents={all} canManage={canManage} canPublish={canPublish} />
-            <section aria-labelledby="group-pages" className="flex flex-col gap-4">
-              <GroupHeading id="group-pages" title={t('group.pages.title')} description={t('group.pages.text')} />
+            <Group {...group('group-pages')}>
               <HomeCard home={home} canManage={canManage} />
               <CmsPagesCard documents={cmsDocs} canManage={canManage} canManageContent={canManageContent} onRemove={setRemoving} />
               <Card>
@@ -298,31 +378,26 @@ function PagesScreen() {
                   )}
                 </CardContent>
               </Card>
-            </section>
-            <section aria-labelledby="group-store" className="flex flex-col gap-4">
-              <GroupHeading id="group-store" title={t('group.store.title')} description={t('group.store.text')} />
+            </Group>
+            <Group {...group('group-store')}>
               <StorePagesCard documents={storePages} canManage={canManage} canPublish={canPublish} />
-            </section>
-            <section aria-labelledby="group-parts" className="flex flex-col gap-4">
-              <GroupHeading id="group-parts" title={t('group.parts.title')} description={t('group.parts.text')} />
+            </Group>
+            <Group {...group('group-parts')}>
               <SitePartsCard documents={parts} canManage={canManage} onRemove={setRemoving} />
-            </section>
-            <section aria-labelledby="group-globals" className="flex flex-col gap-4">
-              <GroupHeading id="group-globals" title={t('group.globals.title')} description={t('group.globals.text')} />
+            </Group>
+            <Group {...group('group-globals')}>
               <GlobalSectionsCard canManage={canManage} />
-            </section>
-            <section aria-labelledby="group-shop" className="flex flex-col gap-4">
-              <GroupHeading id="group-shop" title={t('group.shop.title')} description={t('group.shop.text')} />
+            </Group>
+            <Group {...group('group-shop')}>
               <ZonesCard documents={zones} canManage={canManage} onRemove={setRemoving}>
                 <ListingColumnsCard canManage={canManage} canPublish={canPublish} />
               </ZonesCard>
               <ProductLayoutsCard documents={productLayouts} canManage={canManage} onRemove={setRemoving} />
               <ProductZonesCard documents={productZones} canManage={canManage} onRemove={setRemoving} />
-            </section>
-            <section aria-labelledby="group-popups" className="flex flex-col gap-4">
-              <GroupHeading id="group-popups" title={t('group.popups.title')} description={t('group.popups.text')} />
+            </Group>
+            <Group {...group('group-popups')}>
               <PopupsCard documents={popups} canManage={canManage} canPublish={canPublish} onRemove={setRemoving} />
-            </section>
+            </Group>
             </>
           </PagesTabs>
           </PageStatsContext>

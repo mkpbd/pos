@@ -495,50 +495,47 @@ function checkLinks(element: StyledNode, place: Place, out: Collector): void {
  * Headings
  * -------------------------------------------------------------------------------------------- */
 
-type HeadingRef = { level: number; node: StyledNode; place: Place; field: string; element: boolean }
+type Device = 'desktop' | 'tablet' | 'mobile'
+const DEVICES: readonly Device[] = ['desktop', 'tablet', 'mobile']
+
+/** `devices`: where shoppers see it (B23a: its own and its section's, column's and rows' visibility). */
+type HeadingRef = { level: number; node: StyledNode; place: Place; field: string; element: boolean; devices: Device[] }
+
+type Visible = { visibility?: Partial<Record<string, boolean>> }
+
+const shownOn = (node: StyledNode, place: Place): Device[] => DEVICES.filter((d) => [node, ...place.chain].every((n) => (n as Visible).visibility?.[d] !== false))
 
 function headingsOf(element: StyledNode, place: Place): HeadingRef[] {
   const p = isObj(element.props) ? element.props : {}
+  const devices = shownOn(element, place)
   if (element.type === 'heading') {
     const level = typeof p.level === 'number' && p.level >= 1 && p.level <= 6 ? p.level : 2
-    return [{ level, node: element, place, field: 'level', element: true }]
+    return [{ level, node: element, place, field: 'level', element: true, devices }]
+  }
+  // B23a: the product's name is the product page's main heading (h1 unless set to h2).
+  if (element.type === 'product_title') {
+    return [{ level: p.tag === 'h2' ? 2 : 1, node: element, place, field: 'tag', element: false, devices }]
   }
   if (element.type === 'text') {
-    return [...str(p.html).matchAll(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/gi)].filter((m) => plainText(m[2] ?? '') !== '').map((m) => ({ level: Number(m[1]), node: element, place, field: 'html', element: false }))
+    return [...str(p.html).matchAll(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/gi)].filter((m) => plainText(m[2] ?? '') !== '').map((m) => ({ level: Number(m[1]), node: element, place, field: 'html', element: false, devices }))
   }
   return []
 }
 
+/** "phones", "tablets and phones" — the devices in running text. */
+const deviceNames = (devices: readonly Device[]) => devices.map((d) => ct(`device.${d}`)).reduce((first, second) => ct('device.join', { first, second }))
+
+const levelFix = (h: HeadingRef, level: 1 | 2 | 3 | 4 | 5 | 6, label: string): PageCheckFix =>
+  h.element ? { kind: 'apply', label, node_id: h.node.id, action: { type: 'set-heading-level', level } } : focus(ct('fix.editHeading'), h.node.id, h.field)
+
 function checkHeadings(headings: HeadingRef[], context: DocumentContext, out: Collector): void {
-  const page = context === 'page' || context === 'cms'
-  const ones = headings.filter((h) => h.level === 1)
-  if (page && headings.length > 0 && ones.length === 0) {
-    const first = headings[0]!
-    out.add(
-      {
-        code: 'no_h1',
-        severity: 'warning',
-        message: ct('issue.noH1'),
-        node_id: first.node.id,
-        field: first.field,
-        fix: first.element ? { kind: 'apply', label: ct('fix.makeMain'), node_id: first.node.id, action: { type: 'set-heading-level', level: 1 } } : focus(ct('fix.editHeading'), first.node.id, first.field),
-      },
-      first.place,
-    )
-  }
-  const extra = page ? ones.slice(1) : ones
-  for (const h of extra) {
-    out.add(
-      {
-        code: 'extra_h1',
-        severity: 'warning',
-        message: ct(page ? 'issue.extraH1' : 'issue.extraH1Part'),
-        node_id: h.node.id,
-        field: h.field,
-        fix: h.element ? { kind: 'apply', label: ct('fix.makeLevel', { level: '2' }), node_id: h.node.id, action: { type: 'set-heading-level', level: 2 } } : focus(ct('fix.editHeading'), h.node.id, h.field),
-      },
-      h.place,
-    )
+  // B23a: the product page layout is the product page, its name the main heading.
+  const page = context === 'page' || context === 'cms' || context === 'product'
+  if (page) checkMainHeading(headings, context, out)
+  else {
+    for (const h of headings.filter((h) => h.level === 1)) {
+      out.add({ code: 'extra_h1', severity: 'warning', message: ct('issue.extraH1Part'), node_id: h.node.id, field: h.field, fix: levelFix(h, 2, ct('fix.makeLevel', { level: '2' })) }, h.place)
+    }
   }
   let previous = 1
   for (const h of headings) {
@@ -551,13 +548,67 @@ function checkHeadings(headings: HeadingRef[], context: DocumentContext, out: Co
           message: ct('issue.headingSkipped', { level: String(h.level), previous: String(previous) }),
           node_id: h.node.id,
           field: h.field,
-          fix: h.element ? { kind: 'apply', label: ct('fix.makeLevel', { level: String(level) }), node_id: h.node.id, action: { type: 'set-heading-level', level } } : focus(ct('fix.editHeading'), h.node.id, h.field),
+          fix: levelFix(h, level, ct('fix.makeLevel', { level: String(level) })),
           details: { level: h.level, previous },
         },
         h.place,
       )
     }
     previous = h.level
+  }
+}
+
+/**
+ * One main heading (level 1) per device (B23a): a heading hidden on phones is no main heading
+ * there, and a heading for computers plus another for phones is not two.
+ */
+function checkMainHeading(headings: HeadingRef[], context: DocumentContext, out: Collector): void {
+  if (headings.length === 0) return
+  const ones = headings.filter((h) => h.level === 1)
+  if (ones.length === 0) {
+    // A product page without its name: the product check says so (product_title_missing).
+    if (context === 'product' && !headings.some((h) => h.node.type === 'product_title')) return
+    const first = headings[0]!
+    out.add(
+      { code: 'no_h1', severity: 'warning', message: ct('issue.noH1'), node_id: first.node.id, field: first.field, fix: levelFix(first, 1, ct('fix.makeMain')) },
+      first.place,
+    )
+  } else {
+    const lacking = DEVICES.filter((d) => !ones.some((h) => h.devices.includes(d)))
+    if (lacking.length > 0) {
+      // The first main heading, shown again where it is hidden (when its own setting hides it).
+      const first = ones[0]!
+      const own = lacking.every((d) => (first.node as Visible).visibility?.[d] === false && first.place.chain.every((n) => (n as Visible).visibility?.[d] !== false))
+      out.add(
+        {
+          code: 'no_h1',
+          severity: 'warning',
+          message: ct('issue.noH1On', { devices: deviceNames(lacking) }),
+          node_id: first.node.id,
+          field: null,
+          fix: own ? { kind: 'apply', label: ct('fix.showAll'), node_id: first.node.id, action: { type: 'show-on-all-devices' } } : focus(ct('fix.selectIt'), first.node.id, null),
+          details: { devices: lacking },
+        },
+        first.place,
+      )
+    }
+  }
+  for (const h of ones) {
+    const extraOn = h.devices.filter((d) => ones.find((o) => o.devices.includes(d)) !== h)
+    if (extraOn.length === 0) continue
+    const everywhere = extraOn.length === h.devices.length
+    out.add(
+      {
+        code: 'extra_h1',
+        severity: 'warning',
+        message: everywhere ? ct('issue.extraH1') : ct('issue.extraH1On', { devices: deviceNames(extraOn) }),
+        node_id: h.node.id,
+        field: h.field,
+        fix: levelFix(h, 2, ct('fix.makeLevel', { level: '2' })),
+        ...(everywhere ? {} : { details: { devices: extraOn } }),
+      },
+      h.place,
+    )
   }
 }
 

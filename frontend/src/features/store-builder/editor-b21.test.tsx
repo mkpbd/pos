@@ -46,13 +46,19 @@ describe('store builder editor (B21, editor B): Easy building', () => {
     expect(stored()).toEqual({ v: 1, easy: true, tour: true, tips: [] })
 
     const toolbar = screen.getByRole('banner', { name: 'Editor toolbar' })
-    expect(within(toolbar).queryByTestId('preview-as-button')).toBeNull()
+    // B23b: Preview as is in the View menu.
+    await user.click(within(toolbar).getByRole('button', { name: 'View' }))
+    await screen.findByTestId('view-menu')
+    expect(screen.queryByTestId('preview-as-button')).toBeNull()
+    await user.keyboard('{Escape}')
     expect(screen.getByRole('switch', { name: 'Easy mode' })).toBeChecked()
 
     await user.click(within(toolbar).getByRole('button', { name: 'More page actions' }))
     await user.click(await screen.findByRole('menuitemcheckbox', { name: 'Easy mode — fewer controls' }))
     await waitFor(() => expect(screen.getByRole('switch', { name: 'Easy mode' })).not.toBeChecked())
-    expect(within(toolbar).getByTestId('preview-as-button')).toBeInTheDocument()
+    await user.click(within(toolbar).getByRole('button', { name: 'View' }))
+    expect(await screen.findByTestId('preview-as-button')).toBeInTheDocument()
+    await user.keyboard('{Escape}')
     expect(stored()?.easy).toBe(false)
 
     await user.keyboard('{Control>}k{/Control}')
@@ -67,7 +73,7 @@ describe('store builder editor (B21, editor B): Easy building', () => {
     window.localStorage.setItem(easeKey('u-1'), JSON.stringify({ v: 1, easy: true, tour: true, tips: [] }))
     mockEditor()
     renderRoutes(routes, '/storefront/builder/doc-1')
-    await user.click(await screen.findByRole('tab', { name: 'Layers' }))
+    await user.click(await screen.findByRole('button', { name: 'Layers' }))
     const tree = screen.getByRole('tree', { name: 'Page layers' })
     await user.click(within(tree).getByRole('button', { name: /^Image/ }))
     const tip = await screen.findByTestId('tip-picture')

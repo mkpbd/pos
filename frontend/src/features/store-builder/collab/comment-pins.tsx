@@ -38,8 +38,8 @@ export function CommentPins({ layer, rects, scale }: { layer: CommentPinLayer; r
             aria-pressed={pin.active}
             onClick={() => layer.onPick(pin.id)}
             className={cn(
-              'pointer-events-auto absolute z-20 flex size-7 -translate-y-full items-center justify-center rounded-full rounded-bl-none border-2 border-white text-xs font-bold text-white shadow-md outline-none focus-visible:ring-3 focus-visible:ring-blue-400',
-              pin.active ? 'scale-110 bg-blue-700' : 'bg-neutral-800',
+              'pointer-events-auto absolute z-20 flex size-7 -translate-y-full items-center justify-center rounded-full rounded-bl-none border-2 border-white text-xs font-bold shadow-md outline-none focus-visible:ring-3 focus-visible:ring-builder-accent/60',
+              pin.active ? 'scale-110 bg-builder-accent text-builder-accent-foreground' : 'bg-neutral-800 text-white',
             )}
             style={{ left: at.x * scale, top: at.y * scale }}
           >

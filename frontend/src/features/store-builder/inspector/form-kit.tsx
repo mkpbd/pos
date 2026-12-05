@@ -12,7 +12,6 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { RichTextEditor } from '@/features/content/components/rich-text-editor'
 import { mediaKeys, useMediaLookup, type MediaItem } from '@/features/media/api'
 import { MediaPicker } from '@/features/media/components/media-picker'
 import type { TranslationFieldKind } from '@/features/translations/translations'
@@ -25,6 +24,7 @@ import { counter } from './format-text'
 import { itemErrors, type AnyElement, type ElementFormProps } from './form-model'
 import { ItemList } from './item-list'
 import { translationLimit } from './validate'
+import { RichTextEditor } from './lazy-forms'
 
 export type BanglaField = { name: string; label: string; base: string; kind?: TranslationFieldKind }
 
@@ -48,7 +48,7 @@ export function ItemBangla<N extends AnyElement>(props: ElementFormProps<N> & { 
 }
 
 export function Note({ children }: { children: ReactNode }) {
-  return <p className="text-sm text-muted-foreground">{children}</p>
+  return <p className="text-xs text-muted-foreground">{children}</p>
 }
 
 /** A rich text field for a list item (accordion panel, tab). */

@@ -8,6 +8,10 @@ import type { PopupSettings } from '@/storefront/builder/types'
 import { POPUP_DEFAULTS } from '@/storefront/builder/validate'
 import { renderWithQuery } from '@/test/utils'
 import { Inspector, type ElementsMetadata, type InspectorCommand, type InspectorDocument, type Problem } from './index'
+import { preloadInspectorForms } from './lazy-forms'
+
+// B23a: the element forms load on demand; fetch them first so they render straight away.
+beforeAll(() => preloadInspectorForms())
 
 /*
  * B8b: the Popup settings panel — the inspector of a popup document with nothing selected.

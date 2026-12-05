@@ -115,6 +115,9 @@ export const builderTools: Translations<typeof en> = {
   'builderTools.spacing.paddingAll': 'সব দিকে প্যাডিং',
   'builderTools.spacing.marginSide': 'মার্জিন {side}',
   'builderTools.spacing.paddingSide': 'প্যাডিং {side}',
+  'builderTools.spacing.marginShort': 'মার্জিন',
+  'builderTools.spacing.paddingShort': 'প্যাডিং',
+  'builderTools.spacing.content': 'কনটেন্ট',
 
   'builderTools.border.line': 'লাইন',
   'builderTools.border.solid': 'টানা',

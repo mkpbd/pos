@@ -63,7 +63,7 @@ export function ColorControl(props: ColorControlProps) {
               disabled={disabled}
               aria-label={t('builderTools.color.change', { label, value: describeColor(value, placeholder) })}
               aria-describedby={description ? `${id}-desc` : undefined}
-              className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md border bg-transparent px-2.5 text-left text-sm shadow-xs outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-lg border border-input bg-transparent px-2 text-left text-sm shadow-xs outline-none hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30"
             >
               <Swatch color={shown} />
               <span className={cn('min-w-0 truncate', !value && 'text-muted-foreground', value && !isThemeToken(value) && 'font-mono')}>{describeColor(value, placeholder)}</span>
@@ -91,7 +91,7 @@ export function ContrastHint({ ratio }: { ratio: number }) {
   const large = ratio >= 3
   const text = t(good ? 'builderTools.color.contrastGood' : large ? 'builderTools.color.contrastLarge' : 'builderTools.color.contrastPoor', { ratio: ratio.toFixed(1) })
   return (
-    <p className={cn('text-xs', good ? 'text-muted-foreground' : 'text-amber-700 dark:text-amber-400')} data-testid="contrast-hint">
+    <p className={cn('text-xs', good ? 'text-muted-foreground' : 'text-warning-soft-foreground')} data-testid="contrast-hint">
       {text}
     </p>
   )
@@ -169,7 +169,7 @@ export function ColorEditor({ label, value, onChange, themeColors, allowTokens =
             const c = parseColor(e.target.value)
             if (c) write(toHex({ ...c, a: allowAlpha ? alpha : 1 }, allowAlpha))
           }}
-          className="h-9 w-11 cursor-pointer rounded-md border bg-transparent p-1 disabled:cursor-not-allowed"
+          className="h-8 w-11 cursor-pointer rounded-lg border border-input bg-transparent p-1 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed"
         />
         <Input
           id={`${id}-hex`}

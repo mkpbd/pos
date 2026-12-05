@@ -187,6 +187,16 @@ interface StorefrontCatalog
     public function previewProductPage(string $slug): array;
 
     /**
+     * B23a: the related and frequently-bought-together products of any of the organization's
+     * products (as GET /store/products/{slug}/related answers staff with `?preview=1`) — for the
+     * store builder's canvas. Unknown slugs (another organization's included) throw
+     * ModelNotFoundException.
+     *
+     * @return array{related: list<array<string, mixed>>, frequently_bought: list<array<string, mixed>>, frequently_bought_source: ?string}
+     */
+    public function previewRelated(string $slug): array;
+
+    /**
      * B22b: the categories a product page resolves builder versions with — a product's category
      * and its ancestors, or a category and its ancestors (nearest first); [] when unknown or
      * without a category.

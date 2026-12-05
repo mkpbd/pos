@@ -62,7 +62,7 @@ describe('page builder editor in Bangla (BN3c)', () => {
     expect(within(panels).getByText('এলিমেন্ট টেনে পেজে ছাড়ুন, অথবা ক্লিক করে বেছে নেওয়া অংশের পরে যোগ করুন।')).toBeInTheDocument()
 
     // Layers: the tree and its search in Bangla; the row names are the page's own texts.
-    await user.click(within(panels).getByRole('tab', { name: 'লেয়ার' }))
+    await user.click(within(panels).getByRole('button', { name: 'লেয়ার' }))
     expect(screen.getByRole('tree', { name: 'পেজের লেয়ার' })).toBeInTheDocument()
     expect(screen.getByRole('searchbox', { name: 'লেয়ারে খুঁজুন' })).toHaveAttribute('placeholder', 'নাম বা ধরন দিয়ে খুঁজুন (Ctrl+F)')
 

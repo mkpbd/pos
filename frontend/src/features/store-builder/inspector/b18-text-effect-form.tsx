@@ -64,7 +64,7 @@ function EffectGlyph({ type }: { type: TextEffectType }) {
     case 'rotate_words':
       body = (
         <span className="flex flex-col items-center leading-none">
-          <span className="text-[9px] text-muted-foreground/70">{t('builderForms.b18.glyph.old')}</span>
+          <span className="text-[11px] text-muted-foreground">{t('builderForms.b18.glyph.old')}</span>
           <span className={cn(base, 'text-primary')}>{t('builderForms.b18.glyph.new')}</span>
         </span>
       )

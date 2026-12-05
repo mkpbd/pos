@@ -17,7 +17,10 @@ import { ScreenConfirm } from './screen-ui'
  * The 3-step guide at the top of the Page builder (B7): choose a look → edit your pages → publish.
  * Each step knows from the store whether it is done and offers the next action. It explains
  * "draft" and "publish" once, so the rest of the screen can use the words. It can be hidden.
+ * B23b: once a look is chosen it shrinks to a one-line progress strip ("Show the steps" opens it).
  */
+
+const STEP_TITLES = ['guide.1.title', 'guide.2.title', 'guide.3.title'] as const
 
 type StepProps = {
   number: number
@@ -67,6 +70,7 @@ export function StartGuide({ documents, canPublish }: { documents: DocumentSumma
   const publishAll = usePublishAllMutation()
   const [hidden, setHidden] = useState(storedGuideHidden)
   const [confirming, setConfirming] = useState(false)
+  const [expanded, setExpanded] = useState(false)
   const state = guideState(documents, theme.data)
   const [lookDone, pagesDone, publishDone] = state.done
   const current = !lookDone ? 1 : !pagesDone ? 2 : !publishDone || state.pending > 0 ? 3 : 0
@@ -112,6 +116,51 @@ export function StartGuide({ documents, canPublish }: { documents: DocumentSumma
       },
     )
 
+  const confirm = (
+    <ScreenConfirm
+      open={confirming}
+      onOpenChange={setConfirming}
+      title={t('guide.3.confirmTitle')}
+      description={tc('guide.3.confirmText', state.pending)}
+      confirmLabel={t('guide.3.confirm')}
+      destructive={false}
+      pending={publishAll.isPending}
+      onConfirm={publish}
+    />
+  )
+
+  if (lookDone && !expanded) {
+    return (
+      <section aria-labelledby="start-guide-title" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border bg-card px-4 py-2.5" data-testid="start-guide" data-compact="">
+        <h2 id="start-guide-title" className="text-sm font-semibold">
+          {t('guide.title')}
+        </h2>
+        <ol className="flex items-center gap-1" aria-label={t('guide.listLabel')}>
+          {state.done.map((done, i) => (
+            <li key={i} className={cn('h-1.5 w-8 rounded-full', done ? 'bg-success' : current === i + 1 ? 'bg-primary' : 'bg-muted-foreground/25')}>
+              <span className="sr-only">
+                {t('guide.step', { n: i + 1 })}: {t(STEP_TITLES[i]!)}
+                {done ? ` (${t('guide.done')})` : current === i + 1 ? ` (${t('guide.now')})` : ''}
+              </span>
+            </li>
+          ))}
+        </ol>
+        <p className="text-sm">{current ? t('guide.progress', { n: current, title: t(STEP_TITLES[current - 1]!) }) : t('guide.allDone')}</p>
+        <p className={cn('text-sm font-medium', state.pending > 0 ? 'text-warning-soft-foreground' : 'text-muted-foreground')} data-testid="guide-pending">
+          {state.pending > 0 ? tc('guide.3.pending', state.pending) : t('guide.3.none')}
+        </p>
+        <div className="ml-auto flex items-center gap-1">
+          <Button variant="outline" size="sm" aria-expanded={false} onClick={() => setExpanded(true)}>
+            <ChevronDownIcon aria-hidden /> {t('guide.showSteps')}
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => toggle(true)}>
+            {t('guide.hide')}
+          </Button>
+        </div>
+      </section>
+    )
+  }
+
   return (
     <section aria-labelledby="start-guide-title" className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:p-5" data-testid="start-guide">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -121,9 +170,16 @@ export function StartGuide({ documents, canPublish }: { documents: DocumentSumma
           </h2>
           <p className="text-sm text-muted-foreground">{t('guide.explain')}</p>
         </div>
-        <Button variant="ghost" size="sm" onClick={() => toggle(true)}>
-          <ChevronUpIcon aria-hidden /> {t('guide.hide')}
-        </Button>
+        <div className="flex items-center gap-1">
+          {lookDone && (
+            <Button variant="outline" size="sm" aria-expanded onClick={() => setExpanded(false)}>
+              <ChevronUpIcon aria-hidden /> {t('guide.showSteps')}
+            </Button>
+          )}
+          <Button variant="ghost" size="sm" onClick={() => toggle(true)}>
+            <ChevronUpIcon aria-hidden /> {t('guide.hide')}
+          </Button>
+        </div>
       </div>
       <ol className="grid gap-3 md:grid-cols-3" aria-label={t('guide.listLabel')}>
         <Step number={1} icon={PaletteIcon} title={t('guide.1.title')} text={t('guide.1.text')} done={lookDone} current={current === 1}>
@@ -157,16 +213,7 @@ export function StartGuide({ documents, canPublish }: { documents: DocumentSumma
           )}
         </Step>
       </ol>
-      <ScreenConfirm
-        open={confirming}
-        onOpenChange={setConfirming}
-        title={t('guide.3.confirmTitle')}
-        description={tc('guide.3.confirmText', state.pending)}
-        confirmLabel={t('guide.3.confirm')}
-        destructive={false}
-        pending={publishAll.isPending}
-        onConfirm={publish}
-      />
+      {confirm}
     </section>
   )
 }

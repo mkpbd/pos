@@ -8,6 +8,10 @@ import type { Column, Element, Section } from '@/storefront/builder/types'
 import { makeCurrentUser } from '@/test/fixtures'
 import { mockApi, ok, renderWithQuery } from '@/test/utils'
 import { createElement, Inspector, type BuilderContent, type BuilderNode, type ElementsMetadata, type InspectorProps, type Problem } from './index'
+import { preloadInspectorForms } from './lazy-forms'
+
+// B23a: the element forms load on demand; fetch them first so they render straight away.
+beforeAll(() => preloadInspectorForms())
 
 // Tiptap needs layout APIs jsdom lacks; a textarea stands in for the editor (its own tests cover it).
 vi.mock('@/features/content/components/rich-text-editor', () => ({

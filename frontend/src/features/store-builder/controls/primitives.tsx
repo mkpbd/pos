@@ -2,6 +2,7 @@ import { useId, type ReactNode } from 'react'
 import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import { ControlLabel } from './control-label'
+import { FIELD, FOCUS_RING } from './model'
 
 /*
  * Small building blocks of the design controls: a segmented choice (radio buttons), a native
@@ -27,7 +28,7 @@ export function Segmented<T extends string>({ label, value, options, onChange, s
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
       {!hideLabel && <ControlLabel label={label} id={`${id}-label`} tooltip={tooltip} status={status} />}
-      <div role="radiogroup" aria-label={hideLabel ? label : undefined} aria-labelledby={hideLabel ? undefined : `${id}-label`} className="flex rounded-md border p-0.5">
+      <div role="radiogroup" aria-label={hideLabel ? label : undefined} aria-labelledby={hideLabel ? undefined : `${id}-label`} className="flex h-8 rounded-lg border border-input bg-muted/50 p-0.5 dark:bg-input/30">
         {options.map((option) => {
           const active = option.value === value
           return (
@@ -37,12 +38,14 @@ export function Segmented<T extends string>({ label, value, options, onChange, s
               role="radio"
               aria-checked={active}
               aria-label={option.icon || option.title ? (option.title ?? option.label) : undefined}
-              title={option.title ?? option.label}
+              // Text options already show their name; icons and short marks name it on hover.
+              title={option.icon || option.title ? (option.title ?? option.label) : undefined}
               disabled={disabled}
               onClick={() => onChange(option.value)}
               className={cn(
-                'flex h-7 min-w-0 flex-1 items-center justify-center gap-1 rounded px-1.5 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 [&_svg]:size-3.5',
-                active ? 'bg-primary text-primary-foreground shadow-xs' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                'flex min-w-0 flex-1 items-center justify-center gap-1 rounded-md px-1.5 text-xs font-medium disabled:opacity-50 [&_svg]:size-4',
+                FOCUS_RING,
+                active ? 'bg-background text-foreground shadow-xs ring-1 ring-border dark:bg-input/60' : 'text-muted-foreground hover:bg-background/60 hover:text-foreground',
               )}
             >
               {option.icon ?? <span className="truncate">{option.label}</span>}
@@ -75,7 +78,7 @@ export function SelectControl<T extends string>({ label, value, options, onChang
         value={value ?? ''}
         disabled={disabled}
         onChange={(e) => e.target.value !== '' && onChange(e.target.value as T)}
-        className="h-9 w-full rounded-md border bg-transparent px-2 text-sm shadow-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 dark:bg-input/30"
+        className={cn(FIELD, 'w-full px-2')}
       >
         {value === undefined && <option value="">{placeholder ?? t('builderTools.control.default')}</option>}
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -115,7 +118,7 @@ export function SliderControl({ label, value, min, max, step = 1, onChange, form
           disabled={disabled}
           aria-valuetext={format ? format(shown) : undefined}
           onChange={(e) => onChange(Number(e.target.value))}
-          className="min-w-0 flex-1 accent-primary disabled:opacity-50"
+          className={cn('h-8 min-w-0 flex-1 rounded-md accent-primary disabled:opacity-50', FOCUS_RING)}
         />
         <span className={cn('w-14 text-right text-xs tabular-nums', value === undefined && 'text-muted-foreground')}>{format ? format(shown) : shown}</span>
       </div>

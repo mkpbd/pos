@@ -98,12 +98,12 @@ describe.skipIf(!PERF)('B22c benchmark: big page', () => {
     rows.push(`| (mount + open Layers: ${(performance.now() - mountStart).toFixed(0)} ms, ${countElements(doc)} elements, ${flattenLayers(doc).length} layer rows) | | | | | | | |`)
 
     // Opening the Layers tab again (every row is drawn).
-    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Add' }))
-    fireEvent.click(screen.getByRole('tab', { name: 'Add' }))
+    fireEvent.mouseDown(screen.getByRole('button', { name: 'Add' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
     await settle(50)
     report('open the Layers tab', await measure(sent, () => {
-      fireEvent.mouseDown(screen.getByRole('tab', { name: 'Layers' }))
-      fireEvent.click(screen.getByRole('tab', { name: 'Layers' }))
+      fireEvent.mouseDown(screen.getByRole('button', { name: 'Layers' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Layers' }))
     }))
 
     // a. Typing 20 characters into a heading's text.

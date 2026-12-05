@@ -24,6 +24,7 @@ import { useT } from '@/i18n/use-i18n'
 import { useMenusQuery } from '@/features/storefront/api'
 import { cn } from '@/lib/utils'
 import { BuilderIcon } from '@/storefront/builder/icons'
+import { HelpTip } from '../controls/control-label'
 import { FieldError } from './fields'
 import { counter, iconLabel } from './format-text'
 
@@ -53,15 +54,21 @@ export function TextField({ label, value, onChange, max, error, hint, multiline 
   )
 }
 
+/** B23b: hints longer than about one line of the 320 px panel go into a HelpTip. */
+const LONG_HINT = 56
+
 export function ToggleField({ label, checked, onChange, hint, disabled }: { label: string; checked: boolean; onChange: (value: boolean) => void; hint?: string; disabled?: boolean }) {
   const id = useId()
+  const long = hint !== undefined && hint.length > LONG_HINT
   return (
     <div className="flex flex-col gap-1">
-      <div className="flex items-center gap-2">
-        <Switch id={id} checked={checked} disabled={disabled} onCheckedChange={onChange} />
+      <div className="flex min-h-8 items-center gap-2">
+        <Switch id={id} checked={checked} disabled={disabled} onCheckedChange={onChange} aria-describedby={hint ? `${id}-hint` : undefined} />
         <Label htmlFor={id}>{label}</Label>
+        {long && <HelpTip label={label} text={hint} />}
       </div>
-      {hint && <p className="pl-11 text-sm text-muted-foreground">{hint}</p>}
+      {/* A long hint stays the switch's description for screen readers. */}
+      {hint && <p id={`${id}-hint`} className={long ? 'sr-only' : 'pl-11 text-xs text-muted-foreground'}>{hint}</p>}
     </div>
   )
 }
@@ -170,7 +177,7 @@ export function IconPicker({ value, icons, onChange, error }: { value: string; i
           )
         })}
       </div>
-      {shown.length === 0 && <p className="text-sm text-muted-foreground">{t('builderInspector.icon.noMatch', { query })}</p>}
+      {shown.length === 0 && <p className="text-xs text-muted-foreground">{t('builderInspector.icon.noMatch', { query })}</p>}
       <FieldError message={error} />
     </fieldset>
   )
@@ -213,7 +220,7 @@ export function PromotionPicker({ kind, value, onChange, error, label }: { kind:
         </Select>
       </FormField>
       {(list.isError || (!list.isPending && options.length === 0)) && (
-        <p className="text-sm text-muted-foreground">{list.isError ? t('builderInspector.promo.loadFailed') : empty}</p>
+        <p className="text-xs text-muted-foreground">{list.isError ? t('builderInspector.promo.loadFailed') : empty}</p>
       )}
       <ManageLink to="/promotions">{t('builderInspector.promo.manage')}</ManageLink>
     </div>
@@ -226,10 +233,10 @@ export function CouponPreview({ promotionId, show }: { promotionId: string | nul
   const detail = usePromotionQuery(promotionId ?? undefined)
   if (!promotionId || !detail.data) return null
   const p = detail.data
-  if (p.trigger !== 'coupon') return <p className="text-sm text-muted-foreground">{t('builderInspector.coupon.automatic')}</p>
+  if (p.trigger !== 'coupon') return <p className="text-xs text-muted-foreground">{t('builderInspector.coupon.automatic')}</p>
   const first = (p.coupons_preview ?? [])[0]
   const code = typeof first === 'string' ? first : first?.code
-  if (!show) return <p className="text-sm text-muted-foreground">{t('builderInspector.coupon.hidden')}</p>
+  if (!show) return <p className="text-xs text-muted-foreground">{t('builderInspector.coupon.hidden')}</p>
   return (
     <p className="text-sm" data-testid="coupon-preview">
       {t('builderInspector.coupon.shoppersSee')} <span className="rounded border border-dashed px-1.5 py-0.5 font-mono font-semibold">{code ?? '—'}</span>
@@ -263,7 +270,7 @@ export function MenuPicker({ value, onChange, error }: { value: string | null; o
           </SelectContent>
         </Select>
       </FormField>
-      {!menus.isPending && list.length === 0 && <p className="text-sm text-muted-foreground">{t(menus.isError ? 'builderInspector.menu.loadFailed' : 'builderInspector.menu.none')}</p>}
+      {!menus.isPending && list.length === 0 && <p className="text-xs text-muted-foreground">{t(menus.isError ? 'builderInspector.menu.loadFailed' : 'builderInspector.menu.none')}</p>}
       <ManageLink to="/storefront/menus">{t('builderInspector.menu.manage')}</ManageLink>
     </div>
   )
@@ -290,7 +297,7 @@ export function SingleProductPicker({ value, onChange, error }: { value: string 
       )}
       <ProductSearchAdder label={t(value ? 'builderInspector.product.change' : 'builderInspector.product.choose')} exclude={value ? [value] : []} onPick={(item) => onChange(item.id)} />
       <FieldError message={error} />
-      <p className="text-sm text-muted-foreground">{t('builderInspector.product.onlineOnly')}</p>
+      <p className="text-xs text-muted-foreground">{t('builderInspector.product.onlineOnly')}</p>
     </div>
   )
 }
@@ -308,7 +315,7 @@ export function ZonedDateTimeField({ label, value, onChange, error, hint }: { la
       <FormField label={label} error={error} hint={hint}>
         <Input type="datetime-local" value={toZonedInput(value, timeZone)} onChange={(e) => onChange(fromZonedInput(e.target.value, timeZone))} />
       </FormField>
-      {timeZone && <p className="text-sm text-muted-foreground">{t('builderInspector.timeZone', { timeZone })}</p>}
+      {timeZone && <p className="text-xs text-muted-foreground">{t('builderInspector.timeZone', { timeZone })}</p>}
     </div>
   )
 }

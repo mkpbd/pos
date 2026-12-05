@@ -227,15 +227,29 @@ describe('SpacingBox', () => {
         )}
       </Controlled>,
     )
-    await user.type(screen.getByLabelText('Padding on all sides'), '16')
+    // B23b: a box model — the margin ring around the padding ring; linked, any side writes all four.
+    const margin = screen.getByRole('group', { name: 'Outer space (margin)' })
+    expect(within(margin).getByRole('group', { name: 'Inner space (padding)' })).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Padding left'), '16')
     expect(onChange).toHaveBeenLastCalledWith('padding', { top: '16px', right: '16px', bottom: '16px', left: '16px' })
+    expect(screen.getByLabelText('Padding bottom')).toHaveValue('16')
     await user.click(screen.getByRole('button', { name: 'Same padding on all sides' }))
     const top = screen.getByLabelText('Padding top')
     await user.clear(top)
     await user.type(top, '40')
     expect(onChange).toHaveBeenLastCalledWith('padding', { top: '40px', right: '16px', bottom: '16px', left: '16px' })
+    // Another unit is typed after the number; a wrong one is flagged when leaving and never written.
+    await user.clear(top)
+    await user.type(top, '2rem')
+    expect(onChange).toHaveBeenLastCalledWith('padding', { top: '2rem', right: '16px', bottom: '16px', left: '16px' })
+    const calls = onChange.mock.calls.length
+    await user.clear(top)
+    await user.type(top, '-4')
+    await user.tab()
+    expect(top).toHaveAttribute('aria-invalid', 'true')
+    expect(onChange.mock.calls.slice(calls).some(([, sides]) => (sides as Sides | undefined)?.top === '-4px')).toBe(false)
     // Margins may be negative or auto.
-    await user.selectOptions(screen.getByLabelText('Margin on all sides unit'), 'auto')
+    await user.type(screen.getByLabelText('Margin top'), 'auto')
     expect(onChange).toHaveBeenLastCalledWith('margin', { top: 'auto', right: 'auto', bottom: 'auto', left: 'auto' })
   })
 })

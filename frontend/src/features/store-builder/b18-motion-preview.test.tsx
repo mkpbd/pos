@@ -1,5 +1,5 @@
 import { createRef } from 'react'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
@@ -100,24 +100,23 @@ describe('B18 toolbar: Preview motion and Play page', () => {
     const user = userEvent.setup()
     const play = vi.fn()
     const store = toolbar(play)
-    await user.click(screen.getByRole('button', { name: 'Motion' }))
-    const toggle = await screen.findByRole('menuitemcheckbox', { name: 'Preview motion' })
+    await user.click(screen.getByRole('button', { name: 'View' }))
+    const toggle = await screen.findByRole('switch', { name: 'Preview motion' })
     expect(toggle).toHaveAttribute('aria-checked', 'false')
     expect(store.getState().previewMotion).toBe(false)
     await user.click(toggle)
     expect(store.getState().previewMotion).toBe(true)
-    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
-    // Radix may leave the page aria-hidden for a moment in jsdom: reopen through the trigger itself.
-    await user.click(screen.getByTestId('motion-menu-button'))
-    expect(await screen.findByRole('menuitemcheckbox', { name: 'Preview motion' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('switch', { name: 'Preview motion' })).toHaveAttribute('aria-checked', 'true')
+    // The View button says a preview is on.
+    expect(screen.getByTestId('view-menu-button')).toHaveAccessibleName('View (a preview is on)')
     // Not an edit: nothing to undo, nothing unsaved.
     expect(store.getState().history.past).toHaveLength(0)
-    await user.click(screen.getByRole('menuitem', { name: 'Play page' }))
+    await user.click(screen.getByRole('button', { name: 'Play page' }))
     expect(play).toHaveBeenCalledTimes(1)
   })
 
   it('no motion controls without a canvas to play on', () => {
     toolbar()
-    expect(screen.queryByRole('button', { name: 'Motion' })).not.toBeInTheDocument()
+    expect(screen.queryByTestId('view-menu-button')).not.toBeInTheDocument()
   })
 })

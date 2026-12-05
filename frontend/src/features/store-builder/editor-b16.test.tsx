@@ -196,8 +196,8 @@ describe('store builder editor (B16): presence & the edit lock', () => {
     // Live refresh: the next heartbeat has a newer revision.
     revision = 5
     heartbeat()
-    await waitFor(() => expect(screen.getByRole('tab', { name: 'Layers' })).toBeInTheDocument())
-    await user.click(screen.getByRole('tab', { name: 'Layers' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Layers' })).toBeInTheDocument())
+    await user.click(screen.getByRole('button', { name: 'Layers' }))
     await waitFor(() => expect(screen.queryByRole('treeitem', { name: /Hero/ })).not.toBeInTheDocument())
 
     await user.click(within(banner).getByRole('button', { name: 'Ask to edit' }))

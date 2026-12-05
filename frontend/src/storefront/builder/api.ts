@@ -6,6 +6,7 @@ import { useLocale } from '../i18n/locale'
 import { localized } from '../store-keys'
 import type { StoreTemplateKey } from './templates/types'
 import type { BuilderPage } from './types'
+import { previewLinkActive } from '../preview-link'
 
 /**
  * Query keys of builder pages. Under `['store', 'builder', …]` so they never collide with the CMS
@@ -48,7 +49,8 @@ export function builderPagePath(key: string): string {
 /** `?preview=draft` on the store URL: signed-in staff see the draft (the API ignores it for everyone else). */
 export function useDraftPreview(): boolean {
   const [params] = useSearchParams()
-  return params.get('preview') === 'draft'
+  // B23a: a store opened with a phone preview link stays a draft preview on every page.
+  return params.get('preview') === 'draft' || previewLinkActive()
 }
 
 /**

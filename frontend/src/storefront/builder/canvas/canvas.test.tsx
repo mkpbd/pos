@@ -117,7 +117,7 @@ describe('builder canvas app', () => {
     const rects = posted.find((m) => m.type === 'rects') as unknown as { nodes: Record<string, unknown> }
     expect(Object.keys(rects.nodes)).toEqual(expect.arrayContaining(['s_story', 'c_story_text', 'e_heading', 'e_image']))
     // Selection and problems are outlined.
-    expect(screen.getByTestId('canvas-outlines').textContent).toContain('[data-b="e_heading"]{outline:2px solid #2563eb')
+    expect(screen.getByTestId('canvas-outlines').textContent).toContain('[data-b="e_heading"]{outline:2px solid var(--builder-accent)')
     expect(screen.getByTestId('canvas-outlines').textContent).toContain('[data-b="e_button"]{outline:2px solid #dc2626')
 
     // Clicking selects the deepest node and never follows the link.

@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { CircleCheckIcon, CircleHelpIcon, CircleXIcon, ShieldCheckIcon, TriangleAlertIcon, XIcon } from 'lucide-react'
-import { ErrorState, LoadingState } from '@/components/common/state-views'
+import { CircleCheckIcon, CircleHelpIcon, CircleXIcon, ShieldCheckIcon, TriangleAlertIcon } from 'lucide-react'
+import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -33,6 +32,7 @@ import {
   type PeriodPreset,
 } from './insights-model'
 import type { InsightsState } from './use-insights'
+import { PanelHeader, SectionTitle } from '../panel-header'
 
 /*
  * B15 Insights panel (in place of the left panel while open): what happened on the published
@@ -67,14 +67,7 @@ export function InsightsPanel({ insights, noun, published, timeZone, device, onD
 
   return (
     <section aria-labelledby="insights-title" className="flex min-h-0 flex-1 flex-col" data-testid="insights-panel">
-      <div className="flex items-center gap-2 border-b px-3 py-2">
-        <h2 id="insights-title" ref={headingRef} tabIndex={-1} className="flex-1 text-sm font-semibold outline-none">
-          {t('builderPanels.insights.title')}
-        </h2>
-        <Button type="button" variant="ghost" size="icon-sm" aria-label={t('builderPanels.insights.close')} title={t('common.close')} onClick={onClose}>
-          <XIcon />
-        </Button>
-      </div>
+      <PanelHeader id="insights-title" headingRef={headingRef} title={t('builderPanels.insights.title')} closeLabel={t('builderPanels.insights.close')} onClose={onClose} />
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 py-3">
         <Filters
           range={range}
@@ -86,7 +79,7 @@ export function InsightsPanel({ insights, noun, published, timeZone, device, onD
             if (next !== 'all') onDevice(next)
           }}
         />
-        {!published && <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">{t('builderPanels.insights.notPublished', { noun })}</p>}
+        {!published && <EmptyState title={t('builderPanels.insights.notPublished', { noun })} />}
         {query.isPending && !data ? (
           <LoadingState rows={4} label={t('builderPanels.insights.loading')} />
         ) : query.error && !data ? (
@@ -206,7 +199,7 @@ function DailyFigures({ data, timeZone }: { data: DocumentInsights; timeZone: st
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold">{t('builderPanels.insights.eachDay')}</h3>
+        <SectionTitle>{t('builderPanels.insights.eachDay')}</SectionTitle>
         <Tabs value={metric} onValueChange={(v) => setMetric(v as 'views' | 'orders')}>
           <TabsList aria-label={t('builderPanels.insights.metric')} className="h-8">
             <TabsTrigger value="views" className="text-xs">{t('builderPanels.insights.metric.views')}</TabsTrigger>
@@ -253,7 +246,7 @@ function HeatControls({ insights, data, device, nameOf }: { insights: InsightsSt
   const sections = data.sections.filter((s) => (data.heat[s.node_id]?.length ?? 0) > 0)
   return (
     <div className="flex flex-col gap-2">
-      <h3 className="text-sm font-semibold">{t('builderPanels.insights.where')}</h3>
+      <SectionTitle>{t('builderPanels.insights.where')}</SectionTitle>
       <div className="flex items-start gap-2">
         <Switch id="insights-heat" checked={insights.heatOn} disabled={!hasClicks} onCheckedChange={insights.setHeatOn} className="mt-0.5" data-testid="heat-switch" />
         <Label htmlFor="insights-heat" className="flex flex-col items-start gap-0.5 text-sm font-normal">
@@ -316,7 +309,7 @@ function SectionList({ data, nameOf, onShow }: { data: DocumentInsights; nameOf:
   if (sections.length === 0) return null
   return (
     <div className="flex flex-col gap-2">
-      <h3 className="text-sm font-semibold">{t('builderPanels.insights.sectionsTitle')}</h3>
+      <SectionTitle>{t('builderPanels.insights.sectionsTitle')}</SectionTitle>
       <ul className="flex flex-col gap-2" aria-label={t('builderPanels.insights.sections')} data-testid="insights-sections">
         {sections.map((s) => {
           const name = s.live ? sectionName(s, nameOf) : s.label || t('builderPanels.insights.section')
@@ -359,7 +352,7 @@ function Speed({ data }: { data: DocumentInsights }) {
   const value: Record<VitalKey, number | null> = { lcp: vitals.lcp_p75, cls: vitals.cls_p75, inp: vitals.inp_p75 }
   return (
     <div className="flex flex-col gap-2">
-      <h3 className="text-sm font-semibold">{t('builderPanels.insights.speed')}</h3>
+      <SectionTitle>{t('builderPanels.insights.speed')}</SectionTitle>
       <p className="text-xs text-muted-foreground">{t('builderPanels.insights.speedIntro')}</p>
       <ul className="flex flex-col gap-2" aria-label={t('builderPanels.insights.speedList')} data-testid="insights-vitals">
         {VITALS.map((vital) => {

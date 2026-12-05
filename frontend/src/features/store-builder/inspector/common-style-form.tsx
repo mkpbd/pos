@@ -6,11 +6,11 @@
  */
 
 import { useId, useState, type ReactNode } from 'react'
-import { AlignCenterIcon, AlignLeftIcon, AlignRightIcon, ChevronRightIcon, LayersIcon, RotateCcwIcon } from 'lucide-react'
+import { AlignCenterIcon, AlignLeftIcon, AlignRightIcon, LayersIcon, RotateCcwIcon } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import type { AdminMessageKey } from '@/i18n/types'
 import { useT } from '@/i18n/use-i18n'
-import { cn } from '@/lib/utils'
 import type { Background, Device, Shadow, Sides, Typography } from '@/storefront/builder/types'
 import type { MediaRef } from '@/storefront/types'
 import { BackgroundControl, BorderControl, ColorControl, LengthControl, Segmented, ShadowControl, SpacingBox, TypographyControl, type Border, type BorderKey, type LengthUnit, type SpacingBoxName, type TypographyKey } from '../controls'
@@ -19,6 +19,9 @@ import { ALIGN_LABELS, alignBlocks, alignText, blockAlignOf, blockAlignTargets, 
 import { COMMON_PART_TITLES, commonGroup, commonParts, commonSizeFields, commonValue, resetForAll, writeToAll, type CommonPart, type CommonValue, type SizeKey, type WriteResult } from './common-style'
 import { BREAKPOINT, DEVICE_KEY, sameJson, type StylePath } from './style-model'
 import { DeviceBanner, OpacityControl, type StyleTheme } from './style-tab'
+import { InspectorGroup } from './inspector-group'
+import { PanelHeader, SectionTitle } from '../panel-header'
+import { alignOptions } from './style-groups'
 import type { BuilderContent, BuilderNode, InspectorChangeOptions, InspectorCommand } from './types'
 
 export type MultiInspectorProps = {
@@ -60,9 +63,9 @@ function MixedStatus({ common, label, device, onReset }: { common: Pick<CommonVa
   return (
     <>
       {common.mixed && (
-        <span data-status="mixed" role="img" aria-label={t('builderInspector.multi.differLabel', { label })} title={t('builderInspector.multi.differTitle')} className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] leading-none font-medium text-amber-900 dark:bg-amber-900/40 dark:text-amber-100">
+        <Badge variant="warning" data-status="mixed" role="img" aria-label={t('builderInspector.multi.differLabel', { label })} title={t('builderInspector.multi.differTitle')}>
           {t('builderInspector.multi.mixed')}
-        </span>
+        </Badge>
       )}
       {common.setHere > 0 && (
         <button
@@ -70,27 +73,12 @@ function MixedStatus({ common, label, device, onReset }: { common: Pick<CommonVa
           aria-label={t('builderInspector.multi.resetLabel', { label, device: name.toLowerCase() })}
           title={t('builderInspector.multi.resetTitle', { device: name })}
           onClick={onReset}
-          className="flex size-5 items-center justify-center rounded text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3"
+          className="flex size-6 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-3.5"
         >
           <RotateCcwIcon aria-hidden />
         </button>
       )}
     </>
-  )
-}
-
-function Group({ id, title, children, open: initial = true }: { id: string; title: string; children: ReactNode; open?: boolean }) {
-  const [open, setOpen] = useState(initial)
-  return (
-    <section className="border-b last:border-b-0" data-testid={`common-group-${id}`} aria-label={title}>
-      <h3>
-        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center gap-1.5 py-2.5 text-left text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          <ChevronRightIcon className={cn('size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none', open && 'rotate-90')} aria-hidden />
-          {title}
-        </button>
-      </h3>
-      {open && <div className="flex flex-col gap-4 pb-4">{children}</div>}
-    </section>
   )
 }
 
@@ -203,11 +191,7 @@ export function MultiInspector({ content, nodes, primaryId, device, theme, label
           <Segmented
             label={t(isColumn ? 'builderInspector.layout.alignElements' : 'builderInspector.layout.alignColumns')}
             value={align.value}
-            options={
-              isColumn
-                ? [{ value: 'start', label: t('builderInspector.layout.left') }, { value: 'center', label: t('builderInspector.layout.centre') }, { value: 'end', label: t('builderInspector.layout.right') }, { value: 'stretch', label: t('builderInspector.layout.stretch') }]
-                : [{ value: 'start', label: t('builderInspector.layout.top') }, { value: 'center', label: t('builderInspector.layout.middle') }, { value: 'end', label: t('builderInspector.layout.bottom') }, { value: 'stretch', label: t('builderInspector.layout.stretch') }]
-            }
+            options={alignOptions(t, isColumn)}
             onChange={(v) => set(['layout', 'align'], v)}
             status={status(['layout', 'align'], t(isColumn ? 'builderInspector.layout.alignElements' : 'builderInspector.layout.alignColumns'))}
           />
@@ -251,11 +235,8 @@ export function MultiInspector({ content, nodes, primaryId, device, theme, label
 
   return (
     <aside aria-label={t('builderInspector.panel')} className="flex min-h-0 flex-col overflow-y-auto" data-testid="multi-inspector">
-      <header className="flex items-center gap-2 border-b px-4 py-3">
-        <LayersIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-        <h2 className="min-w-0 flex-1 truncate text-base font-semibold">{t('builderInspector.multi.selected', { count: String(nodes.length) })}</h2>
-      </header>
-      <div className="flex flex-col gap-4 px-4 pt-3 pb-6">
+      <PanelHeader icon={<LayersIcon />} title={t('builderInspector.multi.selected', { count: String(nodes.length) })} />
+      <div className="flex flex-col gap-3 px-3 pt-3 pb-6">
         <p className="text-sm text-muted-foreground">
           {t('builderInspector.multi.intro', { kinds: [...kinds].join(', ') })}
         </p>
@@ -267,7 +248,7 @@ export function MultiInspector({ content, nodes, primaryId, device, theme, label
         )}
         <LineUp content={content} nodes={nodes} primaryId={primaryId} device={device} commit={commit} />
         <div>
-          <h3 className="pb-1 text-sm font-semibold">{t('builderInspector.multi.commonStyle')}</h3>
+          <SectionTitle className="flex h-9 items-center">{t('builderInspector.multi.commonStyle')}</SectionTitle>
           {parts.length === 0 ? (
             <p className="text-sm text-muted-foreground" data-testid="common-style-none">
               {t('builderInspector.multi.noCommon')}
@@ -275,9 +256,9 @@ export function MultiInspector({ content, nodes, primaryId, device, theme, label
           ) : (
             <div data-testid="common-style">
               {parts.map((part, i) => (
-                <Group key={`${ids.join(',')}:${part}`} id={part} title={t(COMMON_PART_TITLES[part])} open={i < 3}>
+                <InspectorGroup key={`${ids.join(',')}:${part}`} id={`common:${part}`} testId={`common-group-${part}`} title={t(COMMON_PART_TITLES[part])} defaultOpen={i < 3}>
                   {sections[part]()}
-                </Group>
+                </InspectorGroup>
               ))}
             </div>
           )}
@@ -359,7 +340,7 @@ function LineUp({ content, nodes, primaryId, device, commit }: {
         <div className="flex flex-col gap-1" data-testid="equal-spacing">
           <label htmlFor={fieldId} className="text-sm">{t('builderInspector.multi.equalSpace')}</label>
           <div className="flex items-center gap-2">
-            <span className="flex items-center rounded-md border shadow-xs">
+            <span className="flex h-8 items-center rounded-lg border border-input shadow-xs focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 has-aria-invalid:border-destructive dark:bg-input/30">
               <input
                 id={fieldId}
                 type="text"
@@ -374,11 +355,11 @@ function LineUp({ content, nodes, primaryId, device, commit }: {
                     applySpacing()
                   }
                 }}
-                className="h-8 w-16 bg-transparent px-2 text-sm tabular-nums outline-none"
+                className="h-full w-16 bg-transparent px-2 text-sm tabular-nums outline-none"
               />
               <span className="pr-2 text-sm text-muted-foreground">px</span>
             </span>
-            <Button type="button" variant="outline" size="sm" onClick={applySpacing}>
+            <Button type="button" variant="outline" size="sm" className="h-8" onClick={applySpacing}>
               {t('builderInspector.multi.apply')}
             </Button>
           </div>

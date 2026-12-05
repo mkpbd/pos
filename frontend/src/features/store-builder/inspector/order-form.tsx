@@ -19,6 +19,7 @@ import { FieldError } from './fields'
 import { Bangla, Note, NumberField } from './form-kit'
 import { patch, type ElementFormProps } from './form-model'
 import { ChoiceField, ManageLink, SingleProductPicker, TextField, ToggleField } from './pickers'
+import { FormGroup, FormGroups } from './inspector-group'
 
 const T = ORDER_FORM_TEXT_LIMITS
 const Q = ORDER_FORM_LIMITS
@@ -158,71 +159,75 @@ export function OrderFormForm(props: ElementFormProps<OrderFormElement>) {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      {product}
-      {variants}
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1.5 text-sm font-medium">{t('builderInspector.order.quantity')}</legend>
-        <div className="grid grid-cols-2 gap-2">
-          <NumberField
-            label={t('builderInspector.order.startsAt')}
-            value={p.quantity.default}
-            min={Q.quantityDefault.min}
-            max={Q.quantityDefault.max}
-            hint={`${Q.quantityDefault.min}–${Q.quantityDefault.max}`}
-            error={errors['quantity.default']}
-            onChange={(value) => patch(node, onChange, { quantity: { ...p.quantity, default: value } }, 'quantity.default')}
-          />
-          <NumberField
-            label={t('builderInspector.who.atMost')}
-            value={p.quantity.max}
-            min={Q.quantityMax.min}
-            max={Q.quantityMax.max}
-            hint={t('builderInspector.order.perOrder', { min: String(Q.quantityMax.min), max: String(Q.quantityMax.max) })}
-            error={errors['quantity.max']}
-            onChange={(value) => patch(node, onChange, { quantity: { ...p.quantity, max: value } }, 'quantity.max')}
-          />
-        </div>
-      </fieldset>
+    <FormGroups>
+      <FormGroup part="content" errors={errors} errorKeys={['button_label', 'fields.email', 'fields.note', 'quantity.default', 'quantity.max', 'success_message', 'text', 'title']}>
+        {product}
+        {variants}
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1.5 text-sm font-medium">{t('builderInspector.order.quantity')}</legend>
+          <div className="grid grid-cols-2 gap-2">
+            <NumberField
+              label={t('builderInspector.order.startsAt')}
+              value={p.quantity.default}
+              min={Q.quantityDefault.min}
+              max={Q.quantityDefault.max}
+              hint={`${Q.quantityDefault.min}–${Q.quantityDefault.max}`}
+              error={errors['quantity.default']}
+              onChange={(value) => patch(node, onChange, { quantity: { ...p.quantity, default: value } }, 'quantity.default')}
+            />
+            <NumberField
+              label={t('builderInspector.who.atMost')}
+              value={p.quantity.max}
+              min={Q.quantityMax.min}
+              max={Q.quantityMax.max}
+              hint={t('builderInspector.order.perOrder', { min: String(Q.quantityMax.min), max: String(Q.quantityMax.max) })}
+              error={errors['quantity.max']}
+              onChange={(value) => patch(node, onChange, { quantity: { ...p.quantity, max: value } }, 'quantity.max')}
+            />
+          </div>
+        </fieldset>
 
-      <TextField label={t('builderInspector.page.title')} hint={t('builderInspector.adv.optional')} value={p.title} max={T.title} error={errors.title} onChange={(title) => patch(node, onChange, { title }, 'title')} />
-      <TextField label={t('builderInspector.form.text')} multiline hint={t('builderInspector.order.textHint')} value={p.text} max={T.text} error={errors.text} onChange={(text) => patch(node, onChange, { text }, 'text')} />
+        <TextField label={t('builderInspector.page.title')} hint={t('builderInspector.adv.optional')} value={p.title} max={T.title} error={errors.title} onChange={(title) => patch(node, onChange, { title }, 'title')} />
+        <TextField label={t('builderInspector.form.text')} multiline hint={t('builderInspector.order.textHint')} value={p.text} max={T.text} error={errors.text} onChange={(text) => patch(node, onChange, { text }, 'text')} />
 
-      <fieldset className="flex flex-col gap-3">
-        <legend className="mb-1.5 text-sm font-medium">{t('builderInspector.order.asks')}</legend>
-        <Note>{t('builderInspector.order.alwaysAsked')}</Note>
-        <ChoiceField label={t('builderInspector.order.email')} value={p.fields.email} error={errors['fields.email']} options={EMAIL_OPTIONS.map((o) => ({ value: o.value, label: t(o.label) }))} onChange={(email) => patch(node, onChange, { fields: { ...p.fields, email } })} />
-        <ChoiceField label={t('builderInspector.order.note')} value={p.fields.note} error={errors['fields.note']} options={NOTE_OPTIONS.map((o) => ({ value: o.value, label: t(o.label) }))} onChange={(note) => patch(node, onChange, { fields: { ...p.fields, note } })} />
-      </fieldset>
+        <fieldset className="flex flex-col gap-3">
+          <legend className="mb-1.5 text-sm font-medium">{t('builderInspector.order.asks')}</legend>
+          <Note>{t('builderInspector.order.alwaysAsked')}</Note>
+          <ChoiceField label={t('builderInspector.order.email')} value={p.fields.email} error={errors['fields.email']} options={EMAIL_OPTIONS.map((o) => ({ value: o.value, label: t(o.label) }))} onChange={(email) => patch(node, onChange, { fields: { ...p.fields, email } })} />
+          <ChoiceField label={t('builderInspector.order.note')} value={p.fields.note} error={errors['fields.note']} options={NOTE_OPTIONS.map((o) => ({ value: o.value, label: t(o.label) }))} onChange={(note) => patch(node, onChange, { fields: { ...p.fields, note } })} />
+        </fieldset>
 
-      <PaymentField {...props} />
+        <PaymentField {...props} />
 
-      <TextField label={t('builderInspector.form.buttonText')} value={p.button_label} max={T.button_label} error={errors.button_label} onChange={(button_label) => patch(node, onChange, { button_label }, 'button_label')} />
-      <TextField
-        label={t('builderInspector.ai.field.thankYou')}
-        multiline
-        hint={t('builderInspector.order.thankYouHint')}
-        value={p.success_message}
-        max={T.success_message}
-        error={errors.success_message}
-        onChange={(success_message) => patch(node, onChange, { success_message }, 'success_message')}
-      />
+        <TextField label={t('builderInspector.form.buttonText')} value={p.button_label} max={T.button_label} error={errors.button_label} onChange={(button_label) => patch(node, onChange, { button_label }, 'button_label')} />
+        <TextField
+          label={t('builderInspector.ai.field.thankYou')}
+          multiline
+          hint={t('builderInspector.order.thankYouHint')}
+          value={p.success_message}
+          max={T.success_message}
+          error={errors.success_message}
+          onChange={(success_message) => patch(node, onChange, { success_message }, 'success_message')}
+        />
 
-      <UpsellField {...props} />
+        <UpsellField {...props} />
 
-      <ChoiceField
-        label={t('builderInspector.group.layout')}
-        value={p.layout}
-        error={errors.layout}
-        options={[
-          { value: 'stacked', label: t('builderInspector.order.stacked') },
-          { value: 'two_columns', label: t('builderInspector.order.twoColumns') },
-        ]}
-        onChange={(layout) => patch(node, onChange, { layout })}
-      />
-      <Note>
-        {t('builderInspector.order.fromBefore')} <ManageLink to="/storefront/shipping">{t('builderInspector.order.zones')}</ManageLink>{t('builderInspector.order.fromAfter')}
-      </Note>
+      </FormGroup>
+      <FormGroup part="advanced" errors={errors} errorKeys={['layout']}>
+        <ChoiceField
+          label={t('builderInspector.group.layout')}
+          value={p.layout}
+          error={errors.layout}
+          options={[
+            { value: 'stacked', label: t('builderInspector.order.stacked') },
+            { value: 'two_columns', label: t('builderInspector.order.twoColumns') },
+          ]}
+          onChange={(layout) => patch(node, onChange, { layout })}
+        />
+        <Note>
+          {t('builderInspector.order.fromBefore')} <ManageLink to="/storefront/shipping">{t('builderInspector.order.zones')}</ManageLink>{t('builderInspector.order.fromAfter')}
+        </Note>
+      </FormGroup>
       <Bangla
         {...props}
         fields={[
@@ -233,7 +238,7 @@ export function OrderFormForm(props: ElementFormProps<OrderFormElement>) {
           ...(p.upsell ? [{ name: 'upsell.label', label: t('builderInspector.order.tickText'), base: p.upsell.label }] : []),
         ]}
       />
-    </div>
+    </FormGroups>
   )
 }
 

@@ -4,11 +4,14 @@ import { toast } from 'sonner'
 import { translate } from '@/i18n/use-i18n'
 import { fetchDocument } from '../api'
 import { useEditor, useEditorStoreApi } from '../store'
-import { WizardDialog } from '../wizard/wizard-dialog'
 import type { WizardPageType, WizardResult } from '../wizard/wizard-api'
 import { pageTypeOf } from './next-sections'
 import { NextStrip, type NextStripPlace } from './next-strip'
 import type { NextSections } from './use-next-sections'
+import { Later, onDemand } from '../on-demand'
+
+/** B23a: the wizard's code loads when "Build it for me" is first clicked. */
+const WizardDialog = onDemand(() => import('../wizard/wizard-dialog').then((m) => m.WizardDialog))
 
 /*
  * B21: the canvas's "What next?" strip with, on an empty home or campaign page, "Build it for me"
@@ -54,7 +57,11 @@ export function NextStripHost({ place, next, onMore }: { place: NextStripPlace; 
         onMore={onMore}
         onBuild={empty && wizardType ? () => setOpen(true) : null}
       />
-      {wizardType && <WizardDialog open={open} onOpenChange={setOpen} initialType={wizardType} onBuilt={(result) => void built(result)} />}
+      {wizardType && (
+        <Later when={open}>
+          <WizardDialog open={open} onOpenChange={setOpen} initialType={wizardType} onBuilt={(result) => void built(result)} />
+        </Later>
+      )}
     </>
   )
 }

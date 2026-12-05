@@ -58,8 +58,8 @@ function inspector(id: string, { device = 'desktop' as Device, errors = [] as { 
 describe('B21 Easy mode in the inspector', () => {
   it('hides the Advanced tab, the per-device styles and the spacing numbers; S / M / L writes every device; More options shows everything', async () => {
     const { user, last } = inspector('e_heading', { device: 'mobile' })
-    const header = screen.getByRole('switch', { name: 'Easy mode' })
-    expect(header).toBeChecked()
+    // B23b: the Easy switch left the element header (it stays in the ⋯ menu and the page settings).
+    expect(screen.queryByRole('switch', { name: 'Easy mode' })).toBeNull()
     expect(screen.queryByRole('tab', { name: 'Advanced' })).toBeNull()
     await user.click(screen.getByRole('tab', { name: 'Style' }))
     expect(screen.queryByTestId('style-device-banner')).toBeNull()
@@ -80,7 +80,6 @@ describe('B21 Easy mode in the inspector', () => {
     expect(inside.getByRole('radio', { name: 'Small' })).toHaveAttribute('aria-checked', 'true')
 
     await user.click(screen.getByRole('button', { name: 'More options' }))
-    expect(screen.getByRole('switch', { name: 'Easy mode' })).not.toBeChecked()
     expect(screen.getByRole('tab', { name: 'Advanced' })).toBeInTheDocument()
     expect(screen.getByTestId('style-device-banner')).toHaveTextContent('Styling for Mobile')
     expect(screen.getByTestId('spacing-padding')).toBeInTheDocument()

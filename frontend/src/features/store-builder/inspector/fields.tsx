@@ -27,7 +27,7 @@ import { THEME_COLOR_ROLES } from '@/storefront/builder/validate'
 export type Errors = Record<string, string>
 
 export function FieldError({ id, message }: { id?: string; message?: string }) {
-  return message ? <p id={id} className="text-sm text-destructive">{message}</p> : null
+  return message ? <p id={id} className="text-xs text-destructive">{message}</p> : null
 }
 
 /* ----------------------------------------------------------------------------------------------
@@ -131,7 +131,7 @@ export function LinkField({ label, value, onChange, required = false, error, hin
           onChange={(e) => onChange(e.target.value === '' && !required ? null : e.target.value)}
         />
       )}
-      {error ? <FieldError id={messageId} message={error} /> : hint ? <p id={messageId} className="text-sm text-muted-foreground">{hint}</p> : null}
+      {error ? <FieldError id={messageId} message={error} /> : hint ? <p id={messageId} className="text-xs text-muted-foreground">{hint}</p> : null}
     </div>
   )
 }
@@ -256,7 +256,7 @@ export function ThemeColorField({ label, value, onChange, error }: { label: stri
             setHex(e.target.value)
             onChange(e.target.value)
           }}
-          className="h-9 w-11 shrink-0 cursor-pointer rounded-md border bg-transparent p-1"
+          className="h-8 w-11 shrink-0 cursor-pointer rounded-lg border border-input bg-transparent p-1 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
         />
         <Input
           id={id}

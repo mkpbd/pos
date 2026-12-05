@@ -24,6 +24,10 @@ import { useMotionUi } from './timeline/motion-ui'
 import { useLayoutUi } from './building/layout-ui'
 import { hasLayoutVariants } from './building/layout-variants'
 
+/** B23b: the mini toolbar's buttons, on the builder accent (24 px+ targets, one focus ring). */
+export const MINI_BUTTON = 'flex size-7 shrink-0 items-center justify-center rounded-md text-builder-accent-foreground outline-none hover:bg-builder-accent-foreground/15 focus-visible:ring-3 focus-visible:ring-builder-accent-foreground/60 disabled:opacity-40 aria-disabled:opacity-40 aria-pressed:bg-builder-accent-foreground/25 [&_svg]:size-3.5'
+const BAR = 'flex items-center gap-0.5 rounded-lg bg-builder-accent p-0.5 text-builder-accent-foreground shadow-lg'
+
 /** `reason`: why it can't be used now — the button stays focusable, says why and shows the reason when pressed. */
 function ToolButton({ label, onClick, disabled, reason, children }: { label: string; onClick: () => void; disabled?: boolean; reason?: string | null; children: ReactNode }) {
   const t = useT()
@@ -35,7 +39,7 @@ function ToolButton({ label, onClick, disabled, reason, children }: { label: str
       disabled={disabled}
       aria-disabled={reason ? true : undefined}
       onClick={() => (reason ? toast.info(reason) : onClick())}
-      className="flex size-7 items-center justify-center rounded text-white hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none disabled:opacity-40 aria-disabled:opacity-40 [&_svg]:size-3.5"
+      className={MINI_BUTTON}
     >
       {children}
     </button>
@@ -73,8 +77,13 @@ function SingleToolbar({ theme, onEditText, onReplacePicture }: { theme?: QuickT
   const canUp = moves.deviceOnly ? canMoveInDeviceOrder(content, device, id, -1) : info.index > 0
   const canDown = moves.deviceOnly ? canMoveInDeviceOrder(content, device, id, 1) : info.index < siblings - 1
 
+  const timeline = info.kind === 'section' && !ref ? motionUi : null
+  const layouts = info.kind === 'section' && !ref && hasLayoutVariants(info.node as Section) ? layoutUi : null
+  const saveTemplate = info.kind === 'section' ? commands.requestSaveTemplate : undefined
+
+  // B23b: at most six inline actions (drag, edit / replace, up, down, duplicate, delete); the rest are under ⋯.
   return (
-    <div role="group" aria-label={t('builderEditor.mini.actions', { label })} data-testid="mini-toolbar" className="flex items-center gap-0.5 rounded-md bg-blue-600 p-0.5 shadow-lg">
+    <div role="group" aria-label={t('builderEditor.mini.actions', { label })} data-testid="mini-toolbar" className={BAR}>
       {dragged && (
         <button
           ref={setNodeRef}
@@ -83,12 +92,12 @@ function SingleToolbar({ theme, onEditText, onReplacePicture }: { theme?: QuickT
           {...listeners}
           aria-label={t('builderEditor.layers.drag', { name: label })}
           title={t('builderEditor.layers.dragTitle')}
-          className={cn('flex size-7 cursor-grab items-center justify-center rounded text-white hover:bg-white/20 active:cursor-grabbing [&_svg]:size-3.5')}
+          className={cn(MINI_BUTTON, 'cursor-grab active:cursor-grabbing')}
         >
           <GripVerticalIcon aria-hidden />
         </button>
       )}
-      <span className="max-w-56 truncate px-1.5 text-xs font-medium whitespace-nowrap text-white" title={name}>{name}</span>
+      <span className="max-w-28 truncate px-1.5 text-xs font-medium whitespace-nowrap" title={name}>{name}</span>
       {onEditText && info.kind === 'element' && firstInlineField(content, id) !== null && (
         <ToolButton label={t('builderEditor.mini.editText')} onClick={() => onEditText(id)}>
           <TypeIcon aria-hidden />
@@ -115,49 +124,11 @@ function SingleToolbar({ theme, onEditText, onReplacePicture }: { theme?: QuickT
           <ToolButton label={t('builderEditor.layers.duplicate')} onClick={() => commands.duplicate(id)}>
             <CopyIcon aria-hidden />
           </ToolButton>
-          <ToolButton label={t('builderEditor.mini.copy')} onClick={() => commands.copy(id)}>
-            <ClipboardCopyIcon aria-hidden />
-          </ToolButton>
-          {/* B18: the section's motion timeline. */}
-          {info.kind === 'section' && !ref && motionUi && (
-            <ToolButton label={t('builderEditor.mini.timeline')} onClick={() => motionUi.openTimeline(id)}>
-              <ChartGanttIcon aria-hidden />
-            </ToolButton>
-          )}
-          {/* B21: other arrangements of the same content. */}
-          {info.kind === 'section' && !ref && layoutUi && hasLayoutVariants(info.node as Section) && (
-            <ToolButton label={t('builderEditor.mini.layouts')} onClick={() => layoutUi.openLayouts(id)}>
-              <LayoutDashboardIcon aria-hidden />
-            </ToolButton>
-          )}
-          {info.kind === 'section' && commands.requestSaveTemplate && (
-            <ToolButton label={t('builderEditor.layers.saveTemplate')} onClick={() => commands.requestSaveTemplate?.(id)}>
-              <BookmarkPlusIcon aria-hidden />
-            </ToolButton>
-          )}
-          <ToolButton label={hidden ? t('builderEditor.mini.show') : t('builderEditor.mini.hide')} onClick={() => commands.toggleHidden(id)}>
-            {hidden ? <EyeIcon aria-hidden /> : <EyeOffIcon aria-hidden />}
-          </ToolButton>
           <ToolButton label={t('builderEditor.delete.delete')} onClick={() => commands.requestDelete(id)}>
             <Trash2Icon aria-hidden />
           </ToolButton>
         </>
       )}
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            aria-label={t('builderEditor.layers.moreFor', { name })}
-            title={t('builderEditor.layers.more')}
-            className="flex size-7 items-center justify-center rounded text-white hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none [&_svg]:size-3.5"
-          >
-            <EllipsisIcon aria-hidden />
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <NodeClipboardItems id={id} kind={info.kind} />
-        </DropdownMenuContent>
-      </DropdownMenu>
       {QUICK_TEXT_TYPES.has(info.node.type) && (
         <QuickBar
           node={info.node}
@@ -166,11 +137,46 @@ function SingleToolbar({ theme, onEditText, onReplacePicture }: { theme?: QuickT
           onApply={(path, value) => store.getState().apply((c) => setNodeStyleValue(c, id, BREAKPOINT[device], path, value), { coalesceKey: `quick:${id}:${path.join('.')}` })}
         />
       )}
-      {parentLabel && (
-        <ToolButton label={t('builderEditor.mini.selectParent', { parent: parentLabel })} onClick={() => commands.selectParent(id)}>
-          <ArrowUpLeftIcon aria-hidden />
-        </ToolButton>
-      )}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button type="button" aria-label={t('builderEditor.layers.moreFor', { name })} title={t('builderEditor.layers.more')} className={MINI_BUTTON}>
+            <EllipsisIcon aria-hidden />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="max-w-72">
+          {info.kind !== 'column' && (
+            <>
+              {/* B18: the section's motion timeline. */}
+              {timeline && (
+                <DropdownMenuItem onSelect={() => timeline.openTimeline(id)}>
+                  <ChartGanttIcon /> {t('builderEditor.mini.timeline')}
+                </DropdownMenuItem>
+              )}
+              {/* B21: other arrangements of the same content. */}
+              {layouts && (
+                <DropdownMenuItem onSelect={() => layouts.openLayouts(id)}>
+                  <LayoutDashboardIcon /> {t('builderEditor.mini.layouts')}
+                </DropdownMenuItem>
+              )}
+              {saveTemplate && (
+                <DropdownMenuItem onSelect={() => saveTemplate(id)}>
+                  <BookmarkPlusIcon /> {t('builderEditor.layers.saveTemplate')}
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem onSelect={() => commands.toggleHidden(id)}>
+                {hidden ? <EyeIcon /> : <EyeOffIcon />} {hidden ? t('builderEditor.mini.show') : t('builderEditor.mini.hide')}
+              </DropdownMenuItem>
+            </>
+          )}
+          {parentLabel && (
+            <DropdownMenuItem onSelect={() => commands.selectParent(id)}>
+              <ArrowUpLeftIcon /> {t('builderEditor.mini.selectParent', { parent: parentLabel })}
+            </DropdownMenuItem>
+          )}
+          {(info.kind !== 'column' || parentLabel) && <DropdownMenuSeparator />}
+          <NodeClipboardItems id={id} kind={info.kind} />
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   )
 }
@@ -205,8 +211,8 @@ function GroupToolbar({ ids }: { ids: string[] }) {
   const primary = store.getState().selection
 
   return (
-    <div role="group" aria-label={t('builderEditor.groupbar.label', { count })} data-testid="group-toolbar" className="flex items-center gap-0.5 rounded-md bg-blue-600 p-0.5 shadow-lg">
-      <span className="px-1.5 text-xs font-medium whitespace-nowrap text-white" data-testid="selected-count" aria-live="polite">
+    <div role="group" aria-label={t('builderEditor.groupbar.label', { count })} data-testid="group-toolbar" className={BAR}>
+      <span className="px-1.5 text-xs font-medium whitespace-nowrap" data-testid="selected-count" aria-live="polite">
         {t('builderEditor.groupbar.selected', { count })}
       </span>
       <ToolButton label={moves.up} disabled={atEnd(upReason)} reason={atEnd(upReason) ? null : upReason} onClick={() => commands.stepMany(ids, -1)}>
@@ -233,7 +239,7 @@ function GroupToolbar({ ids }: { ids: string[] }) {
             type="button"
             aria-label={t('builderEditor.groupbar.moreFor', { count })}
             title={t('builderEditor.layers.more')}
-            className="flex size-7 items-center justify-center rounded text-white hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none [&_svg]:size-3.5"
+            className={MINI_BUTTON}
           >
             <EllipsisIcon aria-hidden />
           </button>

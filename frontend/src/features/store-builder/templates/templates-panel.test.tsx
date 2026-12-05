@@ -90,7 +90,7 @@ function mockEditor(options: { kind?: 'page' | 'header'; preset?: string; templa
 async function openTemplates(user: ReturnType<typeof userEvent.setup>) {
   renderRoutes(routes, '/storefront/builder/doc-1')
   await screen.findByTestId('store-builder-editor')
-  await user.click(screen.getByRole('tab', { name: 'Templates' }))
+  await user.click(screen.getByRole('button', { name: 'Templates' }))
   return screen.findByTestId('templates-panel')
 }
 
@@ -115,18 +115,21 @@ describe('store builder: Templates tab (B5)', () => {
     mockEditor({ preset: 'vegan' })
     const panel = await openTemplates(user)
     await waitFor(() => expect(cardNames(panel)).toHaveLength(5))
-    const filters = within(panel).getByRole('group', { name: 'Show templates' })
+    // B23b: the shared segmented control (radios) and the Select primitive.
+    const filters = within(panel).getByRole('radiogroup', { name: 'Show templates' })
 
-    await user.click(within(filters).getByRole('button', { name: 'Vegan look' }))
+    await user.click(within(filters).getByRole('radio', { name: 'Vegan look' }))
     expect(cardNames(panel)).toEqual(['Fresh hero'])
-    await user.click(within(filters).getByRole('button', { name: 'Mine' }))
+    await user.click(within(filters).getByRole('radio', { name: 'Mine' }))
     expect(cardNames(panel)).toEqual(['Eid offer banner'])
     expect(within(panel).getByRole('button', { name: 'Delete template Eid offer banner' })).toBeInTheDocument()
 
-    await user.click(within(filters).getByRole('button', { name: 'All' }))
-    await user.selectOptions(within(panel).getByRole('combobox', { name: 'Category' }), 'products')
+    await user.click(within(filters).getByRole('radio', { name: 'All' }))
+    await user.click(within(panel).getByRole('combobox', { name: 'Category' }))
+    await user.click(screen.getByRole('option', { name: 'Products' }))
     expect(cardNames(panel)).toEqual(['Best sellers row'])
-    await user.selectOptions(within(panel).getByRole('combobox', { name: 'Category' }), '')
+    await user.click(within(panel).getByRole('combobox', { name: 'Category' }))
+    await user.click(screen.getByRole('option', { name: 'All categories' }))
     await user.type(within(panel).getByRole('searchbox', { name: 'Search templates' }), 'call to')
     expect(cardNames(panel)).toEqual(['Fresh hero'])
     await user.clear(within(panel).getByRole('searchbox', { name: 'Search templates' }))
@@ -147,16 +150,16 @@ describe('store builder: Templates tab (B5)', () => {
     const calls = mockEditor()
     renderRoutes(routes, '/storefront/builder/doc-1')
     await screen.findByTestId('store-builder-editor')
-    await user.click(screen.getByRole('tab', { name: 'Layers' }))
+    await user.click(screen.getByRole('button', { name: 'Layers' }))
     const before = within(screen.getByRole('tree')).getAllByRole('treeitem').filter((row) => row.getAttribute('aria-level') === '1').map((row) => row.getAttribute('aria-label'))
     await user.click(within(screen.getByRole('tree')).getByRole('button', { name: /^Heading.*Made fresh/ }))
 
-    await user.click(screen.getByRole('tab', { name: 'Templates' }))
+    await user.click(screen.getByRole('button', { name: 'Templates' }))
     await user.click(await screen.findByRole('button', { name: 'Insert Fresh hero' }))
     await waitFor(() => expect(calls.instantiate).toEqual([{ id: 'vegan-hero', body: { context: 'page' } }]))
     await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('“Fresh hero” added. 2 images were added to your media library.'))
 
-    await user.click(screen.getByRole('tab', { name: 'Layers' }))
+    await user.click(screen.getByRole('button', { name: 'Layers' }))
     const sections = () => within(screen.getByRole('tree')).getAllByRole('treeitem').filter((row) => row.getAttribute('aria-level') === '1')
     const labels = sections().map((row) => row.getAttribute('aria-label'))
     expect(labels).toHaveLength(before.length + 2)
@@ -186,7 +189,7 @@ describe('store builder: Templates tab (B5)', () => {
     const calls = mockEditor()
     renderRoutes(routes, '/storefront/builder/doc-1')
     await screen.findByTestId('store-builder-editor')
-    await user.click(screen.getByRole('tab', { name: 'Layers' }))
+    await user.click(screen.getByRole('button', { name: 'Layers' }))
     const tree = screen.getByRole('tree')
     const first = within(tree).getAllByRole('treeitem').find((row) => row.getAttribute('aria-level') === '1')!
     await user.click(within(first).getByRole('button', { name: /^More actions for/ }))
@@ -208,7 +211,7 @@ describe('store builder: Templates tab (B5)', () => {
     expect(calls.saved[1]).toEqual({ name: 'Our hero', description: 'For the front page', scope: 'section', context: 'page', section: sample.sections[0] })
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Save as template' })).toBeNull())
 
-    await user.click(screen.getByRole('tab', { name: 'Templates' }))
+    await user.click(screen.getByRole('button', { name: 'Templates' }))
     await user.click(await screen.findByRole('button', { name: 'Delete template Eid offer banner' }))
     const confirm = await screen.findByRole('alertdialog', { name: 'Delete the template “Eid offer banner”?' })
     await user.click(within(confirm).getByRole('button', { name: 'Delete template' }))

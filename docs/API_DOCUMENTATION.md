@@ -2827,6 +2827,15 @@ Endpoints:
 
 `DELETE /storefront/builder/documents/{id}/preview-links` returns `{revoked: n}`.
 
+**B23a:**
+- **Preview links:** while a link is open, every builder read of the store (pages, header, footer, zones, product layouts, templates) answers with drafts; popups only for the link's own popup. Canonical / og:url never carry the token.
+- **`GET /storefront/builder/preview-product/{part}`** (`storefront.view`, `no-store`) fills product-page widgets in the editor:
+  - `related?slug=&lang=` (as `/store/products/{slug}/related`, unpublished listings included);
+  - `recently-viewed?slug=` (up to 8 newest live products, `sample: true`);
+  - `reviews?product=` (first page plus summary).
+  - Another organization's product answers 404.
+- **Version restore** answers 403 `CUSTOM_HTML_FORBIDDEN` (`details.errors[]`) when it would bring back custom HTML without `storefront.custom_html`.
+
 Storefront requests with `preview_token`:
 - A valid token shows the draft of **that one document** only. The content cache is neither read nor written.
 - An invalid, expired, revoked or other-store token silently gets the published page.

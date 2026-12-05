@@ -118,7 +118,7 @@ describe('A/B tests in the editor (B13, editor B)', () => {
     const card = within(panel).getByRole('article')
     expect(within(card).getByTestId('ab-status')).toHaveTextContent('Not started')
     expect(within(card).getByRole('textbox', { name: 'Name' })).toHaveValue('Heading test')
-    expect(within(toolbar()).getByTestId('ab-tests-count')).toHaveTextContent('1')
+    expect(screen.getByTestId('ab-tests-count')).toHaveTextContent('1')
 
     // Version B (the copy, selected) is on the canvas; version A is left out.
     await waitFor(() => expect(rendered()).not.toContain('s_story'))
@@ -140,7 +140,7 @@ describe('A/B tests in the editor (B13, editor B)', () => {
 
     // Layers: a heading line for the test and a version tag on each section.
     await user.click(within(panel).getByRole('button', { name: 'Close A/B tests' }))
-    await user.click(screen.getByRole('tab', { name: 'Layers' }))
+    await user.click(screen.getByRole('button', { name: 'Layers' }))
     const groups = await screen.findAllByTestId(/^ab-group-/)
     expect(groups).toHaveLength(1)
     expect(screen.getByTestId('arm-tag-s_story')).toHaveTextContent('Version A')
@@ -150,7 +150,7 @@ describe('A/B tests in the editor (B13, editor B)', () => {
     await user.click(within(toolbar()).getByRole('button', { name: 'Undo' }))
     await waitFor(() => expect(screen.queryByTestId(/^ab-group-/)).not.toBeInTheDocument())
     expect(screen.queryByTestId(`layer-${copyId}`)).not.toBeInTheDocument()
-    expect(within(toolbar()).queryByTestId('ab-tests-count')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('ab-tests-count')).not.toBeInTheDocument()
   })
 
   it('starts a test through the server (saved first, with the revision), shows live results in words and keeps the winner', async () => {
@@ -158,7 +158,7 @@ describe('A/B tests in the editor (B13, editor B)', () => {
     const content = createTest(cloneSample(), 's_story', 'Story test')!.content
     const b = mockEditor({ content })
     await openEditor()
-    await user.click(within(toolbar()).getByTestId('ab-tests-button'))
+    await user.click(screen.getByTestId('ab-tests-button'))
     const panel = await screen.findByTestId('ab-panel')
     // Rename (a draft edit, saved by autosave), then start.
     const name = within(panel).getByRole('textbox', { name: 'Name' })
@@ -195,7 +195,7 @@ describe('A/B tests in the editor (B13, editor B)', () => {
     const content = createTest(cloneSample(), 's_story', 'Story test')!.content
     const b = mockEditor({ content, permissions: ['storefront.view', 'storefront.manage'] })
     await openEditor()
-    await user.click(within(toolbar()).getByTestId('ab-tests-button'))
+    await user.click(screen.getByTestId('ab-tests-button'))
     const panel = await screen.findByTestId('ab-panel')
     const start = within(panel).getByTestId('ab-start')
     expect(start).toHaveAttribute('aria-disabled', 'true')
@@ -209,10 +209,10 @@ describe('A/B tests in the editor (B13, editor B)', () => {
     mockEditor()
     const { fromCanvas } = await openEditor()
     fromCanvas({ type: 'click', id: 's_features', ctrl: false, shift: false, meta: false })
-    await user.click(within(toolbar()).getByTestId('ab-tests-button'))
+    await user.click(screen.getByTestId('ab-tests-button'))
     const empty = await screen.findByTestId('ab-empty')
     await user.click(within(empty).getByRole('button', { name: 'Test the selected section' }))
     expect(await screen.findByRole('article')).toBeInTheDocument()
-    expect(within(toolbar()).getByTestId('ab-tests-count')).toHaveTextContent('1')
+    expect(screen.getByTestId('ab-tests-count')).toHaveTextContent('1')
   })
 })

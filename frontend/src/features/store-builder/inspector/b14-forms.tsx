@@ -20,7 +20,8 @@ import { formatDynamicText } from '@/storefront/builder/templates/context'
 import type { ProductListingFilters, StoreTemplateKey } from '@/storefront/builder/templates/types'
 import { B14_LIMITS, B14_TEXT_LIMITS } from '@/storefront/builder/validate'
 import { sampleOptions, useLinkTargetsForSample } from '../store-pages-api'
-import { sampleFieldText, sampleLabel, useTemplateSample } from '../template-sample-state'
+import { sampleLabel, useTemplateSample } from '../template-sample-state'
+import { sampleFieldText } from '../template-sample-text'
 import {
   COLUMN_DEVICES,
   CURRENT_SCOPE_TEXT,
@@ -42,6 +43,7 @@ import { FieldError } from './fields'
 import { Bangla, Note } from './form-kit'
 import { patch, type ElementFormProps } from './form-model'
 import { ChoiceField, ManageLink, TextField, ToggleField } from './pickers'
+import { FormGroup, FormGroups } from './inspector-group'
 
 export type B14FormProps<N> = ElementFormProps<N> & {
   /** The store page of a template document (null: a normal page). */
@@ -89,40 +91,44 @@ export function DynamicTextForm(props: B14FormProps<DynamicTextElement>) {
   const known = groups.some((g) => g.fields.some((f) => f.value === p.field))
   const L = B14_TEXT_LIMITS.dynamic_text
   return (
-    <div className="flex flex-col gap-4">
-      <Note>{t('builderForms.b14.dynamic.note')}</Note>
-      <FormField label={t('builderForms.b14.dynamic.field')} error={errors.field} hint={template ? undefined : t('builderForms.b14.dynamic.fieldHint')}>
-        <Select value={known ? p.field : undefined} onValueChange={(field) => set({ field: field as DynamicTextElement['props']['field'] })}>
-          <SelectTrigger className="w-full" aria-label={t('builderForms.b14.dynamic.field')} data-testid="dynamic-field">
-            <SelectValue placeholder={known ? undefined : t('builderForms.b14.dynamic.notHere', { field: fieldLabel(p.field) })} />
-          </SelectTrigger>
-          <SelectContent>
-            {groups.map((group) => (
-              <SelectGroup key={group.source}>
-                <SelectLabel>{group.label}</SelectLabel>
-                {group.fields.map((field) => (
-                  <SelectItem key={field.value} value={field.value}>
-                    {field.label}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            ))}
-          </SelectContent>
-        </Select>
-      </FormField>
-      <LivePreview node={node} />
-      <TextField label={t('builderForms.b14.name.prefix')} hint={t('builderForms.b14.dynamic.prefixHint')} value={p.prefix} max={L.prefix} error={errors.prefix} onChange={(prefix) => set({ prefix }, 'prefix')} />
-      <TextField label={t('builderForms.b14.name.suffix')} hint={t('builderForms.b14.dynamic.suffixHint')} value={p.suffix} max={L.suffix} error={errors.suffix} onChange={(suffix) => set({ suffix }, 'suffix')} />
-      <TextField
-        label={t('builderForms.b14.name.fallback')}
-        hint={t('builderForms.b14.dynamic.fallbackHint')}
-        value={p.fallback}
-        max={L.fallback}
-        error={errors.fallback}
-        onChange={(fallback) => set({ fallback }, 'fallback')}
-      />
-      <ChoiceField label={t('builderForms.b14.dynamic.tag')} value={p.tag} options={TAG_OPTIONS} error={errors.tag} hint={t('builderForms.b14.dynamic.tagHint')} onChange={(tag) => set({ tag })} />
-      <ChoiceField label={t('builderForms.b14.dynamic.format')} value={p.format} options={FORMAT_OPTIONS} error={errors.format} hint={t('builderForms.b14.dynamic.formatHint')} onChange={(format) => set({ format })} />
+    <FormGroups>
+      <FormGroup part="content" errors={errors} errorKeys={['fallback', 'field', 'prefix', 'suffix']}>
+        <Note>{t('builderForms.b14.dynamic.note')}</Note>
+        <FormField label={t('builderForms.b14.dynamic.field')} error={errors.field} hint={template ? undefined : t('builderForms.b14.dynamic.fieldHint')}>
+          <Select value={known ? p.field : undefined} onValueChange={(field) => set({ field: field as DynamicTextElement['props']['field'] })}>
+            <SelectTrigger className="w-full" aria-label={t('builderForms.b14.dynamic.field')} data-testid="dynamic-field">
+              <SelectValue placeholder={known ? undefined : t('builderForms.b14.dynamic.notHere', { field: fieldLabel(p.field) })} />
+            </SelectTrigger>
+            <SelectContent>
+              {groups.map((group) => (
+                <SelectGroup key={group.source}>
+                  <SelectLabel>{group.label}</SelectLabel>
+                  {group.fields.map((field) => (
+                    <SelectItem key={field.value} value={field.value}>
+                      {field.label}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              ))}
+            </SelectContent>
+          </Select>
+        </FormField>
+        <LivePreview node={node} />
+        <TextField label={t('builderForms.b14.name.prefix')} hint={t('builderForms.b14.dynamic.prefixHint')} value={p.prefix} max={L.prefix} error={errors.prefix} onChange={(prefix) => set({ prefix }, 'prefix')} />
+        <TextField label={t('builderForms.b14.name.suffix')} hint={t('builderForms.b14.dynamic.suffixHint')} value={p.suffix} max={L.suffix} error={errors.suffix} onChange={(suffix) => set({ suffix }, 'suffix')} />
+        <TextField
+          label={t('builderForms.b14.name.fallback')}
+          hint={t('builderForms.b14.dynamic.fallbackHint')}
+          value={p.fallback}
+          max={L.fallback}
+          error={errors.fallback}
+          onChange={(fallback) => set({ fallback }, 'fallback')}
+        />
+      </FormGroup>
+      <FormGroup part="advanced" errors={errors} errorKeys={['format', 'tag']}>
+        <ChoiceField label={t('builderForms.b14.dynamic.tag')} value={p.tag} options={TAG_OPTIONS} error={errors.tag} hint={t('builderForms.b14.dynamic.tagHint')} onChange={(tag) => set({ tag })} />
+        <ChoiceField label={t('builderForms.b14.dynamic.format')} value={p.format} options={FORMAT_OPTIONS} error={errors.format} hint={t('builderForms.b14.dynamic.formatHint')} onChange={(format) => set({ format })} />
+      </FormGroup>
       <Bangla
         {...props}
         fields={[
@@ -131,7 +137,7 @@ export function DynamicTextForm(props: B14FormProps<DynamicTextElement>) {
           { name: 'fallback', label: t('builderForms.b14.name.fallback'), base: p.fallback },
         ]}
       />
-    </div>
+    </FormGroups>
   )
 }
 
@@ -204,92 +210,96 @@ export function ProductListingForm(props: B14FormProps<ProductListingElement>) {
   const filters: ProductListingFilters = p.filters
   const pageScope = PAGE_SCOPES.some((s) => s.value === p.scope) ? p.scope : undefined
   return (
-    <div className="flex flex-col gap-4">
-      {listing ? (
-        <div className="flex flex-col gap-2">
-          <Note>{template ? CURRENT_SCOPE_TEXT[template] : null}</Note>
-          {p.scope !== 'current' && (
-            <>
-              <FieldError message={errors.scope} />
-              <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => set({ scope: 'current' })}>
-                {t('builderForms.b14.listing.current')}
-              </Button>
-            </>
-          )}
-        </div>
-      ) : (
-        <FormField label={t('builderForms.b14.listing.scope')} error={errors.scope}>
-          <Select value={pageScope} onValueChange={(scope) => set({ scope: scope as ProductListingElement['props']['scope'] })}>
-            <SelectTrigger className="w-full" aria-label={t('builderForms.b14.listing.scope')} data-testid="listing-scope">
-              <SelectValue placeholder={t('builderForms.b14.listing.scopePlaceholder')} />
-            </SelectTrigger>
-            <SelectContent>
-              {PAGE_SCOPES.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </FormField>
-      )}
-      {!listing && p.scope === 'categories' && (
-        <IdChecklist
-          legend={t('builderForms.b14.listing.categories')}
-          options={sampleOptions('category', targets.data)}
-          ids={p.category_ids}
-          loading={targets.isPending}
-          empty={t('builderForms.b14.listing.noCategories')}
-          error={errors.category_ids}
-          onChange={(category_ids) => set({ category_ids })}
-        />
-      )}
-      {!listing && p.scope === 'brands' && (
-        <IdChecklist
-          legend={t('builderForms.b14.listing.brands')}
-          options={sampleOptions('brand', targets.data)}
-          ids={p.brand_ids}
-          loading={targets.isPending}
-          empty={t('builderForms.b14.listing.noBrands')}
-          error={errors.brand_ids}
-          onChange={(brand_ids) => set({ brand_ids })}
-        />
-      )}
-      <fieldset className="flex flex-col gap-2" data-testid="listing-filters">
-        <legend className="mb-1 text-sm font-medium">{t('builderForms.b14.listing.filters')}</legend>
-        {FILTER_OPTIONS.map(({ key, label }) => {
-          const id = `${filtersId}-${key}`
-          return (
-            <div key={key} className="flex items-center gap-2">
-              <Checkbox id={id} checked={filters[key] === true} onCheckedChange={(next) => set({ filters: { ...filters, [key]: next === true } })} />
-              <Label htmlFor={id} className="font-normal">
-                {label}
-              </Label>
-            </div>
-          )
-        })}
-        <FieldError message={errors.filters} />
-      </fieldset>
-      <ChoiceField label={t('builderForms.b14.listing.filterLayout')} value={p.filter_layout} options={FILTER_LAYOUTS} error={errors.filter_layout} hint={t('builderForms.b14.listing.filterLayoutHint')} onChange={(filter_layout) => set({ filter_layout })} />
-      <ChoiceField label={t('builderForms.b14.listing.sort')} value={p.sort_default} options={SORT_OPTIONS} error={errors.sort_default} hint={t('builderForms.b14.listing.sortHint')} onChange={(sort_default) => set({ sort_default })} />
-      <ChoiceField label={t('builderForms.b14.listing.perPage')} value={String(p.per_page)} options={PER_PAGE_OPTIONS} error={errors.per_page} onChange={(value) => set({ per_page: Number(value) })} />
-      <ChoiceField label={t('builderForms.b14.listing.pagination')} value={p.pagination} options={PAGINATION_OPTIONS} error={errors.pagination} onChange={(pagination) => set({ pagination })} />
-      <fieldset className="flex flex-col gap-3" data-testid="listing-columns">
-        <legend className="mb-1 text-sm font-medium">{t('builderForms.b14.listing.columns')}</legend>
-        {COLUMN_DEVICES.map(({ device, label }) => (
-          <ChoiceField
-            key={device}
-            label={label}
-            value={String(p.columns[device])}
-            options={columnOptions(device)}
-            onChange={(value) => set({ columns: { ...p.columns, [device]: Number(value) } as ProductListingElement['props']['columns'] })}
+    <FormGroups>
+      <FormGroup part="content" errors={errors} errorKeys={['brand_ids', 'category_ids', 'filters', 'scope']}>
+        {listing ? (
+          <div className="flex flex-col gap-2">
+            <Note>{template ? CURRENT_SCOPE_TEXT[template] : null}</Note>
+            {p.scope !== 'current' && (
+              <>
+                <FieldError message={errors.scope} />
+                <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => set({ scope: 'current' })}>
+                  {t('builderForms.b14.listing.current')}
+                </Button>
+              </>
+            )}
+          </div>
+        ) : (
+          <FormField label={t('builderForms.b14.listing.scope')} error={errors.scope}>
+            <Select value={pageScope} onValueChange={(scope) => set({ scope: scope as ProductListingElement['props']['scope'] })}>
+              <SelectTrigger className="w-full" aria-label={t('builderForms.b14.listing.scope')} data-testid="listing-scope">
+                <SelectValue placeholder={t('builderForms.b14.listing.scopePlaceholder')} />
+              </SelectTrigger>
+              <SelectContent>
+                {PAGE_SCOPES.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FormField>
+        )}
+        {!listing && p.scope === 'categories' && (
+          <IdChecklist
+            legend={t('builderForms.b14.listing.categories')}
+            options={sampleOptions('category', targets.data)}
+            ids={p.category_ids}
+            loading={targets.isPending}
+            empty={t('builderForms.b14.listing.noCategories')}
+            error={errors.category_ids}
+            onChange={(category_ids) => set({ category_ids })}
           />
-        ))}
-        <FieldError message={errors.columns} />
-      </fieldset>
-      <ToggleField label={t('builderForms.b14.listing.count')} checked={p.show_count} onChange={(show_count) => set({ show_count })} />
-      <Note>{t('builderForms.b14.listing.note')}</Note>
-    </div>
+        )}
+        {!listing && p.scope === 'brands' && (
+          <IdChecklist
+            legend={t('builderForms.b14.listing.brands')}
+            options={sampleOptions('brand', targets.data)}
+            ids={p.brand_ids}
+            loading={targets.isPending}
+            empty={t('builderForms.b14.listing.noBrands')}
+            error={errors.brand_ids}
+            onChange={(brand_ids) => set({ brand_ids })}
+          />
+        )}
+        <fieldset className="flex flex-col gap-2" data-testid="listing-filters">
+          <legend className="mb-1 text-sm font-medium">{t('builderForms.b14.listing.filters')}</legend>
+          {FILTER_OPTIONS.map(({ key, label }) => {
+            const id = `${filtersId}-${key}`
+            return (
+              <div key={key} className="flex items-center gap-2">
+                <Checkbox id={id} checked={filters[key] === true} onCheckedChange={(next) => set({ filters: { ...filters, [key]: next === true } })} />
+                <Label htmlFor={id} className="font-normal">
+                  {label}
+                </Label>
+              </div>
+            )
+          })}
+          <FieldError message={errors.filters} />
+        </fieldset>
+      </FormGroup>
+      <FormGroup part="advanced" errors={errors} errorKeys={['columns', 'filter_layout', 'pagination', 'per_page', 'sort_default']}>
+        <ChoiceField label={t('builderForms.b14.listing.filterLayout')} value={p.filter_layout} options={FILTER_LAYOUTS} error={errors.filter_layout} hint={t('builderForms.b14.listing.filterLayoutHint')} onChange={(filter_layout) => set({ filter_layout })} />
+        <ChoiceField label={t('builderForms.b14.listing.sort')} value={p.sort_default} options={SORT_OPTIONS} error={errors.sort_default} hint={t('builderForms.b14.listing.sortHint')} onChange={(sort_default) => set({ sort_default })} />
+        <ChoiceField label={t('builderForms.b14.listing.perPage')} value={String(p.per_page)} options={PER_PAGE_OPTIONS} error={errors.per_page} onChange={(value) => set({ per_page: Number(value) })} />
+        <ChoiceField label={t('builderForms.b14.listing.pagination')} value={p.pagination} options={PAGINATION_OPTIONS} error={errors.pagination} onChange={(pagination) => set({ pagination })} />
+        <fieldset className="flex flex-col gap-3" data-testid="listing-columns">
+          <legend className="mb-1 text-sm font-medium">{t('builderForms.b14.listing.columns')}</legend>
+          {COLUMN_DEVICES.map(({ device, label }) => (
+            <ChoiceField
+              key={device}
+              label={label}
+              value={String(p.columns[device])}
+              options={columnOptions(device)}
+              onChange={(value) => set({ columns: { ...p.columns, [device]: Number(value) } as ProductListingElement['props']['columns'] })}
+            />
+          ))}
+          <FieldError message={errors.columns} />
+        </fieldset>
+        <ToggleField label={t('builderForms.b14.listing.count')} checked={p.show_count} onChange={(show_count) => set({ show_count })} />
+        <Note>{t('builderForms.b14.listing.note')}</Note>
+      </FormGroup>
+    </FormGroups>
   )
 }
 
@@ -340,12 +350,16 @@ export function NotFoundMessageForm(props: B14FormProps<NotFoundMessageElement>)
   const set = (values: Partial<NotFoundMessageElement['props']>, key?: string) => patch(node, onChange, values, key)
   const L = B14_TEXT_LIMITS.not_found_message
   return (
-    <div className="flex flex-col gap-4">
-      <TextField label={t('builderForms.b14.name.heading')} hint={t('builderForms.b14.notFound.headingHint')} value={p.heading} max={L.heading} error={errors.heading} onChange={(heading) => set({ heading }, 'heading')} />
-      <TextField label={t('builderForms.common.text')} multiline hint={t('builderForms.b14.notFound.textHint')} value={p.text} max={L.text} error={errors.text} onChange={(text) => set({ text }, 'text')} />
-      <ToggleField label={t('builderForms.b14.notFound.search')} checked={p.show_search} onChange={(show_search) => set({ show_search })} />
-      <ToggleField label={t('builderForms.b14.notFound.links')} checked={p.show_links} onChange={(show_links) => set({ show_links })} />
-      <Note>{t('builderForms.b14.notFound.note')}</Note>
+    <FormGroups>
+      <FormGroup part="content" errors={errors} errorKeys={['heading', 'text']}>
+        <TextField label={t('builderForms.b14.name.heading')} hint={t('builderForms.b14.notFound.headingHint')} value={p.heading} max={L.heading} error={errors.heading} onChange={(heading) => set({ heading }, 'heading')} />
+        <TextField label={t('builderForms.common.text')} multiline hint={t('builderForms.b14.notFound.textHint')} value={p.text} max={L.text} error={errors.text} onChange={(text) => set({ text }, 'text')} />
+      </FormGroup>
+      <FormGroup part="advanced" errors={errors} errorKeys={[]}>
+        <ToggleField label={t('builderForms.b14.notFound.search')} checked={p.show_search} onChange={(show_search) => set({ show_search })} />
+        <ToggleField label={t('builderForms.b14.notFound.links')} checked={p.show_links} onChange={(show_links) => set({ show_links })} />
+        <Note>{t('builderForms.b14.notFound.note')}</Note>
+      </FormGroup>
       <Bangla
         {...props}
         fields={[
@@ -353,7 +367,7 @@ export function NotFoundMessageForm(props: B14FormProps<NotFoundMessageElement>)
           { name: 'text', label: t('builderForms.common.text'), base: p.text, kind: 'textarea' },
         ]}
       />
-    </div>
+    </FormGroups>
   )
 }
 

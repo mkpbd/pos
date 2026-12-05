@@ -3,6 +3,7 @@ import { useLocation } from 'react-router'
 import { useStorefront } from './api'
 import { useLocale } from './i18n/locale'
 import type { Locale } from './i18n/runtime'
+import { previewLinkActive } from './preview-link'
 
 /**
  * What a page tells search engines and link previews. The server writes the same tags on the
@@ -119,7 +120,8 @@ export function applyDocumentMeta(meta: DocumentMeta, defaults: Defaults, locati
   document.title = title
   setMeta('name', 'description', description)
   setCanonical(canonical)
-  setMeta('name', 'robots', meta.noindex || defaults.noindex ? ROBOTS_NOINDEX : null)
+  // B23a: every page of a store opened with a phone preview link is a preview (canonical and og:url never carry the token).
+  setMeta('name', 'robots', meta.noindex || defaults.noindex || previewLinkActive() ? ROBOTS_NOINDEX : null)
   setMeta('property', 'og:type', meta.type ?? 'website')
   setMeta('property', 'og:title', title)
   setMeta('property', 'og:description', description)

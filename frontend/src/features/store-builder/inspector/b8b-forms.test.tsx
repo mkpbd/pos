@@ -11,6 +11,10 @@ import { oneReplyTo, withKind } from './b8b-model'
 import { buildElement, needsSetup } from './create-element'
 import { Inspector, type BuilderContent, type BuilderNode, type ElementsMetadata } from './index'
 import { validateNode } from './validate'
+import { preloadInspectorForms } from './lazy-forms'
+
+// B23a: the element forms load on demand; fetch them first so they render straight away.
+beforeAll(() => preloadInspectorForms())
 
 /*
  * B8b inspector forms: the form builder (field kinds, choices, number range, longest answer,

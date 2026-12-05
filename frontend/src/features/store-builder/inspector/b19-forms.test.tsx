@@ -26,6 +26,10 @@ import { buildElement } from './create-element'
 import { Inspector, type BuilderContent, type BuilderNode, type ElementsMetadata } from './index'
 import { clearReveal, revealItem } from './item-reveal'
 import { validateNode } from './validate'
+import { preloadInspectorForms } from './lazy-forms'
+
+// B23a: the element forms load on demand; fetch them first so they render straight away.
+beforeAll(() => preloadInspectorForms())
 
 /*
  * B19 inspector forms: the scroll story (2–6 steps added / removed / reordered, a picture with its

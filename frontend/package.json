@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc -b",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "check:builder-bundle": "vite build --manifest --outDir node_modules/.cache/builder-bundle --emptyOutDir --logLevel warn && node scripts/builder-bundle-budget.mjs node_modules/.cache/builder-bundle"
   },
   "dependencies": {
     "@dnd-kit/core": "6.3.1",

@@ -31,13 +31,13 @@ export function PresenceAvatars({ viewers }: { viewers: Viewer[] }) {
                 data-testid={`presence-${viewer.user.id}`}
                 aria-label={t('builderPanels.presence.personAria', { name: viewer.user.name, state: state(viewer.editing) })}
                 className={cn(
-                  'relative flex size-7 items-center justify-center rounded-full border-2 border-background text-[11px] font-semibold text-white outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  'relative flex size-7 items-center justify-center rounded-full border-2 border-background text-[11px] font-semibold text-white outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
                   avatarColor(viewer.user.id),
-                  viewer.editing && 'ring-2 ring-amber-500',
+                  viewer.editing && 'ring-2 ring-warning',
                 )}
               >
                 <span aria-hidden>{initials(viewer.user.name)}</span>
-                {viewer.editing && <span aria-hidden className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border border-background bg-amber-500" />}
+                {viewer.editing && <span aria-hidden className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border border-background bg-warning" />}
               </span>
             </TooltipTrigger>
             <TooltipContent>
@@ -63,7 +63,7 @@ export function PresenceBanner({ ui }: { ui: PresenceUi }) {
   if (ui.readOnly) {
     const name = ui.editor?.name ?? t('builderPanels.presence.someoneElse')
     return (
-      <div role="status" data-testid="presence-banner" className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-50">
+      <div role="status" data-testid="presence-banner" className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-warning/40 bg-warning/15 px-4 py-2 text-sm text-foreground">
         <EyeIcon className="size-4 shrink-0" aria-hidden />
         <p className="min-w-0 flex-1">
           <strong className="font-semibold">{t('builderPanels.presence.isEditing', { name })}</strong> {t('builderPanels.presence.lookAndComment')}

@@ -57,6 +57,8 @@ function mock(permissions: string[], documents: DocumentSummary[], themeDraft = 
 }
 
 const stateOf = (n: number) => screen.getByTestId(`guide-step-${n}`).getAttribute('data-state')
+/** B23b: once a look is chosen the guide is a one-line strip; this opens its steps. */
+const openSteps = async (user: ReturnType<typeof userEvent.setup>) => user.click(await screen.findByRole('button', { name: 'Show the steps', expanded: false }))
 
 beforeEach(() => window.localStorage.clear())
 afterEach(() => resetAdminLocale())
@@ -82,6 +84,7 @@ describe('page builder start screen: the 3-step guide (B7)', () => {
     const calls = mock(PUBLISH, [header])
     const { router } = renderRoutes(routes, '/storefront/pages')
     await screen.findByTestId('start-guide')
+    await openSteps(user)
     await waitFor(() => expect(stateOf(1)).toBe('done'))
     expect(stateOf(2)).toBe('current')
     expect(within(screen.getByTestId('guide-step-1')).getByText('Done')).toBeInTheDocument()
@@ -102,6 +105,7 @@ describe('page builder start screen: the 3-step guide (B7)', () => {
     const calls = mock(PUBLISH, [doc({}), header, doc({ id: 'd-footer', kind: 'footer', key: 'footer', title: 'Footer', has_unpublished_changes: false, published, path: null })], theme({ draft_revision: 3, has_unpublished_changes: true }))
     renderRoutes(routes, '/storefront/pages')
     await screen.findByTestId('start-guide')
+    await openSteps(user)
     await waitFor(() => expect(stateOf(3)).toBe('current'))
     expect(stateOf(1)).toBe('done')
     expect(stateOf(2)).toBe('done')
@@ -116,9 +120,12 @@ describe('page builder start screen: the 3-step guide (B7)', () => {
   })
 
   it('the home page is live and nothing waits: every step is done', async () => {
+    const user = userEvent.setup()
     mock(PUBLISH, [doc({ published, has_unpublished_changes: false })], theme({ draft_revision: 2, published: { number: 2 } }))
     renderRoutes(routes, '/storefront/pages')
-    await screen.findByTestId('start-guide')
+    // The strip says so in one line.
+    expect(await screen.findByText('All 3 steps are done.')).toBeInTheDocument()
+    await openSteps(user)
     await waitFor(() => expect(stateOf(3)).toBe('done'))
     expect(stateOf(1)).toBe('done')
     expect(stateOf(2)).toBe('done')
@@ -126,8 +133,10 @@ describe('page builder start screen: the 3-step guide (B7)', () => {
   })
 
   it('without the publish permission the publish step says who can', async () => {
+    const user = userEvent.setup()
     mock(MANAGE, [doc({})])
     renderRoutes(routes, '/storefront/pages')
+    await openSteps(user)
     const step = await screen.findByTestId('guide-step-3')
     expect(within(step).getByRole('button', { name: 'Publish all changes' })).toBeDisabled()
     expect(step).toHaveTextContent('Ask someone who is allowed to publish.')
@@ -137,6 +146,7 @@ describe('page builder start screen: the 3-step guide (B7)', () => {
     const user = userEvent.setup()
     mock(PUBLISH, [doc({})], theme(), { 'GET /storefront/builder/documents/d-home': ok({ ...doc({}), content: { schema_version: 1, sections: [] } }) })
     const { router } = renderRoutes(routes, '/storefront/pages')
+    await openSteps(user)
     await user.click(await screen.findByRole('button', { name: 'Edit the home page' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/storefront/builder/d-home'))
   })
@@ -198,6 +208,28 @@ describe('page builder start screen: in the admin language (B7, BN3c)', () => {
     const root = await screen.findByTestId('pages-screen')
     expect(root).toHaveAttribute('lang', 'en')
     expect(within(root).getByRole('heading', { name: 'Page builder' })).toBeInTheDocument()
+  })
+
+  it('B23b: the jump chips count each group; a group collapses, stays so for the session, and its chip opens it again', async () => {
+    const user = userEvent.setup()
+    mock(PUBLISH, [doc({}), header, doc({ id: 'd-land', key: 'landing:eid', title: 'Eid sale', path: '/p/eid' })])
+    const first = renderRoutes(routes, '/storefront/pages')
+    const chips = await screen.findByRole('navigation', { name: 'Go to a group' })
+    expect(within(chips).getByRole('button', { name: 'Your pages 2' })).toBeInTheDocument()
+    expect(within(chips).getByRole('button', { name: 'Header & footer 1' })).toBeInTheDocument()
+
+    const toggle = within(screen.getByRole('heading', { name: 'Header & footer', level: 2 })).getByRole('button')
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(within(screen.getByTestId('group-parts')).queryByText('Header')).toBeNull()
+    first.unmount()
+
+    renderRoutes(routes, '/storefront/pages')
+    const again = await screen.findByRole('navigation', { name: 'Go to a group' })
+    expect(within(screen.getByRole('heading', { name: 'Header & footer', level: 2 })).getByRole('button')).toHaveAttribute('aria-expanded', 'false')
+    await user.click(within(again).getByRole('button', { name: 'Header & footer 1' }))
+    expect(within(screen.getByRole('heading', { name: 'Header & footer', level: 2 })).getByRole('button')).toHaveAttribute('aria-expanded', 'true')
   })
 
   it('every message has a Bangla text with the same placeholders', () => {

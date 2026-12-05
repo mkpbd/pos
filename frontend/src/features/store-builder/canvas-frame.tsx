@@ -23,6 +23,7 @@ import type { CanvasAudienceBadge } from './audience/badges'
 import type { StorePageContext, StorePageSample } from '@/storefront/builder/templates/types'
 import { CommentPins, type CommentPinLayer } from './collab/comment-pins'
 import { revealItem } from './inspector/item-reveal'
+import { setCanvasZoom } from './canvas-zoom'
 
 /*
  * The canvas iframe (/admin/builder-canvas) at the device width, scaled to fit, with the editor's
@@ -39,8 +40,11 @@ export type CanvasHandle = {
   playMotion: (id: string, scope?: 'node' | 'section' | 'page') => void
   /** B19: scrolls the node through the canvas screen once, playing its scroll effect. */
   previewScroll: (id: string) => void
-  /** A client (parent window) point in canvas viewport pixels; null outside the canvas. */
-  toCanvasPoint: (clientX: number, clientY: number) => { x: number; y: number } | null
+  /**
+   * Maps client (parent window) points to canvas viewport pixels (null outside the canvas). B23a:
+   * reads the canvas's place on screen once — a drag takes one at its start, not a layout read per move.
+   */
+  pointMapper: () => (clientX: number, clientY: number) => { x: number; y: number } | null
   rects: () => Record<string, Rect>
   viewport: () => { w: number; h: number }
   /** B10: starts editing a text in place (no field: the node's first shown field). */
@@ -199,6 +203,9 @@ export function CanvasFrame(props: CanvasFrameProps) {
   const inset = framed ? { top: 16 + bezel + statusBar, bottom: bezel + 16 } : { top: 0, bottom: 0 }
   const frameHeight = scale > 0 ? Math.max(200, (area.h - inset.top - inset.bottom) / scale) : area.h
   const note = designNote(device, width)
+  useEffect(() => {
+    if (area.w > 0) setCanvasZoom(scale)
+  }, [area.w, scale])
   const touch = device === 'mobile' && prefs.touch
   // The mini toolbar's real width (it grows with its buttons), for keeping it inside the canvas.
   const toolbarRef = useRef<HTMLDivElement>(null)
@@ -395,12 +402,12 @@ export function CanvasFrame(props: CanvasFrameProps) {
       scrollBy: (dy) => send({ type: 'scroll-by', dy }),
       playMotion: (id, scope) => send(scope ? { type: 'play-motion', id, scope } : { type: 'play-motion', id }),
       previewScroll: (id) => send({ type: 'preview-scroll', id }),
-      toCanvasPoint: (clientX, clientY) => {
-        const frame = frameRef.current
-        if (!frame) return null
-        const box = frame.getBoundingClientRect()
-        if (clientX < box.left || clientX > box.right || clientY < box.top || clientY > box.bottom) return null
-        return { x: (clientX - box.left) / scale, y: (clientY - box.top) / scale }
+      pointMapper: () => {
+        const box = frameRef.current?.getBoundingClientRect()
+        return (clientX, clientY) => {
+          if (!box || clientX < box.left || clientX > box.right || clientY < box.top || clientY > box.bottom) return null
+          return { x: (clientX - box.left) / scale, y: (clientY - box.top) / scale }
+        }
       },
       rects: () => rectsRef.current,
       viewport: () => viewportRef.current,
@@ -432,7 +439,7 @@ export function CanvasFrame(props: CanvasFrameProps) {
   const lastSection = nextStrip ? lowestRect(sections.map((s) => rects[s.id])) : undefined
 
   return (
-    <div ref={areaRef} className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-muted/60" data-testid="canvas-area" data-device={device}>
+    <div ref={areaRef} className="builder-on-page relative min-h-0 min-w-0 flex-1 overflow-hidden bg-canvas" data-testid="canvas-area" data-device={device}>
       <div className={cn('relative mx-auto mt-0', !framed && 'h-full')} style={framed ? { width: width * scale, marginTop: inset.top, height: frameHeight * scale } : { width: width * scale }}>
         {framed && (
           // B22c: a thin device outline with a status bar, to judge sticky headers and bottom bars.
@@ -469,14 +476,14 @@ export function CanvasFrame(props: CanvasFrameProps) {
           {!dragging && audienceBadges && audienceBadges.length > 0 && <AudienceCanvasBadges badges={audienceBadges} rects={rects} scale={scale} hide={editingNow ? editing : null} />}
           {!dragging && !editingNow && arms && <ArmSwitchers layer={arms} rects={rects} scale={scale} height={frameHeight * scale} />}
           {!dragging && hovered && hover && hovered.h > 0 && (
-            <span className="absolute rounded-sm bg-blue-600 px-1.5 py-0.5 text-[11px] font-medium text-white" style={{ left: Math.max(0, hovered.x * scale), top: Math.max(0, hovered.y * scale) }}>
+            <span className="absolute rounded-sm bg-builder-accent px-1.5 py-0.5 text-xs font-medium text-builder-accent-foreground" style={{ left: Math.max(0, hovered.x * scale), top: Math.max(0, hovered.y * scale) }}>
               {hoverLabel(hover)}
             </span>
           )}
           {!dragging &&
             others.map((id) => {
               const r = rects[id]
-              return r && r.h > 0 ? <div key={id} data-testid="multi-outline" className="absolute rounded-[2px] outline-2 -outline-offset-2 outline-blue-600" style={scaled(r)} /> : null
+              return r && r.h > 0 ? <div key={id} data-testid="multi-outline" className="absolute rounded-[2px] outline-2 -outline-offset-2 outline-builder-accent" style={scaled(r)} /> : null
             })}
           {!dragging && !editingNow && selected && selected.h > 0 && (
             <div ref={toolbarRef} className="pointer-events-auto absolute" style={toolbarPosition(selected, scale, { w: width * scale, h: frameHeight * scale }, toolbarWidth)}>
@@ -500,11 +507,11 @@ export function CanvasFrame(props: CanvasFrameProps) {
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={percent ?? undefined}
-                  className="flex w-48 max-w-[80%] flex-col gap-1 rounded-md bg-white px-3 py-2 text-xs text-neutral-900 shadow"
+                  className="flex w-48 max-w-[80%] flex-col gap-1 rounded-md bg-popover px-3 py-2 text-xs text-popover-foreground shadow"
                 >
                   <span className="truncate">{percent !== null ? t('builderEditor.upload.textPercent', { name: upload.name, percent: String(percent) }) : t('builderEditor.upload.text', { name: upload.name })}</span>
-                  <span className="h-1.5 overflow-hidden rounded-full bg-neutral-200" aria-hidden>
-                    <span className="block h-full bg-blue-600 transition-[width] motion-reduce:transition-none" style={{ width: `${percent ?? 10}%` }} />
+                  <span className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+                    <span className="block h-full bg-builder-accent transition-[width] motion-reduce:transition-none" style={{ width: `${percent ?? 10}%` }} />
                   </span>
                 </div>
               </div>
@@ -516,7 +523,7 @@ export function CanvasFrame(props: CanvasFrameProps) {
           {dragging && indicator && (
             <div
               data-testid="drop-indicator"
-              className={indicator.kind === 'line' ? 'absolute h-1 -translate-y-1/2 rounded-full bg-blue-600 shadow' : 'absolute rounded border-2 border-dashed border-blue-600 bg-blue-600/10'}
+              className={indicator.kind === 'line' ? 'absolute h-1 -translate-y-1/2 rounded-full bg-builder-accent shadow' : 'absolute rounded border-2 border-dashed border-builder-accent bg-builder-accent/10'}
               style={indicator.kind === 'line' ? { ...scaled(indicator.rect), height: 4 } : scaled(indicator.rect)}
             />
           )}
@@ -535,7 +542,7 @@ export function CanvasFrame(props: CanvasFrameProps) {
         )}
       </div>
       {note && (
-        <p role="note" data-testid="preview-size-note" className="pointer-events-none absolute inset-x-0 bottom-3 z-20 mx-auto w-fit max-w-[90%] rounded-md bg-amber-100 px-3 py-1.5 text-xs text-amber-950 shadow">
+        <p role="note" data-testid="preview-size-note" className="pointer-events-none absolute inset-x-0 bottom-3 z-20 mx-auto w-fit max-w-[90%] rounded-md border border-warning/50 bg-popover px-3 py-1.5 text-xs text-warning-soft-foreground shadow">
           {note}
         </p>
       )}
@@ -554,11 +561,11 @@ function FileDropMark({ over, count, scale }: { over: FileDropHover; count?: num
   return (
     <div data-testid="file-drop-mark" data-kind={over.kind} data-node={over.node_id}>
       <div
-        className={line ? 'absolute h-1 -translate-y-1/2 rounded-full bg-emerald-600 shadow' : 'absolute rounded border-2 border-dashed border-emerald-600 bg-emerald-600/10'}
+        className={line ? 'absolute h-1 -translate-y-1/2 rounded-full bg-builder-comment shadow' : 'absolute rounded border-2 border-dashed border-builder-comment bg-builder-comment/10'}
         style={{ left: r.x * scale, top: r.y * scale, width: r.w * scale, height: line ? 4 : r.h * scale }}
       />
       <span
-        className="absolute max-w-[90%] truncate rounded-sm bg-emerald-700 px-2 py-0.5 text-xs font-medium text-white shadow"
+        className="absolute max-w-[90%] truncate rounded-sm border border-builder-comment bg-popover px-2 py-0.5 text-xs font-medium text-popover-foreground shadow"
         style={{ left: Math.max(0, r.x * scale) + 4, top: Math.max(0, r.y * scale + (line ? 6 : 4)) }}
       >
         {label}

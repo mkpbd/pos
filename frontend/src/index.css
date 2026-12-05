@@ -30,6 +30,11 @@
     --color-info-soft-foreground: var(--info-soft-foreground);
     --color-destructive-soft-foreground: var(--destructive-soft-foreground);
     --color-primary-soft-foreground: var(--primary-soft-foreground);
+    --color-builder-accent: var(--builder-accent);
+    --color-builder-accent-foreground: var(--builder-accent-foreground);
+    --color-builder-spacing: var(--builder-spacing);
+    --color-builder-spacing-foreground: var(--builder-spacing-foreground);
+    --color-builder-comment: var(--builder-comment);
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -121,6 +126,12 @@
     --sidebar-accent-foreground: #3d4756;
     --sidebar-border: #eaedf1;
     --sidebar-ring: #663ffa;
+    /* B23b: the page builder's one accent (canvas selection, handles, drop lines, Layers selection). */
+    --builder-accent: #2563eb;
+    --builder-accent-foreground: #ffffff;
+    --builder-spacing: #db2777;
+    --builder-spacing-foreground: #ffffff;
+    --builder-comment: #059669;
 }
 
 .dark {
@@ -163,6 +174,20 @@
     --sidebar-accent-foreground: #ffffff;
     --sidebar-border: #2f3944;
     --sidebar-ring: #7c5cfc;
+    --builder-accent: #60a5fa;
+    --builder-accent-foreground: #0b1b33;
+    --builder-spacing: #f472b6;
+    --builder-spacing-foreground: #3b0a22;
+    --builder-comment: #34d399;
+}
+
+/* B23b: chrome drawn over the store page in the builder canvas (always a light page) keeps the light values. */
+.dark .builder-on-page {
+    --builder-accent: #2563eb;
+    --builder-accent-foreground: #ffffff;
+    --builder-spacing: #db2777;
+    --builder-spacing-foreground: #ffffff;
+    --builder-comment: #059669;
 }
 
 @layer base {

@@ -68,7 +68,8 @@ The no-code store builder (brief §14) is built into the existing POS and online
 - **Divider colour:** *fixed in B22a* (full colour control).
 - **Full width on smaller devices:** *fixed in B22a* (an explicit `auto` width per device).
 - **Deleted CMS pages:** *fixed in B22a* — the design is deleted with the page.
-- **Version restore:** restoring a version doesn't re-check the custom-HTML permission, because that HTML was allowed when it was saved.
+- **Version restore:** *fixed in B23a* — a restore is checked like a draft save; without `storefront.custom_html` a version that brings back custom HTML is refused (403 `CUSTOM_HTML_FORBIDDEN`). Discard (back to the live version) is not checked, since it only returns to what is already published.
+- **Editor widgets, phone preview links, hidden titles:** *fixed in B23a* — product widgets show real data in the editor, a phone preview link shows the drafts of the whole store, page check counts the main heading per device.
 - **Open bug (not from the builder):** under heavy machine load, the admin *New product* form once lost typed prices and barcode after choosing a unit. It was not reproducible at normal load; to be investigated.
 
 ## Addendum — B6 (2026-11-12)

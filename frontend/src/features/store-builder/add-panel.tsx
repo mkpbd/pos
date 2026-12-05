@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useDraggable } from '@dnd-kit/core'
 import { SearchIcon } from 'lucide-react'
+import { EmptyState } from '@/components/common/state-views'
 import { Input } from '@/components/ui/input'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useT } from '@/i18n/use-i18n'
@@ -14,6 +15,7 @@ import { ElementIcon } from './element-icon'
 import { coreInsertRefusal } from './store-page-core'
 import { useEditor } from './store'
 import type { StoreTemplateKey } from '@/storefront/builder/templates/types'
+import { SectionTitle } from './panel-header'
 
 type TypeMeta = ElementsMetadata['types'][number]
 
@@ -41,7 +43,7 @@ function CatalogueItem({ meta, disabledReason }: { meta: TypeMeta; disabledReaso
             data-testid={`add-${meta.type}`}
             onClick={() => void commands.insert(meta.type)}
             className={cn(
-              'flex w-full cursor-grab flex-col items-center gap-1.5 rounded-md border bg-background p-2.5 text-center text-xs font-medium transition-colors hover:border-primary hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:cursor-grabbing',
+              'flex w-full cursor-grab flex-col items-center gap-1.5 rounded-lg border bg-background p-2.5 text-center text-xs font-medium transition-colors outline-none hover:border-builder-accent/60 hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing',
               isDragging && 'opacity-50',
               disabled && 'cursor-not-allowed opacity-50 hover:border-border hover:bg-background',
             )}
@@ -78,18 +80,18 @@ export function AddPanel({ registry, context = 'page', template = null, canCusto
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="relative p-3">
-        <SearchIcon className="pointer-events-none absolute top-1/2 left-5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-        <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('builderEditor.add.search')} aria-label={t('builderEditor.add.search')} className="pl-8" />
+      <div className="relative px-3 pt-3 pb-2">
+        <SearchIcon className="pointer-events-none absolute top-[calc(50%+2px)] left-5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+        <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('builderEditor.add.search')} aria-label={t('builderEditor.add.search')} className="h-8 pl-8" />
       </div>
       <p className="px-3 pb-2 text-xs text-muted-foreground">{t('builderEditor.add.help')}</p>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
-        {groups.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">{t('builderEditor.add.noMatch', { query })}</p>}
+        {groups.length === 0 && <EmptyState title={t('builderEditor.add.noMatch', { query })} />}
         {groups.map(({ group, items }) => (
           <section key={group} aria-labelledby={`add-group-${group}`} className="mb-4">
-            <h3 id={`add-group-${group}`} className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            <SectionTitle id={`add-group-${group}`} className="mb-2">
               {GROUP_LABELS[group]}
-            </h3>
+            </SectionTitle>
             <ul className="grid grid-cols-2 gap-2">
               {items.map((meta) => (
                 <CatalogueItem key={meta.type} meta={meta} disabledReason={meta.type === 'custom_html' && !canCustomHtml ? customHtmlDenied() : (coreInsertRefusal(content, meta.type, template) ?? undefined)} />

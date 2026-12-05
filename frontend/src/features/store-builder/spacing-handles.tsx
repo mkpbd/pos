@@ -144,12 +144,12 @@ export function SpacingHandles({ nodeId, nodeLabel, rect, scale, values, deviceL
         data-testid={`spacing-handle-${side}`}
         onPointerDown={onPointerDown}
         onKeyDown={onKeyDown}
-        className="group pointer-events-auto absolute z-20 flex h-3 w-10 -translate-x-1/2 -translate-y-1/2 cursor-ns-resize touch-none items-center justify-center outline-none aria-disabled:cursor-not-allowed"
+        className="group pointer-events-auto absolute z-20 flex h-6 w-10 -translate-x-1/2 -translate-y-1/2 cursor-ns-resize touch-none items-center justify-center outline-none aria-disabled:cursor-not-allowed"
         style={{ left: left + width / 2, top: y }}
       >
-        <span className={`h-1.5 w-8 rounded-full border border-white shadow ${dragging ? 'bg-pink-600' : 'bg-pink-600/70 group-hover:bg-pink-600 group-focus-visible:bg-pink-600 group-focus-visible:ring-2 group-focus-visible:ring-pink-600'}`} aria-hidden />
+        <span className={`h-1.5 w-8 rounded-full border border-builder-spacing-foreground shadow ${dragging ? 'bg-builder-spacing' : 'bg-builder-spacing/70 group-hover:bg-builder-spacing group-focus-visible:bg-builder-spacing group-focus-visible:ring-3 group-focus-visible:ring-builder-spacing/40'}`} aria-hidden />
         {dragging && shown !== null && (
-          <span data-testid="spacing-badge" role="status" className="absolute left-1/2 -translate-x-1/2 translate-y-5 rounded bg-pink-600 px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap text-white shadow">
+          <span data-testid="spacing-badge" role="status" className="absolute left-1/2 -translate-x-1/2 translate-y-5 rounded bg-builder-spacing px-1.5 py-0.5 text-xs font-medium whitespace-nowrap text-builder-spacing-foreground shadow">
             {words.box[shownBox]} {words.side[side]} · {shown} px{dragging.guide ? ` · ${dragging.guide.label}` : ''}
           </span>
         )}
@@ -171,7 +171,7 @@ export function SpacingHandles({ nodeId, nodeLabel, rect, scale, values, deviceL
         <div
           aria-hidden
           data-testid="spacing-guide"
-          className="pointer-events-none absolute z-20 border-t border-dashed border-pink-600"
+          className="pointer-events-none absolute z-20 border-t border-dashed border-builder-spacing"
           style={{ left: left - 12, width: width + 24, top: guideY }}
         />
       )}
@@ -179,7 +179,7 @@ export function SpacingHandles({ nodeId, nodeLabel, rect, scale, values, deviceL
       {band > 0 && (
         <div
           aria-hidden
-          className="pointer-events-none absolute z-10 bg-pink-600/15"
+          className="pointer-events-none absolute z-10 bg-builder-spacing/15"
           style={{ left, width, height: band, top: active!.side === 'top' ? top : top + height - band }}
         />
       )}

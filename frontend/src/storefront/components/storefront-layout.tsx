@@ -17,6 +17,7 @@ import { useThemeFonts } from '../font-loader'
 import { applyCssVars, applyDataAttributes, themeDataAttributes, themeToCssVars } from '../theme'
 import type { StorefrontBootstrap } from '../types'
 import { PreviewRibbon } from './announcement-bar'
+import { PreviewLinkKeeper } from './preview-link-keeper'
 import { NoticeProvider } from './notice-provider'
 import { SiteFooter } from './site-footer'
 import { SiteHeader } from './site-header'
@@ -36,6 +37,8 @@ export function StorefrontLayout() {
         <BootstrapContext value={query.data}>
           <ThemeEffects bootstrap={query.data} locale={locale.locale} />
           <CampaignTracker />
+          {/* B23a: a phone preview link follows the shopper through the store. */}
+          <PreviewLinkKeeper />
           <NoticeProvider>
             <CartDrawerProvider>
               <StoreFrame bootstrap={query.data} />

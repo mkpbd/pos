@@ -7,6 +7,10 @@ import { bootstrapFixture } from '@/storefront/test-fixtures'
 import { makeCurrentUser } from '@/test/fixtures'
 import { mockApi, ok, renderRoutes } from '@/test/utils'
 import { detail } from './test-helpers'
+import { preloadInspectorForms } from './inspector/lazy-forms'
+
+// B23a: the element forms load on demand; fetch them first so they render straight away.
+beforeAll(() => preloadInspectorForms())
 
 function mockEditor(permissions = ['storefront.view', 'storefront.manage', 'storefront.publish']) {
   const puts: { revision: number }[] = []
@@ -33,13 +37,13 @@ describe('store builder editor', () => {
     renderRoutes(routes, '/storefront/builder/doc-1')
 
     expect(await screen.findByTitle(/Page canvas/)).toBeInTheDocument()
-    await user.click(screen.getByRole('tab', { name: 'Layers' }))
+    await user.click(screen.getByRole('button', { name: 'Layers' }))
     const tree = screen.getByRole('tree', { name: 'Page layers' })
     await user.click(within(tree).getByRole('button', { name: /^Heading.*Made fresh/ }))
-    await user.click(screen.getByRole('tab', { name: 'Add' }))
+    await user.click(screen.getByRole('button', { name: 'Add' }))
     await user.click(screen.getByRole('button', { name: 'Add Divider' }))
 
-    await user.click(screen.getByRole('tab', { name: 'Layers' }))
+    await user.click(screen.getByRole('button', { name: 'Layers' }))
     const rows = within(screen.getByRole('tree')).getAllByRole('treeitem').map((row) => row.getAttribute('aria-label'))
     const at = rows.indexOf('Heading: Made fresh every morning')
     expect(rows[at + 1]).toBe('Divider')

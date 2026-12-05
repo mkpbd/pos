@@ -13,6 +13,10 @@ import { englishLeftovers, screenText } from '@/test/english-leftovers'
 import { makeCurrentUser } from '@/test/fixtures'
 import { createTestQueryClient, fail, mockApi } from '@/test/utils'
 import { Inspector, validateNode, type BuilderContent, type BuilderNode, type ElementsMetadata, type InspectorDocument } from './index'
+import { preloadInspectorForms } from './lazy-forms'
+
+// B23a: the element forms load on demand; fetch them first so they render straight away.
+beforeAll(() => preloadInspectorForms())
 
 /*
  * BN3c (FB3): the page builder's inspector in Bangla — page settings, an element's Content /

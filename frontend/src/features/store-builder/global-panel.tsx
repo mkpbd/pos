@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { ArrowLeftIcon, EyeIcon, EyeOffIcon, GlobeIcon, PencilIcon, PlusIcon, SearchIcon, Trash2Icon, UnlinkIcon } from 'lucide-react'
 import { toast } from 'sonner'
-import { ErrorState, LoadingState } from '@/components/common/state-views'
+import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -18,6 +18,7 @@ import type { BuilderNode } from './inspector/types'
 import { WhoSeesThis } from './inspector/who-sees-this'
 import { useEditor, useEditorStoreApi } from './store'
 import { collectIds, findNode, insertSection, newId } from './tree'
+import { PanelHeader, SectionTitle } from './panel-header'
 
 /*
  * B9 global sections in the editor:
@@ -70,8 +71,8 @@ export function GlobalSectionsPanel({ context, enabled }: { context: DocumentCon
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2 px-2 pb-2">
-      <p className="px-1 text-xs text-muted-foreground">
+    <div className="flex min-h-0 flex-1 flex-col gap-2 px-3 pt-2 pb-3">
+      <p className="text-xs text-muted-foreground">
         {t('builderEditor.gp.intro')} <span className="font-medium">{t('builderEditor.gp.makeGlobal')}</span>
         {t('builderEditor.gp.end')}
       </p>
@@ -85,9 +86,7 @@ export function GlobalSectionsPanel({ context, enabled }: { context: DocumentCon
         ) : query.error ? (
           <ErrorState title={t('builderEditor.gp.loadError')} error={query.error} onRetry={() => void query.refetch()} />
         ) : shown.length === 0 ? (
-          <p className="p-2 text-sm text-muted-foreground">
-            {usable.length === 0 ? t('builderEditor.gp.none') : t('builderEditor.gp.noMatch')}
-          </p>
+          <EmptyState title={usable.length === 0 ? t('builderEditor.gp.none') : t('builderEditor.gp.noMatch')} />
         ) : (
           <ul className="flex flex-col gap-2" aria-label={t('builderEditor.gp.list')}>
             {shown.map((global) => (
@@ -138,60 +137,60 @@ export function GlobalRefPanel({ node }: { node: GlobalSectionRef }) {
   const audienceErrors = useMemo(() => errorMap(node as unknown as BuilderNode, audienceProblems(node.audience), serverProblems ?? []), [node, serverProblems])
 
   return (
-    <aside aria-label={t('builderEditor.gp.inspector')} className="flex min-h-0 flex-col gap-4 overflow-y-auto p-4" data-testid="global-ref-panel">
-      <div className="flex flex-col gap-1">
-        <h2 className="flex items-center gap-2 text-base font-semibold">
-          <GlobeIcon className="size-4" aria-hidden /> {t('builderEditor.type.global')}
-        </h2>
-        <p className="text-sm font-medium break-words">{title}</p>
-        {summary && (
-          <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-            <span>{usageText(summary.usage_count)}</span>
-            <StatusBadge summary={summary} />
+    <aside aria-label={t('builderEditor.gp.inspector')} className="flex min-h-0 flex-col" data-testid="global-ref-panel">
+      <PanelHeader icon={<GlobeIcon />} title={t('builderEditor.type.global')} />
+      <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-3 py-3">
+        <div className="flex flex-col gap-1">
+          <p className="text-sm font-medium break-words">{title}</p>
+          {summary && (
+            <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+              <span>{usageText(summary.usage_count)}</span>
+              <StatusBadge summary={summary} />
+            </p>
+          )}
+        </div>
+        {reason ? (
+          <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm">
+            {reason}
+          </p>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            {t('builderEditor.gp.editedOnce')}
+            {others.length > 0 && ` ${t('builderEditor.gp.alsoOn', { names: usedInNames(others) })}`}
           </p>
         )}
-      </div>
-      {reason ? (
-        <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm">
-          {reason}
-        </p>
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          {t('builderEditor.gp.editedOnce')}
-          {others.length > 0 && ` ${t('builderEditor.gp.alsoOn', { names: usedInNames(others) })}`}
-        </p>
-      )}
-      <div className="flex flex-col gap-2">
-        {!reason && commands.openGlobal && (
-          <Button type="button" onClick={() => commands.openGlobal?.(node.ref)}>
-            <PencilIcon aria-hidden /> {t('builderEditor.clip.editGlobal')}
+        <div className="flex flex-col gap-2">
+          {!reason && commands.openGlobal && (
+            <Button type="button" onClick={() => commands.openGlobal?.(node.ref)}>
+              <PencilIcon aria-hidden /> {t('builderEditor.clip.editGlobal')}
+            </Button>
+          )}
+          {!reason && commands.requestDetach && (
+            <Button type="button" variant="outline" onClick={() => commands.requestDetach?.(node.id)}>
+              <UnlinkIcon aria-hidden /> {t('builderEditor.gp.detach')}
+            </Button>
+          )}
+          <Button type="button" variant="outline" aria-pressed={hidden} onClick={() => commands.toggleHidden(node.id)}>
+            {hidden ? <EyeIcon aria-hidden /> : <EyeOffIcon aria-hidden />} {hidden ? t('builderEditor.gp.showOnPage') : t('builderEditor.gp.hideOnPage')}
           </Button>
-        )}
-        {!reason && commands.requestDetach && (
-          <Button type="button" variant="outline" onClick={() => commands.requestDetach?.(node.id)}>
-            <UnlinkIcon aria-hidden /> {t('builderEditor.gp.detach')}
+          <Button type="button" variant="ghost" className="text-destructive" onClick={() => commands.requestDelete(node.id)}>
+            <Trash2Icon aria-hidden /> {t('builderEditor.gp.removeFromPage')}
           </Button>
-        )}
-        <Button type="button" variant="outline" aria-pressed={hidden} onClick={() => commands.toggleHidden(node.id)}>
-          {hidden ? <EyeIcon aria-hidden /> : <EyeOffIcon aria-hidden />} {hidden ? t('builderEditor.gp.showOnPage') : t('builderEditor.gp.hideOnPage')}
-        </Button>
-        <Button type="button" variant="ghost" className="text-destructive" onClick={() => commands.requestDelete(node.id)}>
-          <Trash2Icon aria-hidden /> {t('builderEditor.gp.removeFromPage')}
-        </Button>
+        </div>
+        {!reason && <p className="text-xs text-muted-foreground">{t('builderEditor.gp.detachNote')}</p>}
+        <WhoSeesThis
+          nodeId={node.id}
+          noun={t('builderEditor.gp.whoNoun')}
+          audience={node.audience}
+          errors={audienceErrors}
+          onChange={(audience, opts) => {
+            const next: GlobalSectionRef = { ...node }
+            if (audience) next.audience = audience
+            else delete next.audience
+            store.getState().apply((content) => replaceSectionNode(content, node.id, next), { coalesceKey: opts?.coalesceKey })
+          }}
+        />
       </div>
-      {!reason && <p className="text-xs text-muted-foreground">{t('builderEditor.gp.detachNote')}</p>}
-      <WhoSeesThis
-        nodeId={node.id}
-        noun={t('builderEditor.gp.whoNoun')}
-        audience={node.audience}
-        errors={audienceErrors}
-        onChange={(audience, opts) => {
-          const next: GlobalSectionRef = { ...node }
-          if (audience) next.audience = audience
-          else delete next.audience
-          store.getState().apply((content) => replaceSectionNode(content, node.id, next), { coalesceKey: opts?.coalesceKey })
-        }}
-      />
     </aside>
   )
 }
@@ -204,8 +203,8 @@ export function GlobalDocBar() {
   const back = useBackTo()
   const count = usage?.usage_count ?? 0
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-2 border-b bg-blue-50 px-4 py-2 text-sm text-blue-950 dark:bg-blue-950/40 dark:text-blue-100" data-testid="global-usage-banner">
-      <GlobeIcon className="size-4 shrink-0" aria-hidden />
+    <div className="flex shrink-0 flex-wrap items-center gap-2 border-b bg-info/10 px-4 py-2 text-sm text-foreground" data-testid="global-usage-banner">
+      <GlobeIcon className="size-4 shrink-0 text-info-soft-foreground" aria-hidden />
       <p role="note" className="min-w-0 flex-1">
         <span className="font-medium">{usageText(count)}</span>
         {count > 0 && usage ? t('builderEditor.gp.barNames', { names: usedInNames(usage.used_in) }) : t('builderEditor.gp.end')}{' '}
@@ -230,39 +229,39 @@ export function GlobalDocPanel({ onOpenSiteStyles }: { onOpenSiteStyles: () => v
   const usage = document.usage
   const context = (document.context ?? 'page') as GlobalContext
   return (
-    <aside aria-label={t('builderEditor.gp.inspector')} className="flex min-h-0 flex-col gap-4 overflow-y-auto p-4">
-      <div>
-        <h2 className="text-base font-semibold">{t('builderEditor.type.global')}</h2>
+    <aside aria-label={t('builderEditor.gp.inspector')} className="flex min-h-0 flex-col">
+      <PanelHeader icon={<GlobeIcon />} title={t('builderEditor.type.global')} />
+      <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-3 py-3">
         <p className="text-sm text-muted-foreground">{t('builderEditor.gp.docIntro')}</p>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+          <dt className="text-muted-foreground">{t('builderEditor.makeGlobal.name')}</dt>
+          <dd className="min-w-0 break-words">{document.title}</dd>
+          <dt className="text-muted-foreground">{t('builderEditor.gp.usableOn')}</dt>
+          <dd>{t(`builderEditor.gp.context.${context}`)}</dd>
+          <dt className="text-muted-foreground">{t('builderEditor.gp.lastPublished')}</dt>
+          <dd>{document.published ? t('builderEditor.gp.version', { number: String(document.published.number) }) : t('builderEditor.gp.notYet')}</dd>
+        </dl>
+        <div className="flex flex-col gap-1.5">
+          <SectionTitle>{usageText(usage?.usage_count ?? 0)}</SectionTitle>
+          {usage && usage.used_in.length > 0 ? (
+            <ul className="flex flex-col gap-1 text-sm">
+              {usage.used_in.map((u) => (
+                <li key={u.id}>
+                  <Link to={`/storefront/builder/${u.id}`} className="underline underline-offset-2">
+                    {u.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">{t(`builderEditor.gp.addIt.${context}`)}</p>
+          )}
+        </div>
+        <p className="text-sm text-muted-foreground">{t('builderEditor.gp.autosave')}</p>
+        <Button type="button" variant="outline" size="sm" className="self-start" onClick={onOpenSiteStyles}>
+          {t('builderEditor.cmd.styles')}
+        </Button>
       </div>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-        <dt className="text-muted-foreground">{t('builderEditor.makeGlobal.name')}</dt>
-        <dd className="min-w-0 break-words">{document.title}</dd>
-        <dt className="text-muted-foreground">{t('builderEditor.gp.usableOn')}</dt>
-        <dd>{t(`builderEditor.gp.context.${context}`)}</dd>
-        <dt className="text-muted-foreground">{t('builderEditor.gp.lastPublished')}</dt>
-        <dd>{document.published ? t('builderEditor.gp.version', { number: String(document.published.number) }) : t('builderEditor.gp.notYet')}</dd>
-      </dl>
-      <div className="flex flex-col gap-1.5">
-        <h3 className="text-sm font-semibold">{usageText(usage?.usage_count ?? 0)}</h3>
-        {usage && usage.used_in.length > 0 ? (
-          <ul className="flex flex-col gap-1 text-sm">
-            {usage.used_in.map((u) => (
-              <li key={u.id}>
-                <Link to={`/storefront/builder/${u.id}`} className="underline underline-offset-2">
-                  {u.title}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-sm text-muted-foreground">{t(`builderEditor.gp.addIt.${context}`)}</p>
-        )}
-      </div>
-      <p className="text-sm text-muted-foreground">{t('builderEditor.gp.autosave')}</p>
-      <Button type="button" variant="outline" size="sm" className="self-start" onClick={onOpenSiteStyles}>
-        {t('builderEditor.cmd.styles')}
-      </Button>
     </aside>
   )
 }

@@ -160,6 +160,12 @@ export function focusField(root: HTMLElement, field: string | null, final = fals
       focus(control)
       return 'focused'
     }
+    // B23b: the field may sit in a Content tab group someone closed: open those and look again.
+    const closed = [...root.querySelectorAll<HTMLElement>('[data-form-group] > h3 > button[aria-expanded="false"]')]
+    if (closed.length > 0) {
+      for (const toggle of closed) toggle.click()
+      return 'waiting'
+    }
   }
   if (!final && field) return 'none'
   const fallback = root.querySelector<HTMLElement>('[aria-invalid="true"]') ?? root.querySelector<HTMLElement>(`[role="tabpanel"] :is(${FOCUSABLE})`)

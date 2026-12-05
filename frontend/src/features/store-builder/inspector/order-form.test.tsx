@@ -14,6 +14,10 @@ import { errorMap } from './errors'
 import { groupsFor } from './style-groups'
 import { createElement, Inspector, type BuilderContent, type BuilderNode, type ElementsMetadata } from './index'
 import { translatableFields, validateNode } from './validate'
+import { preloadInspectorForms } from './lazy-forms'
+
+// B23a: the element forms load on demand; fetch them first so they render straight away.
+beforeAll(() => preloadInspectorForms())
 
 /*
  * P2a: the one-product order form in the editor — catalogue entry, the setup dialog that asks for

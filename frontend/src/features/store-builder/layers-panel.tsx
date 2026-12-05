@@ -1,7 +1,9 @@
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
-import { DndContext, PointerSensor, pointerWithin, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent, type DragMoveEvent } from '@dnd-kit/core'
-import { ArrowDownIcon, ArrowUpIcon, BookmarkPlusIcon, CircleAlertIcon, CopyIcon, EllipsisIcon, EyeIcon, EyeOffIcon, GripVerticalIcon, RotateCcwIcon, SearchIcon, SmartphoneIcon, TabletIcon, Trash2Icon } from 'lucide-react'
+import { DndContext, PointerSensor, pointerWithin, useDndMonitor, useDraggable, useDroppable, useSensor, useSensors, type Active, type DragEndEvent, type DragMoveEvent } from '@dnd-kit/core'
+import { ArrowDownIcon, ArrowUpIcon, BookmarkPlusIcon, ChevronRightIcon, CircleAlertIcon, CopyIcon, EllipsisIcon, EyeIcon, EyeOffIcon, GripVerticalIcon, RotateCcwIcon, SearchIcon, SmartphoneIcon, TabletIcon, Trash2Icon } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/common/state-views'
 import { Input } from '@/components/ui/input'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import type { AdminTranslate } from '@/i18n/types'
@@ -17,9 +19,11 @@ import { NodeClipboardItems } from './clipboard-menu'
 import { useEditor, useEditorStoreApi, useSelectedIds } from './store'
 import { ElementIcon } from './element-icon'
 import { ArmGroupHeader, ArmTag } from './experiments/layers-arms'
+import { armGroupStarts } from './experiments/experiments-model'
+import { useExperimentsUi } from './experiments/experiments-context'
 import { LayerAudienceBadge } from './audience/audience-badge'
 import type { Audience } from '@/storefront/builder/audience/types'
-import { flattenLayers, layerDropSpot, layerRange, type LayerRow } from './layers'
+import { flattenLayers, LAYER_ROW_HEIGHT, layerDropSpot, layerOffsets, layerRange, layerWindow, visibleLayers, type LayerRow, type LayerTreeInfo } from './layers'
 import { searchLayers } from './layers-search'
 import { IS_MAC } from './format'
 
@@ -41,6 +45,25 @@ export type LayerIndicator = { rowId: string; position: LayerPosition } | null
 /** B22c: made once (a new object each render made every row's drag context new). */
 const ORDER_POINTER = { activationConstraint: { distance: 5 } }
 
+/** B23a: lists this long draw only the rows near the visible part (layerWindow); shorter ones draw every row. */
+const WINDOW_FROM = 200
+/** Rows drawn above and below the visible part. */
+const OVERSCAN = 12
+/** The list re-renders after scrolling this far (half the overscan), not on every scroll event. */
+const VIEW_SLACK = (LAYER_ROW_HEIGHT * OVERSCAN) / 2
+/** The visible height before the panel has a size (also in tests, where nothing has one). */
+const FALLBACK_VIEW_HEIGHT = 800
+/** The scroll box's top padding (p-2) above the first row. */
+const LIST_PADDING = 8
+const NO_IDS: ReadonlySet<string> = new Set()
+/** B23b: the rows collapsed in Layers, per page, for the session. */
+const collapsedByPage = new Map<string, ReadonlySet<string>>()
+
+/** The node a Layers drag carries (a row's handle), else null. */
+function draggedNodeId(active: Active | null): string | null {
+  const dragged = (active?.data.current as { dragged?: Dragged | null } | undefined)?.dragged
+  return dragged?.kind === 'node' ? dragged.id : null
+}
 
 function OrderBadge({ device, order, containerId }: { device: Device; order: DeviceOrder | undefined; containerId: string }) {
   // On the computer: a hint that tablets or phones show it differently.
@@ -51,9 +74,9 @@ function OrderBadge({ device, order, containerId }: { device: Device; order: Dev
   const which = own.length === 2 ? 'both' : own[0]!
   const text = t(`builderEditor.layers.badge.${which}`)
   return (
-    <span data-testid={`order-badge-${containerId}`} className="shrink-0 rounded bg-sky-100 px-1 py-0.5 text-[10px] leading-none font-medium text-sky-900 dark:bg-sky-900/40 dark:text-sky-100" title={t(`builderEditor.layers.badgeTitle.${which}`)}>
+    <Badge variant="info" data-testid={`order-badge-${containerId}`} className="h-4 px-1 font-medium" title={t(`builderEditor.layers.badgeTitle.${which}`)}>
       {text}
-    </span>
+    </Badge>
   )
 }
 
@@ -73,6 +96,9 @@ type LayerItemProps = {
   order: DeviceOrder | undefined
   onSelectRow: (id: string, event: MouseEvent) => void
   onResetOrder: (containerId: string) => void
+  /** B23b: the row's level, place among its siblings and collapse state (of the whole tree). */
+  info: LayerTreeInfo
+  onToggle: (id: string) => void
 }
 
 /** A node's own fields (not its children) are the same objects, and so is a section's first element (its summary). */
@@ -108,11 +134,15 @@ function sameLayerItem(a: LayerItemProps, b: LayerItemProps): boolean {
     r.kind === s.kind && r.depth === s.depth && r.index === s.index && r.count === s.count && r.columnNumber === s.columnNumber && r.parentId === s.parentId && r.containerId === s.containerId &&
     sameOwnFields(r.node, s.node) &&
     a.found === b.found && a.group === b.group && a.selected === b.selected && a.tabbable === b.tabbable && a.hasErrors === b.hasErrors && a.indicator === b.indicator &&
-    a.ordering === b.ordering && a.device === b.device && a.order === b.order && a.onSelectRow === b.onSelectRow && a.onResetOrder === b.onResetOrder
+    a.ordering === b.ordering && a.device === b.device && a.order === b.order && a.onSelectRow === b.onSelectRow && a.onResetOrder === b.onResetOrder &&
+    a.info.level === b.info.level && a.info.setSize === b.info.setSize && a.info.posInSet === b.info.posInSet && a.info.expandable === b.info.expandable && a.info.expanded === b.info.expanded && a.onToggle === b.onToggle
   )
 }
 
-const LayerItem = memo(function LayerItem({ row, selected, group, tabbable, hasErrors, indicator, ordering, device, order, onSelectRow, onResetOrder, found = false }: LayerItemProps) {
+/** B23b: the indent per tree level (px). */
+const INDENT = 12
+
+const LayerItem = memo(function LayerItem({ row, selected, group, tabbable, hasErrors, indicator, ordering, device, order, onSelectRow, onResetOrder, info, onToggle, found = false }: LayerItemProps) {
   const { registry, globals } = useEditorUi()
   const commands = useCommands()
   const t = useT()
@@ -130,7 +160,10 @@ const LayerItem = memo(function LayerItem({ row, selected, group, tabbable, hasE
   return (
     <li
       role="treeitem"
-      aria-level={row.depth + 1}
+      aria-level={info.level}
+      aria-setsize={info.setSize}
+      aria-posinset={info.posInSet}
+      aria-expanded={info.expandable ? info.expanded : undefined}
       aria-selected={selected}
       aria-label={name}
       data-testid={`layer-${node.id}`}
@@ -138,19 +171,37 @@ const LayerItem = memo(function LayerItem({ row, selected, group, tabbable, hasE
       className="relative"
     >
       {kind === 'section' && <ArmGroupHeader nodeId={node.id} />}
-      {indicator === 'before' && <span className="absolute inset-x-1 top-0 h-0.5 rounded bg-blue-600" aria-hidden />}
-      {indicator === 'after' && <span className="absolute inset-x-1 bottom-0 h-0.5 rounded bg-blue-600" aria-hidden />}
+      {indicator === 'before' && <span className="absolute inset-x-1 top-0 z-10 h-0.5 rounded bg-builder-accent" aria-hidden />}
+      {indicator === 'after' && <span className="absolute inset-x-1 bottom-0 z-10 h-0.5 rounded bg-builder-accent" aria-hidden />}
       <div
         ref={setDropRef}
         className={cn(
-          'group flex h-8 items-center gap-1 rounded-md pr-1 text-sm',
-          selected ? 'bg-primary/10 text-foreground' : found ? 'bg-amber-100 hover:bg-amber-200 dark:bg-amber-900/40 dark:hover:bg-amber-900/60' : 'hover:bg-muted',
-          indicator === 'inside' && 'ring-2 ring-blue-600 ring-inset',
+          'group relative flex h-8 items-center gap-0.5 rounded-md pr-1 text-sm',
+          selected ? 'bg-builder-accent/12 text-foreground' : found ? 'bg-warning/18 hover:bg-warning/30' : 'hover:bg-muted',
+          indicator === 'inside' && 'ring-2 ring-builder-accent ring-inset',
           isDragging && 'opacity-40',
           hidden && 'text-muted-foreground',
         )}
-        style={{ paddingLeft: 4 + row.depth * 14 }}
+        style={{ paddingLeft: 4 + (info.level - 1) * INDENT }}
       >
+        {/* B23b: indent guides, one per ancestor level, under the ancestors' chevrons. */}
+        {Array.from({ length: info.level - 1 }, (_, i) => (
+          <span key={i} className="pointer-events-none absolute inset-y-0 w-px bg-border" style={{ left: 4 + i * INDENT + 12 }} aria-hidden />
+        ))}
+        {info.expandable ? (
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-hidden
+            onClick={() => onToggle(node.id)}
+            data-testid={`layer-toggle-${node.id}`}
+            className="flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground outline-none hover:bg-muted-foreground/10"
+          >
+            <ChevronRightIcon className={cn('size-3.5 transition-transform', info.expanded && 'rotate-90')} />
+          </button>
+        ) : (
+          <span className="size-6 shrink-0" aria-hidden />
+        )}
         {dragged ? (
           <button
             ref={setDragRef}
@@ -161,7 +212,7 @@ const LayerItem = memo(function LayerItem({ row, selected, group, tabbable, hasE
             tabIndex={ordering ? -1 : attributes.tabIndex}
             aria-label={ordering ? t(`builderEditor.layers.dragOrder.${ordering}`, { name }) : t('builderEditor.layers.drag', { name })}
             title={ordering ? t(`builderEditor.layers.dragOrderTitle.${ordering}`) : t('builderEditor.layers.dragTitle')}
-            className="flex size-6 shrink-0 cursor-grab items-center justify-center rounded text-muted-foreground hover:bg-muted-foreground/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="flex size-6 shrink-0 cursor-grab items-center justify-center rounded text-muted-foreground outline-none hover:bg-muted-foreground/10 focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             <GripVerticalIcon className="size-3.5" aria-hidden />
           </button>
@@ -173,7 +224,7 @@ const LayerItem = memo(function LayerItem({ row, selected, group, tabbable, hasE
           data-layer-id={node.id}
           tabIndex={tabbable ? 0 : -1}
           onClick={(event) => onSelectRow(node.id, event)}
-          className="flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-0.5 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-0.5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <ElementIcon type={node.type} className="size-3.5 shrink-0 text-muted-foreground" />
           <span className={cn('shrink-0', kind === 'section' && 'font-medium', hidden && 'line-through')}>{label}</span>
@@ -204,7 +255,7 @@ const LayerItem = memo(function LayerItem({ row, selected, group, tabbable, hasE
             title={hidden ? t('builderEditor.layers.hiddenTitle') : t('builderEditor.layers.hideTitle')}
             aria-pressed={hidden}
             onClick={() => commands.toggleHidden(node.id)}
-            className={cn(!hidden && !selected && 'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100')}
+            className={cn(!hidden && !selected && 'opacity-40 group-focus-within:opacity-100 group-hover:opacity-100')}
           >
             {hidden ? <EyeOffIcon /> : <EyeIcon />}
           </Button>
@@ -212,7 +263,7 @@ const LayerItem = memo(function LayerItem({ row, selected, group, tabbable, hasE
         {kind !== 'column' && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button type="button" variant="ghost" size="icon-xs" aria-label={t('builderEditor.layers.moreFor', { name })} title={t('builderEditor.layers.more')} className={cn(!selected && 'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 aria-expanded:opacity-100')}>
+              <Button type="button" variant="ghost" size="icon-xs" aria-label={t('builderEditor.layers.moreFor', { name })} title={t('builderEditor.layers.more')} className={cn(!selected && 'opacity-40 group-focus-within:opacity-100 group-hover:opacity-100 aria-expanded:opacity-100')}>
                 <EllipsisIcon />
               </Button>
             </DropdownMenuTrigger>
@@ -287,9 +338,9 @@ function OrderBanner({ device, order, onReset }: { device: OrderDevice; order: D
   const Icon = device === 'mobile' ? SmartphoneIcon : TabletIcon
   const own = ownDeviceOrder(order, device, DEVICE_ORDER_ROOT) !== null
   return (
-    <section aria-label={heading} className="mx-2 mt-2 flex flex-col gap-1.5 rounded-md border border-primary/30 bg-primary/5 p-2.5" data-testid="device-order-banner">
+    <section aria-label={heading} className="mx-3 mt-2 flex flex-col gap-1.5 rounded-lg border border-info/30 bg-info/8 p-2.5" data-testid="device-order-banner">
       <div className="flex items-center gap-1.5">
-        <Icon className="size-4 shrink-0 text-primary" aria-hidden />
+        <Icon className="size-4 shrink-0 text-info-soft-foreground" aria-hidden />
         <h3 className="text-sm font-medium">{heading}</h3>
         <OrderBadge device={device} order={order} containerId={DEVICE_ORDER_ROOT} />
       </div>
@@ -316,18 +367,83 @@ export const LayersPanel = memo(function LayersPanel({ indicator }: { indicator:
   const errors = useEditor((s) => s.errors)
   const commands = useCommands()
   const allRows = useMemo(() => flattenLayers(content, device), [content, device])
+  // B23b: collapsed rows (remembered per page for the session); selecting something inside opens them.
+  const pageId = useEditor((s) => s.document.id)
+  const [collapsedState, setCollapsedState] = useState(() => ({ pageId, ids: collapsedByPage.get(pageId) ?? NO_IDS }))
+  const collapsed = collapsedState.pageId === pageId ? collapsedState.ids : (collapsedByPage.get(pageId) ?? NO_IDS)
+  const setCollapsed = useCallback(
+    (next: ReadonlySet<string>) => {
+      collapsedByPage.set(pageId, next)
+      setCollapsedState({ pageId, ids: next })
+    },
+    [pageId],
+  )
+  const [revealed, setRevealed] = useState<string | null | undefined>(undefined)
+  if (revealed !== selection) {
+    setRevealed(selection)
+    const opened = new Set(collapsed)
+    let row = selection ? allRows.find((r) => r.node.id === selection) : undefined
+    while (row?.parentId) {
+      opened.delete(row.parentId)
+      const parentId: string = row.parentId
+      row = allRows.find((r) => r.node.id === parentId)
+    }
+    if (opened.size !== collapsed.size) setCollapsed(opened)
+  }
+  const onToggle = useCallback(
+    (id: string) => {
+      const next = new Set(collapsed)
+      if (!next.delete(id)) next.add(id)
+      setCollapsed(next)
+    },
+    [collapsed, setCollapsed],
+  )
   // B22c: "Find in Layers" — matches and their ancestors show, the rest are hidden.
   const { registry, globals } = useEditorUi()
   const [query, setQuery] = useState('')
   const [cursor, setCursor] = useState(-1)
   const searchRef = useRef<HTMLInputElement>(null)
   const search = useMemo(() => searchLayers(allRows, query, (row) => (row.kind === 'column' ? columnLabel(t, row) : nodeName(row.node, registry, globals))), [allRows, query, registry, globals, t])
-  const rows = useMemo(() => (search ? allRows.filter((row) => search.shown.has(row.node.id)) : allRows), [allRows, search])
+  // B23b: a section's only column has no row of its own (unless it keeps an own tablet / phone order); a search opens every row.
+  const order = content.device_order
+  const visible = useMemo(() => {
+    const searched = search ? allRows.filter((row) => search.shown.has(row.node.id)) : allRows
+    const skipColumn = (row: LayerRow) => row.count === 1 && ownDeviceOrder(order, 'tablet', row.node.id) === null && ownDeviceOrder(order, 'mobile', row.node.id) === null
+    return visibleLayers(searched, search ? NO_IDS : collapsed, skipColumn)
+  }, [allRows, search, collapsed, order])
+  const rows = visible.rows
   const found = useMemo(() => new Set(search?.matches ?? []), [search])
   const treeRef = useRef<HTMLUListElement>(null)
   const ordering = isOrderDevice(device) ? device : null
   const [orderDrop, setOrderDrop] = useState<LayerIndicator>(null)
   const sensors = useSensors(useSensor(PointerSensor, ORDER_POINTER))
+
+  // B23a: windowing. The selected row and the dragged row are always drawn (focus, Tab, drags).
+  const windowed = rows.length >= WINDOW_FROM
+  const experimentsUi = useExperimentsUi()
+  const groupStarts = useMemo(() => (experimentsUi ? armGroupStarts(content) : NO_IDS), [experimentsUi, content])
+  const offsets = useMemo(() => (windowed ? layerOffsets(rows, groupStarts) : null), [windowed, rows, groupStarts])
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const [view, setView] = useState({ top: 0, height: 0 })
+  useLayoutEffect(() => {
+    const el = scrollRef.current
+    if (!windowed || !el) return
+    const read = () => setView((current) => (Math.abs(current.top - el.scrollTop) < VIEW_SLACK && current.height === el.clientHeight ? current : { top: el.scrollTop, height: el.clientHeight }))
+    read()
+    el.addEventListener('scroll', read, { passive: true })
+    const resize = new ResizeObserver(read)
+    resize.observe(el)
+    return () => {
+      el.removeEventListener('scroll', read)
+      resize.disconnect()
+    }
+  }, [windowed])
+  const [draggedId, setDraggedId] = useState<string | null>(null)
+  useDndMonitor({
+    onDragStart: ({ active }) => setDraggedId(draggedNodeId(active)),
+    onDragEnd: () => setDraggedId(null),
+    onDragCancel: () => setDraggedId(null),
+  })
 
   const focusRow = (id: string) => {
     requestAnimationFrame(() => treeRef.current?.querySelector<HTMLButtonElement>(`[data-layer-id="${id}"]`)?.focus())
@@ -374,7 +490,25 @@ export const LayersPanel = memo(function LayersPanel({ indicator }: { indicator:
     const index = rows.findIndex((row) => row.node.id === state.selection)
     const vertical = event.key === 'ArrowDown' || event.key === 'ArrowUp'
     const direction: -1 | 1 = event.key === 'ArrowDown' ? 1 : -1
-    if (vertical && event.altKey) {
+    const horizontal = (event.key === 'ArrowRight' || event.key === 'ArrowLeft') && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey
+    if (horizontal) {
+      // B23b: → opens a collapsed row, ← closes an open one or goes to the row it is in.
+      event.preventDefault()
+      event.stopPropagation()
+      const info = visible.info.get(focused)
+      if (!info) return
+      if (info.expandable && info.expanded !== (event.key === 'ArrowRight')) return onToggle(focused)
+      if (event.key === 'ArrowLeft' && info.level > 1) {
+        const at = rows.findIndex((r) => r.node.id === focused)
+        for (let i = at - 1; i >= 0; i--) {
+          if (visible.info.get(rows[i]!.node.id)!.level < info.level) {
+            selectRow(rows[i]!.node.id)
+            focusRow(rows[i]!.node.id)
+            break
+          }
+        }
+      }
+    } else if (vertical && event.altKey) {
       // Move the focused item (or the selected items it belongs to) one place.
       event.preventDefault()
       event.stopPropagation()
@@ -431,6 +565,7 @@ export const LayersPanel = memo(function LayersPanel({ indicator }: { indicator:
   }
   const onOrderEnd = (event: DragEndEvent) => {
     setOrderDrop(null)
+    setDraggedId(null)
     const spot = spotOf(event)
     const dragged = (event.active.data.current as { dragged?: Dragged | null } | undefined)?.dragged
     if (!spot || !ordering || !dragged || dragged.kind !== 'node') return
@@ -439,7 +574,11 @@ export const LayersPanel = memo(function LayersPanel({ indicator }: { indicator:
   }
 
   if (allRows.length === 0) {
-    return <p className="p-4 text-sm text-muted-foreground">{t('builderEditor.layers.empty')}</p>
+    return (
+      <div className="p-3">
+        <EmptyState title={t('builderEditor.layers.empty')} />
+      </div>
+    )
   }
 
   /* B22c: the search box — Enter selects the next match (Shift+Enter the one before), Esc clears. */
@@ -467,7 +606,7 @@ export const LayersPanel = memo(function LayersPanel({ indicator }: { indicator:
     searchRef.current?.select()
   }
   const searchBox = (
-    <div className="mx-2 mt-2 flex flex-col gap-1">
+    <div className="mx-3 mt-2 flex flex-col gap-1">
       <div className="relative">
         <SearchIcon className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
         <Input
@@ -495,35 +634,81 @@ export const LayersPanel = memo(function LayersPanel({ indicator }: { indicator:
 
   // The first row is reachable with Tab when nothing is selected.
   const tabStop = rows.some((row) => row.node.id === selection) ? selection : rows[0]?.node.id
-  const shownIndicator = ordering ? orderDrop : indicator
+  // B23b: a drop line on a row that is not shown (collapsed, or a section's only column) goes on its nearest shown ancestor.
+  const rawIndicator = ordering ? orderDrop : indicator
+  let shownIndicator = rawIndicator
+  if (rawIndicator && !visible.info.has(rawIndicator.rowId)) {
+    let row = allRows.find((r) => r.node.id === rawIndicator.rowId)
+    while (row && !visible.info.has(row.node.id)) {
+      const parentId = row.parentId
+      row = parentId ? allRows.find((r) => r.node.id === parentId) : undefined
+    }
+    shownIndicator = row ? { rowId: row.node.id, position: rawIndicator.position } : null
+  }
   const selectedSet = new Set(selectedIds)
+
+  const item = (row: LayerRow) => (
+    <LayerItem
+      key={row.node.id}
+      row={row}
+      selected={selectedSet.has(row.node.id) || row.node.id === selection}
+      group={selectedIds.length > 1 && selectedSet.has(row.node.id) ? selectedIds : null}
+      tabbable={row.node.id === tabStop}
+      hasErrors={(errors[row.node.id]?.length ?? 0) > 0}
+      indicator={shownIndicator?.rowId === row.node.id ? shownIndicator.position : null}
+      ordering={ordering}
+      device={device}
+      order={content.device_order}
+      onSelectRow={onRowClick}
+      onResetOrder={resetOrder}
+      info={visible.info.get(row.node.id)!}
+      onToggle={onToggle}
+      found={found.has(row.node.id)}
+    />
+  )
+
+  // The rows drawn: all, or the window plus the pinned rows, with spacers keeping the list's height.
+  let drawn: ReactNode = rows.map(item)
+  if (offsets) {
+    const range = layerWindow(offsets, Math.max(0, view.top - LIST_PADDING), view.height || FALLBACK_VIEW_HEIGHT, OVERSCAN)
+    const indexes: number[] = []
+    for (const id of new Set([tabStop, selection, draggedId])) {
+      const index = id ? rows.findIndex((row) => row.node.id === id) : -1
+      if (index >= 0 && (index < range.start || index >= range.end)) indexes.push(index)
+    }
+    for (let i = range.start; i < range.end; i += 1) indexes.push(i)
+    indexes.sort((a, b) => a - b)
+    const parts: ReactNode[] = []
+    let next = 0
+    for (const index of indexes) {
+      if (offsets[index]! > offsets[next]!) parts.push(<li key={`gap-${next}`} role="none" aria-hidden style={{ height: offsets[index]! - offsets[next]! }} />)
+      parts.push(item(rows[index]!))
+      next = index + 1
+    }
+    if (offsets[rows.length]! > offsets[next]!) parts.push(<li key={`gap-${next}`} role="none" aria-hidden style={{ height: offsets[rows.length]! - offsets[next]! }} />)
+    drawn = parts
+  }
 
   const tree = (
     <ul ref={treeRef} role="tree" aria-label={ordering ? t(`builderEditor.layers.treeOrdering.${ordering}`) : t('builderEditor.layers.tree')} aria-multiselectable="true" className="flex flex-col" onKeyDown={onKeyDown}>
-      {rows.map((row) => (
-        <LayerItem
-          key={row.node.id}
-          row={row}
-          selected={selectedSet.has(row.node.id) || row.node.id === selection}
-          group={selectedIds.length > 1 && selectedSet.has(row.node.id) ? selectedIds : null}
-          tabbable={row.node.id === tabStop}
-          hasErrors={(errors[row.node.id]?.length ?? 0) > 0}
-          indicator={shownIndicator?.rowId === row.node.id ? shownIndicator.position : null}
-          ordering={ordering}
-          device={device}
-          order={content.device_order}
-          onSelectRow={onRowClick}
-          onResetOrder={resetOrder}
-          found={found.has(row.node.id)}
-        />
-      ))}
+      {drawn}
     </ul>
   )
 
   let body: ReactNode = tree
   if (ordering) {
     body = (
-      <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragMove={onOrderMove} onDragEnd={onOrderEnd} onDragCancel={() => setOrderDrop(null)}>
+      <DndContext
+        sensors={sensors}
+        collisionDetection={pointerWithin}
+        onDragStart={({ active }) => setDraggedId(draggedNodeId(active))}
+        onDragMove={onOrderMove}
+        onDragEnd={onOrderEnd}
+        onDragCancel={() => {
+          setOrderDrop(null)
+          setDraggedId(null)
+        }}
+      >
         {tree}
       </DndContext>
     )
@@ -534,11 +719,13 @@ export const LayersPanel = memo(function LayersPanel({ indicator }: { indicator:
       {searchBox}
       {ordering && <OrderBanner device={ordering} order={content.device_order} onReset={() => resetOrder(DEVICE_ORDER_ROOT)} />}
       {!ordering && (ownDeviceOrder(content.device_order, 'tablet', DEVICE_ORDER_ROOT) || ownDeviceOrder(content.device_order, 'mobile', DEVICE_ORDER_ROOT)) && (
-        <p className="mx-2 mt-2 flex items-center gap-1.5 text-xs text-muted-foreground" data-testid="device-order-note">
+        <p className="mx-3 mt-2 flex items-center gap-1.5 text-xs text-muted-foreground" data-testid="device-order-note">
           <OrderBadge device={device} order={content.device_order} containerId={DEVICE_ORDER_ROOT} /> {t('builderEditor.layers.otherOrder')}
         </p>
       )}
-      <div className="min-h-0 flex-1 overflow-y-auto p-2">{body}</div>
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-2 py-2" data-testid="layers-scroll">
+        {body}
+      </div>
     </div>
   )
 })

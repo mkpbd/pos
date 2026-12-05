@@ -19,6 +19,19 @@ export type DropResult = { target: DropTarget; indicator: DropIndicator }
 
 export const SECTION_EDGE = 16
 
+const sameRect = (a: Rect, b: Rect) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h
+
+/** B23a: the same drop place. */
+export function sameTarget(a: DropTarget, b: DropTarget): boolean {
+  return a.kind === 'column' ? b.kind === 'column' && a.columnId === b.columnId && a.index === b.index : b.kind === 'new-section' && a.index === b.index
+}
+
+/** B23a: the same place and indicator — the editor keeps the old result (no redraw while the pointer stays in one slot). */
+export function sameDrop(a: DropResult | null, b: DropResult | null): boolean {
+  if (a === b) return true
+  return !!a && !!b && a.indicator.kind === b.indicator.kind && sameRect(a.indicator.rect, b.indicator.rect) && sameTarget(a.target, b.target)
+}
+
 const visible = (rect: Rect | undefined): rect is Rect => rect !== undefined && rect.h > 0 && rect.w > 0
 
 function contains(rect: Rect, x: number, y: number): boolean {

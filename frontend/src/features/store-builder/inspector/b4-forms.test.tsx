@@ -10,6 +10,10 @@ import { mockApi, ok, renderWithQuery } from '@/test/utils'
 import { buildElement } from './create-element'
 import { createElement, Inspector, type BuilderContent, type BuilderNode, type ElementsMetadata, type InspectorProps } from './index'
 import { validateNode } from './validate'
+import { preloadInspectorForms } from './lazy-forms'
+
+// B23a: the element forms load on demand; fetch them first so they render straight away.
+beforeAll(() => preloadInspectorForms())
 
 /*
  * B4 inspector forms: video, icon, countdown, discount, call to action, search box, promoted

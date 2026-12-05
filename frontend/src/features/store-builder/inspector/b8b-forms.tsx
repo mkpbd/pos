@@ -24,6 +24,7 @@ import { Bangla, ItemBangla, Note } from './form-kit'
 import { itemErrors, patch, type ElementFormProps } from './form-model'
 import { ItemList } from './item-list'
 import { ChoiceField, TextField, ToggleField } from './pickers'
+import { FormGroup, FormGroups } from './inspector-group'
 
 export type B8bFormProps<N> = ElementFormProps<N>
 
@@ -161,150 +162,156 @@ export function FormElementForm(props: B8bFormProps<FormElement>) {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <TextField label={t('builderForms.common.title')} hint={t('builderForms.common.optional')} value={p.title} max={T.title} error={errors.title} onChange={(title) => patch(node, onChange, { title }, 'title')} />
-      <TextField label={t('builderForms.common.text')} multiline hint={t('builderForms.b8b.textHint')} value={p.text} max={T.text} error={errors.text} onChange={(text) => patch(node, onChange, { text }, 'text')} />
+    <FormGroups>
+      <FormGroup part="content" errors={errors} errorKeys={['text', 'title']}>
+        <TextField label={t('builderForms.common.title')} hint={t('builderForms.common.optional')} value={p.title} max={T.title} error={errors.title} onChange={(title) => patch(node, onChange, { title }, 'title')} />
+        <TextField label={t('builderForms.common.text')} multiline hint={t('builderForms.b8b.textHint')} value={p.text} max={T.text} error={errors.text} onChange={(text) => patch(node, onChange, { text }, 'text')} />
 
-      <ItemList<FormFieldValue>
-        label={t('builderForms.b8b.list.fields')}
-        noun={t('builderForms.noun.field')}
-        items={p.fields}
-        min={B8B_LIMITS.formFields.min}
-        max={B8B_LIMITS.formFields.max}
-        errors={errors}
-        errorPrefix="fields"
-        create={(id) => formFieldDefaults(id, 'text', 'New question')}
-        summary={(field) => `${field.label || KIND_INFO[field.kind].label}${field.required ? ' *' : ''}`}
-        lead={(field) => {
-          const Icon = KIND_INFO[field.kind]?.icon ?? TypeIcon
-          return <Icon role="img" className="size-4 shrink-0 text-muted-foreground" aria-label={KIND_INFO[field.kind]?.label ?? field.kind} />
-        }}
-        onChange={setFields}
-      >
-        {(field, i, update) => {
-          const e = itemErrors(errors, 'fields', i)
-          return (
+      </FormGroup>
+      <FormGroup part="items" errors={errors} errorKeys={['fields']}>
+        <ItemList<FormFieldValue>
+          label={t('builderForms.b8b.list.fields')}
+          noun={t('builderForms.noun.field')}
+          items={p.fields}
+          min={B8B_LIMITS.formFields.min}
+          max={B8B_LIMITS.formFields.max}
+          errors={errors}
+          errorPrefix="fields"
+          create={(id) => formFieldDefaults(id, 'text', 'New question')}
+          summary={(field) => `${field.label || KIND_INFO[field.kind].label}${field.required ? ' *' : ''}`}
+          lead={(field) => {
+            const Icon = KIND_INFO[field.kind]?.icon ?? TypeIcon
+            return <Icon role="img" className="size-4 shrink-0 text-muted-foreground" aria-label={KIND_INFO[field.kind]?.label ?? field.kind} />
+          }}
+          onChange={setFields}
+        >
+          {(field, i, update) => {
+            const e = itemErrors(errors, 'fields', i)
+            return (
+              <>
+                <KindPicker value={field.kind} onChange={(kind) => setFields(p.fields.map((f) => (f.id === field.id ? withKind(f, kind) : f)))} />
+                <TextField label={t('builderForms.b8b.question')} value={field.label} max={T['fields.*.label']} error={e.label} onChange={(label) => update({ label }, 'label')} />
+                {hasPlaceholder(field.kind) && (
+                  <TextField
+                    label={field.kind === 'select' ? t('builderForms.b8b.placeholder.select') : t('builderForms.b8b.placeholder.example')}
+                    hint={t('builderForms.b8b.placeholder.hint')}
+                    value={field.placeholder}
+                    max={T['fields.*.placeholder']}
+                    error={e.placeholder}
+                    onChange={(placeholder) => update({ placeholder }, 'placeholder')}
+                  />
+                )}
+                <TextField label={t('builderForms.b8b.help')} hint={t('builderForms.b8b.help.hint')} value={field.help} max={T['fields.*.help']} error={e.help} onChange={(help) => update({ help }, 'help')} />
+                <ToggleField label={field.kind === 'checkbox' ? t('builderForms.b8b.required.ticked') : t('builderForms.b8b.required.filled')} checked={field.required} onChange={(required) => update({ required })} />
+                {isChoice(field.kind) && (
+                  <ItemList<FormFieldOption>
+                    label={t('builderForms.b8b.list.choices')}
+                    noun={t('builderForms.noun.choice')}
+                    items={field.options}
+                    min={B8B_LIMITS.formOptions.min}
+                    max={B8B_LIMITS.formOptions.max}
+                    errors={e}
+                    errorPrefix="options"
+                    create={(id) => ({ id, label: 'New choice' })}
+                    summary={(option) => option.label}
+                    onChange={(options, change) => setOptions(field.id, options, change)}
+                  >
+                    {(option, o, updateOption) => (
+                      <>
+                        <TextField label={t('builderForms.b8b.choice')} value={option.label} max={T['fields.*.options.*.label']} error={itemErrors(e, 'options', o).label} onChange={(label) => updateOption({ label }, 'label')} />
+                        <ItemBangla {...props} list={`fields.${field.id}.options`} itemId={option.id} fields={[{ name: 'label', label: t('builderForms.b8b.choice'), base: option.label }]} />
+                      </>
+                    )}
+                  </ItemList>
+                )}
+                {field.kind === 'number' && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <OptionalNumber label={t('builderForms.b8b.number.min')} hint={t('builderForms.b8b.number.noLimit')} value={field.min} error={e.min} onChange={(min) => update({ min })} />
+                    <OptionalNumber label={t('builderForms.b8b.number.max')} hint={t('builderForms.b8b.number.noLimit')} value={field.max} error={e.max} onChange={(max) => update({ max })} />
+                  </div>
+                )}
+                {(field.kind === 'text' || field.kind === 'textarea') && (
+                  <OptionalNumber
+                    label={t('builderForms.b8b.maxLength')}
+                    integer
+                    hint={t('builderForms.b8b.maxLength.hint', { min: B8B_LIMITS.formMaxLength.min, max: B8B_LIMITS.formMaxLength.max, fallback: field.kind === 'text' ? 255 : 2000 })}
+                    value={field.max_length}
+                    error={e.max_length}
+                    onChange={(max_length) => update({ max_length })}
+                  />
+                )}
+                {field.kind === 'email' && (
+                  <ToggleField
+                    label={t('builderForms.b8b.replyTo')}
+                    hint={t('builderForms.b8b.replyTo.hint')}
+                    checked={field.reply_to}
+                    onChange={(reply_to) => setFields(p.fields.map((f) => (f.id === field.id ? { ...f, reply_to } : reply_to ? { ...f, reply_to: false } : f)))}
+                  />
+                )}
+                <FieldError message={e.reply_to ?? e.options ?? e.kind} />
+                <ItemBangla
+                  {...props}
+                  list="fields"
+                  itemId={field.id}
+                  fields={[
+                    { name: 'label', label: t('builderForms.b8b.question'), base: field.label },
+                    ...(hasPlaceholder(field.kind) ? [{ name: 'placeholder', label: t('builderForms.b8b.placeholder.example'), base: field.placeholder }] : []),
+                    { name: 'help', label: t('builderForms.b8b.help'), base: field.help },
+                  ]}
+                />
+              </>
+            )
+          }}
+        </ItemList>
+
+      </FormGroup>
+      <FormGroup part="advanced" errors={errors} errorKeys={['consent.link', 'consent.text', 'layout', 'notify_email', 'submit_label', 'success_message']}>
+        <TextField label={t('builderForms.common.buttonText')} value={p.submit_label} max={T.submit_label} error={errors.submit_label} onChange={(submit_label) => patch(node, onChange, { submit_label }, 'submit_label')} />
+        <TextField
+          label={t('builderForms.b8b.success')}
+          multiline
+          hint={t('builderForms.b8b.success.hint')}
+          value={p.success_message}
+          max={T.success_message}
+          error={errors.success_message}
+          onChange={(success_message) => patch(node, onChange, { success_message }, 'success_message')}
+        />
+
+        <div className="flex flex-col gap-3 rounded-md border p-3">
+          <ToggleField
+            label={t('builderForms.b8b.consent')}
+            hint={t('builderForms.b8b.consent.hint')}
+            checked={p.consent !== null}
+            onChange={(on) => patch(node, onChange, { consent: on ? { text: 'I agree that my answers are stored to reply to me.', link: { url: '/pages/privacy-policy' } } : null })}
+          />
+          {p.consent !== null && (
             <>
-              <KindPicker value={field.kind} onChange={(kind) => setFields(p.fields.map((f) => (f.id === field.id ? withKind(f, kind) : f)))} />
-              <TextField label={t('builderForms.b8b.question')} value={field.label} max={T['fields.*.label']} error={e.label} onChange={(label) => update({ label }, 'label')} />
-              {hasPlaceholder(field.kind) && (
-                <TextField
-                  label={field.kind === 'select' ? t('builderForms.b8b.placeholder.select') : t('builderForms.b8b.placeholder.example')}
-                  hint={t('builderForms.b8b.placeholder.hint')}
-                  value={field.placeholder}
-                  max={T['fields.*.placeholder']}
-                  error={e.placeholder}
-                  onChange={(placeholder) => update({ placeholder }, 'placeholder')}
-                />
-              )}
-              <TextField label={t('builderForms.b8b.help')} hint={t('builderForms.b8b.help.hint')} value={field.help} max={T['fields.*.help']} error={e.help} onChange={(help) => update({ help }, 'help')} />
-              <ToggleField label={field.kind === 'checkbox' ? t('builderForms.b8b.required.ticked') : t('builderForms.b8b.required.filled')} checked={field.required} onChange={(required) => update({ required })} />
-              {isChoice(field.kind) && (
-                <ItemList<FormFieldOption>
-                  label={t('builderForms.b8b.list.choices')}
-                  noun={t('builderForms.noun.choice')}
-                  items={field.options}
-                  min={B8B_LIMITS.formOptions.min}
-                  max={B8B_LIMITS.formOptions.max}
-                  errors={e}
-                  errorPrefix="options"
-                  create={(id) => ({ id, label: 'New choice' })}
-                  summary={(option) => option.label}
-                  onChange={(options, change) => setOptions(field.id, options, change)}
-                >
-                  {(option, o, updateOption) => (
-                    <>
-                      <TextField label={t('builderForms.b8b.choice')} value={option.label} max={T['fields.*.options.*.label']} error={itemErrors(e, 'options', o).label} onChange={(label) => updateOption({ label }, 'label')} />
-                      <ItemBangla {...props} list={`fields.${field.id}.options`} itemId={option.id} fields={[{ name: 'label', label: t('builderForms.b8b.choice'), base: option.label }]} />
-                    </>
-                  )}
-                </ItemList>
-              )}
-              {field.kind === 'number' && (
-                <div className="grid grid-cols-2 gap-2">
-                  <OptionalNumber label={t('builderForms.b8b.number.min')} hint={t('builderForms.b8b.number.noLimit')} value={field.min} error={e.min} onChange={(min) => update({ min })} />
-                  <OptionalNumber label={t('builderForms.b8b.number.max')} hint={t('builderForms.b8b.number.noLimit')} value={field.max} error={e.max} onChange={(max) => update({ max })} />
-                </div>
-              )}
-              {(field.kind === 'text' || field.kind === 'textarea') && (
-                <OptionalNumber
-                  label={t('builderForms.b8b.maxLength')}
-                  integer
-                  hint={t('builderForms.b8b.maxLength.hint', { min: B8B_LIMITS.formMaxLength.min, max: B8B_LIMITS.formMaxLength.max, fallback: field.kind === 'text' ? 255 : 2000 })}
-                  value={field.max_length}
-                  error={e.max_length}
-                  onChange={(max_length) => update({ max_length })}
-                />
-              )}
-              {field.kind === 'email' && (
-                <ToggleField
-                  label={t('builderForms.b8b.replyTo')}
-                  hint={t('builderForms.b8b.replyTo.hint')}
-                  checked={field.reply_to}
-                  onChange={(reply_to) => setFields(p.fields.map((f) => (f.id === field.id ? { ...f, reply_to } : reply_to ? { ...f, reply_to: false } : f)))}
-                />
-              )}
-              <FieldError message={e.reply_to ?? e.options ?? e.kind} />
-              <ItemBangla
-                {...props}
-                list="fields"
-                itemId={field.id}
-                fields={[
-                  { name: 'label', label: t('builderForms.b8b.question'), base: field.label },
-                  ...(hasPlaceholder(field.kind) ? [{ name: 'placeholder', label: t('builderForms.b8b.placeholder.example'), base: field.placeholder }] : []),
-                  { name: 'help', label: t('builderForms.b8b.help'), base: field.help },
-                ]}
+              <TextField label={t('builderForms.b8b.consent.text')} multiline value={p.consent.text} max={T['consent.text']} error={errors['consent.text']} onChange={(text) => patch(node, onChange, { consent: { ...p.consent!, text } }, 'consent.text')} />
+              <LinkField
+                label={t('builderForms.b8b.consent.link')}
+                hint={t('builderForms.b8b.consent.linkHint')}
+                value={p.consent.link?.url ?? null}
+                error={errors['consent.link']}
+                onChange={(url) => patch(node, onChange, { consent: { ...p.consent!, link: url === null ? null : { url } } }, 'consent.link')}
               />
             </>
-          )
-        }}
-      </ItemList>
+          )}
+        </div>
 
-      <TextField label={t('builderForms.common.buttonText')} value={p.submit_label} max={T.submit_label} error={errors.submit_label} onChange={(submit_label) => patch(node, onChange, { submit_label }, 'submit_label')} />
-      <TextField
-        label={t('builderForms.b8b.success')}
-        multiline
-        hint={t('builderForms.b8b.success.hint')}
-        value={p.success_message}
-        max={T.success_message}
-        error={errors.success_message}
-        onChange={(success_message) => patch(node, onChange, { success_message }, 'success_message')}
-      />
+        <NotifyEmail node={node} onChange={onChange} error={errors.notify_email} />
 
-      <div className="flex flex-col gap-3 rounded-md border p-3">
-        <ToggleField
-          label={t('builderForms.b8b.consent')}
-          hint={t('builderForms.b8b.consent.hint')}
-          checked={p.consent !== null}
-          onChange={(on) => patch(node, onChange, { consent: on ? { text: 'I agree that my answers are stored to reply to me.', link: { url: '/pages/privacy-policy' } } : null })}
+        <ChoiceField
+          label={t('builderForms.common.layout')}
+          value={p.layout}
+          error={errors.layout}
+          options={[
+            { value: 'stacked', label: t('builderForms.b8b.layout.stacked') },
+            { value: 'two_columns', label: t('builderForms.b8b.layout.twoColumns') },
+          ]}
+          onChange={(layout) => patch(node, onChange, { layout })}
         />
-        {p.consent !== null && (
-          <>
-            <TextField label={t('builderForms.b8b.consent.text')} multiline value={p.consent.text} max={T['consent.text']} error={errors['consent.text']} onChange={(text) => patch(node, onChange, { consent: { ...p.consent!, text } }, 'consent.text')} />
-            <LinkField
-              label={t('builderForms.b8b.consent.link')}
-              hint={t('builderForms.b8b.consent.linkHint')}
-              value={p.consent.link?.url ?? null}
-              error={errors['consent.link']}
-              onChange={(url) => patch(node, onChange, { consent: { ...p.consent!, link: url === null ? null : { url } } }, 'consent.link')}
-            />
-          </>
-        )}
-      </div>
-
-      <NotifyEmail node={node} onChange={onChange} error={errors.notify_email} />
-
-      <ChoiceField
-        label={t('builderForms.common.layout')}
-        value={p.layout}
-        error={errors.layout}
-        options={[
-          { value: 'stacked', label: t('builderForms.b8b.layout.stacked') },
-          { value: 'two_columns', label: t('builderForms.b8b.layout.twoColumns') },
-        ]}
-        onChange={(layout) => patch(node, onChange, { layout })}
-      />
-      <Note>{t('builderForms.b8b.note')}</Note>
+        <Note>{t('builderForms.b8b.note')}</Note>
+      </FormGroup>
       <Bangla
         {...props}
         fields={[
@@ -315,7 +322,7 @@ export function FormElementForm(props: B8bFormProps<FormElement>) {
           ...(p.consent ? [{ name: 'consent.text', label: t('builderForms.b8b.consent.text'), base: p.consent.text, kind: 'textarea' as const }] : []),
         ]}
       />
-    </div>
+    </FormGroups>
   )
 }
 

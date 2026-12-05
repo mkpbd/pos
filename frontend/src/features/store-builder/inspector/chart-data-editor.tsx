@@ -272,7 +272,7 @@ export function ChartDataEditor({ kind, data, onChange, errors = {} }: ChartData
                         title={t('builderForms.chart.editor.removeSeriesTip')}
                         disabled={series.length <= CHART_LIMITS.series.min}
                         onClick={() => removeSeries(i)}
-                        className="flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:hidden [&_svg]:size-3.5"
+                        className="flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:hidden [&_svg]:size-3.5"
                       >
                         <XIcon aria-hidden />
                       </button>
@@ -287,7 +287,7 @@ export function ChartDataEditor({ kind, data, onChange, errors = {} }: ChartData
                   title={seriesFull ? (isPieKind(kind) ? t('builderForms.chart.editor.pieOne') : t('builderForms.chart.editor.maxSeries', { max: CHART_LIMITS.series.max })) : t('builderForms.chart.editor.addSeriesTip')}
                   disabled={seriesFull}
                   onClick={addSeries}
-                  className="flex size-7 items-center justify-center rounded text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-35 [&_svg]:size-4"
+                  className="flex size-7 items-center justify-center rounded text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-35 [&_svg]:size-4"
                 >
                   <PlusIcon aria-hidden />
                 </button>
@@ -344,7 +344,7 @@ export function ChartDataEditor({ kind, data, onChange, errors = {} }: ChartData
                       title={t('builderForms.chart.editor.removeRowTip')}
                       disabled={labels.length <= CHART_LIMITS.labels.min}
                       onClick={() => removeRow(row)}
-                      className="flex size-7 items-center justify-center rounded text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-35 [&_svg]:size-3.5"
+                      className="flex size-7 items-center justify-center rounded text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-35 [&_svg]:size-3.5"
                     >
                       <XIcon aria-hidden />
                     </button>

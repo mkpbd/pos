@@ -3,14 +3,10 @@ import { useT } from '@/i18n/use-i18n'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import type { Element, WrappedElement } from '@/storefront/builder/types'
-import { B4Form } from './b4-forms'
 import { errorMap } from './errors'
 import { finishSetup, getSetupSnapshot, newSetupHostId, registerSetupHost, subscribeSetup, type SetupRequest } from './setup-store'
-import { B6Form } from './b6-forms'
-import { B8aForm } from './b8a-forms'
-import { P2aForm } from './order-form'
+import { B4Form, B6Form, B8aForm, P2aForm, WrappedSectionForm } from './lazy-forms'
 import { B4_TYPES, B6_TYPES, B8A_TYPES, P2A_TYPES, validateNode } from './validate'
-import { WrappedSectionForm } from './wrapped-form'
 
 function SetupForm({ request, canCustomHtml, documentId }: { request: SetupRequest; canCustomHtml: boolean; documentId?: string }) {
   const [node, setNode] = useState<Element>(request.node)

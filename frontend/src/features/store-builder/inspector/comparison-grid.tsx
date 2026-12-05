@@ -68,7 +68,7 @@ export function ComparisonGrid({ columns, rows, onChange, errors = {}, limits, t
   const inputClass =
     'h-8 w-full min-w-0 rounded-sm border border-input bg-background px-1.5 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/40 aria-invalid:border-destructive aria-invalid:bg-destructive/5'
   const iconButton =
-    'flex size-7 shrink-0 items-center justify-center rounded text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-35 [&_svg]:size-3.5'
+    'flex size-7 shrink-0 items-center justify-center rounded text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-35 [&_svg]:size-3.5'
 
   return (
     <section aria-labelledby={`${id}-title`} className="flex flex-col gap-2" data-testid="comparison-grid">

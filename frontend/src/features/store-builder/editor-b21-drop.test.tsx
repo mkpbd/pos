@@ -55,7 +55,7 @@ async function openEditor(content?: BuilderContent) {
   const frame = (await screen.findByTitle(/Page canvas/)) as HTMLIFrameElement
   const fromCanvas = (data: CanvasMessage) =>
     act(() => void window.dispatchEvent(new MessageEvent('message', { data: envelope(data), origin: window.location.origin, source: frame.contentWindow })))
-  await user.click(await screen.findByRole('tab', { name: 'Layers' }))
+  await user.click(await screen.findByRole('button', { name: 'Layers' }))
   const undo = within(screen.getByRole('banner', { name: 'Editor toolbar' })).getByRole('button', { name: 'Undo' })
   return { user, fromCanvas, undo }
 }

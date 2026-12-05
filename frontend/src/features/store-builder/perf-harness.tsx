@@ -7,6 +7,7 @@ import { bootstrapFixture } from '@/storefront/test-fixtures'
 import { makeCurrentUser } from '@/test/fixtures'
 import { mockApi, ok, renderRoutes } from '@/test/utils'
 import { bigDocument } from './big-document'
+import { flattenLayers, LAYER_ROW_HEIGHT } from './layers'
 import { counters, resetCounters } from './perf-counters'
 import { detail, seedFullMode } from './test-helpers'
 
@@ -40,14 +41,26 @@ export async function mountBigEditor(content: BuilderContent = bigDocument()) {
   })
   const fromCanvas = (data: CanvasMessage) => act(() => void window.dispatchEvent(new MessageEvent('message', { data: envelope(data), origin: window.location.origin, source: frame.contentWindow })))
   fromCanvas({ type: 'ready' })
-  fireEvent.mouseDown(screen.getByRole('tab', { name: 'Layers' }))
-  fireEvent.click(screen.getByRole('tab', { name: 'Layers' }))
+  fireEvent.mouseDown(screen.getByRole('button', { name: 'Layers' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Layers' }))
   const tree = await screen.findByRole('tree', { name: 'Page layers' })
   return { sent, fromCanvas, tree }
 }
 
-/** The Layers row button of a node. */
+/**
+ * B23a: scrolls Layers to a node's row (a long list draws only the rows near what is on screen).
+ * The row's place is read from `content` (the big document unless given).
+ */
+export function showLayer(id: string, content: BuilderContent = bigDocument()) {
+  const index = flattenLayers(content).findIndex((row) => row.node.id === id)
+  const list = screen.getByTestId('layers-scroll')
+  list.scrollTop = Math.max(0, index) * LAYER_ROW_HEIGHT
+  fireEvent.scroll(list)
+}
+
+/** The Layers row button of a node (scrolled to first when its row isn't drawn). */
 export function layerButton(id: string): HTMLElement {
+  if (!screen.queryByTestId(`layer-${id}`)) showLayer(id)
   const row = screen.getByTestId(`layer-${id}`)
   return within(row).getAllByRole('button').find((b) => b.dataset.layerId === id)!
 }

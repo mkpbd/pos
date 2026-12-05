@@ -145,9 +145,13 @@ describe('AI writer', () => {
     expect(onChange).not.toHaveBeenCalled()
   })
 
-  it('AI switched off: the reason instead of the buttons', () => {
+  it('AI switched off: one muted line (the reason in its help tip) instead of the buttons', async () => {
     setup(heading, { aiEnabled: false })
-    expect(screen.getByTestId('ai-writer-off')).toHaveTextContent(/Write with AI is off.*Organization → AI/)
+    const off = screen.getByTestId('ai-writer-off')
+    expect(off).toHaveTextContent('Write with AI is off.')
+    // B23b: the reason moved into a HelpTip.
+    await userEvent.setup().hover(within(off).getByRole('button', { name: 'About Write with AI is off.' }))
+    expect((await screen.findAllByText(/Organization → AI/)).length).toBeGreaterThan(0)
     expect(screen.queryByRole('button', { name: 'Write with AI' })).not.toBeInTheDocument()
   })
 

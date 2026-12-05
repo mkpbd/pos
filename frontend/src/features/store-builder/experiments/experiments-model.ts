@@ -66,6 +66,20 @@ export function armIndex(content: BuilderContent): Map<string, SectionExperiment
   return out
 }
 
+/** B23a: the sections that carry an A/B test line above their Layers row (the first section of each test). */
+export function armGroupStarts(content: BuilderContent): ReadonlySet<string> {
+  const index = armIndex(content)
+  const seen = new Set<string>()
+  const starts = new Set<string>()
+  for (const section of content.sections) {
+    const arm = index.get(section.id)
+    if (!arm || seen.has(arm.id)) continue
+    seen.add(arm.id)
+    starts.add(section.id)
+  }
+  return starts
+}
+
 /** The version the editor shows when nothing else is picked: the winner of a finished / stopped test, else A. */
 export function defaultArm(experiment: Experiment | null): ExperimentArm {
   return experiment && (experiment.status === 'stopped' || experiment.status === 'ended') && experiment.winner ? experiment.winner : 'A'

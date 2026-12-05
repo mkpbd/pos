@@ -91,3 +91,90 @@ export function layerDropSpot(rows: readonly LayerRow[], activeId: string, overI
   const index = rest.indexOf(head.node.id) + (position === 'after' ? 1 : 0)
   return { targetId: head.node.id, position, indicatorRowId, index, containerId: active.containerId }
 }
+
+/** B23b: what a shown Layers row needs for the tree's aria and its chevron / indent guides. */
+export type LayerTreeInfo = { level: number; setSize: number; posInSet: number; expandable: boolean; expanded: boolean }
+
+/**
+ * B23b: the rows Layers shows — without the descendants of collapsed rows and without the column
+ * rows `skipColumn` drops (a section's only column: its elements sit right under the section) —
+ * each with its level, its place among the siblings shown and whether it can collapse. The levels
+ * and places are of the whole list, so a windowed list still tells screen readers the full tree.
+ */
+export function visibleLayers(rows: readonly LayerRow[], collapsed: ReadonlySet<string>, skipColumn: (row: LayerRow) => boolean): { rows: LayerRow[]; info: Map<string, LayerTreeInfo> } {
+  const shown: LayerRow[] = []
+  const parents: (string | null)[] = []
+  const info = new Map<string, LayerTreeInfo>()
+  const skipped = (row: LayerRow) => row.kind === 'column' && skipColumn(row)
+  // The ancestors of the current row: depth, id, whether shown.
+  const stack: { depth: number; id: string; shown: boolean }[] = []
+  let hideDeeperThan = Infinity
+  rows.forEach((row, i) => {
+    while (stack.length > 0 && stack[stack.length - 1]!.depth >= row.depth) stack.pop()
+    if (row.depth > hideDeeperThan) return
+    hideDeeperThan = Infinity
+    const isShown = !skipped(row)
+    let expandable = false
+    for (let j = i + 1; j < rows.length && rows[j]!.depth > row.depth; j++) {
+      if (!skipped(rows[j]!)) {
+        expandable = true
+        break
+      }
+    }
+    // A row not shown can't be opened again, so it never hides its children.
+    const expanded = expandable && (!isShown || !collapsed.has(row.node.id))
+    if (isShown) {
+      const visibleAncestors = stack.filter((a) => a.shown)
+      shown.push(row)
+      parents.push(visibleAncestors[visibleAncestors.length - 1]?.id ?? null)
+      info.set(row.node.id, { level: visibleAncestors.length + 1, setSize: 0, posInSet: 0, expandable, expanded })
+    }
+    stack.push({ depth: row.depth, id: row.node.id, shown: isShown })
+    if (expandable && !expanded) hideDeeperThan = row.depth
+  })
+  const sizes = new Map<string | null, number>()
+  parents.forEach((parent, i) => {
+    const place = (sizes.get(parent) ?? 0) + 1
+    sizes.set(parent, place)
+    info.get(shown[i]!.node.id)!.posInSet = place
+  })
+  parents.forEach((parent, i) => {
+    info.get(shown[i]!.node.id)!.setSize = sizes.get(parent)!
+  })
+  return { rows: shown, info }
+}
+
+/*
+ * B23a: a long Layers list draws only the rows near what is on screen (plus the selected and the
+ * dragged row). Every row has the same height, plus an A/B test line above a test's first section.
+ */
+export const LAYER_ROW_HEIGHT = 32
+export const LAYER_GROUP_HEADER_HEIGHT = 28
+
+/** The top of each row in px, and the list's whole height last. */
+export function layerOffsets(rows: readonly LayerRow[], groupStarts: ReadonlySet<string>): number[] {
+  const offsets = [0]
+  let y = 0
+  for (const row of rows) {
+    y += LAYER_ROW_HEIGHT + (row.kind === 'section' && groupStarts.has(row.node.id) ? LAYER_GROUP_HEADER_HEIGHT : 0)
+    offsets.push(y)
+  }
+  return offsets
+}
+
+/** The rows [start, end) to draw for the band [top, top + height) of the list, `overscan` more on each side. */
+export function layerWindow(offsets: readonly number[], top: number, height: number, overscan: number): { start: number; end: number } {
+  const count = offsets.length - 1
+  // The last row starting at or above y.
+  const rowAt = (y: number) => {
+    let low = 0
+    let high = count - 1
+    while (low < high) {
+      const mid = (low + high + 1) >> 1
+      if (offsets[mid]! <= y) low = mid
+      else high = mid - 1
+    }
+    return low
+  }
+  return { start: Math.max(0, rowAt(top) - overscan), end: Math.min(count, rowAt(top + height) + overscan + 1) }
+}

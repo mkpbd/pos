@@ -363,7 +363,7 @@ function Chips({ items, label, onRemove }: { items: { key: string; text: ReactNo
       {items.map((item) => (
         <li key={item.key} className="flex items-center gap-0.5 rounded-full border bg-muted py-0.5 pr-0.5 pl-2 text-xs">
           {item.text}
-          <button type="button" className="rounded-full p-0.5 outline-none hover:bg-background focus-visible:ring-2 focus-visible:ring-ring" aria-label={t('builderInspector.who.removeItem', { name: item.name })} onClick={() => onRemove(item.key)}>
+          <button type="button" className="rounded-full p-0.5 outline-none hover:bg-background focus-visible:ring-3 focus-visible:ring-ring/50" aria-label={t('builderInspector.who.removeItem', { name: item.name })} onClick={() => onRemove(item.key)}>
             <XIcon className="size-3" aria-hidden />
           </button>
         </li>
@@ -400,7 +400,7 @@ function DistrictPicker({ value, data, onChange }: { value: number[]; data: Audi
           {shown.length === 0 && <li className="px-1 py-0.5 text-xs text-muted-foreground">{t('builderInspector.who.noDistrict', { search })}</li>}
           {shown.map((d) => (
             <li key={d.id}>
-              <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-0.5 text-sm hover:bg-muted has-focus-visible:ring-2 has-focus-visible:ring-ring">
+              <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-0.5 text-sm hover:bg-muted has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
                 <input type="checkbox" className="accent-primary" checked={value.includes(d.id)} onChange={() => toggle(d.id)} />
                 <span className="flex-1">{d.name}</span>
                 {d.name_bn && <span lang="bn" className="text-xs text-muted-foreground">{d.name_bn}</span>}
@@ -453,7 +453,7 @@ function CampaignPicker({ rule, data, onChange }: { rule: Extract<AudienceRule, 
           <ul aria-label={t('builderInspector.who.campaigns')} className="max-h-40 overflow-y-auto rounded-md border p-1">
             {data.campaignList.map((c) => (
               <li key={c.id}>
-                <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-0.5 text-sm hover:bg-muted has-focus-visible:ring-2 has-focus-visible:ring-ring">
+                <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-0.5 text-sm hover:bg-muted has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
                   <input type="checkbox" className="accent-primary" checked={ids.includes(c.id)} onChange={() => toggle(c.id)} />
                   <span className="flex-1">{c.name}</span>
                   {c.status === 'archived' && <span className="text-xs text-muted-foreground">{t('builderInspector.who.archived')}</span>}

@@ -57,7 +57,7 @@ describe('Find in Layers', () => {
     const user = userEvent.setup()
     renderRoutes(routes, '/storefront/builder/doc-1')
     await screen.findByTitle(/Page canvas/)
-    await user.click(screen.getByRole('tab', { name: 'Layers' }))
+    await user.click(screen.getByRole('button', { name: 'Layers' }))
     return user
   }
 

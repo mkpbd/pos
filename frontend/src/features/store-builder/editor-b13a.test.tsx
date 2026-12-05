@@ -78,7 +78,7 @@ describe('store builder editor (B13, editor A)', () => {
     expect(screen.getByTestId('audience-badge-e_button')).toHaveTextContent('New visitors')
     expect(screen.queryByTestId('audience-badge-e_text')).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('tab', { name: 'Layers' }))
+    await user.click(screen.getByRole('button', { name: 'Layers' }))
     const badge = await screen.findByTestId('layer-audience-e_heading')
     expect(badge).toHaveAccessibleName('Who sees this: Only on phones')
   })
@@ -89,7 +89,8 @@ describe('store builder editor (B13, editor A)', () => {
     const { fromCanvas, previews } = await openEditor()
     // The default needs no message: a new canvas page shows everything.
     expect(previews()).toEqual([])
-    expect(screen.getByTestId('preview-as-button')).toHaveAccessibleName('Preview as: show everything')
+    await user.click(screen.getByRole('button', { name: 'View' }))
+    expect(await screen.findByTestId('preview-as-button')).toHaveAccessibleName('Preview as: show everything')
 
     await user.click(screen.getByTestId('preview-as-button'))
     const panel = await screen.findByTestId('preview-as-panel')

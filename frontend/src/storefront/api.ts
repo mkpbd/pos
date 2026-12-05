@@ -4,6 +4,7 @@ import { ApiError } from '@/lib/api/client'
 import { storeApi } from './http'
 import { useLocale } from './i18n/locale'
 import { parseLocale, type Locale } from './i18n/runtime'
+import { previewLinkActive } from './preview-link'
 import { localized } from './store-keys'
 import type { ContactInput, StorefrontBootstrap, StorefrontHomepage, StorePage } from './types'
 
@@ -39,7 +40,8 @@ export function readInlineBootstrap(doc: Document = document): StorefrontBootstr
  * The API ignores it for everyone else.
  */
 export function isDraftPreviewUrl(search: string = typeof window === 'undefined' ? '' : window.location.search): boolean {
-  return new URLSearchParams(search).get('preview') === 'draft'
+  // B23a: a store opened with a phone preview link stays a draft preview on every page.
+  return new URLSearchParams(search).get('preview') === 'draft' || previewLinkActive()
 }
 
 /** `requested`: the language from `?lang=` or the cookie; null asks for the store's default language. */

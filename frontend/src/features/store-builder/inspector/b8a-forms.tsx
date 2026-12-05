@@ -40,6 +40,7 @@ import { Bangla, ItemBangla, Note, NumberField } from './form-kit'
 import { itemErrors, limitIn, patch, setList, type ElementFormProps } from './form-model'
 import { ItemList } from './item-list'
 import { ChoiceField, PromotionPicker, SingleProductPicker, TextField, ToggleField } from './pickers'
+import { FormGroup, FormGroups } from './inspector-group'
 
 export type B8aFormProps<N> = ElementFormProps<N>
 
@@ -286,47 +287,51 @@ export function BeforeAfterForm(props: B8aFormProps<BeforeAfterElement>) {
   const side = (key: 'before' | 'after') => (value: BeforeAfterImage, typing?: string, ref?: { id: string } & Record<string, unknown>) =>
     patch(node, onChange, { [key]: value } as Partial<BeforeAfterElement['props']>, typing ? `${key}.${typing}` : undefined, ref ? { [ref.id]: ref as never } : undefined)
   return (
-    <div className="flex flex-col gap-4">
-      <SideFields side="before" label={t('builderForms.b6.counter.before')} value={p.before} alt={L('before.alt')} errors={errors} onChange={side('before')} />
-      <SideFields side="after" label={t('builderForms.b6.counter.after')} value={p.after} alt={L('after.alt')} errors={errors} onChange={side('after')} />
-      <div className="grid grid-cols-2 gap-2">
-        <TextField label={t('builderForms.b8a.ba.beforeLabel')} value={p.before_label} max={L('before_label')} error={errors.before_label} onChange={(before_label) => patch(node, onChange, { before_label }, 'before_label')} />
-        <TextField label={t('builderForms.b8a.ba.afterLabel')} value={p.after_label} max={L('after_label')} error={errors.after_label} onChange={(after_label) => patch(node, onChange, { after_label }, 'after_label')} />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${id}-start`}>{t('builderForms.b8a.ba.start')}</Label>
-        <div className="flex items-center gap-3">
-          <input
-            id={`${id}-start`}
-            type="range"
-            min={B8A_LIMITS.beforeAfterStart.min}
-            max={B8A_LIMITS.beforeAfterStart.max}
-            step={1}
-            value={p.start}
-            aria-valuetext={`${p.start} %`}
-            className="flex-1 accent-primary"
-            onChange={(e) => patch(node, onChange, { start: Number(e.target.value) }, 'start')}
-          />
-          <output htmlFor={`${id}-start`} className="w-12 text-right text-sm tabular-nums">{p.start} %</output>
+    <FormGroups>
+      <FormGroup part="content" errors={errors} errorKeys={['after_label', 'before_label', 'start']}>
+        <SideFields side="before" label={t('builderForms.b6.counter.before')} value={p.before} alt={L('before.alt')} errors={errors} onChange={side('before')} />
+        <SideFields side="after" label={t('builderForms.b6.counter.after')} value={p.after} alt={L('after.alt')} errors={errors} onChange={side('after')} />
+        <div className="grid grid-cols-2 gap-2">
+          <TextField label={t('builderForms.b8a.ba.beforeLabel')} value={p.before_label} max={L('before_label')} error={errors.before_label} onChange={(before_label) => patch(node, onChange, { before_label }, 'before_label')} />
+          <TextField label={t('builderForms.b8a.ba.afterLabel')} value={p.after_label} max={L('after_label')} error={errors.after_label} onChange={(after_label) => patch(node, onChange, { after_label }, 'after_label')} />
         </div>
-        <p className="text-sm text-muted-foreground">{t('builderForms.b8a.ba.startHint')}</p>
-        <FieldError message={errors.start} />
-      </div>
-      <ChoiceField
-        label={t('builderForms.b8a.ba.orientation')}
-        value={p.orientation}
-        error={errors.orientation}
-        options={[{ value: 'horizontal', label: t('builderForms.b8a.ba.horizontal') }, { value: 'vertical', label: t('builderForms.b8a.ba.vertical') }]}
-        onChange={(orientation) => patch(node, onChange, { orientation })}
-      />
-      <ChoiceField
-        label={t('builderForms.common.shape')}
-        value={p.aspect}
-        error={errors.aspect}
-        options={[{ value: '1:1', label: t('builderForms.b4.video.aspect.square') }, { value: '4:3', label: t('builderForms.b6.aspect.landscape') }, { value: '3:2', label: t('builderForms.b8a.ba.photo') }, { value: '16:9', label: t('builderForms.b4.video.aspect.wide') }]}
-        onChange={(aspect) => patch(node, onChange, { aspect })}
-      />
-      <Note>{t('builderForms.b8a.ba.note')}</Note>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={`${id}-start`}>{t('builderForms.b8a.ba.start')}</Label>
+          <div className="flex items-center gap-3">
+            <input
+              id={`${id}-start`}
+              type="range"
+              min={B8A_LIMITS.beforeAfterStart.min}
+              max={B8A_LIMITS.beforeAfterStart.max}
+              step={1}
+              value={p.start}
+              aria-valuetext={`${p.start} %`}
+              className="flex-1 accent-primary"
+              onChange={(e) => patch(node, onChange, { start: Number(e.target.value) }, 'start')}
+            />
+            <output htmlFor={`${id}-start`} className="w-12 text-right text-sm tabular-nums">{p.start} %</output>
+          </div>
+          <p className="text-sm text-muted-foreground">{t('builderForms.b8a.ba.startHint')}</p>
+          <FieldError message={errors.start} />
+        </div>
+      </FormGroup>
+      <FormGroup part="advanced" errors={errors} errorKeys={['aspect', 'orientation']}>
+        <ChoiceField
+          label={t('builderForms.b8a.ba.orientation')}
+          value={p.orientation}
+          error={errors.orientation}
+          options={[{ value: 'horizontal', label: t('builderForms.b8a.ba.horizontal') }, { value: 'vertical', label: t('builderForms.b8a.ba.vertical') }]}
+          onChange={(orientation) => patch(node, onChange, { orientation })}
+        />
+        <ChoiceField
+          label={t('builderForms.common.shape')}
+          value={p.aspect}
+          error={errors.aspect}
+          options={[{ value: '1:1', label: t('builderForms.b4.video.aspect.square') }, { value: '4:3', label: t('builderForms.b6.aspect.landscape') }, { value: '3:2', label: t('builderForms.b8a.ba.photo') }, { value: '16:9', label: t('builderForms.b4.video.aspect.wide') }]}
+          onChange={(aspect) => patch(node, onChange, { aspect })}
+        />
+        <Note>{t('builderForms.b8a.ba.note')}</Note>
+      </FormGroup>
       <Bangla
         {...props}
         fields={[
@@ -336,7 +341,7 @@ export function BeforeAfterForm(props: B8aFormProps<BeforeAfterElement>) {
           { name: 'after_label', label: t('builderForms.b8a.ba.afterLabel'), base: p.after_label },
         ]}
       />
-    </div>
+    </FormGroups>
   )
 }
 
@@ -358,48 +363,54 @@ export function ComparisonTableForm(props: B8aFormProps<ComparisonTableElement>)
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <ItemList<ComparisonColumn>
-        label={t('builderForms.b8a.list.columns')}
-        noun={t('builderForms.noun.column')}
-        items={p.columns}
-        min={B8A_LIMITS.comparisonColumns.min}
-        max={B8A_LIMITS.comparisonColumns.max}
-        errors={errors}
-        errorPrefix="columns"
-        create={(id) => ({ id, title: 'New column', product_id: null, highlighted: false })}
-        summary={(column) => column.title + (column.highlighted ? ' ★' : '')}
-        onChange={setColumns}
-      >
-        {(column, i, update) => {
-          const e = itemErrors(errors, 'columns', i)
-          return (
-            <>
-              <TextField label={t('builderForms.b8a.column.title')} hint={t('builderForms.b8a.column.titleHint')} value={column.title} max={L('columns.*.title')} error={e.title} onChange={(title) => update({ title }, 'title')} />
-              <OptionalProductPicker
-                label={t('builderForms.b8a.column.product')}
-                hint={t('builderForms.b8a.column.productHint')}
-                value={column.product_id}
-                error={e.product_id}
-                onChange={(product_id) => update({ product_id })}
-              />
-              <ToggleField label={t('builderForms.b8a.column.highlight')} checked={column.highlighted} onChange={(highlighted) => update({ highlighted })} />
-              <ItemBangla {...props} list="columns" itemId={column.id} fields={[{ name: 'title', label: t('builderForms.b8a.column.title'), base: column.title }]} />
-            </>
-          )
-        }}
-      </ItemList>
-      {!props.setup && <DataStateHint node={node} />}
-      <ComparisonGrid
-        columns={p.columns}
-        rows={p.rows}
-        errors={rowErrors}
-        limits={B8A_LIMITS.comparisonRows}
-        textLimits={{ label: L('rows.*.label'), cell: L('rows.*.cells.*.text') }}
-        onChange={(rows, change) => setList(node, onChange, 'rows', rows, change)}
-      />
-      <ToggleField label={t('builderForms.b8a.comparison.prices')} hint={t('builderForms.b8a.comparison.linkedHint')} checked={p.show_prices} onChange={(show_prices) => patch(node, onChange, { show_prices })} />
-      <ToggleField label={t('builderForms.b8a.comparison.buttons')} hint={t('builderForms.b8a.comparison.linkedHint')} checked={p.show_buttons} onChange={(show_buttons) => patch(node, onChange, { show_buttons })} />
+    <FormGroups>
+      <FormGroup part="items" errors={errors} errorKeys={['columns']}>
+        <ItemList<ComparisonColumn>
+          label={t('builderForms.b8a.list.columns')}
+          noun={t('builderForms.noun.column')}
+          items={p.columns}
+          min={B8A_LIMITS.comparisonColumns.min}
+          max={B8A_LIMITS.comparisonColumns.max}
+          errors={errors}
+          errorPrefix="columns"
+          create={(id) => ({ id, title: 'New column', product_id: null, highlighted: false })}
+          summary={(column) => column.title + (column.highlighted ? ' ★' : '')}
+          onChange={setColumns}
+        >
+          {(column, i, update) => {
+            const e = itemErrors(errors, 'columns', i)
+            return (
+              <>
+                <TextField label={t('builderForms.b8a.column.title')} hint={t('builderForms.b8a.column.titleHint')} value={column.title} max={L('columns.*.title')} error={e.title} onChange={(title) => update({ title }, 'title')} />
+                <OptionalProductPicker
+                  label={t('builderForms.b8a.column.product')}
+                  hint={t('builderForms.b8a.column.productHint')}
+                  value={column.product_id}
+                  error={e.product_id}
+                  onChange={(product_id) => update({ product_id })}
+                />
+                <ToggleField label={t('builderForms.b8a.column.highlight')} checked={column.highlighted} onChange={(highlighted) => update({ highlighted })} />
+                <ItemBangla {...props} list="columns" itemId={column.id} fields={[{ name: 'title', label: t('builderForms.b8a.column.title'), base: column.title }]} />
+              </>
+            )
+          }}
+        </ItemList>
+      </FormGroup>
+      <FormGroup part="content" errors={errors} errorKeys={['rows']}>
+        {!props.setup && <DataStateHint node={node} />}
+        <ComparisonGrid
+          columns={p.columns}
+          rows={p.rows}
+          errors={rowErrors}
+          limits={B8A_LIMITS.comparisonRows}
+          textLimits={{ label: L('rows.*.label'), cell: L('rows.*.cells.*.text') }}
+          onChange={(rows, change) => setList(node, onChange, 'rows', rows, change)}
+        />
+      </FormGroup>
+      <FormGroup part="advanced" errors={errors} errorKeys={[]}>
+        <ToggleField label={t('builderForms.b8a.comparison.prices')} hint={t('builderForms.b8a.comparison.linkedHint')} checked={p.show_prices} onChange={(show_prices) => patch(node, onChange, { show_prices })} />
+        <ToggleField label={t('builderForms.b8a.comparison.buttons')} hint={t('builderForms.b8a.comparison.linkedHint')} checked={p.show_buttons} onChange={(show_buttons) => patch(node, onChange, { show_buttons })} />
+      </FormGroup>
       <Bangla
         {...props}
         fields={p.rows.flatMap((row, r) => [
@@ -409,7 +420,7 @@ export function ComparisonTableForm(props: B8aFormProps<ComparisonTableElement>)
             .map((column) => ({ name: `rows.${row.id}.cells.${column.id}.text`, label: t('builderForms.b8a.comparison.rowCell', { n: r + 1, column: column.title || t('builderForms.b8a.comparison.column') }), base: row.cells[column.id]!.text })),
         ])}
       />
-    </div>
+    </FormGroups>
   )
 }
 
@@ -483,37 +494,41 @@ export function BundleForm(props: B8aFormProps<BundleElement>) {
   const L = (field: string) => limit('bundle', field)
   const names = useProductNames(p.items.map((i) => i.product_id).filter(Boolean))
   return (
-    <div className="flex flex-col gap-4">
-      <ItemList<BundleItem>
-        label={t('builderForms.b8a.list.products')}
-        noun={t('builderForms.noun.product')}
-        items={p.items}
-        min={B8A_LIMITS.bundleItems.min}
-        max={B8A_LIMITS.bundleItems.max}
-        errors={errors}
-        create={(id) => ({ id, product_id: '' })}
-        summary={(item, i) => (item.product_id ? (names.get(item.product_id)?.name ?? t('builderForms.b8a.product.loading')) : t('builderForms.b8a.bundle.notChosen', { n: i + 1 }))}
-        lead={(item) => {
-          const image = item.product_id ? names.get(item.product_id)?.image_url : null
-          return (
-            <span className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded border bg-muted">
-              {image ? <img src={image} alt="" className="size-full object-cover" /> : null}
-            </span>
-          )
-        }}
-        onChange={(items, change) => setList(node, onChange, 'items', items, change)}
-      >
-        {(item, i, update) => (
-          <SingleProductPicker value={item.product_id || null} error={itemErrors(errors, 'items', i).product_id} onChange={(product_id) => update({ product_id })} />
-        )}
-      </ItemList>
-      {!props.setup && <DataStateHint node={node} />}
-      <TextField label={t('builderForms.common.title')} value={p.title} max={L('title')} error={errors.title} onChange={(title) => patch(node, onChange, { title }, 'title')} />
-      <TextField label={t('builderForms.common.text')} multiline hint={t('builderForms.b8a.bundle.textHint')} value={p.text} max={L('text')} error={errors.text} onChange={(text) => patch(node, onChange, { text }, 'text')} />
-      <TextField label={t('builderForms.common.buttonText')} value={p.button_label} max={L('button_label')} error={errors.button_label} onChange={(button_label) => patch(node, onChange, { button_label }, 'button_label')} />
-      <Note>
-        {t('builderForms.b8a.bundle.note')}
-      </Note>
+    <FormGroups>
+      <FormGroup part="items" errors={errors} errorKeys={['items']}>
+        <ItemList<BundleItem>
+          label={t('builderForms.b8a.list.products')}
+          noun={t('builderForms.noun.product')}
+          items={p.items}
+          min={B8A_LIMITS.bundleItems.min}
+          max={B8A_LIMITS.bundleItems.max}
+          errors={errors}
+          create={(id) => ({ id, product_id: '' })}
+          summary={(item, i) => (item.product_id ? (names.get(item.product_id)?.name ?? t('builderForms.b8a.product.loading')) : t('builderForms.b8a.bundle.notChosen', { n: i + 1 }))}
+          lead={(item) => {
+            const image = item.product_id ? names.get(item.product_id)?.image_url : null
+            return (
+              <span className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded border bg-muted">
+                {image ? <img src={image} alt="" className="size-full object-cover" /> : null}
+              </span>
+            )
+          }}
+          onChange={(items, change) => setList(node, onChange, 'items', items, change)}
+        >
+          {(item, i, update) => (
+            <SingleProductPicker value={item.product_id || null} error={itemErrors(errors, 'items', i).product_id} onChange={(product_id) => update({ product_id })} />
+          )}
+        </ItemList>
+      </FormGroup>
+      <FormGroup part="content" errors={errors} errorKeys={['button_label', 'text', 'title']}>
+        {!props.setup && <DataStateHint node={node} />}
+        <TextField label={t('builderForms.common.title')} value={p.title} max={L('title')} error={errors.title} onChange={(title) => patch(node, onChange, { title }, 'title')} />
+        <TextField label={t('builderForms.common.text')} multiline hint={t('builderForms.b8a.bundle.textHint')} value={p.text} max={L('text')} error={errors.text} onChange={(text) => patch(node, onChange, { text }, 'text')} />
+        <TextField label={t('builderForms.common.buttonText')} value={p.button_label} max={L('button_label')} error={errors.button_label} onChange={(button_label) => patch(node, onChange, { button_label }, 'button_label')} />
+        <Note>
+          {t('builderForms.b8a.bundle.note')}
+        </Note>
+      </FormGroup>
       <Bangla
         {...props}
         fields={[
@@ -522,7 +537,7 @@ export function BundleForm(props: B8aFormProps<BundleElement>) {
           { name: 'button_label', label: t('builderForms.common.buttonText'), base: p.button_label },
         ]}
       />
-    </div>
+    </FormGroups>
   )
 }
 

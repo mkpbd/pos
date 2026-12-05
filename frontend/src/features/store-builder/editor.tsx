@@ -16,20 +16,19 @@ import {
   type KeyboardCoordinateGetter,
 } from '@dnd-kit/core'
 import { useQueryClient } from '@tanstack/react-query'
-import { InfoIcon, SlidersHorizontalIcon } from 'lucide-react'
+import { ChartColumnIcon, FlaskConicalIcon, GlobeIcon, InfoIcon, LayersIcon, LayoutTemplateIcon, ListChecksIcon, MessageSquareIcon, PlusIcon, SlidersHorizontalIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { Button } from '@/components/ui/button'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Badge } from '@/components/ui/badge'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useCurrentUserQuery } from '@/features/auth/api'
 import { errorMessage } from '@/i18n/api-errors'
 import { translate, useT } from '@/i18n/use-i18n'
-import { MediaPicker } from '@/features/media/components/media-picker'
 import { useStoreFonts } from '@/features/storefront/api'
 import { useCan } from '@/features/auth/use-auth'
 import { ApiError } from '@/lib/api/client'
-import { cn } from '@/lib/utils'
 import type { CanvasProduct, SmallTarget } from '@/storefront/builder/canvas/protocol'
 import type { CanvasThemeSettings } from '@/storefront/builder/canvas/theme-override'
 import type { RenderSection } from '@/storefront/builder/types'
@@ -51,19 +50,15 @@ import {
 import { cancelSchedule, schedulePublish, submitForReview, withdrawReview, type VersionEntry } from './publishing-api'
 import { formatStoreTime } from './publishing/schedule-time'
 import { ReviewChip, ScheduleChip } from './publishing/status-chips'
-import { ReviewScreen, SubmitReviewDialog } from './publishing/review-dialogs'
 import { canvasSurroundings } from './publishing/surroundings'
 import { ProductPreviewPicker, type PreviewChoice } from './product-preview'
 import { entryTitle } from './publishing/version-names'
-import { VersionHistoryDialog, type CompareSupport } from './publishing/versions-panel'
+import type { CompareSupport } from './publishing/versions-panel'
 import { Autosave, problemCount, problemsByNode } from './autosave'
 import { CanvasFrame, type CanvasEditMessage, type CanvasHandle, type NodeUpload, type SpacingTarget } from './canvas-frame'
-import { CheckPanel } from './check-panel'
-import { InsightsPanel } from './insights/insights-panel'
 import { useInsights } from './insights/use-insights'
 import { useExperimentsUi } from './experiments/experiments-context'
 import { ExperimentsProvider } from './experiments/experiments-provider'
-import { ExperimentsPanel } from './experiments/experiments-panel'
 import { canHaveExperiments, experimentsOf } from './experiments/experiments-model'
 import { useCanvasArms } from './experiments/use-canvas-arms'
 import { usePageCheck } from './use-page-check'
@@ -78,14 +73,12 @@ import { resetColumnWidth, resizeColumns, setColumnWidth } from './column-resize
 import { EditorUiContext, nodeLabel, nodeName, useCommands, useEditorUi, type EditorUi } from './commands'
 import { ElementIcon } from './element-icon'
 import { globalKeys, useGlobalEntries, useGlobalsQuery } from './global-api'
-import { DetachConfirm, MakeGlobalDialog } from './global-dialogs'
 import { GlobalDocBar, GlobalDocPanel, GlobalRefPanel, GlobalSectionsPanel } from './global-panel'
 import { expandGlobals, globalContextFor, globalRefOf, isGlobalRef, mergedDeviceOrder, referencedGlobals } from './global-sections'
-import { ConflictDialog, LeaveDialog, LinkPrompt, PublishDialog } from './dialogs'
 import { documentTemplate, elementContext, isProductZone, kindInfo, productPreviewUrl } from './document-kind'
 import { TemplateSampleContext, useTemplateSampleState } from './template-sample-state'
 import { hasSamplePicker, templateLivePath } from './store-pages-api'
-import { computeDropTarget, layerDropTarget, type Dragged, type DropResult } from './drop-targets'
+import { computeDropTarget, layerDropTarget, sameDrop, sameTarget, type Dragged, type DropResult } from './drop-targets'
 import { Inspector, withSeo } from './inspector'
 import { withScrollProgress } from './inspector/b19-scroll'
 import { BREAKPOINT, DEVICE_LABEL, widthAt } from './inspector/style-model'
@@ -97,44 +90,66 @@ import { useAudienceBadges } from './audience/badges'
 import { usePreviewContext } from './audience/use-preview'
 import { useEditor, useEditorStoreApi, useSelectedIds } from './store'
 import { selectedNodes } from './selection'
-import { CommandBox } from './command-box'
 import { useCommandItems, type CommandActions } from './use-command-items'
-import { ShortcutSheet } from './shortcut-sheet'
-import { CopyToPagesDialog } from './copy-to-pages'
 import { canCopySectionsFrom } from './copy-to-pages-api'
 import { useUndoMemory } from './undo-memory'
 import { deviceView, resolveDeviceDrop } from './device-drop'
 import { spacingGuides } from './snapping'
-import { SiteStylesDrawer } from './site-styles'
 import { useSiteStyles } from './use-site-styles'
 import { Toolbar } from './toolbar'
+import { LeftRail, RAIL_BADGE, type RailEntry, type RailItem } from './left-rail'
+import { PanelHeader } from './panel-header'
 import { findNode, setColumnPreset, setNode, type DropTarget } from './tree'
-import { SaveTemplateDialog } from './templates/save-template-dialog'
-import { TemplatesPanel } from './templates/templates-panel'
 import { useTemplateInserter } from './templates/use-insert-template'
-import type { BuilderNode, Column, DocumentSection, InnerRowElement, Section } from '@/storefront/builder/types'
+import type { BuilderContent, BuilderNode, Column, Device, DocumentSection, InnerRowElement, Section } from '@/storefront/builder/types'
 import { usePreviewData } from './use-preview-data'
 import { readPopupSettings } from './popup-model'
 import { downloadExport } from './collab/collab-api'
 import { anchorIn, hitNode, isOpen, KEYBOARD_ANCHOR, otherViewers } from './collab/collab-model'
-import { AddressDialog } from './collab/address-dialog'
 import type { CommentPinLayer } from './collab/comment-pins'
-import { CommentsPanel } from './collab/comments-panel'
 import { PresenceBanner } from './collab/presence-ui'
 import { useComments } from './collab/use-comments'
 import { noteBlocked, usePresence } from './collab/use-presence'
-import { MotionThemesDialog } from './timeline/motion-themes-dialog'
-import { MotionTimelinePanel } from './timeline/motion-timeline'
 import { MotionUiContext, useMotionStudio } from './timeline/motion-ui'
-import { LayoutVariantsPanel } from './building/layout-panel'
 import { LayoutUiContext, useLayoutStudio } from './building/layout-ui'
 import { NextStripHost } from './building/next-strip-host'
 import type { NextStripPlace } from './building/next-strip'
 import { useNextSections } from './building/use-next-sections'
 import { EaseContext, useEase } from './easy/ease-context'
 import { easyHidesFix } from './easy/ease-store'
-import { GuidedTour } from './easy/guided-tour'
 import { CanvasTips } from './easy/tips'
+import { Later, LoadingBlock, onDemand } from './on-demand'
+
+/*
+ * B23a: loaded on first use (own chunks) — dialogs, the command box, the side panels. The editor
+ * opens with the toolbar, Add / Layers, the canvas and the inspector only.
+ */
+const panelLoading = <LoadingBlock className="m-4 h-64" />
+const PublishDialog = onDemand(() => import('./dialogs').then((m) => m.PublishDialog))
+const LinkPrompt = onDemand(() => import('./dialogs').then((m) => m.LinkPrompt))
+const ConflictDialog = onDemand(() => import('./dialogs').then((m) => m.ConflictDialog))
+const LeaveDialog = onDemand(() => import('./dialogs').then((m) => m.LeaveDialog))
+const MakeGlobalDialog = onDemand(() => import('./global-dialogs').then((m) => m.MakeGlobalDialog))
+const DetachConfirm = onDemand(() => import('./global-dialogs').then((m) => m.DetachConfirm))
+const CopyToPagesDialog = onDemand(() => import('./copy-to-pages').then((m) => m.CopyToPagesDialog))
+const SaveTemplateDialog = onDemand(() => import('./templates/save-template-dialog').then((m) => m.SaveTemplateDialog))
+const ShortcutSheet = onDemand(() => import('./shortcut-sheet').then((m) => m.ShortcutSheet))
+const CommandBox = onDemand(() => import('./command-box').then((m) => m.CommandBox))
+const SiteStylesDrawer = onDemand(() => import('./site-styles').then((m) => m.SiteStylesDrawer))
+const MediaPicker = onDemand(() => import('@/features/media/components/media-picker').then((m) => m.MediaPicker))
+const AddressDialog = onDemand(() => import('./collab/address-dialog').then((m) => m.AddressDialog))
+const VersionHistoryDialog = onDemand(() => import('./publishing/versions-panel').then((m) => m.VersionHistoryDialog))
+const ReviewScreen = onDemand(() => import('./publishing/review-dialogs').then((m) => m.ReviewScreen))
+const SubmitReviewDialog = onDemand(() => import('./publishing/review-dialogs').then((m) => m.SubmitReviewDialog))
+const MotionThemesDialog = onDemand(() => import('./timeline/motion-themes-dialog').then((m) => m.MotionThemesDialog))
+const MotionTimelinePanel = onDemand(() => import('./timeline/motion-timeline').then((m) => m.MotionTimelinePanel))
+const LayoutVariantsPanel = onDemand(() => import('./building/layout-panel').then((m) => m.LayoutVariantsPanel))
+const GuidedTour = onDemand(() => import('./easy/guided-tour').then((m) => m.GuidedTour))
+const CheckPanel = onDemand(() => import('./check-panel').then((m) => m.CheckPanel), panelLoading)
+const InsightsPanel = onDemand(() => import('./insights/insights-panel').then((m) => m.InsightsPanel), panelLoading)
+const ExperimentsPanel = onDemand(() => import('./experiments/experiments-panel').then((m) => m.ExperimentsPanel), panelLoading)
+const CommentsPanel = onDemand(() => import('./collab/comments-panel').then((m) => m.CommentsPanel), panelLoading)
+const TemplatesPanel = onDemand(() => import('./templates/templates-panel').then((m) => m.TemplatesPanel), panelLoading)
 
 /*
  * The full-screen store builder editor (B2): toolbar, Add / Layers panel, canvas, inspector;
@@ -294,10 +309,18 @@ export function Editor({ registry, canvasContext, autosaveOverrides }: EditorPro
           <EditorLayout autosave={autosave} canPublish={canPublish} canSubmit={canSubmit} canCustomHtml={canCustomHtml} canvasContext={canvasContext} registry={registry} queryClient={queryClient} />
         </ExperimentsProvider>
         <DeleteConfirm ids={deleteIds} onClose={() => setDeleteIds([])} />
-        <CopyToPages id={copySectionId} onClose={() => setCopySectionId(null)} />
-        <SaveTemplate id={saveTemplateId} onClose={() => setSaveTemplateId(null)} />
-        <MakeGlobalDialog sectionId={makeGlobalId} onClose={() => setMakeGlobalId(null)} />
-        <DetachConfirm refId={detachId} onClose={() => setDetachId(null)} />
+        <Later when={copySectionId !== null}>
+          <CopyToPages id={copySectionId} onClose={() => setCopySectionId(null)} />
+        </Later>
+        <Later when={saveTemplateId !== null}>
+          <SaveTemplate id={saveTemplateId} onClose={() => setSaveTemplateId(null)} />
+        </Later>
+        <Later when={makeGlobalId !== null}>
+          <MakeGlobalDialog sectionId={makeGlobalId} onClose={() => setMakeGlobalId(null)} />
+        </Later>
+        <Later when={detachId !== null}>
+          <DetachConfirm refId={detachId} onClose={() => setDetachId(null)} />
+        </Later>
       </TooltipProvider>
     </EditorUiContext>
   )
@@ -442,6 +465,8 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   const [activePending, setActivePending] = useState(false)
 
   const [tab, setTab] = useState<'add' | 'layers' | 'templates' | 'global'>('add')
+  // B23b: the left panel hidden by pressing its rail item again (until another panel opens).
+  const [collapsed, setCollapsed] = useState<{ item: RailItem; key: string } | null>(null)
   // B9: the Global tab where global sections fit (not in popups or in a global itself); no templates inside a global.
   const showGlobalTab = !single && globalContextFor(context) !== null
   const showTemplatesTab = !single
@@ -741,9 +766,10 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
       setCheckOpen(false)
       setInsightsOpen(false)
       setCommentsOpen(false)
+      setCollapsed(null)
     })
     return () => setAbBeforeOpen?.(null)
-  }, [setAbBeforeOpen, setInsightsOpen, setCommentsOpen])
+  }, [setAbBeforeOpen, setInsightsOpen, setCommentsOpen, setCollapsed])
   const checkTheme = useMemo(() => {
     // B15: the fonts in use feed the speed check ("Use fewer fonts").
     const typo = (themeSettings?.typography ?? canvasContext.bootstrap.theme.typography) as
@@ -769,10 +795,11 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   const [focus, setFocus] = useState<{ nodeId: string | null; tab: PageCheckTab; field: string | null; token: number } | null>(null)
   const openCheck = useCallback(() => {
     setCheckOpen(true)
+    setCollapsed(null)
     setInsightsOpen(false)
     setCommentsOpen(false)
     void runServerCheck(store.getState().content)
-  }, [runServerCheck, store, setCheckOpen, setInsightsOpen, setCommentsOpen])
+  }, [runServerCheck, store, setCheckOpen, setInsightsOpen, setCommentsOpen, setCollapsed])
   const showIssue = useCallback(
     (issue: PageCheckIssue) => {
       const id = issue.node_id ? ownerOf(issue.node_id) : null
@@ -1265,6 +1292,18 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   const [layerDrop, setLayerDrop] = useState<{ target: DropTarget; indicator: LayerIndicator } | null>(null)
   const start = useRef<{ x: number; y: number } | null>(null)
   const edge = useRef(0)
+  /*
+   * B23a: smooth on long pages. The canvas's place on screen is read once per drag; pointer moves
+   * are worked out once per animation frame (onDragMove and onDragOver of one move count once); an
+   * unchanged drop place keeps its state, so the editor draws again only when the indicator moves.
+   * `drop` holds what a drop lands on now.
+   */
+  const toCanvas = useRef<ReturnType<CanvasHandle['pointMapper']> | null>(null)
+  const drop = useRef<{ canvas: DropResult | null; layer: { target: DropTarget; indicator: LayerIndicator } | null }>({ canvas: null, layer: null })
+  const pendingMove = useRef<DragMoveEvent | null>(null)
+  const moveFrame = useRef(0)
+  const view = useRef<{ content: BuilderContent; device: Device; view: BuilderContent } | null>(null)
+  useEffect(() => () => cancelAnimationFrame(moveFrame.current), [])
 
   useEffect(() => {
     if (!dragged) return
@@ -1281,6 +1320,12 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
     setLayerDrop(null)
     start.current = null
     edge.current = 0
+    toCanvas.current = null
+    drop.current = { canvas: null, layer: null }
+    pendingMove.current = null
+    cancelAnimationFrame(moveFrame.current)
+    moveFrame.current = 0
+    view.current = null
   }
 
   const onDragStart = (event: DragStartEvent) => {
@@ -1290,43 +1335,65 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
     const activator = event.activatorEvent
     start.current = activator && 'clientX' in activator ? { x: (activator as PointerEvent).clientX, y: (activator as PointerEvent).clientY } : null
     setPointerDrag(start.current !== null)
+    toCanvas.current = start.current ? (canvas.current?.pointMapper() ?? null) : null
   }
 
-  const onDragMove = (event: DragMoveEvent) => {
-    const item = (event.active.data.current as { dragged?: Dragged } | undefined)?.dragged
-    if (!item) return
-    const state = store.getState()
+  const showDrop = (canvasNext: DropResult | null, layerNext: { target: DropTarget; indicator: LayerIndicator } | null) => {
+    const now = drop.current
+    if (!sameDrop(now.canvas, canvasNext)) setCanvasDrop(canvasNext)
+    else canvasNext = now.canvas
+    const sameLayer = now.layer === layerNext || (!!now.layer && !!layerNext && now.layer.indicator?.rowId === layerNext.indicator?.rowId && now.layer.indicator?.position === layerNext.indicator?.position && sameTarget(now.layer.target, layerNext.target))
+    if (!sameLayer) setLayerDrop(layerNext)
+    else layerNext = now.layer
+    drop.current = { canvas: canvasNext, layer: layerNext }
+  }
+
+  /** The content positions are worked out on (B12: a tablet's or phone's own order), kept while it is the same. */
+  const dropView = () => {
+    const { content, device } = store.getState()
+    if (view.current?.content !== content || view.current.device !== device) view.current = { content, device, view: deviceView(content, device) }
+    return view.current.view
+  }
+
+  const applyMove = () => {
+    const event = pendingMove.current
+    pendingMove.current = null
+    const item = (event?.active.data.current as { dragged?: Dragged } | undefined)?.dragged
+    if (!event || !item) return
     if (start.current) {
       const x = start.current.x + event.delta.x
       const y = start.current.y + event.delta.y
-      const point = canvas.current?.toCanvasPoint(x, y)
+      const point = toCanvas.current?.(x, y)
       if (point && canvas.current) {
         const viewport = canvas.current.viewport()
         edge.current = point.y < AUTOSCROLL_EDGE ? -1 : viewport.h > 0 && point.y > viewport.h - AUTOSCROLL_EDGE ? 1 : 0
-        // B12: on a tablet or phone the canvas draws the device's order; positions are worked out on it.
-        setCanvasDrop(computeDropTarget(deviceView(state.content, state.device), canvas.current.rects(), point, item, viewport.w))
-        setLayerDrop(null)
-        return
+        return showDrop(computeDropTarget(dropView(), canvas.current.rects(), point, item, viewport.w), null)
       }
       edge.current = 0
-      setCanvasDrop(null)
     }
     const over = event.over
     const overData = over?.data.current as { nodeId?: string } | undefined
-    if (!over || !overData?.nodeId) {
-      setLayerDrop(null)
-      return
-    }
+    if (!over || !overData?.nodeId) return showDrop(null, null)
     const active = event.active.rect.current.translated
     const middle = active ? active.top + active.height / 2 : 0
     const half = middle < over.rect.top + over.rect.height / 2 ? 'top' : 'bottom'
-    const result = layerDropTarget(deviceView(state.content, state.device), overData.nodeId, half, item)
-    setLayerDrop(result ? { target: result.target, indicator: { rowId: result.rowId, position: result.position } } : null)
+    const result = layerDropTarget(dropView(), overData.nodeId, half, item)
+    showDrop(null, result ? { target: result.target, indicator: { rowId: result.rowId, position: result.position } } : null)
+  }
+
+  const onDragMove = (event: DragMoveEvent) => {
+    pendingMove.current = event
+    moveFrame.current ||= requestAnimationFrame(() => {
+      moveFrame.current = 0
+      applyMove()
+    })
   }
 
   const onDragEnd = (event: DragEndEvent) => {
     const item = (event.active.data.current as { dragged?: Dragged } | undefined)?.dragged
-    const dropped = canvasDrop?.target ?? layerDrop?.target ?? null
+    // A move still waiting for its frame is where the pointer is now.
+    applyMove()
+    const dropped = drop.current.canvas?.target ?? drop.current.layer?.target ?? null
     resetDrag()
     if (!item || !dropped) return
     // B12: in Tablet / Mobile view a move within its own place changes only that device's order.
@@ -1415,8 +1482,17 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   const nextCommands = next.commandItems
   const commandItems = useMemo(() => (commandOpen && nextCommands.length > 0 ? [...nextCommands, ...baseCommandItems] : baseCommandItems), [commandOpen, nextCommands, baseCommandItems])
   const nextStrip = useCallback(
-    (place: NextStripPlace) => <NextStripHost place={place} next={next} onMore={() => setTab('templates')} />,
-    [next, setTab],
+    (place: NextStripPlace) => (
+      <NextStripHost
+        place={place}
+        next={next}
+        onMore={() => {
+          setCollapsed(null)
+          setTab('templates')
+        }}
+      />
+    ),
+    [next, setTab, setCollapsed],
   )
 
   const labelOf = useCallback((id: string) => {
@@ -1512,16 +1588,87 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
     setInsightsOpen(false)
     ab?.setOpen(false)
     setCommentsOpen(true)
+    setCollapsed(null)
     if (!thread) return void toast.info(translate('builderEditor.comment.deleted'))
     pickThread(thread.id)
-  }, [deepComment, commentsLoading, commentThreads, refreshComments, setSearchParams, setInsightsOpen, ab, setCommentsOpen, pickThread])
-  const toggleComments = () => {
-    if (commentsShown) return comments.setOpen(false)
+  }, [deepComment, commentsLoading, commentThreads, refreshComments, setSearchParams, setInsightsOpen, ab, setCommentsOpen, pickThread, setCollapsed])
+  /* ---------------------------------------------------------------- B23b left rail --------- */
+  const railActive: RailItem = checkOpen ? 'check' : insightsShown ? 'insights' : abShown ? 'ab' : commentsShown ? 'comments' : tab
+  // What is open; a change (any panel opened from anywhere) shows a hidden panel again.
+  const railKey = `${checkOpen}|${insights.open}|${ab?.open ?? false}|${comments.open}|${tab}`
+  const panelHidden = collapsed !== null && collapsed.item === railActive && collapsed.key === railKey
+  const pickRail = (item: RailItem) => {
+    if (item === railActive) return setCollapsed(panelHidden ? null : { item, key: railKey })
+    setCollapsed(null)
+    if (item === 'check') return openCheck()
+    if (item === 'ab') return ab?.setOpen(true)
     setCheckOpen(false)
-    setInsightsOpen(false)
+    if (item !== 'insights') setInsightsOpen(false)
+    if (item !== 'comments') comments.setOpen(false)
     ab?.setOpen(false)
-    comments.setOpen(true)
+    if (item === 'insights') return insights.setOpen(true)
+    if (item === 'comments') return comments.setOpen(true)
+    setTab(item)
   }
+  const railTabs: Record<'add' | 'layers' | 'templates' | 'global', RailEntry> = {
+    add: { id: 'add', label: t('builderEditor.tab.add'), icon: PlusIcon },
+    layers: { id: 'layers', label: t('builderEditor.tab.layers'), icon: LayersIcon },
+    templates: { id: 'templates', label: t('builderEditor.tab.templates'), icon: LayoutTemplateIcon },
+    global: { id: 'global', label: t('builderEditor.tab.global'), icon: GlobeIcon },
+  }
+  const TabIcon = railTabs[tab].icon
+  const checkCount = check.counts.errors + check.counts.warnings
+  const railGroups: RailEntry[][] = [
+    [railTabs.add, railTabs.layers, ...(showTemplatesTab ? [railTabs.templates] : []), ...(showGlobalTab ? [railTabs.global] : [])],
+    [
+      {
+        id: 'check',
+        label: t('builderEditor.cmd.check'),
+        icon: ListChecksIcon,
+        testId: 'check-page-button',
+        badge:
+          checkCount > 0 ? (
+            <Badge variant={check.counts.errors > 0 ? 'destructive' : 'warning'} className={RAIL_BADGE} data-testid="check-badge">
+              <span aria-hidden>{checkCount}</span>
+              <span className="sr-only">
+                {[check.counts.errors > 0 && t('builderEditor.check.errors', { count: check.counts.errors }), check.counts.warnings > 0 && t('builderEditor.check.warnings', { count: check.counts.warnings })].filter(Boolean).join(', ')}
+              </span>
+            </Badge>
+          ) : undefined,
+      },
+      {
+        id: 'comments',
+        label: t('builderEditor.comments.label'),
+        icon: MessageSquareIcon,
+        testId: 'comments-button',
+        badge:
+          comments.openCount > 0 ? (
+            <Badge variant="info" className={RAIL_BADGE} data-testid="comments-count">
+              <span aria-hidden>{comments.openCount}</span>
+              <span className="sr-only">{t('builderEditor.comments.open', { count: comments.openCount })}</span>
+            </Badge>
+          ) : undefined,
+      },
+      ...(insights.available ? [{ id: 'insights' as const, label: t('builderEditor.insights.label'), icon: ChartColumnIcon, testId: 'insights-button' }] : []),
+      ...(abAvailable && (!easy || abCount > 0)
+        ? [
+            {
+              id: 'ab' as const,
+              label: t('builderEditor.ab.label'),
+              icon: FlaskConicalIcon,
+              testId: 'ab-tests-button',
+              badge:
+                abCount > 0 ? (
+                  <Badge variant="secondary" className={RAIL_BADGE} data-testid="ab-tests-count">
+                    <span aria-hidden>{abCount}</span>
+                    <span className="sr-only">{t('builderEditor.ab.count', { count: abCount })}</span>
+                  </Badge>
+                ) : undefined,
+            },
+          ]
+        : []),
+    ],
+  ]
   const selectionForComment = useMemo(() => {
     const owner = ownerOf(selection)
     const found = owner ? findNode(content, owner) : null
@@ -1592,37 +1739,22 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
           onHistory={() => setHistoryOpen(true)}
           onShowProblem={showProblem}
           bangla={bangla}
-          check={{ errors: check.counts.errors, warnings: check.counts.warnings, open: checkOpen, onToggle: () => (checkOpen ? setCheckOpen(false) : openCheck()) }}
           onCommandBox={() => setCommandOpen(true)}
           onShortcuts={() => setShortcutsOpen(true)}
-          insights={
-            insights.available
-              ? {
-                  open: insights.open && !checkOpen,
-                  onToggle: () => {
-                    const next = !(insights.open && !checkOpen)
-                    if (next) setCheckOpen(false)
-                    if (next) ab?.setOpen(false)
-                    if (next) comments.setOpen(false)
-                    insights.setOpen(next)
-                  },
-                }
-              : undefined
-          }
-          abTests={abAvailable && (!easy || abCount > 0) ? { open: abShown, count: abCount, onToggle: () => ab.setOpen(!abShown) } : undefined}
           previewAs={!easy || previewContext !== null}
           ease={{ easy, onEasy: setEasy, onTour: startTour, onResetTips: resetTips }}
           sample={showSample}
           readOnly={readOnly}
           people={people}
-          comments={{ open: commentsShown, count: comments.openCount, onToggle: toggleComments }}
           onDownload={canManage && documentInfo.kind !== 'theme' ? () => void downloadCopy() : undefined}
           onMotionThemes={openMotionThemes}
           onPlayPage={playPage}
         />
         <PresenceBanner ui={presenceUi} />
         <div className="flex min-h-0 flex-1">
-          <nav aria-label={t('builderEditor.panels.label')} data-tour="add" className={cn('flex shrink-0 flex-col border-r bg-background', insightsShown || abShown || commentsShown ? 'w-96' : 'w-72')}>
+          <nav aria-label={t('builderEditor.panels.label')} data-tour="add" className="flex shrink-0 border-r bg-background">
+            <LeftRail groups={railGroups} active={railActive} open={!panelHidden} onPick={pickRail} />
+            <div hidden={panelHidden} className="flex w-72 min-w-0 flex-col" data-testid="left-panel">
             {checkOpen && (
               <CheckPanel
                 check={check}
@@ -1667,54 +1799,62 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
                 onClose={() => comments.setOpen(false)}
               />
             )}
-            <Tabs hidden={checkOpen || insightsShown || abShown || commentsShown} value={tab} onValueChange={(value) => setTab(value as 'add' | 'layers' | 'templates')} className="flex min-h-0 flex-1 flex-col gap-0">
-              <TabsList className={cn('m-2 grid w-auto', showGlobalTab && showTemplatesTab ? 'grid-cols-4' : showGlobalTab || showTemplatesTab ? 'grid-cols-3' : 'grid-cols-2')}>
-                <TabsTrigger value="add">{t('builderEditor.tab.add')}</TabsTrigger>
-                <TabsTrigger value="layers">{t('builderEditor.tab.layers')}</TabsTrigger>
-                {showTemplatesTab && <TabsTrigger value="templates">{t('builderEditor.tab.templates')}</TabsTrigger>}
-                {showGlobalTab && <TabsTrigger value="global">{t('builderEditor.tab.global')}</TabsTrigger>}
-              </TabsList>
-              <TabsContent value="add" className="flex min-h-0 flex-1 flex-col">
-                {/* B16: nothing can be added while someone else edits. */}
+            <div hidden={checkOpen || insightsShown || abShown || commentsShown} className="flex min-h-0 flex-1 flex-col">
+              <PanelHeader
+                title={railTabs[tab].label}
+                icon={<TabIcon />}
+                onClose={() => setCollapsed({ item: tab, key: railKey })}
+                closeLabel={t('builderEditor.rail.hidePanel')}
+              />
+              {tab === 'add' && (
+                // B16: nothing can be added while someone else edits.
                 <fieldset disabled={readOnly} className="m-0 flex min-h-0 min-w-0 flex-1 flex-col border-0 p-0">
                   <AddPanel registry={registry} context={context} template={template} canCustomHtml={canCustomHtml} />
                 </fieldset>
-              </TabsContent>
-              <TabsContent value="layers" className="flex min-h-0 flex-1 flex-col">
-                <LayersPanel indicator={layerDrop?.indicator ?? null} />
-              </TabsContent>
-              {showGlobalTab && (
-                <TabsContent value="global" className="flex min-h-0 flex-1 flex-col">
-                  <fieldset disabled={readOnly} className="m-0 flex min-h-0 min-w-0 flex-1 flex-col border-0 p-0">
-                    <GlobalSectionsPanel context={context} enabled={tab === 'global'} />
-                  </fieldset>
-                </TabsContent>
               )}
-              <TabsContent value="templates" className="flex min-h-0 flex-1 flex-col">
+              {tab === 'layers' && <LayersPanel indicator={layerDrop?.indicator ?? null} />}
+              {tab === 'global' && showGlobalTab && (
                 <fieldset disabled={readOnly} className="m-0 flex min-h-0 min-w-0 flex-1 flex-col border-0 p-0">
-                  <TemplatesPanel context={context} currentPreset={themeSettings?.preset ?? null} inserter={templates} enabled={tab === 'templates'} />
+                  <GlobalSectionsPanel context={context} enabled />
                 </fieldset>
-              </TabsContent>
-            </Tabs>
+              )}
+              {tab === 'templates' && (
+                <fieldset disabled={readOnly} className="m-0 flex min-h-0 min-w-0 flex-1 flex-col border-0 p-0">
+                  <TemplatesPanel context={context} currentPreset={themeSettings?.preset ?? null} inserter={templates} enabled />
+                </fieldset>
+              )}
+            </div>
+            </div>
           </nav>
           <main aria-label={t('builderEditor.canvas.label')} className="flex min-w-0 flex-1 flex-col" data-canvas-keys data-tour="canvas">
             {documentInfo.kind === 'global' ? <GlobalDocBar /> : info.placement && (
-              <div className="flex shrink-0 items-center gap-2 border-b bg-muted/40 px-4 py-2">
-                <p role="note" data-testid="document-placement" className="flex min-w-0 flex-1 items-center gap-2 text-sm text-muted-foreground">
-                  <InfoIcon className="size-4 shrink-0" aria-hidden />
-                  <span className="min-w-0">
-                    {info.placement}
-                    {productLayout && !layoutProduct && (
-                      <span className="block text-xs" data-testid="preview-product-note">
-                        {t('builderEditor.product.noneYet')}
-                      </span>
-                    )}
-                    {productZone && (
-                      <span className="block text-xs" data-testid="preview-product-note">
-                        {canvasProduct ? t('builderEditor.product.canvasOn', { name: canvasProduct.name }) : t('builderEditor.product.noMatch')}
-                      </span>
-                    )}
-                  </span>
+              <div className="flex h-10 shrink-0 items-center gap-2 border-b bg-background px-3">
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button type="button" variant="ghost" size="icon-sm" aria-label={t('builderEditor.placement.details')} className="text-muted-foreground">
+                      <InfoIcon />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent align="start" className="w-96 text-sm">
+                    <p>{info.placement}</p>
+                    {productLayout && !layoutProduct && <p className="text-xs text-muted-foreground">{t('builderEditor.product.noneYet')}</p>}
+                    {productZone && <p className="text-xs text-muted-foreground">{canvasProduct ? t('builderEditor.product.canvasOn', { name: canvasProduct.name }) : t('builderEditor.product.noMatch')}</p>}
+                  </PopoverContent>
+                </Popover>
+                <p role="note" data-testid="document-placement" className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+                  {info.placement}
+                  {productLayout && !layoutProduct && (
+                    <span data-testid="preview-product-note">
+                      {' · '}
+                      {t('builderEditor.product.noneYet')}
+                    </span>
+                  )}
+                  {productZone && (
+                    <span data-testid="preview-product-note">
+                      {' · '}
+                      {canvasProduct ? t('builderEditor.product.canvasOn', { name: canvasProduct.name }) : t('builderEditor.product.noMatch')}
+                    </span>
+                  )}
                 </p>
                 {productLayout && <ProductPreviewPicker value={layoutProduct} onChange={setChosenProduct} />}
                 {isPopup && (
@@ -1777,8 +1917,12 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
               nextStrip={readOnly || single || isPopup ? null : nextStrip}
               onSmallTargets={setSmallTargets}
             />
-            <MotionTimelinePanel nodeId={timelineId} onClose={closeTimeline} />
-            <LayoutVariantsPanel sectionId={layoutSectionId} onClose={closeLayouts} />
+            <Later when={timelineId !== null}>
+              <MotionTimelinePanel nodeId={timelineId} onClose={closeTimeline} />
+            </Later>
+            <Later when={layoutSectionId !== null}>
+              <LayoutVariantsPanel sectionId={layoutSectionId} onClose={closeLayouts} />
+            </Later>
             <CanvasTips />
           </main>
           <div className="flex w-80 shrink-0 flex-col border-l bg-background" data-testid="inspector-panel" data-tour="picture">
@@ -1875,84 +2019,111 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
         ) : null}
       </DragOverlay>
 
-      <SiteStylesDrawer open={stylesOpen} onOpenChange={setStylesOpen} styles={siteStyles} canPublish={canPublish} />
-      <CommandBox open={commandOpen} onOpenChange={setCommandOpen} items={commandItems} />
-      <MotionThemesDialog open={motionThemesOpen} onOpenChange={setMotionThemesOpen} />
-      <ShortcutSheet open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
-      <GuidedTour open={ease.tourOpen} onClose={ease.closeTour} />
-      <PublishDialog
-        open={publishOpen}
-        onOpenChange={setPublishOpen}
-        pending={publishPending}
-        error={publishError}
-        onPublish={(note, options) => void publish(note, options)}
-        popup={isPopup}
-        usedOn={documentInfo.kind === 'global' ? (documentInfo.usage?.usage_count ?? 0) : null}
-        check={check}
-        onShowCheck={() => {
-          setPublishOpen(false)
-          setCheckOpen(true)
-        }}
-        later={canPublish ? { timeZone, current: documentInfo.schedule, onSchedule: (at, note) => void scheduleLater(at, note) } : undefined}
-      />
-      <SubmitReviewDialog
-        open={submitOpen}
-        onOpenChange={setSubmitOpen}
-        pending={submitPending}
-        error={submitError}
-        onSubmit={(note) => void submitReview(note)}
-        noun={info.noun}
-        current={documentInfo.review}
-        check={check}
-      />
-      <ReviewScreen reviewId={reviewId} onClose={() => setReviewId(null)} onDecided={() => void reviewDecided()} />
-      <LinkPrompt
-        request={linkRequest}
-        onAnswer={(url) => {
-          setLinkRequest(null)
-          onCanvas(canvas, (c) => c.linkResult(url))
-        }}
-      />
-      <MediaPicker
-        open={replaceId !== null}
-        onOpenChange={(open) => !open && setReplaceId(null)}
-        title={findNode(content, replaceId)?.node.type === 'image' ? t('builderEditor.picture.replaceTitle') : t('builderEditor.picture.replaceBackground')}
-        selected={[]}
-        onConfirm={(ids) => {
-          const id = replaceId
-          setReplaceId(null)
-          if (id && ids[0] && applyPicture(id, ids[0])) toast.success(translate('builderEditor.picture.replaced'))
-        }}
-      />
-      <AddressDialog
-        open={addressOpen}
-        onOpenChange={setAddressOpen}
-        documentId={documentInfo.id}
-        slug={documentInfo.key.startsWith('landing:') ? documentInfo.key.slice('landing:'.length) : ''}
-        storeUrl={canvasContext.store_url}
-        onChanged={(result) => {
-          const previous = store.getState().document
-          const oldSlug = previous.key.slice('landing:'.length)
-          const newSlug = result.key.slice('landing:'.length)
-          store.getState().setDocument({ key: result.key, path: result.path, preview_url: result.preview_url ?? previous.preview_url?.replace(`/p/${oldSlug}`, `/p/${newSlug}`) ?? null })
-          refreshList()
-          toast.success(translate('builderEditor.address.moved', { path: result.path ?? `/p/${newSlug}` }))
-        }}
-      />
-      <ConflictDialog open={saveStatus === 'conflict'} pending={conflictPending} onChoose={chooseConflict} />
-      <VersionHistoryDialog
-        documentId={documentInfo.id}
-        open={historyOpen}
-        onOpenChange={setHistoryOpen}
-        liveVersionId={documentInfo.published?.version_id ?? null}
-        liveUrl={canvasContext.store_url && livePath(documentInfo, layoutSlug) ? `${canvasContext.store_url}${livePath(documentInfo, layoutSlug)}` : null}
-        canRestore={!readOnly}
-        canManage={!readOnly}
-        activity
-        onRestore={restore}
-        flush={() => autosave.flush()}
-        compare={compareSupport}
-      />
+      <Later when={stylesOpen}>
+        <SiteStylesDrawer open={stylesOpen} onOpenChange={setStylesOpen} styles={siteStyles} canPublish={canPublish} />
+      </Later>
+      <Later when={commandOpen}>
+        <CommandBox open={commandOpen} onOpenChange={setCommandOpen} items={commandItems} />
+      </Later>
+      <Later when={motionThemesOpen}>
+        <MotionThemesDialog open={motionThemesOpen} onOpenChange={setMotionThemesOpen} />
+      </Later>
+      <Later when={shortcutsOpen}>
+        <ShortcutSheet open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
+      </Later>
+      <Later when={ease.tourOpen}>
+        <GuidedTour open={ease.tourOpen} onClose={ease.closeTour} />
+      </Later>
+      <Later when={publishOpen}>
+        <PublishDialog
+          open={publishOpen}
+          onOpenChange={setPublishOpen}
+          pending={publishPending}
+          error={publishError}
+          onPublish={(note, options) => void publish(note, options)}
+          popup={isPopup}
+          usedOn={documentInfo.kind === 'global' ? (documentInfo.usage?.usage_count ?? 0) : null}
+          check={check}
+          onShowCheck={() => {
+            setPublishOpen(false)
+            setCheckOpen(true)
+            setCollapsed(null)
+          }}
+          later={canPublish ? { timeZone, current: documentInfo.schedule, onSchedule: (at, note) => void scheduleLater(at, note) } : undefined}
+        />
+      </Later>
+      <Later when={submitOpen}>
+        <SubmitReviewDialog
+          open={submitOpen}
+          onOpenChange={setSubmitOpen}
+          pending={submitPending}
+          error={submitError}
+          onSubmit={(note) => void submitReview(note)}
+          noun={info.noun}
+          current={documentInfo.review}
+          check={check}
+        />
+      </Later>
+      <Later when={reviewId !== null}>
+        <ReviewScreen reviewId={reviewId} onClose={() => setReviewId(null)} onDecided={() => void reviewDecided()} />
+      </Later>
+      <Later when={linkRequest !== null}>
+        <LinkPrompt
+          request={linkRequest}
+          onAnswer={(url) => {
+            setLinkRequest(null)
+            onCanvas(canvas, (c) => c.linkResult(url))
+          }}
+        />
+      </Later>
+      <Later when={replaceId !== null}>
+        <MediaPicker
+          open={replaceId !== null}
+          onOpenChange={(open) => !open && setReplaceId(null)}
+          title={findNode(content, replaceId)?.node.type === 'image' ? t('builderEditor.picture.replaceTitle') : t('builderEditor.picture.replaceBackground')}
+          selected={[]}
+          onConfirm={(ids) => {
+            const id = replaceId
+            setReplaceId(null)
+            if (id && ids[0] && applyPicture(id, ids[0])) toast.success(translate('builderEditor.picture.replaced'))
+          }}
+        />
+      </Later>
+      <Later when={addressOpen}>
+        <AddressDialog
+          open={addressOpen}
+          onOpenChange={setAddressOpen}
+          documentId={documentInfo.id}
+          slug={documentInfo.key.startsWith('landing:') ? documentInfo.key.slice('landing:'.length) : ''}
+          storeUrl={canvasContext.store_url}
+          onChanged={(result) => {
+            const previous = store.getState().document
+            const oldSlug = previous.key.slice('landing:'.length)
+            const newSlug = result.key.slice('landing:'.length)
+            store.getState().setDocument({ key: result.key, path: result.path, preview_url: result.preview_url ?? previous.preview_url?.replace(`/p/${oldSlug}`, `/p/${newSlug}`) ?? null })
+            refreshList()
+            toast.success(translate('builderEditor.address.moved', { path: result.path ?? `/p/${newSlug}` }))
+          }}
+        />
+      </Later>
+      <Later when={saveStatus === 'conflict'}>
+        <ConflictDialog open={saveStatus === 'conflict'} pending={conflictPending} onChoose={chooseConflict} />
+      </Later>
+      <Later when={historyOpen}>
+        <VersionHistoryDialog
+          documentId={documentInfo.id}
+          open={historyOpen}
+          onOpenChange={setHistoryOpen}
+          liveVersionId={documentInfo.published?.version_id ?? null}
+          liveUrl={canvasContext.store_url && livePath(documentInfo, layoutSlug) ? `${canvasContext.store_url}${livePath(documentInfo, layoutSlug)}` : null}
+          canRestore={!readOnly}
+          canManage={!readOnly}
+          activity
+          onRestore={restore}
+          flush={() => autosave.flush()}
+          compare={compareSupport}
+        />
+      </Later>
       <ConfirmDialog
         open={discardOpen}
         onOpenChange={setDiscardOpen}
@@ -1964,17 +2135,19 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
           void replaceDraft(() => discardDraft(documentInfo.id), translate('builderEditor.discard.done'))
         }}
       />
-      <LeaveDialog
-        open={leaveOpen}
-        onStay={() => {
-          setLeaveOpen(false)
-          if (blocker.state === 'blocked') blocker.reset()
-        }}
-        onLeave={() => {
-          setLeaveOpen(false)
-          if (blocker.state === 'blocked') blocker.proceed()
-        }}
-      />
+      <Later when={leaveOpen}>
+        <LeaveDialog
+          open={leaveOpen}
+          onStay={() => {
+            setLeaveOpen(false)
+            if (blocker.state === 'blocked') blocker.reset()
+          }}
+          onLeave={() => {
+            setLeaveOpen(false)
+            if (blocker.state === 'blocked') blocker.proceed()
+          }}
+        />
+      </Later>
     </DndContext>
     </LayoutUiContext>
     </EaseContext>

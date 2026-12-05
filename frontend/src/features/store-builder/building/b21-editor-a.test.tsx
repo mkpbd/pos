@@ -85,7 +85,7 @@ describe('B21 editor A: What next? and Try another layout', () => {
     const strip = await screen.findByTestId('next-strip')
     expect(strip).toHaveAccessibleName('What next? Suggested sections')
     expect(within(strip).getAllByRole('button').map((b) => b.textContent?.trim())).toEqual(['Add Customer reviews', 'Add Questions and answers', 'Add Call to action', 'More…'])
-    await user.click(screen.getByRole('tab', { name: 'Layers' }))
+    await user.click(screen.getByRole('button', { name: 'Layers' }))
     const before = sectionNames().length
 
     await user.click(within(strip).getByRole('button', { name: /Customer reviews/ }))
@@ -102,7 +102,7 @@ describe('B21 editor A: What next? and Try another layout', () => {
     mockEditor()
     await openEditor()
     await user.click(within(await screen.findByTestId('next-strip')).getByRole('button', { name: 'More…' }))
-    expect(screen.getByRole('tab', { name: 'Templates' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('button', { name: 'Templates' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('Ctrl+K lists "Suggested next" first', async () => {
@@ -132,7 +132,8 @@ describe('B21 editor A: What next? and Try another layout', () => {
     const { fromCanvas } = await openEditor()
     fromCanvas({ type: 'click', id: 's_story', ctrl: false, shift: false, meta: false })
     const toolbar = await screen.findByTestId('mini-toolbar')
-    await user.click(within(toolbar).getByRole('button', { name: 'Try another layout' }))
+    await user.click(within(toolbar).getByRole('button', { name: /More actions/ }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Try another layout' }))
     const panel = await screen.findByTestId('layout-variants')
     expect(panel).toHaveAccessibleName(/Try another layout/)
     const right = within(panel).getByRole('button', { name: /Picture on the right/ })

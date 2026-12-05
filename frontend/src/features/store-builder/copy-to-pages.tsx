@@ -102,7 +102,7 @@ export function CopyToPagesDialog({ section, openId, onClose }: { section: Docum
             <ul className="flex max-h-72 flex-col gap-1.5 overflow-y-auto text-sm" aria-label={t('builderEditor.copy.results')}>
               {results.map((r) => (
                 <li key={r.document_id} className="flex items-start gap-2">
-                  {r.status === 'copied' ? <CircleCheckIcon className="mt-0.5 size-4 shrink-0 text-green-600" aria-hidden /> : <CircleAlertIcon className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />}
+                  {r.status === 'copied' ? <CircleCheckIcon className="mt-0.5 size-4 shrink-0 text-success" aria-hidden /> : <CircleAlertIcon className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />}
                   <span>
                     <span className="font-medium">{titleOf(r)}</span>
                     {' '}

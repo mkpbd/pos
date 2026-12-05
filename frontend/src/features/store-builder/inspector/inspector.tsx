@@ -22,7 +22,7 @@ import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useI18n, useT } from '@/i18n/use-i18n'
 import type { AdminTranslate } from '@/i18n/types'
-import { elementMeta, isWrappedSectionType } from '@/storefront/builder/registry'
+import { elementMeta, isWrappedSectionType, PRODUCT_ELEMENT_TYPES } from '@/storefront/builder/registry'
 import type { StoreTemplateKey } from '@/storefront/builder/templates/types'
 import type { ButtonElement, DividerElement, Element, HeadingElement, ImageElement, InnerRowElement, Section, SpacerElement, TextElement, WrappedElement } from '@/storefront/builder/types'
 import { elementName } from '../builder-text'
@@ -30,27 +30,17 @@ import { documentTemplate, elementContext, kindInfo } from '../document-kind'
 import { AdvancedTab } from './advanced-tab'
 import { focusFieldSoon } from './check-focus'
 import { AiWriterBar } from './ai-writer'
-import { B4Form, type B4FormProps } from './b4-forms'
-import { B6Form } from './b6-forms'
-import { B8aForm } from './b8a-forms'
-import { B8bForm } from './b8b-forms'
-import { B17Form } from './b17-forms'
+import type { B4FormProps } from './b4-forms'
+import { B4Form, B6Form, B8aForm, B8bForm, B14Form, B17Form, B19Form, B20Form, P2aForm, PopupSettingsPanel, ProductForm, SeoPanel, WrappedSectionForm } from './lazy-forms'
 import { B17_TYPES } from './b17-model'
-import { B19Form } from './b19-forms'
 import { B19_TYPES } from './b19-model'
-import { B20Form } from './b20-forms'
 import { B20_TYPES } from './b20-model'
-import { B14Form } from './b14-forms'
 import { B14_TYPES } from './b14-model'
-import { P2aForm } from './order-form'
-import { PRODUCT_TYPES, ProductForm } from './product-forms'
 import { ToggleField } from './pickers'
 import { ButtonForm, ColumnInfo, DividerForm, HeadingForm, ImageForm, InnerRowForm, SectionForm, SpacerForm, TextForm } from './content-forms'
 import { errorMap, isInlineProblem } from './errors'
-import { PopupSettingsPanel } from './popup-settings'
 import { readPopupSettings } from '../popup-model'
 import { ElementSetupHost } from './setup-dialog'
-import { SeoPanel } from './seo-panel'
 import { hasSeo } from './seo-panel-model'
 import { CardHoverPicker } from './b18-card-hover'
 import { KenBurnsPicker, ReadingProgressPanel } from './b19-scroll-forms'
@@ -61,10 +51,11 @@ import { MultiInspector } from './common-style-form'
 import { findParent, otherAnchors } from './tree-lookup'
 import type { BuilderNode, InspectorChangeOptions, InspectorProps } from './types'
 import { B4_TYPES, B6_TYPES, B8A_TYPES, B8B_TYPES, P2A_TYPES, validateNode } from './validate'
-import { WrappedSectionForm } from './wrapped-form'
 import { TryLayoutButton } from '../building/try-layout-button'
 import { useEaseUi } from '../easy/ease-context'
 import { EasyModeSwitch, MoreOptionsLink } from '../easy/easy-controls'
+import { PanelHeader } from '../panel-header'
+import { FormGroup, FormGroups } from './inspector-group'
 
 const ICONS: Record<string, typeof HeadingIcon> = {
   section: PanelTopIcon,
@@ -78,6 +69,8 @@ const ICONS: Record<string, typeof HeadingIcon> = {
   inner_row: Columns2Icon,
 }
 const GROUP_ICONS: Record<string, typeof HeadingIcon> = { commerce: ShoppingBagIcon, marketing: MegaphoneIcon, content: FileTextIcon, product: ShoppingBagIcon }
+
+const PRODUCT_TYPES: ReadonlySet<string> = new Set(PRODUCT_ELEMENT_TYPES)
 
 /** Advanced tab error keys; everything else belongs to the Content tab. */
 const ADVANCED_KEYS = new Set(['starts_at', 'ends_at', 'anchor', 'visibility', 'hidden'])
@@ -167,14 +160,10 @@ function PageSettings({ document, content, locales, onCommand, errors, theme }: 
   const heading = t(kind === 'header' ? 'builderInspector.page.header' : kind === 'footer' ? 'builderInspector.page.footer' : kind === 'zone' ? 'builderInspector.page.area' : kind === 'product_layout' ? 'builderInspector.page.productPage' : template ? 'builderInspector.page.storePage' : 'builderInspector.page.page')
   const cms = (document.key ?? '').startsWith('cms:')
   return (
-    <div className="flex flex-col gap-5 p-4">
-      <div>
-        <div className="flex items-center gap-2">
-          <h2 className="min-w-0 flex-1 text-base font-semibold">{heading}</h2>
-          <EasyModeSwitch />
-        </div>
-        <p className="text-sm text-muted-foreground">{t('builderInspector.page.intro', { noun: info.noun })}</p>
-      </div>
+    <>
+    <PanelHeader title={heading} actions={<EasyModeSwitch />} />
+    <div className="flex flex-col gap-5 p-3">
+      <p className="text-sm text-muted-foreground">{t('builderInspector.page.intro', { noun: info.noun })}</p>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
         <dt className="text-muted-foreground">{t('builderInspector.page.title')}</dt>
         <dd className="min-w-0 break-words">{document.title}</dd>
@@ -246,7 +235,7 @@ function PageSettings({ document, content, locales, onCommand, errors, theme }: 
         />
       )}
       {kind === 'product_layout' && (
-        <div className="flex flex-col gap-2 rounded-md border p-3" data-testid="quick-buy-bar-setting">
+        <div className="flex flex-col gap-2 rounded-lg border p-3" data-testid="quick-buy-bar-setting">
           <h3 className="text-sm font-semibold">{t('builderInspector.page.quickBuy')}</h3>
           <ToggleField
             label={t('builderInspector.page.quickBuyShow')}
@@ -256,7 +245,7 @@ function PageSettings({ document, content, locales, onCommand, errors, theme }: 
           />
         </div>
       )}
-      <div className="flex flex-col gap-2 rounded-md border p-3">
+      <div className="flex flex-col gap-2 rounded-lg border p-3">
         <h3 className="text-sm font-semibold">{t('builderInspector.page.siteStyles')}</h3>
         <p className="text-sm text-muted-foreground">
           {(kind === 'zone' && (document.key ?? '').startsWith('zone:product.')) || kind === 'product_layout'
@@ -269,10 +258,17 @@ function PageSettings({ document, content, locales, onCommand, errors, theme }: 
         </Button>
       </div>
     </div>
+    </>
   )
 }
 
 type Tab = 'content' | 'style' | 'advanced'
+
+/**
+ * The panel; B23b: the shared FormField's hints and errors (`<id>-message`) read `text-xs` here, as
+ * the builder's own hints do (the app's other forms keep theirs).
+ */
+const PANEL = "flex min-h-0 flex-col overflow-y-auto [&_p[id$='-message']]:text-xs"
 
 /**
  * The right panel of the store builder: page settings, or the selected node's Content and
@@ -362,7 +358,7 @@ function SingleInspector({ content, node, document, registry, locales, errors: s
 
   if (!node) {
     return (
-      <aside ref={panel} aria-label={t('builderInspector.panel')} className="flex min-h-0 flex-col overflow-y-auto">
+      <aside ref={panel} aria-label={t('builderInspector.panel')} className={PANEL}>
         <ReadOnlyFields readOnly={readOnly}>
           {document.kind === 'popup' ? (
             <PopupSettingsPanel settings={readPopupSettings(content.popup)} document={document} problems={serverProblems} bangla={locales.includes('bn')} onCommand={onCommand} />
@@ -389,30 +385,36 @@ function SingleInspector({ content, node, document, registry, locales, errors: s
   // Columns show their own "Select the section" button in the Content tab.
   const parent = node.type === 'section' || node.type === 'column' ? null : findParent(content, node.id)
   const otherProblems = serverProblems.filter((p) => !isInlineProblem(node, p, bangla))
+  // The Content tab's Effects group: the card hover (B18) and the slow zoom (B19), not in Easy mode.
+  const cardHover = (!easy || !!errors.card_hover) && CARD_HOVER_ELEMENTS.has(node.type)
+  const kenBurns = (!easy || !!errors.ken_burns || !!errors.ken_burns_direction) && KEN_BURNS_TYPES.has(node.type)
 
   return (
-    <aside ref={panel} aria-label={t('builderInspector.panel')} className="flex min-h-0 flex-col overflow-y-auto">
-      <header className="flex items-center gap-2 border-b px-4 py-3">
-        <NodeIcon type={node.type} />
-        <h2 className="min-w-0 flex-1 truncate text-base font-semibold">{label}</h2>
-        <TryLayoutButton node={node} />
-        <EasyModeSwitch />
-        {parent && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label={t(parent.type === 'section' ? 'builderInspector.selectParent.section' : parent.type === 'column' ? 'builderInspector.selectParent.column' : 'builderInspector.selectParent.innerRow')}
-            title={t(parent.type === 'section' ? 'builderInspector.selectParent.sectionTitle' : parent.type === 'column' ? 'builderInspector.selectParent.columnTitle' : 'builderInspector.selectParent.innerRowTitle')}
-            onClick={() => onCommand({ type: 'select', nodeId: parent.id })}
-          >
-            <ArrowUpLeftIcon />
-          </Button>
-        )}
-      </header>
+    <aside ref={panel} aria-label={t('builderInspector.panel')} className={PANEL}>
+      <PanelHeader
+        icon={<NodeIcon type={node.type} />}
+        title={label}
+        actions={
+          <>
+            <TryLayoutButton node={node} />
+            {parent && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t(parent.type === 'section' ? 'builderInspector.selectParent.section' : parent.type === 'column' ? 'builderInspector.selectParent.column' : 'builderInspector.selectParent.innerRow')}
+                title={t(parent.type === 'section' ? 'builderInspector.selectParent.sectionTitle' : parent.type === 'column' ? 'builderInspector.selectParent.columnTitle' : 'builderInspector.selectParent.innerRowTitle')}
+                onClick={() => onCommand({ type: 'select', nodeId: parent.id })}
+              >
+                <ArrowUpLeftIcon />
+              </Button>
+            )}
+          </>
+        }
+      />
 
       {serverProblems.length > 0 && (
-        <div role="alert" className="mx-4 mt-3 flex gap-2 rounded-md border border-destructive/50 bg-destructive/5 p-3 text-sm">
+        <div role="alert" className="mx-3 mt-3 flex gap-2 rounded-lg border border-destructive/50 bg-destructive/5 p-3 text-sm">
           <CircleAlertIcon className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
           <div className="min-w-0">
             <p className="font-medium">
@@ -428,8 +430,9 @@ function SingleInspector({ content, node, document, registry, locales, errors: s
         </div>
       )}
 
-      <Tabs value={activeTab} onValueChange={(v) => setTab(v as Tab)} className="gap-0 px-4 pt-3 pb-6">
-        <TabsList className="w-full">
+      <Tabs value={activeTab} onValueChange={(v) => setTab(v as Tab)} className="gap-0 px-3 pt-2 pb-6">
+        {/* B23b: the line variant (inactive text on the panel, not on grey: AA contrast). */}
+        <TabsList variant="line" className="w-full border-b">
           <TabsTrigger value="content">
             {t('builderInspector.tab.content')}{contentErrors && <span className="size-1.5 rounded-full bg-destructive" aria-label={t('builderInspector.tab.hasProblems')} />}
           </TabsTrigger>
@@ -440,7 +443,7 @@ function SingleInspector({ content, node, document, registry, locales, errors: s
             </TabsTrigger>
           )}
         </TabsList>
-        <TabsContent value="content" className="pt-4">
+        <TabsContent value="content" className="pt-3">
           <ReadOnlyFields readOnly={readOnly}>
           <AiWriterBar key={node.id} node={node} documentId={document.id} bangla={bangla} onChange={onChange} labelOf={(type) => nodeLabel(t, { type } as BuilderNode, registry)} />
           <ContentForm
@@ -453,17 +456,23 @@ function SingleInspector({ content, node, document, registry, locales, errors: s
             documentId={document.id}
             b4={{ context, theme, icons, canCustomHtml, enums: registry.enums, limits: registry.limits, template }}
           />
-          {(!easy || errors.card_hover) && CARD_HOVER_ELEMENTS.has(node.type) && <CardHoverPicker node={node} onChange={onChange} error={errors.card_hover} />}
-          {(!easy || errors.ken_burns || errors.ken_burns_direction) && KEN_BURNS_TYPES.has(node.type) && <KenBurnsPicker node={node} onChange={onChange} error={errors.ken_burns ?? errors.ken_burns_direction} />}
+          {(cardHover || kenBurns) && (
+            <FormGroups className="mt-4">
+              <FormGroup part="effects" errors={errors} errorKeys={['card_hover', 'ken_burns', 'ken_burns_direction']}>
+                {cardHover && <CardHoverPicker node={node} onChange={onChange} error={errors.card_hover} />}
+                {kenBurns && <KenBurnsPicker node={node} onChange={onChange} error={errors.ken_burns ?? errors.ken_burns_direction} />}
+              </FormGroup>
+            </FormGroups>
+          )}
           </ReadOnlyFields>
         </TabsContent>
-        <TabsContent value="style" className="pt-4">
+        <TabsContent value="style" className="pt-3">
           <ReadOnlyFields readOnly={readOnly}>
             <StyleTab node={node} device={device} onChange={onChange} onCommand={onCommand} theme={theme} />
           </ReadOnlyFields>
         </TabsContent>
         {hasAdvanced && (
-          <TabsContent value="advanced" className="pt-4">
+          <TabsContent value="advanced" className="pt-3">
             <ReadOnlyFields readOnly={readOnly}>
             <AdvancedTab
               key={node.id}
@@ -476,7 +485,7 @@ function SingleInspector({ content, node, document, registry, locales, errors: s
           </TabsContent>
         )}
       </Tabs>
-      <MoreOptionsLink className="mx-4 mb-4 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground" />
+      <MoreOptionsLink className="mx-3 mb-4 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground" />
     </aside>
   )
 }

@@ -16,6 +16,7 @@ import { ItemList } from './item-list'
 import { ChoiceField, SingleProductPicker, TextField, ToggleField } from './pickers'
 import { StoreHoursEditor } from './store-hours-editor'
 import { DataStateHint } from './data-hint'
+import { FormGroup, FormGroups } from './inspector-group'
 
 type Props<N> = ElementFormProps<N>
 
@@ -61,78 +62,82 @@ export function TeamForm(props: Props<TeamElement>) {
     )
   }
   return (
-    <div className="flex flex-col gap-4">
-      <ItemList<TeamMember>
-        label={t('builderForms.b8a.list.people')}
-        noun={t('builderForms.noun.person')}
-        items={p.members}
-        min={B8A_LIMITS.teamMembers.min}
-        max={B8A_LIMITS.teamMembers.max}
-        errors={errors}
-        errorPrefix="members"
-        create={(id) => ({ id, media_id: null, name: 'New person', role: '', bio: '', links: [] })}
-        summary={(m) => [m.name, m.role].filter(Boolean).join(' · ')}
-        onChange={(members, change) => setList(node, onChange, 'members', members, change)}
-      >
-        {(member, i, update) => {
-          const e = itemErrors(errors, 'members', i)
-          return (
-            <>
-              <div className="flex flex-col gap-1.5">
-                <span className="text-sm font-medium">{t('builderForms.b6.look.photo')}</span>
-                <ImageChooser
-                  title={t('builderForms.b8a.team.choosePhoto')}
-                  value={member.media_id}
-                  error={e.media_id}
-                  onChange={(media_id, ref) =>
-                    onChange(
-                      { ...node, props: { ...p, members: p.members.map((m) => (m.id === member.id ? { ...m, media_id } : m)) } },
-                      ref ? { media: { [ref.id]: ref } } : undefined,
-                    )
-                  }
+    <FormGroups>
+      <FormGroup part="items" errors={errors} errorKeys={['members']}>
+        <ItemList<TeamMember>
+          label={t('builderForms.b8a.list.people')}
+          noun={t('builderForms.noun.person')}
+          items={p.members}
+          min={B8A_LIMITS.teamMembers.min}
+          max={B8A_LIMITS.teamMembers.max}
+          errors={errors}
+          errorPrefix="members"
+          create={(id) => ({ id, media_id: null, name: 'New person', role: '', bio: '', links: [] })}
+          summary={(m) => [m.name, m.role].filter(Boolean).join(' · ')}
+          onChange={(members, change) => setList(node, onChange, 'members', members, change)}
+        >
+          {(member, i, update) => {
+            const e = itemErrors(errors, 'members', i)
+            return (
+              <>
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-sm font-medium">{t('builderForms.b6.look.photo')}</span>
+                  <ImageChooser
+                    title={t('builderForms.b8a.team.choosePhoto')}
+                    value={member.media_id}
+                    error={e.media_id}
+                    onChange={(media_id, ref) =>
+                      onChange(
+                        { ...node, props: { ...p, members: p.members.map((m) => (m.id === member.id ? { ...m, media_id } : m)) } },
+                        ref ? { media: { [ref.id]: ref } } : undefined,
+                      )
+                    }
+                  />
+                  <Note>{t('builderForms.b8a.team.photoNote')}</Note>
+                </div>
+                <TextField label={t('builderForms.b8a.team.name')} hint={t('builderForms.b8a.team.nameHint')} value={member.name} max={L('name')} error={e.name} onChange={(name) => update({ name }, 'name')} />
+                <TextField label={t('builderForms.b8a.team.role')} hint={t('builderForms.b8a.team.roleHint')} value={member.role} max={L('role')} error={e.role} onChange={(role) => update({ role }, 'role')} />
+                <TextField label={t('builderForms.b8a.team.about')} multiline hint={t('builderForms.b8a.team.aboutHint')} value={member.bio} max={L('bio')} error={e.bio} onChange={(bio) => update({ bio }, 'bio')} />
+                <ItemList<TeamLink>
+                  label={t('builderForms.b8a.list.links')}
+                  noun={t('builderForms.noun.link')}
+                  items={member.links}
+                  min={B8A_LIMITS.teamLinks.min}
+                  max={B8A_LIMITS.teamLinks.max}
+                  errors={e}
+                  errorPrefix="links"
+                  create={(id) => ({ id, kind: 'instagram', url: '' })}
+                  summary={(link) => `${linkKindLabel(link.kind)}${link.url ? `: ${link.kind === 'email' ? emailOf(link.url) : link.url.replace(/^https:\/\/(www\.)?/, '')}` : ''}`}
+                  onChange={(links, change) => setLinks(member.id, links, change)}
+                >
+                  {(link, l, updateLink) => <TeamLinkFields link={link} update={updateLink} error={itemErrors(e, 'links', l).url ?? itemErrors(e, 'links', l).kind} />}
+                </ItemList>
+                <ItemBangla
+                  {...props}
+                  list="members"
+                  itemId={member.id}
+                  fields={[
+                    { name: 'role', label: t('builderForms.b8a.team.role'), base: member.role },
+                    { name: 'bio', label: t('builderForms.b8a.team.about'), base: member.bio, kind: 'textarea' },
+                  ]}
                 />
-                <Note>{t('builderForms.b8a.team.photoNote')}</Note>
-              </div>
-              <TextField label={t('builderForms.b8a.team.name')} hint={t('builderForms.b8a.team.nameHint')} value={member.name} max={L('name')} error={e.name} onChange={(name) => update({ name }, 'name')} />
-              <TextField label={t('builderForms.b8a.team.role')} hint={t('builderForms.b8a.team.roleHint')} value={member.role} max={L('role')} error={e.role} onChange={(role) => update({ role }, 'role')} />
-              <TextField label={t('builderForms.b8a.team.about')} multiline hint={t('builderForms.b8a.team.aboutHint')} value={member.bio} max={L('bio')} error={e.bio} onChange={(bio) => update({ bio }, 'bio')} />
-              <ItemList<TeamLink>
-                label={t('builderForms.b8a.list.links')}
-                noun={t('builderForms.noun.link')}
-                items={member.links}
-                min={B8A_LIMITS.teamLinks.min}
-                max={B8A_LIMITS.teamLinks.max}
-                errors={e}
-                errorPrefix="links"
-                create={(id) => ({ id, kind: 'instagram', url: '' })}
-                summary={(link) => `${linkKindLabel(link.kind)}${link.url ? `: ${link.kind === 'email' ? emailOf(link.url) : link.url.replace(/^https:\/\/(www\.)?/, '')}` : ''}`}
-                onChange={(links, change) => setLinks(member.id, links, change)}
-              >
-                {(link, l, updateLink) => <TeamLinkFields link={link} update={updateLink} error={itemErrors(e, 'links', l).url ?? itemErrors(e, 'links', l).kind} />}
-              </ItemList>
-              <ItemBangla
-                {...props}
-                list="members"
-                itemId={member.id}
-                fields={[
-                  { name: 'role', label: t('builderForms.b8a.team.role'), base: member.role },
-                  { name: 'bio', label: t('builderForms.b8a.team.about'), base: member.bio, kind: 'textarea' },
-                ]}
-              />
-            </>
-          )
-        }}
-      </ItemList>
-      <DeviceColumnsField label={t('builderForms.b8a.team.perRow')} noun={t('builderForms.noun.peopleCap')} value={p.columns} base={B8A_LIMITS.teamColumns} error={errors['columns.base'] ?? errors['columns.tablet'] ?? errors['columns.mobile']} onChange={(columns) => patch(node, onChange, { columns })} />
-      <ChoiceField
-        label={t('builderForms.common.look')}
-        value={p.style}
-        error={errors.style}
-        options={[{ value: 'card', label: t('builderForms.b8a.team.cards') }, { value: 'plain', label: t('builderForms.b6.iconStyle.plain') }, { value: 'circle', label: t('builderForms.b8a.team.round') }]}
-        onChange={(style) => patch(node, onChange, { style })}
-      />
-      <Note>{t('builderForms.b8a.team.note')}</Note>
-    </div>
+              </>
+            )
+          }}
+        </ItemList>
+      </FormGroup>
+      <FormGroup part="advanced" errors={errors} errorKeys={['columns.base', 'columns.mobile', 'columns.tablet', 'style']}>
+        <DeviceColumnsField label={t('builderForms.b8a.team.perRow')} noun={t('builderForms.noun.peopleCap')} value={p.columns} base={B8A_LIMITS.teamColumns} error={errors['columns.base'] ?? errors['columns.tablet'] ?? errors['columns.mobile']} onChange={(columns) => patch(node, onChange, { columns })} />
+        <ChoiceField
+          label={t('builderForms.common.look')}
+          value={p.style}
+          error={errors.style}
+          options={[{ value: 'card', label: t('builderForms.b8a.team.cards') }, { value: 'plain', label: t('builderForms.b6.iconStyle.plain') }, { value: 'circle', label: t('builderForms.b8a.team.round') }]}
+          onChange={(style) => patch(node, onChange, { style })}
+        />
+        <Note>{t('builderForms.b8a.team.note')}</Note>
+      </FormGroup>
+    </FormGroups>
   )
 }
 
@@ -190,52 +195,56 @@ export function PhotoGridForm(props: Props<PhotoGridElement>) {
   const { node, onChange, errors } = props
   const p = node.props
   return (
-    <div className="flex flex-col gap-4">
-      <ImageListField<PhotoGridImage>
-        label={t('builderForms.b8a.list.photos')}
-        noun={t('builderForms.noun.photo')}
-        list="images"
-        items={p.images}
-        range={B8A_LIMITS.photoImages}
-        errors={errors}
-        make={(id, media, media_id) => ({ id, media_id, alt: media?.alt ?? '', link: null })}
-        onChange={(images, change, media) => setList(node, onChange, 'images', images, change, media)}
-      >
-        {(item, i, update) => {
-          const e = itemErrors(errors, 'images', i)
-          return (
-            <>
-              <TextField label={t('builderForms.b6.alt')} hint={t('builderForms.b6.altHint')} value={item.alt} max={limit('photo_grid', 'images.*.alt')} error={e.alt} onChange={(alt) => update({ alt }, 'alt')} />
-              <LinkField label={t('builderForms.common.link')} value={item.link?.url ?? null} error={e.link} hint={t('builderForms.b8a.photos.linkHint')} onChange={(url) => update({ link: url === null ? null : { url } }, 'link')} />
-              <ImageListBangla {...props} list="images" item={item} captions={false} />
-            </>
-          )
-        }}
-      </ImageListField>
-      <DeviceColumnsField label={t('builderForms.b8a.photos.perRow')} noun={t('builderForms.noun.photosCap')} value={p.columns} base={B8A_LIMITS.photoColumns} error={errors['columns.base'] ?? errors['columns.tablet'] ?? errors['columns.mobile']} onChange={(columns) => patch(node, onChange, { columns })} />
-      <ChoiceField label={t('builderForms.b6.gallery.gap')} value={p.gap} error={errors.gap} options={[{ value: 'none', label: t('builderForms.b6.chart.values.none') }, { value: 'sm', label: t('builderForms.common.size.sm') }, { value: 'md', label: t('builderForms.common.size.md') }]} onChange={(gap) => patch(node, onChange, { gap })} />
-      <ChoiceField
-        label={t('builderForms.b8a.photos.hover')}
-        value={p.hover}
-        error={errors.hover}
-        options={[{ value: 'none', label: t('builderForms.b6.marquee.none') }, { value: 'zoom', label: t('builderForms.b8a.photos.zoom') }, { value: 'overlay', label: t('builderForms.b8a.photos.overlay') }]}
-        onChange={(hover) => patch(node, onChange, { hover })}
-      />
-      <ToggleField
-        label={t('builderForms.b8a.photos.profile')}
-        hint={t('builderForms.b8a.photos.profileHint')}
-        checked={p.profile !== null}
-        onChange={(on) => patch(node, onChange, { profile: on ? { label: '@yourshop', url: 'https://www.instagram.com/' } : null })}
-      />
-      {p.profile !== null && (
-        <>
-          <TextField label={t('builderForms.b8a.photos.profileName')} value={p.profile.label} max={limit('photo_grid', 'profile.label')} error={errors['profile.label']} onChange={(label) => patch(node, onChange, { profile: { ...p.profile!, label } }, 'profile.label')} />
-          <LinkField label={t('builderForms.b8a.photos.profileLink')} required value={p.profile.url} error={errors['profile.url'] ?? errors.profile} onChange={(url) => patch(node, onChange, { profile: { ...p.profile!, url: url ?? '' } }, 'profile.url')} />
-        </>
-      )}
-      <Note>{t('builderForms.b8a.photos.note')}</Note>
+    <FormGroups>
+      <FormGroup part="items" errors={errors} errorKeys={['images']}>
+        <ImageListField<PhotoGridImage>
+          label={t('builderForms.b8a.list.photos')}
+          noun={t('builderForms.noun.photo')}
+          list="images"
+          items={p.images}
+          range={B8A_LIMITS.photoImages}
+          errors={errors}
+          make={(id, media, media_id) => ({ id, media_id, alt: media?.alt ?? '', link: null })}
+          onChange={(images, change, media) => setList(node, onChange, 'images', images, change, media)}
+        >
+          {(item, i, update) => {
+            const e = itemErrors(errors, 'images', i)
+            return (
+              <>
+                <TextField label={t('builderForms.b6.alt')} hint={t('builderForms.b6.altHint')} value={item.alt} max={limit('photo_grid', 'images.*.alt')} error={e.alt} onChange={(alt) => update({ alt }, 'alt')} />
+                <LinkField label={t('builderForms.common.link')} value={item.link?.url ?? null} error={e.link} hint={t('builderForms.b8a.photos.linkHint')} onChange={(url) => update({ link: url === null ? null : { url } }, 'link')} />
+                <ImageListBangla {...props} list="images" item={item} captions={false} />
+              </>
+            )
+          }}
+        </ImageListField>
+      </FormGroup>
+      <FormGroup part="advanced" errors={errors} errorKeys={['columns.base', 'columns.mobile', 'columns.tablet', 'gap', 'hover', 'profile', 'profile.label', 'profile.url']}>
+        <DeviceColumnsField label={t('builderForms.b8a.photos.perRow')} noun={t('builderForms.noun.photosCap')} value={p.columns} base={B8A_LIMITS.photoColumns} error={errors['columns.base'] ?? errors['columns.tablet'] ?? errors['columns.mobile']} onChange={(columns) => patch(node, onChange, { columns })} />
+        <ChoiceField label={t('builderForms.b6.gallery.gap')} value={p.gap} error={errors.gap} options={[{ value: 'none', label: t('builderForms.b6.chart.values.none') }, { value: 'sm', label: t('builderForms.common.size.sm') }, { value: 'md', label: t('builderForms.common.size.md') }]} onChange={(gap) => patch(node, onChange, { gap })} />
+        <ChoiceField
+          label={t('builderForms.b8a.photos.hover')}
+          value={p.hover}
+          error={errors.hover}
+          options={[{ value: 'none', label: t('builderForms.b6.marquee.none') }, { value: 'zoom', label: t('builderForms.b8a.photos.zoom') }, { value: 'overlay', label: t('builderForms.b8a.photos.overlay') }]}
+          onChange={(hover) => patch(node, onChange, { hover })}
+        />
+        <ToggleField
+          label={t('builderForms.b8a.photos.profile')}
+          hint={t('builderForms.b8a.photos.profileHint')}
+          checked={p.profile !== null}
+          onChange={(on) => patch(node, onChange, { profile: on ? { label: '@yourshop', url: 'https://www.instagram.com/' } : null })}
+        />
+        {p.profile !== null && (
+          <>
+            <TextField label={t('builderForms.b8a.photos.profileName')} value={p.profile.label} max={limit('photo_grid', 'profile.label')} error={errors['profile.label']} onChange={(label) => patch(node, onChange, { profile: { ...p.profile!, label } }, 'profile.label')} />
+            <LinkField label={t('builderForms.b8a.photos.profileLink')} required value={p.profile.url} error={errors['profile.url'] ?? errors.profile} onChange={(url) => patch(node, onChange, { profile: { ...p.profile!, url: url ?? '' } }, 'profile.url')} />
+          </>
+        )}
+        <Note>{t('builderForms.b8a.photos.note')}</Note>
+      </FormGroup>
       <Bangla {...props} fields={p.profile ? [{ name: 'profile.label', label: t('builderForms.b8a.photos.profileName'), base: p.profile.label }] : []} />
-    </div>
+    </FormGroups>
   )
 }
 
@@ -250,23 +259,27 @@ export function StoreHoursForm(props: Props<StoreHoursElement>) {
   const me = useCurrentUserQuery()
   const timeZone = me.data?.organization?.timezone
   return (
-    <div className="flex flex-col gap-4">
-      <TextField label={t('builderForms.common.title')} value={p.title} max={limit('store_hours', 'title')} error={errors.title} onChange={(title) => patch(node, onChange, { title }, 'title')} />
-      <ChoiceField
-        label={t('builderForms.b8a.hours.weekStarts')}
-        value={p.week_starts}
-        error={errors.week_starts}
-        options={[{ value: 'sat', label: t('builderForms.b8a.day.sat') }, { value: 'sun', label: t('builderForms.b8a.day.sun') }, { value: 'mon', label: t('builderForms.b8a.day.mon') }]}
-        onChange={(week_starts) => patch(node, onChange, { week_starts })}
-      />
-      <StoreHoursEditor days={p.days} weekStarts={p.week_starts} errors={errors} onChange={(days, typing) => patch(node, onChange, { days }, typing ? `days.${typing}` : undefined)} />
-      <Note>{t('builderForms.b8a.hours.note24')}</Note>
-      <TextField label={t('builderForms.b8a.hours.note')} multiline hint={t('builderForms.b8a.hours.noteHint')} value={p.note} max={limit('store_hours', 'note')} error={errors.note} onChange={(note) => patch(node, onChange, { note }, 'note')} />
-      <ToggleField label={t('builderForms.b8a.hours.openNow')} hint={t('builderForms.b8a.hours.openNowHint')} checked={p.show_open_now} onChange={(show_open_now) => patch(node, onChange, { show_open_now })} />
-      <ToggleField label={t('builderForms.b8a.hours.today')} hint={t('builderForms.b8a.hours.todayHint')} checked={p.highlight_today} onChange={(highlight_today) => patch(node, onChange, { highlight_today })} />
-      {timeZone && <Note>{t('builderForms.b8a.hours.timeZone', { zone: timeZone })}</Note>}
+    <FormGroups>
+      <FormGroup part="content" errors={errors} errorKeys={['note', 'title', 'week_starts']}>
+        <TextField label={t('builderForms.common.title')} value={p.title} max={limit('store_hours', 'title')} error={errors.title} onChange={(title) => patch(node, onChange, { title }, 'title')} />
+        <ChoiceField
+          label={t('builderForms.b8a.hours.weekStarts')}
+          value={p.week_starts}
+          error={errors.week_starts}
+          options={[{ value: 'sat', label: t('builderForms.b8a.day.sat') }, { value: 'sun', label: t('builderForms.b8a.day.sun') }, { value: 'mon', label: t('builderForms.b8a.day.mon') }]}
+          onChange={(week_starts) => patch(node, onChange, { week_starts })}
+        />
+        <StoreHoursEditor days={p.days} weekStarts={p.week_starts} errors={errors} onChange={(days, typing) => patch(node, onChange, { days }, typing ? `days.${typing}` : undefined)} />
+        <Note>{t('builderForms.b8a.hours.note24')}</Note>
+        <TextField label={t('builderForms.b8a.hours.note')} multiline hint={t('builderForms.b8a.hours.noteHint')} value={p.note} max={limit('store_hours', 'note')} error={errors.note} onChange={(note) => patch(node, onChange, { note }, 'note')} />
+      </FormGroup>
+      <FormGroup part="advanced" errors={errors} errorKeys={[]}>
+        <ToggleField label={t('builderForms.b8a.hours.openNow')} hint={t('builderForms.b8a.hours.openNowHint')} checked={p.show_open_now} onChange={(show_open_now) => patch(node, onChange, { show_open_now })} />
+        <ToggleField label={t('builderForms.b8a.hours.today')} hint={t('builderForms.b8a.hours.todayHint')} checked={p.highlight_today} onChange={(highlight_today) => patch(node, onChange, { highlight_today })} />
+        {timeZone && <Note>{t('builderForms.b8a.hours.timeZone', { zone: timeZone })}</Note>}
+      </FormGroup>
       <Bangla {...props} fields={[{ name: 'title', label: t('builderForms.common.title'), base: p.title }, { name: 'note', label: t('builderForms.b8a.hours.note'), base: p.note, kind: 'textarea' }]} />
-    </div>
+    </FormGroups>
   )
 }
 
@@ -279,33 +292,37 @@ export function ProgressBarsForm(props: Props<ProgressBarsElement>) {
   const { node, onChange, errors } = props
   const p = node.props
   return (
-    <div className="flex flex-col gap-4">
-      <ItemList<ProgressItem>
-        label={t('builderForms.b8a.list.bars')}
-        noun={t('builderForms.noun.bar')}
-        items={p.items}
-        min={B8A_LIMITS.progressItems.min}
-        max={B8A_LIMITS.progressItems.max}
-        errors={errors}
-        create={(id) => ({ id, label: 'New bar', value: 50 })}
-        summary={(item) => `${item.label} · ${item.value} %`}
-        onChange={(items, change) => setList(node, onChange, 'items', items, change)}
-      >
-        {(item, i, update) => {
-          const e = itemErrors(errors, 'items', i)
-          return (
-            <>
-              <TextField label={t('builderForms.b6.counter.label')} value={item.label} max={limit('progress_bars', 'items.*.label')} error={e.label} onChange={(label) => update({ label }, 'label')} />
-              <NumberField label={t('builderForms.b8a.progress.value')} value={item.value} min={B8A_LIMITS.progressValue.min} max={B8A_LIMITS.progressValue.max} step={0.1} decimals={1} hint={t('builderForms.b8a.progress.valueHint')} error={e.value} onChange={(value) => update({ value }, 'value')} />
-              <ItemBangla {...props} list="items" itemId={item.id} fields={[{ name: 'label', label: t('builderForms.b6.counter.label'), base: item.label }]} />
-            </>
-          )
-        }}
-      </ItemList>
-      <ChoiceField label={t('builderForms.common.look')} value={p.style} error={errors.style} options={[{ value: 'bar', label: t('builderForms.b8a.list.bars') }, { value: 'ring', label: t('builderForms.b8a.progress.rings') }]} onChange={(style) => patch(node, onChange, { style })} />
-      <ToggleField label={t('builderForms.b8a.progress.showValue')} hint={t('builderForms.b8a.progress.showValueHint')} checked={p.show_value} onChange={(show_value) => patch(node, onChange, { show_value })} />
-      <ToggleField label={t('builderForms.b8a.progress.animate')} hint={t('builderForms.b8a.progress.animateHint')} checked={p.animate} onChange={(animate) => patch(node, onChange, { animate })} />
-    </div>
+    <FormGroups>
+      <FormGroup part="items" errors={errors} errorKeys={['items']}>
+        <ItemList<ProgressItem>
+          label={t('builderForms.b8a.list.bars')}
+          noun={t('builderForms.noun.bar')}
+          items={p.items}
+          min={B8A_LIMITS.progressItems.min}
+          max={B8A_LIMITS.progressItems.max}
+          errors={errors}
+          create={(id) => ({ id, label: 'New bar', value: 50 })}
+          summary={(item) => `${item.label} · ${item.value} %`}
+          onChange={(items, change) => setList(node, onChange, 'items', items, change)}
+        >
+          {(item, i, update) => {
+            const e = itemErrors(errors, 'items', i)
+            return (
+              <>
+                <TextField label={t('builderForms.b6.counter.label')} value={item.label} max={limit('progress_bars', 'items.*.label')} error={e.label} onChange={(label) => update({ label }, 'label')} />
+                <NumberField label={t('builderForms.b8a.progress.value')} value={item.value} min={B8A_LIMITS.progressValue.min} max={B8A_LIMITS.progressValue.max} step={0.1} decimals={1} hint={t('builderForms.b8a.progress.valueHint')} error={e.value} onChange={(value) => update({ value }, 'value')} />
+                <ItemBangla {...props} list="items" itemId={item.id} fields={[{ name: 'label', label: t('builderForms.b6.counter.label'), base: item.label }]} />
+              </>
+            )
+          }}
+        </ItemList>
+      </FormGroup>
+      <FormGroup part="advanced" errors={errors} errorKeys={['style']}>
+        <ChoiceField label={t('builderForms.common.look')} value={p.style} error={errors.style} options={[{ value: 'bar', label: t('builderForms.b8a.list.bars') }, { value: 'ring', label: t('builderForms.b8a.progress.rings') }]} onChange={(style) => patch(node, onChange, { style })} />
+        <ToggleField label={t('builderForms.b8a.progress.showValue')} hint={t('builderForms.b8a.progress.showValueHint')} checked={p.show_value} onChange={(show_value) => patch(node, onChange, { show_value })} />
+        <ToggleField label={t('builderForms.b8a.progress.animate')} hint={t('builderForms.b8a.progress.animateHint')} checked={p.animate} onChange={(animate) => patch(node, onChange, { animate })} />
+      </FormGroup>
+    </FormGroups>
   )
 }
 

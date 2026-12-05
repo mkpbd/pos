@@ -1,6 +1,22 @@
 /* The Style tab's groups per node type (B3). */
 
-import type { AdminMessageKey } from '@/i18n/types'
+import { createElement, type ReactNode } from 'react'
+import {
+  AlignCenterHorizontalIcon,
+  AlignCenterVerticalIcon,
+  AlignEndHorizontalIcon,
+  AlignEndVerticalIcon,
+  AlignHorizontalSpaceAroundIcon,
+  AlignHorizontalSpaceBetweenIcon,
+  AlignStartHorizontalIcon,
+  AlignStartVerticalIcon,
+  AlignVerticalSpaceAroundIcon,
+  AlignVerticalSpaceBetweenIcon,
+  StretchHorizontalIcon,
+  StretchVerticalIcon,
+  type LucideIcon,
+} from 'lucide-react'
+import type { AdminMessageKey, AdminTranslate } from '@/i18n/types'
 import { isWrappedSectionType } from '@/storefront/builder/registry'
 import type { BuilderNode } from './types'
 import { B6_TYPES, B8A_TYPES, P2A_TYPES } from './validate'
@@ -82,3 +98,37 @@ function baseGroups(node: BuilderNode): GroupSpec[] {
   return []
 }
 
+
+/* B23b: the Layout group's line-up choices as icon options (the name is the option's accessible name and hover title). */
+
+type LineUpOption<T extends string> = { value: T; label: string; title: string; icon: ReactNode }
+
+const option = <T extends string>(value: T, label: string, title: string, Icon: LucideIcon): LineUpOption<T> => ({ value, label, title, icon: createElement(Icon, { 'aria-hidden': true }) })
+
+/** "Line up elements" (a column: across) or "Line up columns" (a row: up and down). */
+export function alignOptions(t: AdminTranslate, isColumn: boolean): LineUpOption<'start' | 'center' | 'end' | 'stretch'>[] {
+  return isColumn
+    ? [
+        option('start', t('builderInspector.layout.left'), t('builderInspector.layout.left'), AlignStartVerticalIcon),
+        option('center', t('builderInspector.layout.centre'), t('builderInspector.layout.centre'), AlignCenterVerticalIcon),
+        option('end', t('builderInspector.layout.right'), t('builderInspector.layout.right'), AlignEndVerticalIcon),
+        option('stretch', t('builderInspector.layout.stretch'), t('builderInspector.layout.stretch'), StretchHorizontalIcon),
+      ]
+    : [
+        option('start', t('builderInspector.layout.top'), t('builderInspector.layout.top'), AlignStartHorizontalIcon),
+        option('center', t('builderInspector.layout.middle'), t('builderInspector.layout.middle'), AlignCenterHorizontalIcon),
+        option('end', t('builderInspector.layout.bottom'), t('builderInspector.layout.bottom'), AlignEndHorizontalIcon),
+        option('stretch', t('builderInspector.layout.stretch'), t('builderInspector.layout.stretch'), StretchVerticalIcon),
+      ]
+}
+
+/** "Spread up and down" (a column) or "Spread across" (a row). */
+export function justifyOptions(t: AdminTranslate, isColumn: boolean): LineUpOption<'start' | 'center' | 'end' | 'between' | 'around'>[] {
+  return [
+    option('start', t('builderInspector.layout.start'), t(isColumn ? 'builderInspector.layout.top' : 'builderInspector.layout.left'), isColumn ? AlignStartHorizontalIcon : AlignStartVerticalIcon),
+    option('center', t('builderInspector.layout.centre'), t('builderInspector.layout.centre'), isColumn ? AlignCenterHorizontalIcon : AlignCenterVerticalIcon),
+    option('end', t('builderInspector.layout.end'), t(isColumn ? 'builderInspector.layout.bottom' : 'builderInspector.layout.right'), isColumn ? AlignEndHorizontalIcon : AlignEndVerticalIcon),
+    option('between', t('builderInspector.layout.between'), t('builderInspector.layout.between'), isColumn ? AlignVerticalSpaceBetweenIcon : AlignHorizontalSpaceBetweenIcon),
+    option('around', t('builderInspector.layout.around'), t('builderInspector.layout.around'), isColumn ? AlignVerticalSpaceAroundIcon : AlignHorizontalSpaceAroundIcon),
+  ]
+}

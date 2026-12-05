@@ -45,14 +45,14 @@ class BuilderPages
 
     /**
      * The published page, or null when the document does not exist or was never published.
-     * B22c: the draft (never cached) for the one document a phone preview link opens — every
-     * storefront read of a document's published version comes through here.
+     * B22c / B23a: while a phone preview link is open, the draft (never cached) of every document
+     * of the link's organization — every storefront read of a published version comes through here.
      *
      * @return array<string, mixed>|null
      */
     public function published(string $key): ?array
     {
-        if ($this->link->opens($key)) {
+        if ($this->link->active()) {
             return $this->draft($key);
         }
 
@@ -82,6 +82,7 @@ class BuilderPages
      */
     public function parts(bool $draft): array
     {
+        $draft = $this->drafts($draft);
         $payload = fn (string $key) => $draft ? $this->draft($key) : $this->published($key);
         $zones = [];
         // P1b: the listing zones and the all-products `product.after` (as before); product pages get
@@ -118,11 +119,8 @@ class BuilderPages
      */
     public function productZones(string $productId, array $categoryIds, bool $draft): array
     {
+        $draft = $this->drafts($draft);
         $available = array_flip($draft ? $this->existingZoneKeys() : $this->publishedZoneKeys());
-        // B22c: the zone a phone preview link opens counts, published or not.
-        if ($this->link->key() !== null) {
-            $available[$this->link->key()] = true;
-        }
         $result = [];
         foreach (BuilderDocument::PRODUCT_ZONES as $zone) {
             $candidates = [
@@ -153,16 +151,13 @@ class BuilderPages
      */
     public function productLayout(string $productId, array $categoryIds, bool $draft): ?array
     {
+        $draft = $this->drafts($draft);
         $query = fn () => BuilderDocument::query()->where('kind', BuilderDocument::KIND_PRODUCT_LAYOUT);
         $available = array_flip($draft ? $query()->pluck('key')->all() : $this->version->remember(
             $this->tenant->requireOrganization(),
             'builder:product-layout-keys',
             fn () => $query()->whereNotNull('published_version_id')->pluck('key')->all(),
         ));
-        // B22c: the layout a phone preview link opens counts, published or not.
-        if ($this->link->key() !== null) {
-            $available[$this->link->key()] = true;
-        }
         foreach (self::targetedCandidates(fn (?string $type, ?string $id) => BuilderDocument::productLayoutKey($type, $id), $productId, $categoryIds) as $key) {
             if (isset($available[$key])) {
                 return $draft ? $this->draft($key) : $this->published($key);
@@ -234,7 +229,7 @@ class BuilderPages
     {
         $key = BuilderDocument::CMS_PREFIX.strtolower($pageId);
 
-        return $draft ? $this->draft($key) : $this->published($key);
+        return $this->drafts($draft) ? $this->draft($key) : $this->published($key);
     }
 
     /**
@@ -273,6 +268,7 @@ class BuilderPages
      */
     public function templates(bool $draft): array
     {
+        $draft = $this->drafts($draft);
         $keys = BuilderDocument::query()->where('kind', BuilderDocument::KIND_PAGE)
             ->where('key', 'like', BuilderDocument::TEMPLATE_PREFIX.'%')
             ->when(! $draft, fn (Builder $q) => $q->whereNotNull('published_version_id'))
@@ -280,8 +276,7 @@ class BuilderPages
 
         $result = [];
         foreach (ElementRegistry::TEMPLATES as $template) {
-            // B22c: the template a phone preview link opens counts, published or not.
-            $result[$template] = in_array(BuilderDocument::TEMPLATE_PREFIX.$template, $keys, true) || $this->link->opens(BuilderDocument::TEMPLATE_PREFIX.$template);
+            $result[$template] = in_array(BuilderDocument::TEMPLATE_PREFIX.$template, $keys, true);
         }
 
         return $result;
@@ -289,9 +284,9 @@ class BuilderPages
 
     public function hasPublishedHome(): bool
     {
-        // B22c: a phone preview link of the home page shows its draft, published or not.
-        return $this->link->opens(BuilderDocument::HOME)
-            || BuilderDocument::query()->where('key', BuilderDocument::HOME)->whereNotNull('published_version_id')->exists();
+        // B22c / B23a: while a phone preview link is open, the home page's draft shows, published or not.
+        return BuilderDocument::query()->where('key', BuilderDocument::HOME)
+            ->when(! $this->link->active(), fn (Builder $q) => $q->whereNotNull('published_version_id'))->exists();
     }
 
     /**
@@ -301,8 +296,8 @@ class BuilderPages
     public function landingTitle(string $slug, bool $draft): ?string
     {
         $query = BuilderDocument::query()->where('key', BuilderDocument::LANDING_PREFIX.$slug);
-        // B22c: a phone preview link of the page serves it, published or not.
-        if (! $draft && ! $this->link->opens(BuilderDocument::LANDING_PREFIX.$slug)) {
+        // B22c / B23a: while a phone preview link is open, any existing page is served.
+        if (! $this->drafts($draft)) {
             $query->whereNotNull('published_version_id');
         }
 
@@ -325,7 +320,7 @@ class BuilderPages
             return null;
         }
         $key = self::key($slug);
-        $payload = $draft ? $this->draft($key) : $this->published($key);
+        $payload = $this->drafts($draft) ? $this->draft($key) : $this->published($key);
         $media = (array) ($payload['media'] ?? []);
         $description = null;
         $image = null;
@@ -369,10 +364,20 @@ class BuilderPages
      */
     public function seo(string $key, bool $draft): ?array
     {
-        $payload = $draft ? $this->draft($key) : $this->published($key);
+        $payload = $this->drafts($draft) ? $this->draft($key) : $this->published($key);
         $seo = $payload['document']['seo'] ?? null;
 
         return is_array($seo) ? $seo : null;
+    }
+
+    /**
+     * B23a: a staff draft preview (`$draft`) or an open phone preview link — the link follows the
+     * shopper to every page of its organization's store, each shown as its draft (any existing
+     * document counts, published or not). The tenant scope keeps it to that organization.
+     */
+    private function drafts(bool $draft): bool
+    {
+        return $draft || $this->link->active();
     }
 
     /**

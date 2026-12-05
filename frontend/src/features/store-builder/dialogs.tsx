@@ -24,6 +24,7 @@ import type { PageCheck } from './use-page-check'
 import { countsText } from './page-check'
 import { safeLinkUrl } from './inline-edit'
 import { FirstPublishTip } from './easy/tips'
+import { SectionTitle } from './panel-header'
 
 /**
  * B10: the URL prompt of the canvas format bar's Link button. Answers a checked URL, '' (remove
@@ -106,29 +107,32 @@ function PublishCheck({ check, onShowAll }: { check: PageCheck; onShowAll?: () =
   const t = useT()
   const { counts, issues, server } = check
   const errors = issues.filter((i) => i.severity === 'error')
-  const tone = counts.errors > 0 ? 'border-destructive/40 bg-destructive/5' : counts.warnings > 0 ? 'border-amber-500/40 bg-amber-500/5' : 'border-border bg-muted/40'
+  const tone = counts.errors > 0 ? 'border-destructive/40 bg-destructive/5' : counts.warnings > 0 ? 'border-warning/40 bg-warning/8' : 'border-border bg-muted/40'
   const Icon = counts.errors > 0 ? CircleAlertIcon : counts.warnings > 0 ? TriangleAlertIcon : CircleCheckIcon
   return (
-    <section aria-label={t('builderEditor.pageCheck.section')} className={`flex flex-col gap-2 rounded-md border p-3 ${tone}`} data-testid="publish-check">
-      <p className="flex items-center gap-2 text-sm font-medium" role="status" aria-live="polite">
-        <Icon className={counts.errors > 0 ? 'size-4 text-destructive' : counts.warnings > 0 ? 'size-4 text-amber-700 dark:text-amber-400' : 'size-4 text-success'} aria-hidden />
-        {t('builderEditor.pageCheck.summary', { counts: countsText(counts) })}
-      </p>
-      {errors.length > 0 && (
-        <ul className="flex list-disc flex-col gap-1 pl-6 text-sm text-destructive" aria-label={t('builderEditor.pageCheck.errors')}>
-          {errors.slice(0, 3).map((issue) => (
-            <li key={issue.key}>{issue.message}</li>
-          ))}
-          {errors.length > 3 && <li className="list-none">{t('builderEditor.pageCheck.more', { count: errors.length - 3 })}</li>}
-        </ul>
-      )}
-      <ServerCheckNote server={server} onRetry={() => void check.runServer()} />
-      {counts.errors > 0 && <p className="text-xs text-muted-foreground">{t('builderEditor.pageCheck.canPublish')}</p>}
-      {onShowAll && counts.total > 0 && (
-        <Button type="button" variant="link" size="sm" className="h-auto w-fit p-0" onClick={onShowAll}>
-          {t('builderEditor.pageCheck.showAll')}
-        </Button>
-      )}
+    <section aria-label={t('builderEditor.pageCheck.section')} className="flex flex-col gap-2" data-testid="publish-check">
+      <SectionTitle as="h3">{t('builderEditor.pageCheck.section')}</SectionTitle>
+      <div className={`flex flex-col gap-2 rounded-lg border p-3 ${tone}`}>
+        <p className="flex items-center gap-2 text-sm font-medium" role="status" aria-live="polite">
+          <Icon className={counts.errors > 0 ? 'size-4 text-destructive' : counts.warnings > 0 ? 'size-4 text-warning-soft-foreground' : 'size-4 text-success'} aria-hidden />
+          {t('builderEditor.pageCheck.summary', { counts: countsText(counts) })}
+        </p>
+        {errors.length > 0 && (
+          <ul className="flex list-disc flex-col gap-1 pl-6 text-sm text-destructive" aria-label={t('builderEditor.pageCheck.errors')}>
+            {errors.slice(0, 3).map((issue) => (
+              <li key={issue.key}>{issue.message}</li>
+            ))}
+            {errors.length > 3 && <li className="list-none">{t('builderEditor.pageCheck.more', { count: errors.length - 3 })}</li>}
+          </ul>
+        )}
+        <ServerCheckNote server={server} onRetry={() => void check.runServer()} />
+        {counts.errors > 0 && <p className="text-xs text-muted-foreground">{t('builderEditor.pageCheck.canPublish')}</p>}
+        {onShowAll && counts.total > 0 && (
+          <Button type="button" variant="link" size="sm" className="h-auto w-fit p-0" onClick={onShowAll}>
+            {t('builderEditor.pageCheck.showAll')}
+          </Button>
+        )}
+      </div>
     </section>
   )
 }
@@ -167,7 +171,7 @@ export function PublishDialog({ open, onOpenChange, pending, error, onPublish, p
         </DialogHeader>
         <form
           id="publish-form"
-          className="flex flex-col gap-2"
+          className="flex flex-col gap-4"
           noValidate
           onSubmit={(e) => {
             e.preventDefault()
@@ -181,10 +185,15 @@ export function PublishDialog({ open, onOpenChange, pending, error, onPublish, p
         >
           {/* B21: the first time, a one-line tip: Check page looks for problems first. */}
           <FirstPublishTip onShowCheck={onShowCheck} />
-          <PublishWhenFields when={when} noun={noun} />
+          {/* B23b: the page check first, then Now / Later, then the note. */}
           {check && <PublishCheck check={check} onShowAll={onShowCheck} />}
-          <Label htmlFor="publish-note">{t('builderEditor.publishDlg.note')}</Label>
-          <Textarea id="publish-note" value={note} maxLength={160} onChange={(e) => setNote(e.target.value)} placeholder={t('builderEditor.publishDlg.notePlaceholder')} rows={2} />
+          <PublishWhenFields when={when} noun={noun} />
+          <div className="flex flex-col gap-2">
+            <SectionTitle as="label" htmlFor="publish-note">
+              {t('builderEditor.publishDlg.note')}
+            </SectionTitle>
+            <Textarea id="publish-note" value={note} maxLength={160} onChange={(e) => setNote(e.target.value)} placeholder={t('builderEditor.publishDlg.notePlaceholder')} rows={2} />
+          </div>
           {error && (
             <p role="alert" className="text-sm text-destructive">
               {error}

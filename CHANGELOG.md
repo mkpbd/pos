@@ -21,6 +21,31 @@ The online store can wear four looks — *Default* (unchanged), *Vegan Store*, *
 #### Tests
 - Backend 768 (PostgreSQL: 767 pass, 1 opt-in skip); vitest 900; mocked Playwright `storefront-themes.spec.ts` (each preset, desktop + mobile) and the admin preset mock.
 
+### B23a — Page builder: faster and lighter, known rough edges fixed
+
+First of three page-builder improvement phases (B23a speed and rough edges; B23b UI design and ease of use; B23c new design power). No new packages, no migration.
+
+#### Faster
+- **Smaller first download:** the editor downloads 347 kB gzip when it opens instead of 637 kB (−46 %). Its own first file is 92 kB instead of 247 kB.
+  - Dialogs, side panels (check, insights, A/B tests, comments, timeline, templates), the command box, each element family's settings form and the rich-text editor load the first time they are used (a short grey placeholder shows meanwhile).
+- **Layers on big pages:** only the rows in view are drawn. Opening Layers on a 2 460-row page takes 0.09 s instead of 2.2 s; keyboard, Find in Layers and drag-reorder work as before.
+- **Dragging on long pages:** about 6× cheaper per pointer move. The canvas position is read once per drag, moves are handled once per frame, and the editor redraws only when the drop place changes.
+- **Bundle budget:** `npm run check:builder-bundle` fails if the editor's first download grows more than 10 % past today's size.
+
+#### Fixed
+- **Product-page widgets show real data in the editor:** related products, reviews (first page and rating summary) and recently viewed (sample products, marked "Sample products" in the editor only) are filled in, instead of outlines. They use a new staff endpoint, `GET /storefront/builder/preview-product/{related|recently-viewed|reviews}`.
+- **A phone preview link now shows the drafts of every page of its store,** not just its own page.
+  - The link is kept while you click around and stays out of canonical / share links.
+  - Preview pages are noindex and record no visits or pixels.
+  - "Stop all links" ends the preview of the whole store.
+- **Page check counts the main heading per device:** a title hidden on phones no longer counts there. A page with no visible main heading on a device, or more than one, is flagged for that device. Product layouts are checked too.
+- **Restoring a version checks the custom-HTML permission like saving does:** without it, a version that would bring back custom HTML is refused (403 `CUSTOM_HTML_FORBIDDEN`).
+
+#### Tests
+- Backend full run 2385 tests: 2384 passed, 1 skipped (PostgreSQL); Pint clean.
+- vitest 3840 passed, 3 skipped; typecheck, lint, build and the bundle budget clean.
+- Browser tests not run (owner's instruction); windowed Layers scrolling and preview-link clicks need a manual look.
+
 ### BN3b — Back office in Bangla, part 3b: online-store admin
 
 Completes BN3: every back-office page except the page-builder editor now works in Bangla. No new packages. English text is unchanged.

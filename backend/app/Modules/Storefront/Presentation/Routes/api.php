@@ -147,6 +147,8 @@ Route::middleware(['auth:sanctum', 'tenant'])->prefix('storefront/builder')->gro
         Route::get('sample-context', [BuilderDocumentController::class, 'sampleContext']);
         // B22b: the product the canvas previews the product page layout with (drafts resolved).
         Route::get('preview-product', [BuilderProductLayoutController::class, 'previewProduct']);
+        // B23a: what its related / frequently bought / recently viewed / reviews widgets show.
+        Route::get('preview-product/{part}', [BuilderProductLayoutController::class, 'previewWidgets'])->whereIn('part', ['related', 'recently-viewed', 'reviews']);
         // B5: built-in and own templates (no content).
         Route::get('templates', [BuilderTemplateController::class, 'index']);
         // B16: presence (heartbeats; the edit lock), comments pinned on the page, the activity log.

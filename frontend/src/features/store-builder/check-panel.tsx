@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react'
-import { CircleAlertIcon, InfoIcon, LightbulbIcon, Loader2Icon, RefreshCwIcon, TriangleAlertIcon, XIcon } from 'lucide-react'
+import { CircleAlertIcon, CircleCheckIcon, LightbulbIcon, Loader2Icon, RefreshCwIcon, TriangleAlertIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
+import { PanelHeader, SectionTitle } from './panel-header'
 import { countsText, groupBySeverity, type PageCheckIssue, type PageCheckSeverity } from './page-check'
 import { speedScore } from './page-check-speed'
 import { SpeedScore } from './speed-score'
@@ -17,7 +18,7 @@ import type { PageCheck, ServerCheckState } from './use-page-check'
 const SEVERITY_ICON: Record<PageCheckSeverity, typeof CircleAlertIcon> = { error: CircleAlertIcon, warning: TriangleAlertIcon, tip: LightbulbIcon }
 const SEVERITY_TONE: Record<PageCheckSeverity, string> = {
   error: 'text-destructive',
-  warning: 'text-amber-700 dark:text-amber-400',
+  warning: 'text-warning-soft-foreground',
   tip: 'text-muted-foreground',
 }
 
@@ -32,7 +33,7 @@ export function ServerCheckNote({ server, onRetry }: { server: ServerCheckState;
   }
   if (server.status === 'failed') {
     return (
-      <div role="alert" className="flex flex-wrap items-center gap-2 text-xs text-amber-700 dark:text-amber-400">
+      <div role="alert" className="flex flex-wrap items-center gap-2 text-xs text-warning-soft-foreground">
         <TriangleAlertIcon className="size-3.5" aria-hidden /> {t('builderChecks.panel.serverFailed')}
         <Button type="button" variant="outline" size="sm" onClick={onRetry}>
           <RefreshCwIcon aria-hidden /> {t('builderChecks.panel.tryAgain')}
@@ -85,17 +86,18 @@ export function CheckPanel({ check, labelOf, onShow, onFix, onClose }: {
   useEffect(() => headingRef.current?.focus(), [])
   return (
     <section aria-labelledby="page-check-title" className="flex min-h-0 flex-1 flex-col" data-testid="check-panel">
-      <div className="flex items-center gap-2 border-b px-3 py-2">
-        <h2 id="page-check-title" ref={headingRef} tabIndex={-1} className="flex-1 text-sm font-semibold outline-none">
-          {t('builderChecks.panel.title')}
-        </h2>
-        <Button type="button" variant="ghost" size="icon-sm" aria-label={t('builderChecks.panel.checkAgain')} title={t('builderChecks.panel.checkAgain')} disabled={check.server.status === 'running'} onClick={() => void check.runServer()}>
-          <RefreshCwIcon />
-        </Button>
-        <Button type="button" variant="ghost" size="icon-sm" aria-label={t('builderChecks.panel.closeAria')} title={t('builderChecks.panel.close')} onClick={onClose}>
-          <XIcon />
-        </Button>
-      </div>
+      <PanelHeader
+        id="page-check-title"
+        headingRef={headingRef}
+        title={t('builderChecks.panel.title')}
+        closeLabel={t('builderChecks.panel.closeAria')}
+        onClose={onClose}
+        actions={
+          <Button type="button" variant="ghost" size="icon-sm" aria-label={t('builderChecks.panel.checkAgain')} title={t('builderChecks.panel.checkAgain')} disabled={check.server.status === 'running'} onClick={() => void check.runServer()}>
+            <RefreshCwIcon />
+          </Button>
+        }
+      />
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-3">
         <p role="status" aria-live="polite" className="text-sm font-medium" data-testid="check-summary">
           {countsText(check.counts)}
@@ -103,7 +105,7 @@ export function CheckPanel({ check, labelOf, onShow, onFix, onClose }: {
         <ServerCheckNote server={check.server} onRetry={() => void check.runServer()} />
         {groups.length === 0 ? (
           <p className="flex items-start gap-2 text-sm text-muted-foreground">
-            <InfoIcon className="mt-0.5 size-4 shrink-0" aria-hidden /> {t('builderChecks.panel.nothing')}
+            <CircleCheckIcon className="mt-0.5 size-4 shrink-0 text-success" aria-hidden /> {t('builderChecks.panel.nothing')}
           </p>
         ) : (
           groups.map((group) => (
@@ -120,7 +122,7 @@ export function CheckPanel({ check, labelOf, onShow, onFix, onClose }: {
           ))
         )}
         <div className="flex flex-col gap-2 border-t pt-3" data-testid="check-speed">
-          <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{t('builderChecks.panel.speed')}</h3>
+          <SectionTitle>{t('builderChecks.panel.speed')}</SectionTitle>
           <SpeedScore score={speed.score} rating={speed.rating} label={speed.label} />
           {speedIssues.length > 0 && (
             <ul className="divide-y" aria-label={t('builderChecks.panel.speed')}>

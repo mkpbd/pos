@@ -28,6 +28,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { useCurrentUserQuery } from '@/features/auth/api'
 import { aiEnabledFor } from '@/features/ai/api'
@@ -118,7 +119,7 @@ function LookPreview({ look }: { look: WizardLook }) {
   const motion =
     look === 'calm' ? 'motion-safe:animate-pulse' : look === 'lively' ? 'motion-safe:animate-bounce' : look === 'festive' ? 'motion-safe:animate-ping' : ''
   return (
-    <span aria-hidden className={cn('relative flex size-12 shrink-0 flex-col justify-center gap-1 overflow-hidden rounded-md border px-2', look === 'festive' ? 'bg-amber-50 text-amber-700' : look === 'lively' ? 'bg-sky-50 text-sky-700' : look === 'calm' ? 'bg-emerald-50 text-emerald-700' : 'bg-muted text-muted-foreground')}>
+    <span aria-hidden className={cn('relative flex size-12 shrink-0 flex-col justify-center gap-1 overflow-hidden rounded-md border px-2', look === 'festive' ? 'bg-warning/15 text-warning-soft-foreground' : look === 'lively' ? 'bg-info/15 text-info-soft-foreground' : look === 'calm' ? 'bg-success/15 text-success-soft-foreground' : 'bg-muted text-muted-foreground')}>
       <span className={cn(bar, 'w-3/4', look !== 'festive' && motion)} />
       <span className={cn(bar, 'w-1/2 opacity-60')} />
       {look === 'festive' && <SparklesIcon className={cn('absolute top-1 right-1 size-3', motion)} />}
@@ -254,6 +255,9 @@ function CategoryChips({ value, onChange }: { value: string[]; onChange: (next: 
   )
 }
 
+/** The festival picker's "the next one" (a Select item can't have an empty value). */
+const NEXT_FESTIVAL = '__next__'
+
 /** The festival of a festival page (default: the next one coming up). */
 function FestivalChoice({ value, onChange, error }: { value: string; onChange: (key: string) => void; error?: string }) {
   const { w, lang } = useWords()
@@ -263,20 +267,19 @@ function FestivalChoice({ value, onChange, error }: { value: string; onChange: (
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor="wizard-festival">{w('festival')}</Label>
-      <select
-        id="wizard-festival"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        aria-invalid={!!error || undefined}
-        className="h-9 rounded-md border bg-background px-3 text-sm focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
-      >
-        <option value="">{w('festivalNext')}</option>
-        {list.map((festival) => (
-          <option key={festival.key} value={festival.key}>
-            {lang === 'bn' ? festival.name_bn : festival.name}
-          </option>
-        ))}
-      </select>
+      <Select value={value || NEXT_FESTIVAL} onValueChange={(next) => onChange(next === NEXT_FESTIVAL ? '' : next)}>
+        <SelectTrigger id="wizard-festival" aria-invalid={!!error || undefined} className="w-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={NEXT_FESTIVAL}>{w('festivalNext')}</SelectItem>
+          {list.map((festival) => (
+            <SelectItem key={festival.key} value={festival.key}>
+              {lang === 'bn' ? festival.name_bn : festival.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
       {error && <p className="text-sm text-destructive">{error}</p>}
     </div>
   )
@@ -607,13 +610,13 @@ function WizardSteps({ onOpenChange, initialType = 'home', onBuilt }: WizardDial
             </div>
             <fieldset className="flex flex-col gap-2">
               <legend className="mb-1 text-sm font-medium">{w('language')}</legend>
-              <div className="inline-flex w-fit flex-wrap gap-1 rounded-full border p-1">
+              <div className="flex h-8 w-fit rounded-lg border border-input bg-muted/50 p-0.5 dark:bg-input/30">
                 {WIZARD_LANGUAGES.map((option) => (
                   <label
                     key={option}
                     className={cn(
-                      'cursor-pointer rounded-full px-3 py-1 text-sm font-medium has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50',
-                      language === option ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
+                      'flex cursor-pointer items-center rounded-md px-3 text-xs font-medium has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50',
+                      language === option ? 'bg-background text-foreground shadow-xs ring-1 ring-border dark:bg-input/60' : 'text-muted-foreground hover:bg-background/60 hover:text-foreground',
                     )}
                   >
                     <input type="radio" name="wizard-language" value={option} checked={language === option} onChange={() => setLanguage(option)} className="sr-only" />

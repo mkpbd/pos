@@ -1,5 +1,6 @@
 import { ApiError, request, type ApiSuccess, type RequestOptions } from '@/lib/api/client'
 import { getLocaleRuntime } from './i18n/runtime'
+import { previewLinkToken } from './preview-link'
 
 /**
  * The storefront's API client. It builds on the shared envelope client, which already sends
@@ -24,11 +25,12 @@ export const CSRF_REFRESH_PATH = '/store/account/me'
 /**
  * B22c: a phone preview link (`?preview=draft&preview_token=…`, made in the page builder) shows a
  * draft without signing in. The token is read from the page URL on each call, passed on unchanged
- * and never stored; the API ignores a token that is wrong or expired.
+ * and never stored; the API ignores a token that is wrong or expired. B23a: after clicking on to
+ * another page, the token the store was opened with (./preview-link.ts, memory only).
  */
 function previewToken(): string | null {
   if (typeof window === 'undefined') return null
-  return new URLSearchParams(window.location.search).get('preview_token') || null
+  return previewLinkToken(window.location.search)
 }
 
 function withLang(path: string, options: RequestOptions): [string, RequestOptions] {

@@ -17,7 +17,7 @@ import { authKeys } from '@/features/auth/api'
 import { useT } from '@/i18n/use-i18n'
 import type { CurrentUser } from '@/features/auth/types'
 import { cn } from '@/lib/utils'
-import { Segmented } from '../controls'
+import { HelpTip, Segmented } from '../controls'
 import { aiOffReason, describeWriteError, writeWithAi, type AiWriteError, type AiWriteInput } from './ai-writer-api'
 import {
   applyProposals,
@@ -70,17 +70,17 @@ export function AiWriterBar({ node, documentId, bangla, onChange, labelOf }: Pro
 
   if (!on) {
     return (
-      <div className="mb-4 flex gap-2 rounded-md border border-dashed p-3 text-sm" data-testid="ai-writer-off">
-        <SparklesIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
-        <p className="text-muted-foreground">
-          <span className="font-medium text-foreground">{t('builderInspector.ai.isOff')}</span> {aiOffReason('disabled')}
-        </p>
+      // B23b: one muted line; the reason (and who can turn it on) in a HelpTip.
+      <div className="mb-3 flex h-8 items-center gap-1.5 text-xs text-muted-foreground" data-testid="ai-writer-off">
+        <SparklesIcon className="size-3.5 shrink-0" aria-hidden />
+        <span>{t('builderInspector.ai.isOff')}</span>
+        <HelpTip label={t('builderInspector.ai.isOff')} text={aiOffReason('disabled')} />
       </div>
     )
   }
 
   return (
-    <div className="mb-4 flex flex-col gap-2" data-testid="ai-writer-bar">
+    <div className="mb-3 flex flex-col gap-2" data-testid="ai-writer-bar">
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="outline" size="sm" onClick={() => { setDone(null); setOpen('write') }}>
           <SparklesIcon data-icon="inline-start" /> {t(section ? 'builderInspector.ai.writeSection' : 'builderInspector.ai.write')}

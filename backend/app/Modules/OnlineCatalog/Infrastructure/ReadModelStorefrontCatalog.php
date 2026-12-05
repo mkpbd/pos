@@ -40,6 +40,11 @@ class ReadModelStorefrontCatalog implements StorefrontCatalog
         return $this->productPage->show($slug, true, true);
     }
 
+    public function previewRelated(string $slug): array
+    {
+        return $this->productPage->related($slug, true);
+    }
+
     public function categoryChain(string $type, string $id): array
     {
         $categoryId = $type === 'category' ? $id : DB::table('products')

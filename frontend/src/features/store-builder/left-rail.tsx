@@ -1,0 +1,88 @@
+import { useRef, type KeyboardEvent, type ReactNode } from 'react'
+import type { LucideIcon } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { useT } from '@/i18n/use-i18n'
+import { cn } from '@/lib/utils'
+
+/*
+ * B23b: the 44 px icon rail left of the editor's panel (Add, Layers, Templates, Global | Check, Comments,
+ * Insights, A/B). One toolbar with arrow-key moves; the item whose panel shows is pressed. Pressing it
+ * again hides the panel (the canvas gets the room); pressing it once more shows it again.
+ */
+
+export type RailItem = 'add' | 'layers' | 'templates' | 'global' | 'check' | 'comments' | 'insights' | 'ab'
+
+export type RailEntry = {
+  id: RailItem
+  label: string
+  icon: LucideIcon
+  /** A count badge (a `Badge` with its sr-only words). */
+  badge?: ReactNode
+  testId?: string
+}
+
+export function LeftRail({ groups, active, open, onPick }: { groups: RailEntry[][]; active: RailItem; open: boolean; onPick: (item: RailItem) => void }) {
+  const t = useT()
+  const ref = useRef<HTMLDivElement>(null)
+  // One tab stop: the active item (the first one when the active panel has no button).
+  const all = groups.flat()
+  const focusable = all.some((entry) => entry.id === active) ? active : all[0]?.id
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const keys = ['ArrowDown', 'ArrowUp', 'Home', 'End']
+    if (!keys.includes(event.key)) return
+    const buttons = Array.from(ref.current?.querySelectorAll<HTMLButtonElement>('button[data-rail]') ?? [])
+    const at = buttons.indexOf(document.activeElement as HTMLButtonElement)
+    if (buttons.length === 0) return
+    event.preventDefault()
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : (at + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length
+    buttons[next]?.focus()
+  }
+  return (
+    <div
+      ref={ref}
+      role="toolbar"
+      aria-orientation="vertical"
+      aria-label={t('builderEditor.rail.label')}
+      onKeyDown={onKeyDown}
+      className="flex w-11 shrink-0 flex-col items-center gap-1 border-r bg-background py-2"
+      data-testid="left-rail"
+    >
+      {groups
+        .filter((group) => group.length > 0)
+        .map((group, index) => (
+          <div key={group[0]!.id} className={cn('flex flex-col items-center gap-1', index > 0 && 'mt-1 border-t pt-2')}>
+            {group.map(({ id, label, icon: Icon, badge, testId }) => {
+              const pressed = active === id && open
+              return (
+                <Tooltip key={id}>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant={pressed ? 'secondary' : 'ghost'}
+                      size="icon"
+                      data-rail={id}
+                      tabIndex={id === focusable ? 0 : -1}
+                      aria-pressed={pressed}
+                      aria-current={active === id ? 'true' : undefined}
+                      onClick={() => onPick(id)}
+                      data-testid={testId}
+                      className="relative"
+                    >
+                      <Icon aria-hidden />
+                      <span className="sr-only">{label}</span>
+                      {badge}
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="right">{pressed ? t('builderEditor.rail.hide', { label }) : label}</TooltipContent>
+                </Tooltip>
+              )
+            })}
+          </div>
+        ))}
+    </div>
+  )
+}
+
+/** Placement of a `Badge` count on a rail button (its number aria-hidden, its words sr-only). */
+export const RAIL_BADGE = 'pointer-events-none absolute -top-1 -right-1 h-4 min-w-4 px-1 text-[11px] leading-none'

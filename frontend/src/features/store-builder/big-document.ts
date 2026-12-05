@@ -50,11 +50,11 @@ function width(count: number): Json {
   return { base, tablet: count > 2 ? 50 : base, mobile: 100 }
 }
 
-/** The big document (a fresh copy each call). */
-export function bigDocument(): BuilderContent {
+/** The big document (a fresh copy each call); B23a: `count` sections makes a longer one (150 ≈ 2 000 Layers rows). */
+export function bigDocument(count = BIG_SECTIONS): BuilderContent {
   let n = 0
   const sections: Json[] = []
-  for (let s = 0; s < BIG_SECTIONS; s += 1) {
+  for (let s = 0; s < count; s += 1) {
     const columnCount = 2 + (s % 3)
     const columns: Json[] = []
     for (let c = 0; c < columnCount; c += 1) {

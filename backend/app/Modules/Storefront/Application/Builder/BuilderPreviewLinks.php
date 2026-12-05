@@ -17,8 +17,9 @@ use Illuminate\Support\Facades\DB;
  * first). Creating and revoking are audited — never with the token or its hash.
  *
  * On the store, open() is called once per request (ResolveStorefront) with `?preview_token=`: a
- * live link of the request's organization opens its document's draft through PreviewLinkScope;
- * anything else leaves the published store, with no hint whether the token ever existed.
+ * live link of the request's organization opens the drafts of that organization's builder pages
+ * through PreviewLinkScope (B23a: not only its own document, so the shopper can click through the
+ * store); anything else leaves the published store, with no hint whether the token ever existed.
  */
 class BuilderPreviewLinks
 {
@@ -84,7 +85,8 @@ class BuilderPreviewLinks
 
     /**
      * The storefront request's `?preview_token=` (the organization is already in the tenant
-     * context): a live link opens its document's draft for this request; anything else is ignored.
+     * context, and the lookup is scoped to it): a live link opens the organization's drafts for
+     * this request; anything else is ignored.
      */
     public function open(string $token): void
     {
@@ -95,7 +97,7 @@ class BuilderPreviewLinks
         $document = BuilderPreviewLink::query()->live()->where('token_hash', self::hash($token))
             ->with('document')->first()?->document;
         if ($document !== null && in_array($document->kind, BuilderDocument::BUILDER_KINDS, true)) {
-            $this->scope->open($document->id, $document->key);
+            $this->scope->open($document->id);
         }
     }
 

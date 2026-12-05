@@ -1,6 +1,6 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import { bigDocument } from './big-document'
-import { layerButton, measure, mountBigEditor, settle } from './perf-harness'
+import { layerButton, measure, mountBigEditor, settle, showLayer } from './perf-harness'
 import { walk } from './tree'
 
 /*
@@ -42,7 +42,8 @@ describe('B22c render budget (big page)', () => {
   it('typing, selecting, moving and undo redraw only what changed', { timeout: 120_000 }, async () => {
     const { sent } = await mountBigEditor()
     await settle(50)
-    expect(screen.getAllByRole('treeitem').length).toBeGreaterThan(800)
+    // B23a: Layers draws the rows near the visible part only (820 rows on this page).
+    expect(screen.getAllByRole('treeitem').length).toBeLessThan(80)
 
     const heading = firstOf('s30', 'heading')
     fireEvent.click(layerButton(heading))
@@ -82,6 +83,7 @@ describe('B22c render budget (big page)', () => {
     expect(restored.indexOf('layer-s20')).toBe(restored.indexOf('layer-s21') - 1)
     fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true })
     await settle()
+    showLayer(heading)
     expect(within(screen.getByTestId(`layer-${heading}`)).getByText(before)).toBeInTheDocument()
   })
 })

@@ -108,14 +108,14 @@ export function ColumnHandles({ row, rects, scale, onResize }: {
         data-testid={`column-resize-${column.id}`}
         onPointerDown={onPointerDown}
         onKeyDown={onKeyDown}
-        className="group pointer-events-auto absolute z-20 flex w-3 -translate-x-1/2 cursor-col-resize touch-none items-center justify-center outline-none"
+        className="group pointer-events-auto absolute z-20 flex w-6 -translate-x-1/2 cursor-col-resize touch-none items-center justify-center outline-none"
         style={{ left: x, top, height }}
       >
-        {guide && <span data-testid="column-guide" className="absolute -inset-y-4 left-1/2 -translate-x-1/2 border-l border-dashed border-blue-600" aria-hidden />}
-        <span className={`h-full w-1 rounded-full ${dragging ? 'bg-blue-600' : 'bg-blue-600/60 group-hover:bg-blue-600 group-focus-visible:bg-blue-600'}`} aria-hidden />
-        <span className="absolute top-1/2 size-3 -translate-y-1/2 rounded-full border-2 border-white bg-blue-600 shadow" aria-hidden />
+        {guide && <span data-testid="column-guide" className="absolute -inset-y-4 left-1/2 -translate-x-1/2 border-l border-dashed border-builder-accent" aria-hidden />}
+        <span className={`h-full w-1 rounded-full ${dragging ? 'bg-builder-accent' : 'bg-builder-accent/60 group-hover:bg-builder-accent group-focus-visible:bg-builder-accent group-focus-visible:ring-3 group-focus-visible:ring-builder-accent/40'}`} aria-hidden />
+        <span className="absolute top-1/2 size-3 -translate-y-1/2 rounded-full border-2 border-builder-accent-foreground bg-builder-accent shadow" aria-hidden />
         {(dragging || pair) && (
-          <span data-testid="column-resize-label" className="absolute top-1/2 left-1/2 -translate-x-1/2 translate-y-3 rounded bg-blue-600 px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap text-white shadow">
+          <span data-testid="column-resize-label" className="absolute top-1/2 left-1/2 -translate-x-1/2 translate-y-3 rounded bg-builder-accent px-1.5 py-0.5 text-xs font-medium whitespace-nowrap text-builder-accent-foreground shadow">
             {pair ? `${pair[0]} % | ${pair[1]} %` : `${widths[index]} % | ${widths[index + 1]} %`}
             {guide ? ` · ${guide.label}` : ''}
           </span>

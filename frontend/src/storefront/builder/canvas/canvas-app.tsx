@@ -101,8 +101,8 @@ function outlineCss(frame: RenderFrame | null, dropTarget: string | null = null)
   const [selection] = safeIds([frame.selection])
   const [hover] = safeIds([frame.hover])
   for (const id of safeIds(frame.errors ?? [])) rules.push(`[data-b="${id}"]{outline:2px solid #dc2626 !important;outline-offset:-2px}`)
-  if (hover && hover !== selection) rules.push(`[data-b="${hover}"]{outline:1px dashed #2563eb !important;outline-offset:-1px}`)
-  if (selection) rules.push(`[data-b="${selection}"]{outline:2px solid #2563eb !important;outline-offset:-2px}`)
+  if (hover && hover !== selection) rules.push(`[data-b="${hover}"]{outline:1px dashed var(--builder-accent) !important;outline-offset:-1px}`)
+  if (selection) rules.push(`[data-b="${selection}"]{outline:2px solid var(--builder-accent) !important;outline-offset:-2px}`)
   return rules.join('\n')
 }
 
@@ -115,6 +115,7 @@ function audienceCss(hidden: readonly string[]): string {
 
 /** Editor-only affordances: empty columns get room to drop into; nothing looks clickable. */
 const EDITOR_CSS = `
+:root{--builder-accent:#2563eb} /* B23b: mirrors the admin builder-accent token (light value: the store page is light) */
 .b-col:empty{min-height:72px;outline:1px dashed #94a3b8;outline-offset:-6px;background:repeating-linear-gradient(135deg,transparent 0 8px,rgba(148,163,184,.12) 8px 16px)}
 .b-page a,.b-page button,.b-page input,.b-page label{cursor:default}
 html{scroll-behavior:auto}

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { ArrowLeftIcon, Loader2Icon, MonitorSmartphoneIcon } from 'lucide-react'
+import { ArrowLeftIcon, MonitorSmartphoneIcon } from 'lucide-react'
 import { ErrorState } from '@/components/common/state-views'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useT } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 import { useCanvasContextQuery, useDocumentQuery, useElementsQuery, type DocumentDetail } from '../api'
@@ -95,15 +96,48 @@ function DocumentEditorRoute({ documentId }: { documentId: string }) {
     )
   }
 
-  if (!document.data || stale || !elements.data || !context.data) {
-    return (
-      <div role="status" aria-label={t('builderChecks.editor.opening')} className="flex min-h-svh items-center justify-center">
-        <Loader2Icon className="size-6 animate-spin text-muted-foreground" aria-hidden />
-      </div>
-    )
-  }
+  if (!document.data || stale || !elements.data || !context.data) return <EditorSkeleton label={t('builderChecks.editor.opening')} />
 
   return <LoadedEditor detail={document.data} registry={localizeElements(elements.data)} canvasContext={context.data} />
+}
+
+/** B23b: the editor's shape while it opens — the toolbar, the rail and the three panels. */
+function EditorSkeleton({ label }: { label: string }) {
+  const rows = (count: number) => Array.from({ length: count }, (_, i) => <Skeleton key={i} className="h-8 w-full" />)
+  return (
+    <div role="status" aria-label={label} aria-busy className="fixed inset-0 flex flex-col bg-background" data-testid="editor-skeleton">
+      <div className="flex h-14 shrink-0 items-center gap-3 border-b px-2" aria-hidden>
+        <Skeleton className="size-8" />
+        <div className="flex flex-1 flex-col gap-1.5">
+          <Skeleton className="h-4 w-40" />
+          <Skeleton className="h-3 w-24" />
+        </div>
+        <Skeleton className="h-8 w-56" />
+        <div className="flex flex-1 justify-end gap-2">
+          <Skeleton className="h-8 w-20" />
+          <Skeleton className="h-8 w-24" />
+        </div>
+      </div>
+      <div className="flex min-h-0 flex-1" aria-hidden>
+        <div className="flex w-11 shrink-0 flex-col items-center gap-2 border-r py-2">
+          {Array.from({ length: 6 }, (_, i) => (
+            <Skeleton key={i} className="size-8" />
+          ))}
+        </div>
+        <div className="flex w-72 shrink-0 flex-col gap-2 border-r p-3">
+          <Skeleton className="mb-2 h-5 w-24" />
+          {rows(8)}
+        </div>
+        <div className="flex min-w-0 flex-1 justify-center bg-canvas p-4">
+          <Skeleton className="h-full w-full max-w-3xl rounded-lg bg-background" />
+        </div>
+        <div className="flex w-80 shrink-0 flex-col gap-2 border-l p-3">
+          <Skeleton className="mb-2 h-5 w-32" />
+          {rows(6)}
+        </div>
+      </div>
+    </div>
+  )
 }
 
 function LoadedEditor({ detail, registry, canvasContext }: { detail: DocumentDetail; registry: Parameters<typeof Editor>[0]['registry']; canvasContext: Parameters<typeof Editor>[0]['canvasContext'] }) {

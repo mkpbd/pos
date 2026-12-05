@@ -152,7 +152,7 @@ export function TemplateThumbnail({ template, className, name = template.name }:
         <span className="truncate">{name}</span>
         {/* B11: section templates without a screenshot also say what kind of section they are. */}
         {template.scope === 'section' && template.category && (
-          <span className="ml-auto shrink-0 rounded-sm bg-muted px-1 text-[10px] font-normal" data-testid="template-placeholder-category">
+          <span className="ml-auto shrink-0 rounded-sm bg-muted px-1 text-[11px] font-normal" data-testid="template-placeholder-category">
             {categoryLabel(template.category)}
           </span>
         )}

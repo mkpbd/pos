@@ -65,7 +65,7 @@ describe('store builder editor (B10)', () => {
     const user = userEvent.setup()
     mockEditor()
     const { fromCanvas } = await openEditor()
-    await user.click(screen.getByRole('tab', { name: 'Layers' }))
+    await user.click(screen.getByRole('button', { name: 'Layers' }))
 
     fromCanvas({ type: 'text-edit-start', id: 'e_heading', field: 'text', locale: 'en', kind: 'line' })
     fromCanvas({ type: 'text-edit-commit', id: 'e_heading', field: 'text', value: 'Baked at dawn', locale: 'en', kind: 'line' })
@@ -102,7 +102,8 @@ describe('store builder editor (B10)', () => {
     const user = userEvent.setup()
     const b = mockEditor({ locales: ['en', 'bn'] })
     const { fromCanvas } = await openEditor()
-    const group = screen.getByRole('group', { name: 'Edit in' })
+    await user.click(screen.getByRole('button', { name: 'View' }))
+    const group = await screen.findByRole('group', { name: 'Edit in' })
     await user.click(within(group).getByRole('button', { name: 'বাংলা' }))
     expect(within(group).getByRole('button', { name: 'বাংলা' })).toHaveAttribute('aria-pressed', 'true')
 
@@ -134,19 +135,18 @@ describe('store builder editor (B10)', () => {
     const user = userEvent.setup()
     const b = mockEditor()
     await openEditor()
-    const toolbar = screen.getByRole('banner', { name: 'Editor toolbar' })
-    await user.click(within(toolbar).getByRole('button', { name: /Check page/ }))
+    await user.click(within(screen.getByRole('toolbar', { name: 'Panels' })).getByRole('button', { name: /Check page/ }))
     const panel = await screen.findByTestId('check-panel')
     expect(await within(panel).findByText('The button links to a page that doesn’t exist.')).toBeInTheDocument()
     expect(b.checks[0]?.content?.sections.map((s) => s.id)).toEqual(cloneSample().sections.map((s) => s.id))
     expect(within(panel).getByTestId('check-summary')).toHaveTextContent(/error/)
-    expect(within(toolbar).getByTestId('check-badge')).toBeInTheDocument()
+    expect(screen.getByTestId('check-badge')).toBeInTheDocument()
 
     // The node's name selects it on the page.
     await user.click(within(panel).getByRole('button', { name: 'Button: Shop now' }))
     await user.click(within(panel).getByRole('button', { name: 'Close the page check' }))
     expect(screen.queryByTestId('check-panel')).toBeNull()
-    expect(screen.getByRole('tab', { name: 'Layers' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Layers' })).toBeInTheDocument()
   })
 
   it('the publish dialog shows the check summary; errors don’t block publishing', async () => {
@@ -179,7 +179,7 @@ describe('store builder editor (B10)', () => {
     mockEditor({ content })
     await openEditor()
     const toolbar = screen.getByRole('banner', { name: 'Editor toolbar' })
-    await user.click(within(toolbar).getByRole('button', { name: /Check page/ }))
+    await user.click(within(screen.getByRole('toolbar', { name: 'Panels' })).getByRole('button', { name: /Check page/ }))
     const panel = await screen.findByTestId('check-panel')
     const issue = await within(panel).findByTestId('check-issue-hidden_everywhere')
     await user.click(within(issue).getByRole('button', { name: /^Show it on all devices/ }))

@@ -4,6 +4,8 @@
  * editor canvas (served under /admin). The collector sets no cookie and sends no personal data.
  */
 
+import { previewLinkActive } from '../preview-link'
+
 type PrivacyNavigator = Navigator & { globalPrivacyControl?: boolean; msDoNotTrack?: string }
 type PrivacyWindow = Window & { doNotTrack?: string }
 
@@ -20,5 +22,6 @@ export function trackingRefused(nav: Navigator | undefined = typeof navigator ==
 export function isStaffView(location: Pick<Location, 'pathname' | 'search'> | undefined = typeof window === 'undefined' ? undefined : window.location): boolean {
   if (!location) return true
   if (location.pathname === '/admin' || location.pathname.startsWith('/admin/')) return true
-  return new URLSearchParams(location.search).get('preview') === 'draft'
+  // B23a: a store opened with a phone preview link is a preview on every page.
+  return new URLSearchParams(location.search).get('preview') === 'draft' || previewLinkActive()
 }

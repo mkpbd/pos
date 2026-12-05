@@ -41,6 +41,7 @@ import { FieldError, ThemeColorField } from './fields'
 import { Bangla, Note, NumberField } from './form-kit'
 import { limitIn, patch, type ElementFormProps } from './form-model'
 import { ChoiceField, ManageLink, PixelField, TextField, ToggleField } from './pickers'
+import { FormGroup, FormGroups } from './inspector-group'
 
 export type B17FormProps<N> = ElementFormProps<N> & {
   /** GET /elements `enums` (ornament names, repeatable drawings …). */
@@ -185,75 +186,79 @@ export function OrnamentForm(props: B17FormProps<OrnamentElement>) {
   const name = isOrnamentName(p.name) ? p.name : null
 
   return (
-    <div className="flex flex-col gap-4">
-      {name && (
-        <div className="flex h-24 items-center justify-center overflow-hidden rounded-md border bg-muted/30 p-2" data-testid="ornament-preview">
-          <OrnamentArt
-            name={name}
-            color={toColor(p.color)}
-            secondary={toColor(p.secondary_color)}
-            size={Math.min(p.size, 80)}
-            repeat={p.repeat}
-            style={{ opacity: p.opacity / 100, transform: flipTransform(p.flip) }}
-            className="max-w-full"
-          />
-        </div>
-      )}
-      <OrnamentPicker
-        value={p.name}
-        names={names}
-        color={toColor(p.color)}
-        secondary={toColor(p.secondary_color)}
-        error={errors.name}
-        onChange={(next) => onChange({ ...node, props: withOrnamentName(p, next, repeatable) })}
-      />
-      {fixedColors ? (
-        <Note>{t('builderForms.b17.ornament.flagNote')}</Note>
-      ) : (
-        <>
-          <ThemeColorField label={t('builderForms.common.colour')} value={p.color} error={errors.color} onChange={(color) => set({ color }, 'color')} />
-          <ToggleField
-            label={t('builderForms.b17.ornament.second')}
-            hint={t('builderForms.b17.ornament.secondHint')}
-            checked={p.secondary_color !== null}
-            onChange={(on) => set({ secondary_color: on ? 'theme:accent' : null })}
-          />
-          {p.secondary_color !== null && <ThemeColorField label={t('builderForms.b17.ornament.secondColour')} value={p.secondary_color} error={errors.secondary_color} onChange={(secondary_color) => set({ secondary_color }, 'secondary_color')} />}
-        </>
-      )}
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1.5 text-sm font-medium">{isBorder ? t('builderForms.common.height') : t('builderForms.common.size')}</legend>
-        <div role="group" aria-label={t('builderForms.b17.ornament.quickSizes')} className="flex flex-wrap gap-1.5">
-          {ORNAMENT_SIZES.map((s) => (
-            <Button key={s.value} type="button" size="sm" variant={p.size === s.value ? 'default' : 'outline'} aria-pressed={p.size === s.value} onClick={() => set({ size: s.value })}>
-              {s.label}
-            </Button>
-          ))}
-        </div>
-        <PixelField
-          label={isBorder ? t('builderForms.b17.ornament.heightPx') : t('builderForms.b17.ornament.sizePx')}
-          value={p.size}
-          min={B17_LIMITS.ornamentSize.min}
-          max={B17_LIMITS.ornamentSize.max}
-          error={errors.size}
-          onChange={(size) => set({ size }, 'size')}
+    <FormGroups>
+      <FormGroup part="content" errors={errors} errorKeys={['color', 'name', 'secondary_color', 'size']}>
+        {name && (
+          <div className="flex h-24 items-center justify-center overflow-hidden rounded-md border bg-muted/30 p-2" data-testid="ornament-preview">
+            <OrnamentArt
+              name={name}
+              color={toColor(p.color)}
+              secondary={toColor(p.secondary_color)}
+              size={Math.min(p.size, 80)}
+              repeat={p.repeat}
+              style={{ opacity: p.opacity / 100, transform: flipTransform(p.flip) }}
+              className="max-w-full"
+            />
+          </div>
+        )}
+        <OrnamentPicker
+          value={p.name}
+          names={names}
+          color={toColor(p.color)}
+          secondary={toColor(p.secondary_color)}
+          error={errors.name}
+          onChange={(next) => onChange({ ...node, props: withOrnamentName(p, next, repeatable) })}
         />
-      </fieldset>
-      {canRepeat && <ToggleField label={t('builderForms.b17.ornament.repeat')} hint={t('builderForms.b17.ornament.repeatHint')} checked={p.repeat} onChange={(repeat) => set({ repeat })} />}
-      <FieldError message={canRepeat ? undefined : errors.repeat} />
-      {!(canRepeat && p.repeat) && <ChoiceField label={t('builderForms.b17.ornament.position')} value={p.align} options={ALIGN_OPTIONS} error={errors.align} onChange={(align) => set({ align })} />}
-      <ChoiceField label={t('builderForms.b17.ornament.turn')} value={p.flip} options={ORNAMENT_FLIPS} error={errors.flip} onChange={(flip) => set({ flip })} hint={t('builderForms.b17.ornament.turnHint')} />
-      <NumberField
-        label={t('builderForms.b17.ornament.opacity')}
-        value={p.opacity}
-        min={B17_LIMITS.ornamentOpacity.min}
-        max={B17_LIMITS.ornamentOpacity.max}
-        hint={t('builderForms.b17.ornament.opacityHint')}
-        error={errors.opacity}
-        onChange={(opacity) => set({ opacity }, 'opacity')}
-      />
-      <Note>{t('builderForms.b17.ornament.note')}</Note>
-    </div>
+        {fixedColors ? (
+          <Note>{t('builderForms.b17.ornament.flagNote')}</Note>
+        ) : (
+          <>
+            <ThemeColorField label={t('builderForms.common.colour')} value={p.color} error={errors.color} onChange={(color) => set({ color }, 'color')} />
+            <ToggleField
+              label={t('builderForms.b17.ornament.second')}
+              hint={t('builderForms.b17.ornament.secondHint')}
+              checked={p.secondary_color !== null}
+              onChange={(on) => set({ secondary_color: on ? 'theme:accent' : null })}
+            />
+            {p.secondary_color !== null && <ThemeColorField label={t('builderForms.b17.ornament.secondColour')} value={p.secondary_color} error={errors.secondary_color} onChange={(secondary_color) => set({ secondary_color }, 'secondary_color')} />}
+          </>
+        )}
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1.5 text-sm font-medium">{isBorder ? t('builderForms.common.height') : t('builderForms.common.size')}</legend>
+          <div role="group" aria-label={t('builderForms.b17.ornament.quickSizes')} className="flex flex-wrap gap-1.5">
+            {ORNAMENT_SIZES.map((s) => (
+              <Button key={s.value} type="button" size="sm" variant={p.size === s.value ? 'default' : 'outline'} aria-pressed={p.size === s.value} onClick={() => set({ size: s.value })}>
+                {s.label}
+              </Button>
+            ))}
+          </div>
+          <PixelField
+            label={isBorder ? t('builderForms.b17.ornament.heightPx') : t('builderForms.b17.ornament.sizePx')}
+            value={p.size}
+            min={B17_LIMITS.ornamentSize.min}
+            max={B17_LIMITS.ornamentSize.max}
+            error={errors.size}
+            onChange={(size) => set({ size }, 'size')}
+          />
+        </fieldset>
+      </FormGroup>
+      <FormGroup part="advanced" errors={errors} errorKeys={['align', 'flip', 'opacity', 'repeat']}>
+        {canRepeat && <ToggleField label={t('builderForms.b17.ornament.repeat')} hint={t('builderForms.b17.ornament.repeatHint')} checked={p.repeat} onChange={(repeat) => set({ repeat })} />}
+        <FieldError message={canRepeat ? undefined : errors.repeat} />
+        {!(canRepeat && p.repeat) && <ChoiceField label={t('builderForms.b17.ornament.position')} value={p.align} options={ALIGN_OPTIONS} error={errors.align} onChange={(align) => set({ align })} />}
+        <ChoiceField label={t('builderForms.b17.ornament.turn')} value={p.flip} options={ORNAMENT_FLIPS} error={errors.flip} onChange={(flip) => set({ flip })} hint={t('builderForms.b17.ornament.turnHint')} />
+        <NumberField
+          label={t('builderForms.b17.ornament.opacity')}
+          value={p.opacity}
+          min={B17_LIMITS.ornamentOpacity.min}
+          max={B17_LIMITS.ornamentOpacity.max}
+          hint={t('builderForms.b17.ornament.opacityHint')}
+          error={errors.opacity}
+          onChange={(opacity) => set({ opacity }, 'opacity')}
+        />
+        <Note>{t('builderForms.b17.ornament.note')}</Note>
+      </FormGroup>
+    </FormGroups>
   )
 }
 
@@ -423,22 +428,26 @@ export function BanglaDateForm(props: B17FormProps<BanglaDateElement>) {
   const p = node.props
   const set = (values: Partial<BanglaDateElement['props']>, key?: string) => patch(node, onChange, values, key)
   return (
-    <div className="flex flex-col gap-4">
-      <Note>
-        {rich(t('builderForms.b17.date.note'), { example: <span lang="bn">১ বৈশাখ ১৪৩৩, মঙ্গলবার</span> })}
-      </Note>
-      <TextField label={t('builderForms.b17.date.prefix')} hint={t('builderForms.b17.date.prefixHint')} value={p.prefix} max={limit('bangla_date', 'prefix')} error={errors.prefix} onChange={(prefix) => set({ prefix }, 'prefix')} />
-      <ToggleField label={t('builderForms.b17.date.gregorian')} checked={p.show_gregorian} onChange={(show_gregorian) => set({ show_gregorian })} />
-      <ToggleField
-        label={t('builderForms.b17.date.hijri')}
-        hint={t('builderForms.b17.date.hijriHint')}
-        checked={p.show_hijri}
-        onChange={(show_hijri) => set({ show_hijri })}
-      />
-      <ChoiceField label={t('builderForms.common.look')} value={p.style} options={BANGLA_DATE_STYLES} error={errors.style} onChange={(style) => set({ style })} />
-      <ChoiceField label={t('builderForms.common.alignment')} value={p.align} options={ALIGN_OPTIONS} error={errors.align} onChange={(align) => set({ align })} />
+    <FormGroups>
+      <FormGroup part="content" errors={errors} errorKeys={['prefix']}>
+        <Note>
+          {rich(t('builderForms.b17.date.note'), { example: <span lang="bn">১ বৈশাখ ১৪৩৩, মঙ্গলবার</span> })}
+        </Note>
+        <TextField label={t('builderForms.b17.date.prefix')} hint={t('builderForms.b17.date.prefixHint')} value={p.prefix} max={limit('bangla_date', 'prefix')} error={errors.prefix} onChange={(prefix) => set({ prefix }, 'prefix')} />
+      </FormGroup>
+      <FormGroup part="advanced" errors={errors} errorKeys={['align', 'style']}>
+        <ToggleField label={t('builderForms.b17.date.gregorian')} checked={p.show_gregorian} onChange={(show_gregorian) => set({ show_gregorian })} />
+        <ToggleField
+          label={t('builderForms.b17.date.hijri')}
+          hint={t('builderForms.b17.date.hijriHint')}
+          checked={p.show_hijri}
+          onChange={(show_hijri) => set({ show_hijri })}
+        />
+        <ChoiceField label={t('builderForms.common.look')} value={p.style} options={BANGLA_DATE_STYLES} error={errors.style} onChange={(style) => set({ style })} />
+        <ChoiceField label={t('builderForms.common.alignment')} value={p.align} options={ALIGN_OPTIONS} error={errors.align} onChange={(align) => set({ align })} />
+      </FormGroup>
       <Bangla {...props} fields={[{ name: 'prefix', label: t('builderForms.b17.date.prefix'), base: p.prefix }]} />
-    </div>
+    </FormGroups>
   )
 }
 

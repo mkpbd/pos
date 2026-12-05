@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { CircleAlertIcon, FlaskConicalIcon, PlayIcon, ShieldCheckIcon, SquareIcon, Trash2Icon, TrophyIcon, XIcon } from 'lucide-react'
+import { CircleAlertIcon, FlaskConicalIcon, PlayIcon, ShieldCheckIcon, SquareIcon, Trash2Icon, TrophyIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { CHART_THEME_CLASS } from '@/components/common/charts/chart-utils'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
-import { ErrorState, LoadingState } from '@/components/common/state-views'
+import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -15,6 +15,7 @@ import type { BuilderContent } from '@/storefront/builder/types'
 import { nodeName, useCommands, useEditorUi } from '../commands'
 import { formatCount, formatPercent } from '../insights/insights-model'
 import { useEditor, useEditorStoreApi } from '../store'
+import { PanelHeader } from '../panel-header'
 import { ExperimentChart } from './experiment-chart'
 import { testNameFor } from './test-name'
 import { useExperimentResultsQuery, type ExperimentResults, type ResultsDevice } from './experiments-api'
@@ -53,12 +54,12 @@ import { CONFIDENCE_WORDS, cumulativeRates, dataProgress, progressText, rateText
 
 const DEVICES: ResultsDevice[] = ['all', 'desktop', 'tablet', 'mobile']
 
-const STATUS_STYLE: Record<Experiment['status'], string> = {
-  draft: 'border-border bg-muted text-foreground',
-  running: 'border-emerald-700/30 bg-emerald-50 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100',
-  stopped: 'border-amber-700/30 bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-100',
-  ended: 'border-border bg-muted text-foreground',
-}
+const STATUS_STYLE: Record<Experiment['status'], 'secondary' | 'success' | 'warning'> = {
+  draft: 'secondary',
+  running: 'success',
+  stopped: 'warning',
+  ended: 'secondary',
+} as const
 
 function dayText(iso: string | null, timeZone: string | undefined): string | null {
   if (!iso) return null
@@ -116,29 +117,30 @@ export function ExperimentsPanel({ canPublish, canView, timeZone, onClose }: Pro
 
   return (
     <section aria-labelledby="ab-title" className="flex min-h-0 flex-1 flex-col" data-testid="ab-panel">
-      <div className="flex items-center gap-2 border-b px-3 py-2">
-        <h2 id="ab-title" ref={headingRef} tabIndex={-1} className="flex-1 text-sm font-semibold outline-none">
-          {t('builderPanels.ab.title')}
-        </h2>
-        <Button type="button" variant="ghost" size="icon-sm" aria-label={t('builderPanels.ab.close')} title={t('common.close')} onClick={onClose}>
-          <XIcon />
-        </Button>
-      </div>
+      <PanelHeader id="ab-title" headingRef={headingRef} title={t('builderPanels.ab.title')} closeLabel={t('builderPanels.ab.close')} onClose={onClose} />
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 py-3">
         <fieldset disabled={readOnly} className="m-0 flex min-w-0 flex-1 flex-col gap-4 border-0 p-0">
         <p className="text-sm text-muted-foreground">{t('builderPanels.ab.intro')}</p>
         {!canHaveExperiments(documentKind) || single ? (
-          <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">{t('builderPanels.ab.notHere')}</p>
+          <EmptyState title={t('builderPanels.ab.notHere')} />
         ) : list.length === 0 ? (
-          <div className="flex flex-col gap-2 rounded-md border border-dashed p-3 text-sm" data-testid="ab-empty">
-            <p className="font-medium">{t('builderPanels.ab.empty')}</p>
-            <p className="text-muted-foreground">{t('builderPanels.ab.emptyHint')}</p>
-            {selectedSection && (
-              <Button type="button" size="sm" className="self-start" disabled={selectedReason !== null} onClick={testSelected}>
-                <FlaskConicalIcon data-icon="inline-start" /> {t('builderPanels.ab.testSelected')}
-              </Button>
-            )}
-            {selectedReason && <p className="text-xs text-muted-foreground">{selectedReason}</p>}
+          <div data-testid="ab-empty">
+            <EmptyState
+              title={t('builderPanels.ab.empty')}
+              description={t('builderPanels.ab.emptyHint')}
+              action={
+                (selectedSection || selectedReason) && (
+                  <div className="flex flex-col items-center gap-2">
+                    {selectedSection && (
+                      <Button type="button" size="sm" disabled={selectedReason !== null} onClick={testSelected}>
+                        <FlaskConicalIcon data-icon="inline-start" /> {t('builderPanels.ab.testSelected')}
+                      </Button>
+                    )}
+                    {selectedReason && <p className="text-xs text-muted-foreground">{selectedReason}</p>}
+                  </div>
+                )
+              }
+            />
           </div>
         ) : (
           list.map((experiment) => <TestCard key={experiment.id} experiment={experiment} content={content} canPublish={canPublish} canView={canView} timeZone={timeZone} />)
@@ -221,13 +223,13 @@ function TestCard({ experiment, content, canPublish, canView, timeZone }: { expe
   })()
 
   return (
-    <article ref={ref} aria-labelledby={`${ids}-title`} className={cn('flex flex-col gap-3 rounded-md border p-3', focused && 'ring-2 ring-ring')} data-testid={`ab-test-${id}`}>
+    <article ref={ref} aria-labelledby={`${ids}-title`} className={cn('flex flex-col gap-3 rounded-lg border p-3', focused && 'ring-3 ring-ring/50')} data-testid={`ab-test-${id}`}>
       <div className="flex items-start gap-2">
         <FlaskConicalIcon className="mt-0.5 size-4 shrink-0 text-violet-700 dark:text-violet-300" aria-hidden />
         <h3 id={`${ids}-title`} ref={headingRef} tabIndex={-1} className="min-w-0 flex-1 text-sm font-semibold break-words outline-none">
           {experiment.name}
         </h3>
-        <Badge variant="outline" className={cn('shrink-0', STATUS_STYLE[experiment.status])} data-testid="ab-status">
+        <Badge variant={STATUS_STYLE[experiment.status]} className="shrink-0" data-testid="ab-status">
           {STATUS_WORDS[experiment.status]}
         </Badge>
       </div>

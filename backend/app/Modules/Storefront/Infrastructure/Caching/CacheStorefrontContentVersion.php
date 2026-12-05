@@ -64,7 +64,7 @@ class CacheStorefrontContentVersion implements StorefrontContentVersion
 
     public function remember(string $organizationId, string $key, Closure $build, DateTimeInterface|Closure|null $until = null): mixed
     {
-        // B22c: a phone preview link shows one document's draft — nothing is read from or written
+        // B22c / B23a: a phone preview link shows the store's drafts — nothing is read from or written
         // to the content cache in that request, so the draft never reaches shoppers.
         if ($this->previewLink?->active() === true) {
             return $build();
