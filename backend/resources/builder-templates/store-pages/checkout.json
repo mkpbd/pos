@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "sections": [
+    {
+      "id": "s_title", "type": "section", "props": { "layout": "boxed" },
+      "columns": [{ "id": "c_title", "type": "column", "width": { "base": 100 }, "elements": [
+        { "id": "e_heading", "type": "heading", "props": { "text": "অর্ডার করুন", "level": 1 } },
+        { "id": "e_intro", "type": "text", "props": { "html": "<p>ঠিকানা আর ফোন নম্বর দিন — আমরা ফোন করে অর্ডারটি নিশ্চিত করব।</p>" } }
+      ] }]
+    },
+    {
+      "id": "s_checkout", "type": "section", "props": { "layout": "boxed" },
+      "columns": [{ "id": "c_checkout", "type": "column", "width": { "base": 100 }, "elements": [
+        { "id": "e_checkout", "type": "checkout_body", "props": {} }
+      ] }]
+    },
+    {
+      "id": "s_trust", "type": "section", "props": { "layout": "boxed" },
+      "columns": [
+        { "id": "c_delivery", "type": "column", "width": { "base": 50, "mobile": 100 }, "elements": [
+          { "id": "e_delivery", "type": "delivery_promise", "props": { "title": "ডেলিভারি", "zones": "all", "show_price": true, "show_cod": true, "show_free_over": true, "layout": "cards" } }
+        ] },
+        { "id": "c_pay", "type": "column", "width": { "base": 50, "mobile": 100 }, "elements": [
+          { "id": "e_pay", "type": "payment_badges", "props": { "title": "যেভাবে পেমেন্ট করা যায়" } }
+        ] }
+      ]
+    }
+  ]
+}

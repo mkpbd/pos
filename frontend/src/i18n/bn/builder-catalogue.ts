@@ -84,6 +84,8 @@ export const builderCatalogue: Translations<typeof en> = {
   'builderChecks.element.blog_post_body': 'ব্লগ পোস্ট',
   'builderChecks.element.order_summary': 'অর্ডারের সারাংশ',
   'builderChecks.element.not_found_message': 'পেজ না পাওয়ার বার্তা',
+  'builderChecks.element.cart_body': 'কার্ট',
+  'builderChecks.element.checkout_body': 'চেকআউট ফর্ম',
   'builderChecks.element.scroll_story': 'স্ক্রল স্টোরি',
   'builderChecks.element.horizontal_gallery': 'আড়াআড়ি গ্যালারি',
   'builderChecks.element.animated_icon': 'অ্যানিমেটেড আইকন',

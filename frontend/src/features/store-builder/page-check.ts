@@ -13,8 +13,8 @@ import { runScrollCheck } from './page-check-scroll'
 import { runGraphicsCheck } from './page-check-graphics'
 import { runProductLayoutCheck } from './page-check-product'
 import { resolveStyleValue } from './inspector/style-model'
-import { templateKeyOf } from '@/storefront/builder/templates/types'
-import { CORE_NAMES, coreElementOf, elementsOfTypeWithState } from './store-page-core'
+import { isSafeTemplate, templateKeyOf } from '@/storefront/builder/templates/types'
+import { CORE_NAMES, coreElementOf, elementIsConditional, elementsOfTypeWithState } from './store-page-core'
 
 /*
  * B10 page check (spec §2), the pure part: what a shop owner should look at before publishing.
@@ -780,6 +780,21 @@ function checkStorePage(input: PageCheckInput, out: Collector): void {
       null,
     )
     return
+  }
+  // B23c: the cart and checkout show their main part to every shopper, always, on every device.
+  if (isSafeTemplate(template) && elementIsConditional(input.content, type)) {
+    out.add(
+      {
+        code: 'TEMPLATE_CORE_CONDITIONAL',
+        severity: 'error',
+        message: ct('issue.coreConditional', { name }),
+        node_id: ids[0]!,
+        field: null,
+        fix: focus(ct('fix.selectIt'), ids[0]!, null),
+        details: { element: type },
+      },
+      null,
+    )
   }
   for (const id of ids.slice(1)) {
     out.add(

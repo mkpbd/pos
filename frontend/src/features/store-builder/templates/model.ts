@@ -14,6 +14,9 @@ import { ctDynamic, hasCt } from '../builder-text'
 
 export type TemplateFilter = 'all' | 'look' | 'mine'
 
+/** B23c: the category of an own template not filed under a built-in one. */
+export const SAVED_CATEGORY = 'saved'
+
 export const PRESET_LABELS: Record<TemplatePreset, string> = DEMO_PRESET_LABELS
 
 /** Known categories with nicer names; others are humanized ("feature-strip" → "Feature strip"). */

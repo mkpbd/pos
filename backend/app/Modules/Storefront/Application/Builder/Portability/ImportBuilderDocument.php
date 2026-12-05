@@ -231,12 +231,15 @@ class ImportBuilderDocument
     }
 
     /**
+     * A file's pictures into the media library (outside a transaction; B23c: also own template
+     * files).
+     *
      * @param  list<array<string, mixed>>  $files
      * @param  list<array{type: string, name: string}>  $missing
      * @param  array<string, int>  $mapped
      * @return array<string, ?string> media reference => id
      */
-    private function importMedia(array $files, array &$missing, array &$mapped): array
+    public function importMedia(array $files, array &$missing, array &$mapped): array
     {
         $ids = [];
         foreach ($files as $file) {
@@ -276,13 +279,16 @@ class ImportBuilderDocument
     }
 
     /**
+     * A file's references as this store's records (banners created: call inside the
+     * transaction; B23c: also own template files).
+     *
      * @param  array<string, mixed>  $references
      * @param  array<string, ?string>  $media  media reference => id
      * @param  list<array{type: string, name: string}>  $missing
      * @param  array<string, int>  $mapped
      * @return array<string, ?string> reference => id
      */
-    private function mapReferences(array $references, array $media, array &$missing, array &$mapped): array
+    public function mapReferences(array $references, array $media, array &$missing, array &$mapped): array
     {
         $ids = [];
         $blogCategories = null;
@@ -410,7 +416,7 @@ class ImportBuilderDocument
      * @param  array<string, int>  $dropped
      * @return array<string, mixed>
      */
-    private function fit(array $content, string $context, bool $global, array &$dropped): array
+    public function fit(array $content, string $context, bool $global, array &$dropped): array
     {
         $errors = [];
         for ($pass = 0; $pass < self::MAX_PASSES; $pass++) {

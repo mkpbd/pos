@@ -1,0 +1,180 @@
+{
+    "schema_version": 1,
+    "sections": [
+        {
+            "id": "s_1",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "56px",
+                            "bottom": "56px"
+                        }
+                    }
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "36px",
+                            "bottom": "36px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_1",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_1",
+                            "type": "heading",
+                            "props": {
+                                "text": "Buying in bulk? Get wholesale prices",
+                                "level": 2,
+                                "link": null
+                            },
+                            "translations": {
+                                "bn": {
+                                    "text": "বেশি পরিমাণে কিনছেন? পাইকারি দাম নিন"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "center"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_2",
+                            "type": "text",
+                            "props": {
+                                "html": "<p>For shops, resellers, offices and events.</p>"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "html": "<p>দোকান, রিসেলার, অফিস ও অনুষ্ঠানের জন্য।</p>"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "center"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_3",
+                            "type": "comparison_table",
+                            "props": {
+                                "columns": [
+                                    {
+                                        "id": "c1",
+                                        "title": "Price",
+                                        "product_id": null,
+                                        "highlighted": false
+                                    },
+                                    {
+                                        "id": "c2",
+                                        "title": "Delivery",
+                                        "product_id": null,
+                                        "highlighted": false
+                                    }
+                                ],
+                                "rows": [
+                                    {
+                                        "id": "r1",
+                                        "label": "10–49 pieces",
+                                        "cells": {
+                                            "c1": {
+                                                "kind": "text",
+                                                "text": "10 % off"
+                                            },
+                                            "c2": {
+                                                "kind": "text",
+                                                "text": "Free inside Dhaka"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "id": "r2",
+                                        "label": "50–99 pieces",
+                                        "cells": {
+                                            "c1": {
+                                                "kind": "text",
+                                                "text": "15 % off"
+                                            },
+                                            "c2": {
+                                                "kind": "text",
+                                                "text": "Free everywhere"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "id": "r3",
+                                        "label": "100 pieces or more",
+                                        "cells": {
+                                            "c1": {
+                                                "kind": "text",
+                                                "text": "Ask for a quote"
+                                            },
+                                            "c2": {
+                                                "kind": "text",
+                                                "text": "Free everywhere"
+                                            }
+                                        }
+                                    }
+                                ],
+                                "show_prices": false,
+                                "show_buttons": false
+                            },
+                            "translations": {
+                                "bn": {
+                                    "columns.c1.title": "দাম",
+                                    "columns.c2.title": "ডেলিভারি",
+                                    "rows.r1.label": "১০–৪৯ পিস",
+                                    "rows.r1.cells.c1.text": "১০ % ছাড়",
+                                    "rows.r1.cells.c2.text": "ঢাকার ভেতরে ফ্রি",
+                                    "rows.r2.label": "৫০–৯৯ পিস",
+                                    "rows.r2.cells.c1.text": "১৫ % ছাড়",
+                                    "rows.r2.cells.c2.text": "সব জায়গায় ফ্রি",
+                                    "rows.r3.label": "১০০ পিস বা বেশি",
+                                    "rows.r3.cells.c1.text": "দাম জেনে নিন",
+                                    "rows.r3.cells.c2.text": "সব জায়গায় ফ্রি"
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_4",
+                            "type": "button",
+                            "props": {
+                                "label": "Send a wholesale enquiry",
+                                "link": {
+                                    "url": "/pages/wholesale"
+                                },
+                                "variant": "primary",
+                                "size": "lg",
+                                "full_width": false
+                            },
+                            "translations": {
+                                "bn": {
+                                    "label": "পাইকারি অর্ডারের জন্য লিখুন"
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

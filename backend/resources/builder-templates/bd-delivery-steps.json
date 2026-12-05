@@ -1,0 +1,116 @@
+{
+    "schema_version": 1,
+    "sections": [
+        {
+            "id": "s_1",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "56px",
+                            "bottom": "56px"
+                        }
+                    }
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "36px",
+                            "bottom": "36px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_1",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_1",
+                            "type": "heading",
+                            "props": {
+                                "text": "From our shop to your door",
+                                "level": 2,
+                                "link": null
+                            },
+                            "translations": {
+                                "bn": {
+                                    "text": "আমাদের দোকান থেকে আপনার দরজায়"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "center"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_2",
+                            "type": "steps",
+                            "props": {
+                                "items": [
+                                    {
+                                        "id": "i1",
+                                        "title": "We confirm",
+                                        "text": "We call you within a few hours to confirm the order.",
+                                        "icon": "phone"
+                                    },
+                                    {
+                                        "id": "i2",
+                                        "title": "We pack",
+                                        "text": "Packed with care, with your invoice inside.",
+                                        "icon": "gift"
+                                    },
+                                    {
+                                        "id": "i3",
+                                        "title": "On its way",
+                                        "text": "Handed to the courier. You get the tracking number by SMS.",
+                                        "icon": "truck"
+                                    },
+                                    {
+                                        "id": "i4",
+                                        "title": "At your door",
+                                        "text": "Check it, pay in cash and enjoy.",
+                                        "icon": "heart"
+                                    }
+                                ],
+                                "layout": "horizontal",
+                                "numbered": true
+                            },
+                            "translations": {
+                                "bn": {
+                                    "items.i1.title": "আমরা নিশ্চিত করি",
+                                    "items.i1.text": "কয়েক ঘণ্টার মধ্যে ফোন করে অর্ডার নিশ্চিত করি।",
+                                    "items.i2.title": "আমরা প্যাক করি",
+                                    "items.i2.text": "যত্ন করে প্যাক করা, ভেতরে আপনার ইনভয়েস।",
+                                    "items.i3.title": "পথে আছে",
+                                    "items.i3.text": "কুরিয়ারে দেওয়া হয়। এসএমএসে ট্র্যাকিং নম্বর পাবেন।",
+                                    "items.i4.title": "আপনার দরজায়",
+                                    "items.i4.text": "দেখে নিন, নগদে টাকা দিন, উপভোগ করুন।"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "motion": {
+                                        "entrance": "slide-up",
+                                        "duration": 600
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

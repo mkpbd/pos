@@ -77,8 +77,45 @@ class ExportBuilderDocument
             throw new BusinessRuleViolation('EXPORT_NOT_SUPPORTED', 'Only store builder pages, parts and sections can be downloaded as a file.');
         }
         $context = $document->contentContext();
-        $content = $this->portableContent($document, $context);
+        $portable = $this->encode($this->portableContent($document->draft, $context, $document->isGlobal()));
+        $body = [
+            'format' => self::FORMAT,
+            'version' => self::VERSION,
+            'exported_at' => CarbonImmutable::now()->toIso8601String(),
+            'source' => ['store' => (string) (StorefrontSettings::query()->value('site_name') ?? '')],
+            'document' => [
+                'kind' => $document->kind,
+                'key_kind' => self::keyKind($document),
+                'key' => $document->key,
+                'title' => $document->title,
+                'context' => $context,
+                'schema_version' => (int) $document->schema_version,
+                'content' => $portable['content'],
+            ],
+            'media' => $portable['media'],
+            'references' => $portable['references'],
+        ];
 
+        $this->audit->record('storefront.builder_exported', $document, [], [], [
+            'media' => count($portable['media']),
+            'media_bytes' => $portable['media_bytes'],
+        ]);
+
+        $slug = $document->landingSlug() ?? Str::slug($document->title);
+
+        return ['filename' => ($slug === '' ? 'page' : Str::limit($slug, 80, '')).'.json', 'body' => $body];
+    }
+
+    /**
+     * B23c: content of this store (`{sections, …}`) with every record id replaced by a reference
+     * (PortableRefs), with the files and references that explain them (also used for the
+     * organization's own templates as files). 422 EXPORT_TOO_LARGE above 25 MB of pictures.
+     *
+     * @param  array<string, mixed>  $content
+     * @return array{content: array<string, mixed>, media: list<array<string, mixed>>, references: array<string, list<array<string, mixed>>>, media_bytes: int}
+     */
+    public function encode(array $content): array
+    {
         /** @var array<string, array<string, true>> $ids type => ids in order of use */
         $ids = [];
         foreach ($this->references->collect($content)['uses'] as $code => $uses) {
@@ -111,43 +148,25 @@ class ExportBuilderDocument
         }
 
         $media = $this->mediaFiles(array_keys($ids['media'] ?? []), $refs);
-        $body = [
-            'format' => self::FORMAT,
-            'version' => self::VERSION,
-            'exported_at' => CarbonImmutable::now()->toIso8601String(),
-            'source' => ['store' => (string) (StorefrontSettings::query()->value('site_name') ?? '')],
-            'document' => [
-                'kind' => $document->kind,
-                'key_kind' => self::keyKind($document),
-                'key' => $document->key,
-                'title' => $document->title,
-                'context' => $context,
-                'schema_version' => (int) $document->schema_version,
-                'content' => BuilderJson::present(PortableRefs::encode($content, $refs)),
-            ],
+
+        return [
+            'content' => BuilderJson::present(PortableRefs::encode($content, $refs)),
             'media' => $media['files'],
             'references' => $this->references($ids, $refs, $banners->all()),
-        ];
-
-        $this->audit->record('storefront.builder_exported', $document, [], [], [
-            'media' => count($media['files']),
             'media_bytes' => $media['bytes'],
-        ]);
-
-        $slug = $document->landingSlug() ?? Str::slug($document->title);
-
-        return ['filename' => ($slug === '' ? 'page' : Str::limit($slug, 80, '')).'.json', 'body' => $body];
+        ];
     }
 
     /**
-     * The draft with globals inlined, campaign rules dropped and A/B tests as drafts.
+     * Content as it travels: globals inlined (unless it is a global's own content), campaign
+     * rules dropped and A/B tests as drafts (B23c: public for own templates as files).
      *
+     * @param  array<string, mixed>  $content
      * @return array<string, mixed>
      */
-    private function portableContent(BuilderDocument $document, string $context): array
+    public function portableContent(array $content, string $context, bool $global = false): array
     {
-        $content = $document->draft;
-        if (! $document->isGlobal()) {
+        if (! $global) {
             $sections = [];
             foreach ($this->globals->expand($content, 'draft', $context)['sections'] ?? [] as $section) {
                 if (($section['type'] ?? null) === BuilderDocumentSchema::GLOBAL_SECTION) {

@@ -26,12 +26,17 @@ export const TEMPLATE_TITLES: Record<StoreTemplateKey, string> = {
   blog_post: 'Blog post',
   order: 'Order / thank you',
   not_found: 'Page not found',
+  cart: 'Cart',
+  checkout: 'Checkout',
 }
 
 /** The live page a published template can be seen on without choosing a record (null: it needs one). */
 export function templateLivePath(template: StoreTemplateKey): string | null {
   if (template === 'shop') return '/shop'
   if (template === 'search') return '/search'
+  // B23c: each visitor sees their own cart / checkout there.
+  if (template === 'cart') return '/cart'
+  if (template === 'checkout') return '/checkout'
   return null
 }
 

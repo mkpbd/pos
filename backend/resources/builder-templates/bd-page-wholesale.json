@@ -1,0 +1,621 @@
+{
+    "schema_version": 1,
+    "sections": [
+        {
+            "id": "s_1",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "56px",
+                            "bottom": "56px"
+                        }
+                    },
+                    "background": {
+                        "type": "color",
+                        "color": "theme:surface"
+                    }
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "36px",
+                            "bottom": "36px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_1",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_1",
+                            "type": "heading",
+                            "props": {
+                                "text": "Wholesale and bulk orders",
+                                "level": 1,
+                                "link": null
+                            },
+                            "translations": {
+                                "bn": {
+                                    "text": "পাইকারি ও বেশি পরিমাণের অর্ডার"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "center"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_2",
+                            "type": "text",
+                            "props": {
+                                "html": "<p>For shops, resellers, offices and events. Better prices from 10 pieces and delivery all over Bangladesh.</p>"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "html": "<p>দোকান, রিসেলার, অফিস ও অনুষ্ঠানের জন্য। ১০ পিস থেকেই ভালো দাম, ডেলিভারি সারা বাংলাদেশে।</p>"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "center"
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "s_2",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "56px",
+                            "bottom": "56px"
+                        }
+                    }
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "36px",
+                            "bottom": "36px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_2",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_3",
+                            "type": "heading",
+                            "props": {
+                                "text": "Prices by quantity",
+                                "level": 2,
+                                "link": null
+                            },
+                            "translations": {
+                                "bn": {
+                                    "text": "পরিমাণ অনুযায়ী দাম"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "center"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_4",
+                            "type": "comparison_table",
+                            "props": {
+                                "columns": [
+                                    {
+                                        "id": "c1",
+                                        "title": "Price",
+                                        "product_id": null,
+                                        "highlighted": false
+                                    },
+                                    {
+                                        "id": "c2",
+                                        "title": "Delivery",
+                                        "product_id": null,
+                                        "highlighted": false
+                                    }
+                                ],
+                                "rows": [
+                                    {
+                                        "id": "r1",
+                                        "label": "10–49 pieces",
+                                        "cells": {
+                                            "c1": {
+                                                "kind": "text",
+                                                "text": "10 % off"
+                                            },
+                                            "c2": {
+                                                "kind": "text",
+                                                "text": "Free inside Dhaka"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "id": "r2",
+                                        "label": "50–99 pieces",
+                                        "cells": {
+                                            "c1": {
+                                                "kind": "text",
+                                                "text": "15 % off"
+                                            },
+                                            "c2": {
+                                                "kind": "text",
+                                                "text": "Free everywhere"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "id": "r3",
+                                        "label": "100 pieces or more",
+                                        "cells": {
+                                            "c1": {
+                                                "kind": "text",
+                                                "text": "Ask for a quote"
+                                            },
+                                            "c2": {
+                                                "kind": "text",
+                                                "text": "Free everywhere"
+                                            }
+                                        }
+                                    }
+                                ],
+                                "show_prices": false,
+                                "show_buttons": false
+                            },
+                            "translations": {
+                                "bn": {
+                                    "columns.c1.title": "দাম",
+                                    "columns.c2.title": "ডেলিভারি",
+                                    "rows.r1.label": "১০–৪৯ পিস",
+                                    "rows.r1.cells.c1.text": "১০ % ছাড়",
+                                    "rows.r1.cells.c2.text": "ঢাকার ভেতরে ফ্রি",
+                                    "rows.r2.label": "৫০–৯৯ পিস",
+                                    "rows.r2.cells.c1.text": "১৫ % ছাড়",
+                                    "rows.r2.cells.c2.text": "সব জায়গায় ফ্রি",
+                                    "rows.r3.label": "১০০ পিস বা বেশি",
+                                    "rows.r3.cells.c1.text": "দাম জেনে নিন",
+                                    "rows.r3.cells.c2.text": "সব জায়গায় ফ্রি"
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "s_3",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "56px",
+                            "bottom": "56px"
+                        }
+                    },
+                    "background": {
+                        "type": "color",
+                        "color": "theme:surface"
+                    }
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "36px",
+                            "bottom": "36px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_3",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_5",
+                            "type": "heading",
+                            "props": {
+                                "text": "How it works",
+                                "level": 2,
+                                "link": null
+                            },
+                            "translations": {
+                                "bn": {
+                                    "text": "যেভাবে কাজ করে"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "center"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_6",
+                            "type": "steps",
+                            "props": {
+                                "items": [
+                                    {
+                                        "id": "i1",
+                                        "title": "Send the enquiry",
+                                        "text": "Tell us what you need and how many.",
+                                        "icon": "mail"
+                                    },
+                                    {
+                                        "id": "i2",
+                                        "title": "Get a price list",
+                                        "text": "We call or message you within one working day.",
+                                        "icon": "phone"
+                                    },
+                                    {
+                                        "id": "i3",
+                                        "title": "Confirm with an advance",
+                                        "text": "Pay an advance by bank or mobile wallet.",
+                                        "icon": "credit-card"
+                                    },
+                                    {
+                                        "id": "i4",
+                                        "title": "Receive and pay the rest",
+                                        "text": "Check the goods on arrival, then pay the balance.",
+                                        "icon": "truck"
+                                    }
+                                ],
+                                "layout": "horizontal",
+                                "numbered": true
+                            },
+                            "translations": {
+                                "bn": {
+                                    "items.i1.title": "জানতে চান",
+                                    "items.i1.text": "কী লাগবে আর কত পিস, আমাদের জানান।",
+                                    "items.i2.title": "দামের তালিকা পান",
+                                    "items.i2.text": "এক কর্মদিবসের মধ্যে আমরা ফোন বা মেসেজ দেব।",
+                                    "items.i3.title": "অগ্রিম দিয়ে নিশ্চিত করুন",
+                                    "items.i3.text": "ব্যাংক বা মোবাইল ওয়ালেটে অগ্রিম দিন।",
+                                    "items.i4.title": "হাতে পেয়ে বাকিটা দিন",
+                                    "items.i4.text": "মাল পৌঁছালে দেখে নিয়ে বাকি টাকা দিন।"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "motion": {
+                                        "entrance": "slide-up",
+                                        "duration": 600
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "s_4",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "56px",
+                            "bottom": "56px"
+                        }
+                    }
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "36px",
+                            "bottom": "36px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_4",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_7",
+                            "type": "form",
+                            "props": {
+                                "title": "Wholesale enquiry",
+                                "text": "We reply within one working day.",
+                                "fields": [
+                                    {
+                                        "id": "f_name",
+                                        "kind": "text",
+                                        "label": "Your name",
+                                        "placeholder": "",
+                                        "help": "",
+                                        "required": true,
+                                        "options": [],
+                                        "min": null,
+                                        "max": null,
+                                        "max_length": 120,
+                                        "reply_to": false
+                                    },
+                                    {
+                                        "id": "f_shop",
+                                        "kind": "text",
+                                        "label": "Shop or company name",
+                                        "placeholder": "",
+                                        "help": "Leave empty if you buy for yourself.",
+                                        "required": false,
+                                        "options": [],
+                                        "min": null,
+                                        "max": null,
+                                        "max_length": 120,
+                                        "reply_to": false
+                                    },
+                                    {
+                                        "id": "f_phone",
+                                        "kind": "phone",
+                                        "label": "Mobile number",
+                                        "placeholder": "01XXXXXXXXX",
+                                        "help": "We call or message this number.",
+                                        "required": true,
+                                        "options": [],
+                                        "min": null,
+                                        "max": null,
+                                        "max_length": null,
+                                        "reply_to": false
+                                    },
+                                    {
+                                        "id": "f_district",
+                                        "kind": "text",
+                                        "label": "District",
+                                        "placeholder": "",
+                                        "help": "",
+                                        "required": true,
+                                        "options": [],
+                                        "min": null,
+                                        "max": null,
+                                        "max_length": 60,
+                                        "reply_to": false
+                                    },
+                                    {
+                                        "id": "f_often",
+                                        "kind": "select",
+                                        "label": "How often do you buy?",
+                                        "placeholder": "Choose one",
+                                        "help": "",
+                                        "required": false,
+                                        "options": [
+                                            {
+                                                "id": "o_once",
+                                                "label": "Once"
+                                            },
+                                            {
+                                                "id": "o_month",
+                                                "label": "Every month"
+                                            },
+                                            {
+                                                "id": "o_week",
+                                                "label": "Every week"
+                                            }
+                                        ],
+                                        "min": null,
+                                        "max": null,
+                                        "max_length": null,
+                                        "reply_to": false
+                                    },
+                                    {
+                                        "id": "f_items",
+                                        "kind": "textarea",
+                                        "label": "Products and quantities",
+                                        "placeholder": "",
+                                        "help": "For example: 50 kurtis, sizes M and L.",
+                                        "required": true,
+                                        "options": [],
+                                        "min": null,
+                                        "max": null,
+                                        "max_length": 2000,
+                                        "reply_to": false
+                                    }
+                                ],
+                                "submit_label": "Send enquiry",
+                                "success_message": "Thank you! We will call you within one working day with prices.",
+                                "consent": null,
+                                "notify_email": null,
+                                "layout": "two_columns"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "title": "পাইকারি অর্ডারের তথ্য",
+                                    "text": "এক কর্মদিবসের মধ্যে উত্তর দিই।",
+                                    "submit_label": "পাঠান",
+                                    "success_message": "ধন্যবাদ! এক কর্মদিবসের মধ্যে দামসহ আমরা আপনাকে ফোন করব।",
+                                    "fields.f_name.label": "আপনার নাম",
+                                    "fields.f_shop.label": "দোকান বা প্রতিষ্ঠানের নাম",
+                                    "fields.f_shop.help": "নিজের জন্য কিনলে খালি রাখুন।",
+                                    "fields.f_phone.label": "মোবাইল নম্বর",
+                                    "fields.f_phone.help": "এই নম্বরে আমরা ফোন বা মেসেজ দেব।",
+                                    "fields.f_district.label": "জেলা",
+                                    "fields.f_often.label": "কত দিন পরপর কেনেন?",
+                                    "fields.f_often.placeholder": "একটি বেছে নিন",
+                                    "fields.f_often.options.o_once.label": "একবার",
+                                    "fields.f_often.options.o_month.label": "প্রতি মাসে",
+                                    "fields.f_often.options.o_week.label": "প্রতি সপ্তাহে",
+                                    "fields.f_items.label": "পণ্য ও পরিমাণ",
+                                    "fields.f_items.help": "যেমন: ৫০টি কুর্তি, সাইজ M ও L।"
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "s_5",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "40px",
+                            "bottom": "40px"
+                        }
+                    },
+                    "background": {
+                        "type": "color",
+                        "color": "theme:accent"
+                    },
+                    "color": "theme:accent_foreground"
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "28px",
+                            "bottom": "28px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_5",
+                    "type": "column",
+                    "width": {
+                        "base": 60,
+                        "mobile": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_8",
+                            "type": "heading",
+                            "props": {
+                                "text": "Want to talk first?",
+                                "level": 2,
+                                "link": null
+                            },
+                            "translations": {
+                                "bn": {
+                                    "text": "আগে কথা বলতে চান?"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "left"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_9",
+                            "type": "text",
+                            "props": {
+                                "html": "<p>Call us for a quick price, every day from 10 am to 8 pm.</p>"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "html": "<p>দ্রুত দাম জানতে ফোন করুন, প্রতিদিন সকাল ১০টা থেকে রাত ৮টা।</p>"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "left"
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "c_6",
+                    "type": "column",
+                    "width": {
+                        "base": 40,
+                        "mobile": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_10",
+                            "type": "contact_block",
+                            "props": {
+                                "show_phone": true,
+                                "show_email": false,
+                                "show_address": false,
+                                "layout": "stacked"
+                            }
+                        },
+                        {
+                            "id": "e_11",
+                            "type": "button",
+                            "props": {
+                                "label": "Shop online",
+                                "link": {
+                                    "url": "/shop"
+                                },
+                                "variant": "outline",
+                                "size": "md",
+                                "full_width": false
+                            },
+                            "translations": {
+                                "bn": {
+                                    "label": "অনলাইনে কিনুন"
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

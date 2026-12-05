@@ -1,0 +1,248 @@
+<?php
+
+namespace App\Modules\Storefront\Tests\Feature;
+
+use App\Modules\OnlineCatalog\Tests\Concerns\BuildsOnlineCatalog;
+use App\Modules\Shared\Tests\Concerns\InteractsWithTenancy;
+use App\Modules\Storefront\Domain\Builder\ElementRegistry;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
+use Tests\TestCase;
+
+/**
+ * B23c: the cart and checkout store page templates — starters, their main parts (`cart_body`,
+ * `checkout_body`: once, only in their own template, layout props), the safety rules (no custom
+ * HTML, embeds, forms, global sections, A/B tests or background videos; the main part shows to
+ * everyone) on save, publish, restore and in the page check, the public payload with the
+ * standard-page fallback, and organization isolation.
+ */
+class StoreBuilderB23cTest extends TestCase
+{
+    use BuildsOnlineCatalog, InteractsWithTenancy, RefreshDatabase;
+
+    private const DOCS = '/api/v1/storefront/builder/documents';
+
+    /** @var array<string, mixed> */
+    private array $t;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('public');
+        Storage::fake((string) config('media.disk'));
+        $this->t = $this->openStore('Berry Kids', 'berry.test');
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $elements
+     * @param  array<string, mixed>  $section
+     * @return array<string, mixed>
+     */
+    private static function page(array $elements, array $section = []): array
+    {
+        return ['schema_version' => 1, 'sections' => [$section + [
+            'id' => 's_main', 'type' => 'section',
+            'columns' => [['id' => 'c_main', 'width' => ['base' => 100], 'elements' => $elements]],
+        ]]];
+    }
+
+    /**
+     * @param  array<string, mixed>  $extra
+     * @return array<string, mixed>
+     */
+    private static function cart(array $extra = []): array
+    {
+        return $extra + ['id' => 'e_cart', 'type' => 'cart_body', 'props' => []];
+    }
+
+    private function create(string $key, string $from = 'blank'): string
+    {
+        return $this->postJson(self::DOCS, ['kind' => 'page', 'key' => $key, 'title' => $key, 'from' => $from])->assertCreated()->json('data.id');
+    }
+
+    /**
+     * @param  array<string, mixed>  $content
+     */
+    private function save(string $id, array $content): TestResponse
+    {
+        $revision = $this->getJson(self::DOCS."/{$id}")->assertOk()->json('data.draft_revision');
+
+        return $this->putJson(self::DOCS."/{$id}/draft", ['revision' => $revision, 'content' => $content]);
+    }
+
+    /**
+     * @return list<array{0: ?string, 1: ?string}>
+     */
+    private static function errors(TestResponse $response, bool $checkoutOnly = false): array
+    {
+        $errors = array_map(fn (array $e) => [$e['code'] ?? null, $e['node_id'] ?? null], $response->json('error.details.errors') ?? []);
+
+        return $checkoutOnly ? array_values(array_filter($errors, fn (array $e) => str_starts_with((string) $e[0], 'CHECKOUT_'))) : $errors;
+    }
+
+    public function test_cart_and_checkout_start_from_their_starters_are_served_and_fall_back_to_the_standard_page(): void
+    {
+        $this->assertSame(['cart' => 'cart_body', 'checkout' => 'checkout_body'], array_intersect_key(ElementRegistry::TEMPLATE_CORE, ['cart' => 1, 'checkout' => 1]));
+        $ids = [];
+        foreach (['cart' => 'cart_body', 'checkout' => 'checkout_body'] as $template => $core) {
+            $ids[$template] = $this->create("template:{$template}", 'starter');
+            $document = $this->getJson(self::DOCS."/{$ids[$template]}")->assertOk()->json('data');
+            $this->assertSame($template, $document['template']);
+            $types = [];
+            array_walk_recursive($document['content'], function ($value, $key) use (&$types) {
+                if ($key === 'type') {
+                    $types[] = $value;
+                }
+            });
+            $this->assertSame(1, count(array_keys($types, $core, true)), $template);
+            $this->assertSame([], array_values(array_intersect($types, ElementRegistry::SAFE_TEMPLATE_BLOCKED)), $template);
+            // A clean starter: nothing for the page check to refuse.
+            $check = $this->postJson(self::DOCS."/{$ids[$template]}/check")->assertOk()->json('data.issues');
+            $this->assertSame([], array_values(array_filter($check, fn (array $i) => $i['severity'] === 'error')), $template);
+        }
+        $list = array_column($this->getJson(self::DOCS)->assertOk()->json('data'), null, 'key');
+        $this->assertSame(['http://berry.test/cart?preview=draft', 'http://berry.test/checkout?preview=draft'], [$list['template:cart']['preview_url'], $list['template:checkout']['preview_url']]);
+        $cartProps = $this->getJson(self::DOCS."/{$ids['cart']}")->json('data.content.sections.1.columns.0.elements.0.props');
+        $this->assertEquals(['summary_position' => 'right', 'sticky_summary' => true, 'show_coupon' => true, 'show_continue' => true], $cartProps);
+        $this->postJson(self::DOCS."/{$ids['cart']}/publish")->assertOk()->assertJsonPath('data.published.number', 1);
+
+        // The shopper's store: the cart uses its design, the checkout the standard page.
+        $this->asVisitor();
+        $flags = $this->getJson('http://berry.test/api/v1/store/bootstrap')->assertOk()->json('data.builder.templates');
+        $this->assertSame([true, false], [$flags['cart'], $flags['checkout']]);
+        $payload = $this->getJson('http://berry.test/api/v1/store/builder/templates/cart')->assertOk()->json('data');
+        $this->assertSame('template:cart', $payload['document']['key']);
+        $this->assertSame('cart_body', $payload['sections'][1]['columns'][0]['elements'][0]['type']);
+        $this->getJson('http://berry.test/api/v1/store/builder/templates/checkout')->assertNotFound()->assertJsonPath('error.code', 'PAGE_NOT_FOUND');
+
+        // "Use the standard page" switches the cart back.
+        $this->actingAsUser($this->t['admin']);
+        $this->postJson(self::DOCS."/{$ids['cart']}/unpublish")->assertOk();
+        $this->asVisitor();
+        $this->getJson('http://berry.test/api/v1/store/builder/templates/cart')->assertNotFound();
+        $this->assertFalse($this->getJson('http://berry.test/api/v1/store/bootstrap')->json('data.builder.templates.cart'));
+    }
+
+    public function test_the_main_part_is_held_once_only_in_its_own_template_with_layout_props(): void
+    {
+        $cart = $this->create('template:cart');
+        $checkout = $this->create('template:checkout');
+
+        $this->assertSame([['TEMPLATE_CORE_DUPLICATE', 'e_cart2']], self::errors($this->save($cart, self::page([self::cart(), self::cart(['id' => 'e_cart2'])]))->assertUnprocessable()));
+        $this->assertSame([['ELEMENT_NOT_ALLOWED', 'e_co']], self::errors($this->save($cart, self::page([self::cart(), ['id' => 'e_co', 'type' => 'checkout_body']]))->assertUnprocessable()));
+        $this->assertSame([['ELEMENT_NOT_ALLOWED', 'e_cart']], self::errors($this->save($checkout, self::page([self::cart()]))->assertUnprocessable()));
+        $this->assertSame([['ELEMENT_NOT_ALLOWED', 'e_cart']], self::errors($this->save($this->create('template:shop'), self::page([self::cart()]))->assertUnprocessable()));
+        $this->assertSame([['ELEMENT_NOT_ALLOWED', 'e_cart']], self::errors($this->save($this->create('landing:sale'), self::page([self::cart()]))->assertUnprocessable()));
+
+        // Layout props: checked, unknown keys dropped.
+        $bad = $this->save($cart, self::page([self::cart(['props' => ['summary_position' => 'top', 'show_coupon' => 'no']])]))->assertUnprocessable();
+        $this->assertSame(['sections.0.columns.0.elements.0.props.summary_position', 'sections.0.columns.0.elements.0.props.show_coupon'], array_column($bad->json('error.details.errors'), 'path'));
+        $saved = $this->save($cart, self::page([self::cart(['props' => ['summary_position' => 'left', 'sticky_summary' => false, 'show_coupon' => false, 'show_continue' => false, 'extra' => 1]])]))
+            ->assertOk()->json('data.content.sections.0.columns.0.elements.0.props');
+        $this->assertEquals(['summary_position' => 'left', 'sticky_summary' => false, 'show_coupon' => false, 'show_continue' => false], $saved);
+        $saved = $this->save($checkout, self::page([['id' => 'e_co', 'type' => 'checkout_body', 'props' => ['summary_position' => 'left', 'show_coupon' => false]]]))
+            ->assertOk()->json('data.content.sections.0.columns.0.elements.0.props');
+        $this->assertEquals(['summary_position' => 'left', 'sticky_summary' => true], $saved);
+
+        // Without its main part a checkout design can't go live.
+        $this->save($checkout, self::page([['id' => 'e_title', 'type' => 'heading', 'props' => ['text' => 'Checkout', 'level' => 1]]]))->assertOk();
+        $this->postJson(self::DOCS."/{$checkout}/publish")->assertUnprocessable()->assertJsonPath('error.code', 'TEMPLATE_CORE_MISSING')
+            ->assertJsonPath('error.details.element', 'checkout_body');
+    }
+
+    public function test_cart_and_checkout_refuse_code_embeds_forms_globals_and_ab_tests(): void
+    {
+        $global = $this->postJson(self::DOCS, ['kind' => 'global', 'title' => 'Promo', 'context' => 'page'])->assertCreated()->json('data.id');
+        $unsafe = [
+            ['id' => 'e_html', 'type' => 'custom_html', 'props' => ['html' => '<p>Hi</p>']],
+            ['id' => 'e_video', 'type' => 'video', 'props' => ['url' => 'https://youtu.be/dQw4w9WgXcQ']],
+            ['id' => 'e_map', 'type' => 'map', 'props' => ['query' => 'Dhanmondi, Dhaka']],
+            ['id' => 'e_form', 'type' => 'form'],
+            ['id' => 'e_order', 'type' => 'order_form'],
+            ['id' => 'e_news', 'type' => 'newsletter_form'],
+            ['id' => 'e_row', 'type' => 'inner_row', 'columns' => [['id' => 'c_in', 'width' => ['base' => 100], 'elements' => [['id' => 'e_deep', 'type' => 'custom_html', 'props' => ['html' => '<p>x</p>']]]]]],
+        ];
+        foreach (['cart' => self::cart(), 'checkout' => ['id' => 'e_cart', 'type' => 'checkout_body']] as $template => $core) {
+            $id = $this->create("template:{$template}");
+            $response = $this->save($id, self::page([$core, ...$unsafe]))->assertUnprocessable()->assertJsonPath('error.code', 'DOCUMENT_INVALID');
+            $this->assertSame([
+                ['CHECKOUT_ELEMENT_NOT_ALLOWED', 'e_html'], ['CHECKOUT_ELEMENT_NOT_ALLOWED', 'e_video'], ['CHECKOUT_ELEMENT_NOT_ALLOWED', 'e_map'],
+                ['CHECKOUT_ELEMENT_NOT_ALLOWED', 'e_form'], ['CHECKOUT_ELEMENT_NOT_ALLOWED', 'e_order'], ['CHECKOUT_ELEMENT_NOT_ALLOWED', 'e_news'],
+                ['CHECKOUT_ELEMENT_NOT_ALLOWED', 'e_deep'],
+            ], self::errors($response, true), $template);
+            $first = array_values(array_filter($response->json('error.details.errors'), fn (array $e) => ($e['code'] ?? null) === 'CHECKOUT_ELEMENT_NOT_ALLOWED'))[0];
+            $this->assertStringContainsString("cannot be used on the {$template} page", $first['message']);
+
+            // A global section, a background video, an A/B test.
+            $withGlobal = self::page([$core]);
+            $withGlobal['sections'][] = ['id' => 's_global', 'type' => 'global_section', 'ref' => $global];
+            $this->assertSame([['CHECKOUT_GLOBAL_NOT_ALLOWED', 's_global']], self::errors($this->save($id, $withGlobal)->assertUnprocessable()));
+            $video = self::page([$core], ['style' => ['base' => ['background' => ['type' => 'none', 'video' => ['url' => 'https://youtu.be/dQw4w9WgXcQ']]]]]);
+            $this->assertSame([['CHECKOUT_EMBED_NOT_ALLOWED', 's_main']], self::errors($this->save($id, $video)->assertUnprocessable()));
+            $ab = self::page([$core], ['experiment' => ['id' => 'x_top', 'arm' => 'A']]);
+            $ab['sections'][] = ['id' => 's_b', 'type' => 'section', 'experiment' => ['id' => 'x_top', 'arm' => 'B'], 'columns' => [['id' => 'c_b', 'width' => ['base' => 100], 'elements' => []]]];
+            $ab['experiments'] = [['id' => 'x_top', 'name' => 'Top', 'goal' => 'orders', 'split' => 50]];
+            $this->assertSame([['CHECKOUT_EXPERIMENT_NOT_ALLOWED', null]], self::errors($this->save($id, $ab)->assertUnprocessable(), true));
+
+            // The main part must show to everyone: saved, flagged by the page check, refused on publish.
+            $this->save($id, self::page([$core + ['audience' => ['rules' => [['kind' => 'language', 'in' => ['bn']]]]]]))->assertOk();
+            $issues = array_column($this->postJson(self::DOCS."/{$id}/check")->assertOk()->json('data.issues'), null, 'code');
+            $this->assertSame(['error', 'e_cart'], [$issues['TEMPLATE_CORE_CONDITIONAL']['severity'], $issues['TEMPLATE_CORE_CONDITIONAL']['node_id']]);
+            $this->postJson(self::DOCS."/{$id}/publish")->assertUnprocessable()->assertJsonPath('error.code', 'TEMPLATE_CORE_CONDITIONAL');
+            $this->save($id, self::page([$core], ['visibility' => ['desktop' => true, 'tablet' => true, 'mobile' => false]]))->assertOk();
+            $this->postJson(self::DOCS."/{$id}/publish")->assertUnprocessable()->assertJsonPath('error.code', 'TEMPLATE_CORE_CONDITIONAL');
+            $this->save($id, self::page([$core]))->assertOk();
+            $this->postJson(self::DOCS."/{$id}/publish")->assertOk();
+        }
+
+        // Custom HTML stays possible on the other store pages.
+        $shop = $this->create('template:shop');
+        $this->save($shop, self::page([['id' => 'e_list', 'type' => 'product_listing', 'props' => ['scope' => 'current']], $unsafe[0], $unsafe[6]]))->assertOk();
+    }
+
+    public function test_restoring_a_version_rechecks_the_cart_and_checkout_rules(): void
+    {
+        $cart = $this->create('template:cart', 'starter');
+        $this->postJson(self::DOCS."/{$cart}/publish")->assertOk();
+        $version = $this->getJson(self::DOCS."/{$cart}/versions")->assertOk()->json('data.0.id');
+        // A version from before these rules (or tampered with) holding custom HTML and a global.
+        $content = self::page([self::cart(), ['id' => 'e_html', 'type' => 'custom_html', 'props' => ['html' => '<p>x</p>']]]);
+        $content['sections'][] = ['id' => 's_global', 'type' => 'global_section', 'ref' => '0b9a7f2e-6c1d-4e8a-9f3b-2d5c7e1a4b6f', 'hidden' => false, 'schedule' => null];
+        DB::table('builder_versions')->where('id', $version)->update(['content' => json_encode($content)]);
+        $revision = $this->getJson(self::DOCS."/{$cart}")->json('data.draft_revision');
+
+        $response = $this->postJson(self::DOCS."/{$cart}/versions/{$version}/restore")->assertUnprocessable()->assertJsonPath('error.code', 'DOCUMENT_INVALID');
+        $this->assertSame([['CHECKOUT_ELEMENT_NOT_ALLOWED', 'e_html'], ['CHECKOUT_GLOBAL_NOT_ALLOWED', 's_global']], self::errors($response));
+        $this->assertSame($revision, $this->getJson(self::DOCS."/{$cart}")->json('data.draft_revision'));
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'storefront.builder_restored']);
+
+        // Other store pages restore such a version as before.
+        $shop = $this->create('template:shop', 'starter');
+        $this->postJson(self::DOCS."/{$shop}/publish")->assertOk();
+        $shopVersion = $this->getJson(self::DOCS."/{$shop}/versions")->json('data.0.id');
+        $this->postJson(self::DOCS."/{$shop}/versions/{$shopVersion}/restore")->assertOk();
+    }
+
+    public function test_cart_and_checkout_designs_stay_in_their_organization(): void
+    {
+        $cart = $this->create('template:cart', 'starter');
+        $this->postJson(self::DOCS."/{$cart}/publish")->assertOk();
+
+        $other = $this->openStore('Tiny Shop', 'tiny.test');
+        $this->getJson(self::DOCS."/{$cart}")->assertNotFound();
+        $this->postJson(self::DOCS."/{$cart}/unpublish")->assertNotFound();
+        $this->putJson(self::DOCS."/{$cart}/draft", ['revision' => 1, 'content' => self::page([self::cart()])])->assertNotFound();
+        // Their own cart design is separate (the key is free in their store).
+        $theirs = $this->create('template:cart');
+        $this->assertNotSame($cart, $theirs);
+        $this->assertSame(['template:cart'], array_values(array_filter(array_column($this->getJson(self::DOCS)->json('data'), 'key'), fn (string $k) => str_starts_with($k, 'template:'))));
+        $this->assertNotSame($this->t['organization']->id, $other['organization']->id);
+
+        $this->asVisitor();
+        $this->getJson('http://tiny.test/api/v1/store/builder/templates/cart')->assertNotFound();
+        $this->assertFalse($this->getJson('http://tiny.test/api/v1/store/bootstrap')->json('data.builder.templates.cart'));
+        $this->getJson('http://berry.test/api/v1/store/builder/templates/cart')->assertOk()->assertJsonPath('data.document.key', 'template:cart');
+    }
+}

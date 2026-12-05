@@ -12,7 +12,7 @@ import { DraftPlaceholder } from '../preview-mark'
 import { useElementData, usePage } from '../render-context'
 import { fieldText, formatDynamicText, storeContext } from '../templates/context'
 import { useStorePage } from '../templates/runtime'
-import { readListingData, readSampleListing } from '../templates/sample'
+import { readListingData, readSampleListing, sampleCart, sampleCheckoutPreview, type SampleNames } from '../templates/sample'
 import { B14_ENUMS, B14_LIMITS, B14_TEXT_LIMITS, normalizeCardHover, oneOf } from '../validate'
 import type { RenderElement } from '../types'
 import { isB14Type } from './b14-types'
@@ -270,6 +270,71 @@ export function OrderSummaryElement({ element }: { element: El<'order_summary'> 
 }
 
 /* ---------------------------------------------------------------------------------------------
+ * cart_body, checkout_body (B23c) — today's cart and checkout content, unchanged; the element
+ * only chooses the layout. The canvas draws a made-up cart / a disabled checkout (nothing fetched).
+ * ------------------------------------------------------------------------------------------- */
+
+const CartBody = lazy(() => import('../../cart/cart-page').then((m) => ({ default: m.CartBody })))
+const CartContent = lazy(() => import('../../cart/cart-page').then((m) => ({ default: m.CartContent })))
+const CheckoutBody = lazy(() => import('../../checkout/checkout-page').then((m) => ({ default: m.CheckoutBody })))
+const CheckoutSample = lazy(() => import('../../checkout/checkout-page').then((m) => ({ default: m.CheckoutSample })))
+
+function useSampleNames(): SampleNames {
+  const { t } = useLocale()
+  return {
+    items: [t('content.builder.template.sampleItem1'), t('content.builder.template.sampleItem2'), t('content.builder.template.sampleItem3')],
+    insideDhaka: t('content.builder.template.sampleInsideDhaka'),
+    outsideDhaka: t('content.builder.template.sampleOutsideDhaka'),
+    cod: t('content.builder.template.sampleCod'),
+  }
+}
+
+function summaryLayout(props: Record<string, unknown>) {
+  return { summary: oneOf(props.summary_position, B14_ENUMS.summaryPosition) ?? 'right', sticky: bool(props.sticky_summary, true) }
+}
+
+/** The cart page's content: lines, the attention note, totals, coupon box and checkout button (empty and error states included). */
+export function CartBodyElement({ element }: { element: El<'cart_body'> }) {
+  const canvas = useIsCanvas()
+  const names = useSampleNames()
+  const { t } = useLocale()
+  const { store } = useStorefront()
+  const p = (element.props ?? {}) as Record<string, unknown>
+  const layout = { ...summaryLayout(p), coupon: bool(p.show_coupon, true), continueShopping: bool(p.show_continue, true) }
+  return (
+    <div data-b={element.id} className="b-cart w-full" data-testid="builder-cart">
+      <Suspense fallback={<PartLoading id={`${element.id}-loading`} />}>
+        {canvas ? (
+          <>
+            <p role="note" className="rounded-sf-card border border-dashed border-sf-border px-4 py-2 text-sm">
+              {t('content.builder.template.sampleCart')}
+            </p>
+            <CartContent cart={sampleCart(names, store.currency ?? null)} layout={layout} />
+          </>
+        ) : (
+          <CartBody layout={layout} />
+        )}
+      </Suspense>
+    </div>
+  )
+}
+
+/** The checkout: contact, address, delivery, payment, notes and the summary — the same requests, checks and redirects as the standard page. */
+export function CheckoutBodyElement({ element }: { element: El<'checkout_body'> }) {
+  const canvas = useIsCanvas()
+  const names = useSampleNames()
+  const { store } = useStorefront()
+  const layout = { heading: false, ...summaryLayout((element.props ?? {}) as Record<string, unknown>) }
+  return (
+    <div data-b={element.id} className="b-checkout w-full" data-testid="builder-checkout">
+      <Suspense fallback={<PartLoading id={`${element.id}-loading`} />}>
+        {canvas ? <CheckoutSample layout={layout} preview={sampleCheckoutPreview(names, store.currency ?? null)} codName={names.cod} /> : <CheckoutBody layout={layout} />}
+      </Suspense>
+    </div>
+  )
+}
+
+/* ---------------------------------------------------------------------------------------------
  * not_found_message
  * ------------------------------------------------------------------------------------------- */
 
@@ -312,6 +377,8 @@ const RENDERERS = {
   blog_post_body: BlogPostBodyElement,
   order_summary: OrderSummaryElement,
   not_found_message: NotFoundMessageElement,
+  cart_body: CartBodyElement,
+  checkout_body: CheckoutBodyElement,
 } as const
 
 export function B14ElementContent({ element }: { element: RenderElement }) {

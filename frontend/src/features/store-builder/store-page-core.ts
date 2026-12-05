@@ -14,12 +14,14 @@ export const CORE_NAMES: Record<string, string> = {
   blog_post_body: 'the blog post',
   order_summary: 'the order details',
   not_found_message: 'the “page not found” message',
+  cart_body: 'the cart',
+  checkout_body: 'the checkout form',
 }
 
 /** BN3c: the main part's name in the admin's language. */
 function coreName(type: string): string {
   if (currentI18n().locale === 'en') return CORE_NAMES[type] ?? translate('builderEditor.core.main')
-  return type in CORE_NAMES ? translate(`builderEditor.core.${type as 'product_listing' | 'blog_post_body' | 'order_summary' | 'not_found_message'}`) : translate('builderEditor.core.main')
+  return type in CORE_NAMES ? translate(`builderEditor.core.${type as 'product_listing' | 'blog_post_body' | 'order_summary' | 'not_found_message' | 'cart_body' | 'checkout_body'}`) : translate('builderEditor.core.main')
 }
 
 export const coreElementOf = (template: StoreTemplateKey): string => TEMPLATE_CORE_ELEMENT[template]
@@ -44,6 +46,32 @@ export function elementsOfTypeWithState(content: BuilderContent, type: string): 
   }
   for (const section of content.sections as unknown[]) if (isObj(section)) columns(section.columns, section.hidden === true)
   return found
+}
+
+/**
+ * B23c: whether the first element of a type shows only at some times, to some visitors or on some
+ * devices — a schedule, an audience or a device switched off on it or on what holds it (the server's
+ * BuilderDocumentSchema::coreConditional; the cart and checkout refuse to publish then).
+ */
+export function elementIsConditional(content: BuilderContent, type: string): boolean {
+  const conditional = (node: Obj) =>
+    (node.schedule !== null && node.schedule !== undefined) || (node.audience !== null && node.audience !== undefined) || (isObj(node.visibility) && Object.values(node.visibility).includes(false))
+  let result: boolean | null = null
+  const columns = (list: unknown, outer: boolean) => {
+    if (!Array.isArray(list)) return
+    for (const column of list) {
+      if (!isObj(column) || !Array.isArray(column.elements)) continue
+      const inColumn = outer || conditional(column)
+      for (const element of column.elements) {
+        if (result !== null || !isObj(element)) continue
+        const off = inColumn || conditional(element)
+        if (element.type === type) result = off
+        else columns(element.columns, off)
+      }
+    }
+  }
+  for (const section of content.sections as unknown[]) if (result === null && isObj(section) && section.type !== 'global_section') columns(section.columns, conditional(section))
+  return result === true
 }
 
 /** The ids of the elements of a type, in page order. */

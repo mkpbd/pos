@@ -21,7 +21,7 @@ const shopDraft: DocumentSummary = { ...category, id: 'd-shop', key: 'template:s
 beforeEach(() => window.localStorage.clear())
 
 describe('page builder: store pages (B14)', () => {
-  it('lists the seven store pages with their state; the standard page where there is no design', async () => {
+  it('lists the nine store pages with their state; the standard page where there is no design', async () => {
     mockApi({ 'GET /auth/me': ok(publisher()), 'GET /storefront/builder/documents': ok([category, shopDraft]) })
     renderRoutes(routes, '/storefront/pages')
 
@@ -35,7 +35,10 @@ describe('page builder: store pages (B14)', () => {
       'store-page-row-blog_post',
       'store-page-row-order',
       'store-page-row-not_found',
+      'store-page-row-cart',
+      'store-page-row-checkout',
     ])
+    expect(within(screen.getByTestId('store-page-row-checkout')).getByRole('button', { name: 'Design this page: Checkout' })).toBeInTheDocument()
 
     const shop = screen.getByTestId('store-page-row-shop')
     expect(within(shop).getByText('Not published')).toBeInTheDocument()

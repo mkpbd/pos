@@ -15,7 +15,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useT } from '@/i18n/use-i18n'
-import type { BlogPostBodyElement, DynamicTextElement, Element, NotFoundMessageElement, OrderSummaryElement, ProductListingElement } from '@/storefront/builder/types'
+import type { BlogPostBodyElement, CartBodyElement, CheckoutBodyElement, DynamicTextElement, Element, NotFoundMessageElement, OrderSummaryElement, ProductListingElement } from '@/storefront/builder/types'
 import { formatDynamicText } from '@/storefront/builder/templates/context'
 import type { ProductListingFilters, StoreTemplateKey } from '@/storefront/builder/templates/types'
 import { B14_LIMITS, B14_TEXT_LIMITS } from '@/storefront/builder/validate'
@@ -32,6 +32,7 @@ import {
   PAGINATION_OPTIONS,
   PER_PAGE_OPTIONS,
   SORT_OPTIONS,
+  SUMMARY_POSITIONS,
   TAG_OPTIONS,
   columnOptions,
   fieldGroups,
@@ -371,6 +372,51 @@ export function NotFoundMessageForm(props: B14FormProps<NotFoundMessageElement>)
   )
 }
 
+/* ----------------------------------------------------------------------------------------------
+ * B23c: the cart and the checkout — layout only (their logic is the store's)
+ * -------------------------------------------------------------------------------------------- */
+
+type SummaryProps = { summary_position: CartBodyElement['props']['summary_position']; sticky_summary: boolean }
+
+function SummaryFields({ props, errors, set }: { props: SummaryProps; errors: Record<string, string | undefined>; set: (values: Partial<SummaryProps>) => void }) {
+  const t = useT()
+  return (
+    <>
+      <ChoiceField label={t('builderForms.b14.summary.position')} value={props.summary_position} options={SUMMARY_POSITIONS} error={errors.summary_position} onChange={(summary_position) => set({ summary_position })} />
+      <ToggleField label={t('builderForms.b14.summary.sticky')} checked={props.sticky_summary} onChange={(sticky_summary) => set({ sticky_summary })} />
+    </>
+  )
+}
+
+export function CartBodyForm(props: B14FormProps<CartBodyElement>) {
+  const t = useT()
+  const { node, onChange, errors } = props
+  const p = node.props
+  const set = (values: Partial<CartBodyElement['props']>) => patch(node, onChange, values)
+  return (
+    <div className="flex flex-col gap-4">
+      <Note>{t('builderForms.b14.cart.note')}</Note>
+      <SummaryFields props={p} errors={errors} set={set} />
+      <ToggleField label={t('builderForms.b14.cart.coupon')} hint={t('builderForms.b14.cart.couponHint')} checked={p.show_coupon} onChange={(show_coupon) => set({ show_coupon })} />
+      <ToggleField label={t('builderForms.b14.cart.continue')} checked={p.show_continue} onChange={(show_continue) => set({ show_continue })} />
+      <Note>{t('builderForms.b14.safe.note')}</Note>
+    </div>
+  )
+}
+
+export function CheckoutBodyForm(props: B14FormProps<CheckoutBodyElement>) {
+  const t = useT()
+  const { node, onChange, errors } = props
+  const set = (values: Partial<CheckoutBodyElement['props']>) => patch(node, onChange, values)
+  return (
+    <div className="flex flex-col gap-4">
+      <Note>{t('builderForms.b14.checkout.note')}</Note>
+      <SummaryFields props={node.props} errors={errors} set={set} />
+      <Note>{t('builderForms.b14.safe.note')}</Note>
+    </div>
+  )
+}
+
 /* ---------------------------------------------------------------------------------------------- */
 
 /** The B14 form for a node, or null for other types. */
@@ -387,6 +433,10 @@ export function B14Form(props: B14FormProps<Element>) {
       return <OrderSummaryForm {...pass<OrderSummaryElement>()} />
     case 'not_found_message':
       return <NotFoundMessageForm {...pass<NotFoundMessageElement>()} />
+    case 'cart_body':
+      return <CartBodyForm {...pass<CartBodyElement>()} />
+    case 'checkout_body':
+      return <CheckoutBodyForm {...pass<CheckoutBodyElement>()} />
     default:
       return null
   }

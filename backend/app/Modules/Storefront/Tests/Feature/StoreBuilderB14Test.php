@@ -126,7 +126,7 @@ class StoreBuilderB14Test extends TestCase
         $this->postJson(self::DOCS, ['kind' => 'page', 'key' => 'template:shop', 'title' => 'Twice'])->assertStatus(409)
             ->assertJsonPath('error.code', 'DOCUMENT_EXISTS')->assertJsonPath('error.message', 'This store page already has a design.');
         $this->postJson(self::DOCS, ['kind' => 'page', 'key' => 'landing:sale', 'title' => 'Sale', 'from' => 'starter'])->assertUnprocessable()->assertJsonValidationErrors('from', 'error.details');
-        $this->postJson(self::DOCS, ['kind' => 'page', 'key' => 'template:checkout', 'title' => 'Checkout'])->assertUnprocessable()->assertJsonValidationErrors('key', 'error.details');
+        $this->postJson(self::DOCS, ['kind' => 'page', 'key' => 'template:wishlist', 'title' => 'Wishlist'])->assertUnprocessable()->assertJsonValidationErrors('key', 'error.details');
         $this->postJson(self::DOCS, ['kind' => 'zone', 'key' => 'template:shop', 'title' => 'Zone'])->assertUnprocessable();
 
         $list = array_column($this->getJson(self::DOCS)->assertOk()->json('data'), null, 'key');
@@ -210,7 +210,7 @@ class StoreBuilderB14Test extends TestCase
 
         $this->asVisitor();
         $flags = $this->getJson('http://berry.test/api/v1/store/bootstrap')->assertOk()->json('data.builder.templates');
-        $this->assertSame(['shop' => true, 'category' => false, 'brand' => false, 'search' => false, 'blog_post' => false, 'order' => false, 'not_found' => false], $flags);
+        $this->assertSame(['shop' => true, 'category' => false, 'brand' => false, 'search' => false, 'blog_post' => false, 'order' => false, 'not_found' => false, 'cart' => false, 'checkout' => false], $flags);
         $payload = $this->getJson('http://berry.test/api/v1/store/builder/templates/shop')->assertOk()->json('data');
         $this->assertSame('template:shop', $payload['document']['key']);
         $this->assertSame('product_listing', $payload['sections'][1]['columns'][0]['elements'][0]['type']);
@@ -324,7 +324,7 @@ class StoreBuilderB14Test extends TestCase
         $this->assertNotSame('', $this->getJson(self::SAMPLE.'?template=search')->assertOk()->json('data.context.search.query'));
 
         $this->getJson(self::SAMPLE.'?template=not_found')->assertOk()->assertJsonPath('data.sample', null);
-        $this->getJson(self::SAMPLE.'?template=checkout')->assertUnprocessable();
+        $this->getJson(self::SAMPLE.'?template=wishlist')->assertUnprocessable();
 
         // Blog posts: the newest readable one by default, as GET /store/blog/{slug} shows it.
         $this->assertNull($this->getJson(self::SAMPLE.'?template=blog_post')->assertOk()->json('data.context.post'));

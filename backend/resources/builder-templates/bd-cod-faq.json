@@ -1,0 +1,119 @@
+{
+    "schema_version": 1,
+    "sections": [
+        {
+            "id": "s_1",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "56px",
+                            "bottom": "56px"
+                        }
+                    }
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "36px",
+                            "bottom": "36px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_1",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_1",
+                            "type": "heading",
+                            "props": {
+                                "text": "Cash on delivery: your questions",
+                                "level": 2,
+                                "link": null
+                            },
+                            "translations": {
+                                "bn": {
+                                    "text": "ক্যাশ অন ডেলিভারি: আপনার প্রশ্ন"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "center"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_2",
+                            "type": "accordion",
+                            "props": {
+                                "items": [
+                                    {
+                                        "id": "i1",
+                                        "title": "Is cash on delivery available everywhere?",
+                                        "html": "<p>Yes. We deliver to all 64 districts and you pay in cash when the parcel reaches you.</p>"
+                                    },
+                                    {
+                                        "id": "i2",
+                                        "title": "Do I have to pay anything in advance?",
+                                        "html": "<p>Inside Dhaka, nothing. Outside Dhaka we may ask for the delivery charge in advance by mobile wallet to confirm the order.</p>"
+                                    },
+                                    {
+                                        "id": "i3",
+                                        "title": "Can I check the product before I pay?",
+                                        "html": "<p>Yes. Open the parcel in front of the delivery person and check the product, size and colour before you pay.</p>"
+                                    },
+                                    {
+                                        "id": "i4",
+                                        "title": "What if I do not take the parcel?",
+                                        "html": "<p>If the product is as ordered, please pay the delivery charge to the delivery person. If it is wrong or damaged, you pay nothing.</p>"
+                                    },
+                                    {
+                                        "id": "i5",
+                                        "title": "How do I know my order is confirmed?",
+                                        "html": "<p>We call or send an SMS to the number you gave, usually within a few hours.</p>"
+                                    },
+                                    {
+                                        "id": "i6",
+                                        "title": "How long does delivery take?",
+                                        "html": "<p>Inside Dhaka 1–2 days, outside Dhaka 2–5 days. Holidays and bad weather can add a day.</p>"
+                                    }
+                                ],
+                                "open_first": true,
+                                "allow_multiple": false,
+                                "style": "boxed"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "items.i1.title": "সব জায়গায় কি ক্যাশ অন ডেলিভারি আছে?",
+                                    "items.i1.html": "<p>হ্যাঁ। আমরা ৬৪ জেলাতেই ডেলিভারি দিই, পার্সেল হাতে পেয়ে নগদে টাকা দেবেন।</p>",
+                                    "items.i2.title": "আগে কি কোনো টাকা দিতে হবে?",
+                                    "items.i2.html": "<p>ঢাকার ভেতরে কিছুই না। ঢাকার বাইরে অর্ডার নিশ্চিত করতে মোবাইল ওয়ালেটে ডেলিভারি চার্জ আগে চাওয়া হতে পারে।</p>",
+                                    "items.i3.title": "টাকা দেওয়ার আগে কি পণ্য দেখে নিতে পারব?",
+                                    "items.i3.html": "<p>হ্যাঁ। ডেলিভারি কর্মীর সামনে পার্সেল খুলে পণ্য, সাইজ ও রং দেখে তারপর টাকা দিন।</p>",
+                                    "items.i4.title": "পার্সেল না নিলে কী হবে?",
+                                    "items.i4.html": "<p>পণ্য অর্ডার অনুযায়ী ঠিক থাকলে ডেলিভারি কর্মীকে শুধু ডেলিভারি চার্জ দিন। ভুল বা নষ্ট পণ্য হলে কিছুই দিতে হবে না।</p>",
+                                    "items.i5.title": "অর্ডার নিশ্চিত হয়েছে কীভাবে বুঝব?",
+                                    "items.i5.html": "<p>আপনার দেওয়া নম্বরে আমরা ফোন বা এসএমএস করি, সাধারণত কয়েক ঘণ্টার মধ্যে।</p>",
+                                    "items.i6.title": "ডেলিভারিতে কত দিন লাগে?",
+                                    "items.i6.html": "<p>ঢাকার ভেতরে ১–২ দিন, ঢাকার বাইরে ২–৫ দিন। ছুটি বা খারাপ আবহাওয়ায় এক দিন বেশি লাগতে পারে।</p>"
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

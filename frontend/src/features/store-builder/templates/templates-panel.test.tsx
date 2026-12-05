@@ -16,7 +16,14 @@ vi.mock('sonner', async (importOriginal) => {
   return { ...original, toast: Object.assign(vi.fn(), { ...original.toast, success: toastSuccess }) }
 })
 
-beforeEach(() => toastSuccess.mockReset())
+// B23c: the browser download of a templates file.
+const downloadFile = vi.hoisted(() => vi.fn(async () => ({ filename: 'my-templates.json', size: 10, contentType: 'application/json' })))
+vi.mock('@/lib/api/download', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/api/download')>()), downloadFile }))
+
+beforeEach(() => {
+  toastSuccess.mockReset()
+  downloadFile.mockClear()
+})
 
 const template = (over: Partial<BuilderTemplate>): BuilderTemplate => ({
   id: 't', scope: 'section', preset: null, category: 'hero', name: 'Template', description: null, thumbnail_url: null, allowed_in: ['page', 'cms', 'zone'], source: 'builtin', ...over,
@@ -53,7 +60,7 @@ const themeDraft = (preset: string) => ({
 
 type Calls = { instantiate: { id: string; body: unknown }[]; saved: unknown[]; deleted: string[]; puts: unknown[] }
 
-function mockEditor(options: { kind?: 'page' | 'header'; preset?: string; templates?: () => ReturnType<typeof ok> } = {}) {
+function mockEditor(options: { kind?: 'page' | 'header'; preset?: string; templates?: () => ReturnType<typeof ok>; extra?: Parameters<typeof mockApi>[0] } = {}) {
   const calls: Calls = { instantiate: [], saved: [], deleted: [], puts: [] }
   const doc = options.kind === 'header' ? { ...detail({ schema_version: 1, sections: [] }, 1), kind: 'header' as const, key: 'header', title: 'Header', path: null, preview_url: null } : detail(cloneSample(), 3)
   mockApi({
@@ -83,6 +90,7 @@ function mockEditor(options: { kind?: 'page' | 'header'; preset?: string; templa
       calls.puts.push(body)
       return ok(detail(cloneSample(), body.revision + 1))
     },
+    ...options.extra,
   })
   return calls
 }
@@ -122,7 +130,8 @@ describe('store builder: Templates tab (B5)', () => {
     expect(cardNames(panel)).toEqual(['Fresh hero'])
     await user.click(within(filters).getByRole('radio', { name: 'Mine' }))
     expect(cardNames(panel)).toEqual(['Eid offer banner'])
-    expect(within(panel).getByRole('button', { name: 'Delete template Eid offer banner' })).toBeInTheDocument()
+    // B23c: own templates have the library's ⋯ menu.
+    expect(within(panel).getByRole('button', { name: 'More actions for template Eid offer banner' })).toBeInTheDocument()
 
     await user.click(within(filters).getByRole('radio', { name: 'All' }))
     await user.click(within(panel).getByRole('combobox', { name: 'Category' }))
@@ -212,9 +221,107 @@ describe('store builder: Templates tab (B5)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Save as template' })).toBeNull())
 
     await user.click(screen.getByRole('button', { name: 'Templates' }))
-    await user.click(await screen.findByRole('button', { name: 'Delete template Eid offer banner' }))
+    await user.click(await screen.findByRole('button', { name: 'More actions for template Eid offer banner' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete…' }))
     const confirm = await screen.findByRole('alertdialog', { name: 'Delete the template “Eid offer banner”?' })
     await user.click(within(confirm).getByRole('button', { name: 'Delete template' }))
     await waitFor(() => expect(calls.deleted).toEqual(['mine-1']))
+  })
+
+  it('Mine is a library: edit details, replace with the selected section, duplicate, download, import and save the whole page (B23c)', async () => {
+    const user = userEvent.setup()
+    const lib = { patched: [] as unknown[], replaced: [] as unknown[], duplicated: [] as string[], imported: 0 }
+    const calls = mockEditor({
+      extra: {
+        'PATCH /storefront/builder/templates/mine-1': (init) => {
+          const body = JSON.parse(String(init.body)) as { name: string }
+          lib.patched.push(body)
+          return ok(template({ id: 'mine-1', source: 'mine', category: 'promo', name: body.name, allowed_in: ['page'] }))
+        },
+        'PUT /storefront/builder/templates/mine-1/content': (init) => {
+          lib.replaced.push(JSON.parse(String(init.body)))
+          return ok(template({ id: 'mine-1', source: 'mine', name: 'Eid offer banner', allowed_in: ['page'] }))
+        },
+        'POST /storefront/builder/templates/mine-1/duplicate': () => {
+          lib.duplicated.push('mine-1')
+          return { status: 201, ...ok(template({ id: 'mine-3', source: 'mine', name: 'Eid offer banner (copy)', allowed_in: ['page'] })) }
+        },
+        'POST /storefront/builder/templates/import': (init) => {
+          expect(init.body).toBeInstanceOf(FormData)
+          lib.imported++
+          return { status: 201, ...ok({ templates: [template({ id: 'mine-4', source: 'mine', name: 'Imported' })], mapped: {}, missing: [{ type: 'product', name: 'Mug' }], dropped_elements: [], skipped: [] }) }
+        },
+      },
+    })
+    renderRoutes(routes, '/storefront/builder/doc-1')
+    await screen.findByTestId('store-builder-editor')
+    // Select an element: "replace" takes the section it is in.
+    await user.click(screen.getByRole('button', { name: 'Layers' }))
+    await user.click(within(screen.getByRole('tree')).getByRole('button', { name: /^Heading.*Made fresh/ }))
+    await user.click(screen.getByRole('button', { name: 'Templates' }))
+    const panel = await screen.findByTestId('templates-panel')
+    await waitFor(() => expect(cardNames(panel)).toHaveLength(5))
+    await user.click(within(within(panel).getByRole('radiogroup', { name: 'Show templates' })).getByRole('radio', { name: 'Mine' }))
+    expect(cardNames(panel)).toEqual(['Eid offer banner'])
+    const more = () => within(panel).getByRole('button', { name: 'More actions for template Eid offer banner' })
+
+    // Edit details: name, description, category.
+    await user.click(more())
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit details…' }))
+    const edit = await screen.findByRole('dialog', { name: 'Edit template' })
+    await user.clear(within(edit).getByLabelText('Name'))
+    expect(within(edit).getByText('Enter a name.')).toBeInTheDocument()
+    expect(within(edit).getByRole('button', { name: 'Save changes' })).toBeDisabled()
+    await user.type(within(edit).getByLabelText('Name'), 'Eid banner')
+    await user.type(within(edit).getByLabelText('Description (optional)'), 'For Eid')
+    await user.click(within(edit).getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(lib.patched).toEqual([{ name: 'Eid banner', description: 'For Eid', category: 'promo' }]))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit template' })).toBeNull())
+
+    // Replace with the selected section, after confirming.
+    await user.click(more())
+    await user.click(await screen.findByRole('menuitem', { name: 'Replace with selected section' }))
+    await user.click(within(await screen.findByRole('alertdialog', { name: 'Replace “Eid offer banner”?' })).getByRole('button', { name: 'Replace' }))
+    await waitFor(() => expect(lib.replaced).toHaveLength(1))
+    const replaced = lib.replaced[0] as { context: string; section: Section }
+    expect(replaced.context).toBe('page')
+    expect(cloneSample().sections).toContainEqual(replaced.section)
+    expect(JSON.stringify(replaced.section)).toContain('Made fresh')
+
+    // Duplicate and download.
+    await user.click(more())
+    await user.click(await screen.findByRole('menuitem', { name: 'Duplicate' }))
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('Copied as “Eid offer banner (copy)”.'))
+    expect(lib.duplicated).toEqual(['mine-1'])
+    await user.click(more())
+    await user.click(await screen.findByRole('menuitem', { name: 'Download (.json)' }))
+    await waitFor(() => expect(downloadFile).toHaveBeenCalledWith('/storefront/builder/templates/export', expect.objectContaining({ method: 'POST', body: { ids: ['mine-1'] } })))
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('Downloaded my-templates.json.'))
+    await user.click(within(panel).getByRole('button', { name: 'Download all' }))
+    await waitFor(() => expect(downloadFile).toHaveBeenCalledTimes(2))
+
+    // Import a file from another store.
+    await user.upload(within(panel).getByLabelText('Import templates from a file'), new File(['{}'], 'templates.json', { type: 'application/json' }))
+    await waitFor(() => expect(lib.imported).toBe(1))
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('1 template imported. Pictures, products or elements this store can’t use were left out.'))
+
+    // The whole page as a page template.
+    await user.click(within(panel).getByRole('button', { name: 'Save this page' }))
+    const save = await screen.findByRole('dialog', { name: 'Save page as template' })
+    await user.type(within(save).getByLabelText('Name'), 'Whole home')
+    await user.click(within(save).getByRole('button', { name: 'Save template' }))
+    await waitFor(() => expect(calls.saved).toEqual([{ name: 'Whole home', description: null, context: 'page', scope: 'page', sections: cloneSample().sections }]))
+  })
+
+  it('explains how to fill Mine when there is nothing saved yet (B23c)', async () => {
+    const user = userEvent.setup()
+    mockEditor({ templates: () => ok(LIBRARY.filter((t) => t.source !== 'mine')) })
+    const panel = await openTemplates(user)
+    await waitFor(() => expect(cardNames(panel)).toHaveLength(4))
+    await user.click(within(within(panel).getByRole('radiogroup', { name: 'Show templates' })).getByRole('radio', { name: 'Mine' }))
+    expect(within(panel).getByText('No saved templates yet')).toBeInTheDocument()
+    expect(within(panel).getByText(/Select a section, then choose “Save as template”/)).toBeInTheDocument()
+    expect(within(panel).queryByRole('button', { name: 'Download all' })).toBeNull()
+    expect(within(panel).getByRole('button', { name: 'Import' })).toBeInTheDocument()
   })
 })

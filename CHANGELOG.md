@@ -21,6 +21,82 @@ The online store can wear four looks — *Default* (unchanged), *Vegan Store*, *
 #### Tests
 - Backend 768 (PostgreSQL: 767 pass, 1 opt-in skip); vitest 900; mocked Playwright `storefront-themes.spec.ts` (each preset, desktop + mobile) and the admin preset mock.
 
+### B23c — Page builder: new design power
+
+Last of the three page-builder improvement phases. No new packages, no migration.
+
+#### Added
+- **Design the cart and checkout pages:** store page templates `cart` and `checkout`, in the editor's "Store pages" group, with starters.
+  - The main parts `cart_body` and `checkout_body` are today's cart and checkout, unchanged in logic: the same requests, server totals and idempotency key.
+  - The designer adds content around them and picks the layout: summary left or right, sticky summary, and for the cart the coupon box and "continue shopping".
+  - The store falls back to the standard page on any error, or when the main part is missing.
+  - In the editor the canvas draws offline samples: a 3-line cart and a disabled checkout form.
+- **Safety on cart and checkout:** checked on save, restore and publish (422 `DOCUMENT_INVALID`).
+
+  | Code | What it refuses |
+  |---|---|
+  | `CHECKOUT_ELEMENT_NOT_ALLOWED` | custom HTML, video, map, forms, newsletter, contact, FAQ list |
+  | `CHECKOUT_GLOBAL_NOT_ALLOWED` | global sections (a global could later gain custom HTML) |
+  | `CHECKOUT_EXPERIMENT_NOT_ALLOWED` | A/B tests |
+  | `CHECKOUT_EMBED_NOT_ALLOWED` | background video |
+
+  - A main part with a schedule, an audience rule or a hidden device is refused (`TEMPLATE_CORE_CONDITIONAL`; on other store pages it stays a warning).
+  - Popups stay off these pages, as before.
+- **24 ready-made templates for Bangladesh shops**, built from existing elements, with Bangla text next to the English:
+  - **20 sections:**
+    - how to order;
+    - delivery steps;
+    - delivery charges inside and outside Dhaka;
+    - payment methods (COD, bKash, Nagad as text, never logos, with a "we never ask for your PIN / OTP" note);
+    - pay on delivery;
+    - return and exchange;
+    - 100 % original;
+    - order by phone;
+    - wholesale band;
+    - combo offer;
+    - gift wrap;
+    - offer marquee;
+    - product of the day;
+    - size guide;
+    - customer photos;
+    - pre-order notice;
+    - advance delivery charge notice;
+    - COD questions;
+    - showroom location;
+    - Facebook follow.
+  - **4 pages:** quick order (f-commerce landing), wholesale enquiry, delivery and returns policy, about a home business.
+  - They have no screenshot yet, so the panel shows its sketch.
+- **My sections library:**
+  - Each saved template has a ⋯ menu: edit name / description / category, replace with the selected section (or this page), duplicate, download, delete.
+  - **Save this page** keeps a whole page as one template.
+  - **Import / Download all** move saved templates between stores as a `pos-builder-templates` file.
+    - Pictures are uploaded through the media checks.
+    - Products, categories and similar items are matched by SKU, web address or name; what is missing is left out and reported.
+
+#### Changed
+- **Saving a section** that contains custom HTML now needs `storefront.custom_html` (403 `CUSTOM_HTML_FORBIDDEN`), as restore does since B23a.
+
+#### Tests
+- New backend tests:
+  - `StoreBuilderB23cTest` (starters, fallback, main-part rules, safety on save, restore and publish, isolation);
+  - `BuilderTemplateLibraryB23cTest` (edit, replace, page templates, duplicate, export / import between stores, limits, permissions, isolation).
+  - Template validation covers the 24 new templates.
+- New vitest tests:
+  - `storefront-templates-b23c` (checkout template renders the same form with the idempotency key, fallback, cart layout, offline samples);
+  - `b23c-editor`;
+  - the templates panel library tests.
+- Backend full run 2420 tests: 2419 passed, 1 skipped (PostgreSQL); Pint clean.
+- vitest 3867 passed, 3 skipped; typecheck, lint, build and the bundle budget clean:
+  - editor 353.2 kB gzip (budget 385.3);
+  - first chunk 93.8 kB;
+  - canvas 419.9 kB.
+- Browser tests not run (owner's instruction).
+
+#### Known limits
+- The new templates show English names in the Bangla admin.
+- Starter text needs the shop's own phone number, ৳ amounts, address and page links before publishing.
+- Global sections are not allowed on cart and checkout.
+
 ### B23b — Page builder: UI design and ease of use ("compact pro")
 
 Second of three page-builder improvement phases. Layout, look and interaction only: no behaviour change, no new packages, no backend change.

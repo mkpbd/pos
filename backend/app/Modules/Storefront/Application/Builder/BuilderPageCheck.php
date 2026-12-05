@@ -164,8 +164,17 @@ class BuilderPageCheck
                 $issue(BuilderDocumentSchema::CORE_MISSING, 'error', null, "This store page needs its main part ({$label}). Add it before publishing.", 'sections', ['element' => $core]);
             } elseif ($found[0]['hidden']) {
                 $issue(BuilderDocumentSchema::CORE_MISSING, 'error', $found[0]['id'], "This store page's main part ({$label}) is hidden. Show it before publishing.", $found[0]['path'], ['element' => $core]);
+            } elseif (in_array($template, ElementRegistry::SAFE_TEMPLATES, true)) {
+                // B23c: on the cart and checkout it is an error (publishing refuses it).
+                if (BuilderDocumentSchema::coreConditional($tree, $template)) {
+                    $issue(BuilderDocumentSchema::CORE_CONDITIONAL, 'error', $found[0]['id'], "This store page's main part ({$label}) must show to every shopper, at all times and on every device. Remove its schedule, audience or device switches (and those of the section around it).", $found[0]['path'], ['element' => $core]);
+                }
             } elseif (isset($nodes[$found[0]['id']]) && (($nodes[$found[0]['id']]['node']['schedule'] ?? null) !== null || ($nodes[$found[0]['id']]['node']['audience'] ?? null) !== null)) {
-                $issue('TEMPLATE_CORE_CONDITIONAL', 'warning', $found[0]['id'], "This store page's main part ({$label}) shows only at some times or to some visitors. The others get the page without it.", $found[0]['path'], ['element' => $core]);
+                $issue(BuilderDocumentSchema::CORE_CONDITIONAL, 'warning', $found[0]['id'], "This store page's main part ({$label}) shows only at some times or to some visitors. The others get the page without it.", $found[0]['path'], ['element' => $core]);
+            }
+            // B23c: what the cart and checkout may not hold (a draft saved before these rules).
+            foreach (BuilderDocumentSchema::safePageErrors($tree, $template) as $unsafe) {
+                $issue($unsafe['code'], 'error', $unsafe['node_id'], $unsafe['message'], $unsafe['path']);
             }
         }
 

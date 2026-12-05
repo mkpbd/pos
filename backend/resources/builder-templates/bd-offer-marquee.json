@@ -1,0 +1,81 @@
+{
+    "schema_version": 1,
+    "sections": [
+        {
+            "id": "s_1",
+            "type": "section",
+            "props": {
+                "layout": "full"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "12px",
+                            "bottom": "12px"
+                        }
+                    },
+                    "background": {
+                        "type": "color",
+                        "color": "theme:accent"
+                    },
+                    "color": "theme:accent_foreground"
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "10px",
+                            "bottom": "10px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_1",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_1",
+                            "type": "marquee",
+                            "props": {
+                                "items": [
+                                    {
+                                        "id": "i1",
+                                        "text": "Delivery ৳ 60 inside Dhaka"
+                                    },
+                                    {
+                                        "id": "i2",
+                                        "text": "Cash on delivery all over Bangladesh"
+                                    },
+                                    {
+                                        "id": "i3",
+                                        "text": "Exchange within 7 days"
+                                    },
+                                    {
+                                        "id": "i4",
+                                        "text": "Order by phone or WhatsApp"
+                                    }
+                                ],
+                                "speed": "normal",
+                                "direction": "left",
+                                "separator": "star"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "items.i1.text": "ঢাকার ভেতরে ডেলিভারি ৳ ৬০",
+                                    "items.i2.text": "সারা বাংলাদেশে ক্যাশ অন ডেলিভারি",
+                                    "items.i3.text": "৭ দিনের মধ্যে এক্সচেঞ্জ",
+                                    "items.i4.text": "ফোনে বা হোয়াটসঅ্যাপে অর্ডার"
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

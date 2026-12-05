@@ -235,7 +235,7 @@ class BuilderDocumentController
      * Sample page context
      *
      * B14: what a store page template shows in the editor's canvas: `{context, sample, choices}`
-     * for `template` (shop | category | brand | search | blog_post | order | not_found) and `id`
+     * for `template` (shop | category | brand | search | blog_post | order | not_found | cart | checkout) and `id`
      * (category / brand / post: id or slug; search: the words; order: id, number or `sample`;
      * omitted = a sensible default). `context` is the page context the storefront builds,
      * `sample` the store API answers the main part draws (`listing` — GET /store/products —,

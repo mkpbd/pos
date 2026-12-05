@@ -1,0 +1,102 @@
+{
+    "schema_version": 1,
+    "sections": [
+        {
+            "id": "s_1",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "48px",
+                            "bottom": "48px"
+                        }
+                    },
+                    "background": {
+                        "type": "color",
+                        "color": "theme:primary"
+                    },
+                    "color": "theme:primary_foreground"
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "32px",
+                            "bottom": "32px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_1",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_1",
+                            "type": "heading",
+                            "props": {
+                                "text": "Join us on Facebook",
+                                "level": 2,
+                                "link": null
+                            },
+                            "translations": {
+                                "bn": {
+                                    "text": "ফেসবুকে আমাদের সঙ্গে থাকুন"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "center"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_2",
+                            "type": "text",
+                            "props": {
+                                "html": "<p>New arrivals, live shows and follower-only offers. Follow our page and never miss a drop.</p>"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "html": "<p>নতুন পণ্য, লাইভ আর ফলোয়ারদের জন্য বিশেষ অফার। পেজ ফলো করুন, কিছুই মিস করবেন না।</p>"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "center"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_3",
+                            "type": "social_icons",
+                            "props": {
+                                "size": 32,
+                                "style": "circle",
+                                "color": null
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "center"
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

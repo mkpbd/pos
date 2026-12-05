@@ -62,7 +62,7 @@ final class ElementRegistry
      * B14: store page templates — text from the page (`dynamic_text`) and the main parts of the
      * store pages (the product listing, a blog post's body, the order summary, the 404 message).
      */
-    public const B14 = ['dynamic_text', 'product_listing', 'blog_post_body', 'order_summary', 'not_found_message'];
+    public const B14 = ['dynamic_text', 'product_listing', 'blog_post_body', 'order_summary', 'not_found_message', 'cart_body', 'checkout_body'];
 
     /**
      * B19: scroll stories — a story told in steps beside a sticky picture, and a gallery that
@@ -202,13 +202,30 @@ final class ElementRegistry
     public const ICON_LOOP_WARN = 6;
 
     /** B14: the store pages a template (`template:<key>`, kind page, context `template`) designs. */
-    public const TEMPLATES = ['shop', 'category', 'brand', 'search', 'blog_post', 'order', 'not_found'];
+    public const TEMPLATES = ['shop', 'category', 'brand', 'search', 'blog_post', 'order', 'not_found', 'cart', 'checkout'];
 
     /** B14: the element each store page template holds exactly once (its main part). */
     public const TEMPLATE_CORE = [
         'shop' => 'product_listing', 'category' => 'product_listing', 'brand' => 'product_listing', 'search' => 'product_listing',
         'blog_post' => 'blog_post_body', 'order' => 'order_summary', 'not_found' => 'not_found_message',
+        // B23c.
+        'cart' => 'cart_body', 'checkout' => 'checkout_body',
     ];
+
+    /**
+     * B23c: the store pages that take money (cart, checkout) — their templates hold no custom
+     * HTML, embeds (video, map, background video), forms, global sections or A/B tests
+     * (BuilderDocumentSchema::safePageErrors), and their main part shows to everyone.
+     */
+    public const SAFE_TEMPLATES = ['cart', 'checkout'];
+
+    /** B23c: the elements the cart and checkout templates never hold (code, embeds, forms). */
+    public const SAFE_TEMPLATE_BLOCKED = [
+        'custom_html', 'video', 'map', 'form', 'order_form', 'newsletter_form', 'newsletter', 'contact_form', 'faq_list',
+    ];
+
+    /** B23c: where the cart / checkout summary sits on wide screens. */
+    public const SUMMARY_POSITIONS = ['right', 'left'];
 
     /** B14: the templates showing a product listing of their own (product_listing scope `current`). */
     public const LISTING_TEMPLATES = ['shop', 'category', 'brand', 'search'];
@@ -225,6 +242,8 @@ final class ElementRegistry
         'blog_post' => ['post.title', 'post.excerpt', 'post.author', 'post.published_at', 'post.reading_time', 'post.category'],
         'order' => ['order.number', 'order.status', 'order.total', 'order.placed_at', 'order.customer_first_name', 'order.payment_method', 'order.delivery_eta'],
         'not_found' => [],
+        'cart' => [],
+        'checkout' => [],
     ];
 
     public const DYNAMIC_TEXT_TAGS = ['p', 'h1', 'h2', 'h3', 'span'];
@@ -905,12 +924,12 @@ final class ElementRegistry
             // (the product listing also on pages and content pages).
             'dynamic_text' => ['page', 'cms', 'header', 'footer', 'zone'],
             'product_listing' => ['page', 'cms'],
-            'blog_post_body', 'order_summary', 'not_found_message' => [],
+            'blog_post_body', 'order_summary', 'not_found_message', 'cart_body', 'checkout_body' => [],
             // Wrapped sections, the other B4 page elements and (B8b) the form.
             default => ['page', 'cms', 'zone'],
         };
         // B14: store page templates take whatever a page takes, plus their main parts.
-        if (in_array('page', $contexts, true) || in_array($type, ['blog_post_body', 'order_summary', 'not_found_message'], true)) {
+        if (in_array('page', $contexts, true) || in_array($type, ['blog_post_body', 'order_summary', 'not_found_message', 'cart_body', 'checkout_body'], true)) {
             $contexts[] = 'template';
         }
         // B22b: the product page layout takes whatever a shop area takes.
@@ -935,7 +954,7 @@ final class ElementRegistry
             'accordion', 'tabs', 'icon_box', 'icon_list', 'quote', 'notice', 'counter', 'steps', 'chart',
             'team', 'store_hours', 'progress_bars', 'form', 'bangla_date',
             'dynamic_text', 'blog_post_body', 'not_found_message' => 'content',
-            'product_listing', 'order_summary' => 'commerce',
+            'product_listing', 'order_summary', 'cart_body', 'checkout_body' => 'commerce',
             'gallery', 'image_carousel', 'logo_carousel', 'map', 'before_after', 'photo_grid', 'ornament',
             'scroll_story', 'horizontal_gallery', 'animated_icon', 'illustration' => 'media',
             'product_carousel', 'product_grid', 'product_tabs', 'category_strip', 'brand_strip', 'search_box', 'promo_card',
@@ -1019,6 +1038,8 @@ final class ElementRegistry
             'blog_post_body' => 'Blog post',
             'order_summary' => 'Order summary',
             'not_found_message' => 'Page not found message',
+            'cart_body' => 'Cart',
+            'checkout_body' => 'Checkout form',
             'scroll_story' => 'Scroll story',
             'horizontal_gallery' => 'Horizontal gallery',
             'animated_icon' => 'Animated icon',
@@ -1579,6 +1600,9 @@ final class ElementRegistry
             'blog_post_body' => ['show_cover' => true, 'show_meta' => true, 'show_share' => true, 'show_related' => true],
             'order_summary' => ['show_timeline' => true, 'show_items' => true, 'show_address' => true, 'show_delivery' => true],
             'not_found_message' => ['heading' => '', 'text' => '', 'show_search' => true, 'show_links' => true],
+            // B23c.
+            'cart_body' => ['summary_position' => 'right', 'sticky_summary' => true, 'show_coupon' => true, 'show_continue' => true],
+            'checkout_body' => ['summary_position' => 'right', 'sticky_summary' => true],
             // B19: valid as inserted; the pictures are chosen afterwards (until then a placeholder
             // in the editor, and the page check reminds).
             'scroll_story' => [
@@ -1887,6 +1911,10 @@ final class ElementRegistry
                 'templates' => self::TEMPLATES,
                 'template_core' => self::TEMPLATE_CORE,
                 'template_fields' => ['store' => self::STORE_FIELDS, ...self::TEMPLATE_FIELDS],
+                // B23c.
+                'safe_templates' => self::SAFE_TEMPLATES,
+                'safe_template_blocked' => self::SAFE_TEMPLATE_BLOCKED,
+                'summary_positions' => self::SUMMARY_POSITIONS,
                 'dynamic_text_tags' => self::DYNAMIC_TEXT_TAGS,
                 'dynamic_text_formats' => self::DYNAMIC_TEXT_FORMATS,
                 'product_listing_scopes' => self::LISTING_SCOPES,

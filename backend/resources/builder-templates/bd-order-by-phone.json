@@ -1,0 +1,125 @@
+{
+    "schema_version": 1,
+    "sections": [
+        {
+            "id": "s_1",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "40px",
+                            "bottom": "40px"
+                        }
+                    },
+                    "background": {
+                        "type": "color",
+                        "color": "theme:accent"
+                    },
+                    "color": "theme:accent_foreground"
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "28px",
+                            "bottom": "28px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_1",
+                    "type": "column",
+                    "width": {
+                        "base": 60,
+                        "mobile": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_1",
+                            "type": "heading",
+                            "props": {
+                                "text": "Order by phone or WhatsApp",
+                                "level": 2,
+                                "link": null
+                            },
+                            "translations": {
+                                "bn": {
+                                    "text": "ফোনে বা হোয়াটসঅ্যাপে অর্ডার করুন"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "left"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_2",
+                            "type": "text",
+                            "props": {
+                                "html": "<p>Not sure what to choose? Call or message us and we take the order for you, every day from 10 am to 10 pm.</p>"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "html": "<p>কোনটা নেবেন বুঝতে পারছেন না? ফোন বা মেসেজ দিন, আমরাই অর্ডার নিয়ে নেব — প্রতিদিন সকাল ১০টা থেকে রাত ১০টা।</p>"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "left"
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "c_2",
+                    "type": "column",
+                    "width": {
+                        "base": 40,
+                        "mobile": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_3",
+                            "type": "contact_block",
+                            "props": {
+                                "show_phone": true,
+                                "show_email": false,
+                                "show_address": false,
+                                "layout": "stacked"
+                            }
+                        },
+                        {
+                            "id": "e_4",
+                            "type": "button",
+                            "props": {
+                                "label": "Shop online",
+                                "link": {
+                                    "url": "/shop"
+                                },
+                                "variant": "outline",
+                                "size": "md",
+                                "full_width": false
+                            },
+                            "translations": {
+                                "bn": {
+                                    "label": "অনলাইনে কিনুন"
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

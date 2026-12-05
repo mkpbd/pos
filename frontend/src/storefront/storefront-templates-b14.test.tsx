@@ -25,7 +25,7 @@ afterEach(() => {
   resetLocale()
 })
 
-const ALL_OFF = { shop: false, category: false, brand: false, search: false, blog_post: false, order: false, not_found: false }
+const ALL_OFF = { shop: false, category: false, brand: false, search: false, blog_post: false, order: false, not_found: false, cart: false, checkout: false }
 
 function bootstrapWith(templates: Partial<typeof ALL_OFF>, overrides: Partial<StorefrontBootstrap> = {}): StorefrontBootstrap {
   const base = bootstrapFixture(overrides)
@@ -74,7 +74,7 @@ const formatters: FieldFormatters = {
 /* ============================================================================================= */
 
 describe('B14 registry, rules and context', () => {
-  it('registers the five elements with defaults that pass the rules', () => {
+  it('registers the B14 elements with defaults that pass the rules', () => {
     for (const type of B14_TYPES) {
       const meta = elementMeta(type)
       expect(meta, type).toBeDefined()

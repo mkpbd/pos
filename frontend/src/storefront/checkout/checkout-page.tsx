@@ -49,6 +49,11 @@ import { cartData } from '../tracking/payloads'
 import { track } from '../tracking/track'
 import { useTrackOnce } from '../tracking/use-track-once'
 import { rememberDistrict } from '../builder/audience/context'
+import { storeContext } from '../builder/templates/context'
+import { useTemplateEnabled } from '../builder/templates/enabled'
+import type { StorePageRuntime } from '../builder/templates/runtime'
+import { StoreTemplateView } from '../builder/templates/template-view'
+import type { SummaryPosition } from '../builder/templates/types'
 import { orderAttribution } from '../landing/attribution'
 
 /** How long the form must be still before the summary is recomputed. */
@@ -68,9 +73,40 @@ function useErrorText() {
   return (message: string | undefined) => (message ? digits(translateMessage(message)) : undefined)
 }
 
+/**
+ * B23c: how the checkout's content is laid out. The standard page draws its own heading; the store
+ * builder's checkout template draws its own heading instead and may move or unstick the summary.
+ */
+export type CheckoutLayout = { heading: boolean; summary: SummaryPosition; sticky: boolean }
+
+const STANDARD_CHECKOUT_LAYOUT: CheckoutLayout = { heading: true, summary: 'right', sticky: true }
+
+/** B23c: drawn from the published checkout template when there is one (its main part is CheckoutBody); the meta stays private / noindex with the route. */
 export function CheckoutPage() {
   const { t } = useLocale()
   useDocumentMeta(privatePage(t('checkout.page.title')))
+  const template = useTemplateEnabled('checkout')
+  return template ? <CheckoutTemplate /> : <CheckoutBody layout={STANDARD_CHECKOUT_LAYOUT} />
+}
+
+function CheckoutTemplate() {
+  const bootstrap = useStorefront()
+  const { t } = useLocale()
+  const runtime = useMemo<StorePageRuntime>(() => ({ context: { template: 'checkout', store: storeContext(bootstrap) } }), [bootstrap])
+  return (
+    <StoreTemplateView
+      template="checkout"
+      runtime={runtime}
+      fallback={<CheckoutBody layout={STANDARD_CHECKOUT_LAYOUT} />}
+      heading={t('checkout.page.title')}
+      requires="checkout_body"
+    />
+  )
+}
+
+/** The checkout itself (its requests, idempotency, validation and redirects), in the given layout. */
+export function CheckoutBody({ layout }: { layout: CheckoutLayout }) {
+  const { t } = useLocale()
   const me = useMeQuery()
   const options = useCheckoutOptionsQuery()
   const cart = useCartQuery()
@@ -80,7 +116,7 @@ export function CheckoutPage() {
   if (me.isPending || options.isPending || (!cart.data && cart.isPending)) return <Spinner label={t('checkout.page.loading')} />
   if (options.error || !options.data || (cart.error && !cart.data)) {
     return (
-      <CheckoutMessage title={t('checkout.page.loadFailedTitle')}>
+      <CheckoutMessage layout={layout} title={t('checkout.page.loadFailedTitle')}>
         <p>{t('checkout.page.loadFailedText')}</p>
         <button
           type="button"
@@ -98,7 +134,7 @@ export function CheckoutPage() {
   }
   if (cart.data?.items.length === 0 || options.data.reason === 'cart_empty') {
     return (
-      <CheckoutMessage title={t('checkout.page.emptyTitle')} icon>
+      <CheckoutMessage layout={layout} title={t('checkout.page.emptyTitle')} icon>
         <p>{t('checkout.page.emptyText')}</p>
         <Link to="/shop" className={`${primaryButtonClass} mt-4`}>
           {t('checkout.page.startShopping')}
@@ -108,7 +144,7 @@ export function CheckoutPage() {
   }
   if (!options.data.available) {
     return (
-      <CheckoutMessage title={t('checkout.page.unavailableTitle')}>
+      <CheckoutMessage layout={layout} title={t('checkout.page.unavailableTitle')}>
         <p>{t('checkout.page.unavailableText')}</p>
         <Link to="/cart" className={`${secondaryButtonClass} mt-4`}>
           {t('checkout.page.backToCart')}
@@ -118,7 +154,7 @@ export function CheckoutPage() {
   }
   if (!customer && !options.data.guest_checkout) {
     return (
-      <CheckoutMessage title={t('checkout.page.signInTitle')}>
+      <CheckoutMessage layout={layout} title={t('checkout.page.signInTitle')}>
         <p>{t('checkout.page.signInText')}</p>
         <div className="mt-4 flex flex-wrap justify-center gap-3">
           <Link to={loginPathFor('/checkout')} className={primaryButtonClass}>
@@ -133,14 +169,17 @@ export function CheckoutPage() {
   }
   if (customer && addresses.isPending) return <Spinner label={t('checkout.page.loadingAddresses')} />
 
-  return <CheckoutForm key={customer?.id ?? 'guest'} customer={customer} addresses={customer ? (addresses.data ?? []) : []} options={options.data} cart={cart.data} />
+  return <CheckoutForm key={customer?.id ?? 'guest'} layout={layout} customer={customer} addresses={customer ? (addresses.data ?? []) : []} options={options.data} cart={cart.data} />
 }
 
-function CheckoutMessage({ title, icon = false, children }: { title: string; icon?: boolean; children: ReactNode }) {
+/** The page wrapper: the standard page's own padding and heading, or just the content inside a template. */
+const pageClass = (layout: CheckoutLayout) => (layout.heading ? 'mx-auto max-w-sf px-4 py-8 lg:py-12' : 'w-full')
+
+function CheckoutMessage({ layout, title, icon = false, children }: { layout: CheckoutLayout; title: string; icon?: boolean; children: ReactNode }) {
   const { t } = useLocale()
   return (
-    <section className="mx-auto max-w-sf px-4 py-8 lg:py-12" data-testid="checkout-page">
-      <h1 className="text-3xl font-extrabold lg:text-4xl">{t('checkout.page.title')}</h1>
+    <section className={pageClass(layout)} data-testid="checkout-page">
+      {layout.heading && <h1 className="text-3xl font-extrabold lg:text-4xl">{t('checkout.page.title')}</h1>}
       <div className="mt-6 flex flex-col items-center rounded-sf-card bg-sf-surface p-8 text-center sm:p-10">
         {icon && <ShoppingBagIcon aria-hidden className="mb-4 size-14 text-sf-border" />}
         <h2 className="text-xl font-bold">{title}</h2>
@@ -152,7 +191,7 @@ function CheckoutMessage({ title, icon = false, children }: { title: string; ico
 
 type Form = UseFormReturn<CheckoutValues>
 
-function CheckoutForm({ customer, addresses, options, cart }: { customer: Customer | null; addresses: CustomerAddress[]; options: CheckoutOptions; cart: Cart | undefined }) {
+function CheckoutForm({ layout, customer, addresses, options, cart }: { layout: CheckoutLayout; customer: Customer | null; addresses: CustomerAddress[]; options: CheckoutOptions; cart: Cart | undefined }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { locale, t } = useLocale()
@@ -365,8 +404,8 @@ function CheckoutForm({ customer, addresses, options, cart }: { customer: Custom
   const confirming = problem?.code === 'TOTAL_CHANGED'
 
   return (
-    <section className="mx-auto max-w-sf px-4 py-8 lg:py-12" data-testid="checkout-page">
-      <h1 className="text-3xl font-extrabold lg:text-4xl">{t('checkout.page.title')}</h1>
+    <section className={pageClass(layout)} data-testid="checkout-page">
+      {layout.heading && <h1 className="text-3xl font-extrabold lg:text-4xl">{t('checkout.page.title')}</h1>}
       {!customer && (
         <p className="mt-2 text-sm">
           {t('checkout.page.haveAccount')}{' '}
@@ -385,8 +424,9 @@ function CheckoutForm({ customer, addresses, options, cart }: { customer: Custom
         </p>
       )}
 
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_24rem]">
+      <div className={cn('mt-6 grid items-start gap-6', layout.summary === 'left' ? 'lg:grid-cols-[24rem_1fr]' : 'lg:grid-cols-[1fr_24rem]')}>
         <OrderSummaryPanel
+          sticky={layout.sticky}
           preview={shown}
           error={preview.error}
           updating={updating}
@@ -396,7 +436,7 @@ function CheckoutForm({ customer, addresses, options, cart }: { customer: Custom
           onRetry={() => void preview.refetch()}
         />
 
-        <form ref={formRef} noValidate onSubmit={onSubmit} aria-label={t('checkout.page.formLabel')} className="flex min-w-0 flex-col gap-6 lg:order-first">
+        <form ref={formRef} noValidate onSubmit={onSubmit} aria-label={t('checkout.page.formLabel')} className={cn('flex min-w-0 flex-col gap-6', layout.summary === 'right' && 'lg:order-first')}>
           <ContactSection
             form={form}
             emailMode={emailMode}
@@ -905,6 +945,7 @@ function RadioCard({
 /* Summary -------------------------------------------------------------------------------- */
 
 function OrderSummaryPanel({
+  sticky,
   preview,
   error,
   updating,
@@ -913,6 +954,8 @@ function OrderSummaryPanel({
   coupon,
   onRetry,
 }: {
+  /** B23c: the summary follows the page on wide screens (the standard page: yes). */
+  sticky: boolean
   preview: CheckoutPreview | null
   error: unknown
   updating: boolean
@@ -929,7 +972,12 @@ function OrderSummaryPanel({
   const problem = useMemo(() => (error && !preview ? placementProblem(error, t) : null), [error, preview, t])
 
   return (
-    <aside aria-labelledby="checkout-summary-heading" className="flex flex-col gap-4 rounded-sf-card bg-sf-surface p-5 md:p-6 lg:sticky lg:top-40" data-testid="order-summary" aria-busy={updating || undefined}>
+    <aside
+      aria-labelledby="checkout-summary-heading"
+      className={cn('flex flex-col gap-4 rounded-sf-card bg-sf-surface p-5 md:p-6', sticky && 'lg:sticky lg:top-40')}
+      data-testid="order-summary"
+      aria-busy={updating || undefined}
+    >
       <div className="flex items-center justify-between gap-3">
         <h2 id="checkout-summary-heading" className={headingClass}>
           {t('checkout.summary.heading')}
@@ -982,5 +1030,88 @@ function OrderSummaryPanel({
         )}
       </div>
     </aside>
+  )
+}
+
+/* B23c: the editor canvas's checkout ------------------------------------------------------- */
+
+const noop = () => {}
+
+/**
+ * The checkout as the store builder's canvas draws it: the same sections, radio cards and summary
+ * in the template's layout, filled from a made-up preview — every control disabled, no queries, no
+ * requests and a submit that does nothing.
+ */
+export function CheckoutSample({ layout, preview, codName }: { layout: CheckoutLayout; preview: CheckoutPreview; codName: string }) {
+  const { t } = useLocale()
+  const id = useId()
+  const price = (amount: string) => formatPrice(amount, preview.currency)
+  const option = (group: string, value: string, checked: boolean, title: ReactNode, text: ReactNode) => (
+    <label key={value} className="flex items-start gap-3 rounded-lg border-2 border-sf-border p-4 has-checked:border-sf-accent has-checked:bg-sf-accent/5">
+      <input type="radio" name={`${id}-${group}`} value={value} defaultChecked={checked} className="mt-1 size-4 shrink-0 accent-sf-accent" />
+      <span className="min-w-0 flex-1">
+        {title}
+        <span className="block text-sm">{text}</span>
+      </span>
+    </label>
+  )
+  return (
+    <section className={pageClass(layout)} data-testid="checkout-sample">
+      <p role="note" className="rounded-sf-card border border-dashed border-sf-border px-4 py-2 text-sm">
+        {t('content.builder.template.sampleCheckout')}
+      </p>
+      <div className={cn('mt-6 grid items-start gap-6', layout.summary === 'left' ? 'lg:grid-cols-[24rem_1fr]' : 'lg:grid-cols-[1fr_24rem]')}>
+        <OrderSummaryPanel sticky={layout.sticky} preview={preview} error={null} updating={false} deliveryPending={false} currency={preview.currency} coupon={null} onRetry={noop} />
+        <form noValidate aria-label={t('checkout.page.formLabel')} onSubmit={(event) => event.preventDefault()} className={cn('flex min-w-0 flex-col gap-6', layout.summary === 'right' && 'lg:order-first')}>
+          <fieldset disabled className="contents">
+            <section className={sectionClass}>
+              <h2 className={headingClass}>{t('checkout.contact.heading')}</h2>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <TextField label={t('checkout.contact.fullName')} className="sm:col-span-2" />
+                <TextField label={t('checkout.contact.mobile')} type="tel" placeholder={t('checkout.phonePlaceholder')} />
+              </div>
+            </section>
+            <section className={sectionClass}>
+              <h2 className={headingClass}>{t('checkout.address.heading')}</h2>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <TextField label={t('checkout.address.district')} />
+                <TextField label={t('checkout.address.area')} />
+                <TextField label={t('checkout.address.street')} placeholder={t('checkout.address.streetPlaceholder')} className="sm:col-span-2" />
+              </div>
+            </section>
+            <section className={sectionClass}>
+              <h2 className={cn(headingClass, 'flex items-center gap-2')}>
+                <TruckIcon aria-hidden className="size-5" />
+                {t('checkout.delivery.heading')}
+              </h2>
+              <div className="flex flex-col gap-3">
+                {preview.shipping_methods.map((method) =>
+                  option(
+                    'delivery',
+                    method.id,
+                    method.id === preview.shipping_method_id,
+                    <span className="flex flex-wrap items-baseline justify-between gap-x-3 font-semibold text-sf-heading">
+                      <span>{method.name}</span>
+                      <span>{price(method.fee)}</span>
+                    </span>,
+                    t('checkout.delivery.eta', { eta: etaLabel(method.eta_min_days, method.eta_max_days, t) ?? '' }),
+                  ),
+                )}
+              </div>
+            </section>
+            <section className={sectionClass}>
+              <h2 className={headingClass}>{t('checkout.payment.heading')}</h2>
+              {option('payment', 'cod', true, <span className="block font-semibold text-sf-heading">{codName}</span>, t('checkout.payment.cod'))}
+            </section>
+            <div className="flex flex-col gap-3 rounded-sf-card bg-sf-surface p-5 md:p-6">
+              <button type="submit" className={cn(primaryButtonClass, 'w-full')}>
+                <LockIcon aria-hidden className="size-4" />
+                {t('checkout.page.placeOrder')}
+              </button>
+            </div>
+          </fieldset>
+        </form>
+      </div>
+    </section>
   )
 }

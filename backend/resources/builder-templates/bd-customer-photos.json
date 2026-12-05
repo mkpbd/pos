@@ -1,0 +1,155 @@
+{
+    "schema_version": 1,
+    "sections": [
+        {
+            "id": "s_1",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "56px",
+                            "bottom": "56px"
+                        }
+                    }
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "36px",
+                            "bottom": "36px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_1",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_1",
+                            "type": "heading",
+                            "props": {
+                                "text": "Our customers, in their own photos",
+                                "level": 2,
+                                "link": null
+                            },
+                            "translations": {
+                                "bn": {
+                                    "text": "ক্রেতাদের তোলা ছবি"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "center"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_2",
+                            "type": "text",
+                            "props": {
+                                "html": "<p>Thank you for sharing! Send your photo on our Facebook page and see it here.</p>"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "html": "<p>ছবি পাঠানোর জন্য ধন্যবাদ! আমাদের ফেসবুক পেজে আপনার ছবি পাঠান, এখানে দেখতে পাবেন।</p>"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "center"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_3",
+                            "type": "gallery",
+                            "props": {
+                                "images": [
+                                    {
+                                        "id": "g1",
+                                        "media_id": {
+                                            "asset": "fashion/handloom-saree.jpg"
+                                        },
+                                        "alt": "Handloom saree in rich colours",
+                                        "caption": ""
+                                    },
+                                    {
+                                        "id": "g2",
+                                        "media_id": {
+                                            "asset": "fashion/block-print-kurti.jpg"
+                                        },
+                                        "alt": "Block-print kurti",
+                                        "caption": ""
+                                    },
+                                    {
+                                        "id": "g3",
+                                        "media_id": {
+                                            "asset": "fashion/linen-shirt.jpg"
+                                        },
+                                        "alt": "Linen shirt",
+                                        "caption": ""
+                                    },
+                                    {
+                                        "id": "g4",
+                                        "media_id": {
+                                            "asset": "fashion/silk-scarf.jpg"
+                                        },
+                                        "alt": "Silk scarf",
+                                        "caption": ""
+                                    }
+                                ],
+                                "columns": {
+                                    "base": 4,
+                                    "tablet": 4,
+                                    "mobile": 2
+                                },
+                                "aspect": "3:4",
+                                "lightbox": true,
+                                "gap": "md"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "images.g1.alt": "উজ্জ্বল রঙের তাঁতের শাড়ি",
+                                    "images.g2.alt": "ব্লক-প্রিন্ট কুর্তি",
+                                    "images.g3.alt": "লিনেন শার্ট",
+                                    "images.g4.alt": "সিল্কের স্কার্ফ"
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_4",
+                            "type": "review_wall",
+                            "props": {
+                                "source": "latest",
+                                "min_rating": 4,
+                                "limit": 6,
+                                "layout": "grid",
+                                "show_product": true,
+                                "show_summary": true,
+                                "title": "What they say"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "title": "তাঁরা যা বলছেন"
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

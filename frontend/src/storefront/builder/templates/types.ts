@@ -8,9 +8,22 @@ import type { CardHover } from '../types'
  */
 
 /** The store pages a template can design (document key `template:<key>`, kind `page`, context `template`). */
-export type StoreTemplateKey = 'shop' | 'category' | 'brand' | 'search' | 'blog_post' | 'order' | 'not_found'
+export type StoreTemplateKey = 'shop' | 'category' | 'brand' | 'search' | 'blog_post' | 'order' | 'not_found' | 'cart' | 'checkout'
 
-export const STORE_TEMPLATE_KEYS = ['shop', 'category', 'brand', 'search', 'blog_post', 'order', 'not_found'] as const satisfies readonly StoreTemplateKey[]
+export const STORE_TEMPLATE_KEYS = ['shop', 'category', 'brand', 'search', 'blog_post', 'order', 'not_found', 'cart', 'checkout'] as const satisfies readonly StoreTemplateKey[]
+
+/**
+ * B23c: the store pages that take money. Their templates hold no custom HTML, embeds, forms, global
+ * sections or A/B tests (the server refuses them: CHECKOUT_* codes), and their main part shows to everyone.
+ */
+export const SAFE_TEMPLATE_KEYS = ['cart', 'checkout'] as const satisfies readonly StoreTemplateKey[]
+
+/** B23c: the elements the cart and checkout templates never hold (ElementRegistry::SAFE_TEMPLATE_BLOCKED). */
+export const SAFE_TEMPLATE_BLOCKED: ReadonlySet<string> = new Set(['custom_html', 'video', 'map', 'form', 'order_form', 'newsletter_form', 'newsletter', 'contact_form', 'faq_list'])
+
+export function isSafeTemplate(template: StoreTemplateKey | null | undefined): boolean {
+  return template === 'cart' || template === 'checkout'
+}
 
 export type StoreTemplateDocumentKey = `template:${StoreTemplateKey}`
 
@@ -37,6 +50,8 @@ export const TEMPLATE_CORE_ELEMENT = {
   blog_post: 'blog_post_body',
   order: 'order_summary',
   not_found: 'not_found_message',
+  cart: 'cart_body',
+  checkout: 'checkout_body',
 } as const satisfies Record<StoreTemplateKey, TemplateElementType>
 
 /* ----------------------------------------------------------------------------------------------
@@ -145,6 +160,8 @@ export const TEMPLATE_FIELDS = {
   blog_post: ['post.title', 'post.excerpt', 'post.author', 'post.published_at', 'post.reading_time', 'post.category'],
   order: ['order.number', 'order.status', 'order.total', 'order.placed_at', 'order.customer_first_name', 'order.payment_method', 'order.delivery_eta'],
   not_found: [],
+  cart: [],
+  checkout: [],
 } as const satisfies Record<StoreTemplateKey, readonly string[]>
 
 export type DynamicTextField = (typeof STORE_FIELDS)[number] | (typeof TEMPLATE_FIELDS)[StoreTemplateKey][number]
@@ -158,7 +175,7 @@ export function fieldsFor(template: StoreTemplateKey | null): readonly DynamicTe
  * Element props (✱ translatable). Normalizers / limits: ../validate.ts (B14 section).
  * -------------------------------------------------------------------------------------------- */
 
-export type TemplateElementType = 'dynamic_text' | 'product_listing' | 'blog_post_body' | 'order_summary' | 'not_found_message'
+export type TemplateElementType = 'dynamic_text' | 'product_listing' | 'blog_post_body' | 'order_summary' | 'not_found_message' | 'cart_body' | 'checkout_body'
 
 export type DynamicTextTag = 'p' | 'h1' | 'h2' | 'h3' | 'span'
 export type DynamicTextFormat = 'default' | 'money' | 'number' | 'date'
@@ -229,4 +246,22 @@ export type NotFoundMessageProps = {
   text: string
   show_search: boolean
   show_links: boolean
+}
+
+/** B23c: where the summary sits on wide screens. */
+export type SummaryPosition = 'right' | 'left'
+
+/** B23c: the cart page's content (lines, totals, coupon, checkout button) — layout only, the cart's logic stays. */
+export type CartBodyProps = {
+  summary_position: SummaryPosition
+  sticky_summary: boolean
+  show_coupon: boolean
+  /** "Continue shopping" under the checkout button. */
+  show_continue: boolean
+}
+
+/** B23c: the checkout form and its summary — layout only, the checkout's logic stays. */
+export type CheckoutBodyProps = {
+  summary_position: SummaryPosition
+  sticky_summary: boolean
 }

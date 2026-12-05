@@ -1,0 +1,178 @@
+{
+    "schema_version": 1,
+    "sections": [
+        {
+            "id": "s_1",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "56px",
+                            "bottom": "56px"
+                        }
+                    }
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "36px",
+                            "bottom": "36px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_1",
+                    "type": "column",
+                    "width": {
+                        "base": 45,
+                        "mobile": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_1",
+                            "type": "heading",
+                            "props": {
+                                "text": "Visit our showroom",
+                                "level": 2,
+                                "link": null
+                            },
+                            "translations": {
+                                "bn": {
+                                    "text": "আমাদের শোরুমে আসুন"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "left"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_2",
+                            "type": "text",
+                            "props": {
+                                "html": "<p><strong>House 12, Road 5, Mirpur 10, Dhaka 1216</strong></p><p>Near the Mirpur 10 metro station. You can also pick up your online order here.</p>"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "html": "<p><strong>বাড়ি ১২, রোড ৫, মিরপুর ১০, ঢাকা ১২১৬</strong></p><p>মিরপুর ১০ মেট্রো স্টেশনের কাছে। অনলাইনের অর্ডারও এখান থেকে নিতে পারবেন।</p>"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "left"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_3",
+                            "type": "contact_block",
+                            "props": {
+                                "show_phone": true,
+                                "show_email": false,
+                                "show_address": false,
+                                "layout": "stacked"
+                            }
+                        },
+                        {
+                            "id": "e_4",
+                            "type": "store_hours",
+                            "props": {
+                                "days": [
+                                    {
+                                        "day": "mon",
+                                        "closed": false,
+                                        "open": "10:00",
+                                        "close": "21:00"
+                                    },
+                                    {
+                                        "day": "tue",
+                                        "closed": false,
+                                        "open": "10:00",
+                                        "close": "21:00"
+                                    },
+                                    {
+                                        "day": "wed",
+                                        "closed": false,
+                                        "open": "10:00",
+                                        "close": "21:00"
+                                    },
+                                    {
+                                        "day": "thu",
+                                        "closed": false,
+                                        "open": "10:00",
+                                        "close": "21:00"
+                                    },
+                                    {
+                                        "day": "fri",
+                                        "closed": false,
+                                        "open": "15:00",
+                                        "close": "21:00"
+                                    },
+                                    {
+                                        "day": "sat",
+                                        "closed": false,
+                                        "open": "10:00",
+                                        "close": "21:00"
+                                    },
+                                    {
+                                        "day": "sun",
+                                        "closed": false,
+                                        "open": "10:00",
+                                        "close": "21:00"
+                                    }
+                                ],
+                                "title": "Opening hours",
+                                "note": "Friday from 3 pm, after Jummah.",
+                                "show_open_now": true,
+                                "highlight_today": true,
+                                "week_starts": "sat"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "title": "খোলার সময়",
+                                    "note": "শুক্রবার জুমার পর বিকেল ৩টা থেকে।"
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "c_2",
+                    "type": "column",
+                    "width": {
+                        "base": 55,
+                        "mobile": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_5",
+                            "type": "map",
+                            "props": {
+                                "query": "Mirpur 10, Dhaka, Bangladesh",
+                                "title": "Map of our showroom",
+                                "height": 420,
+                                "zoom": 15
+                            },
+                            "translations": {
+                                "bn": {
+                                    "title": "আমাদের শোরুমের মানচিত্র"
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

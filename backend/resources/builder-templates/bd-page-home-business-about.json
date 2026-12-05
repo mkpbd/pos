@@ -1,0 +1,545 @@
+{
+    "schema_version": 1,
+    "sections": [
+        {
+            "id": "s_1",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "56px",
+                            "bottom": "56px"
+                        }
+                    },
+                    "background": {
+                        "type": "color",
+                        "color": "theme:surface"
+                    }
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "36px",
+                            "bottom": "36px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_1",
+                    "type": "column",
+                    "width": {
+                        "base": 55,
+                        "mobile": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_1",
+                            "type": "heading",
+                            "props": {
+                                "text": "A small shop, made at home with love",
+                                "level": 1,
+                                "link": null
+                            },
+                            "translations": {
+                                "bn": {
+                                    "text": "ভালোবাসায় ঘরে বানানো ছোট্ট দোকান"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "left"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_2",
+                            "type": "text",
+                            "props": {
+                                "html": "<p>What began as a hobby at our kitchen table is now a small business that sends parcels all over Bangladesh. We still choose, make and pack every order ourselves.</p><p>Thank you for trusting a home business. Every order helps our family and the women who work with us.</p>"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "html": "<p>রান্নাঘরের টেবিলে শখের বশে যা শুরু হয়েছিল, তা এখন সারা বাংলাদেশে পার্সেল পাঠানো একটি ছোট ব্যবসা। এখনো প্রতিটি অর্ডার আমরা নিজেরাই বাছাই করি, বানাই আর প্যাক করি।</p><p>একটি ঘরোয়া ব্যবসার ওপর ভরসা রাখার জন্য ধন্যবাদ। প্রতিটি অর্ডার আমাদের পরিবার আর আমাদের সঙ্গে কাজ করা নারীদের পাশে দাঁড়ায়।</p>"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "left"
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "c_2",
+                    "type": "column",
+                    "width": {
+                        "base": 45,
+                        "mobile": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_3",
+                            "type": "image",
+                            "props": {
+                                "media_id": {
+                                    "asset": "handmade/banner-artisan.jpg"
+                                },
+                                "alt": "Potter's hands shaping clay on a wheel",
+                                "link": null,
+                                "aspect": "4:3",
+                                "fit": "cover"
+                            },
+                            "style": {
+                                "base": {
+                                    "border": {
+                                        "radius": {
+                                            "tl": "16px",
+                                            "tr": "16px",
+                                            "br": "16px",
+                                            "bl": "16px"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "s_2",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "40px",
+                            "bottom": "40px"
+                        }
+                    }
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "28px",
+                            "bottom": "28px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_3",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_4",
+                            "type": "counter",
+                            "props": {
+                                "items": [
+                                    {
+                                        "id": "n1",
+                                        "value": 5000,
+                                        "prefix": "",
+                                        "suffix": "+",
+                                        "label": "Happy customers"
+                                    },
+                                    {
+                                        "id": "n2",
+                                        "value": 64,
+                                        "prefix": "",
+                                        "suffix": "",
+                                        "label": "Districts we deliver to"
+                                    },
+                                    {
+                                        "id": "n3",
+                                        "value": 6,
+                                        "prefix": "",
+                                        "suffix": "",
+                                        "label": "Years of orders"
+                                    }
+                                ],
+                                "animate": true
+                            },
+                            "translations": {
+                                "bn": {
+                                    "items.n1.label": "খুশি ক্রেতা",
+                                    "items.n2.label": "জেলায় ডেলিভারি",
+                                    "items.n3.label": "বছর ধরে অর্ডার"
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "s_3",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "56px",
+                            "bottom": "56px"
+                        }
+                    }
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "36px",
+                            "bottom": "36px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_4",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_5",
+                            "type": "heading",
+                            "props": {
+                                "text": "Why order from us",
+                                "level": 2,
+                                "link": null
+                            },
+                            "translations": {
+                                "bn": {
+                                    "text": "কেন আমাদের কাছ থেকে কিনবেন"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "center"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_6",
+                            "type": "trust_badges",
+                            "props": {
+                                "items": [
+                                    {
+                                        "id": "i1",
+                                        "icon": "heart",
+                                        "title": "Made in small batches",
+                                        "text": "Every piece gets our full attention"
+                                    },
+                                    {
+                                        "id": "i2",
+                                        "icon": "shield-check",
+                                        "title": "Checked by hand",
+                                        "text": "Nothing leaves without a check"
+                                    },
+                                    {
+                                        "id": "i3",
+                                        "icon": "truck",
+                                        "title": "Cash on delivery",
+                                        "text": "Pay when it reaches you"
+                                    },
+                                    {
+                                        "id": "i4",
+                                        "icon": "headset",
+                                        "title": "Talk to the owner",
+                                        "text": "Call or message us any day"
+                                    }
+                                ],
+                                "style": "grid"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "items.i1.title": "অল্প করে বানানো",
+                                    "items.i1.text": "প্রতিটি জিনিসে পুরো মনোযোগ",
+                                    "items.i2.title": "হাতে যাচাই করা",
+                                    "items.i2.text": "যাচাই ছাড়া কিছুই পাঠাই না",
+                                    "items.i3.title": "ক্যাশ অন ডেলিভারি",
+                                    "items.i3.text": "হাতে পেয়ে টাকা দিন",
+                                    "items.i4.title": "মালিকের সঙ্গে কথা বলুন",
+                                    "items.i4.text": "যেকোনো দিন ফোন বা মেসেজ দিন"
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "s_4",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "56px",
+                            "bottom": "56px"
+                        }
+                    },
+                    "background": {
+                        "type": "color",
+                        "color": "theme:surface"
+                    }
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "36px",
+                            "bottom": "36px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_5",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_7",
+                            "type": "quote",
+                            "props": {
+                                "text": "Every parcel is packed by our own hands, the way we would want to receive it.",
+                                "author": "The founder",
+                                "role": "",
+                                "style": "large"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "text": "প্রতিটি পার্সেল আমরা নিজের হাতে প্যাক করি, ঠিক যেভাবে নিজে পেতে চাইতাম।",
+                                    "author": "প্রতিষ্ঠাতা"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "center"
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "s_5",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "56px",
+                            "bottom": "56px"
+                        }
+                    }
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "36px",
+                            "bottom": "36px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_6",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_8",
+                            "type": "gallery",
+                            "props": {
+                                "images": [
+                                    {
+                                        "id": "g1",
+                                        "media_id": {
+                                            "asset": "handmade/banner-meet.jpg"
+                                        },
+                                        "alt": "Handmade ceramic cups on rustic shelves in a pottery workshop",
+                                        "caption": ""
+                                    },
+                                    {
+                                        "id": "g2",
+                                        "media_id": {
+                                            "asset": "handmade/gift-box.jpg"
+                                        },
+                                        "alt": "Kraft gift box tied with twine and greenery",
+                                        "caption": ""
+                                    },
+                                    {
+                                        "id": "g3",
+                                        "media_id": {
+                                            "asset": "handmade/candle-trio.jpg"
+                                        },
+                                        "alt": "Three lit candles with pinecones on a tray",
+                                        "caption": ""
+                                    },
+                                    {
+                                        "id": "g4",
+                                        "media_id": {
+                                            "asset": "handmade/woven-basket.jpg"
+                                        },
+                                        "alt": "Seagrass woven basket with white blossoms",
+                                        "caption": ""
+                                    }
+                                ],
+                                "columns": {
+                                    "base": 4,
+                                    "tablet": 4,
+                                    "mobile": 2
+                                },
+                                "aspect": "square",
+                                "lightbox": true,
+                                "gap": "md"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "images.g1.alt": "মৃৎশিল্পের কর্মশালায় তাকে সাজানো হাতে গড়া কাপ",
+                                    "images.g2.alt": "সুতলি ও সবুজ পাতায় বাঁধা উপহারের বাক্স",
+                                    "images.g3.alt": "ট্রেতে পাইনকোনসহ তিনটি জ্বলন্ত মোমবাতি",
+                                    "images.g4.alt": "সাদা ফুলসহ বোনা ঝুড়ি"
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "s_6",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "56px",
+                            "bottom": "56px"
+                        }
+                    },
+                    "background": {
+                        "type": "color",
+                        "color": "theme:surface"
+                    }
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "36px",
+                            "bottom": "36px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_7",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_9",
+                            "type": "heading",
+                            "props": {
+                                "text": "Say hello",
+                                "level": 2,
+                                "link": null
+                            },
+                            "translations": {
+                                "bn": {
+                                    "text": "যোগাযোগ করুন"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "center"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_10",
+                            "type": "contact_block",
+                            "props": {
+                                "show_phone": true,
+                                "show_email": true,
+                                "show_address": true,
+                                "layout": "stacked"
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "center"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_11",
+                            "type": "social_icons",
+                            "props": {
+                                "size": 28,
+                                "style": "circle",
+                                "color": null
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "center"
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

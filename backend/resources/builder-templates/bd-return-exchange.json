@@ -1,0 +1,155 @@
+{
+    "schema_version": 1,
+    "sections": [
+        {
+            "id": "s_1",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "56px",
+                            "bottom": "56px"
+                        }
+                    }
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "36px",
+                            "bottom": "36px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_1",
+                    "type": "column",
+                    "width": {
+                        "base": 60,
+                        "mobile": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_1",
+                            "type": "heading",
+                            "props": {
+                                "text": "Easy exchange and returns",
+                                "level": 2,
+                                "link": null
+                            },
+                            "translations": {
+                                "bn": {
+                                    "text": "সহজ এক্সচেঞ্জ ও রিটার্ন"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "left"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_2",
+                            "type": "icon_list",
+                            "props": {
+                                "items": [
+                                    {
+                                        "id": "i1",
+                                        "icon": "check",
+                                        "text": "Check the parcel in front of the delivery person",
+                                        "link": null
+                                    },
+                                    {
+                                        "id": "i2",
+                                        "icon": "check",
+                                        "text": "Wrong size or colour? Exchange it within 7 days",
+                                        "link": null
+                                    },
+                                    {
+                                        "id": "i3",
+                                        "icon": "check",
+                                        "text": "Damaged or wrong item? We replace it free",
+                                        "link": null
+                                    },
+                                    {
+                                        "id": "i4",
+                                        "icon": "check",
+                                        "text": "Refund in cash or by mobile wallet within 3 working days",
+                                        "link": null
+                                    },
+                                    {
+                                        "id": "i5",
+                                        "icon": "check",
+                                        "text": "Keep the tags and the original packaging",
+                                        "link": null
+                                    }
+                                ],
+                                "layout": "vertical"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "items.i1.text": "ডেলিভারি কর্মীর সামনেই পার্সেল দেখে নিন",
+                                    "items.i2.text": "সাইজ বা রং মেলেনি? ৭ দিনের মধ্যে বদলে নিন",
+                                    "items.i3.text": "নষ্ট বা ভুল পণ্য? বিনা খরচে বদলে দেব",
+                                    "items.i4.text": "৩ কর্মদিবসের মধ্যে নগদে বা মোবাইল ওয়ালেটে টাকা ফেরত",
+                                    "items.i5.text": "ট্যাগ ও আসল প্যাকেট রেখে দিন"
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "c_2",
+                    "type": "column",
+                    "width": {
+                        "base": 40,
+                        "mobile": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_3",
+                            "type": "notice",
+                            "props": {
+                                "tone": "success",
+                                "title": "Our promise",
+                                "text": "If something is not right, call us. We will make it right.",
+                                "show_icon": true
+                            },
+                            "translations": {
+                                "bn": {
+                                    "title": "আমাদের প্রতিশ্রুতি",
+                                    "text": "কিছু ঠিক না থাকলে ফোন করুন। আমরা ঠিক করে দেব।"
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_4",
+                            "type": "button",
+                            "props": {
+                                "label": "Read the full policy",
+                                "link": {
+                                    "url": "/pages/delivery-returns"
+                                },
+                                "variant": "link",
+                                "size": "md",
+                                "full_width": false
+                            },
+                            "translations": {
+                                "bn": {
+                                    "label": "পুরো নীতিমালা পড়ুন"
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

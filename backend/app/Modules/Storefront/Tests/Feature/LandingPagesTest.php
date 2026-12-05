@@ -91,7 +91,8 @@ class LandingPagesTest extends TestCase
     {
         $landing = $this->getJson('/api/v1/storefront/builder/templates?scope=page&context=page')->assertOk()->json('data');
         $ids = array_column(array_filter($landing, fn (array $t) => $t['category'] === 'landing'), 'id');
-        $this->assertSame(['landing-order', 'landing-eid-sale', 'landing-new-arrival', 'landing-lead'], array_values($ids));
+        // B23c: the Facebook ad order page for Bangladesh shops after them.
+        $this->assertSame(['landing-order', 'landing-eid-sale', 'landing-new-arrival', 'landing-lead', 'bd-page-quick-order'], array_values($ids));
         $order = collect($landing)->firstWhere('id', 'landing-order');
         $this->assertSame([['product', 'products'], '/builder-templates/landing-order.png', ['page']], [$order['requires'], $order['thumbnail_url'], $order['allowed_in']]);
         $this->assertSame([], collect($landing)->firstWhere('id', 'landing-lead')['requires']);
@@ -112,7 +113,7 @@ class LandingPagesTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'storefront.builder_created']);
 
         // Without a product: the store's featured one. Every landing template makes a valid page.
-        foreach (['landing-order', 'landing-eid-sale', 'landing-new-arrival', 'landing-lead'] as $i => $template) {
+        foreach (['landing-order', 'landing-eid-sale', 'landing-new-arrival', 'landing-lead', 'bd-page-quick-order'] as $i => $template) {
             $doc = $this->postJson(self::DOCS, ['kind' => 'page', 'key' => "landing:t{$i}", 'title' => $template, 'from' => 'template', 'template' => $template])->assertCreated()->json('data.id');
             $this->postJson(self::DOCS."/{$doc}/publish")->assertOk();
         }

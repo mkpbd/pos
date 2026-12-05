@@ -217,6 +217,12 @@ Route::middleware(['auth:sanctum', 'tenant'])->prefix('storefront/builder')->gro
             ->where('template', '[A-Za-z0-9-]{2,80}')->middleware('throttle:builder-templates');
         Route::post('templates', [BuilderTemplateController::class, 'store']);
         Route::delete('templates/{template}', [BuilderTemplateController::class, 'destroy'])->whereUuid('template');
+        // B23c: my templates library — edit, replace from the canvas, duplicate, files (export / import).
+        Route::patch('templates/{template}', [BuilderTemplateController::class, 'update'])->whereUuid('template');
+        Route::put('templates/{template}/content', [BuilderTemplateController::class, 'replace'])->whereUuid('template');
+        Route::post('templates/{template}/duplicate', [BuilderTemplateController::class, 'duplicate'])->whereUuid('template');
+        Route::post('templates/export', [BuilderTemplateController::class, 'export'])->middleware('throttle:builder-templates');
+        Route::post('templates/import', [BuilderTemplateController::class, 'import'])->middleware('throttle:builder-templates');
         // B5: a demo look into drafts only (no storefront.publish needed), then publish them together.
         Route::post('start-from-demo/{preset}', [BuilderTemplateController::class, 'startFromDemo'])
             ->whereIn('preset', ['default', 'vegan', 'handmade', 'classic', 'kids', 'fashion', 'electronics', 'grocery', 'beauty', 'furniture'])->middleware('throttle:builder-templates');

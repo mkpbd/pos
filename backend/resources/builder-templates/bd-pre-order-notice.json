@@ -1,0 +1,84 @@
+{
+    "schema_version": 1,
+    "sections": [
+        {
+            "id": "s_1",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "32px",
+                            "bottom": "32px"
+                        }
+                    }
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "24px",
+                            "bottom": "24px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_1",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_1",
+                            "type": "notice",
+                            "props": {
+                                "tone": "warning",
+                                "title": "Pre-order: arrives in 15–20 days",
+                                "text": "This item is brought in from abroad on order. Pay 50 % in advance by mobile wallet and the rest in cash on delivery. We will message you when it ships.",
+                                "show_icon": true
+                            },
+                            "translations": {
+                                "bn": {
+                                    "title": "প্রি-অর্ডার: ১৫–২০ দিনে পৌঁছাবে",
+                                    "text": "এই পণ্যটি অর্ডার পেয়ে বিদেশ থেকে আনা হয়। মোবাইল ওয়ালেটে ৫০ % অগ্রিম দিন, বাকিটা ক্যাশ অন ডেলিভারিতে। পণ্য রওনা হলে আমরা মেসেজ দেব।"
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_2",
+                            "type": "icon_list",
+                            "props": {
+                                "items": [
+                                    {
+                                        "id": "i1",
+                                        "icon": "clock",
+                                        "text": "Delivery date is confirmed when you order",
+                                        "link": null
+                                    },
+                                    {
+                                        "id": "i2",
+                                        "icon": "shield-check",
+                                        "text": "Full refund of the advance if we cannot deliver",
+                                        "link": null
+                                    }
+                                ],
+                                "layout": "inline"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "items.i1.text": "অর্ডারের সময় ডেলিভারির তারিখ জানিয়ে দেওয়া হয়",
+                                    "items.i2.text": "দিতে না পারলে অগ্রিম টাকা পুরো ফেরত"
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

@@ -3,7 +3,7 @@ import { useStorefront } from '../../api'
 import { useLocale } from '../../i18n/locale'
 import { useDraftPreview, useTemplateQuery } from '../api'
 import { PageRenderer } from '../page-renderer'
-import { templateHasH1 } from './enabled'
+import { templateHasElement, templateHasH1 } from './enabled'
 import { StorePageCtx, type StorePageRuntime } from './runtime'
 import type { StoreTemplateKey } from './types'
 
@@ -28,16 +28,29 @@ function Loading() {
 /**
  * The template with the route's runtime. `fallback`: the standard page (not published, or the
  * template could not be loaded — the store keeps working). `heading`: the page's title for screen
- * readers when the design has no h1 of its own.
+ * readers when the design has no h1 of its own. `requires` (B23c, cart and checkout): the main part
+ * the payload must draw, else the standard page shows (the shopper can always pay).
  */
-export function StoreTemplateView({ template, runtime, fallback, heading }: { template: StoreTemplateKey; runtime: StorePageRuntime; fallback: ReactNode; heading?: string | null }) {
+export function StoreTemplateView({
+  template,
+  runtime,
+  fallback,
+  heading,
+  requires,
+}: {
+  template: StoreTemplateKey
+  runtime: StorePageRuntime
+  fallback: ReactNode
+  heading?: string | null
+  requires?: string
+}) {
   const page = useTemplateQuery(template)
   const draft = useDraftPreview()
   const { preview } = useStorefront()
   const { t } = useLocale()
 
   if (page.isPending) return <Loading />
-  if (page.error || !page.data) return <>{fallback}</>
+  if (page.error || !page.data || (requires && !templateHasElement(page.data.sections, requires))) return <>{fallback}</>
 
   const isDraft = page.data.document?.source === 'draft'
   return (

@@ -1,0 +1,185 @@
+{
+    "schema_version": 1,
+    "sections": [
+        {
+            "id": "s_1",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "56px",
+                            "bottom": "56px"
+                        }
+                    },
+                    "background": {
+                        "type": "color",
+                        "color": "theme:surface"
+                    }
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "36px",
+                            "bottom": "36px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_1",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_1",
+                            "type": "heading",
+                            "props": {
+                                "text": "Delivery charges",
+                                "level": 2,
+                                "link": null
+                            },
+                            "translations": {
+                                "bn": {
+                                    "text": "ডেলিভারি চার্জ"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "center"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_2",
+                            "type": "text",
+                            "props": {
+                                "html": "<p>Cash on delivery all over Bangladesh.</p>"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "html": "<p>সারা বাংলাদেশে ক্যাশ অন ডেলিভারি।</p>"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "center"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_3",
+                            "type": "pricing_table",
+                            "props": {
+                                "plans": [
+                                    {
+                                        "id": "p1",
+                                        "name": "Inside Dhaka",
+                                        "price": null,
+                                        "price_text": "৳ 60",
+                                        "period": "1–2 days",
+                                        "description": "Delivered inside Dhaka city by our riders.",
+                                        "features": [
+                                            {
+                                                "id": "f1",
+                                                "text": "Cash on delivery",
+                                                "included": true
+                                            },
+                                            {
+                                                "id": "f2",
+                                                "text": "Check the parcel before you pay",
+                                                "included": true
+                                            }
+                                        ],
+                                        "button": null,
+                                        "highlighted": true,
+                                        "badge": "Fastest"
+                                    },
+                                    {
+                                        "id": "p2",
+                                        "name": "Dhaka suburbs",
+                                        "price": null,
+                                        "price_text": "৳ 100",
+                                        "period": "2–3 days",
+                                        "description": "Savar, Gazipur, Keraniganj and Narayanganj.",
+                                        "features": [
+                                            {
+                                                "id": "f1",
+                                                "text": "Cash on delivery",
+                                                "included": true
+                                            },
+                                            {
+                                                "id": "f2",
+                                                "text": "Check the parcel before you pay",
+                                                "included": true
+                                            }
+                                        ],
+                                        "button": null,
+                                        "highlighted": false,
+                                        "badge": ""
+                                    },
+                                    {
+                                        "id": "p3",
+                                        "name": "Outside Dhaka",
+                                        "price": null,
+                                        "price_text": "৳ 120",
+                                        "period": "2–5 days",
+                                        "description": "Every district by courier, to your door or the nearest point.",
+                                        "features": [
+                                            {
+                                                "id": "f1",
+                                                "text": "Cash on delivery",
+                                                "included": true
+                                            },
+                                            {
+                                                "id": "f2",
+                                                "text": "Delivery charge may be asked in advance",
+                                                "included": true
+                                            }
+                                        ],
+                                        "button": null,
+                                        "highlighted": false,
+                                        "badge": ""
+                                    }
+                                ]
+                            },
+                            "translations": {
+                                "bn": {
+                                    "plans.p1.name": "ঢাকার ভেতরে",
+                                    "plans.p1.price_text": "৳ ৬০",
+                                    "plans.p1.period": "১–২ দিন",
+                                    "plans.p1.description": "ঢাকা শহরের ভেতরে আমাদের রাইডাররা পৌঁছে দেন।",
+                                    "plans.p1.features.f1.text": "ক্যাশ অন ডেলিভারি",
+                                    "plans.p1.features.f2.text": "টাকা দেওয়ার আগে পার্সেল দেখে নিন",
+                                    "plans.p1.badge": "সবচেয়ে দ্রুত",
+                                    "plans.p2.name": "ঢাকার আশপাশে",
+                                    "plans.p2.price_text": "৳ ১০০",
+                                    "plans.p2.period": "২–৩ দিন",
+                                    "plans.p2.description": "সাভার, গাজীপুর, কেরানীগঞ্জ ও নারায়ণগঞ্জ।",
+                                    "plans.p2.features.f1.text": "ক্যাশ অন ডেলিভারি",
+                                    "plans.p2.features.f2.text": "টাকা দেওয়ার আগে পার্সেল দেখে নিন",
+                                    "plans.p3.name": "ঢাকার বাইরে",
+                                    "plans.p3.price_text": "৳ ১২০",
+                                    "plans.p3.period": "২–৫ দিন",
+                                    "plans.p3.description": "কুরিয়ারে সব জেলায়, আপনার দরজায় বা নিকটস্থ পয়েন্টে।",
+                                    "plans.p3.features.f1.text": "ক্যাশ অন ডেলিভারি",
+                                    "plans.p3.features.f2.text": "ডেলিভারি চার্জ আগে নেওয়া হতে পারে"
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

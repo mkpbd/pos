@@ -162,6 +162,15 @@ export const content: Translations<typeof en> = {
   'content.builder.template.listing': 'পণ্যের তালিকা',
   'content.builder.template.post': 'ব্লগ পোস্ট',
   'content.builder.template.order': 'অর্ডারের সারাংশ',
+  // B23c: the editor canvas's sample cart and checkout preview.
+  'content.builder.template.sampleCart': 'নমুনা কার্ট — প্রত্যেক ক্রেতা নিজের কার্ট দেখবেন।',
+  'content.builder.template.sampleCheckout': 'চেকআউটের নমুনা — এখান থেকে কিছু পাঠানো যায় না।',
+  'content.builder.template.sampleItem1': 'সুতির পাঞ্জাবি',
+  'content.builder.template.sampleItem2': 'চামড়ার স্যান্ডেল',
+  'content.builder.template.sampleItem3': 'আতরের গিফট বক্স',
+  'content.builder.template.sampleInsideDhaka': 'ঢাকার ভেতরে',
+  'content.builder.template.sampleOutsideDhaka': 'ঢাকার বাইরে',
+  'content.builder.template.sampleCod': 'ক্যাশ অন ডেলিভারি',
   'content.motion.pause': 'অ্যানিমেশন থামান',
   'content.motion.play': 'অ্যানিমেশন চালান',
   // B19 scroll stories.

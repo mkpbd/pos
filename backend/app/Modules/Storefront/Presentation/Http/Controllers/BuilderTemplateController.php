@@ -5,6 +5,7 @@ namespace App\Modules\Storefront\Presentation\Http\Controllers;
 use App\Modules\Shared\Infrastructure\Http\Responses\ApiResponse;
 use App\Modules\Storefront\Application\Builder\ManageThemeDraft;
 use App\Modules\Storefront\Application\Builder\PublishBuilderDrafts;
+use App\Modules\Storefront\Application\Builder\Templates\BuilderTemplateFiles;
 use App\Modules\Storefront\Application\Builder\Templates\ManageBuilderTemplates;
 use App\Modules\Storefront\Application\Builder\Templates\StartFromDemo;
 use App\Modules\Storefront\Domain\Builder\ElementRegistry;
@@ -82,10 +83,109 @@ class BuilderTemplateController
      * the organization's own media and banners. At most 100 templates per organization (422
      * TEMPLATE_LIMIT_REACHED), 256 KB each (422 TEMPLATE_TOO_LARGE). Returns the listed shape
      * (`source: mine`, `allowed_in` = every context the section is valid in).
+     * B23c: `{scope: "page", sections: Section[]}` saves a whole page as a page template;
+     * `category?` (`saved` or a built-in category); custom HTML needs storefront.custom_html
+     * (403 CUSTOM_HTML_FORBIDDEN).
      */
     public function store(SaveBuilderTemplateRequest $request, ManageBuilderTemplates $templates): JsonResponse
     {
-        return ApiResponse::created($templates->summary($templates->save($request->validated())));
+        return ApiResponse::created($templates->summary($templates->save($request->validated(), (bool) $request->user()?->can('storefront.custom_html'))));
+    }
+
+    /**
+     * Edit an own template
+     *
+     * B23c: `{name?, description?, category?}` (category `saved` or a built-in category) → the
+     * listed shape. Built-in and other organizations' templates: 404. Audited.
+     */
+    public function update(Request $request, BuilderTemplate $template, ManageBuilderTemplates $templates): JsonResponse
+    {
+        $data = $request->validate([
+            'name' => ['sometimes', 'required', 'string', 'max:120'],
+            'description' => ['sometimes', 'nullable', 'string', 'max:300'],
+            'category' => ['sometimes', 'required', 'string', Rule::in($templates->categories())],
+        ]);
+
+        return ApiResponse::success($templates->summary($templates->update($template, $data)));
+    }
+
+    /**
+     * Replace an own template's content
+     *
+     * B23c: "Replace with selected section" — `{context, section}` for a section template,
+     * `{context, sections}` for a page template (422 TEMPLATE_SCOPE_MISMATCH otherwise),
+     * validated as when saving (422 DOCUMENT_INVALID / TEMPLATE_TOO_LARGE, 403
+     * CUSTOM_HTML_FORBIDDEN). Name, description and category stay. → the listed shape. Audited.
+     */
+    public function replace(Request $request, BuilderTemplate $template, ManageBuilderTemplates $templates): JsonResponse
+    {
+        $data = $request->validate([
+            'context' => ['required', Rule::in(ElementRegistry::CONTEXTS)],
+            'section' => ['required_without:sections', 'prohibits:sections', 'array'],
+            'sections' => ['required_without:section', 'array', 'list', 'min:1'],
+            'sections.*' => ['array'],
+        ]);
+
+        return ApiResponse::success($templates->summary($templates->replace($template, $data, (bool) $request->user()?->can('storefront.custom_html'))));
+    }
+
+    /**
+     * Duplicate an own template
+     *
+     * B23c: a copy named "<name> (copy)" (201, the listed shape); 422 TEMPLATE_LIMIT_REACHED.
+     */
+    public function duplicate(BuilderTemplate $template, ManageBuilderTemplates $templates): JsonResponse
+    {
+        return ApiResponse::created($templates->summary($templates->duplicate($template)));
+    }
+
+    /**
+     * Download own templates as a file
+     *
+     * B23c: `{ids: uuid[] (1–100)}` → a `pos-builder-templates` file (version 1; the JSON body
+     * itself, not the API envelope, `Content-Disposition: attachment`): `{format, version,
+     * exported_at, source: {store}, templates: [{scope, name, description, category, context,
+     * sections}], media, references}` — record ids as `@ref:` references explained in `media`
+     * (the pictures, ≤ 25 MB, else 422 EXPORT_TOO_LARGE) and `references`. Another
+     * organization's or an unknown id: 404. Audited.
+     */
+    public function export(Request $request, BuilderTemplateFiles $files): JsonResponse
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'list', 'min:1', 'max:'.BuilderTemplateFiles::MAX_TEMPLATES],
+            'ids.*' => ['uuid', 'distinct'],
+        ]);
+        ['filename' => $filename, 'body' => $body] = $files->export($data['ids']);
+
+        return response()->json($body, 200, [
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+            'Cache-Control' => 'no-store, private',
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
+    /**
+     * Import a templates file
+     *
+     * B23c: multipart `file` (≤ 30 MB, a `pos-builder-templates` file) → 201 `{templates:
+     * [listed shape], mapped: {media, products, …}, missing: [{type, name}], dropped_elements:
+     * [{type, count}], skipped: [name]}`. Pictures are uploaded into this store's media library
+     * (identical ones reused), records matched by SKU / web address / name, banners created;
+     * missing ones and custom HTML without storefront.custom_html leave the templates; a template
+     * left empty is skipped. 422 IMPORT_INVALID (`details.reason`), IMPORT_TOO_LARGE,
+     * TEMPLATE_LIMIT_REACHED (nothing imported). Audited.
+     */
+    public function import(Request $request, BuilderTemplateFiles $files, ManageBuilderTemplates $templates): JsonResponse
+    {
+        $request->validate(['file' => ['required', 'file']]);
+        $result = $files->import($request->file('file'), (bool) $request->user()?->can('storefront.custom_html'));
+
+        return ApiResponse::created([
+            'templates' => array_map(fn (BuilderTemplate $t) => $templates->summary($t), $result['templates']),
+            'mapped' => $result['mapped'],
+            'missing' => $result['missing'],
+            'dropped_elements' => $result['dropped_elements'],
+            'skipped' => $result['skipped'],
+        ]);
     }
 
     /**

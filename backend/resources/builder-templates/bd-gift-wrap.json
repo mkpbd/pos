@@ -1,0 +1,169 @@
+{
+    "schema_version": 1,
+    "sections": [
+        {
+            "id": "s_1",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "56px",
+                            "bottom": "56px"
+                        }
+                    }
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "36px",
+                            "bottom": "36px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_1",
+                    "type": "column",
+                    "width": {
+                        "base": 55,
+                        "mobile": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_1",
+                            "type": "heading",
+                            "props": {
+                                "text": "Send it as a gift",
+                                "level": 2,
+                                "link": null
+                            },
+                            "translations": {
+                                "bn": {
+                                    "text": "উপহার হিসেবে পাঠান"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "left"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_2",
+                            "type": "text",
+                            "props": {
+                                "html": "<p>Add gift wrapping and a handwritten card for ৳ 50. We can deliver straight to the person you love.</p>"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "html": "<p>মাত্র ৳ ৫০-এ গিফট র‍্যাপ আর হাতে লেখা কার্ড যোগ করুন। আমরা সরাসরি আপনার প্রিয়জনের কাছে পৌঁছে দিতে পারি।</p>"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "left"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_3",
+                            "type": "icon_list",
+                            "props": {
+                                "items": [
+                                    {
+                                        "id": "i1",
+                                        "icon": "gift",
+                                        "text": "Wrapped by hand",
+                                        "link": null
+                                    },
+                                    {
+                                        "id": "i2",
+                                        "icon": "heart",
+                                        "text": "Your message on a card",
+                                        "link": null
+                                    },
+                                    {
+                                        "id": "i3",
+                                        "icon": "check",
+                                        "text": "No price tag inside",
+                                        "link": null
+                                    }
+                                ],
+                                "layout": "vertical"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "items.i1.text": "হাতে মোড়ানো",
+                                    "items.i2.text": "কার্ডে আপনার বার্তা",
+                                    "items.i3.text": "ভেতরে দামের ট্যাগ থাকবে না"
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_4",
+                            "type": "button",
+                            "props": {
+                                "label": "Shop gifts",
+                                "link": {
+                                    "url": "/shop"
+                                },
+                                "variant": "primary",
+                                "size": "lg",
+                                "full_width": false
+                            },
+                            "translations": {
+                                "bn": {
+                                    "label": "উপহার কিনুন"
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "c_2",
+                    "type": "column",
+                    "width": {
+                        "base": 45,
+                        "mobile": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_5",
+                            "type": "image",
+                            "props": {
+                                "media_id": {
+                                    "asset": "handmade/gift-box.jpg"
+                                },
+                                "alt": "Kraft gift box tied with twine and greenery",
+                                "link": null,
+                                "aspect": "4:3",
+                                "fit": "cover"
+                            },
+                            "style": {
+                                "base": {
+                                    "border": {
+                                        "radius": {
+                                            "tl": "16px",
+                                            "tr": "16px",
+                                            "br": "16px",
+                                            "bl": "16px"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

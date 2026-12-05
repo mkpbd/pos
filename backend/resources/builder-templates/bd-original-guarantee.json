@@ -1,0 +1,144 @@
+{
+    "schema_version": 1,
+    "sections": [
+        {
+            "id": "s_1",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "56px",
+                            "bottom": "56px"
+                        }
+                    },
+                    "background": {
+                        "type": "color",
+                        "color": "theme:surface"
+                    }
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "36px",
+                            "bottom": "36px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_1",
+                    "type": "column",
+                    "width": {
+                        "base": 30,
+                        "mobile": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_1",
+                            "type": "animated_icon",
+                            "props": {
+                                "name": "quality_badge",
+                                "animation": "pop",
+                                "trigger": "view",
+                                "size": 120,
+                                "stroke": 2,
+                                "color_role": "primary",
+                                "background": "soft",
+                                "label": ""
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "c_2",
+                    "type": "column",
+                    "width": {
+                        "base": 70,
+                        "mobile": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_2",
+                            "type": "heading",
+                            "props": {
+                                "text": "100 % original, or your money back",
+                                "level": 2,
+                                "link": null
+                            },
+                            "translations": {
+                                "bn": {
+                                    "text": "১০০ % অরিজিনাল, নইলে টাকা ফেরত"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "left"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_3",
+                            "type": "text",
+                            "props": {
+                                "html": "<p>We buy straight from the brands and their authorised importers. Every item is checked before it ships.</p>"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "html": "<p>আমরা সরাসরি ব্র্যান্ড ও তাদের অনুমোদিত আমদানিকারকের কাছ থেকে কিনি। পাঠানোর আগে প্রতিটি পণ্য যাচাই করা হয়।</p>"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "left"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_4",
+                            "type": "icon_list",
+                            "props": {
+                                "items": [
+                                    {
+                                        "id": "i1",
+                                        "icon": "check",
+                                        "text": "From the brand or its authorised importer",
+                                        "link": null
+                                    },
+                                    {
+                                        "id": "i2",
+                                        "icon": "check",
+                                        "text": "Sealed packs with batch and expiry dates",
+                                        "link": null
+                                    },
+                                    {
+                                        "id": "i3",
+                                        "icon": "check",
+                                        "text": "Not original? Full refund",
+                                        "link": null
+                                    }
+                                ],
+                                "layout": "vertical"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "items.i1.text": "ব্র্যান্ড বা অনুমোদিত আমদানিকারকের কাছ থেকে",
+                                    "items.i2.text": "ব্যাচ ও মেয়াদের তারিখসহ সিল করা প্যাকেট",
+                                    "items.i3.text": "অরিজিনাল না হলে পুরো টাকা ফেরত"
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

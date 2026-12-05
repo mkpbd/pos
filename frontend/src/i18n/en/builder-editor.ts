@@ -685,6 +685,8 @@ export const builderEditor = {
   'builderEditor.core.blog_post_body': 'the blog post',
   'builderEditor.core.order_summary': 'the order details',
   'builderEditor.core.not_found_message': 'the “page not found” message',
+  'builderEditor.core.cart_body': 'the cart',
+  'builderEditor.core.checkout_body': 'the checkout form',
   'builderEditor.core.main': 'its main part',
   'builderEditor.core.taken': 'This page already has {name}. A store page holds it once — move the one you have instead.',
   'builderEditor.core.buyTaken': 'This product page already has its Buy block. A page holds one — move the one you have instead.',

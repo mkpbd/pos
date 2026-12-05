@@ -38,7 +38,7 @@ class StoreBuilderPageController
      * Storefront page template
      *
      * B14: public. The published design of a store page (`shop`, `category`, `brand`, `search`,
-     * `blog_post`, `order`, `not_found`) as a render payload `{document, sections, media, data}`
+     * `blog_post`, `order`, `not_found`; B23c: `cart`, `checkout`) as a render payload `{document, sections, media, data}`
      * — the storefront fills it with the page context; 404 PAGE_NOT_FOUND while the standard page
      * is used. `?preview=draft` for staff as with builder pages.
      */

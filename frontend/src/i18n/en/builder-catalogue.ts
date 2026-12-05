@@ -88,6 +88,8 @@ export const builderCatalogue = {
   'builderChecks.element.blog_post_body': 'Blog post',
   'builderChecks.element.order_summary': 'Order summary',
   'builderChecks.element.not_found_message': 'Page not found message',
+  'builderChecks.element.cart_body': 'Cart',
+  'builderChecks.element.checkout_body': 'Checkout form',
   'builderChecks.element.scroll_story': 'Scroll story',
   'builderChecks.element.horizontal_gallery': 'Horizontal gallery',
   'builderChecks.element.animated_icon': 'Animated icon',

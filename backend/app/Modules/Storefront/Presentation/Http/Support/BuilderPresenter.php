@@ -129,6 +129,9 @@ final class BuilderPresenter
             'shop' => '/shop',
             'search' => '/search',
             'not_found' => '/this-page-does-not-exist',
+            // B23c: the staff member's own cart / checkout (an empty cart shows the empty state).
+            'cart' => '/cart',
+            'checkout' => '/checkout',
             'category', 'brand' => ($slug = app(StorefrontCatalog::class)->pageSample($template, null)['slug'] ?? null) === null ? null : "/{$template}/{$slug}",
             'blog_post' => ($slug = app(BlogDirectory::class)->postCards(null, 1)[0]['slug'] ?? null) === null ? null : "/blog/{$slug}",
             default => null,

@@ -657,6 +657,23 @@ const B14: BaseMeta[] = [
     props: { heading: '', text: '', show_search: true, show_links: true },
     children: null,
   },
+  // B23c: the cart and checkout templates' main parts (layout only).
+  {
+    type: 'cart_body',
+    group: 'commerce',
+    label: 'Cart',
+    translatable: [],
+    props: { summary_position: 'right', sticky_summary: true, show_coupon: true, show_continue: true },
+    children: null,
+  },
+  {
+    type: 'checkout_body',
+    group: 'commerce',
+    label: 'Checkout form',
+    translatable: [],
+    props: { summary_position: 'right', sticky_summary: true },
+    children: null,
+  },
 ]
 
 /**
@@ -833,6 +850,8 @@ const ALLOWED_IN: Record<ElementType, readonly DocumentContext[]> = {
   blog_post_body: ['template'],
   order_summary: ['template'],
   not_found_message: ['template'],
+  cart_body: ['template'],
+  checkout_body: ['template'],
   // B19: page-like documents (and store page templates, added by withTemplate).
   scroll_story: PAGES,
   horizontal_gallery: PAGES,

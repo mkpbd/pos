@@ -5,13 +5,13 @@
  * (`@/storefront/builder/templates/types`, `b14PropProblems` / `dynamicFieldAllowed` in validate.ts).
  */
 
-import { fieldsFor, type DynamicTextField, type DynamicTextFormat, type DynamicTextTag, type ProductListingFilters, type ProductListingScope, type StoreTemplateKey } from '@/storefront/builder/templates/types'
+import { fieldsFor, type DynamicTextField, type DynamicTextFormat, type DynamicTextTag, type ProductListingFilters, type ProductListingScope, type StoreTemplateKey, type SummaryPosition } from '@/storefront/builder/templates/types'
 import type { SortKey } from '@/storefront/types'
 import { B14_LIMITS, B14_TEXT_LIMITS, b14PropProblems, dynamicFieldAllowed, type PropProblem } from '@/storefront/builder/validate'
 import { translate } from '@/i18n/use-i18n'
 import { translatedLabels, withLabels } from './b18-motion'
 
-export const B14_TYPES: ReadonlySet<string> = new Set(['dynamic_text', 'product_listing', 'blog_post_body', 'order_summary', 'not_found_message'])
+export const B14_TYPES: ReadonlySet<string> = new Set(['dynamic_text', 'product_listing', 'blog_post_body', 'order_summary', 'not_found_message', 'cart_body', 'checkout_body'])
 
 /** The store pages whose main part is the product listing (its scope is "this page's products" there). */
 export const LISTING_TEMPLATES: readonly StoreTemplateKey[] = ['shop', 'category', 'brand', 'search']
@@ -41,6 +41,9 @@ export function fieldGroups(template: StoreTemplateKey | null): { source: Source
 }
 
 export const TAG_OPTIONS: { value: DynamicTextTag; label: string }[] = withLabels('builderForms.b14.tag', 'value', [{ value: 'p' }, { value: 'h1' }, { value: 'h2' }, { value: 'h3' }, { value: 'span' }] as const)
+
+/** B23c: where the cart / checkout summary sits on wide screens. */
+export const SUMMARY_POSITIONS: { value: SummaryPosition; label: string }[] = withLabels('builderForms.b14.summary', 'value', [{ value: 'right' }, { value: 'left' }] as const)
 
 export const FORMAT_OPTIONS: { value: DynamicTextFormat; label: string }[] = withLabels('builderForms.b14.format', 'value', [{ value: 'default' }, { value: 'money' }, { value: 'number' }, { value: 'date' }] as const)
 

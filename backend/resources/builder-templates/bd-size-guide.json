@@ -1,0 +1,247 @@
+{
+    "schema_version": 1,
+    "sections": [
+        {
+            "id": "s_1",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "56px",
+                            "bottom": "56px"
+                        }
+                    }
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "36px",
+                            "bottom": "36px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_1",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_1",
+                            "type": "heading",
+                            "props": {
+                                "text": "Size guide",
+                                "level": 2,
+                                "link": null
+                            },
+                            "translations": {
+                                "bn": {
+                                    "text": "সাইজ গাইড"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "center"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_2",
+                            "type": "text",
+                            "props": {
+                                "html": "<p>Lay a shirt that fits you well on a flat surface and compare. All sizes are in inches.</p>"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "html": "<p>আপনার মাপের একটি জামা সমান জায়গায় বিছিয়ে মিলিয়ে নিন। সব মাপ ইঞ্চিতে।</p>"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "center"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_3",
+                            "type": "comparison_table",
+                            "props": {
+                                "columns": [
+                                    {
+                                        "id": "c1",
+                                        "title": "Chest",
+                                        "product_id": null,
+                                        "highlighted": false
+                                    },
+                                    {
+                                        "id": "c2",
+                                        "title": "Length",
+                                        "product_id": null,
+                                        "highlighted": false
+                                    },
+                                    {
+                                        "id": "c3",
+                                        "title": "Shoulder",
+                                        "product_id": null,
+                                        "highlighted": false
+                                    }
+                                ],
+                                "rows": [
+                                    {
+                                        "id": "r1",
+                                        "label": "S",
+                                        "cells": {
+                                            "c1": {
+                                                "kind": "text",
+                                                "text": "38"
+                                            },
+                                            "c2": {
+                                                "kind": "text",
+                                                "text": "27"
+                                            },
+                                            "c3": {
+                                                "kind": "text",
+                                                "text": "16.5"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "id": "r2",
+                                        "label": "M",
+                                        "cells": {
+                                            "c1": {
+                                                "kind": "text",
+                                                "text": "40"
+                                            },
+                                            "c2": {
+                                                "kind": "text",
+                                                "text": "28"
+                                            },
+                                            "c3": {
+                                                "kind": "text",
+                                                "text": "17"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "id": "r3",
+                                        "label": "L",
+                                        "cells": {
+                                            "c1": {
+                                                "kind": "text",
+                                                "text": "42"
+                                            },
+                                            "c2": {
+                                                "kind": "text",
+                                                "text": "29"
+                                            },
+                                            "c3": {
+                                                "kind": "text",
+                                                "text": "17.5"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "id": "r4",
+                                        "label": "XL",
+                                        "cells": {
+                                            "c1": {
+                                                "kind": "text",
+                                                "text": "44"
+                                            },
+                                            "c2": {
+                                                "kind": "text",
+                                                "text": "30"
+                                            },
+                                            "c3": {
+                                                "kind": "text",
+                                                "text": "18"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "id": "r5",
+                                        "label": "XXL",
+                                        "cells": {
+                                            "c1": {
+                                                "kind": "text",
+                                                "text": "46"
+                                            },
+                                            "c2": {
+                                                "kind": "text",
+                                                "text": "31"
+                                            },
+                                            "c3": {
+                                                "kind": "text",
+                                                "text": "18.5"
+                                            }
+                                        }
+                                    }
+                                ],
+                                "show_prices": false,
+                                "show_buttons": false
+                            },
+                            "translations": {
+                                "bn": {
+                                    "columns.c1.title": "বুক",
+                                    "columns.c2.title": "লম্বা",
+                                    "columns.c3.title": "কাঁধ",
+                                    "rows.r1.label": "S",
+                                    "rows.r1.cells.c1.text": "৩৮",
+                                    "rows.r1.cells.c2.text": "২৭",
+                                    "rows.r1.cells.c3.text": "১৬.৫",
+                                    "rows.r2.label": "M",
+                                    "rows.r2.cells.c1.text": "৪০",
+                                    "rows.r2.cells.c2.text": "২৮",
+                                    "rows.r2.cells.c3.text": "১৭",
+                                    "rows.r3.label": "L",
+                                    "rows.r3.cells.c1.text": "৪২",
+                                    "rows.r3.cells.c2.text": "২৯",
+                                    "rows.r3.cells.c3.text": "১৭.৫",
+                                    "rows.r4.label": "XL",
+                                    "rows.r4.cells.c1.text": "৪৪",
+                                    "rows.r4.cells.c2.text": "৩০",
+                                    "rows.r4.cells.c3.text": "১৮",
+                                    "rows.r5.label": "XXL",
+                                    "rows.r5.cells.c1.text": "৪৬",
+                                    "rows.r5.cells.c2.text": "৩১",
+                                    "rows.r5.cells.c3.text": "১৮.৫"
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_4",
+                            "type": "text",
+                            "props": {
+                                "html": "<p>Not sure? Send us your height and weight and we will suggest a size.</p>"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "html": "<p>নিশ্চিত নন? আপনার উচ্চতা ও ওজন জানান, আমরা সাইজ বলে দেব।</p>"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "center"
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

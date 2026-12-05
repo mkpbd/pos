@@ -15,6 +15,8 @@ use Closure;
  *   `all`, chosen `categories` / `brands` (1–20 ids, ownership checked by BuilderReferences),
  *   `on_sale`, `new_arrivals` elsewhere), filters, layout, default sort, page size, columns.
  * - blog_post_body / order_summary / not_found_message: what the main part shows.
+ * - cart_body / checkout_body (B23c): the cart's and the checkout's layout (summary side, sticky
+ *   summary; the cart's coupon box and "continue shopping").
  *
  * `$context` is the document context (`template` for store page templates) and `$template` the
  * template key, or null when it is not known (a section template checked for where it fits).
@@ -67,6 +69,17 @@ final class B14ElementProps extends ElementProps
                 'text' => $this->text($this->raw('text'), 'text', 0, $max['text']),
                 'show_search' => $this->bool('show_search'),
                 'show_links' => $this->bool('show_links'),
+            ],
+            // B23c: layout only — the cart and checkout keep their own logic.
+            'cart_body' => [
+                'summary_position' => $this->enum('summary_position', ElementRegistry::SUMMARY_POSITIONS),
+                'sticky_summary' => $this->bool('sticky_summary'),
+                'show_coupon' => $this->bool('show_coupon'),
+                'show_continue' => $this->bool('show_continue'),
+            ],
+            'checkout_body' => [
+                'summary_position' => $this->enum('summary_position', ElementRegistry::SUMMARY_POSITIONS),
+                'sticky_summary' => $this->bool('sticky_summary'),
             ],
             default => [],
         };

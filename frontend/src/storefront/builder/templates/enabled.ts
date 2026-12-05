@@ -27,3 +27,16 @@ export function templateHasH1(sections: readonly RenderPageSection[] | undefined
     (section) => section.type !== 'global_section' && section.hidden !== true && (section.columns ?? []).some((column) => (column.elements ?? []).some(elementHasH1)),
   )
 }
+
+function hasElement(element: RenderElement, type: string): boolean {
+  if (element.hidden === true) return false
+  if (element.type === type) return true
+  return element.type === 'inner_row' && (element.columns ?? []).some((column) => (column.elements ?? []).some((child) => hasElement(child, type)))
+}
+
+/** B23c: whether a template payload draws an element of this type (not hidden) — the cart and checkout fall back to the standard page without their main part. */
+export function templateHasElement(sections: readonly RenderPageSection[] | undefined, type: string): boolean {
+  return (sections ?? []).some(
+    (section) => section.type !== 'global_section' && section.hidden !== true && (section.columns ?? []).some((column) => (column.elements ?? []).some((element) => hasElement(element, type))),
+  )
+}

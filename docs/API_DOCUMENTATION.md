@@ -2836,6 +2836,34 @@ Endpoints:
   - Another organization's product answers 404.
 - **Version restore** answers 403 `CUSTOM_HTML_FORBIDDEN` (`details.errors[]`) when it would bring back custom HTML without `storefront.custom_html`.
 
+**B23c:**
+- **Store page templates `cart` and `checkout`.**
+  - `POST /storefront/builder/documents` accepts `template:cart` and `template:checkout`.
+  - The public `GET /store/builder/templates/{cart|checkout}` serves the published one.
+  - The main parts are `cart_body` / `checkout_body`.
+  - Save, restore and publish answer 422 `DOCUMENT_INVALID` with `CHECKOUT_ELEMENT_NOT_ALLOWED`, `CHECKOUT_GLOBAL_NOT_ALLOWED`, `CHECKOUT_EXPERIMENT_NOT_ALLOWED` or `CHECKOUT_EMBED_NOT_ALLOWED`.
+  - Publish answers 422 `TEMPLATE_CORE_CONDITIONAL` for a main part with a schedule, an audience rule or a hidden device.
+- **Own templates** (`storefront.manage`; another organization's template or a built-in id answers 404):
+  - **Save:** `POST templates` also takes `scope: "page"` with `sections[]` and an optional `category`.
+    - Saving custom HTML needs `storefront.custom_html` (403 `CUSTOM_HTML_FORBIDDEN`).
+  - **Edit:** `PATCH templates/{uuid}` takes `{name?, description?, category?}`.
+    - `category` is `saved` or a built-in category.
+    - Audit: `storefront.builder_template_updated`.
+  - **Replace content:** `PUT templates/{uuid}/content` takes `{context, section}` or `{context, sections}`.
+    - The same checks as save; 422 `TEMPLATE_SCOPE_MISMATCH` for the wrong kind.
+    - Audit: `storefront.builder_template_replaced`.
+  - **Duplicate:** `POST templates/{uuid}/duplicate` returns 201 with "<name> (copy)".
+    - The limit of 100 per organization applies.
+    - Audit: `storefront.builder_template_duplicated`.
+  - **Export:** `POST templates/export {ids: uuid[1..100]}` (throttled) returns a `pos-builder-templates` v1 attachment.
+    - The file holds `templates[{scope, name, description, category, context, sections}]`, `media`, `references` and `source`.
+    - It carries no ids.
+    - 25 MB cap (`EXPORT_TOO_LARGE`).
+    - Audit: `storefront.builder_templates_exported`.
+  - **Import:** `POST templates/import` (multipart `file`, throttled, ≤ 30 MB, ≤ 100 templates) returns 201 `{templates, mapped, missing, dropped_elements, skipped}`.
+    - Errors: 422 `IMPORT_INVALID` / `IMPORT_TOO_LARGE`.
+    - Audit: `storefront.builder_templates_imported`.
+
 Storefront requests with `preview_token`:
 - A valid token shows the draft of **that one document** only. The content cache is neither read nor written.
 - An invalid, expired, revoked or other-store token silently gets the published page.

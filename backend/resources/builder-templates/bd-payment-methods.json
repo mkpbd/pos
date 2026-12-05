@@ -1,0 +1,198 @@
+{
+    "schema_version": 1,
+    "sections": [
+        {
+            "id": "s_1",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "56px",
+                            "bottom": "56px"
+                        }
+                    }
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "36px",
+                            "bottom": "36px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_4",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_1",
+                            "type": "heading",
+                            "props": {
+                                "text": "Pay the way you like",
+                                "level": 2,
+                                "link": null
+                            },
+                            "translations": {
+                                "bn": {
+                                    "text": "যেভাবে সুবিধা টাকা দিন"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "center"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_5",
+                            "type": "inner_row",
+                            "props": [],
+                            "style": {
+                                "base": {
+                                    "layout": {
+                                        "gap": "24px",
+                                        "align": "center"
+                                    }
+                                }
+                            },
+                            "columns": [
+                                {
+                                    "id": "c_1",
+                                    "type": "column",
+                                    "width": {
+                                        "base": 33,
+                                        "mobile": 100
+                                    },
+                                    "elements": [
+                                        {
+                                            "id": "e_2",
+                                            "type": "icon_box",
+                                            "props": {
+                                                "icon": "truck",
+                                                "title": "Cash on delivery",
+                                                "text": "Check the parcel first, then pay the delivery person in cash.",
+                                                "link": null,
+                                                "layout": "top",
+                                                "icon_style": "circle"
+                                            },
+                                            "translations": {
+                                                "bn": {
+                                                    "title": "ক্যাশ অন ডেলিভারি",
+                                                    "text": "আগে পার্সেল দেখে নিন, তারপর ডেলিভারি কর্মীকে নগদে টাকা দিন।"
+                                                }
+                                            },
+                                            "style": {
+                                                "base": {
+                                                    "typography": {
+                                                        "align": "center"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": "c_2",
+                                    "type": "column",
+                                    "width": {
+                                        "base": 34,
+                                        "mobile": 100
+                                    },
+                                    "elements": [
+                                        {
+                                            "id": "e_3",
+                                            "type": "icon_box",
+                                            "props": {
+                                                "icon": "phone",
+                                                "title": "bKash or Nagad",
+                                                "text": "Send money to our merchant number and write the transaction ID in the order note.",
+                                                "link": null,
+                                                "layout": "top",
+                                                "icon_style": "circle"
+                                            },
+                                            "translations": {
+                                                "bn": {
+                                                    "title": "বিকাশ বা নগদ",
+                                                    "text": "আমাদের মার্চেন্ট নম্বরে টাকা পাঠিয়ে অর্ডার নোটে ট্রানজেকশন আইডি লিখুন।"
+                                                }
+                                            },
+                                            "style": {
+                                                "base": {
+                                                    "typography": {
+                                                        "align": "center"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": "c_3",
+                                    "type": "column",
+                                    "width": {
+                                        "base": 33,
+                                        "mobile": 100
+                                    },
+                                    "elements": [
+                                        {
+                                            "id": "e_4",
+                                            "type": "icon_box",
+                                            "props": {
+                                                "icon": "credit-card",
+                                                "title": "Card",
+                                                "text": "Pay by debit or credit card at checkout where it is offered.",
+                                                "link": null,
+                                                "layout": "top",
+                                                "icon_style": "circle"
+                                            },
+                                            "translations": {
+                                                "bn": {
+                                                    "title": "কার্ড",
+                                                    "text": "যেখানে সুবিধা আছে, চেকআউটে ডেবিট বা ক্রেডিট কার্ডে টাকা দিন।"
+                                                }
+                                            },
+                                            "style": {
+                                                "base": {
+                                                    "typography": {
+                                                        "align": "center"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "id": "e_6",
+                            "type": "notice",
+                            "props": {
+                                "tone": "info",
+                                "title": "We never ask for your PIN or OTP",
+                                "text": "Our team will never call you for a PIN, password or one-time code. Do not share them with anyone.",
+                                "show_icon": true
+                            },
+                            "translations": {
+                                "bn": {
+                                    "title": "আমরা কখনো আপনার পিন বা ওটিপি চাই না",
+                                    "text": "আমাদের কেউ কখনো পিন, পাসওয়ার্ড বা ওটিপি চেয়ে ফোন করবে না। কাউকে এগুলো জানাবেন না।"
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

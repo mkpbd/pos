@@ -1,5 +1,5 @@
 import { normalizeListing } from '../../catalog/api'
-import type { BlogPostDetail, OrderView, ProductListing } from '../../types'
+import type { BlogPostDetail, Cart, CartLine, CheckoutPreview, OrderView, ProductListing } from '../../types'
 import type { ProductListingData, StorePageContext, StorePageSample } from './types'
 import { isStoreTemplateKey } from './types'
 
@@ -51,4 +51,83 @@ export function readListingData(value: unknown): ProductListingData | null {
   if (!isObject(value)) return null
   const slugs = (list: unknown) => (Array.isArray(list) ? list.filter((slug): slug is string => typeof slug === 'string' && slug.trim() !== '').slice(0, 20) : [])
   return { category_slugs: slugs(value.category_slugs), brand_slugs: slugs(value.brand_slugs) }
+}
+
+/*
+ * B23c: the editor canvas's cart and checkout — made up here (the canvas fetches nothing and the
+ * staff member's own cart is not the shoppers'). Amounts are fixed decimal strings, as the server
+ * would send them.
+ */
+
+export type SampleNames = { items: readonly [string, string, string]; insideDhaka: string; outsideDhaka: string; cod: string }
+
+const SAMPLE_LINES: readonly { slug: string; price: string; quantity: string; total: string }[] = [
+  { slug: 'cotton-panjabi', price: '1250.00', quantity: '1', total: '1250.00' },
+  { slug: 'leather-sandals', price: '890.00', quantity: '1', total: '890.00' },
+  { slug: 'attar-gift-box', price: '450.00', quantity: '2', total: '900.00' },
+]
+
+/** A cart with three lines (four items) in the store's currency. */
+export function sampleCart(names: SampleNames, currency: string | null): Cart {
+  const items: CartLine[] = SAMPLE_LINES.map((line, i) => ({
+    id: `sample-${i + 1}`,
+    variant_id: `sample-variant-${i + 1}`,
+    product: { slug: line.slug, name: names.items[i] ?? line.slug, url: '#', image: null },
+    variant_name: null,
+    option_values: {},
+    sku: `SAMPLE-${i + 1}`,
+    quantity: line.quantity,
+    unit_price: line.price,
+    compare_at_price: null,
+    line_total: line.total,
+    purchasable: true,
+    in_stock: true,
+    max_quantity: null,
+    exceeds_stock: false,
+    allow_decimal: false,
+    discount_amount: '0.00',
+    promotion: null,
+  }))
+  return {
+    id: null,
+    items,
+    item_count: '4',
+    subtotal: '3040.00',
+    discount_total: '0.00',
+    tax_total: '0.00',
+    total: '3040.00',
+    prices_include_tax: true,
+    currency,
+    issues: [],
+    promotions: [],
+    free_shipping: null,
+    coupon: null,
+  }
+}
+
+/** The checkout summary of that cart with delivery inside Dhaka and cash on delivery chosen. */
+export function sampleCheckoutPreview(names: SampleNames, currency: string | null): CheckoutPreview {
+  const cart = sampleCart(names, currency)
+  const method = { description: null, free_over: null, cod_allowed: true, cod_fee: '0.00' }
+  return {
+    lines: cart.items,
+    subtotal: cart.subtotal,
+    discount_total: '0.00',
+    shipping_discount: '0.00',
+    promotions: [],
+    coupon_code: null,
+    tax_total: '0.00',
+    shipping_total: '60.00',
+    cod_fee: '0.00',
+    total: '3100.00',
+    currency,
+    prices_include_tax: true,
+    shipping_methods: [
+      { id: 'sample-inside', name: names.insideDhaka, fee: '60.00', eta_min_days: 1, eta_max_days: 2, ...method },
+      { id: 'sample-outside', name: names.outsideDhaka, fee: '120.00', eta_min_days: 3, eta_max_days: 5, ...method },
+    ],
+    shipping_method_id: 'sample-inside',
+    payment_method: 'cod',
+    issues: [],
+  }
 }

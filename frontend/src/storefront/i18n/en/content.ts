@@ -162,6 +162,15 @@ export const content = {
   'content.builder.template.listing': 'Product listing',
   'content.builder.template.post': 'Blog post',
   'content.builder.template.order': 'Order summary',
+  // B23c: the editor canvas's sample cart and checkout preview.
+  'content.builder.template.sampleCart': 'Sample cart — each shopper sees their own.',
+  'content.builder.template.sampleCheckout': 'Checkout preview — nothing can be sent from here.',
+  'content.builder.template.sampleItem1': 'Cotton panjabi',
+  'content.builder.template.sampleItem2': 'Leather sandals',
+  'content.builder.template.sampleItem3': 'Attar gift box',
+  'content.builder.template.sampleInsideDhaka': 'Inside Dhaka',
+  'content.builder.template.sampleOutsideDhaka': 'Outside Dhaka',
+  'content.builder.template.sampleCod': 'Cash on delivery',
   'content.motion.pause': 'Pause animations',
   'content.motion.play': 'Play animations',
   // B19 scroll stories.

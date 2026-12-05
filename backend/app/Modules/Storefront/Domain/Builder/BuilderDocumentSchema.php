@@ -146,6 +146,21 @@ final class BuilderDocumentSchema
 
     public const CORE_MISSING = 'TEMPLATE_CORE_MISSING';
 
+    /**
+     * B23c: the cart / checkout templates' safety codes (safePageErrors) — an element with code,
+     * an embed or a form; a global section; an A/B test; a background video.
+     */
+    public const SAFE_ELEMENT = 'CHECKOUT_ELEMENT_NOT_ALLOWED';
+
+    public const SAFE_GLOBAL = 'CHECKOUT_GLOBAL_NOT_ALLOWED';
+
+    public const SAFE_EXPERIMENT = 'CHECKOUT_EXPERIMENT_NOT_ALLOWED';
+
+    public const SAFE_EMBED = 'CHECKOUT_EMBED_NOT_ALLOWED';
+
+    /** B23c: the cart / checkout main part shows only at some times, to some visitors or on some devices. */
+    public const CORE_CONDITIONAL = 'TEMPLATE_CORE_CONDITIONAL';
+
     private const UUID = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/';
 
     private const INSTANT = '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,6})?)?(Z|[+-]\d{2}:?\d{2})$/';
@@ -280,6 +295,77 @@ final class BuilderDocumentSchema
         });
 
         return $found;
+    }
+
+    /**
+     * B23c: what the cart and checkout templates (ElementRegistry::SAFE_TEMPLATES) may not hold —
+     * custom HTML, embeds and forms (SAFE_TEMPLATE_BLOCKED), a section / inner row background
+     * video, global sections (edited elsewhere, they could gain any of those later) and A/B tests
+     * (their arms and attribution would reach the checkout). Empty for every other document. Used
+     * on save (normalize), restore, publish and in the page check.
+     *
+     * @param  array<string, mixed>  $document
+     * @return list<array{path: string, node_id: ?string, message: string, code: string}>
+     */
+    public static function safePageErrors(array $document, ?string $template): array
+    {
+        if (! in_array($template, ElementRegistry::SAFE_TEMPLATES, true)) {
+            return [];
+        }
+        $page = $template === 'cart' ? 'the cart page' : 'the checkout page';
+        $errors = [];
+        if (is_array($document['experiments'] ?? null) && $document['experiments'] !== []) {
+            $errors[] = ['path' => 'experiments', 'node_id' => null, 'message' => "A/B tests cannot run on {$page}.", 'code' => self::SAFE_EXPERIMENT];
+        }
+        self::walk($document, function (array $node, string $path, string $kind) use (&$errors, $page) {
+            $id = is_string($node['id'] ?? null) ? $node['id'] : null;
+            if ($kind === self::GLOBAL_SECTION) {
+                $errors[] = ['path' => $path, 'node_id' => $id, 'message' => "Global sections cannot be used on {$page}. Add the section's content to this page instead.", 'code' => self::SAFE_GLOBAL];
+
+                return;
+            }
+            $type = $node['type'] ?? null;
+            if ($kind === 'element' && in_array($type, ElementRegistry::SAFE_TEMPLATE_BLOCKED, true)) {
+                $errors[] = ['path' => "{$path}.type", 'node_id' => $id, 'message' => 'The '.ElementRegistry::label((string) $type)." element cannot be used on {$page} (no code, embeds or forms there).", 'code' => self::SAFE_ELEMENT];
+            }
+            if (is_array($node['style'] ?? null) && ($node['style']['base']['background']['video'] ?? null) !== null) {
+                $errors[] = ['path' => "{$path}.style.base.background.video", 'node_id' => $id, 'message' => "A background video cannot be used on {$page}.", 'code' => self::SAFE_EMBED];
+            }
+        });
+
+        return $errors;
+    }
+
+    /**
+     * B23c: whether the template's (first) main part shows only at some times, to some visitors
+     * or on some devices — a schedule, an audience or a device switched off on it or on a
+     * section / column / inner row around it.
+     *
+     * @param  array<string, mixed>  $document
+     */
+    public static function coreConditional(array $document, string $template): bool
+    {
+        $core = ElementRegistry::TEMPLATE_CORE[$template] ?? null;
+        $conditionalPaths = [];
+        $result = null;
+        self::walk($document, function (array $node, string $path, string $kind) use ($core, &$conditionalPaths, &$result) {
+            if ($result !== null) {
+                return;
+            }
+            $visibility = is_array($node['visibility'] ?? null) ? $node['visibility'] : [];
+            $conditional = ($node['schedule'] ?? null) !== null || ($node['audience'] ?? null) !== null || in_array(false, $visibility, true);
+            foreach ($conditionalPaths as $conditionalPath) {
+                $conditional = $conditional || str_starts_with($path, $conditionalPath.'.');
+            }
+            if ($conditional) {
+                $conditionalPaths[] = $path;
+            }
+            if ($kind === 'element' && ($node['type'] ?? null) === $core) {
+                $result = $conditional;
+            }
+        });
+
+        return $result === true;
     }
 
     /**
@@ -437,6 +523,10 @@ final class BuilderDocumentSchema
         if ($this->template !== null) {
             foreach (array_slice(self::coreElements(['sections' => $sections], $this->template), 1) as $extra) {
                 $this->error($extra['path'], $extra['id'], 'This store page can hold its main part only once.', self::CORE_DUPLICATE);
+            }
+            // B23c: the cart and checkout hold no code, embeds, forms, globals or A/B tests.
+            foreach (self::safePageErrors(['sections' => $sections, 'experiments' => $experiments], $this->template) as $unsafe) {
+                $this->error($unsafe['path'], $unsafe['node_id'], $unsafe['message'], $unsafe['code']);
             }
         }
         // B22b: the product page layout — one buy block (the quick-buy bar and focus rely on it)

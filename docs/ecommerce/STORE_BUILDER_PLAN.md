@@ -656,3 +656,23 @@ Original questions:
 - **Editor:** Pages list "Store pages" group (design from starter / empty, edit, view, use the standard page), toolbar "Preview with"
   (sample category / brand / search / post / masked order via `sample-context`; the canvas stays offline and draws from `sample`),
   element forms with live values, main part only where allowed, page check fixes (insert / select).
+
+### As built — B23c new design power (2026-12-05)
+
+- **Cart and checkout templates:**
+  - `template:cart` and `template:checkout` join the B14 keys (`ElementRegistry` TEMPLATES / TEMPLATE_CORE, preview paths `/cart` and `/checkout`).
+  - Main parts `cart_body` / `checkout_body` (exactly once, only in their own template) have layout-only props: `summary_position`, `sticky_summary`, and cart-only `show_coupon` / `show_continue`.
+  - The storefront renders `CartBody` / `CheckoutBody`, extracted from the old pages without logic changes, inside `StoreTemplateView`, and falls back on any error or a missing main part (`requires`).
+  - Starters: `resources/builder-templates/store-pages/cart.json`, `checkout.json`.
+- **Safety:**
+  - `BuilderDocumentSchema::safePageErrors()` runs on save, restore and publish.
+  - It refuses custom HTML, video, map, forms, global sections, A/B tests and background video on these two pages.
+  - A conditional main part is an error there (`TEMPLATE_CORE_CONDITIONAL`).
+  - The add panel hides blocked elements (`document-kind.ts allowedIn`).
+- **Bangladesh templates:**
+  - 24 `bd-*` built-ins (20 sections, 4 pages, `preset: null`, no screenshot).
+  - Bangla in `translations.bn`; phone and social links come from the store's own `contact_block` / `social_icons`.
+- **My sections library:**
+  - `ManageBuilderTemplates` gains `update` / `replace` / `duplicate` and page templates (`content.sections`; the B side of an A/B test is dropped).
+  - `BuilderTemplateFiles` exports and imports `pos-builder-templates` v1 files, reusing the B16 page export / import (media through the library checks, references re-mapped, custom HTML dropped without permission).
+  - The templates panel's Mine tab gets a ⋯ menu, Save this page, Import and Download all.

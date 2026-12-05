@@ -129,7 +129,9 @@ describe('page builder in Bangla (BN3c, FB2)', () => {
     await user.click(within(panel).getByRole('combobox', { name: 'ক্যাটাগরি' }))
     await user.click(screen.getByRole('option', { name: 'সব ক্যাটাগরি' }))
 
-    await user.click(within(panel).getByRole('button', { name: 'মিষ্টির ব্যানার টেমপ্লেট মুছুন' }))
+    // B23c: delete is in the own template's ⋯ menu.
+    await user.click(within(panel).getByRole('button', { name: 'টেমপ্লেট মিষ্টির ব্যানার এর আরও অপশন' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'মুছুন…' }))
     const confirm = await screen.findByRole('alertdialog')
     await user.click(within(confirm).getByRole('button', { name: 'টেমপ্লেট মুছুন' }))
     await waitFor(() => expect(toastError).toHaveBeenCalledWith(bn['errors.TEMPLATE_NOT_ALLOWED']))

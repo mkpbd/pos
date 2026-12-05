@@ -14,6 +14,7 @@ use App\Modules\Storefront\Application\Builder\Templates\StorePageStarters;
 use App\Modules\Storefront\Domain\Builder\BuilderDocumentSchema;
 use App\Modules\Storefront\Domain\Builder\ElementRegistry;
 use App\Modules\Storefront\Domain\Builder\Experiments;
+use App\Modules\Storefront\Domain\Builder\InvalidBuilderDocument;
 use App\Modules\Storefront\Infrastructure\Models\BuilderDocument;
 use App\Modules\Storefront\Infrastructure\Models\BuilderVersion;
 use Carbon\CarbonImmutable;
@@ -285,6 +286,20 @@ class ManageBuilderDocuments
     }
 
     /**
+     * B23c: 422 DOCUMENT_INVALID (errors with the CHECKOUT_* codes) when a cart / checkout
+     * template's content holds what those pages may not (BuilderDocumentSchema::safePageErrors).
+     *
+     * @param  array<string, mixed>  $content
+     */
+    private function assertSafePage(array $content, ?string $template): void
+    {
+        $errors = BuilderDocumentSchema::safePageErrors($content, $template);
+        if ($errors !== []) {
+            throw new InvalidBuilderDocument($errors, 'This content cannot be used on the '.($template === 'cart' ? 'cart' : 'checkout').' page.');
+        }
+    }
+
+    /**
      * @param  array<string, mixed>  $before  the stored draft
      * @param  array<string, mixed>  $after  the prepared new draft
      */
@@ -397,6 +412,13 @@ class ManageBuilderDocuments
             if ($found[0]['hidden']) {
                 throw new BusinessRuleViolation(BuilderDocumentSchema::CORE_MISSING, 'This store page\'s main part is hidden. Show it before publishing.', ['element' => $core, 'node_id' => $found[0]['id']]);
             }
+            // B23c: the cart and checkout stay usable for every shopper, and safe.
+            if (in_array($template, ElementRegistry::SAFE_TEMPLATES, true)) {
+                $this->assertSafePage($content, $template);
+                if (BuilderDocumentSchema::coreConditional($content, $template)) {
+                    throw new BusinessRuleViolation(BuilderDocumentSchema::CORE_CONDITIONAL, 'The '.ElementRegistry::label($core).' must show to every shopper, at all times and on every device. Remove its schedule, audience or device switches (and those of the section around it) before publishing.', ['element' => $core, 'node_id' => $found[0]['id']]);
+                }
+            }
         }
 
         $version = BuilderVersion::query()->create([
@@ -461,6 +483,8 @@ class ManageBuilderDocuments
             if (! $mayEditCustomHtml) {
                 $this->assertCustomHtmlUnchanged($locked->draft, $version->content, 'This version has custom HTML that is not on the page now. Restoring it needs the "Edit custom HTML" permission.');
             }
+            // B23c: a cart / checkout version restores only when it is safe there.
+            $this->assertSafePage($version->content, $locked->templateKey());
             $locked = $this->writeDraft($locked, $version->content);
             // B11: a draft checkpoint restores the same way (kind checkpoint, no number).
             $this->audit->record('storefront.builder_restored', $locked, [], ['version_id' => $version->id, 'number' => $version->number]

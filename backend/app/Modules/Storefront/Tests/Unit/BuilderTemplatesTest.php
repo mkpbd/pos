@@ -171,8 +171,9 @@ class BuilderTemplatesTest extends TestCase
         }
         // B17: the festival packs' landing pages are checked in BuilderFestivalTemplatesTest.
         $pages = array_values(array_filter($manifest, fn (array $t) => $t['scope'] === 'page' && $t['category'] !== 'festival'));
-        // P2a: four campaign page templates (category `landing`).
-        $this->assertEqualsCanonicalizing(['about', 'contact', 'faq', 'sale', 'collection', 'landing', 'landing', 'landing', 'landing'], array_column($pages, 'category'));
+        // P2a: four campaign page templates (category `landing`). B23c: four Bangladesh shop pages
+        // (a Facebook ad order page, wholesale enquiry, delivery & returns, a home business's about us).
+        $this->assertEqualsCanonicalizing(['about', 'contact', 'faq', 'sale', 'collection', 'landing', 'landing', 'landing', 'landing', 'landing', 'contact', 'faq', 'about'], array_column($pages, 'category'));
         $sites = array_values(array_filter($manifest, fn (array $t) => $t['scope'] === 'site'));
         // B7: one site per preset, the original look included, in the order the demo looks are shown.
         // B11: the five new looks after them.

@@ -1,0 +1,103 @@
+{
+    "schema_version": 1,
+    "sections": [
+        {
+            "id": "s_1",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "40px",
+                            "bottom": "40px"
+                        }
+                    }
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "28px",
+                            "bottom": "28px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_1",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_1",
+                            "type": "notice",
+                            "props": {
+                                "tone": "info",
+                                "title": "Ordering from outside Dhaka?",
+                                "text": "To confirm your order, please pay the delivery charge (৳ 120) in advance by bKash or Nagad. You pay the rest in cash on delivery.",
+                                "show_icon": true
+                            },
+                            "translations": {
+                                "bn": {
+                                    "title": "ঢাকার বাইরে থেকে অর্ডার করছেন?",
+                                    "text": "অর্ডার নিশ্চিত করতে বিকাশ বা নগদে ডেলিভারি চার্জ (৳ ১২০) আগে পাঠান। বাকি টাকা পণ্য হাতে পেয়ে দেবেন।"
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_2",
+                            "type": "steps",
+                            "props": {
+                                "items": [
+                                    {
+                                        "id": "i1",
+                                        "title": "Place the order",
+                                        "text": "On the website, by phone or by message.",
+                                        "icon": null
+                                    },
+                                    {
+                                        "id": "i2",
+                                        "title": "Send the delivery charge",
+                                        "text": "Send ৳ 120 to our merchant number by bKash or Nagad.",
+                                        "icon": null
+                                    },
+                                    {
+                                        "id": "i3",
+                                        "title": "Share the transaction ID",
+                                        "text": "Write it in the order note or send it to us. We confirm right away.",
+                                        "icon": null
+                                    }
+                                ],
+                                "layout": "horizontal",
+                                "numbered": true
+                            },
+                            "translations": {
+                                "bn": {
+                                    "items.i1.title": "অর্ডার দিন",
+                                    "items.i1.text": "ওয়েবসাইটে, ফোনে বা মেসেজে।",
+                                    "items.i2.title": "ডেলিভারি চার্জ পাঠান",
+                                    "items.i2.text": "বিকাশ বা নগদে আমাদের মার্চেন্ট নম্বরে ৳ ১২০ পাঠান।",
+                                    "items.i3.title": "ট্রানজেকশন আইডি জানান",
+                                    "items.i3.text": "অর্ডার নোটে লিখুন বা আমাদের পাঠান। আমরা সঙ্গে সঙ্গে নিশ্চিত করব।"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "motion": {
+                                        "entrance": "slide-up",
+                                        "duration": 600
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

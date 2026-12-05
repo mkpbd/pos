@@ -1,0 +1,748 @@
+{
+    "schema_version": 1,
+    "sections": [
+        {
+            "id": "s_1",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "56px",
+                            "bottom": "56px"
+                        }
+                    },
+                    "background": {
+                        "type": "color",
+                        "color": "theme:surface"
+                    }
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "36px",
+                            "bottom": "36px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_1",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_1",
+                            "type": "product_spotlight",
+                            "props": {
+                                "product_ref": {
+                                    "source": "landing",
+                                    "index": 0
+                                },
+                                "layout": "image-left",
+                                "show_description": true,
+                                "badge": "Cash on delivery"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "badge": "ক্যাশ অন ডেলিভারি"
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "s_2",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "24px",
+                            "bottom": "24px"
+                        }
+                    }
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "20px",
+                            "bottom": "20px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_2",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_2",
+                            "type": "trust_badges",
+                            "props": {
+                                "items": [
+                                    {
+                                        "id": "i1",
+                                        "icon": "truck",
+                                        "title": "All 64 districts",
+                                        "text": "Inside Dhaka in 1–2 days"
+                                    },
+                                    {
+                                        "id": "i2",
+                                        "icon": "shield-check",
+                                        "title": "Check, then pay",
+                                        "text": "Open the parcel before you pay"
+                                    },
+                                    {
+                                        "id": "i3",
+                                        "icon": "rotate-ccw",
+                                        "title": "7-day exchange",
+                                        "text": "Wrong size? We change it"
+                                    }
+                                ],
+                                "style": "row"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "items.i1.title": "৬৪ জেলায় ডেলিভারি",
+                                    "items.i1.text": "ঢাকার ভেতরে ১–২ দিনে",
+                                    "items.i2.title": "দেখে তারপর টাকা",
+                                    "items.i2.text": "টাকা দেওয়ার আগে পার্সেল খুলে দেখুন",
+                                    "items.i3.title": "৭ দিনে এক্সচেঞ্জ",
+                                    "items.i3.text": "সাইজ মেলেনি? বদলে দেব"
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "s_3",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "56px",
+                            "bottom": "56px"
+                        }
+                    }
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "36px",
+                            "bottom": "36px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_3",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_3",
+                            "type": "heading",
+                            "props": {
+                                "text": "Why you will love it",
+                                "level": 2,
+                                "link": null
+                            },
+                            "translations": {
+                                "bn": {
+                                    "text": "কেন এটি পছন্দ করবেন"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "center"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_4",
+                            "type": "icon_list",
+                            "props": {
+                                "items": [
+                                    {
+                                        "id": "i1",
+                                        "icon": "check",
+                                        "text": "100 % original, checked by hand before it ships",
+                                        "link": null
+                                    },
+                                    {
+                                        "id": "i2",
+                                        "icon": "check",
+                                        "text": "The same product as in the photos and the video",
+                                        "link": null
+                                    },
+                                    {
+                                        "id": "i3",
+                                        "icon": "check",
+                                        "text": "Pay in cash when it reaches you",
+                                        "link": null
+                                    },
+                                    {
+                                        "id": "i4",
+                                        "icon": "check",
+                                        "text": "Friendly help on the phone, every day",
+                                        "link": null
+                                    }
+                                ],
+                                "layout": "vertical"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "items.i1.text": "১০০ % অরিজিনাল, পাঠানোর আগে হাতে যাচাই করা",
+                                    "items.i2.text": "ছবি ও ভিডিওতে যা দেখছেন, ঠিক সেই পণ্য",
+                                    "items.i3.text": "হাতে পেয়ে নগদে টাকা দিন",
+                                    "items.i4.text": "প্রতিদিন ফোনে আন্তরিক সাহায্য"
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "s_4",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "56px",
+                            "bottom": "56px"
+                        }
+                    },
+                    "background": {
+                        "type": "color",
+                        "color": "theme:surface"
+                    }
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "36px",
+                            "bottom": "36px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_4",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_5",
+                            "type": "review_wall",
+                            "props": {
+                                "product_ref": {
+                                    "source": "landing",
+                                    "index": 0
+                                },
+                                "source": "product",
+                                "min_rating": 4,
+                                "limit": 6,
+                                "layout": "grid",
+                                "show_product": false,
+                                "show_summary": true,
+                                "title": "What buyers say"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "title": "ক্রেতারা যা বলছেন"
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "s_5",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "56px",
+                            "bottom": "56px"
+                        }
+                    }
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "36px",
+                            "bottom": "36px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_5",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_6",
+                            "type": "heading",
+                            "props": {
+                                "text": "Delivery charges",
+                                "level": 2,
+                                "link": null
+                            },
+                            "translations": {
+                                "bn": {
+                                    "text": "ডেলিভারি চার্জ"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "center"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_7",
+                            "type": "pricing_table",
+                            "props": {
+                                "plans": [
+                                    {
+                                        "id": "p1",
+                                        "name": "Inside Dhaka",
+                                        "price": null,
+                                        "price_text": "৳ 60",
+                                        "period": "1–2 days",
+                                        "description": "Delivered inside Dhaka city by our riders.",
+                                        "features": [
+                                            {
+                                                "id": "f1",
+                                                "text": "Cash on delivery",
+                                                "included": true
+                                            },
+                                            {
+                                                "id": "f2",
+                                                "text": "Check the parcel before you pay",
+                                                "included": true
+                                            }
+                                        ],
+                                        "button": null,
+                                        "highlighted": true,
+                                        "badge": "Fastest"
+                                    },
+                                    {
+                                        "id": "p2",
+                                        "name": "Dhaka suburbs",
+                                        "price": null,
+                                        "price_text": "৳ 100",
+                                        "period": "2–3 days",
+                                        "description": "Savar, Gazipur, Keraniganj and Narayanganj.",
+                                        "features": [
+                                            {
+                                                "id": "f1",
+                                                "text": "Cash on delivery",
+                                                "included": true
+                                            },
+                                            {
+                                                "id": "f2",
+                                                "text": "Check the parcel before you pay",
+                                                "included": true
+                                            }
+                                        ],
+                                        "button": null,
+                                        "highlighted": false,
+                                        "badge": ""
+                                    },
+                                    {
+                                        "id": "p3",
+                                        "name": "Outside Dhaka",
+                                        "price": null,
+                                        "price_text": "৳ 120",
+                                        "period": "2–5 days",
+                                        "description": "Every district by courier, to your door or the nearest point.",
+                                        "features": [
+                                            {
+                                                "id": "f1",
+                                                "text": "Cash on delivery",
+                                                "included": true
+                                            },
+                                            {
+                                                "id": "f2",
+                                                "text": "Delivery charge may be asked in advance",
+                                                "included": true
+                                            }
+                                        ],
+                                        "button": null,
+                                        "highlighted": false,
+                                        "badge": ""
+                                    }
+                                ]
+                            },
+                            "translations": {
+                                "bn": {
+                                    "plans.p1.name": "ঢাকার ভেতরে",
+                                    "plans.p1.price_text": "৳ ৬০",
+                                    "plans.p1.period": "১–২ দিন",
+                                    "plans.p1.description": "ঢাকা শহরের ভেতরে আমাদের রাইডাররা পৌঁছে দেন।",
+                                    "plans.p1.features.f1.text": "ক্যাশ অন ডেলিভারি",
+                                    "plans.p1.features.f2.text": "টাকা দেওয়ার আগে পার্সেল দেখে নিন",
+                                    "plans.p1.badge": "সবচেয়ে দ্রুত",
+                                    "plans.p2.name": "ঢাকার আশপাশে",
+                                    "plans.p2.price_text": "৳ ১০০",
+                                    "plans.p2.period": "২–৩ দিন",
+                                    "plans.p2.description": "সাভার, গাজীপুর, কেরানীগঞ্জ ও নারায়ণগঞ্জ।",
+                                    "plans.p2.features.f1.text": "ক্যাশ অন ডেলিভারি",
+                                    "plans.p2.features.f2.text": "টাকা দেওয়ার আগে পার্সেল দেখে নিন",
+                                    "plans.p3.name": "ঢাকার বাইরে",
+                                    "plans.p3.price_text": "৳ ১২০",
+                                    "plans.p3.period": "২–৫ দিন",
+                                    "plans.p3.description": "কুরিয়ারে সব জেলায়, আপনার দরজায় বা নিকটস্থ পয়েন্টে।",
+                                    "plans.p3.features.f1.text": "ক্যাশ অন ডেলিভারি",
+                                    "plans.p3.features.f2.text": "ডেলিভারি চার্জ আগে নেওয়া হতে পারে"
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "s_6",
+            "type": "section",
+            "props": {
+                "layout": "boxed",
+                "anchor": "order"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "56px",
+                            "bottom": "56px"
+                        }
+                    },
+                    "background": {
+                        "type": "color",
+                        "color": "theme:surface"
+                    }
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "36px",
+                            "bottom": "36px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_6",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_8",
+                            "type": "order_form",
+                            "props": {
+                                "product_ref": {
+                                    "source": "landing",
+                                    "index": 0
+                                },
+                                "title": "Order now, pay on delivery",
+                                "text": "Write your name, mobile number and full address. We will call you to confirm.",
+                                "show_variants": true,
+                                "quantity": {
+                                    "default": 1,
+                                    "max": 10
+                                },
+                                "fields": {
+                                    "email": "hidden",
+                                    "note": "optional"
+                                },
+                                "payment": "cod_only",
+                                "button_label": "Confirm order",
+                                "success_message": "Thank you! Your order has been placed. We will call you soon to confirm it.",
+                                "upsell": null,
+                                "layout": "stacked"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "title": "এখনই অর্ডার করুন, টাকা দেবেন হাতে পেয়ে",
+                                    "text": "আপনার নাম, মোবাইল নম্বর ও পুরো ঠিকানা লিখুন। নিশ্চিত করতে আমরা ফোন করব।",
+                                    "button_label": "অর্ডার নিশ্চিত করুন",
+                                    "success_message": "ধন্যবাদ! আপনার অর্ডারটি নেওয়া হয়েছে। নিশ্চিত করতে আমরা শিগগিরই আপনাকে ফোন করব।"
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "s_7",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "40px",
+                            "bottom": "40px"
+                        }
+                    },
+                    "background": {
+                        "type": "color",
+                        "color": "theme:accent"
+                    },
+                    "color": "theme:accent_foreground"
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "28px",
+                            "bottom": "28px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_7",
+                    "type": "column",
+                    "width": {
+                        "base": 60,
+                        "mobile": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_9",
+                            "type": "heading",
+                            "props": {
+                                "text": "Rather talk to us?",
+                                "level": 2,
+                                "link": null
+                            },
+                            "translations": {
+                                "bn": {
+                                    "text": "কথা বলে অর্ডার করতে চান?"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "left"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_10",
+                            "type": "text",
+                            "props": {
+                                "html": "<p>Call or message us on WhatsApp and we take the order for you.</p>"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "html": "<p>ফোন করুন বা হোয়াটসঅ্যাপে মেসেজ দিন, আমরাই অর্ডার নিয়ে নেব।</p>"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "left"
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "c_8",
+                    "type": "column",
+                    "width": {
+                        "base": 40,
+                        "mobile": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_11",
+                            "type": "contact_block",
+                            "props": {
+                                "show_phone": true,
+                                "show_email": false,
+                                "show_address": false,
+                                "layout": "stacked"
+                            }
+                        },
+                        {
+                            "id": "e_12",
+                            "type": "button",
+                            "props": {
+                                "label": "Shop online",
+                                "link": {
+                                    "url": "/shop"
+                                },
+                                "variant": "outline",
+                                "size": "md",
+                                "full_width": false
+                            },
+                            "translations": {
+                                "bn": {
+                                    "label": "অনলাইনে কিনুন"
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "s_8",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "56px",
+                            "bottom": "56px"
+                        }
+                    }
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "36px",
+                            "bottom": "36px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_9",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_13",
+                            "type": "heading",
+                            "props": {
+                                "text": "Questions",
+                                "level": 2,
+                                "link": null
+                            },
+                            "translations": {
+                                "bn": {
+                                    "text": "প্রশ্নোত্তর"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "center"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_14",
+                            "type": "accordion",
+                            "props": {
+                                "items": [
+                                    {
+                                        "id": "i1",
+                                        "title": "Is cash on delivery available everywhere?",
+                                        "html": "<p>Yes. We deliver to all 64 districts and you pay in cash when the parcel reaches you.</p>"
+                                    },
+                                    {
+                                        "id": "i2",
+                                        "title": "Do I have to pay anything in advance?",
+                                        "html": "<p>Inside Dhaka, nothing. Outside Dhaka we may ask for the delivery charge in advance by mobile wallet to confirm the order.</p>"
+                                    },
+                                    {
+                                        "id": "i3",
+                                        "title": "Can I check the product before I pay?",
+                                        "html": "<p>Yes. Open the parcel in front of the delivery person and check the product, size and colour before you pay.</p>"
+                                    },
+                                    {
+                                        "id": "i4",
+                                        "title": "What if I do not take the parcel?",
+                                        "html": "<p>If the product is as ordered, please pay the delivery charge to the delivery person. If it is wrong or damaged, you pay nothing.</p>"
+                                    }
+                                ],
+                                "open_first": true,
+                                "allow_multiple": false,
+                                "style": "boxed"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "items.i1.title": "সব জায়গায় কি ক্যাশ অন ডেলিভারি আছে?",
+                                    "items.i1.html": "<p>হ্যাঁ। আমরা ৬৪ জেলাতেই ডেলিভারি দিই, পার্সেল হাতে পেয়ে নগদে টাকা দেবেন।</p>",
+                                    "items.i2.title": "আগে কি কোনো টাকা দিতে হবে?",
+                                    "items.i2.html": "<p>ঢাকার ভেতরে কিছুই না। ঢাকার বাইরে অর্ডার নিশ্চিত করতে মোবাইল ওয়ালেটে ডেলিভারি চার্জ আগে চাওয়া হতে পারে।</p>",
+                                    "items.i3.title": "টাকা দেওয়ার আগে কি পণ্য দেখে নিতে পারব?",
+                                    "items.i3.html": "<p>হ্যাঁ। ডেলিভারি কর্মীর সামনে পার্সেল খুলে পণ্য, সাইজ ও রং দেখে তারপর টাকা দিন।</p>",
+                                    "items.i4.title": "পার্সেল না নিলে কী হবে?",
+                                    "items.i4.html": "<p>পণ্য অর্ডার অনুযায়ী ঠিক থাকলে ডেলিভারি কর্মীকে শুধু ডেলিভারি চার্জ দিন। ভুল বা নষ্ট পণ্য হলে কিছুই দিতে হবে না।</p>"
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

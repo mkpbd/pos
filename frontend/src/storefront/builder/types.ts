@@ -5,7 +5,7 @@
  */
 
 import type { Audience, AudienceCampaigns, Experiment, SectionExperiment } from './audience/types'
-import type { BlogPostBodyProps, BootstrapTemplates, DynamicTextProps, NotFoundMessageProps, OrderSummaryProps, ProductListingData, ProductListingProps } from './templates/types'
+import type { BlogPostBodyProps, BootstrapTemplates, CartBodyProps, CheckoutBodyProps, DynamicTextProps, NotFoundMessageProps, OrderSummaryProps, ProductListingData, ProductListingProps } from './templates/types'
 import type { CatalogImage, FaqGroup, MediaRef, PaymentMethodCode, ProductCard, ProductDetail, ShippingMethod, StoreSection, StorefrontMenu, ThemeColors } from '../types'
 
 export type Breakpoint = 'base' | 'tablet' | 'mobile'
@@ -871,8 +871,11 @@ export type ProductListingElement = ElementOf<'product_listing', ProductListingP
 export type BlogPostBodyElement = ElementOf<'blog_post_body', BlogPostBodyProps>
 export type OrderSummaryElement = ElementOf<'order_summary', OrderSummaryProps>
 export type NotFoundMessageElement = ElementOf<'not_found_message', NotFoundMessageProps>
+/** B23c: the cart and checkout templates' main parts. */
+export type CartBodyElement = ElementOf<'cart_body', CartBodyProps>
+export type CheckoutBodyElement = ElementOf<'checkout_body', CheckoutBodyProps>
 
-export type B14Element = DynamicTextElement | ProductListingElement | BlogPostBodyElement | OrderSummaryElement | NotFoundMessageElement
+export type B14Element = DynamicTextElement | ProductListingElement | BlogPostBodyElement | OrderSummaryElement | NotFoundMessageElement | CartBodyElement | CheckoutBodyElement
 
 /* ----------------------------------------------------------------------------------------------
  * B22b: the product page's own blocks (group `product`, only in `product_layout*` documents —

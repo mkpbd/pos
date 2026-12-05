@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { storefrontKeys } from '@/features/storefront/api'
 import { api } from '@/lib/api/client'
+import { downloadFile } from '@/lib/api/download'
 import type { DemoStore } from '@/storefront/demos/api'
 import { DEMO_PRESETS, type DemoPreset } from '@/storefront/demos/presets'
 import type { DocumentContext, Section } from '@/storefront/builder/types'
@@ -56,7 +57,25 @@ export type TemplateImports = { media?: number; banners?: number; banners_reused
 /** POST /storefront/builder/templates/{id}/instantiate: fresh nodes valid in the context. */
 export type InstantiateResult = { nodes: Section[]; imported?: TemplateImports }
 
-export type SaveTemplateInput = { name: string; description: string | null; scope: 'section'; context: DocumentContext; section: Section }
+/** B23c: a section, or a whole page's sections as a page template (`scope: page`). */
+export type SaveTemplateInput =
+  | { name: string; description: string | null; scope: 'section'; context: DocumentContext; section: Section }
+  | { name: string; description: string | null; scope: 'page'; context: DocumentContext; sections: Section[] }
+
+/** B23c: PATCH an own template (`category`: `saved` or a built-in category). */
+export type TemplateDetails = { name?: string; description?: string | null; category?: string }
+
+/** B23c: PUT an own template's content (a section template takes a section, a page template a page). */
+export type TemplateContentInput = { context: DocumentContext; section: Section } | { context: DocumentContext; sections: Section[] }
+
+/** B23c: POST /templates/import — what came in and what this store could not take. */
+export type TemplateImportReport = {
+  templates: BuilderTemplate[]
+  mapped: Record<string, number>
+  missing: { type: string; name: string }[]
+  dropped_elements: { type: string; count: number }[]
+  skipped: string[]
+}
 
 export type DemoParts = { theme: boolean; home: boolean; header: boolean; footer: boolean; listing_top: boolean }
 
@@ -111,7 +130,9 @@ export function usePopupTemplatesQuery(enabled = true) {
  * P2a: the landing page templates (whole campaign pages: one-product order page, Eid / sale, new
  * arrival, lead form), applied as a new `landing:<slug>` page.
  */
-export function isLandingTemplate(template: Pick<BuilderTemplate, 'id' | 'scope' | 'category'>): boolean {
+export function isLandingTemplate(template: Pick<BuilderTemplate, 'id' | 'scope' | 'category'> & { source?: BuilderTemplate['source'] }): boolean {
+  // B23c: an own page template may be filed under any category, but only built-ins make campaign pages.
+  if (template.source === 'mine') return false
   // B17: festival landing pages (`festival-<key>-landing`, category `festival`) are campaign pages too.
   return template.scope === 'page' && (template.category === 'landing' || template.id.startsWith('landing-') || template.category === 'festival' || template.id.startsWith('festival-'))
 }
@@ -147,6 +168,51 @@ export function useDeleteTemplateMutation() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (id: string) => api.delete(`${BASE}/templates/${encodeURIComponent(id)}`),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: templateKeys.all }),
+  })
+}
+
+/** B23c: rename / describe / file an own template under a category. */
+export function useUpdateTemplateMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, details }: { id: string; details: TemplateDetails }) => api.patch<BuilderTemplate>(`${BASE}/templates/${encodeURIComponent(id)}`, details).then((r) => r.data),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: templateKeys.all }),
+  })
+}
+
+/** B23c: "Replace with selected section" (or with this page, for a page template). */
+export function useReplaceTemplateMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, content }: { id: string; content: TemplateContentInput }) => api.put<BuilderTemplate>(`${BASE}/templates/${encodeURIComponent(id)}/content`, content).then((r) => r.data),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: templateKeys.all }),
+  })
+}
+
+/** B23c: a copy of an own template ("<name> (copy)"). */
+export function useDuplicateTemplateMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => api.post<BuilderTemplate>(`${BASE}/templates/${encodeURIComponent(id)}/duplicate`).then((r) => r.data),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: templateKeys.all }),
+  })
+}
+
+/** B23c: own templates as a `.json` file for another store (the browser saves it); resolves with the file name. */
+export function exportTemplates(ids: string[]): Promise<string> {
+  return downloadFile(`${BASE}/templates/export`, { method: 'POST', body: { ids }, fallbackFilename: 'my-templates.json' }).then((file) => file.filename)
+}
+
+/** B23c: a templates file from another store into Mine (pictures, products … matched or left out). */
+export function useImportTemplatesMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (file: File) => {
+      const body = new FormData()
+      body.append('file', file)
+      return api.post<TemplateImportReport>(`${BASE}/templates/import`, body).then((r) => r.data)
+    },
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: templateKeys.all }),
   })
 }

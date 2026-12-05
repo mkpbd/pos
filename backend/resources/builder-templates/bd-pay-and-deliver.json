@@ -1,0 +1,90 @@
+{
+    "schema_version": 1,
+    "sections": [
+        {
+            "id": "s_1",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "56px",
+                            "bottom": "56px"
+                        }
+                    },
+                    "background": {
+                        "type": "color",
+                        "color": "theme:surface"
+                    }
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "36px",
+                            "bottom": "36px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_1",
+                    "type": "column",
+                    "width": {
+                        "base": 55,
+                        "mobile": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_1",
+                            "type": "delivery_promise",
+                            "props": {
+                                "title": "Delivery across Bangladesh",
+                                "zones": "all",
+                                "show_price": true,
+                                "show_cod": true,
+                                "show_free_over": true,
+                                "layout": "cards"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "title": "সারা বাংলাদেশে ডেলিভারি"
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "c_2",
+                    "type": "column",
+                    "width": {
+                        "base": 45,
+                        "mobile": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_2",
+                            "type": "payment_badges",
+                            "props": {
+                                "title": "How you can pay",
+                                "show_store_methods": true,
+                                "wallets": [],
+                                "note": "",
+                                "style": "list",
+                                "align": "left"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "title": "যেভাবে টাকা দিতে পারেন"
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

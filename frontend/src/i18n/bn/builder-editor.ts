@@ -681,6 +681,8 @@ export const builderEditor: Translations<typeof en> = {
   'builderEditor.core.blog_post_body': 'ব্লগ পোস্ট',
   'builderEditor.core.order_summary': 'অর্ডারের বিবরণ',
   'builderEditor.core.not_found_message': '“পেজ পাওয়া যায়নি” বার্তা',
+  'builderEditor.core.cart_body': 'কার্ট',
+  'builderEditor.core.checkout_body': 'চেকআউট ফর্ম',
   'builderEditor.core.main': 'এর মূল অংশ',
   'builderEditor.core.taken': 'এই পেজে আগে থেকেই {name} আছে। একটি স্টোর পেজে এটি একবারই থাকে — বরং যেটি আছে সেটি সরান।',
   'builderEditor.core.buyTaken': 'এই পণ্য পেজে আগে থেকেই কেনার ব্লক আছে। একটি পেজে একটিই থাকে — বরং যেটি আছে সেটি সরান।',

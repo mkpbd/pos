@@ -2592,6 +2592,366 @@
         "popup"
       ],
       "requires": []
+    },
+    {
+      "id": "bd-how-to-order",
+      "scope": "section",
+      "preset": null,
+      "category": "steps",
+      "name": "How to order (website, phone, message)",
+      "description": "Four steps for f-commerce shoppers: order on the website, by phone or by message, then check the parcel and pay in cash on delivery.",
+      "thumbnail": null,
+      "allowed_in": [
+        "page",
+        "cms",
+        "zone"
+      ],
+      "requires": []
+    },
+    {
+      "id": "bd-delivery-charges",
+      "scope": "section",
+      "preset": null,
+      "category": "pricing",
+      "name": "Delivery charges: inside and outside Dhaka",
+      "description": "Delivery charge and time for inside Dhaka, the suburbs and the rest of the country as three cards, with cash on delivery. Prices are text you edit.",
+      "thumbnail": null,
+      "allowed_in": [
+        "page",
+        "cms",
+        "zone"
+      ],
+      "requires": []
+    },
+    {
+      "id": "bd-payment-methods",
+      "scope": "section",
+      "preset": null,
+      "category": "features",
+      "name": "Payment methods: cash, mobile wallet, card",
+      "description": "Three cards for cash on delivery, bKash / Nagad and cards — names as text, no logos — and a note that you never ask for a PIN or OTP.",
+      "thumbnail": null,
+      "allowed_in": [
+        "page",
+        "cms",
+        "zone"
+      ],
+      "requires": []
+    },
+    {
+      "id": "bd-order-by-phone",
+      "scope": "section",
+      "preset": null,
+      "category": "cta",
+      "name": "Order by phone or WhatsApp band",
+      "description": "A coloured band inviting shoppers to call or message to order, with the store's phone number from your settings and a button to the shop.",
+      "thumbnail": null,
+      "allowed_in": [
+        "page",
+        "cms",
+        "zone"
+      ],
+      "requires": []
+    },
+    {
+      "id": "bd-return-exchange",
+      "scope": "section",
+      "preset": null,
+      "category": "features",
+      "name": "Return and exchange promise",
+      "description": "The easy exchange and return rules shoppers look for — check before paying, 7-day exchange, free replacement and quick refunds — with a link to the full policy.",
+      "thumbnail": null,
+      "allowed_in": [
+        "page",
+        "cms",
+        "zone"
+      ],
+      "requires": []
+    },
+    {
+      "id": "bd-combo-offer",
+      "scope": "section",
+      "preset": null,
+      "category": "promo",
+      "name": "Combo offer",
+      "description": "A photo beside a combo deal with its price in taka as text, three short reasons to buy and a button to the shop.",
+      "thumbnail": null,
+      "allowed_in": [
+        "page",
+        "cms",
+        "zone"
+      ],
+      "requires": []
+    },
+    {
+      "id": "bd-product-of-the-day",
+      "scope": "section",
+      "preset": null,
+      "category": "products",
+      "name": "Product of the day",
+      "description": "One featured product shown large with its photo, price and buy button, under a \"product of the day\" heading.",
+      "thumbnail": null,
+      "allowed_in": [
+        "page",
+        "cms",
+        "zone"
+      ],
+      "requires": [
+        "products"
+      ]
+    },
+    {
+      "id": "bd-size-guide",
+      "scope": "section",
+      "preset": null,
+      "category": "comparison",
+      "name": "Size guide teaser",
+      "description": "A small size chart in inches (S to XXL) with a tip on measuring and an offer to help choose a size.",
+      "thumbnail": null,
+      "allowed_in": [
+        "page",
+        "cms",
+        "zone"
+      ],
+      "requires": []
+    },
+    {
+      "id": "bd-customer-photos",
+      "scope": "section",
+      "preset": null,
+      "category": "testimonials",
+      "name": "Customer photo reviews",
+      "description": "A photo wall for pictures your customers share, with your store's latest four- and five-star reviews below.",
+      "thumbnail": null,
+      "allowed_in": [
+        "page",
+        "cms",
+        "zone"
+      ],
+      "requires": []
+    },
+    {
+      "id": "bd-original-guarantee",
+      "scope": "section",
+      "preset": null,
+      "category": "features",
+      "name": "100 % original guarantee",
+      "description": "An animated badge beside a \"100 % original or your money back\" promise and three points on where your products come from.",
+      "thumbnail": null,
+      "allowed_in": [
+        "page",
+        "cms",
+        "zone"
+      ],
+      "requires": []
+    },
+    {
+      "id": "bd-wholesale-band",
+      "scope": "section",
+      "preset": null,
+      "category": "cta",
+      "name": "Wholesale and bulk order band",
+      "description": "Wholesale price steps by quantity in a small table, with a button to your wholesale enquiry page.",
+      "thumbnail": null,
+      "allowed_in": [
+        "page",
+        "cms",
+        "zone"
+      ],
+      "requires": []
+    },
+    {
+      "id": "bd-gift-wrap",
+      "scope": "section",
+      "preset": null,
+      "category": "promo",
+      "name": "Gift wrapping",
+      "description": "A gift box photo beside your gift wrapping offer: a handwritten card, no price inside and delivery straight to the person you love.",
+      "thumbnail": null,
+      "allowed_in": [
+        "page",
+        "cms",
+        "zone"
+      ],
+      "requires": []
+    },
+    {
+      "id": "bd-pre-order-notice",
+      "scope": "section",
+      "preset": null,
+      "category": "content",
+      "name": "Pre-order notice",
+      "description": "A clear notice for items brought in on order: when they arrive, the advance payment and how the rest is paid on delivery.",
+      "thumbnail": null,
+      "allowed_in": [
+        "page",
+        "cms",
+        "zone"
+      ],
+      "requires": []
+    },
+    {
+      "id": "bd-cod-faq",
+      "scope": "section",
+      "preset": null,
+      "category": "faq",
+      "name": "Cash on delivery questions",
+      "description": "Six questions shoppers ask before ordering with cash on delivery: advance payment, checking the parcel, refusing it, confirmation and delivery time.",
+      "thumbnail": null,
+      "allowed_in": [
+        "page",
+        "cms",
+        "zone"
+      ],
+      "requires": []
+    },
+    {
+      "id": "bd-store-location",
+      "scope": "section",
+      "preset": null,
+      "category": "location",
+      "name": "Showroom address, hours and map",
+      "description": "Your showroom or pickup point with a Bangla address, your phone number, opening hours with Friday afternoons and a map.",
+      "thumbnail": null,
+      "allowed_in": [
+        "page",
+        "cms",
+        "zone"
+      ],
+      "requires": []
+    },
+    {
+      "id": "bd-advance-delivery-notice",
+      "scope": "section",
+      "preset": null,
+      "category": "content",
+      "name": "Advance delivery charge (outside Dhaka)",
+      "description": "A notice for orders outside Dhaka: pay the delivery charge in advance by mobile wallet, in three short steps, and the rest in cash on delivery.",
+      "thumbnail": null,
+      "allowed_in": [
+        "page",
+        "cms",
+        "zone"
+      ],
+      "requires": []
+    },
+    {
+      "id": "bd-facebook-follow",
+      "scope": "section",
+      "preset": null,
+      "category": "social",
+      "name": "Follow us on Facebook band",
+      "description": "A coloured band asking shoppers to follow your page for new arrivals, live shows and offers, with your store's social links.",
+      "thumbnail": null,
+      "allowed_in": [
+        "page",
+        "cms",
+        "zone"
+      ],
+      "requires": []
+    },
+    {
+      "id": "bd-pay-and-deliver",
+      "scope": "section",
+      "preset": null,
+      "category": "features",
+      "name": "Delivery and payment from your settings",
+      "description": "Your real delivery zones, charges and cash on delivery beside your checkout's payment methods — both read from your store settings, so they stay correct.",
+      "thumbnail": null,
+      "allowed_in": [
+        "page",
+        "cms",
+        "zone"
+      ],
+      "requires": []
+    },
+    {
+      "id": "bd-delivery-steps",
+      "scope": "section",
+      "preset": null,
+      "category": "steps",
+      "name": "From our shop to your door",
+      "description": "What happens after an order: a confirmation call, careful packing, the courier with an SMS tracking number, then check and pay at the door.",
+      "thumbnail": null,
+      "allowed_in": [
+        "page",
+        "cms",
+        "zone"
+      ],
+      "requires": []
+    },
+    {
+      "id": "bd-offer-marquee",
+      "scope": "section",
+      "preset": null,
+      "category": "promo",
+      "name": "Scrolling offer strip",
+      "description": "A thin moving strip with your delivery charge, cash on delivery, exchange and phone-order promises — good under the header.",
+      "thumbnail": null,
+      "allowed_in": [
+        "page",
+        "cms",
+        "zone"
+      ],
+      "requires": []
+    },
+    {
+      "id": "bd-page-quick-order",
+      "scope": "page",
+      "preset": null,
+      "category": "landing",
+      "name": "Facebook ad order page",
+      "description": "An f-commerce order page for one product, with Bangla text: the product, why buy it, reviews, delivery charges, a cash on delivery order form, a call band and questions.",
+      "thumbnail": null,
+      "allowed_in": [
+        "page"
+      ],
+      "requires": [
+        "product",
+        "products"
+      ]
+    },
+    {
+      "id": "bd-page-wholesale",
+      "scope": "page",
+      "preset": null,
+      "category": "contact",
+      "name": "Wholesale enquiry page",
+      "description": "A page for bulk buyers: who it is for, price steps by quantity, how a wholesale order works and an enquiry form for shop name, district and quantities.",
+      "thumbnail": null,
+      "allowed_in": [
+        "page",
+        "cms"
+      ],
+      "requires": []
+    },
+    {
+      "id": "bd-page-delivery-returns",
+      "scope": "page",
+      "preset": null,
+      "category": "faq",
+      "name": "Delivery and returns policy page",
+      "description": "A clear policy page: delivery charges and times inside and outside Dhaka, ways to pay, exchange and return rules, how to return and common questions.",
+      "thumbnail": null,
+      "allowed_in": [
+        "page",
+        "cms"
+      ],
+      "requires": []
+    },
+    {
+      "id": "bd-page-home-business-about",
+      "scope": "page",
+      "preset": null,
+      "category": "about",
+      "name": "About us for a home business",
+      "description": "An about page for a small shop run from home: your story beside a photo, a few numbers, why to order from you, a quote from the founder, photos and how to reach you.",
+      "thumbnail": null,
+      "allowed_in": [
+        "page",
+        "cms"
+      ],
+      "requires": []
     }
   ]
 }

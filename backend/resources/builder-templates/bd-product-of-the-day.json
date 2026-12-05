@@ -1,0 +1,107 @@
+{
+    "schema_version": 1,
+    "sections": [
+        {
+            "id": "s_1",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "56px",
+                            "bottom": "56px"
+                        }
+                    }
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "36px",
+                            "bottom": "36px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_1",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_1",
+                            "type": "heading",
+                            "props": {
+                                "text": "Today's pick",
+                                "level": 2,
+                                "link": null
+                            },
+                            "translations": {
+                                "bn": {
+                                    "text": "আজকের সেরা পণ্য"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "center"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_2",
+                            "type": "product_spotlight",
+                            "props": {
+                                "product_ref": {
+                                    "source": "featured",
+                                    "index": 0
+                                },
+                                "layout": "image-left",
+                                "show_description": true,
+                                "badge": "Today's pick"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "badge": "আজকের বাছাই"
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_3",
+                            "type": "icon_list",
+                            "props": {
+                                "items": [
+                                    {
+                                        "id": "i1",
+                                        "icon": "truck",
+                                        "text": "Delivery all over Bangladesh",
+                                        "link": null
+                                    },
+                                    {
+                                        "id": "i2",
+                                        "icon": "check",
+                                        "text": "Cash on delivery",
+                                        "link": null
+                                    }
+                                ],
+                                "layout": "inline"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "items.i1.text": "সারা বাংলাদেশে ডেলিভারি",
+                                    "items.i2.text": "ক্যাশ অন ডেলিভারি"
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

@@ -1942,6 +1942,8 @@ export const B14_ENUMS = {
   listingSort: ['featured', 'popularity', 'latest', 'price_asc', 'price_desc', 'name', 'rating'],
   listingPagination: ['pages', 'load_more'],
   listingFilters: ['price', 'brand', 'category', 'attributes', 'availability', 'on_sale'],
+  /** B23c: cart / checkout summary side. */
+  summaryPosition: ['right', 'left'],
 } as const
 
 export const B14_LIMITS = {
@@ -2011,6 +2013,12 @@ export function b14PropProblems(type: string, props: unknown): PropProblem[] {
       text(problems, 'text', p.text, B14_TEXT_LIMITS.not_found_message.text)
       flag(problems, 'show_search', p.show_search)
       flag(problems, 'show_links', p.show_links)
+      break
+    case 'cart_body':
+    case 'checkout_body':
+      enumOf(problems, 'summary_position', p.summary_position, E.summaryPosition)
+      flag(problems, 'sticky_summary', p.sticky_summary)
+      if (type === 'cart_body') for (const key of ['show_coupon', 'show_continue']) flag(problems, key, p[key])
       break
     default:
       return []

@@ -1,0 +1,153 @@
+{
+    "schema_version": 1,
+    "sections": [
+        {
+            "id": "s_1",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "56px",
+                            "bottom": "56px"
+                        }
+                    }
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "36px",
+                            "bottom": "36px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_1",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_1",
+                            "type": "heading",
+                            "props": {
+                                "text": "How to order",
+                                "level": 2,
+                                "link": null
+                            },
+                            "translations": {
+                                "bn": {
+                                    "text": "যেভাবে অর্ডার করবেন"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "center"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_2",
+                            "type": "text",
+                            "props": {
+                                "html": "<p>Order the way you like — and pay in cash when it arrives.</p>"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "html": "<p>যেভাবে সুবিধা অর্ডার করুন — পণ্য হাতে পেয়ে নগদে টাকা দিন।</p>"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "center"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_3",
+                            "type": "steps",
+                            "props": {
+                                "items": [
+                                    {
+                                        "id": "i1",
+                                        "title": "Order on the website",
+                                        "text": "Add to cart and confirm with your name, phone and address.",
+                                        "icon": "store"
+                                    },
+                                    {
+                                        "id": "i2",
+                                        "title": "Or call us",
+                                        "text": "Tell us what you want and we write the order for you.",
+                                        "icon": "phone"
+                                    },
+                                    {
+                                        "id": "i3",
+                                        "title": "Or send a message",
+                                        "text": "Send the product photo on WhatsApp or our Facebook page.",
+                                        "icon": "headset"
+                                    },
+                                    {
+                                        "id": "i4",
+                                        "title": "Receive and pay",
+                                        "text": "Check the parcel, then pay the delivery person in cash.",
+                                        "icon": "truck"
+                                    }
+                                ],
+                                "layout": "horizontal",
+                                "numbered": true
+                            },
+                            "translations": {
+                                "bn": {
+                                    "items.i1.title": "ওয়েবসাইটে অর্ডার",
+                                    "items.i1.text": "কার্টে যোগ করে নাম, ফোন নম্বর ও ঠিকানা দিয়ে নিশ্চিত করুন।",
+                                    "items.i2.title": "অথবা ফোন করুন",
+                                    "items.i2.text": "কী চান বলুন, আমরাই অর্ডার লিখে নেব।",
+                                    "items.i3.title": "অথবা মেসেজ দিন",
+                                    "items.i3.text": "হোয়াটসঅ্যাপে বা ফেসবুক পেজে পণ্যের ছবি পাঠান।",
+                                    "items.i4.title": "হাতে পেয়ে টাকা দিন",
+                                    "items.i4.text": "পার্সেল দেখে নিয়ে ডেলিভারি কর্মীকে নগদে টাকা দিন।"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "motion": {
+                                        "entrance": "slide-up",
+                                        "duration": 600
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "id": "e_4",
+                            "type": "button",
+                            "props": {
+                                "label": "Start shopping",
+                                "link": {
+                                    "url": "/shop"
+                                },
+                                "variant": "primary",
+                                "size": "lg",
+                                "full_width": false
+                            },
+                            "translations": {
+                                "bn": {
+                                    "label": "কেনাকাটা শুরু করুন"
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

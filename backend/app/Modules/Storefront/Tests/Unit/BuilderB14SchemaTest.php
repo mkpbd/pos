@@ -40,13 +40,13 @@ class BuilderB14SchemaTest extends TestCase
     public function test_template_keys_map_to_their_own_context(): void
     {
         $this->assertSame('template:shop', BuilderDocumentSchema::contextOf('template:shop'));
-        $this->assertSame('page', BuilderDocumentSchema::contextOf('template:checkout'));
+        $this->assertSame('page', BuilderDocumentSchema::contextOf('template:wishlist'));
         $this->assertSame(['template', 'blog_post'], BuilderDocumentSchema::splitContext('template:blog_post'));
         $this->assertSame('template', BuilderDocumentSchema::baseContext('template:order'));
         $this->assertContains('template', ElementRegistry::CONTEXTS);
 
         $this->expectException(\InvalidArgumentException::class);
-        BuilderDocumentSchema::normalize(BuilderDocumentSchema::blank(), 'template:checkout');
+        BuilderDocumentSchema::normalize(BuilderDocumentSchema::blank(), 'template:wishlist');
     }
 
     public function test_the_elements_normalize_with_defaults_and_stay_the_same(): void
