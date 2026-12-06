@@ -30,6 +30,57 @@ The online store can wear four looks — *Default* (unchanged), *Vegan Store*, *
 #### Tests
 - Backend 768 (PostgreSQL: 767 pass, 1 opt-in skip); vitest 900; mocked Playwright `storefront-themes.spec.ts` (each preset, desktop + mobile) and the admin preset mock.
 
+### B24a — Page builder: speak the shop's language
+
+First of four phases that make the page builder easier for small Bangladeshi shops (analysis of 2026-12-05). No new packages, no migration. English-only shops work as before.
+
+#### Added
+- **Edit in the shop's language:**
+  - A store with Bangla on and Bangla as its main language opens the editor editing Bangla.
+  - The language switch moved from the View menu to an "Editing: English | বাংলা" button on the toolbar.
+- **Bangla starting text:** while editing Bangla, new elements start with Bangla text ("আপনার শিরোনাম", "এখনই কিনুন", …) in `translations.bn`. The English base text stays, because the server requires it.
+- **Colours & fonts button** on the left bar; it opens Site styles.
+- **Easy mode on laptops:** on screens up to 1366 px it opens in phone view with Templates in the left panel. Only the first view; your own choice wins.
+- **Links for Facebook and WhatsApp shops.** The link picker gains:
+  - **WhatsApp chat** (`wa.me` from the store's WhatsApp number, optional message);
+  - **Messenger** (from the footer's Facebook link);
+  - **Call us** (`tel:` from the footer phone, editable);
+  - **Cart** and **Checkout**;
+  - **Order form on this page** and **A section on this page** (`#anchor`). A section without an anchor gets one, in the same undo step.
+
+  Choices whose store data is missing are shown greyed out with a hint where to add it. `#` links scroll smoothly on the page.
+- **Product section in one go:**
+  - One "Products" list: best sellers, new, on sale, featured, each category, hand-picked.
+  - Picking a category fills an empty title and "View all" link; a typed value is never overwritten.
+  - "View all" uses the link picker in the editor; the fields stack in one column in the inspector.
+
+#### Changed
+- **Page-builder element links** (buttons, headings, cards, flash bar, …) also accept `tel:` and `#anchor` (`LinkTarget::isSafeElementLink`). Menus, banners, the theme announcement and section settings still accept only site paths and http(s).
+- The **Eid sale landing** template's "Order now" now jumps to its order form (`#order`).
+- **Tour:**
+  - says to double-click (or press Edit text / Enter) to edit a text;
+  - the Motion step is replaced by "Your colours & fonts";
+  - Bangla words are now সেকশন, এলিমেন্ট and গ্লোবাল সেকশন everywhere (`i18n/GLOSSARY.md`).
+- **Command box and canvas sample texts** are translated. The canvas texts live in the storefront dictionary (`content.builder.canvas.*`), so they follow the language being edited.
+- **Docs catch-up:** the page-builder editor itself has been in Bangla since BN3c (commit c30e865), with `i18n/{en,bn}/builder-*.ts`. Earlier notes saying "the editor stays English" are outdated.
+
+#### Tests
+- New backend tests:
+  - `StoreBuilderB24aTest`: `tel:` and `#` links save and publish, bad ones are refused, menus still refuse them, and the Eid template button points at its form;
+  - link-rule cases in `StorefrontRulesTest`.
+- New vitest tests: `b24a-language`, `inspector/b24a-links`, `inspector/b24a-catalog`, plus a Bangla canvas test.
+- Backend full run 2481 passed, 1 skipped (PostgreSQL); Pint clean.
+- vitest 3909 passed, 3 skipped; typecheck, lint, build and the bundle budget clean:
+  - editor 358.4 kB gzip (budget 385.3);
+  - first chunk 94.1 kB;
+  - canvas 420.7 kB.
+- Browser tests not run (owner's instruction).
+
+#### Known limits
+- WhatsApp and Messenger links open in the same tab; on phones they hand over to the app.
+- The homepage settings page gets the one "Products" list but no title / "View all" autofill.
+- In a header, footer or popup, "A section on this page" lists that document's own sections.
+
 ### BN4 — Back office in Bangla, part 4: what the server says and prints
 
 Finishes the Bangla back office, except the page-builder editor. English output is unchanged. No new packages, no migration.

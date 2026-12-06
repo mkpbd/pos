@@ -2864,6 +2864,11 @@ Endpoints:
     - Errors: 422 `IMPORT_INVALID` / `IMPORT_TOO_LARGE`.
     - Audit: `storefront.builder_templates_imported`.
 
+**B24a:**
+- **Page-builder element links** (checked when a builder document is saved, restored or published) also accept `tel:+<digits>` (3–20 digits, spaces and dashes allowed, max 40 characters, lower-case scheme) and `#<anchor>` (the section anchor pattern), besides site paths and http(s).
+- Other links are refused as before with 422 `DOCUMENT_INVALID`.
+- Nav menus, banners, the theme announcement and section settings are unchanged: site paths and http(s) only.
+
 Storefront requests with `preview_token`:
 - A valid token shows the draft of **that one document** only. The content cache is neither read nor written.
 - An invalid, expired, revoked or other-store token silently gets the published page.

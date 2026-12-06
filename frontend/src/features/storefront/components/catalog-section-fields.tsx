@@ -1,14 +1,15 @@
-import { useMemo } from 'react'
+import { useMemo, type ComponentType } from 'react'
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { FormField } from '@/components/common/form-field'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { flattenCategoryTree, useCatalogList } from '@/features/catalog/api'
 import { OptionPicker, ProductPicker } from '@/features/online-catalog/components/ordered-picker'
 import { moveItem, type PickedItem } from '@/features/online-catalog/move'
 import { useProductNames } from '@/features/products/api'
-import { PRODUCT_SOURCES, type AnySectionConfig, type ProductSource, type ProductTab, type SectionConfigs, type TabSource } from '@/features/storefront/api'
+import type { AnySectionConfig, ProductSource, ProductTab, SectionConfigs, TabSource } from '@/features/storefront/api'
+import type { BannerLinkInputProps } from '@/features/storefront/components/banner-form'
 import {
   LIMIT_RANGE,
   MANUAL_ITEM_MAX,
@@ -27,12 +28,23 @@ type Errors = Record<string, string>
 type Props = {
   type: CatalogSectionType
   config: AnySectionConfig
-  onChange: (config: AnySectionConfig) => void
+  /** B24a: `extra.title` when picking a category fills the section's empty title. */
+  onChange: (config: AnySectionConfig, extra?: { title: string }) => void
   /** Hand-picked items; names may be empty for records not yet looked up. */
   items: PickedItem[]
   onItemsChange: (items: PickedItem[]) => void
   errors: Errors
+  /** B24a (store builder): the section title, filled with the category's name while empty. */
+  title?: string | null
+  /** B24a (store builder): a category's store page, filled into an empty "View all" link. */
+  categoryUrl?: (id: string) => string | null
+  /** B24a (store builder): the link picker for "View all" (default: a plain address box). */
+  linkInput?: ComponentType<BannerLinkInputProps>
 }
+
+const CATEGORY = 'category:'
+/** The one "which products" list: these sources, each category, then hand-picked. */
+const SOURCE_ORDER: Exclude<ProductSource, 'category' | 'manual'>[] = ['best_sellers', 'new_arrivals', 'on_sale', 'featured']
 
 const range = (min: number, max: number) => Array.from({ length: max - min + 1 }, (_, i) => min + i)
 
@@ -50,27 +62,15 @@ function LimitField({ type, value, onChange, error, label: given }: { type: Cata
   )
 }
 
-function CategorySelect({ label, value, onChange, options, error }: { label: string; value: string | null; onChange: (id: string) => void; options: { id: string; path: string }[]; error?: string }) {
-  const t = useT()
-  return (
-    <FormField label={label} error={error}>
-      <Select value={value ?? undefined} onValueChange={onChange}>
-        <SelectTrigger className="w-full" aria-label={label}><SelectValue placeholder={t('storeAdmin.menuTree.choose.category')} /></SelectTrigger>
-        <SelectContent>{options.map((c) => <SelectItem key={c.id} value={c.id}>{c.path}</SelectItem>)}</SelectContent>
-      </Select>
-    </FormField>
-  )
-}
-
 function TabsEditor({ tabs, onChange, categories, errors }: { tabs: ProductTab[]; onChange: (tabs: ProductTab[]) => void; categories: { id: string; path: string }[]; errors: Errors }) {
   const t = useT()
   const patch = (i: number, p: Partial<ProductTab>) => onChange(tabs.map((tab, j) => (j === i ? { ...tab, ...p } : tab)))
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="@container flex flex-col gap-3">
       <span className="text-sm font-medium">{t('storeAdmin.catalog.tabs')}</span>
       {tabs.map((tab, i) => (
-        <fieldset key={i} className="grid gap-3 rounded-md border p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+        <fieldset key={i} className="grid gap-3 rounded-md border p-3 @sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
           <legend className="sr-only">{t('storeAdmin.catalog.tab', { n: i + 1 })}</legend>
           <div className="flex flex-col gap-1">
             <Input aria-label={t('storeAdmin.catalog.tabLabel', { n: i + 1 })} placeholder={t('storeAdmin.catalog.tabLabelPlaceholder')} maxLength={TAB_LABEL_MAX} value={tab.label} aria-invalid={errors[`config.tabs.${i}.label`] ? true : undefined} onChange={(e) => patch(i, { label: e.target.value })} />
@@ -107,7 +107,7 @@ function TabsEditor({ tabs, onChange, categories, errors }: { tabs: ProductTab[]
 }
 
 /** Config and hand-picked items of the product, category and brand homepage sections. */
-export function CatalogSectionFields({ type, config, onChange, items, onItemsChange, errors }: Props) {
+export function CatalogSectionFields({ type, config, onChange, items, onItemsChange, errors, title, categoryUrl, linkInput }: Props) {
   const t = useT()
   const kind = SECTION_ITEM_KIND[type]
   const manual = usesManualItems(type, config)
@@ -130,18 +130,39 @@ export function CatalogSectionFields({ type, config, onChange, items, onItemsCha
 
   if (type === 'product_carousel' || type === 'product_grid') {
     const c = config as SectionConfigs['product_grid']
+    // B24a: one list — the sources, each category and hand-picked; a category fills an empty title and "View all".
+    const pick = (v: string) => {
+      if (!v.startsWith(CATEGORY)) return onChange({ ...c, source: v as ProductSource })
+      const id = v.slice(CATEGORY.length)
+      const category = categories.find((cat) => cat.id === id)
+      const previous = c.source === 'category' && c.category_id ? categories.find((cat) => cat.id === c.category_id) : undefined
+      const url = categoryUrl?.(id) ?? null
+      const previousUrl = previous ? (categoryUrl?.(previous.id) ?? null) : null
+      const next = { ...c, source: 'category' as const, category_id: id }
+      // Only an empty value, or the one the previous category filled in, is replaced.
+      if (url && (!c.view_all_url || c.view_all_url === previousUrl)) next.view_all_url = url
+      const fillTitle = title !== undefined && category && (!title?.trim() || title === previous?.name)
+      onChange(next, fillTitle ? { title: category.name } : undefined)
+    }
+    const LinkInput = linkInput
     return (
-      <div className="flex flex-col gap-4">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <FormField label={t('storeAdmin.catalog.products')} error={errors['config.source']}>
-            <Select value={c.source} onValueChange={(v) => onChange({ ...c, source: v as ProductSource })}>
-              <SelectTrigger className="w-full" aria-label={t('storeAdmin.catalog.products')}><SelectValue /></SelectTrigger>
-              <SelectContent>{PRODUCT_SOURCES.map((s) => <SelectItem key={s} value={s}>{PRODUCT_SOURCE_LABELS[s]}</SelectItem>)}</SelectContent>
+      <div className="@container flex flex-col gap-4">
+        <div className="grid gap-4 @sm:grid-cols-2">
+          <FormField label={t('storeAdmin.catalog.products')} error={errors['config.source'] ?? errors['config.category_id']}>
+            <Select value={c.source === 'category' ? (c.category_id ? `${CATEGORY}${c.category_id}` : undefined) : c.source} onValueChange={pick}>
+              <SelectTrigger className="w-full" aria-label={t('storeAdmin.catalog.products')}><SelectValue placeholder={t('storeAdmin.menuTree.choose.category')} /></SelectTrigger>
+              <SelectContent>
+                {SOURCE_ORDER.map((s) => <SelectItem key={s} value={s}>{PRODUCT_SOURCE_LABELS[s]}</SelectItem>)}
+                {categories.length > 0 && (
+                  <SelectGroup>
+                    <SelectLabel>{t('storeAdmin.catalog.categories')}</SelectLabel>
+                    {categories.map((cat) => <SelectItem key={cat.id} value={`${CATEGORY}${cat.id}`}>{cat.path}</SelectItem>)}
+                  </SelectGroup>
+                )}
+                <SelectItem value="manual">{PRODUCT_SOURCE_LABELS.manual}</SelectItem>
+              </SelectContent>
             </Select>
           </FormField>
-          {c.source === 'category' && (
-            <CategorySelect label={t('storeAdmin.catalog.category')} value={c.category_id} onChange={(category_id) => onChange({ ...c, category_id })} options={categories} error={errors['config.category_id']} />
-          )}
           {!manual && <LimitField type={type} value={c.limit} onChange={(limit) => onChange({ ...c, limit })} error={errors['config.limit']} label={t('storeAdmin.catalog.numberProducts')} />}
           {type === 'product_grid' && (
             <FormField label={t('storeAdmin.catalog.columns')} error={errors['config.columns']}>
@@ -151,9 +172,13 @@ export function CatalogSectionFields({ type, config, onChange, items, onItemsCha
               </Select>
             </FormField>
           )}
-          <FormField label={t('storeAdmin.catalog.viewAll')} error={errors['config.view_all_url']} hint={t('storeAdmin.catalog.viewAllHint')}>
-            <Input spellCheck={false} maxLength={255} value={c.view_all_url ?? ''} onChange={(e) => onChange({ ...c, view_all_url: e.target.value || null })} />
-          </FormField>
+          {LinkInput ? (
+            <LinkInput label={t('storeAdmin.catalog.viewAll')} value={c.view_all_url} onChange={(url) => onChange({ ...c, view_all_url: url || null })} error={errors['config.view_all_url']} hint={t('storeAdmin.catalog.viewAllHint')} />
+          ) : (
+            <FormField label={t('storeAdmin.catalog.viewAll')} error={errors['config.view_all_url']} hint={t('storeAdmin.catalog.viewAllHint')}>
+              <Input spellCheck={false} maxLength={255} value={c.view_all_url ?? ''} onChange={(e) => onChange({ ...c, view_all_url: e.target.value || null })} />
+            </FormField>
+          )}
         </div>
         {manual && (
           <ProductPicker label={t('storeAdmin.catalog.chosenProducts')} addLabel={t('storeAdmin.catalog.addProduct')} value={named} onChange={onItemsChange} max={MANUAL_ITEM_MAX.product} error={errors.item_ids} hint={t('storeAdmin.catalog.productsHint', { max: MANUAL_ITEM_MAX.product })} />
@@ -165,9 +190,9 @@ export function CatalogSectionFields({ type, config, onChange, items, onItemsCha
   if (type === 'product_tabs') {
     const c = config as SectionConfigs['product_tabs']
     return (
-      <div className="flex flex-col gap-4">
+      <div className="@container flex flex-col gap-4">
         <TabsEditor tabs={c.tabs} onChange={(tabs) => onChange({ ...c, tabs })} categories={categories} errors={errors} />
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 @sm:grid-cols-2">
           <LimitField type={type} value={c.limit} onChange={(limit) => onChange({ ...c, limit })} error={errors['config.limit']} label={t('storeAdmin.catalog.perTab')} />
         </div>
       </div>
@@ -177,8 +202,8 @@ export function CatalogSectionFields({ type, config, onChange, items, onItemsCha
   if (type === 'category_strip') {
     const c = config as SectionConfigs['category_strip']
     return (
-      <div className="flex flex-col gap-4">
-        <div className="grid gap-4 sm:grid-cols-2">
+      <div className="@container flex flex-col gap-4">
+        <div className="grid gap-4 @sm:grid-cols-2">
           <FormField label={t('storeAdmin.catalog.categories')}>
             <Select value={c.source} onValueChange={(v) => onChange({ ...c, source: v as 'manual' | 'top_level' })}>
               <SelectTrigger className="w-full" aria-label={t('storeAdmin.catalog.categories')}><SelectValue /></SelectTrigger>
@@ -208,8 +233,8 @@ export function CatalogSectionFields({ type, config, onChange, items, onItemsCha
 
   const c = config as SectionConfigs['brand_strip']
   return (
-    <div className="flex flex-col gap-4">
-      <div className="grid gap-4 sm:grid-cols-2">
+    <div className="@container flex flex-col gap-4">
+      <div className="grid gap-4 @sm:grid-cols-2">
         <FormField label={t('storeAdmin.catalog.brands')}>
           <Select value={c.source} onValueChange={(v) => onChange({ ...c, source: v as 'manual' | 'all' })}>
             <SelectTrigger className="w-full" aria-label={t('storeAdmin.catalog.brands')}><SelectValue /></SelectTrigger>

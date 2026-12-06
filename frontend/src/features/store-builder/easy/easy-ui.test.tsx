@@ -199,7 +199,7 @@ describe('B21 guided tour', () => {
       </EaseContext>,
     )
     const bn = screen.getByRole('dialog', { name: 'এডিটর পরিচিতি' })
-    expect(within(bn).getByRole('heading', { name: 'একটি অংশ যোগ করুন' })).toBeInTheDocument()
+    expect(within(bn).getByRole('heading', { name: 'একটি সেকশন যোগ করুন' })).toBeInTheDocument()
     expect(within(bn).getByText('ধাপ ১ / ৬')).toBeInTheDocument()
     expect(within(bn).getByRole('button', { name: 'পরবর্তী' })).toBeInTheDocument()
     unmount()
@@ -210,7 +210,7 @@ describe('B21 guided tour', () => {
     )
     const en = screen.getByRole('dialog', { name: 'Editor tour' })
     expect(within(en).getByRole('heading', { name: 'Add a section' })).toBeInTheDocument()
-    expect(en.querySelector('[lang="bn"]')).toHaveTextContent('একটি অংশ যোগ করুন')
+    expect(en.querySelector('[lang="bn"]')).toHaveTextContent('একটি সেকশন যোগ করুন')
   })
 })
 

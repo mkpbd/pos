@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react'
+import type { ComponentProps, MouseEvent, ReactNode } from 'react'
 import { Link } from 'react-router'
 import { isInternalLink } from '../theme'
 
@@ -15,6 +15,22 @@ type MenuLinkProps = Omit<ComponentProps<'a'>, 'href' | 'target' | 'rel'> & {
 export function MenuLink({ url, newTab = false, children, ...props }: MenuLinkProps) {
   const tabProps = newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {}
 
+  // B24a: "#order" jumps smoothly to a section of this page, below a sticky header.
+  if (url.startsWith('#')) {
+    return (
+      <a
+        href={url}
+        {...props}
+        onClick={(event) => {
+          props.onClick?.(event)
+          if (!event.defaultPrevented) scrollToSection(event, url)
+        }}
+      >
+        {children}
+      </a>
+    )
+  }
+
   if (isInternalLink(url)) {
     return (
       <Link to={url} {...tabProps} {...props}>
@@ -28,4 +44,15 @@ export function MenuLink({ url, newTab = false, children, ...props }: MenuLinkPr
       {children}
     </a>
   )
+}
+
+function scrollToSection(event: MouseEvent<HTMLAnchorElement>, hash: string) {
+  const target = document.getElementById(hash.slice(1))
+  if (!target) return
+  event.preventDefault()
+  const header = document.querySelector<HTMLElement>('[data-testid="site-header"]')
+  const offset = header && getComputedStyle(header).position === 'sticky' ? header.getBoundingClientRect().height : 0
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
+  window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY - offset, behavior: reduce ? 'auto' : 'smooth' })
+  window.history.replaceState(window.history.state, '', hash)
 }

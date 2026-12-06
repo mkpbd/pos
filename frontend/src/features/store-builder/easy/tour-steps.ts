@@ -2,10 +2,11 @@ import type { TipId } from './ease-store'
 
 /*
  * B21 guided tour: six steps, each pointing at a part of the editor marked `data-tour="<target>"`.
- * Plain words in English and Bangla (original texts).
+ * Plain words in English and Bangla (original texts). B24a Bangla words: সেকশন (section), এলিমেন্ট
+ * (element), গ্লোবাল সেকশন (global section) — as in the rest of the editor (i18n/GLOSSARY.md).
  */
 
-export type TourTarget = 'add' | 'canvas' | 'picture' | 'phone' | 'motion' | 'publish'
+export type TourTarget = 'add' | 'canvas' | 'picture' | 'phone' | 'styles' | 'publish'
 
 export type TourText = { title: string; body: string }
 
@@ -15,12 +16,12 @@ export const TOUR_STEPS: readonly TourStep[] = [
   {
     target: 'add',
     en: { title: 'Add a section', body: 'Pick a ready-made section or an element here and click it — or drag it onto the page.' },
-    bn: { title: 'একটি অংশ যোগ করুন', body: 'এখান থেকে তৈরি একটি অংশ বা উপাদান বেছে ক্লিক করুন — অথবা টেনে পাতায় নিয়ে আসুন।' },
+    bn: { title: 'একটি সেকশন যোগ করুন', body: 'এখান থেকে তৈরি একটি সেকশন বা এলিমেন্ট বেছে ক্লিক করুন — অথবা টেনে পাতায় নিয়ে আসুন।' },
   },
   {
     target: 'canvas',
-    en: { title: 'Change the words', body: 'Click any heading or text on the page and type to change it.' },
-    bn: { title: 'লেখা বদলান', body: 'পাতার যেকোনো শিরোনাম বা লেখায় ক্লিক করে টাইপ করলেই তা বদলে যাবে।' },
+    en: { title: 'Change the words', body: 'Double-click any heading or text on the page (or select it and press Edit text or Enter), then type.' },
+    bn: { title: 'লেখা বদলান', body: 'পাতার যেকোনো শিরোনাম বা লেখায় ডাবল-ক্লিক করুন (অথবা সিলেক্ট করে “লেখা এডিট করুন” বা Enter চাপুন), তারপর টাইপ করুন।' },
   },
   {
     target: 'picture',
@@ -33,9 +34,9 @@ export const TOUR_STEPS: readonly TourStep[] = [
     bn: { title: 'ফোনে দেখুন', body: 'বেশিরভাগ ক্রেতা ফোন ব্যবহার করেন: ফোন ভিউ চাপলে পাতাটি তাঁদের মতো করে দেখবেন।' },
   },
   {
-    target: 'motion',
-    en: { title: 'Add some movement', body: 'Motion, in the View menu, gives the whole page a ready-made animation theme in one click.' },
-    bn: { title: 'নড়াচড়া যোগ করুন', body: 'ভিউ মেনুর মোশন থেকে এক ক্লিকে পুরো পাতায় তৈরি একটি অ্যানিমেশন থিম দিন।' },
+    target: 'styles',
+    en: { title: 'Your colours & fonts', body: 'Colours & fonts sets the colours, fonts and buttons of your whole store in one place.' },
+    bn: { title: 'আপনার রং ও ফন্ট', body: '“রং ও ফন্ট” থেকে এক জায়গায় পুরো দোকানের রং, ফন্ট ও বাটন ঠিক করুন।' },
   },
   {
     target: 'publish',
@@ -89,7 +90,7 @@ export const TIP_TEXT: Record<TipId, TipText> = {
   picture: { en: 'Tip: drag a picture from your computer onto it.', bn: 'টিপ: কম্পিউটার থেকে একটি ছবি টেনে এনে এর ওপর ছেড়ে দিন।' },
   empty: {
     en: 'Tip: an empty page? “Build it for me” on the page makes a whole page in a minute — or add a section from the Add panel.',
-    bn: 'টিপ: পাতা খালি? পাতার “আমার জন্য বানিয়ে দিন” চাপলে এক মিনিটে পুরো পাতা তৈরি হয় — অথবা “যোগ” প্যানেল থেকে একটি অংশ যোগ করুন।',
+    bn: 'টিপ: পাতা খালি? পাতার “আমার জন্য বানিয়ে দিন” চাপলে এক মিনিটে পুরো পাতা তৈরি হয় — অথবা “যোগ” প্যানেল থেকে একটি সেকশন যোগ করুন।',
   },
   publish: { en: 'Tip: Check page looks for problems first.', bn: 'টিপ: আগে “পেজ চেক করুন” দিয়ে সমস্যা খুঁজে দেখুন।' },
 }

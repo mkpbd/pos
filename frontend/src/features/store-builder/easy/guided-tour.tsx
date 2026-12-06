@@ -9,7 +9,7 @@ import { placeCard, TOUR_STEPS, TOUR_WORDS } from './tour-steps'
  * clickable) with a small dialog: step n of 6, a title, one sentence, Back / Next / Skip. Esc
  * closes it; focus moves into the step (its title) and goes back where it was when the tour ends.
  * Under "reduce motion" the spotlight jumps instead of gliding. A step whose part isn't on the
- * screen (e.g. no Motion menu) shows its card in the middle.
+ * screen shows its card in the middle.
  */
 
 type Rect = { top: number; left: number; width: number; height: number }

@@ -123,7 +123,7 @@
                                 "style": "card",
                                 "button": {
                                     "label": "Order now",
-                                    "url": "/shop"
+                                    "url": "#order"
                                 }
                             },
                             "translations": {

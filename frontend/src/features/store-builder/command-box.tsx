@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { SearchIcon } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import { commandSections, GROUP_TITLES, readRecent, rememberRecent, type CommandItem } from './command-model'
 
@@ -11,11 +12,12 @@ import { commandSections, GROUP_TITLES, readRecent, rememberRecent, type Command
  */
 
 export function CommandBox({ open, onOpenChange, items }: { open: boolean; onOpenChange: (open: boolean) => void; items: readonly CommandItem[] }) {
+  const t = useT()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="top-[15%] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-xl" showCloseButton={false} data-testid="command-box">
-        <DialogTitle className="sr-only">Find or do anything</DialogTitle>
-        <DialogDescription className="sr-only">Type to search elements, templates, things on this page, other pages and actions. Use the arrow keys and Enter.</DialogDescription>
+        <DialogTitle className="sr-only">{t('builderEditor.cmdBox.label')}</DialogTitle>
+        <DialogDescription className="sr-only">{t('builderEditor.cmdBox.description')}</DialogDescription>
         {open && <CommandSearch items={items} onDone={() => onOpenChange(false)} />}
       </DialogContent>
     </Dialog>
@@ -23,6 +25,7 @@ export function CommandBox({ open, onOpenChange, items }: { open: boolean; onOpe
 }
 
 function CommandSearch({ items, onDone }: { items: readonly CommandItem[]; onDone: () => void }) {
+  const t = useT()
   const [query, setQuery] = useState('')
   const [recent] = useState(readRecent)
   const [active, setActive] = useState(0)
@@ -97,8 +100,8 @@ function CommandSearch({ items, onDone }: { items: readonly CommandItem[]; onDon
           aria-controls={listId}
           aria-autocomplete="list"
           aria-activedescendant={flat.length > 0 ? optionId(current) : undefined}
-          aria-label="Find an element, a page or an action"
-          placeholder="Add an element, go to something, open a page… (English or বাংলা)"
+          aria-label={t('builderEditor.cmdBox.input')}
+          placeholder={t('builderEditor.cmdBox.placeholder')}
           autoFocus
           value={query}
           onChange={(e) => {
@@ -110,10 +113,10 @@ function CommandSearch({ items, onDone }: { items: readonly CommandItem[]; onDon
           data-testid="command-input"
         />
       </div>
-      <div ref={listRef} id={listId} role="listbox" aria-label="Results" className="max-h-[60vh] overflow-y-auto p-1">
+      <div ref={listRef} id={listId} role="listbox" aria-label={t('builderEditor.cmdBox.results')} className="max-h-[60vh] overflow-y-auto p-1">
         {flat.length === 0 && (
           <p role="presentation" className="px-3 py-6 text-center text-sm text-muted-foreground">
-            Nothing matches “{query}”.
+            {t('builderEditor.cmdBox.none', { query })}
           </p>
         )}
         {sections.map((section, sectionIndex) => {
@@ -149,7 +152,7 @@ function CommandSearch({ items, onDone }: { items: readonly CommandItem[]; onDon
         })}
       </div>
       <p className="border-t px-3 py-1.5 text-xs text-muted-foreground" aria-hidden>
-        ↑ ↓ to choose · Enter to run · Esc to close
+        {t('builderEditor.cmdBox.keys')}
       </p>
     </div>
   )

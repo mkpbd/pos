@@ -251,7 +251,7 @@ function MotionControls({ onThemes, onPlayPage }: { onThemes?: () => void; onPla
   )
 }
 
-/** B10: "Edit in: English | বাংলা" — the language the canvas shows and edits. */
+/** B10: "Edit in: English | বাংলা" — the language the canvas shows and edits. B24a: a chip on the toolbar itself (stores with Bangla). */
 function LocaleToggle() {
   const t = useT()
   const locale = useEditor((s) => s.editLocale)
@@ -264,42 +264,35 @@ function LocaleToggle() {
     if (previewAs && previewAs.language !== value) setPreviewAs({ ...previewAs, language: value })
   }
   return (
-    <section className="flex flex-col gap-2">
-      <SectionTitle as="p">{t('builderEditor.locale.group')}</SectionTitle>
-      <div role="group" aria-label={t('builderEditor.locale.group')} className="flex w-fit items-center gap-0.5 rounded-lg border p-0.5" data-testid="edit-locale">
-        {EDIT_LOCALES.map(({ value, label, lang }) => (
-          <Button
-            key={value}
-            type="button"
-            size="sm"
-            variant={locale === value ? 'secondary' : 'ghost'}
-            lang={lang}
-            aria-pressed={locale === value}
-            title={value === 'bn' ? t('builderEditor.locale.bnTitle') : t('builderEditor.locale.enTitle')}
-            onClick={() => setLocale(value)}
-          >
+    <div role="group" aria-label={t('builderEditor.locale.group')} className="flex items-center gap-0.5 rounded-lg border p-0.5" data-testid="edit-locale">
+      <span className="hidden px-1.5 text-xs text-muted-foreground min-[1440px]:inline" aria-hidden>
+        {t('builderEditor.locale.chip')}
+      </span>
+      {EDIT_LOCALES.map(({ value, label, lang }) => (
+        <Hint key={value} label={value === 'bn' ? t('builderEditor.locale.bnTitle') : t('builderEditor.locale.enTitle')}>
+          <Button type="button" size="sm" variant={locale === value ? 'secondary' : 'ghost'} lang={lang} aria-pressed={locale === value} onClick={() => setLocale(value)}>
             {label}
           </Button>
-        ))}
-      </div>
-    </section>
+        </Hint>
+      ))}
+    </div>
   )
 }
 
-/** B23b: one "View" menu for how the canvas is shown — Edit in, Preview as, the sample and Motion. */
+/** B23b: one "View" menu for how the canvas is shown — Preview as, the sample and Motion (B24a: Edit in is a toolbar chip). */
 function ViewMenu({ bangla, previewAs, sample, onMotionThemes, onPlayPage }: { bangla: boolean; previewAs: boolean; sample: boolean; onMotionThemes?: () => void; onPlayPage?: () => void }) {
   const t = useT()
   const shopper = useEditor((s) => s.previewAs) !== null
   const motionOn = useEditor((s) => s.previewMotion)
   const motion = Boolean(onMotionThemes || onPlayPage)
-  if (!bangla && !previewAs && !sample && !motion) return null
+  if (!previewAs && !sample && !motion) return null
   // The canvas differs from the live page while a shopper preview or moving parts are on.
   const on = (previewAs && shopper) || motionOn
   return (
     <Popover>
       <Hint label={t('builderEditor.view.hint')}>
         <PopoverTrigger asChild>
-          <Button type="button" variant={on ? 'secondary' : 'ghost'} aria-label={on ? t('builderEditor.view.on') : t('builderEditor.view.label')} data-testid="view-menu-button" data-tour={motion ? 'motion' : undefined}>
+          <Button type="button" variant={on ? 'secondary' : 'ghost'} aria-label={on ? t('builderEditor.view.on') : t('builderEditor.view.label')} data-testid="view-menu-button">
             <EyeIcon /> {t('builderEditor.view.label')}
             {on && <span className="size-1.5 rounded-full bg-primary" aria-hidden />}
             <ChevronDownIcon aria-hidden />
@@ -307,7 +300,6 @@ function ViewMenu({ bangla, previewAs, sample, onMotionThemes, onPlayPage }: { b
         </PopoverTrigger>
       </Hint>
       <PopoverContent align="center" className="flex w-72 flex-col gap-4" data-testid="view-menu">
-        {bangla && <LocaleToggle />}
         {(previewAs || sample) && (
           <section className="flex flex-col items-start gap-2">
             <SectionTitle as="p">{t('builderTools.preview.title')}</SectionTitle>
@@ -445,6 +437,7 @@ export function Toolbar({ canPublish, canSubmit = false, onSubmitReview, status,
         </div>
         {device !== 'desktop' && <PreviewSizeMenu device={device} />}
         <ZoomReadout />
+        {bangla && <LocaleToggle />}
         <ViewMenu bangla={bangla} previewAs={previewAs} sample={sample} onMotionThemes={onMotionThemes} onPlayPage={onPlayPage} />
       </div>
 

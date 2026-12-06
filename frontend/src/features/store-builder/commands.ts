@@ -195,7 +195,8 @@ export function useCommands() {
         return false
       }
       const existing = collectIds(state.content)
-      const node = await createElement(type, { registry, existingIds: existing, context })
+      // B24a: added while editing Bangla, it starts with Bangla texts.
+      const node = await createElement(type, { registry, existingIds: existing, context, locale: state.editLocale })
       if (!node) return false
       const current = store.getState()
       let where = target ?? insertionTarget(current.content, current.selection, type)

@@ -3,8 +3,8 @@
  * ref so the canvas can draw it at once), theme colour picker and the Bangla section of a node.
  */
 
-import { useId, useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import { useContext, useId, useMemo, useState, useSyncExternalStore } from 'react'
+import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -23,6 +23,10 @@ import { api, toPaginated } from '@/lib/api/client'
 import { cn } from '@/lib/utils'
 import type { MediaRef } from '@/storefront/types'
 import { THEME_COLOR_ROLES } from '@/storefront/builder/validate'
+import type { Section } from '@/storefront/builder/types'
+import { builderAdminKeys, type CanvasContext } from '../api'
+import { EditorStoreContext, type EditorStore } from '../store'
+import { contactLinks, newAnchor, orderFormSection, pageSections, readWhatsApp, sectionAnchor, sectionText, whatsAppLink, withSectionAnchor } from './link-choices'
 
 export type Errors = Record<string, string>
 
@@ -36,8 +40,16 @@ export function FieldError({ id, message }: { id?: string; message?: string }) {
 
 const NONE = 'none'
 const CUSTOM = 'custom'
+// B24a: f-commerce choices (not offered by `siteOnly` pickers: banners and section config keep site links).
+const WHATSAPP = 'contact:whatsapp'
+const MESSENGER = 'contact:messenger'
+const CALL = 'contact:call'
+const ORDER_FORM = 'here:order'
+const SECTION = 'here:section'
+/** The server's limit for a link (LinkTarget). */
+const LINK_MAX = 255
 
-type LinkOption = { key: string; label: string; url: string }
+type LinkOption = { key: string; label: string; url: string; disabled?: boolean; hint?: string }
 
 /** Store pages, categories, brands and blog targets as `{key, label, url}`, grouped. */
 function useLinkOptions(): { group: string; options: LinkOption[] }[] {
@@ -51,6 +63,8 @@ function useLinkOptions(): { group: string; options: LinkOption[] }[] {
         { key: 'store:home', label: t('builderInspector.link.home'), url: '/' },
         { key: 'store:shop', label: t('builderInspector.link.shop'), url: '/shop' },
         { key: 'store:blog', label: t('builderInspector.link.blog'), url: '/blog' },
+        { key: 'store:cart', label: t('builderInspector.link.cart'), url: '/cart' },
+        { key: 'store:checkout', label: t('builderInspector.link.checkout'), url: '/checkout' },
       ],
     },
   ]
@@ -66,26 +80,100 @@ function useLinkOptions(): { group: string; options: LinkOption[] }[] {
   return groups
 }
 
+const NO_SECTIONS: Section[] = []
+const noSubscribe = () => () => {}
+
+/** B24a: the open document's sections (none outside the editor). */
+function useEditorSections(store: EditorStore | null): Section[] {
+  const sections = useSyncExternalStore(store?.subscribe ?? noSubscribe, () => store?.getState().content.sections ?? NO_SECTIONS)
+  return useMemo(() => pageSections(sections), [sections])
+}
+
+/** Which f-commerce choice a link is; null for other links. */
+function specialKey(value: string | null, orderAnchor: string | null): string | null {
+  if (!value) return null
+  if (readWhatsApp(value)) return WHATSAPP
+  if (value.startsWith('https://m.me/')) return MESSENGER
+  if (value.startsWith('tel:')) return CALL
+  if (value.startsWith('#')) return orderAnchor !== null && value === `#${orderAnchor}` ? ORDER_FORM : SECTION
+  return null
+}
+
 /**
  * Where a link leads: a store page, category, brand or blog target, or a custom path / URL.
- * Optional links offer "No link" (`null`).
+ * Optional links offer "No link" (`null`). B24a: also WhatsApp / Messenger chat, a call, the order
+ * form or a section of this page (`#anchor`; a section without one gets one in the same undo
+ * step) — not with `siteOnly` (banners, section config: their links are site paths only).
  */
-export function LinkField({ label, value, onChange, required = false, error, hint }: {
+export function LinkField({ label, value, onChange, required = false, error, hint, siteOnly = false }: {
   label: string
   value: string | null
   onChange: (url: string | null) => void
   required?: boolean
   error?: string
   hint?: string
+  siteOnly?: boolean
 }) {
   const t = useT()
   const id = useId()
+  const store = useContext(EditorStoreContext)
+  const sections = useEditorSections(siteOnly ? null : store)
+  // The editor has loaded its canvas context (the store bootstrap); never fetched from here.
+  const canvas = useQuery<CanvasContext>({ queryKey: builderAdminKeys.canvasContext, queryFn: skipToken })
   const groups = useLinkOptions()
   const all = groups.flatMap((g) => g.options)
-  const match = value ? all.find((o) => o.url === value) : undefined
-  const [custom, setCustom] = useState(() => value !== null && value !== '' && !match)
-  const selected = custom || (value !== null && !match) ? CUSTOM : (match?.key ?? (required ? CUSTOM : NONE))
+  const orderSection = orderFormSection(sections)
+  const special = siteOnly ? null : specialKey(value, orderSection ? sectionAnchor(orderSection) : null)
+  const match = special || !value ? undefined : all.find((o) => o.url === value)
+  const [custom, setCustom] = useState(() => value !== null && value !== '' && !match && !special)
+  // "A section on this page" chosen: the old link stays until a section is picked (undo ends it).
+  const [choosingFrom, setChoosingFrom] = useState<string | null | undefined>(undefined)
+  const sectionMode = choosingFrom !== undefined && (value === choosingFrom || value?.startsWith('#') === true)
+  const selected = custom ? CUSTOM : sectionMode ? SECTION : (special ?? (value !== null && !match ? CUSTOM : (match?.key ?? (required ? CUSTOM : NONE))))
   const messageId = `${id}-message`
+
+  const contacts = contactLinks(canvas.data?.bootstrap)
+  const extra: { group: string; options: LinkOption[] }[] = siteOnly
+    ? []
+    : [
+        {
+          group: t('builderInspector.link.group.contact'),
+          options: [
+            { key: WHATSAPP, label: t('builderInspector.link.whatsapp'), url: contacts.whatsapp ?? '', disabled: !contacts.whatsapp, hint: t('builderInspector.link.whatsappMissing') },
+            { key: MESSENGER, label: t('builderInspector.link.messenger'), url: contacts.messenger ?? '', disabled: !contacts.messenger, hint: t('builderInspector.link.messengerMissing') },
+            { key: CALL, label: t('builderInspector.link.call'), url: contacts.call ?? '', disabled: !contacts.call, hint: t('builderInspector.link.callMissing') },
+          ],
+        },
+        ...(store
+          ? [
+              {
+                group: t('builderInspector.link.group.thisPage'),
+                options: [
+                  { key: ORDER_FORM, label: t('builderInspector.link.orderForm'), url: '', disabled: !orderSection, hint: t('builderInspector.link.orderFormMissing') },
+                  { key: SECTION, label: t('builderInspector.link.section'), url: '', disabled: sections.length === 0, hint: t('builderInspector.link.sectionMissing') },
+                ],
+              },
+            ]
+          : []),
+      ]
+  const shown = [...groups.slice(0, 1), ...extra, ...groups.slice(1)]
+
+  /** Links to a section, giving it an anchor first when it has none — one undo step for both. */
+  const linkToSection = (section: Section, preferred?: string) => {
+    const anchor = sectionAnchor(section)
+    if (anchor) return onChange(`#${anchor}`)
+    if (!store) return
+    const next = newAnchor(sections, section, preferred)
+    if (!store.getState().apply((content) => withSectionAnchor(content, section.id, next))) return
+    const mark = store.getState().history.past.at(-1)
+    onChange(`#${next}`)
+    // Drop the snapshot taken between the anchor and the link: undo takes both back.
+    const { history } = store.getState()
+    if (history.past.length >= 2 && history.past.at(-2) === mark) store.setState({ history: { ...history, past: history.past.slice(0, -1) } })
+  }
+
+  const whatsApp = selected === WHATSAPP ? readWhatsApp(value) : null
+  const linkedSection = value?.startsWith('#') ? sections.find((s) => sectionAnchor(s) === value.slice(1)) : undefined
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -93,17 +181,17 @@ export function LinkField({ label, value, onChange, required = false, error, hin
       <Select
         value={selected}
         onValueChange={(key) => {
-          if (key === NONE) {
-            setCustom(false)
-            return onChange(null)
-          }
+          setCustom(false)
+          setChoosingFrom(undefined)
+          if (key === NONE) return onChange(null)
           if (key === CUSTOM) {
             setCustom(true)
             return onChange(value ?? (required ? '' : null))
           }
-          setCustom(false)
-          const option = all.find((o) => o.key === key)
-          if (option) onChange(option.url)
+          if (key === ORDER_FORM) return orderSection ? linkToSection(orderSection, 'order') : undefined
+          if (key === SECTION) return setChoosingFrom(value)
+          const option = [...all, ...extra.flatMap((g) => g.options)].find((o) => o.key === key)
+          if (option?.url) onChange(option.url)
         }}
       >
         <SelectTrigger id={`${id}-target`} className="w-full" aria-describedby={error || hint ? messageId : undefined}>
@@ -112,10 +200,21 @@ export function LinkField({ label, value, onChange, required = false, error, hin
         <SelectContent>
           {!required && <SelectItem value={NONE}>{t('builderInspector.link.none')}</SelectItem>}
           <SelectItem value={CUSTOM}>{t('builderInspector.link.custom')}</SelectItem>
-          {groups.map((g) => (
+          {shown.map((g) => (
             <SelectGroup key={g.group}>
               <SelectLabel>{g.group}</SelectLabel>
-              {g.options.map((o) => <SelectItem key={o.key} value={o.key}>{o.label}</SelectItem>)}
+              {g.options.map((o) => (
+                <SelectItem key={o.key} value={o.key} disabled={o.disabled}>
+                  {o.disabled && o.hint ? (
+                    <span className="flex flex-col items-start">
+                      <span>{o.label}</span>
+                      <span className="text-xs text-muted-foreground">{o.hint}</span>
+                    </span>
+                  ) : (
+                    o.label
+                  )}
+                </SelectItem>
+              ))}
             </SelectGroup>
           ))}
         </SelectContent>
@@ -131,7 +230,75 @@ export function LinkField({ label, value, onChange, required = false, error, hin
           onChange={(e) => onChange(e.target.value === '' && !required ? null : e.target.value)}
         />
       )}
+      {whatsApp && <WhatsAppMessage key={whatsApp.number} number={whatsApp.number} initial={whatsApp.text} onChange={onChange} />}
+      {selected === CALL && (
+        <div className="flex flex-col gap-1">
+          <Input
+            type="tel"
+            inputMode="tel"
+            aria-label={t('builderInspector.link.phone')}
+            maxLength={30}
+            value={value?.startsWith('tel:') ? value.slice(4) : ''}
+            aria-invalid={error ? true : undefined}
+            onChange={(e) => onChange(`tel:${e.target.value.replace(/[\s().]/g, '')}`)}
+          />
+          <p className="text-xs text-muted-foreground">{t('builderInspector.link.phoneHint')}</p>
+        </div>
+      )}
+      {selected === SECTION && (
+        <Select
+          value={linkedSection?.id}
+          onValueChange={(sectionId) => {
+            const section = sections.find((s) => s.id === sectionId)
+            if (section) linkToSection(section)
+          }}
+        >
+          <SelectTrigger className="w-full" aria-label={t('builderInspector.link.whichSection')}>
+            <SelectValue placeholder={t('builderInspector.link.chooseSection')} />
+          </SelectTrigger>
+          <SelectContent>
+            {sections.map((section, i) => {
+              const text = sectionText(section)
+              return (
+                <SelectItem key={section.id} value={section.id}>
+                  {`${t('builderInspector.link.sectionN', { n: i + 1 })}${text ? ` · ${text}` : ''}`}
+                </SelectItem>
+              )
+            })}
+          </SelectContent>
+        </Select>
+      )}
       {error ? <FieldError id={messageId} message={error} /> : hint ? <p id={messageId} className="text-xs text-muted-foreground">{hint}</p> : null}
+    </div>
+  )
+}
+
+/** B24a: a link picker for site links only (banners, section config). */
+export function SiteLinkField(props: Omit<Parameters<typeof LinkField>[0], 'siteOnly'>) {
+  return <LinkField {...props} siteOnly />
+}
+
+/** The optional message a WhatsApp link opens with (kept within the server's link length). */
+function WhatsAppMessage({ number, initial, onChange }: { number: string; initial: string; onChange: (url: string) => void }) {
+  const t = useT()
+  const id = useId()
+  const [text, setText] = useState(initial)
+  const tooLong = whatsAppLink(number, text).length > LINK_MAX
+  return (
+    <div className="flex flex-col gap-1">
+      <Label htmlFor={id} className="text-xs font-normal text-muted-foreground">{t('builderInspector.link.message')}</Label>
+      <Input
+        id={id}
+        placeholder={t('builderInspector.link.messagePlaceholder')}
+        value={text}
+        aria-invalid={tooLong ? true : undefined}
+        onChange={(e) => {
+          setText(e.target.value)
+          const url = whatsAppLink(number, e.target.value)
+          if (url.length <= LINK_MAX) onChange(url)
+        }}
+      />
+      {tooLong ? <FieldError message={t('builderInspector.link.messageTooLong')} /> : <p className="text-xs text-muted-foreground">{t('builderInspector.link.messageHint')}</p>}
     </div>
   )
 }

@@ -289,3 +289,5 @@ short button labels, and English loanwords where shops use them.
 | Global section / make global / detach / insert | গ্লোবাল সেকশন / গ্লোবাল বানান / আলাদা করুন / বসান | global section names are data |
 | Duplicate / copy style / paste style / selected | ডুপ্লিকেট করুন / স্টাইল কপি করুন / স্টাইল পেস্ট করুন / সিলেক্ট করা | move up / down: ওপরে / নিচে সরান; on tablets / phones only: শুধু ট্যাবলেটে / ফোনে |
 | Preview on your phone / preview link / site styles | আপনার ফোনে প্রিভিউ / প্রিভিউ লিংক / সাইটের স্টাইল | the canvas page, its texts in Layers and uploaded file names are data |
+| Section / element / global section (page builder, B24a) | সেকশন / এলিমেন্ট / গ্লোবাল সেকশন | one word each in the tour, tips and panels (not অংশ / উপাদান); "this part of the page" stays পেজের এই অংশ |
+| Editing: (language chip) / Colours & fonts | এডিট করছেন: / রং ও ফন্ট | B24a toolbar chip and rail button; Bangla-first stores open editing Bangla |

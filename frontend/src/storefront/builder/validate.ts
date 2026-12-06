@@ -409,9 +409,17 @@ export function normalizeWidth(value: unknown): { base: number; tablet?: number;
 /**
  * A link target the storefront may follow: a site-relative path (`/shop`, not `//host` or `/\host`)
  * or an absolute http(s) URL, without whitespace. `javascript:`, `data:` and the like are refused.
+ * B24a (builder element links, as the server's LinkTarget::isSafeElementLink): also a phone call
+ * (`tel:+8801712345678`, 3–20 digits with spaces or dashes) and a section of the same page
+ * (`#order`, a section anchor).
  */
 export function safeUrl(value: unknown): string | null {
   if (typeof value !== 'string' || value.length === 0 || value.length > 2048) return null
+  if (value.startsWith('#')) return /^#[a-z][a-z0-9-]{0,59}$/.test(value) ? value : null
+  if (/^tel:/i.test(value)) {
+    const digits = value.replace(/\D/g, '').length
+    return value.length <= 40 && /^tel:\+?[0-9][0-9 -]*$/.test(value) && digits >= 3 && digits <= 20 ? value : null
+  }
   if (/[\s\\<>"]/.test(value)) return null
   if (/^\/(?![/\\])/.test(value) || value === '/') return value
   if (/^https?:\/\/[^/]/i.test(value)) return value

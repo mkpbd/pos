@@ -16,7 +16,7 @@ import {
   type KeyboardCoordinateGetter,
 } from '@dnd-kit/core'
 import { useQueryClient } from '@tanstack/react-query'
-import { ChartColumnIcon, FlaskConicalIcon, GlobeIcon, InfoIcon, LayersIcon, LayoutTemplateIcon, ListChecksIcon, MessageSquareIcon, PlusIcon, SlidersHorizontalIcon } from 'lucide-react'
+import { ChartColumnIcon, FlaskConicalIcon, GlobeIcon, InfoIcon, LayersIcon, LayoutTemplateIcon, ListChecksIcon, MessageSquareIcon, PaletteIcon, PlusIcon, SlidersHorizontalIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { Button } from '@/components/ui/button'
@@ -161,6 +161,9 @@ const TemplatesPanel = onDemand(() => import('./templates/templates-panel').then
 export const EDITOR_LOCALE = 'en'
 
 const AUTOSCROLL_EDGE = 48
+
+/** B24a: laptop screens where the desktop frame is drawn at about half size; Easy mode starts in phone view there. */
+const EASY_NARROW = '(max-width: 1366px)'
 
 /** Said when something inside a drawn global section is edited here (read when shown: the admin's language). */
 const globalNote = () => translate('builderEditor.global.note')
@@ -526,6 +529,19 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   const setEasy = ease.setEasy
   const startTour = ease.startTour
   const resetTips = ease.resetTips
+  // B24a: Easy mode on a laptop screen (≤ 1366 px) opens in phone view with Templates in the left panel —
+  // once, when we know who it is; what the person picks afterwards stays.
+  const [phoneStart, setPhoneStart] = useState<boolean | null>(null)
+  if (phoneStart === null && meId !== null) {
+    const phone = easy && window.matchMedia?.(EASY_NARROW).matches === true
+    setPhoneStart(phone)
+    if (phone && showTemplatesTab && tab === 'add') setTab('templates')
+  }
+  useEffect(() => {
+    if (!phoneStart) return
+    const state = store.getState()
+    if (state.device === 'desktop') state.setDevice('mobile')
+  }, [phoneStart, store])
 
   /* ---------------------------------------------------------------- site styles (B3) ------- */
   const siteStyles = useSiteStyles()
@@ -1598,6 +1614,8 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   const railKey = `${checkOpen}|${insights.open}|${ab?.open ?? false}|${comments.open}|${tab}`
   const panelHidden = collapsed !== null && collapsed.item === railActive && collapsed.key === railKey
   const pickRail = (item: RailItem) => {
+    // B24a: Colours & fonts opens the Site styles drawer; the panel stays as it is.
+    if (item === 'styles') return setStylesOpen(true)
     if (item === railActive) return setCollapsed(panelHidden ? null : { item, key: railKey })
     setCollapsed(null)
     if (item === 'check') return openCheck()
@@ -1619,7 +1637,13 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   const TabIcon = railTabs[tab].icon
   const checkCount = check.counts.errors + check.counts.warnings
   const railGroups: RailEntry[][] = [
-    [railTabs.add, railTabs.layers, ...(showTemplatesTab ? [railTabs.templates] : []), ...(showGlobalTab ? [railTabs.global] : [])],
+    [
+      railTabs.add,
+      railTabs.layers,
+      ...(showTemplatesTab ? [railTabs.templates] : []),
+      ...(showGlobalTab ? [railTabs.global] : []),
+      { id: 'styles', label: t('builderEditor.rail.styles'), icon: PaletteIcon, testId: 'styles-button', tour: 'styles', dialog: true },
+    ],
     [
       {
         id: 'check',

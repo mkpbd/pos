@@ -38,6 +38,43 @@ class StorefrontRulesTest extends TestCase
         $this->assertSame($safe, LinkTarget::isSafe($link));
     }
 
+    /**
+     * B24a: builder element links also call the shop or jump to a section of the page.
+     *
+     * @return array<string, array{string, bool, bool}> link, safe element link, safe elsewhere
+     */
+    public static function elementLinks(): array
+    {
+        return [
+            'site path' => ['/shop', true, true],
+            'https' => ['https://wa.me/8801712345678?text=Hello', true, true],
+            'call' => ['tel:+8801712345678', true, false],
+            'call local with dashes' => ['tel:01712-345678', true, false],
+            'call with spaces' => ['tel:+880 1712 345678', true, false],
+            'call with letters' => ['tel:CALL-NOW', false, false],
+            'call too short' => ['tel:12', false, false],
+            'call too long' => ['tel:+'.str_repeat('1', 21), false, false],
+            'call upper case scheme' => ['TEL:+8801712345678', false, false],
+            'call injection' => ['tel:+880;alert(1)', false, false],
+            'anchor' => ['#order', true, false],
+            'anchor with dashes' => ['#order-form-2', true, false],
+            'anchor with spaces' => ['#order now', false, false],
+            'anchor upper case' => ['#Order', false, false],
+            'anchor starting with a digit' => ['#1st', false, false],
+            'bare hash' => ['#', false, false],
+            'javascript' => ['javascript:alert(1)', false, false],
+            'protocol relative' => ['//evil.test', false, false],
+            'mailto' => ['mailto:a@b.c', false, false],
+        ];
+    }
+
+    #[DataProvider('elementLinks')]
+    public function test_element_links(string $link, bool $element, bool $safe): void
+    {
+        $this->assertSame($element, LinkTarget::isSafeElementLink($link));
+        $this->assertSame($safe, LinkTarget::isSafe($link));
+    }
+
     public function test_custom_css_policy_allows_media_urls_only(): void
     {
         CustomCssPolicy::assertAllowed('.hero{background:url(/storage/media/a.png)} .b{background:url("/storage/b.webp")}');

@@ -9,7 +9,7 @@ import { ApiError } from '@/lib/api/client'
 import { useCanvasContextQuery, useDocumentQuery, useElementsQuery, type DocumentDetail } from '../api'
 import { localizeElements } from '../catalogue'
 import { Editor } from '../editor'
-import { createEditorStore, EditorStoreContext } from '../store'
+import { createEditorStore, EditorStoreContext, startEditLocale } from '../store'
 
 const FRESH_MS = 5_000
 
@@ -141,7 +141,8 @@ function EditorSkeleton({ label }: { label: string }) {
 }
 
 function LoadedEditor({ detail, registry, canvasContext }: { detail: DocumentDetail; registry: Parameters<typeof Editor>[0]['registry']; canvasContext: Parameters<typeof Editor>[0]['canvasContext'] }) {
-  const [store] = useState(() => createEditorStore(detail))
+  // B24a: a Bangla-first store opens editing Bangla.
+  const [store] = useState(() => createEditorStore(detail, undefined, startEditLocale(canvasContext)))
   const title = store.getState().document.title
   const t = useT()
   useEffect(() => {

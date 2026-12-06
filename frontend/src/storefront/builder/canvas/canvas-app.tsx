@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 import { BootstrapContext, storefrontKeys } from '../../api'
 import { NoticeProvider } from '../../components/notice-provider'
 import { useDictionary } from '../../i18n/dictionaries'
-import { buildLocaleValue, LocaleContext } from '../../i18n/locale'
+import { buildLocaleValue, LocaleContext, useT } from '../../i18n/locale'
 import { parseLocale, setLocaleRuntime, type Locale } from '../../i18n/runtime'
 import { useThemeFonts } from '../../font-loader'
 import type { FontSource } from '../../fonts'
@@ -172,8 +172,9 @@ function Sample({ label, children, testId = 'canvas-sample' }: { label: string; 
 }
 
 function PageSample() {
+  const t = useT()
   return (
-    <Sample label="Your page content">
+    <Sample label={t('content.builder.canvas.page')}>
       <div className={`${block} mb-6 h-56 w-full`} />
       <div className="mb-6 grid grid-cols-3 gap-4">{[0, 1, 2].map((i) => <div key={i} className={`${block} h-32`} />)}</div>
       <div className="space-y-2"><div className={`${block} h-4 w-2/3`} /><div className={`${block} h-4 w-1/2`} /></div>
@@ -182,8 +183,9 @@ function PageSample() {
 }
 
 function GridSample() {
+  const t = useT()
   return (
-    <Sample label="Product grid (filled in by your shop)">
+    <Sample label={t('content.builder.canvas.grid')}>
       <div className="mb-4 flex items-center justify-between"><div className={`${block} h-5 w-40`} /><div className={`${block} h-8 w-32`} /></div>
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
         {[0, 1, 2, 3, 4, 5].map((i) => (
@@ -346,12 +348,13 @@ function RelatedRow() {
   )
 }
 
-const productLabel = (product: CanvasProduct | null) => (product ? `Product page, previewed with “${product.name}”` : 'Product details (filled in for each product)')
+const productLabel = (t: ReturnType<typeof useT>, product: CanvasProduct | null) => (product ? t('content.builder.canvas.productWith', { name: product.name }) : t('content.builder.canvas.product'))
 
 /** The product's photos, summary and details; `related`: the related products row under them. */
 function ProductSample({ product, layout, currency, related = false }: ProductSampleProps & { related?: boolean }) {
+  const t = useT()
   return (
-    <Sample label={productLabel(product)}>
+    <Sample label={productLabel(t, product)}>
       <div className="grid gap-6 md:grid-cols-2">
         <div className={layout.gallery === 'right' ? 'md:order-2' : undefined}>
           <GallerySample product={product} layout={layout} />
@@ -366,7 +369,7 @@ function ProductSample({ product, layout, currency, related = false }: ProductSa
       </div>
       {related && (
         <div className="mt-8 space-y-3">
-          <p className={sampleLabel}>Related products and recently viewed</p>
+          <p className={sampleLabel}>{t('content.builder.canvas.relatedRecent')}</p>
           <RelatedRow />
         </div>
       )}
@@ -375,8 +378,9 @@ function ProductSample({ product, layout, currency, related = false }: ProductSa
 }
 
 function RelatedSample() {
+  const t = useT()
   return (
-    <Sample label="Related products (filled in by your shop)" testId="canvas-sample-after">
+    <Sample label={t('content.builder.canvas.related')} testId="canvas-sample-after">
       <RelatedRow />
     </Sample>
   )
@@ -388,11 +392,12 @@ function RelatedSample() {
  * below. Only the parts around the zone are faded.
  */
 function SummaryColumnFrame({ product, layout, currency, children }: ProductSampleProps & { children: ReactNode }) {
+  const t = useT()
   return (
     <div className="bg-neutral-50 py-8" data-canvas-part="product-summary">
       <div className="mx-auto max-w-sf px-4">
         <p aria-hidden="true" className={cn(faded, 'mb-4', sampleLabel)}>
-          {productLabel(product)}
+          {productLabel(t, product)}
         </p>
         <div className="grid gap-6 rounded-sf-card bg-white p-4 md:grid-cols-2 md:p-6">
           <div aria-hidden="true" data-testid="canvas-sample-gallery" className={cn(faded, layout.gallery === 'right' && 'md:order-2')}>
@@ -440,8 +445,6 @@ function surroundingSamples(surroundings: CanvasSurroundings, product: ProductSa
       return { before: null, after: null }
   }
 }
-
-const EMPTY_TEXT = 'This page is empty. Drag an element from the Add panel onto this area, or click one to add it.'
 
 function useThemeEffects(bootstrap: StorefrontBootstrap | null) {
   const theme = bootstrap?.theme
@@ -771,7 +774,7 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
 
   // B12: the editor's device picks the section / element order (the canvas iframe's width may lag a device switch).
   const device: Device = frame?.device === 'tablet' || frame?.device === 'mobile' ? frame.device : 'desktop'
-  const emptyText = typeof frame?.emptyText === 'string' && frame.emptyText ? frame.emptyText : EMPTY_TEXT
+  const emptyText = typeof frame?.emptyText === 'string' && frame.emptyText ? frame.emptyText : localeValue.t('content.builder.canvas.empty')
   // The document being edited (not named `document`: the effects above use the global one).
   const drawn =
     page.sections.length === 0 ? (
@@ -807,9 +810,7 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
           <main id="main" className="min-h-screen" data-surroundings={surroundings}>
             {surroundings === 'header' && device === 'mobile' && page.sections.length > 0 && (
               <p role="note" data-testid="canvas-phone-note" className="border-b border-sky-200 bg-sky-50 px-4 py-2 text-center text-xs text-sky-900">
-                {hasPhoneSettings(page)
-                  ? 'Phones (narrower than 768 px) show this header with its Phone settings: menus as a menu button, the search as an icon.'
-                  : 'Phones (narrower than 768 px) show this compact header: logo, search, cart and a menu button. Set anything for Phone — hide a part, a column width, the order or a style — to lay it out yourself.'}
+                {hasPhoneSettings(page) ? localeValue.t('content.builder.canvas.phoneHeaderOwn') : localeValue.t('content.builder.canvas.phoneHeader')}
               </p>
             )}
             {samples.before}

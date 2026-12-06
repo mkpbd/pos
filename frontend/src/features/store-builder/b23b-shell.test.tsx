@@ -119,7 +119,7 @@ describe('B23b editor shell', () => {
     expect(buttons.at(-1)).toHaveFocus()
   })
 
-  it('the toolbar: save status under the title, a zoom readout and one View menu for language and motion', async () => {
+  it('the toolbar: save status under the title, a zoom readout, the Edit in chip and one View menu for motion', async () => {
     const user = userEvent.setup()
     mockEditor(['en', 'bn'])
     await openEditor()
@@ -132,11 +132,11 @@ describe('B23b editor shell', () => {
     act(() => setCanvasZoom(0.49))
     expect(within(toolbar).getByTestId('canvas-zoom')).toHaveTextContent('Canvas zoom: 49 %')
 
-    // Edit in is not on the toolbar itself: it is in View.
-    expect(within(toolbar).queryByRole('group', { name: 'Edit in' })).toBeNull()
+    // B24a: Edit in is a chip on the toolbar itself, no longer in View.
+    expect(within(toolbar).getByRole('group', { name: 'Edit in' })).toBeInTheDocument()
     await user.click(within(toolbar).getByRole('button', { name: 'View' }))
     const view = await screen.findByTestId('view-menu')
-    expect(within(view).getByRole('group', { name: 'Edit in' })).toBeInTheDocument()
+    expect(within(view).queryByRole('group', { name: 'Edit in' })).toBeNull()
     await user.click(within(view).getByRole('switch', { name: 'Preview motion' }))
     await waitFor(() => expect(within(toolbar).getByTestId('view-menu-button')).toHaveAccessibleName('View (a preview is on)'))
   })

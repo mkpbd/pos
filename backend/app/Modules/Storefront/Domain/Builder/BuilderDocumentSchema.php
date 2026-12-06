@@ -1821,7 +1821,7 @@ final class BuilderDocumentSchema
             return null;
         }
         $url = is_array($value) ? ($value['url'] ?? null) : null;
-        if (! is_string($url) || ! LinkTarget::isSafe($url)) {
+        if (! is_string($url) || ! LinkTarget::isSafeElementLink($url)) {
             $this->error(is_array($value) ? "{$path}.url" : $path, $id, 'The link must be a site path such as /sale or an http(s) URL.');
 
             return null;

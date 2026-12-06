@@ -265,7 +265,7 @@ abstract class ElementProps
             return null;
         }
         $url = is_array($value) ? ($value['url'] ?? null) : null;
-        if (! is_string($url) || ! LinkTarget::isSafe($url)) {
+        if (! is_string($url) || ! LinkTarget::isSafeElementLink($url)) {
             $this->fail(is_array($value) ? "{$path}.url" : $path, 'The link must be a site path such as /sale or an http(s) URL.');
 
             return null;

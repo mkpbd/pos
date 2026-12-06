@@ -9,7 +9,7 @@ import { useState } from 'react'
 import { FormField } from '@/components/common/form-field'
 import { Input } from '@/components/ui/input'
 import type { PickedItem } from '@/features/online-catalog/move'
-import type { AnySectionConfig, SectionConfigs } from '@/features/storefront/api'
+import { useLinkTargetsQuery, type AnySectionConfig, type SectionConfigs } from '@/features/storefront/api'
 import { isCatalogSection, SECTION_ITEM_KIND, usesManualItems } from '@/features/storefront/catalog-sections'
 import { CatalogSectionFields } from '@/features/storefront/components/catalog-section-fields'
 import { sectionTranslations } from '@/features/storefront/components/section-draft'
@@ -18,7 +18,7 @@ import type { BannerSave } from '@/features/storefront/components/banner-form'
 import type { WrappedElement } from '@/storefront/builder/types'
 import { editPageBanner } from '../api'
 import { translate, useT } from '@/i18n/use-i18n'
-import { FieldError, LinkField, NodeBangla } from './fields'
+import { FieldError, NodeBangla, SiteLinkField } from './fields'
 import type { FormProps } from './content-forms'
 import type { InspectorCommand } from './types'
 import { BANNER_SECTIONS, SECTION_SUBTITLE_MAX, SECTION_TITLE_MAX, sectionInfo } from './validate'
@@ -52,6 +52,7 @@ export function WrappedSectionForm({ node, onChange, errors, bangla, documentId,
   const setProps = (patch: Partial<WrappedElement['props']>, key?: string) =>
     onChange({ ...node, props: { ...node.props, ...patch } }, key ? { coalesceKey: `${node.id}:${key}` } : undefined)
   const setConfig = (next: AnySectionConfig) => setProps({ config: next as Record<string, unknown> }, 'config')
+  const linkTargets = useLinkTargetsQuery()
 
   const kind = SECTION_ITEM_KIND[type]
   const picked: PickedItem[] = items.map((i) => names.get(i.item_id) ?? { id: i.item_id, name: '' })
@@ -78,7 +79,7 @@ export function WrappedSectionForm({ node, onChange, errors, bangla, documentId,
           limits={bannerLimits(node)}
           error={errors.banner_ids}
           saveEdit={documentId && onCommand ? pageBannerSave(documentId, onCommand) : undefined}
-          linkInput={LinkField}
+          linkInput={SiteLinkField}
         />
       )}
 
@@ -86,7 +87,10 @@ export function WrappedSectionForm({ node, onChange, errors, bangla, documentId,
         <CatalogSectionFields
           type={type}
           config={config as AnySectionConfig}
-          onChange={setConfig}
+          onChange={(next, extra) => setProps({ config: next as Record<string, unknown>, ...extra }, 'config')}
+          title={title}
+          categoryUrl={(id) => linkTargets.data?.categories?.find((c) => c.id === id)?.url ?? null}
+          linkInput={SiteLinkField}
           items={picked}
           onItemsChange={(next) => {
             setNames((current) => {

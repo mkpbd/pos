@@ -68,7 +68,7 @@ describe('B21 Easy building — what is remembered', () => {
 
 describe('B21 tour and tip texts', () => {
   it('has six steps, each with an English and a Bangla title and sentence', () => {
-    expect(TOUR_STEPS.map((s) => s.target)).toEqual(['add', 'canvas', 'picture', 'phone', 'motion', 'publish'])
+    expect(TOUR_STEPS.map((s) => s.target)).toEqual(['add', 'canvas', 'picture', 'phone', 'styles', 'publish'])
     for (const step of TOUR_STEPS) {
       for (const lang of ['en', 'bn'] as const) {
         expect(step[lang].title.length).toBeGreaterThan(3)

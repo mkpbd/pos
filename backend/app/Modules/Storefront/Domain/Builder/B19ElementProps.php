@@ -109,7 +109,7 @@ final class B19ElementProps extends ElementProps
         }
         $label = $this->text($value['label'] ?? null, "{$path}.label", 1, $max);
         $url = $value['url'] ?? null;
-        if (! is_string($url) || ! LinkTarget::isSafe($url)) {
+        if (! is_string($url) || ! LinkTarget::isSafeElementLink($url)) {
             $this->fail("{$path}.url", 'The link must be a site path such as /sale or an http(s) URL.');
 
             return null;

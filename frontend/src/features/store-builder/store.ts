@@ -165,7 +165,12 @@ export function documentFromDetail(
   }
 }
 
-export function createEditorStore(detail: DocumentDetail, now: () => number = Date.now): EditorStore {
+/** B24a: the language the editor starts editing in — Bangla when the store has it and it is the store's main language. */
+export function startEditLocale(context: { locales: readonly string[]; bootstrap: { store: { default_locale?: string } } }): 'en' | 'bn' {
+  return context.locales.includes('bn') && context.bootstrap.store.default_locale === 'bn' ? 'bn' : 'en'
+}
+
+export function createEditorStore(detail: DocumentDetail, now: () => number = Date.now, editLocale: 'en' | 'bn' = 'en'): EditorStore {
   return createStore<EditorState & EditorActions>()((set, get) => {
     const snapshot = (state: EditorState): Snapshot => ({ content: state.content, selection: state.selection, selectedIds: state.selectedIds })
     /** Sets the selection (a new value only when it changed). */
@@ -183,7 +188,7 @@ export function createEditorStore(detail: DocumentDetail, now: () => number = Da
       selectedIds: [],
       hover: null,
       device: 'desktop',
-      editLocale: 'en',
+      editLocale,
       previewAs: null,
       previewMotion: false,
       history: { past: [], future: [] },

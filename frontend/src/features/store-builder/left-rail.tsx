@@ -6,12 +6,13 @@ import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 
 /*
- * B23b: the 44 px icon rail left of the editor's panel (Add, Layers, Templates, Global | Check, Comments,
- * Insights, A/B). One toolbar with arrow-key moves; the item whose panel shows is pressed. Pressing it
- * again hides the panel (the canvas gets the room); pressing it once more shows it again.
+ * B23b: the 44 px icon rail left of the editor's panel (Add, Layers, Templates, Global, B24a Colours & fonts |
+ * Check, Comments, Insights, A/B). One toolbar with arrow-key moves; the item whose panel shows is pressed.
+ * Pressing it again hides the panel (the canvas gets the room); pressing it once more shows it again.
+ * Colours & fonts has no panel: it opens the Site styles drawer.
  */
 
-export type RailItem = 'add' | 'layers' | 'templates' | 'global' | 'check' | 'comments' | 'insights' | 'ab'
+export type RailItem = 'add' | 'layers' | 'templates' | 'global' | 'check' | 'comments' | 'insights' | 'ab' | 'styles'
 
 export type RailEntry = {
   id: RailItem
@@ -20,6 +21,10 @@ export type RailEntry = {
   /** A count badge (a `Badge` with its sr-only words). */
   badge?: ReactNode
   testId?: string
+  /** B24a: the guided tour step that points at it. */
+  tour?: string
+  /** B24a: opens a dialog instead of a panel (not a toggle). */
+  dialog?: boolean
 }
 
 export function LeftRail({ groups, active, open, onPick }: { groups: RailEntry[][]; active: RailItem; open: boolean; onPick: (item: RailItem) => void }) {
@@ -52,7 +57,7 @@ export function LeftRail({ groups, active, open, onPick }: { groups: RailEntry[]
         .filter((group) => group.length > 0)
         .map((group, index) => (
           <div key={group[0]!.id} className={cn('flex flex-col items-center gap-1', index > 0 && 'mt-1 border-t pt-2')}>
-            {group.map(({ id, label, icon: Icon, badge, testId }) => {
+            {group.map(({ id, label, icon: Icon, badge, testId, tour, dialog }) => {
               const pressed = active === id && open
               return (
                 <Tooltip key={id}>
@@ -63,10 +68,12 @@ export function LeftRail({ groups, active, open, onPick }: { groups: RailEntry[]
                       size="icon"
                       data-rail={id}
                       tabIndex={id === focusable ? 0 : -1}
-                      aria-pressed={pressed}
+                      aria-pressed={dialog ? undefined : pressed}
+                      aria-haspopup={dialog ? 'dialog' : undefined}
                       aria-current={active === id ? 'true' : undefined}
                       onClick={() => onPick(id)}
                       data-testid={testId}
+                      data-tour={tour}
                       className="relative"
                     >
                       <Icon aria-hidden />

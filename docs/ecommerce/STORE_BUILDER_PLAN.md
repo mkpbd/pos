@@ -676,3 +676,16 @@ Original questions:
   - `ManageBuilderTemplates` gains `update` / `replace` / `duplicate` and page templates (`content.sections`; the B side of an A/B test is dropped).
   - `BuilderTemplateFiles` exports and imports `pos-builder-templates` v1 files, reusing the B16 page export / import (media through the library checks, references re-mapped, custom HTML dropped without permission).
   - The templates panel's Mine tab gets a ⋯ menu, Save this page, Import and Download all.
+
+### As built — B24a speak the shop's language (2026-12-06)
+
+- **Plan:** B24a–d from the ease-of-use analysis (`.claude/reports/page-builder-ease-analysis.md`): B24a language and links, B24b catch mistakes / publish everything, B24c real Easy mode, B24d edit from a phone.
+- **Editor language:** the editor UI has been bilingual since BN3c (`i18n/{en,bn}/builder-*.ts`).
+  - `startEditLocale(canvasContext)` (`store.ts`) starts `editLocale` as `bn` when the store has Bangla and `default_locale = bn`; the toolbar has the "Edit in" chip.
+  - `buildElement` / `createElement` take the edit locale and write Bangla defaults into `translations.bn` for translatable fields only; English base defaults stay (server base-locale rules).
+- **Links:**
+  - `LinkTarget::isSafeElementLink()` = `isSafe()` + `tel:` (3–20 digits, max 40 chars) + `#` + `ANCHOR_PATTERN`. It is used by element link validators only (`ElementProps::link`, `B8ElementProps::button`, `B19ElementProps::labelledLink`, `BuilderDocumentSchema::link`). Storefront `safeUrl` mirrors it.
+  - The link picker (`inspector/fields.tsx`, `inspector/link-choices.ts`) reads WhatsApp, Facebook and phone from the canvas-context bootstrap (no new request). `SiteLinkField` offers site links only, for banners and section settings.
+  - Section anchors use the existing `section.props.anchor`; anchor + link are one undo step. `MenuLink` scrolls `#x` links smoothly.
+- **Product grid fields:** one select over `source` + `category_id` (`catalog-section-fields.tsx`), container-query layout.
+- **Shell:** Colours & fonts in the left rail (`data-tour="styles"`); Easy mode at ≤ 1366 px (matchMedia) opens in phone view with Templates; tour step Motion → styles; canvas strings in `storefront/i18n` `content.builder.canvas.*`.

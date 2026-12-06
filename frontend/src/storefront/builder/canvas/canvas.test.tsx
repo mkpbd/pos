@@ -319,6 +319,18 @@ describe('builder canvas: headers, footers and zones (B4)', () => {
     expect(screen.queryByTestId('canvas-sample')).toBeNull()
   })
 
+  it('B24a: speaks the canvas language in its samples, notes and empty text', async () => {
+    const send = mount()
+    send({ type: 'init', bootstrap: bootstrapFixture(), locale: 'bn' })
+    send(render$({ surroundings: 'zone:listing.bottom', sections: [] }))
+    // The Bangla dictionary loads first (the canvas shows English until it has).
+    await waitFor(() => expect(screen.getByTestId('canvas-empty')).toHaveTextContent('পেজটি খালি।'))
+    expect(screen.getByTestId('canvas-sample')).toHaveTextContent('পণ্যের গ্রিড (আপনার দোকান থেকে আসবে)')
+    send(render$({ surroundings: 'header', device: 'mobile' }))
+    expect(await screen.findByTestId('canvas-phone-note')).toHaveTextContent('ফোনে (768 px-এর চেয়ে সরু)')
+    expect(screen.getByTestId('canvas-sample')).toHaveTextContent('আপনার পেজের কনটেন্ট')
+  })
+
   it('B8b: draws a popup in its layout over a faded page, without any of its behaviour', async () => {
     const send = mount()
     send({ type: 'init', bootstrap: bootstrapFixture(), locale: 'en' })
