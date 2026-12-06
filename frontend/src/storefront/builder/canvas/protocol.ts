@@ -243,6 +243,8 @@ export type CanvasMessage =
   | { type: 'small-targets'; targets: SmallTarget[] }
   /** B24b (additive, v stays 1): the "Edit header" / "Edit footer" chip on the dimmed store header or footer — open that document. */
   | { type: 'open-part'; part: ChromePart }
+  /** B24c (additive, v stays 1): double-click on a slide / tile of a hero slider or banner grid `id` — open the banner form of `banner_id`. */
+  | { type: 'banner-edit'; id: string; banner_id: string }
 
 /** B24b: the store parts drawn around a page. */
 export type ChromePart = 'header' | 'footer'
@@ -269,9 +271,11 @@ export type ImageDropTarget = 'image' | 'background'
  * (the drawn order) before the element `before` (null = at the end), `into: 'items'` as new items of
  * the gallery-like element `node_id` (gallery, carousels, photo grid, horizontal gallery).
  * B22a: `into: 'page'` (node_id PAGE_DROP_ID) — the empty canvas: a new section at `index`.
+ * B24c: `banner`: the picture of the banner `banner_id` shown by the hero slider / banner grid
+ * `node_id` (one picture; the editor saves the banner record, not the page).
  */
-export type FileDropKind = 'replace' | 'background' | 'insert'
-export type FileDropTarget = { node_id: string; kind: FileDropKind; into?: 'column' | 'items' | 'page'; index?: number; before?: string | null }
+export type FileDropKind = 'replace' | 'background' | 'insert' | 'banner'
+export type FileDropTarget = { node_id: string; kind: FileDropKind; into?: 'column' | 'items' | 'page'; index?: number; before?: string | null; banner_id?: string }
 
 /** B22a: the drop target id of the empty canvas (never a node id: those are `<prefix>_<chars>`). */
 export const PAGE_DROP_ID = 'page'
@@ -287,7 +291,7 @@ export function envelope<M extends ParentMessage | CanvasMessage>(message: M): M
 }
 
 const PARENT_TYPES = new Set(['init', 'render', 'scroll-to', 'scroll-by', 'theme', 'play-motion', 'preview-motion', 'preview-scroll', 'edit-text', 'end-text-edit', 'set-locale', 'text-edit-link-result', 'preview-as', 'page-context', 'touch-targets', 'chrome'])
-const CANVAS_TYPES = new Set(['ready', 'rects', 'click', 'hover', 'key', 'text-edit-start', 'text-edit-commit', 'text-edit-cancel', 'text-edit-link', 'image-drop', 'image-replace', 'drag-files', 'drop-files', 'small-targets', 'open-part'])
+const CANVAS_TYPES = new Set(['ready', 'rects', 'click', 'hover', 'key', 'text-edit-start', 'text-edit-commit', 'text-edit-cancel', 'text-edit-link', 'image-drop', 'image-replace', 'drag-files', 'drop-files', 'small-targets', 'open-part', 'banner-edit'])
 
 function accepted(event: MessageEvent, origin: string, from: MessageEventSource | null | undefined, types: Set<string>): boolean {
   if (event.origin !== origin) return false
@@ -345,8 +349,8 @@ export function readPreviewProduct(value: unknown): string | null {
 export function isEditorShortcut(event: { key: string; ctrlKey: boolean; metaKey: boolean; altKey?: boolean }): boolean {
   const mod = event.ctrlKey || event.metaKey
   const key = event.key.toLowerCase()
-  // B9: c / v (copy and paste nodes) too, so they work while focus is in the canvas. B12: k (the command box).
-  if (mod && ['z', 'y', 'd', 'c', 'v', 'k'].includes(key)) return true
+  // B9: c / v (copy and paste nodes) too, so they work while focus is in the canvas. B12: k (the command box). B24c: \ (the focus key).
+  if (mod && ['z', 'y', 'd', 'c', 'v', 'k', '\\'].includes(key)) return true
   // B12: `?` opens the shortcut sheet (typed with Shift on most layouts, so Shift is not checked). B16: `c` comments on the selection.
   return !mod && !event.altKey && ['delete', 'backspace', 'escape', 'arrowup', 'arrowdown', '?', 'c'].includes(key)
 }

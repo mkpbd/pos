@@ -1,6 +1,7 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { routes } from '@/app/routes'
+import { envelope, type ParentMessage } from '@/storefront/builder/canvas/protocol'
 import { ELEMENT_REGISTRY } from '@/storefront/builder/registry'
 import { cloneSample } from '@/storefront/builder/test-payload'
 import type { Section } from '@/storefront/builder/types'
@@ -180,6 +181,51 @@ describe('store builder: Templates tab (B5)', () => {
     // One undo removes both sections.
     await user.click(within(screen.getByRole('banner', { name: 'Editor toolbar' })).getByRole('button', { name: 'Undo' }))
     await waitFor(() => expect(sections().map((row) => row.getAttribute('aria-label'))).toEqual(before))
+  })
+
+  it('B24c: Preview draws a template on the canvas; Cancel leaves the page and undo untouched; Insert adds what was shown as one undo step', async () => {
+    const user = userEvent.setup()
+    const calls = mockEditor()
+    renderRoutes(routes, '/storefront/builder/doc-1')
+    await screen.findByTestId('store-builder-editor')
+    const child = (screen.getByTitle(/Page canvas/) as HTMLIFrameElement).contentWindow!
+    const posted: ParentMessage[] = []
+    vi.spyOn(child, 'postMessage').mockImplementation((data: unknown) => void posted.push(data as ParentMessage))
+    act(() => void window.dispatchEvent(new MessageEvent('message', { data: envelope({ type: 'ready' }), origin: window.location.origin, source: child })))
+    const drawn = () => JSON.stringify(posted.filter((m) => m.type === 'render').at(-1) ?? null)
+    const undo = within(screen.getByRole('banner', { name: 'Editor toolbar' })).getByRole('button', { name: 'Undo' })
+    const topSections = () => within(screen.getByRole('tree')).getAllByRole('treeitem').filter((row) => row.getAttribute('aria-level') === '1').map((row) => row.getAttribute('aria-label'))
+    await user.click(screen.getByRole('button', { name: 'Layers' }))
+    const before = topSections()
+
+    await user.click(screen.getByRole('button', { name: 'Templates' }))
+    await user.click(await screen.findByRole('button', { name: 'Preview Fresh hero on the page' }))
+    let bar = await screen.findByRole('region', { name: 'Template preview' })
+    expect(bar).toHaveTextContent('Preview of “Fresh hero” — not on your page yet.')
+    await waitFor(() => expect(drawn()).toContain('Order by noon'))
+    expect(undo).toBeDisabled()
+
+    await user.click(within(bar).getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('region', { name: 'Template preview' })).not.toBeInTheDocument()
+    await waitFor(() => expect(drawn()).not.toContain('Order by noon'))
+    expect(undo).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Layers' }))
+    expect(topSections()).toEqual(before)
+    // The preview's instantiate (its imported photos / banners stay in the library, reused next time).
+    expect(calls.instantiate).toHaveLength(1)
+
+    await user.click(screen.getByRole('button', { name: 'Templates' }))
+    await user.click(await screen.findByRole('button', { name: 'Preview Fresh hero on the page' }))
+    bar = await screen.findByRole('region', { name: 'Template preview' })
+    await user.click(within(bar).getByRole('button', { name: 'Insert it' }))
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('“Fresh hero” added. 2 images were added to your media library.'))
+    // Insert adds what was previewed: no second instantiate.
+    expect(calls.instantiate).toHaveLength(2)
+    expect(screen.queryByRole('region', { name: 'Template preview' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Layers' }))
+    expect(topSections()).toHaveLength(before.length + 2)
+    await user.click(undo)
+    await waitFor(() => expect(topSections()).toEqual(before))
   })
 
   it('shows an error with a retry when templates can’t be loaded', async () => {

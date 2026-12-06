@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom'
 import { NODE_ID } from '../registry'
 import type { BuilderPage, RenderPageSection } from '../types'
 import { MAX_DROP_FILES, type CanvasMessage, type FileDropHover, type TextFieldKind } from './protocol'
-import { dropTargetOf, fileTargetAt } from './file-targets'
+import { bannerAt, dropTargetOf, fileTargetAt } from './file-targets'
 import { sanitizeRichText } from './sanitize'
 import { TextEditSession, type FormatCommand } from './text-edit'
 import { fieldTargets, imageTargetOf, indexNodes, type FieldTarget } from './text-fields'
@@ -140,7 +140,10 @@ export function useCanvasEditing({ post, sections, page, locale, selection }: Op
       if (!target || target.closest('[data-b-global]')) return
       const owner = target.closest<HTMLElement>('[data-b]')
       const id = owner?.dataset.b
-      if (!id) return
+      if (!owner || !id) return
+      // B24c: a slide / tile of a hero slider or banner grid opens that banner's form.
+      const banner = latest.current.nodes.has(id) ? bannerAt(target, owner) : null
+      if (banner) return void latest.current.post({ type: 'banner-edit', id, banner_id: banner.id })
       if (startEdit(id, undefined, { x: event.clientX, y: event.clientY, node: target })) return
       // A picture: the image itself, else the background of the node (or of the section around an empty column).
       const { nodes: index } = latest.current
@@ -213,7 +216,7 @@ export function useCanvasEditing({ post, sections, page, locale, selection }: Op
   useEffect(() => {
     let last = ''
     const tell = (over: FileDropHover | null, count?: number) => {
-      const key = over ? `${over.kind}:${over.node_id}:${over.index ?? ''}:${count ?? ''}` : ''
+      const key = over ? `${over.kind}:${over.node_id}:${over.index ?? ''}:${over.banner_id ?? ''}:${count ?? ''}` : ''
       if (key === last) return
       last = key
       latest.current.post(over ? { type: 'drag-files', over, ...(count !== undefined ? { count } : {}) } : { type: 'drag-files', over: null })

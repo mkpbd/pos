@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useRef, type Dispatch, type SetStateAction } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { storefrontKeys, type Banner } from '@/features/storefront/api'
+import { errorMessage } from '@/i18n/api-errors'
 import { translate } from '@/i18n/use-i18n'
+import { api } from '@/lib/api/client'
 import { MAX_DROP_FILES, type FileDropTarget } from '@/storefront/builder/canvas/protocol'
 import type { BuilderMedia, DocumentContext } from '@/storefront/builder/types'
+import { editPageBanner, type PageBannerEdit } from './api'
 import type { NodeUpload } from './canvas-frame'
 import { noteBlocked } from './collab/use-presence'
 import { altFromFileName, applyDroppedPictures, type DroppedPicture } from './file-drop'
@@ -16,6 +21,11 @@ import type { EditorStore } from './store'
  * library (POST /media, one after the other, progress drawn on the target), a file that can't be
  * used or fails gets its own plain message, and then the page changes once — one undo step — with
  * every picture that arrived. A description is suggested from each file name.
+ *
+ * B24c: a picture dropped on a slide / tile of a hero slider or banner grid (`kind: 'banner'`)
+ * becomes that banner's picture through the page's copy-on-write banner edit (other pages keep
+ * theirs): the desktop picture, or in phone view the phone picture when the banner has one.
+ * The banner is a record saved at once, so Undo only takes back the copy's swap into this draft.
  */
 
 type Options = {
@@ -23,10 +33,34 @@ type Options = {
   registry: ElementsMetadata
   context?: DocumentContext
   setUploads: Dispatch<SetStateAction<Record<string, NodeUpload>>>
+  /** B24c: the document whose banners are edited (banner drops need it). */
+  documentId?: string
+  /** B24c: a banner of the page was saved (as the inspector's `banner-edited`). */
+  onBannerEdited?: (bannerId: string, replaced: PageBannerEdit['replaced']) => void
 }
 
+export function useFileDrop({ store, registry, context, setUploads, documentId, onBannerEdited }: Options) {
+  const queryClient = useQueryClient()
+  /** B24c: the uploaded picture becomes the banner's (desktop, or phone in phone view when it has one). */
+  const saveBannerPicture = useCallback(
+    async (bannerId: string, mediaId: string) => {
+      if (!documentId) return
+      try {
+        const banners = await queryClient.fetchQuery({ queryKey: storefrontKeys.banners, queryFn: () => api.get<Banner[]>('/storefront/banners').then((r) => r.data), staleTime: 30_000 })
+        const banner = banners.find((b) => b.id === bannerId)
+        const phone = store.getState().device === 'mobile' && Boolean(banner?.mobile_media_id)
+        const result = await editPageBanner(documentId, bannerId, phone ? { mobile_media_id: mediaId } : { desktop_media_id: mediaId })
+        void queryClient.invalidateQueries({ queryKey: storefrontKeys.banners })
+        onBannerEdited?.(bannerId, result.replaced)
+        const what = phone ? translate('builderEditor.ufd.bannerPhone') : `${translate('builderEditor.ufd.bannerPicture')}${banner?.mobile_media_id ? ` ${translate('builderEditor.ufd.bannerPhonesKeep')}` : ''}`
+        toast.success(`${what} ${result.replaced ? translate('builderInspector.wrapped.bannerCopied') : translate('builderEditor.ufd.bannerNoUndo')}`)
+      } catch (error) {
+        toast.error(translate('builderEditor.ufd.bannerFailed', { message: errorMessage(error) }))
+      }
+    },
+    [documentId, onBannerEdited, queryClient, store],
+  )
 
-export function useFileDrop({ store, registry, context, setUploads }: Options) {
   // Uploads still running when the editor closes are stopped.
   const running = useRef(new Set<AbortController>())
   useEffect(() => {
@@ -47,9 +81,10 @@ export function useFileDrop({ store, registry, context, setUploads }: Options) {
         else usable.push(file)
       }
       if (usable.length === 0) return
-      // A background takes one picture.
-      const queue = target.kind === 'background' ? usable.slice(0, 1) : usable
-      if (usable.length > queue.length) toast.info(translate('builderEditor.ufd.bgOne'))
+      // A background (B24c: a banner) takes one picture.
+      const one = target.kind === 'background' || target.kind === 'banner'
+      const queue = one ? usable.slice(0, 1) : usable
+      if (usable.length > queue.length) toast.info(translate(target.kind === 'banner' ? 'builderEditor.ufd.bannerOne' : 'builderEditor.ufd.bgOne'))
 
       const key = target.node_id
       const total = queue.length
@@ -89,6 +124,7 @@ export function useFileDrop({ store, registry, context, setUploads }: Options) {
 
       const state = store.getState()
       if (state.readOnly) return void toast.info(translate('builderEditor.ufd.readOnly'))
+      if (target.kind === 'banner') return void (target.banner_id && (await saveBannerPicture(target.banner_id, pictures[0]!.mediaId)))
       const outcome = applyDroppedPictures(state.content, target, pictures, { breakpoint: BREAKPOINT[state.device], registry, context })
       if (outcome.placed === 0 || !state.apply(() => outcome.content, { select: outcome.select, media })) {
         toast.error(`${outcome.note ?? translate('builderEditor.ufd.unchanged')} ${translate('builderEditor.ufd.inLibrary', { count: pictures.length })}`)
@@ -101,6 +137,6 @@ export function useFileDrop({ store, registry, context, setUploads }: Options) {
       else toast.success(translate('builderEditor.ufd.added', { count: outcome.placed, check: checkAlt }))
       if (outcome.note) toast.info(outcome.note)
     },
-    [store, registry, context, setUploads],
+    [store, registry, context, setUploads, saveBannerPicture],
   )
 }

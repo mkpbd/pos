@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { ArrowLeftIcon, MonitorSmartphoneIcon } from 'lucide-react'
+import { ArrowLeftIcon } from 'lucide-react'
 import { ErrorState } from '@/components/common/state-views'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -9,6 +9,7 @@ import { ApiError } from '@/lib/api/client'
 import { useCanvasContextQuery, useDocumentQuery, useElementsQuery, type DocumentDetail } from '../api'
 import { localizeElements } from '../catalogue'
 import { Editor } from '../editor'
+import { onDemand } from '../on-demand'
 import { createEditorStore, EditorStoreContext, startEditLocale } from '../store'
 
 const FRESH_MS = 5_000
@@ -18,51 +19,23 @@ const PHONE_QUERY = '(max-width: 767.98px)'
 
 const isPhoneWidth = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(PHONE_QUERY).matches
 
-/**
- * Whether the builder opened on a phone-sized screen. Decided when the page opens; it only switches
- * from the notice to the editor (rotating a phone, widening a window) — never the other way, so a
- * narrowed desktop window does not throw away the editor and its unsaved work.
- */
-function usePhoneNotice(): boolean {
-  const [phone, setPhone] = useState(isPhoneWidth)
-  useEffect(() => {
-    if (!phone) return
-    const media = window.matchMedia(PHONE_QUERY)
-    const onChange = () => {
-      if (!media.matches) setPhone(false)
-    }
-    media.addEventListener('change', onChange)
-    return () => media.removeEventListener('change', onChange)
-  }, [phone])
-  return phone
-}
-
-/** Q1 §8: shown instead of the cramped editor on a phone. */
-function PhoneNotice() {
-  const t = useT()
-  return (
-    <main className="mx-auto flex min-h-svh max-w-md flex-col items-center justify-center gap-4 p-6 text-center">
-      <MonitorSmartphoneIcon className="size-10 text-muted-foreground" aria-hidden />
-      <h1 className="font-heading text-xl font-semibold">{t('builderChecks.editor.phoneTitle')}</h1>
-      <p className="text-sm text-muted-foreground">{t('builderChecks.editor.phoneText')}</p>
-      <Button variant="outline" asChild>
-        <Link to="/storefront/pages">
-          <ArrowLeftIcon /> {t('builderChecks.editor.back')}
-        </Link>
-      </Button>
-    </main>
-  )
-}
+/** B24d: the quick editor for phones — its own chunk, loaded only on a phone-sized screen. */
+const QuickEditor = onDemand(() => import('../quick-edit/quick-editor').then((m) => m.QuickEditor), <PhoneSkeleton />)
 
 /** /admin/storefront/builder/:documentId — the full-screen editor, outside the admin shell. */
 export function StoreBuilderEditorPage() {
   const { documentId = '' } = useParams()
-  const phone = usePhoneNotice()
-  if (phone) return <PhoneNotice />
-  return <DocumentEditorRoute key={documentId} documentId={documentId} />
+  // B24d: decided when the page opens — a phone gets the quick editor; turning it (or widening a
+  // window) keeps what is open, so edits in progress are never thrown away. "Open the full editor"
+  // switches on purpose (after saving).
+  const [quick, setQuick] = useState(isPhoneWidth)
+  useEffect(() => {
+    if (quick) void QuickEditor.preload()
+  }, [quick])
+  return <DocumentEditorRoute key={`${documentId}:${quick}`} documentId={documentId} quick={quick} onOpenFull={() => setQuick(false)} />
 }
 
-function DocumentEditorRoute({ documentId }: { documentId: string }) {
+function DocumentEditorRoute({ documentId, quick, onOpenFull }: { documentId: string; quick: boolean; onOpenFull: () => void }) {
   const document = useDocumentQuery(documentId)
   const elements = useElementsQuery()
   const context = useCanvasContextQuery()
@@ -96,9 +69,9 @@ function DocumentEditorRoute({ documentId }: { documentId: string }) {
     )
   }
 
-  if (!document.data || stale || !elements.data || !context.data) return <EditorSkeleton label={t('builderChecks.editor.opening')} />
+  if (!document.data || stale || !elements.data || !context.data) return quick ? <PhoneSkeleton /> : <EditorSkeleton label={t('builderChecks.editor.opening')} />
 
-  return <LoadedEditor detail={document.data} registry={localizeElements(elements.data)} canvasContext={context.data} />
+  return <LoadedEditor detail={document.data} registry={localizeElements(elements.data)} canvasContext={context.data} quick={quick} onOpenFull={onOpenFull} />
 }
 
 /** B23b: the editor's shape while it opens — the toolbar, the rail and the three panels. */
@@ -140,7 +113,33 @@ function EditorSkeleton({ label }: { label: string }) {
   )
 }
 
-function LoadedEditor({ detail, registry, canvasContext }: { detail: DocumentDetail; registry: Parameters<typeof Editor>[0]['registry']; canvasContext: Parameters<typeof Editor>[0]['canvasContext'] }) {
+/** B24d: the quick editor's shape while it opens — the header, the section rows and the bottom bar. */
+function PhoneSkeleton() {
+  const t = useT()
+  return (
+    <div role="status" aria-label={t('builderChecks.editor.opening')} aria-busy className="flex min-h-svh flex-col bg-background" data-testid="quick-skeleton">
+      <div className="flex h-14 items-center gap-2 border-b px-3" aria-hidden>
+        <Skeleton className="size-9" />
+        <Skeleton className="h-5 flex-1" />
+      </div>
+      <div className="flex flex-col gap-2 p-3" aria-hidden>
+        {Array.from({ length: 5 }, (_, i) => (
+          <Skeleton key={i} className="h-16 w-full" />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+type LoadedProps = {
+  detail: DocumentDetail
+  registry: Parameters<typeof Editor>[0]['registry']
+  canvasContext: Parameters<typeof Editor>[0]['canvasContext']
+  quick: boolean
+  onOpenFull: () => void
+}
+
+function LoadedEditor({ detail, registry, canvasContext, quick, onOpenFull }: LoadedProps) {
   // B24a: a Bangla-first store opens editing Bangla.
   const [store] = useState(() => createEditorStore(detail, undefined, startEditLocale(canvasContext)))
   const title = store.getState().document.title
@@ -154,7 +153,7 @@ function LoadedEditor({ detail, registry, canvasContext }: { detail: DocumentDet
   }, [title, t])
   return (
     <EditorStoreContext value={store}>
-      <Editor registry={registry} canvasContext={canvasContext} />
+      {quick ? <QuickEditor registry={registry} canvasContext={canvasContext} onOpenFull={onOpenFull} /> : <Editor registry={registry} canvasContext={canvasContext} />}
     </EditorStoreContext>
   )
 }

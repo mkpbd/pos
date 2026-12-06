@@ -95,3 +95,31 @@ export function easyGroups(groups: readonly GroupSpec[], nodeType: string): Grou
   return groups.filter((g) => EASY_GROUPS.has(g.id) || (g.id === 'size' && nodeType === 'button'))
 }
 
+/**
+ * B24c: the everyday elements the Add panel shows in Easy mode (about 30 on a page; FAQ and the
+ * contact form only exist on CMS pages). Custom HTML, charts, scroll stories, illustrations, animated
+ * icons, inner rows, spacers, maps and the other specialist parts wait behind "Show all elements".
+ */
+const EASY_ELEMENTS: ReadonlySet<string> = new Set([
+  // Content
+  'heading', 'text', 'image', 'button', 'video', 'icon_list', 'accordion', 'faq_list', 'contact_form', 'quote', 'store_hours', 'divider',
+  // Banners and marketing
+  'hero_slider', 'banner_grid', 'features_strip', 'testimonials', 'newsletter', 'newsletter_form', 'countdown', 'cta', 'flash_sale_bar',
+  // Selling
+  'product_grid', 'product_carousel', 'category_strip', 'category_card', 'hot_deals', 'order_form', 'trust_badges', 'payment_badges', 'delivery_promise',
+  // Pictures
+  'gallery', 'image_carousel', 'photo_grid',
+  // Contact and social (WhatsApp, Messenger …)
+  'social_icons', 'contact_block',
+  // A store page design's live texts and main parts
+  'dynamic_text', 'product_listing', 'blog_post_body', 'not_found_message', 'order_summary', 'cart_body', 'checkout_body',
+])
+
+/** B24c: "Show all elements" in Easy mode lasts for the session (module memory, like the inspector groups). */
+export const easyShowAll = { on: false }
+
+/** Whether Easy mode's Add panel shows a type by default on a page: the everyday list, and every product page block (a product page layout needs them all). */
+export function easyAddShows(meta: { type: string; group: string }): boolean {
+  return EASY_ELEMENTS.has(meta.type) || meta.group === 'product'
+}
+

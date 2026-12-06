@@ -290,6 +290,7 @@ export const builderTools: Translations<typeof en> = {
   'builderTools.easy.main': 'সহজ মোডে প্রধান কন্ট্রোলগুলো দেখা যায়।',
   'builderTools.easy.more': 'আরও অপশন',
   'builderTools.easy.everyDevice': 'বদল সব ডিভাইসে কাজ করবে।',
+  'builderTools.easy.showOnHint': 'কোনো সেকশন বা এলিমেন্ট শুধু ফোনে বা শুধু কম্পিউটারে দেখাতে পেজে তার ওপরের বারে ⋯ → যেখানে দেখাবে ব্যবহার করুন।',
   'builderTools.easy.ownSettings.desktop': 'ডেস্কটপে এই অংশের নিজস্ব সেটিংসও আছে। আরও অপশনে সেগুলো দেখা যায়।',
   'builderTools.easy.ownSettings.tablet': 'ট্যাবলেটে এই অংশের নিজস্ব সেটিংসও আছে। আরও অপশনে সেগুলো দেখা যায়।',
   'builderTools.easy.ownSettings.mobile': 'ফোনে এই অংশের নিজস্ব সেটিংসও আছে। আরও অপশনে সেগুলো দেখা যায়।',

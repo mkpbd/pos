@@ -33,7 +33,7 @@ import type { CanvasProduct, SmallTarget } from '@/storefront/builder/canvas/pro
 import type { CanvasThemeSettings } from '@/storefront/builder/canvas/theme-override'
 import type { RenderSection } from '@/storefront/builder/types'
 import { AddPanel } from './add-panel'
-import { elementsShowingBanners, replaceBanner } from './banner-refs'
+import { elementsShowingBanners, replaceBanner, requestBannerEdit } from './banner-refs'
 import {
   builderAdminKeys,
   discardDraft,
@@ -101,10 +101,13 @@ import { useAiSwitch } from './inspector/ai-writer-api'
 import { applyPageTranslations } from './inspector/ai-writer-page'
 import { publishInOrder, usePublishDependencies, withRun, type DependencyStatus, type PublishDependency } from './publishing/dependencies'
 import { Toolbar } from './toolbar'
-import { LeftRail, RAIL_BADGE, type RailEntry, type RailItem } from './left-rail'
+import { InspectorDock, LeftRail, RAIL_BADGE, type RailEntry, type RailItem } from './left-rail'
+import { isNarrowScreen, readInspectorFolded, writeInspectorFolded } from './panel-layout'
 import { PanelHeader } from './panel-header'
 import { findNode, setColumnPreset, setNode, type DropTarget } from './tree'
-import { useTemplateInserter } from './templates/use-insert-template'
+import { useTemplateInserter, type TemplateInserter } from './templates/use-insert-template'
+import { insertSections } from './templates/model'
+import { TemplatePreviewBar } from './templates/preview-bar'
 import type { BuilderContent, BuilderNode, Column, Device, DocumentSection, InnerRowElement, Section } from '@/storefront/builder/types'
 import { usePreviewData } from './use-preview-data'
 import { readPopupSettings } from './popup-model'
@@ -167,9 +170,6 @@ const TemplatesPanel = onDemand(() => import('./templates/templates-panel').then
 export const EDITOR_LOCALE = 'en'
 
 const AUTOSCROLL_EDGE = 48
-
-/** B24a: laptop screens where the desktop frame is drawn at about half size; Easy mode starts in phone view there. */
-const EASY_NARROW = '(max-width: 1366px)'
 
 /** Said when something inside a drawn global section is edited here (read when shown: the admin's language). */
 const globalNote = () => translate('builderEditor.global.note')
@@ -479,6 +479,13 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   const [tab, setTab] = useState<'add' | 'layers' | 'templates' | 'global'>('add')
   // B23b: the left panel hidden by pressing its rail item again (until another panel opens).
   const [collapsed, setCollapsed] = useState<{ item: RailItem; key: string } | null>(null)
+  // B24c: the settings panel folded to a strip (per session); the focus key (Ctrl/⌘ + \) hides both panels.
+  const [inspectorFolded, setInspectorFolded] = useState(readInspectorFolded)
+  const foldInspector = (folded: boolean) => {
+    writeInspectorFolded(folded)
+    setInspectorFolded(folded)
+  }
+  const [focusMode, setFocusMode] = useState(false)
   // B9: the Global tab where global sections fit (not in popups or in a global itself); no templates inside a global.
   const showGlobalTab = !single && globalContextFor(context) !== null
   const showTemplatesTab = !single
@@ -542,7 +549,8 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   // once, when we know who it is; what the person picks afterwards stays.
   const [phoneStart, setPhoneStart] = useState<boolean | null>(null)
   if (phoneStart === null && meId !== null) {
-    const phone = easy && window.matchMedia?.(EASY_NARROW).matches === true
+    // Laptop screens draw the desktop frame at about half size.
+    const phone = easy && isNarrowScreen()
     setPhoneStart(phone)
     if (phone && showTemplatesTab && tab === 'add') setTab('templates')
   }
@@ -627,7 +635,10 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
 
   /* ---------------------------------------------------------------- canvas data ------------ */
   // B9: each global section reference is drawn as its global's draft (see global-sections.ts).
-  const expanded = useMemo(() => expandGlobals(content, globals ?? new Map(), context), [content, globals, context])
+  // B24c: a previewed template is drawn in place, never added to the draft (no undo step, no autosave).
+  const ghost = templates.preview ?? null
+  const drawnContent = useMemo(() => (ghost ? insertSections(content, ghost.sections, Math.min(ghost.at, content.sections.length)) : content), [content, ghost])
+  const expanded = useMemo(() => expandGlobals(drawnContent, globals ?? new Map(), context), [drawnContent, globals, context])
   const preview = usePreviewData(expanded.content, { locale: canvasLocale, localMedia, enabled: true })
   // Scheduled nodes change state with time: the clock the canvas tree is computed with ticks each minute.
   const [now, setNow] = useState(() => Date.now())
@@ -663,7 +674,18 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   /* ---------------------------------------------------------------- B10 edit on the page -- */
   const [uploads, setUploads] = useState<Record<string, NodeUpload>>({})
   // B21: picture files dropped from the computer (replace, background, new pictures, gallery items).
-  const dropFiles = useFileDrop({ store, registry, context, setUploads })
+  // A banner of the page was saved (inspector form, B24c picture drop): a copy replaces the
+  // original in this draft (one undo step, autosaved as usual) and the elements showing it resolve again.
+  const refreshPreview = preview.refresh
+  const bannerEdited = useCallback(
+    (bannerId: string, replaced: { old_id: string; new_id: string } | null) => {
+      if (replaced) store.getState().apply((c) => replaceBanner(c, replaced.old_id, replaced.new_id))
+      const ids = replaced ? [replaced.old_id, replaced.new_id] : [bannerId]
+      return refreshPreview(elementsShowingBanners(store.getState().content, ids))
+    },
+    [store, refreshPreview],
+  )
+  const dropFiles = useFileDrop({ store, registry, context, setUploads, documentId: documentInfo.id, onBannerEdited: bannerEdited })
   const [replaceId, setReplaceId] = useState<string | null>(null)
   const [linkRequest, setLinkRequest] = useState<{ url: string | null } | null>(null)
   const fontsQuery = useStoreFonts()
@@ -707,6 +729,8 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
     [applyPicture, insideGlobal, store],
   )
 
+  // The inspector field to show (page check "Fix it", B24c a double-clicked banner).
+  const [focus, setFocus] = useState<{ nodeId: string | null; tab: PageCheckTab; field: string | null; token: number } | null>(null)
   const onCanvasEdit = useCallback(
     (message: CanvasEditMessage) => {
       const state = store.getState()
@@ -755,9 +779,16 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
           if (state.selection !== message.id) state.select(message.id)
           setReplaceId(message.id)
           return
+        case 'banner-edit':
+          // B24c: a double-clicked slide / tile — the Content tab, with that banner's form open.
+          if (insideGlobal(message.id)) return void toast.info(globalNote())
+          if (state.selection !== message.id) state.select(message.id)
+          requestBannerEdit(message.id, message.banner_id)
+          setFocus((f) => ({ nodeId: message.id, tab: 'content', field: null, token: (f?.token ?? 0) + 1 }))
+          return
       }
     },
-    [store, insideGlobal, canvas, context, bangla, dropPicture, dropFiles, setLinkRequest, setReplaceId],
+    [store, insideGlobal, canvas, context, bangla, dropPicture, dropFiles, setLinkRequest, setReplaceId, setFocus],
   )
 
   // An edit in progress ends when another node is chosen (committed), on a device switch (committed) or an undo / redo (cancelled).
@@ -860,7 +891,6 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   const check = usePageCheck({ content: expanded.content, draft: content, documentId: documentInfo.id, document: { kind: documentInfo.kind, key: documentInfo.key }, theme: checkTheme, media: preview.media, touch: smallTargets, data: preview.data, bangla: checkBangla, ai: aiOn && canManage })
   const runServerCheck = check.runServer
   const [translateOpen, setTranslateOpen] = useState(false)
-  const [focus, setFocus] = useState<{ nodeId: string | null; tab: PageCheckTab; field: string | null; token: number } | null>(null)
   const openCheck = useCallback(() => {
     setCheckOpen(true)
     setCollapsed(null)
@@ -962,6 +992,11 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
         state.redo()
         return true
       }
+      // B24c: the focus key hides both panels; pressed again it shows them.
+      if (mod && key.key === '\\') {
+        setFocusMode((on) => !on)
+        return true
+      }
       // B12: the command box and the shortcut sheet.
       if (mod && k === 'k') {
         takeFocusFromCanvas()
@@ -1028,7 +1063,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
       }
       return false
     },
-    [commands, store, editText],
+    [commands, store, editText, setFocusMode],
   )
 
   useEffect(() => {
@@ -1513,8 +1548,8 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
     if (item.kind === 'template') {
       if (single) return
       // Templates are whole sections: they only go between sections.
-      if (target.kind === 'new-section') void templates.insert({ id: item.id, name: item.name }, target.index)
-    } else if (item.kind === 'new') void commands.insert(item.type, target)
+      if (target.kind === 'new-section') void templateInserter.insert({ id: item.id, name: item.name }, target.index)
+    } else if (item.kind === 'new') void commands.insert(item.type, target).then((ok) => ok && hideAfterInsert())
     else {
       commands.move(item.id, target)
       commands.reveal(item.id)
@@ -1701,10 +1736,15 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   const railActive: RailItem = checkOpen ? 'check' : insightsShown ? 'insights' : abShown ? 'ab' : commentsShown ? 'comments' : tab
   // What is open; a change (any panel opened from anywhere) shows a hidden panel again.
   const railKey = `${checkOpen}|${insights.open}|${ab?.open ?? false}|${comments.open}|${tab}`
-  const panelHidden = collapsed !== null && collapsed.item === railActive && collapsed.key === railKey
+  // B24c: the focus key hides it too (a rail press ends that).
+  const panelHidden = focusMode || (collapsed !== null && collapsed.item === railActive && collapsed.key === railKey)
   const pickRail = (item: RailItem) => {
     // B24a: Colours & fonts opens the Site styles drawer; the panel stays as it is.
     if (item === 'styles') return setStylesOpen(true)
+    if (focusMode) {
+      setFocusMode(false)
+      if (item === railActive) return setCollapsed(null)
+    }
     if (item === railActive) return setCollapsed(panelHidden ? null : { item, key: railKey })
     setCollapsed(null)
     if (item === 'check') return openCheck()
@@ -1716,6 +1756,18 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
     if (item === 'insights') return insights.setOpen(true)
     if (item === 'comments') return comments.setOpen(true)
     setTab(item)
+  }
+  // B24c: on a laptop screen (≤ 1366 px) the Add / Templates panel steps aside after an insert from it (its rail item shows it again).
+  const hideAfterInsert = () => {
+    if ((railActive === 'add' || railActive === 'templates') && !panelHidden && isNarrowScreen()) setCollapsed({ item: railActive, key: railKey })
+  }
+  const templateInserter: TemplateInserter = {
+    ...templates,
+    insert: (template, index) =>
+      templates.insert(template, index).then((ok) => {
+        if (ok) hideAfterInsert()
+        return ok
+      }),
   }
   const railTabs: Record<'add' | 'layers' | 'templates' | 'global', RailEntry> = {
     add: { id: 'add', label: t('builderEditor.tab.add'), icon: PlusIcon },
@@ -1922,7 +1974,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
               {tab === 'add' && (
                 // B16: nothing can be added while someone else edits.
                 <fieldset disabled={readOnly} className="m-0 flex min-h-0 min-w-0 flex-1 flex-col border-0 p-0">
-                  <AddPanel registry={registry} context={context} template={template} canCustomHtml={canCustomHtml} />
+                  <AddPanel registry={registry} context={context} template={template} canCustomHtml={canCustomHtml} onInserted={hideAfterInsert} />
                 </fieldset>
               )}
               {tab === 'layers' && <LayersPanel indicator={layerDrop?.indicator ?? null} />}
@@ -1933,7 +1985,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
               )}
               {tab === 'templates' && (
                 <fieldset disabled={readOnly} className="m-0 flex min-h-0 min-w-0 flex-1 flex-col border-0 p-0">
-                  <TemplatesPanel context={context} currentPreset={themeSettings?.preset ?? null} inserter={templates} enabled />
+                  <TemplatesPanel context={context} currentPreset={themeSettings?.preset ?? null} inserter={templateInserter} enabled />
                 </fieldset>
               )}
             </div>
@@ -1977,6 +2029,14 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
                 )}
               </div>
             )}
+            {ghost && (
+              <TemplatePreviewBar
+                name={ghost.template.name}
+                pending={templates.pendingId !== null}
+                onInsert={() => void templateInserter.insert(ghost.template)}
+                onCancel={() => templates.cancelPreview?.()}
+              />
+            )}
             <CanvasFrame
               surroundings={surroundings}
               chrome={chrome}
@@ -2003,6 +2063,8 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
               onSelect={(id, gesture) => {
                 const owner = ownerOf(id)
                 const state = store.getState()
+                // B24c: a previewed template's sections are not on the page yet.
+                if (owner && ghost && !findNode(state.content, owner)) return
                 // B12: Ctrl/Cmd+click adds or takes out, Shift+click adds the items between.
                 if (owner && gesture?.toggle) state.toggleSelect(owner)
                 else if (owner && gesture?.range) state.selectRange(owner)
@@ -2040,7 +2102,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
             </Later>
             <CanvasTips />
           </main>
-          <div className="flex w-80 shrink-0 flex-col border-l bg-background" data-testid="inspector-panel" data-tour="picture">
+          <InspectorDock folded={inspectorFolded} overlay={selection !== null || selectedIds.length > 0} hidden={focusMode} onFold={foldInspector}>
             {/* B9: a global section reference has its own panel; so does a global's document with nothing selected. */}
             {selectedRef ? <GlobalRefPanel node={selectedRef} /> : globalSettings && <GlobalDocPanel onOpenSiteStyles={() => setStylesOpen(true)} />}
             {/* The inspector stays mounted (it hosts the new-element setup dialog). */}
@@ -2110,20 +2172,13 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
                     }
                     case 'change-address':
                       return setAddressOpen(true)
-                    case 'banner-edited': {
-                      // A copy: this draft shows it instead of the original (one undo step, autosaved as usual).
-                      if (command.replaced) {
-                        const { old_id, new_id } = command.replaced
-                        state.apply((c) => replaceBanner(c, old_id, new_id))
-                      }
-                      const ids = command.replaced ? [command.replaced.old_id, command.replaced.new_id] : [command.bannerId]
-                      return preview.refresh(elementsShowingBanners(store.getState().content, ids))
-                    }
+                    case 'banner-edited':
+                      return bannerEdited(command.bannerId, command.replaced)
                   }
                 }}
               />
             </div>
-          </div>
+          </InspectorDock>
         </div>
       </div>
       <DragOverlay dropAnimation={null}>

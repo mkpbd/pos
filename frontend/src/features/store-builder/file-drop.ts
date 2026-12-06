@@ -247,6 +247,7 @@ export function dropLabel(target: Pick<FileDropTarget, 'kind' | 'into'>, count?:
   const many = count !== undefined && count > 1
   if (target.kind === 'replace') return many ? t('builderEditor.fd.label.replaceMany', { more: count - 1 }) : t('builderEditor.picture.replaceTitle')
   if (target.kind === 'background') return t('builderEditor.fd.label.background')
+  if (target.kind === 'banner') return t('builderEditor.fd.label.banner')
   if (target.into === 'items') return many ? t('builderEditor.fd.label.galleryMany', { count }) : t('builderEditor.fd.label.gallery')
   return many ? t('builderEditor.fd.label.hereMany', { count }) : t('builderEditor.fd.label.here')
 }

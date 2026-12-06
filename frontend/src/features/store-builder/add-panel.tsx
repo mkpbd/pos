@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useDraggable } from '@dnd-kit/core'
 import { SearchIcon } from 'lucide-react'
 import { EmptyState } from '@/components/common/state-views'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useT } from '@/i18n/use-i18n'
@@ -12,6 +13,8 @@ import { customHtmlDenied, useCommands } from './commands'
 import { allowedIn, type ElementContext } from './document-kind'
 import type { Dragged } from './drop-targets'
 import { ElementIcon } from './element-icon'
+import { useEaseUi } from './easy/ease-context'
+import { easyAddShows, easyShowAll } from './easy/ease-store'
 import { coreInsertRefusal } from './store-page-core'
 import { useEditor } from './store'
 import type { StoreTemplateKey } from '@/storefront/builder/templates/types'
@@ -19,7 +22,7 @@ import { SectionTitle } from './panel-header'
 
 type TypeMeta = ElementsMetadata['types'][number]
 
-function CatalogueItem({ meta, disabledReason }: { meta: TypeMeta; disabledReason?: string }) {
+function CatalogueItem({ meta, disabledReason, onInserted }: { meta: TypeMeta; disabledReason?: string; onInserted?: () => void }) {
   const commands = useCommands()
   const t = useT()
   const dragged: Dragged = { kind: 'new', type: meta.type }
@@ -41,7 +44,7 @@ function CatalogueItem({ meta, disabledReason }: { meta: TypeMeta; disabledReaso
             aria-label={t('builderEditor.add.item', { label: meta.label })}
             aria-disabled={disabled || undefined}
             data-testid={`add-${meta.type}`}
-            onClick={() => void commands.insert(meta.type)}
+            onClick={() => void commands.insert(meta.type).then((ok) => ok && onInserted?.())}
             className={cn(
               'flex w-full cursor-grab flex-col items-center gap-1.5 rounded-lg border bg-background p-2.5 text-center text-xs font-medium transition-colors outline-none hover:border-builder-accent/60 hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing',
               isDragging && 'opacity-50',
@@ -65,18 +68,34 @@ function CatalogueItem({ meta, disabledReason }: { meta: TypeMeta; disabledReaso
  * B14: a store page design shows its own main part only (the product list on shop, category,
  * brand and search; the blog post; the order details; the page-not-found message), greyed out
  * once it is on the page.
+ * B24c: Easy mode shows the everyday elements (easyAddShows) with "Show all elements" for the rest
+ * (for the session) — not in headers, footers and popups, whose lists are short already; a search
+ * always looks through every element. `onInserted`: a click added one.
  */
-export function AddPanel({ registry, context = 'page', template = null, canCustomHtml = true }: { registry: ElementsMetadata; context?: ElementContext; template?: StoreTemplateKey | null; canCustomHtml?: boolean }) {
+export function AddPanel({ registry, context = 'page', template = null, canCustomHtml = true, onInserted }: { registry: ElementsMetadata; context?: ElementContext; template?: StoreTemplateKey | null; canCustomHtml?: boolean; onInserted?: () => void }) {
   const t = useT()
   const [query, setQuery] = useState('')
   const content = useEditor((s) => s.content)
-  const groups = useMemo(() => {
+  const { easy } = useEaseUi()
+  const [showAll, setShowAll] = useState(easyShowAll.on)
+  const searching = query.trim() !== ''
+  // Headers, footers and popups have short catalogues of their own already.
+  const short = easy && !showAll && !searching && context !== 'header' && context !== 'footer' && context !== 'popup'
+  const { groups, more } = useMemo(() => {
     const q = query.trim().toLowerCase()
     const matches = registry.types.filter((meta) => allowedIn(meta, context, template) && (!q || meta.label.toLowerCase().includes(q) || (ELEMENT_HINTS[meta.type] ?? '').toLowerCase().includes(q)))
+    const shown = short ? matches.filter(easyAddShows) : matches
     // A group the editor doesn't know goes under Content rather than disappearing.
     const groupOf = (meta: TypeMeta) => ((GROUP_ORDER as string[]).includes(meta.group) ? meta.group : 'content')
-    return GROUP_ORDER.map((group) => ({ group, items: matches.filter((meta) => groupOf(meta) === group) })).filter((entry) => entry.items.length > 0)
-  }, [query, registry.types, context, template])
+    return {
+      groups: GROUP_ORDER.map((group) => ({ group, items: shown.filter((meta) => groupOf(meta) === group) })).filter((entry) => entry.items.length > 0),
+      more: matches.length - shown.length,
+    }
+  }, [query, registry.types, context, template, short])
+  const toggleAll = (on: boolean) => {
+    easyShowAll.on = on
+    setShowAll(on)
+  }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -94,11 +113,21 @@ export function AddPanel({ registry, context = 'page', template = null, canCusto
             </SectionTitle>
             <ul className="grid grid-cols-2 gap-2">
               {items.map((meta) => (
-                <CatalogueItem key={meta.type} meta={meta} disabledReason={meta.type === 'custom_html' && !canCustomHtml ? customHtmlDenied() : (coreInsertRefusal(content, meta.type, template) ?? undefined)} />
+                <CatalogueItem key={meta.type} meta={meta} onInserted={onInserted} disabledReason={meta.type === 'custom_html' && !canCustomHtml ? customHtmlDenied() : (coreInsertRefusal(content, meta.type, template) ?? undefined)} />
               ))}
             </ul>
           </section>
         ))}
+        {short && more > 0 && (
+          <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={() => toggleAll(true)} data-testid="add-show-all">
+            {t('builderEditor.add.showAll', { count: more })}
+          </Button>
+        )}
+        {easy && showAll && !searching && (
+          <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={() => toggleAll(false)} data-testid="add-show-fewer">
+            {t('builderEditor.add.showFewer')}
+          </Button>
+        )}
       </div>
     </div>
   )

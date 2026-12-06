@@ -2,7 +2,8 @@
 /*
  * B23a: the page builder's first-open bundle budget. Reads a Vite manifest and adds up what the
  * browser downloads when the editor opens (the editor page chunk plus every chunk it imports
- * statically, minus what the back office already loaded) and what the canvas iframe loads.
+ * statically, minus what the back office already loaded), what the canvas iframe loads and
+ * (B24d) the phone quick editor's own chunk.
  * Fails when any of them grows past its budget (the B23a size + 10 %).
  *
  *   npm run check:builder-bundle
@@ -20,6 +21,8 @@ const BUDGET = {
   editorChunk: 103_122,
   /** The canvas iframe (/admin/builder-canvas) with all it imports. */
   canvas: 474_740,
+  /** B24d: the phone quick editor's own chunk (loaded on demand below 768 px; B24d size 8 279 + 10 %). */
+  quickChunk: 9_107,
 }
 
 const dir = process.argv[2] ?? 'dist'
@@ -50,6 +53,7 @@ const results = {
   editor: size(editorKeys),
   editorChunk: size(['src/features/store-builder/pages/editor-page.tsx']),
   canvas: size([...closure('builder-canvas.html')]),
+  quickChunk: size(['src/features/store-builder/quick-edit/quick-editor.tsx']),
 }
 
 const kb = (n) => `${(n / 1024).toFixed(1)} kB`

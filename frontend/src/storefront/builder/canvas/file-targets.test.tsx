@@ -1,4 +1,4 @@
-import { act, createEvent, fireEvent, render, screen } from '@testing-library/react'
+import { act, createEvent, fireEvent, render, renderHook, screen } from '@testing-library/react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router'
 import { bootstrapFixture } from '../../test-fixtures'
@@ -8,6 +8,8 @@ import { dropTargetOf, fileTargetAt, galleryListOf } from './file-targets'
 import { envelope, PAGE_DROP_ID, readCanvasMessage, type ParentMessage } from './protocol'
 import { createCanvasQueryClient } from './query-client'
 import type { TreeNode } from './text-fields'
+import { useCanvasEditing } from './use-canvas-editing'
+import type { RenderPageSection } from '../types'
 
 /* B21: picture files dragged from the computer onto the canvas — where they land, and what the canvas tells the editor. */
 
@@ -118,8 +120,50 @@ describe('B21 file drop targets', () => {
     expect(fileTargetAt(q('s_bgpic'), { x: 10, y: 805 }, nodes)).toMatchObject({ node_id: 's_bgpic', kind: 'background' })
   })
 
-  it('the protocol accepts drag-files and drop-files from the canvas', () => {
-    for (const type of ['drag-files', 'drop-files']) {
+  it('B24c: a slide / tile of a hero slider or banner grid is that banner’s picture; Shift and other sections keep the background', () => {
+    document.body.innerHTML = `
+      <section data-b="s_h"><div data-b="c_h"><div data-b="e_slider"><div data-b-banner="ban-1"><h2>Eid sale</h2></div></div></div></section>
+      <section data-b="s_t"><div data-b="c_t"><p data-b="e_t">Text</p></div></section>`
+    const q = (id: string) => document.querySelector(`[data-b="${id}"]`)!
+    box(q('s_h'), 0, 0, 1000, 400)
+    box(q('c_h'), 0, 0, 1000, 400)
+    box(q('e_slider'), 0, 0, 1000, 400)
+    box(document.querySelector('[data-b-banner]')!, 0, 0, 1000, 400)
+    box(q('s_t'), 0, 400, 1000, 300)
+    box(q('c_t'), 0, 400, 1000, 300)
+    box(q('e_t'), 0, 450, 1000, 200)
+    const nodes = new Map<string, TreeNode>([
+      ['s_h', { id: 's_h', type: 'section', style: {} }],
+      ['c_h', { id: 'c_h', type: 'column', style: {} }],
+      ['e_slider', { id: 'e_slider', type: 'hero_slider', props: { items: [{ item_type: 'banner', item_id: 'ban-1' }] } }],
+      ['s_t', { id: 's_t', type: 'section', style: {} }],
+      ['c_t', { id: 'c_t', type: 'column', style: {} }],
+      ['e_t', { id: 'e_t', type: 'text' }],
+    ])
+    const hit = fileTargetAt(document.querySelector('[data-b-banner] h2'), { x: 500, y: 200 }, nodes)
+    expect(hit).toEqual({ node_id: 'e_slider', kind: 'banner', banner_id: 'ban-1', rect: { x: 0, y: 0, w: 1000, h: 400 } })
+    expect(dropTargetOf(hit!)).toEqual({ node_id: 'e_slider', kind: 'banner', banner_id: 'ban-1' })
+    expect(fileTargetAt(document.querySelector('[data-b-banner] h2'), { x: 500, y: 200 }, nodes, { background: true })).toMatchObject({ node_id: 's_h', kind: 'background' })
+    // A normal section still takes the picture as its background.
+    expect(fileTargetAt(q('e_t'), { x: 10, y: 550 }, nodes)).toMatchObject({ node_id: 's_t', kind: 'background' })
+  })
+
+  it('B24c: a double-click on a slide asks the editor for that banner’s form', () => {
+    document.body.innerHTML = `<section data-b="s_h"><div data-b="c_h"><div data-b="e_slider"><p>Title</p><div data-b-banner="ban-1"><h2>Eid sale</h2></div></div></div></section>`
+    const sections = [{ id: 's_h', type: 'section', columns: [{ id: 'c_h', elements: [{ id: 'e_slider', type: 'hero_slider', props: {} }] }] }] as unknown as RenderPageSection[]
+    const post = vi.fn()
+    const { result } = renderHook(() => useCanvasEditing({ post, sections, page: null, locale: 'en', selection: null }))
+    const dblClick = (target: Element) => act(() => result.current.onDoubleClick({ target, clientX: 1, clientY: 1 } as unknown as MouseEvent))
+    dblClick(document.querySelector('[data-b-banner] h2')!)
+    expect(post).toHaveBeenCalledWith({ type: 'banner-edit', id: 'e_slider', banner_id: 'ban-1' })
+    // Outside the slides: no banner form.
+    post.mockClear()
+    dblClick(document.querySelector('[data-b="e_slider"] > p')!)
+    expect(post).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'banner-edit' }))
+  })
+
+  it('the protocol accepts drag-files, drop-files and banner-edit from the canvas', () => {
+    for (const type of ['drag-files', 'drop-files', 'banner-edit']) {
       const event = new MessageEvent('message', { data: envelope({ type } as never), origin: ORIGIN, source: window })
       expect(readCanvasMessage(event, ORIGIN, window)).toMatchObject({ type })
     }

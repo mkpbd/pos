@@ -7,6 +7,7 @@ import { bootstrapFixture } from '@/storefront/test-fixtures'
 import { makeCurrentUser } from '@/test/fixtures'
 import { mockApi, ok, renderRoutes } from '@/test/utils'
 import { detail } from './test-helpers'
+import { easeKey, TIP_IDS, writeEase } from './easy/ease-store'
 import { preloadInspectorForms } from './inspector/lazy-forms'
 
 // B23a: the element forms load on demand; fetch them first so they render straight away.
@@ -155,8 +156,13 @@ describe('store builder editor: document kinds (B4)', () => {
     expect(addable()).not.toContain('add-faq_list')
   })
 
+  // B24c: Easy mode keeps custom HTML behind "Show all elements"; these look at the full catalogue.
+  const fullMode = () => writeEase('u-1', { easy: false, tourSeen: true, tips: [...TIP_IDS] })
+  afterEach(() => window.localStorage.removeItem(easeKey('u-1')))
+
   it('custom HTML is greyed out without its permission', async () => {
     const user = userEvent.setup()
+    fullMode()
     mockKind({})
     renderRoutes(routes, '/storefront/builder/doc-1')
     const item = await screen.findByTestId('add-custom_html')
@@ -169,6 +175,7 @@ describe('store builder editor: document kinds (B4)', () => {
   })
 
   it('custom HTML can be added with the permission', async () => {
+    fullMode()
     mockKind({}, ['storefront.view', 'storefront.manage', 'storefront.custom_html'])
     renderRoutes(routes, '/storefront/builder/doc-1')
     expect(await screen.findByTestId('add-custom_html')).not.toHaveAttribute('aria-disabled')

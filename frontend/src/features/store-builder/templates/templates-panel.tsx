@@ -1,7 +1,7 @@
 import { useContext, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useDraggable } from '@dnd-kit/core'
-import { BookmarkPlusIcon, CopyIcon, DownloadIcon, EllipsisIcon, Loader2Icon, PencilIcon, PlusIcon, RefreshCwIcon, SearchIcon, Trash2Icon, UploadIcon } from 'lucide-react'
+import { BookmarkPlusIcon, CopyIcon, DownloadIcon, EllipsisIcon, EyeIcon, Loader2Icon, PencilIcon, PlusIcon, RefreshCwIcon, SearchIcon, Trash2Icon, UploadIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
@@ -96,7 +96,20 @@ function useTemplateDrag(template: BuilderTemplate, name: string, disabled: bool
   return { setNodeRef, isDragging, pointerListeners }
 }
 
-function TemplateCard({ template, pending, disabled, onInsert, actions }: { template: BuilderTemplate; pending: boolean; disabled: boolean; onInsert: () => void; actions?: ReactNode }) {
+/** B24c: "Preview" — the template drawn on the canvas before it is inserted. */
+function PreviewButton({ name, shown, disabled, onPreview, compact = false }: { name: string; shown: boolean; disabled: boolean; onPreview: () => void; compact?: boolean }) {
+  const t = useT()
+  return (
+    <Button type="button" size={compact ? 'icon-sm' : 'sm'} variant={shown ? 'secondary' : 'ghost'} disabled={disabled} aria-pressed={shown} aria-label={t('builderChecks.templates.previewAria', { name })} title={t('builderChecks.templates.preview')} onClick={onPreview}>
+      <EyeIcon aria-hidden />
+      {!compact && t('builderChecks.templates.preview')}
+    </Button>
+  )
+}
+
+type CardProps = { template: BuilderTemplate; pending: boolean; disabled: boolean; onInsert: () => void; preview?: { shown: boolean; onPreview: () => void } }
+
+function TemplateCard({ template, pending, disabled, onInsert, preview, actions }: CardProps & { actions?: ReactNode }) {
   const t = useT()
   const name = templateName(template)
   const description = templateText(template)
@@ -122,6 +135,7 @@ function TemplateCard({ template, pending, disabled, onInsert, actions }: { temp
           {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : <PlusIcon aria-hidden />}
           {pending ? t('builderChecks.templates.adding') : t('builderChecks.templates.insert')}
         </Button>
+        {preview && <PreviewButton name={name} shown={preview.shown} disabled={disabled} onPreview={preview.onPreview} />}
         {actions}
       </div>
     </li>
@@ -129,7 +143,7 @@ function TemplateCard({ template, pending, disabled, onInsert, actions }: { temp
 }
 
 /** B23c: an own template in the Mine library — name, kind and category, Insert and the ⋯ menu. */
-function MineRow({ template, pending, disabled, onInsert, actions }: { template: BuilderTemplate; pending: boolean; disabled: boolean; onInsert: () => void; actions: ReactNode }) {
+function MineRow({ template, pending, disabled, onInsert, preview, actions }: CardProps & { actions: ReactNode }) {
   const t = useT()
   const name = template.name
   const { setNodeRef, isDragging, pointerListeners } = useTemplateDrag(template, name, disabled)
@@ -150,6 +164,7 @@ function MineRow({ template, pending, disabled, onInsert, actions }: { template:
       <Button type="button" size="icon-sm" variant="outline" disabled={disabled} aria-label={t('builderChecks.templates.insertAria', { name })} title={t('builderChecks.templates.insert')} onClick={onInsert}>
         {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : <PlusIcon aria-hidden />}
       </Button>
+      {preview && <PreviewButton name={name} shown={preview.shown} disabled={disabled} onPreview={preview.onPreview} compact />}
       {actions}
     </li>
   )
@@ -241,7 +256,16 @@ export function TemplatesPanel({ context, currentPreset, inserter, enabled = tru
     <ul className={cn('flex flex-col', mineView ? 'gap-1.5' : 'gap-3')}>
       {items.map((template) => {
         const menu = template.source === 'mine' ? <MineMenu template={template} actions={actions} /> : undefined
-        const props = { template, pending: inserter.pendingId === template.id, disabled: inserter.pendingId !== null, onInsert: () => insertTemplate(template) }
+        const shown = inserter.preview?.template.id === template.id
+        const showPreview = inserter.showPreview
+        const props: CardProps = {
+          template,
+          pending: inserter.pendingId === template.id,
+          disabled: inserter.pendingId !== null,
+          onInsert: () => insertTemplate(template),
+          // B24c: a second press ends the preview.
+          ...(showPreview ? { preview: { shown, onPreview: () => (shown ? inserter.cancelPreview?.() : void showPreview({ id: template.id, name: templateName(template) })) } } : {}),
+        }
         return mineView ? <MineRow key={template.id} {...props} actions={menu} /> : <TemplateCard key={template.id} {...props} actions={menu} />
       })}
     </ul>

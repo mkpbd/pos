@@ -84,7 +84,7 @@ function OptionalColor({ label, value, onChange }: { label: string; value: strin
  * is edited in place (its Edit button, thumbnail or name). `saveEdit` replaces the default
  * banner update (the store builder's copy-on-write edit); `linkInput` the banner form's link boxes.
  */
-export function BannerChooser({ placement, value, onChange, limits, error, saveEdit, linkInput }: {
+export function BannerChooser({ placement, value, onChange, limits, error, saveEdit, linkInput, openEdit, onOpenEditDone }: {
   placement: BannerPlacement
   value: string[]
   onChange: (ids: string[]) => void
@@ -92,13 +92,22 @@ export function BannerChooser({ placement, value, onChange, limits, error, saveE
   error?: string
   saveEdit?: BannerSave
   linkInput?: ComponentType<BannerLinkInputProps>
+  /** B24c (store builder): show this chosen banner's form (once it is loaded); `onOpenEditDone` when that form closes. */
+  openEdit?: string | null
+  onOpenEditDone?: () => void
 }) {
   const t = useT()
   const banners = useBannersQuery()
   const [creating, setCreating] = useState(false)
-  const [editing, setEditing] = useState<Banner | null>(null)
+  const [chosen, setChosen] = useState<Banner | null>(null)
   const available = (banners.data ?? []).filter((b) => b.placement === placement)
   const byId = new Map(available.map((b) => [b.id, b]))
+  const requested = openEdit && value.includes(openEdit) ? byId.get(openEdit) : undefined
+  const editing = chosen ?? requested ?? null
+  const setEditing = (banner: Banner | null) => {
+    setChosen(banner)
+    if (banner === null && requested) onOpenEditDone?.()
+  }
   const media = useMediaLookup(available.map((b) => b.desktop_media_id))
   const rest = available.filter((b) => !value.includes(b.id))
   const canAdd = value.length < limits.max

@@ -24,6 +24,35 @@ export function elementsShowingBanners(content: BuilderContent, bannerIds: reado
     .map((element) => element.id)
 }
 
+/*
+ * B24c: a double-click on a slide / tile asks the element's banner form (the inspector's
+ * banner chooser) to open that banner. One request at a time; the form takes it when it shows
+ * the element.
+ */
+type BannerEditRequest = { elementId: string; bannerId: string }
+let request: BannerEditRequest | null = null
+const listeners = new Set<() => void>()
+const tell = () => listeners.forEach((listener) => listener())
+
+export function requestBannerEdit(elementId: string, bannerId: string): void {
+  request = { elementId, bannerId }
+  tell()
+}
+
+/** The open request (useSyncExternalStore snapshot). */
+export const bannerEditRequest = (): BannerEditRequest | null => request
+
+export function subscribeBannerEdit(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+export function clearBannerEditRequest(): void {
+  if (request === null) return
+  request = null
+  tell()
+}
+
 /** The draft with every use of banner `oldId` pointing at `newId` (unchanged content when none). */
 export function replaceBanner(content: BuilderContent, oldId: string, newId: string): BuilderContent {
   let next = content

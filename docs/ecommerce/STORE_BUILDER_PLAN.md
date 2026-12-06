@@ -702,3 +702,37 @@ Original questions:
   - The parts are drawn `inert`, `aria-hidden` and at half opacity, and are ignored by selection, rects and the tap-target check.
   - Data comes from `builder.header` / `builder.footer` in the canvas-context bootstrap; there is no backend change.
 - **Template links:** `Application/Builder/Templates/TemplateLinks.php` (extracted from the wizard's `brokenLink`) re-points `/pages|category|brand|product/…` links missing in the organization to `/shop`. It runs on instantiate, template-based campaign pages and popups, and start-from-demo. The insert response carries `repointed_links`.
+
+### As built — B24c Easy mode, really (2026-12-06)
+
+- **Banners on the canvas:**
+  - Hero slides and banner-grid tiles carry `data-b-banner`.
+  - The canvas protocol gains the drop kind `banner` (`banner_id`) and the message `banner-edit` (additive, v1).
+  - `use-file-drop.ts` saves a dropped picture with `editPageBanner` (copy-on-write; a copied id replaces the old one in the draft). Desktop view saves `desktop_media_id`; phone view saves `mobile_media_id` when the banner has one.
+  - `wrapped-form.tsx` adds a "Banner texts" group (headline, button label, `translations.bn` when editing Bangla) and opens `BannerChooser`'s edit dialog on request (`banner-refs.ts`).
+- **Template preview:**
+  - `use-insert-template.ts` calls instantiate. Its sections are drawn into the canvas only, never into the store (no history, no autosave); `templates/preview-bar.tsx` offers Insert / Cancel.
+  - Insert reuses the cached result.
+  - Instantiate's media and banner imports stay after Cancel and are de-duplicated by `TemplateReferences`.
+- **Easy mode:**
+  - `easyAddShows` (`easy/ease-store.ts`) is the explicit everyday list; product-layout and store-page main parts always show.
+  - "Effects" and "More settings" (`advanced`) start folded.
+  - `easy/show-on.tsx` puts Show on (`visibility`; tablets count as computers) and Show until (`schedule.ends_at`) into the mini toolbar's ⋯ menu.
+- **Shell:**
+  - `panel-layout.ts` has `isNarrowScreen` (≤ 1366 px). On narrow screens the panel hides after an insert.
+  - The inspector folds to a 40 px strip (`pos.builder.inspector-folded` in sessionStorage); while folded, it shows as an overlay on selection.
+  - The focus key is Ctrl/⌘ + \\ (also forwarded from the canvas by `isEditorShortcut`).
+
+### As built — B24d edit from your phone (2026-12-06)
+
+- **Routing:** `pages/editor-page.tsx` picks the editor once, when the page opens. Below 768 px it shows the lazy `quick-edit/quick-editor.tsx` (bundle entry `quickChunk`, budget 8.9 kB gzip). "Open the full editor" saves, drops the cached draft and switches.
+- **Model:** `quick-edit/quick-model.ts` holds the pure helpers:
+  - section rows (`nodeSummary`, thumbnail, visibility / schedule badges);
+  - which fields of each element are editable (translatable texts and image fields);
+  - plain text ↔ rich text conversion.
+- **Edits:** every edit goes through the editor store.
+  - Section actions use the desktop tree edits: `setHidden`, `moveBy`, `setNode` + `withShowOn`.
+  - Texts use `applyTextEdit`, as inline editing does.
+  - Pictures use `useFileDrop`; banner texts and pictures use `inspector/banner-texts.tsx` (moved from `wrapped-form.tsx`) and `editPageBanner`.
+- **Sharing with the desktop editor:** save, conflict, presence and lock, and the publish dialog are reused. The publish, schedule and submit orchestration is a reduced copy of `editor.tsx`; extracting a shared hook is a follow-up.
+- **Plan status:** B24a–d from the ease-of-use analysis are done. Still open: B24e, the Bangla-first editing model, where Bangla is the main inspector field for Bangla-default shops.

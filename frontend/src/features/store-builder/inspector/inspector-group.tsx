@@ -4,6 +4,7 @@ import type { AdminMessageKey } from '@/i18n/types'
 import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import { HelpTip } from '../controls/control-label'
+import { useEaseUi } from '../easy/ease-context'
 import { SectionTitle } from '../panel-header'
 import { hasErrorIn, rememberedGroups } from './group-memory'
 
@@ -76,16 +77,20 @@ const FORM_PARTS: Record<FormPart, { title: AdminMessageKey; open: boolean }> = 
   advanced: { title: 'builderInspector.formGroup.advanced', open: true },
 }
 
+/** B24c: the Content tab groups that start closed in Easy mode (an explicit choice made in the session still wins). */
+const EASY_CLOSED: ReadonlySet<FormPart> = new Set(['advanced', 'effects'])
+
 /**
  * A Content tab group: Content / Items / Link / Effects / More settings, open until closed (then
  * remembered); the Bangla box is its own collapsible, closed by default. `errorKeys`: the props
- * inside, so a problem in a closed group opens it.
+ * inside, so a problem in a closed group opens it. B24c: in Easy mode Effects and More settings start closed.
  */
 export function FormGroup({ part, errors, errorKeys = [], children }: { part: FormPart; errors?: Record<string, string>; errorKeys?: readonly string[]; children: ReactNode }) {
   const t = useT()
+  const { easy } = useEaseUi()
   const spec = FORM_PARTS[part]
   return (
-    <InspectorGroup id={`content:${part}`} title={t(spec.title)} defaultOpen={spec.open} invalid={errors ? hasErrorIn(errors, errorKeys) : false} testId={`form-group-${part}`} formGroup>
+    <InspectorGroup id={`content:${part}`} title={t(spec.title)} defaultOpen={spec.open && !(easy && EASY_CLOSED.has(part))} invalid={errors ? hasErrorIn(errors, errorKeys) : false} testId={`form-group-${part}`} formGroup>
       {children}
     </InspectorGroup>
   )

@@ -60,9 +60,9 @@ export type CanvasHandle = {
 }
 
 /** B10: canvas messages of editing on the page (text edits, dropped pictures, "Replace picture"). */
-export type CanvasEditMessage = Extract<CanvasMessage, { type: 'text-edit-start' | 'text-edit-commit' | 'text-edit-cancel' | 'text-edit-link' | 'image-drop' | 'image-replace' | 'drop-files' }>
+export type CanvasEditMessage = Extract<CanvasMessage, { type: 'text-edit-start' | 'text-edit-commit' | 'text-edit-cancel' | 'text-edit-link' | 'image-drop' | 'image-replace' | 'drop-files' | 'banner-edit' }>
 
-const EDIT_TYPES: ReadonlySet<string> = new Set(['text-edit-start', 'text-edit-commit', 'text-edit-cancel', 'text-edit-link', 'image-drop', 'image-replace', 'drop-files'])
+const EDIT_TYPES: ReadonlySet<string> = new Set(['text-edit-start', 'text-edit-commit', 'text-edit-cancel', 'text-edit-link', 'image-drop', 'image-replace', 'drop-files', 'banner-edit'])
 
 /** B10: the selected section / inner row / column's spacing handles (values in px at this device; null = can't be dragged). */
 export type SpacingTarget = {

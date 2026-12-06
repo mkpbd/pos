@@ -1,11 +1,13 @@
-import type { ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useDraggable } from '@dnd-kit/core'
 import { ArrowDownIcon, ArrowUpIcon, ArrowUpLeftIcon, BookmarkPlusIcon, ChartGanttIcon, ClipboardCopyIcon, CopyIcon, EllipsisIcon, EyeIcon, EyeOffIcon, GlobeIcon, GripVerticalIcon, ImageUpIcon, LayoutDashboardIcon, PaintbrushIcon, PaintBucketIcon, PencilIcon, RowsIcon, SquareDashedIcon, TypeIcon, Trash2Icon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
-import type { Section } from '@/storefront/builder/types'
+import type { Element, Section } from '@/storefront/builder/types'
+import { ShowOnMenuItems, ShowUntilPanel } from './easy/show-on'
 import { nodeLabel, nodeName, useCommands, useEditorUi } from './commands'
 import type { Dragged } from './drop-targets'
 import { globalRefOf } from './global-sections'
@@ -18,7 +20,7 @@ import { canMoveInDeviceOrder } from './device-order-edit'
 import { canMoveGroup, canWrapInInnerRow, canWrapInSection, deletableNodes, groupHides, moveLabels } from './group-ops'
 import { notSiblingsReason, siblingGroup } from './selection'
 import { useEditor, useEditorStoreApi, useSelectedIds } from './store'
-import { findNode } from './tree'
+import { findNode, setNode } from './tree'
 import { dropTargetOf } from './media-upload'
 import { useMotionUi } from './timeline/motion-ui'
 import { useLayoutUi } from './building/layout-ui'
@@ -65,6 +67,9 @@ function SingleToolbar({ theme, onEditText, onReplacePicture }: { theme?: QuickT
   const info = findNode(content, selection)
   const dragged: Dragged | null = info && info.kind !== 'column' ? { kind: 'node', id: info.node.id, type: info.node.type } : null
   const { attributes, listeners, setNodeRef } = useDraggable({ id: `canvas-drag:${selection ?? ''}`, data: { dragged }, disabled: dragged === null })
+  // B24c: "Show until…" opens a small panel under the bar (the menu's focus return is skipped for it).
+  const [untilFor, setUntilFor] = useState<string | null>(null)
+  const openingUntil = useRef(false)
   if (!info) return null
   const id = info.node.id
   const hidden = (info.node as { hidden?: boolean }).hidden === true
@@ -80,9 +85,13 @@ function SingleToolbar({ theme, onEditText, onReplacePicture }: { theme?: QuickT
   const timeline = info.kind === 'section' && !ref ? motionUi : null
   const layouts = info.kind === 'section' && !ref && hasLayoutVariants(info.node as Section) ? layoutUi : null
   const saveTemplate = info.kind === 'section' ? commands.requestSaveTemplate : undefined
+  const shown = info.kind !== 'column' ? (info.node as Section | Element) : null
+  const changeShown = (next: Section | Element, coalesceKey?: string) => store.getState().apply((c) => setNode(c, next), { coalesceKey })
 
   // B23b: at most six inline actions (drag, edit / replace, up, down, duplicate, delete); the rest are under ⋯.
   return (
+    <Popover open={shown !== null && untilFor === id} onOpenChange={(open) => setUntilFor(open ? id : null)}>
+    <PopoverAnchor asChild>
     <div role="group" aria-label={t('builderEditor.mini.actions', { label })} data-testid="mini-toolbar" className={BAR}>
       {dragged && (
         <button
@@ -143,7 +152,15 @@ function SingleToolbar({ theme, onEditText, onReplacePicture }: { theme?: QuickT
             <EllipsisIcon aria-hidden />
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="max-w-72">
+        <DropdownMenuContent
+          align="end"
+          className="max-w-72"
+          onCloseAutoFocus={(event) => {
+            if (!openingUntil.current) return
+            openingUntil.current = false
+            event.preventDefault()
+          }}
+        >
           {info.kind !== 'column' && (
             <>
               {/* B18: the section's motion timeline. */}
@@ -168,6 +185,19 @@ function SingleToolbar({ theme, onEditText, onReplacePicture }: { theme?: QuickT
               </DropdownMenuItem>
             </>
           )}
+          {shown && (
+            <>
+              <DropdownMenuSeparator />
+              <ShowOnMenuItems
+                node={shown}
+                onChange={(next) => changeShown(next)}
+                onOpenUntil={() => {
+                  openingUntil.current = true
+                  setUntilFor(id)
+                }}
+              />
+            </>
+          )}
           {parentLabel && (
             <DropdownMenuItem onSelect={() => commands.selectParent(id)}>
               <ArrowUpLeftIcon /> {t('builderEditor.mini.selectParent', { parent: parentLabel })}
@@ -178,6 +208,13 @@ function SingleToolbar({ theme, onEditText, onReplacePicture }: { theme?: QuickT
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
+    </PopoverAnchor>
+    {shown && (
+      <PopoverContent align="end" className="w-72">
+        <ShowUntilPanel node={shown} onChange={changeShown} onDone={() => setUntilFor(null)} />
+      </PopoverContent>
+    )}
+    </Popover>
   )
 }
 

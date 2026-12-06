@@ -294,6 +294,7 @@ export const builderTools = {
   'builderTools.easy.main': 'Easy mode shows the main controls.',
   'builderTools.easy.more': 'More options',
   'builderTools.easy.everyDevice': 'Changes apply on every device.',
+  'builderTools.easy.showOnHint': 'To show a section or element only on phones or only on computers, use ⋯ → Show on in the bar above it on the page.',
   'builderTools.easy.ownSettings.desktop': 'On a computer this part also has its own settings. More options shows them.',
   'builderTools.easy.ownSettings.tablet': 'On a tablet this part also has its own settings. More options shows them.',
   'builderTools.easy.ownSettings.mobile': 'On a phone this part also has its own settings. More options shows them.',

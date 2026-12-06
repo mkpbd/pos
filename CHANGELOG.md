@@ -30,6 +30,118 @@ The online store can wear four looks — *Default* (unchanged), *Vegan Store*, *
 #### Tests
 - Backend 768 (PostgreSQL: 767 pass, 1 opt-in skip); vitest 900; mocked Playwright `storefront-themes.spec.ts` (each preset, desktop + mobile) and the admin preset mock.
 
+### B24d — Page builder: edit from your phone
+
+Last of the four ease-of-use phases. Frontend only: no backend change, no new packages, no migration. Screens 768 px and wider are unchanged.
+
+#### Added
+- **Quick editor on phones:** below 768 px, opening a page in the builder shows a quick editor instead of the "use a bigger screen" notice. It loads as its own small chunk.
+  - **Header:** page name, the "Edit in" choice (stores with Bangla; starts in the shop's language as in B24a), and Preview.
+  - **Section list:** each section in order, with its label, a small picture, and badges for Hidden, Phones only, Computers only, From and Until.
+  - **Section sheet:**
+    - Edit texts and pictures;
+    - Show / Hide;
+    - Move up / down;
+    - Show on (all / phones / computers);
+    - Show until.
+
+    Each change is one undo step and makes exactly the change the desktop editor would.
+  - **Texts:** every text of the section's elements, in the Edit-in language (Bangla into `translations.bn`, with the English shown as a hint).
+    - Rich text is edited as plain paragraphs. A note warns when that would drop bold or links.
+  - **Pictures:**
+    - an image's picture, the section background, and each hero banner's picture, from the gallery or "Take a photo";
+    - uploaded through the media library checks.
+    - Banner headlines and button texts use the B24c banner path.
+  - **Read-only rows:** global sections, custom HTML, forms and other complex elements show "edit it on a computer". Links are left to the computer.
+  - **Bottom bar:** save state, Undo / Redo, and Publish.
+    - Publish uses the same dialog as the desktop editor: page check, "Also publish", publish later.
+    - People who may only edit get "Submit for review".
+  - **Saving and editing lock:**
+    - Autosave, plus a save when the phone hides the page or you leave it.
+    - Same conflict dialog and editing lock as the desktop editor. While someone else holds the page, it is read-only and Publish is off.
+  - **Open the full editor** saves first, then opens the desktop editor. Turning the phone keeps the quick editor, so nothing in progress is lost.
+
+#### Changed
+- The B24c banner texts moved to `inspector/banner-texts.tsx`, unchanged, so the phone chunk does not pull in the section forms.
+
+#### Tests
+- New vitest tests:
+  - `quick-edit/quick-editor.test.tsx` (at 375 px):
+    - section list, hide and move as one undo step;
+    - text in English or Bangla, picture upload, banner headline;
+    - read-only global sections and custom HTML;
+    - Publish with the page check, Submit for review, editing lock.
+  - `editor-page-phone.test.tsx` rewritten: quick editor below 768 px, full editor at 1024 px.
+- vitest 3976 passed, 3 skipped; typecheck, lint, build and the bundle budget clean:
+
+  | Bundle | gzip | Budget |
+  |---|---|---|
+  | editor | 365.6 kB | 385.3 kB |
+  | first chunk | 97.7 kB (+0.5 kB for the lazy phone entry and its loading skeleton) | — |
+  | phone chunk `quickChunk` (new budget) | 8.1 kB | 8.9 kB |
+  | canvas | 421.6 kB | — |
+- No backend change. Browser tests not run (owner's instruction).
+
+#### Known limits
+- **Not done on a phone:** new layouts, adding elements, links, custom HTML, forms and global sections stay a computer task.
+- **Not checked on a real phone:** the 360 px layout and touch sizes were checked by tests only.
+- **Duplicated publish logic:** the quick editor's publish, schedule and submit steps are a smaller copy of the desktop editor's. Merging them into one shared hook is a follow-up.
+- **Phone banner pictures:** a banner picture picked on a phone replaces the computer picture. An existing phone picture stays, and the message says so.
+
+### B24c — Page builder: Easy mode, really
+
+Third of the four ease-of-use phases. Frontend only: no backend change, no new packages, no migration.
+
+#### Added
+- **Hero banners behave like pictures:**
+  - **Drop a photo** on a hero slide or banner tile to replace that banner's picture.
+    - In phone view, the phone picture is replaced if the banner has one; otherwise the desktop picture.
+    - The section background is no longer touched. Shift + drop still sets it.
+    - The picture goes through the media library checks and is saved with the banner dialog's own copy-on-write path.
+  - **Double-click** a slide or tile to open its "Edit banner" form.
+  - **Banner texts** in the Content tab:
+    - every banner's headline, and its button label when the banner has a link;
+    - saved when you leave the field;
+    - in Bangla when you are editing Bangla.
+  - Banner edits are saved straight away, like the banner dialog, so Undo does not bring the old picture or text back.
+- **See a template before inserting it:**
+  - **Preview** on template cards and on your own templates draws the template on the canvas, with a bar "not on your page yet": Insert it / Cancel.
+  - Cancel leaves the page and the undo history unchanged. Insert adds one undo step.
+  - Previewing already imports the template's photos and banners into the library, and they stay after a Cancel. A later preview or insert reuses them, so nothing is duplicated.
+- **Easy mode shows less:**
+  - **Add panel:** 33 everyday elements on pages (the list is in `easy/ease-store.ts`).
+    - "Show all elements" reveals the rest for the session.
+    - Search always looks through everything.
+    - Hidden: custom HTML, chart, scroll story, illustration, animated icon, inner row, spacer, map and other rare ones.
+  - **Settings:** "Effects" and "More settings" start folded. A problem inside a group, or a page-check "Fix it", still opens it.
+- **⋯ menu on the selected element** (both modes):
+  - **Show on:** all devices / phones only / computers and tablets only.
+  - **Show until…:** a date and time in the store's timezone.
+
+  These are the same settings as the Advanced tab, which Easy mode hides.
+- **Roomier on 1280–1366 px laptops:**
+  - **Left panel:** Add and Templates close after an insert.
+  - **Settings panel:** it folds to a thin strip (remembered for the session); while folded, a selection shows it over the canvas.
+  - **Focus key:** **Ctrl/⌘ + \\** hides both panels and brings them back. It is in the keyboard shortcut list.
+  - **Canvas size at 1280 px:** 44 % of real size, 64 % with the settings panel folded, 88 % in focus.
+
+#### Tests
+- New vitest tests:
+  - `b24c-easy-shell` (Easy list, folded groups, Show on / until, auto-hide, fold and overlay, focus key, zoom);
+  - `b24c-banners` (drop, phone picture, double-click, banner texts in English and Bangla);
+  - canvas file-target tests for banners;
+  - template preview (Cancel leaves no trace, Insert is one undo step).
+- vitest 3964 passed, 3 skipped. Typecheck, lint, build and the bundle budget are clean:
+  - editor 365.1 kB gzip (budget 385.3);
+  - first chunk 97.2 kB;
+  - canvas 421.6 kB.
+- No backend change; the existing `BuilderBannerEditTest` was re-run and passes.
+- Browser tests not run (owner's instruction).
+
+#### Known limits
+- Banner texts can't be typed directly on the canvas; use the Content tab or the banner form.
+- The fold button and the overlay were checked by tests only, not by eye.
+
 ### B24b — Page builder: catch mistakes, publish everything
 
 Second of the four ease-of-use phases. No new packages, no migration.

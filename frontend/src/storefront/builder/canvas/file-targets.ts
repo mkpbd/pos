@@ -13,6 +13,7 @@ import { imageTargetOf, type TreeNode } from './text-fields'
  *   the nearest node that already has a background picture (as in B10), else of the nearest inner
  *   row or section. Holding Shift always picks the background.
  * Global sections never take pictures (they are edited in their own document).
+ * B24c: over a slide / tile of a hero slider or banner grid → that banner's picture (Shift: the background).
  */
 
 /** The item list of a gallery-like element (`props[list]` holds `{id, media_id, alt}` items). */
@@ -97,6 +98,13 @@ function emptyRowColumn(row: Hit, point: { x: number }, nodes: ReadonlyMap<strin
   )
 }
 
+/** B24c: the banner (slide / tile, `data-b-banner`) under `start` inside the element `owner`, or null. */
+export function bannerAt(start: Element, owner: HTMLElement): { id: string; el: HTMLElement } | null {
+  const el = start.closest<HTMLElement>('[data-b-banner]')
+  const id = el?.dataset.bBanner
+  return el && id && el.closest('[data-b]') === owner ? { id, el } : null
+}
+
 export function fileTargetAt(start: EventTarget | null, point: { x: number; y: number }, nodes: ReadonlyMap<string, TreeNode>, options: { background?: boolean } = {}): FileDropHover | null {
   if (!(start instanceof Element) || start.closest('[data-b-global]')) return null
   // B22a: the empty canvas — a new section.
@@ -105,6 +113,9 @@ export function fileTargetAt(start: EventTarget | null, point: { x: number; y: n
   const chain = chainFrom(start, nodes)
   if (chain.length === 0) return null
   if (options.background) return backgroundOf(chain)
+  // B24c: a slide / tile of a hero slider or banner grid — that banner's picture.
+  const banner = bannerAt(start, chain[0]!.el)
+  if (banner) return { node_id: chain[0]!.node.id, kind: 'banner', banner_id: banner.id, rect: rectOf(banner.el) }
   const emptyColumn = emptyRowColumn(chain[0]!, point, nodes)
   if (emptyColumn) return insertAt(emptyColumn, [], 0)
 
@@ -144,5 +155,6 @@ export function dropTargetOf(hover: FileDropHover): FileDropTarget {
   if (hover.into) target.into = hover.into
   if (hover.index !== undefined) target.index = hover.index
   if (hover.before !== undefined) target.before = hover.before
+  if (hover.banner_id !== undefined) target.banner_id = hover.banner_id
   return target
 }

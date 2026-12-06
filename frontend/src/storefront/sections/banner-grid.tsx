@@ -40,7 +40,8 @@ function Tile({ banner, className }: { banner: StoreBanner; className?: string }
   )
 
   return (
-    <li className={cn('group relative min-h-56 overflow-hidden rounded-sf-card', bannerFallbackClass(banner), className)}>
+    // data-b-banner: the store builder's canvas finds the banner under a drop or a double-click.
+    <li className={cn('group relative min-h-56 overflow-hidden rounded-sf-card', bannerFallbackClass(banner), className)} data-b-banner={banner.id}>
       {linkWhole ? (
         <MenuLink url={banner.link_url!} aria-label={banner.title ?? banner.image.alt ?? t('content.section.openOffer')} className="absolute inset-0 block focus-visible:outline-4 focus-visible:-outline-offset-4">
           {inner}

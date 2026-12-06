@@ -55,6 +55,7 @@ export function EasyDeviceNote({ style, device }: { style: ResponsiveStyle | und
   return (
     <div className="flex flex-col gap-1 rounded-md border border-primary/30 bg-primary/5 p-3" data-testid="easy-device-note">
       <p className="text-sm font-medium">{t('builderTools.easy.everyDevice')}</p>
+      <p className="text-xs text-muted-foreground">{t('builderTools.easy.showOnHint')}</p>
       {hasOwn && <p className="text-xs text-muted-foreground">{t(`builderTools.easy.ownSettings.${device}`)}</p>}
     </div>
   )

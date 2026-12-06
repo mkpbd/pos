@@ -79,6 +79,7 @@ function HeroCarousel({ section, sale }: Props & { sale: boolean }) {
               aria-label={banner.title ? t('content.section.slideTitled', { index: i + 1, count, title: banner.title }) : t('content.section.slide', { index: i + 1, count })}
               aria-hidden={i !== current}
               inert={i !== current}
+              data-b-banner={banner.id}
               className={cn('absolute inset-0 transition-opacity duration-700 motion-reduce:transition-none', bannerFallbackClass(banner), i === current ? 'opacity-100' : 'pointer-events-none opacity-0')}
             >
               {linkWhole ? (
@@ -167,7 +168,7 @@ function HeroTile({ banner, priority, wide }: { banner: StoreBanner; priority: b
   const cover = 'after:absolute after:inset-0 focus-visible:outline-none'
 
   return (
-    <article className="group relative flex h-full flex-col rounded-sf-card has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-4 has-[a:focus-visible]:outline-sf-accent" data-testid="hero-tile">
+    <article className="group relative flex h-full flex-col rounded-sf-card has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-4 has-[a:focus-visible]:outline-sf-accent" data-testid="hero-tile" data-b-banner={banner.id}>
       <div className="overflow-hidden rounded-sf-card bg-sf-canvas">
         <BannerPicture
           banner={banner}
