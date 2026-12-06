@@ -4,6 +4,15 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Docker — full stack with LAN database access
+
+#### Added
+- `docker/`: `compose.yaml` with PostgreSQL 18, Redis 7, the Laravel app (PHP 8.4-FPM, Chromium for PDFs), queue worker, scheduler and Nginx serving the built frontend (production rules from `deploy/nginx`). Web on `127.0.0.1:8088`; PostgreSQL published on `0.0.0.0:5433` (password logins, `pos_app` owns `pos`). Guide: [docker/README.md](docker/README.md).
+- `docker/scripts/setup.ps1`: creates `docker/.env` (random DB passwords, `APP_KEY` from `backend/.env`), builds, copies the native `pos` database and `backend/storage/app` into the volumes, starts the stack. `docker/scripts/allow-lan-db.ps1`: Windows Firewall rule for the DB port, local subnet only.
+
+#### Fixed
+- Upgrading a database that has organizations across `2026_12_22_100000_create_supplier_allocations` failed (`column r.status does not exist`): the SC4a backfill reads `goods_receipts.status`, added two days later. The backfill now runs in `2026_12_24_100000_add_receipt_quality_check` when the column is missing at 12_22 (it only matches still-unallocated credits with still-open bills, so a second run adds nothing).
+
 ### T1 — Storefront theme presets and layout variants
 
 The online store can wear four looks — *Default* (unchanged), *Vegan Store*, *Handmade*, *Classic Shop* — over the same catalog, cart, checkout and POS data. Plan: [STOREFRONT_THEMES_PLAN.md](docs/ecommerce/STOREFRONT_THEMES_PLAN.md).

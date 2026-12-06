@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Purchasing\Application\Actions\BackfillSupplierAllocations;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -58,6 +59,11 @@ return new class extends Migration
                         AND (rejected_quantity = 0 OR rejection_reason IS NOT NULL));
             SQL);
         }
+
+        // SC4a's backfill (2026_12_22_100000_create_supplier_allocations) needs goods_receipts.status, so on a
+        // database upgraded across both migrations it runs here. It only matches still-unallocated credits with
+        // still-open bills, so a database the earlier migration already backfilled gets nothing new.
+        app(BackfillSupplierAllocations::class)->run();
     }
 
     public function down(): void

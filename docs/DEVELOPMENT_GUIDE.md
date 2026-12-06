@@ -128,6 +128,10 @@ Selling needs an open register session (Phase 6). After seeding, the demo cashie
 | Build | `php artisan optimize` (prod) | `npm run build` |
 | API docs | open `http://localhost:8000/docs/api` | |
 
+**Docker (optional):** the whole stack — PostgreSQL 18 reachable from the local network on port 5433, Redis, app,
+worker, scheduler, Nginx on `http://localhost:8088` — runs with `pwsh -File docker/scripts/setup.ps1` (first time)
+and `docker compose -f docker/compose.yaml up -d`. It is a separate copy of the data; see [docker/README.md](../docker/README.md).
+
 ## Coding standards
 
 ### Backend

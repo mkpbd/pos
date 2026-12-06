@@ -1,0 +1,4 @@
+# Passwords and APP_KEY for the Docker stack (created by scripts/setup.ps1 from .env.example).
+.env
+# Temporary database dump made by scripts/setup.ps1.
+*.dump

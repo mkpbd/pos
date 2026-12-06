@@ -1,0 +1,150 @@
+# Enterprise POS — full stack in Docker (docker/README.md).
+#   cd docker && docker compose up -d        (first time: powershell -File scripts/setup.ps1)
+# Settings and passwords come from docker/.env (copy of .env.example; never committed).
+name: pos
+
+x-app-env: &app-env
+  APP_NAME: "Enterprise POS"
+  APP_ENV: ${APP_ENV:-production}
+  APP_DEBUG: ${APP_DEBUG:-false}
+  APP_KEY: ${APP_KEY:?set APP_KEY in docker/.env (scripts/setup.ps1 copies it from backend/.env)}
+  APP_URL: http://localhost:${POS_HTTP_PORT:-8088}
+  FRONTEND_URL: http://localhost:${POS_HTTP_PORT:-8088}
+  LOG_CHANNEL: stderr
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  DB_CONNECTION: pgsql
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_DATABASE: pos
+  DB_USERNAME: pos_app
+  DB_PASSWORD: ${POS_DB_PASSWORD:?set POS_DB_PASSWORD in docker/.env}
+  REDIS_CLIENT: predis
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  QUEUE_CONNECTION: redis
+  REDIS_QUEUE_RETRY_AFTER: "4000"
+  CACHE_STORE: redis
+  SESSION_DRIVER: redis
+  SESSION_DOMAIN: "null"
+  SANCTUM_STATEFUL_DOMAINS: localhost:${POS_HTTP_PORT:-8088},127.0.0.1:${POS_HTTP_PORT:-8088}${POS_EXTRA_STATEFUL_DOMAINS:-}
+  STOREFRONT_DEFAULT_HOST: ${STOREFRONT_DEFAULT_HOST:-shop.localhost}
+  STOREFRONT_DEMO_GALLERY: ${STOREFRONT_DEMO_GALLERY:-true}
+  FILESYSTEM_DISK: local
+  MEDIA_DISK: public
+  MAIL_MAILER: log
+  BROADCAST_CONNECTION: log
+  TRUSTED_PROXIES: ""
+  POS_DEFAULT_CURRENCY: BDT
+  POS_DEFAULT_TIMEZONE: Asia/Dhaka
+  PDF_CHROME_PATH: /usr/bin/chromium
+  PDF_NODE_BINARY: /usr/local/bin/node
+  PDF_NO_SANDBOX: "true"
+
+x-app: &app
+  image: pos-app:latest
+  # Built locally by the app service; never pulled from a registry.
+  pull_policy: never
+  restart: unless-stopped
+  environment: *app-env
+  volumes:
+    - storage:/var/www/backend/storage
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POS_DB_ADMIN_PASSWORD:?set POS_DB_ADMIN_PASSWORD in docker/.env}
+      POSTGRES_DB: postgres
+      POS_DB_PASSWORD: ${POS_DB_PASSWORD}
+      TZ: UTC
+    volumes:
+      # PostgreSQL 18 images keep their data under /var/lib/postgresql/18/docker.
+      - pgdata:/var/lib/postgresql
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    # Reachable from other computers: <this PC's IP>:POS_DB_PORT (password logins only, scram-sha-256).
+    ports:
+      - "${POS_DB_BIND:-0.0.0.0}:${POS_DB_PORT:-5433}:5432"
+    shm_size: 256mb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d pos"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  app:
+    <<: *app
+    pull_policy: build
+    build:
+      context: ..
+      dockerfile: docker/app/Dockerfile
+      target: app
+    environment:
+      <<: *app-env
+      POS_ROLE: app
+      POS_RUN_MIGRATIONS: ${POS_RUN_MIGRATIONS:-true}
+    healthcheck:
+      test: ["CMD-SHELL", "php -r 'exit(@fsockopen(\"127.0.0.1\", 9000) ? 0 : 1);'"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  worker:
+    <<: *app
+    environment:
+      <<: *app-env
+      POS_ROLE: worker
+    command: ["php", "artisan", "queue:work", "redis", "--tries=3", "--max-time=3600", "--sleep=3"]
+    depends_on:
+      app:
+        condition: service_healthy
+
+  scheduler:
+    <<: *app
+    environment:
+      <<: *app-env
+      POS_ROLE: scheduler
+    command: ["php", "artisan", "schedule:work"]
+    depends_on:
+      app:
+        condition: service_healthy
+
+  web:
+    image: pos-web:latest
+    pull_policy: build
+    build:
+      context: ..
+      dockerfile: docker/app/Dockerfile
+      target: web
+    restart: unless-stopped
+    volumes:
+      - storage:/var/www/backend/storage:ro
+    ports:
+      - "${POS_HTTP_BIND:-127.0.0.1}:${POS_HTTP_PORT:-8088}:80"
+    depends_on:
+      app:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  redisdata:
+  storage:

@@ -71,7 +71,11 @@ return new class extends Migration
         DB::statement('ALTER TABLE alert_runs DROP CONSTRAINT IF EXISTS alert_runs_kind_check');
         DB::statement("ALTER TABLE alert_runs ADD CONSTRAINT alert_runs_kind_check CHECK (kind IN ('daily_summary', 'expiry_alert', 'register_open', 'due_reminders', 'supplier_bills_due'))");
 
-        app(BackfillSupplierAllocations::class)->run();
+        // The backfill reads bills through SupplierBills, which filters goods_receipts.status (added by
+        // 2026_12_24_100000_add_receipt_quality_check). Until that column exists, that migration runs the backfill.
+        if (Schema::hasColumn('goods_receipts', 'status')) {
+            app(BackfillSupplierAllocations::class)->run();
+        }
     }
 
     public function down(): void

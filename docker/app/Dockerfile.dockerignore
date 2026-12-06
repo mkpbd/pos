@@ -1,0 +1,25 @@
+# Build context is the repository root. Keep secrets, local data and build output out of the images.
+**/.git
+**/node_modules
+**/.env
+**/.env.*
+!backend/.env.example
+.claude
+docs
+docker/.env
+docker/*.dump
+backend/vendor
+backend/storage/app/*
+backend/storage/framework/cache/*
+backend/storage/framework/sessions/*
+backend/storage/framework/views/*
+backend/storage/logs/*
+backend/storage/*.key
+backend/bootstrap/cache/*.php
+backend/public/storage
+backend/public/hot
+backend/.phpunit.cache
+frontend/dist
+frontend/playwright-report
+frontend/test-results
+frontend/coverage
