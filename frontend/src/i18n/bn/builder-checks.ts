@@ -83,6 +83,12 @@ export const builderChecks: Translations<typeof en> = {
   'builderChecks.fix.showMe': 'দেখান',
   'builderChecks.fix.addName': 'নাম যোগ করুন',
   'builderChecks.fix.addBuy': 'কিনুন ব্লক যোগ করুন',
+  // B24b: নমুনা লেখা, বানানো রিভিউ, শেষ হওয়া কাউন্টডাউন, বাংলা না থাকা লেখা।
+  'builderChecks.fix.edit': 'এডিট করুন',
+  'builderChecks.fix.hide': 'লুকান',
+  'builderChecks.fix.delete': 'মুছে দিন',
+  'builderChecks.fix.hideSection': 'সেকশনটি লুকান',
+  'builderChecks.fix.translateAi': 'AI দিয়ে অনুবাদ করুন',
 
   'builderChecks.issue.inGlobal': '{message} এটি গ্লোবাল সেকশন{title}-এর ভেতরে আছে: সেখানে বদলান।',
   'builderChecks.issue.lowContrast': 'এই {name}-এর লেখা{where} ব্যাকগ্রাউন্ডের ওপর পড়া কঠিন (কনট্রাস্ট {ratio}:1, অন্তত {min}:1 দরকার)।',
@@ -124,6 +130,11 @@ export const builderChecks: Translations<typeof en> = {
   'builderChecks.issue.productNoTitle': 'এই পণ্যের পেজে পণ্যের নামের ব্লক নেই। ক্রেতা ও সার্চ ইঞ্জিনের নামটি দরকার: যোগ করুন (এটিই পেজের প্রধান হেডিং)।',
   'builderChecks.issue.productNoBuy': 'এই পণ্যের পেজে কিনুন ব্লক নেই, তাই ক্রেতারা অপশন বাছতে বা পণ্যটি কার্টে যোগ করতে পারবেন না। যোগ করুন।',
   'builderChecks.issue.productExtraBuy': 'একটি পণ্যের পেজে একটিই কিনুন ব্লক থাকে। একটি রাখুন, এটি মুছে দিন।',
+  'builderChecks.issue.sampleText': 'এই {name}-এ এখনো নমুনা লেখা “{text}” আছে। নিজের লেখা দিন, নইলে এটি লুকান।',
+  'builderChecks.issue.sampleReviews': 'বানানো রিভিউ পাবলিশ করবেন না: এই {name}-এ এখনো টেমপ্লেটের বানানো ক্রেতার মন্তব্য আছে। আপনার ক্রেতাদের আসল মন্তব্য দিন, নইলে এটি মুছে দিন।',
+  'builderChecks.issue.countdownEnded': 'এই কাউন্টডাউন শেষ হয়ে গেছে। নতুন শেষ সময় দিন, নইলে সেকশনটি লুকান।',
+  'builderChecks.issue.countdownPromotionEnded': 'এই কাউন্টডাউনের প্রমোশন শেষ হয়ে গেছে। অন্য একটি বেছে নিন, নইলে সেকশনটি লুকান।',
+  'builderChecks.issue.banglaMissing': { one: 'এই পেজের {count}টি লেখার এখনো বাংলা নেই। বাংলায় পড়া ক্রেতারা এটি ইংরেজিতে দেখবেন।', other: 'এই পেজের {count}টি লেখার এখনো বাংলা নেই। বাংলায় পড়া ক্রেতারা এগুলো ইংরেজিতে দেখবেন।' },
 
   'builderChecks.issue.lcpSection': 'আপনার প্রথম সেকশনে এন্ট্রান্স অ্যানিমেশন থাকায় এটি দেরিতে দেখা যায়। দোকান দ্রুত করতে অ্যানিমেশনটি সরান।',
   'builderChecks.issue.lcpImage': 'আপনার ওপরের ছবিটি দেরিতে দেখা যায়; দোকান দ্রুত করতে এর অ্যানিমেশন সরান।',
@@ -306,6 +317,7 @@ export const builderChecks: Translations<typeof en> = {
   'builderChecks.templates.extrasJoin': '{first} এবং {second}',
   'builderChecks.templates.mediaAdded': { one: '{count}টি ছবি মিডিয়া লাইব্রেরিতে যোগ হয়েছে', other: '{count}টি ছবি মিডিয়া লাইব্রেরিতে যোগ হয়েছে' },
   'builderChecks.templates.bannersAdded': { one: '{count}টি ব্যানার তৈরি হয়েছে', other: '{count}টি ব্যানার তৈরি হয়েছে' },
+  'builderChecks.templates.linksRepointed': { one: '{count}টি লিংক এমন পেজে যাচ্ছিল যা আপনার শপে নেই ({urls}); এখন এটি শপ পেজে যায়।', other: '{count}টি লিংক এমন পেজে যাচ্ছিল যা আপনার শপে নেই ({urls}); এখন এগুলো শপ পেজে যায়।' },
   'builderChecks.templates.saveTitle': 'টেমপ্লেট হিসেবে সেভ করুন',
   'builderChecks.templates.saveText': 'অন্য পেজে আবার ব্যবহারের জন্য এই সেকশনটি রেখে দিন। টেমপ্লেট ট্যাবের “আমার”-এ পাবেন।',
   'builderChecks.templates.name': 'নাম',

@@ -97,6 +97,13 @@ describe('templates model', () => {
     expect(insertedMessage('Fresh hero', { imported: { media: 3, banners: 1, banners_reused: 0 } })).toBe('“Fresh hero” added. 3 images were added to your media library and 1 banner was created.')
     expect(insertedMessage('Fresh hero', { imported: { media: 1 } })).toBe('“Fresh hero” added. 1 image was added to your media library.')
   })
+
+  it('B24b: says which links now go to the shop', () => {
+    expect(insertedMessage('About band', { repointed_links: [{ url: '/pages/about-us', to: '/shop', count: 2 }, { url: '/pages/faq', to: '/shop', count: 1 }] })).toBe(
+      '“About band” added. 3 links pointed to pages your shop doesn’t have (/pages/about-us, /pages/faq); they now go to the Shop.',
+    )
+    expect(insertedMessage('About band', { repointed_links: [] })).toBe('“About band” added.')
+  })
 })
 
 describe('template presets (K1)', () => {

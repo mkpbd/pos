@@ -1,6 +1,6 @@
 import type { StorefrontBootstrap } from '../../types'
 import type { PreviewContext } from '../audience/types'
-import type { BuilderData, BuilderMedia, Device, DeviceOrder, PopupSettings, RenderPageSection, ScrollProgress } from '../types'
+import type { BuilderData, BuilderMedia, BuilderPage, Device, DeviceOrder, PopupSettings, RenderPageSection, ScrollProgress } from '../types'
 import type { FontSource } from '../../fonts'
 import type { CanvasThemeSettings } from './theme-override'
 import type { PlayScope } from '../motion'
@@ -168,6 +168,13 @@ export type ParentMessage =
    * each `ready` (a new canvas starts off).
    */
   | { type: 'touch-targets'; on: boolean }
+  /**
+   * B24b (additive, v stays 1): the store's header and footer (render payloads — the builder
+   * drafts the canvas context carries) drawn dimmed and read-only around a page (`surroundings:
+   * 'page'`), each with an "Edit header" / "Edit footer" chip (`open-part`). null = not drawn.
+   * Sent after each `ready` and on change; documents the store doesn't frame send nulls.
+   */
+  | { type: 'chrome'; header: BuilderPage | null; footer: BuilderPage | null }
 
 /** Canvas → parent. Rects are in the canvas viewport's CSS pixels. */
 export type CanvasMessage =
@@ -234,6 +241,11 @@ export type CanvasMessage =
    * smaller than 44 × 44 px, per node (the page check lists them). Sent when the list changes.
    */
   | { type: 'small-targets'; targets: SmallTarget[] }
+  /** B24b (additive, v stays 1): the "Edit header" / "Edit footer" chip on the dimmed store header or footer — open that document. */
+  | { type: 'open-part'; part: ChromePart }
+
+/** B24b: the store parts drawn around a page. */
+export type ChromePart = 'header' | 'footer'
 
 /** B22c: a link, button or field drawn smaller than 44 × 44 px; `id` is the node it is in, `w` / `h` its CSS px. */
 export type SmallTarget = { id: string; what: 'link' | 'button' | 'field'; label: string; w: number; h: number }
@@ -274,8 +286,8 @@ export function envelope<M extends ParentMessage | CanvasMessage>(message: M): M
   return { ...message, source: BUILDER_SOURCE, v: PROTOCOL_VERSION }
 }
 
-const PARENT_TYPES = new Set(['init', 'render', 'scroll-to', 'scroll-by', 'theme', 'play-motion', 'preview-motion', 'preview-scroll', 'edit-text', 'end-text-edit', 'set-locale', 'text-edit-link-result', 'preview-as', 'page-context', 'touch-targets'])
-const CANVAS_TYPES = new Set(['ready', 'rects', 'click', 'hover', 'key', 'text-edit-start', 'text-edit-commit', 'text-edit-cancel', 'text-edit-link', 'image-drop', 'image-replace', 'drag-files', 'drop-files', 'small-targets'])
+const PARENT_TYPES = new Set(['init', 'render', 'scroll-to', 'scroll-by', 'theme', 'play-motion', 'preview-motion', 'preview-scroll', 'edit-text', 'end-text-edit', 'set-locale', 'text-edit-link-result', 'preview-as', 'page-context', 'touch-targets', 'chrome'])
+const CANVAS_TYPES = new Set(['ready', 'rects', 'click', 'hover', 'key', 'text-edit-start', 'text-edit-commit', 'text-edit-cancel', 'text-edit-link', 'image-drop', 'image-replace', 'drag-files', 'drop-files', 'small-targets', 'open-part'])
 
 function accepted(event: MessageEvent, origin: string, from: MessageEventSource | null | undefined, types: Set<string>): boolean {
   if (event.origin !== origin) return false

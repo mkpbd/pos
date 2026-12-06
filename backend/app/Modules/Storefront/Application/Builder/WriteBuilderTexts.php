@@ -22,7 +22,8 @@ use JsonException;
  * current texts and the names of products the elements show — never customer data. Answers are
  * clamped to each field's limit; HTML fields are sanitized. AI off, over budget, failing or
  * answering nothing usable → 422 AI_UNAVAILABLE with `reason` (no template fallback). Audited
- * with the number of fields only.
+ * with the number of fields only. B24b: `only_current` (translate) limits the work to the texts
+ * sent in `current` — the editor's "translate the whole page" sends only those without Bangla.
  *
  * @phpstan-type Target array{element_id: string, type: string, field: string, max: int, html: bool, text: string}
  */
@@ -131,15 +132,16 @@ class WriteBuilderTexts
         });
         $current = is_array($input['current'] ?? null) ? $input['current'] : [];
         $mode = $input['mode'];
+        $only = $mode === 'translate' && (bool) ($input['only_current'] ?? false);
 
         if ($found !== null && $found['kind'] === 'section' && $mode !== 'element') {
             $targets = [];
             $productIds = [];
-            $visit = function (array $columns) use (&$visit, &$targets, &$productIds, $current, $mode, $input) {
+            $visit = function (array $columns) use (&$visit, &$targets, &$productIds, $current, $mode, $input, $only) {
                 foreach ($columns as $column) {
                     foreach ($column['elements'] ?? [] as $element) {
                         $own = is_array($current[$element['id']] ?? null) ? $current[$element['id']] : [];
-                        array_push($targets, ...$this->elementTargets($element['id'], $element['type'], $element['props'] ?? [], $element['translations'] ?? [], $own, $mode, $input['language']));
+                        array_push($targets, ...$this->elementTargets($element['id'], $element['type'], $element['props'] ?? [], $element['translations'] ?? [], $own, $mode, $input['language'], $only));
                         array_push($productIds, ...self::productIds($element['props'] ?? []));
                         if (isset($element['columns'])) {
                             $visit($element['columns']);
@@ -169,7 +171,7 @@ class WriteBuilderTexts
             throw new BusinessRuleViolation('NODE_NOT_FOUND', 'This element is not in the saved draft. Choose its type or save the page first.', ['node_id' => $input['node_id']]);
         }
 
-        return ['element', $this->elementTargets($input['node_id'], $type, $props, $translations, $current, $mode, $input['language']), $this->productNames(self::productIds($props))];
+        return ['element', $this->elementTargets($input['node_id'], $type, $props, $translations, $current, $mode, $input['language'], $only), $this->productNames(self::productIds($props))];
     }
 
     /**
@@ -181,7 +183,7 @@ class WriteBuilderTexts
      * @param  array<string, mixed>  $current
      * @return list<Target>
      */
-    private function elementTargets(string $elementId, string $type, array $props, array $translations, array $current, string $mode, string $language): array
+    private function elementTargets(string $elementId, string $type, array $props, array $translations, array $current, string $mode, string $language, bool $only = false): array
     {
         if (in_array($type, self::SKIPPED_TYPES, true)) {
             return [];
@@ -195,7 +197,8 @@ class WriteBuilderTexts
 
         $targets = [];
         foreach ($fields as $field => $max) {
-            if (in_array($field, self::SKIPPED_FIELDS[$type] ?? [], true)) {
+            // B24b: `only_current` — just the texts the editor sent.
+            if (in_array($field, self::SKIPPED_FIELDS[$type] ?? [], true) || ($only && ! is_string($current[$field] ?? null))) {
                 continue;
             }
             $saved = $mode === 'translate' && $language === 'en'

@@ -56,7 +56,9 @@ class BuilderTemplateController
      * Apply a template
      *
      * `{context}` (page | cms | header | footer | zone) → `{template: {id, name, scope, source},
-     * context, nodes: Section[], imported: {media, banners, banners_reused}}`: the template's
+     * context, nodes: Section[], imported: {media, banners, banners_reused}, repointed_links:
+     * [{url, to, count}]}` (B24b: links to pages, categories, brands or products the store does
+     * not have go to `/shop`; each such address once): the template's
      * sections for the organization, with fresh node ids and valid in `context`, for the editor to
      * insert into its **draft** (nothing is saved into a document here). A built-in template's
      * photos are imported into the media library once (reused on later applies; `imported.media`

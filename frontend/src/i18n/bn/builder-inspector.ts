@@ -755,6 +755,15 @@ export const builderInspector: Translations<typeof en> = {
   'builderInspector.ai.writeButton': 'লিখুন',
   'builderInspector.ai.tryAgain': 'আবার চেষ্টা করুন',
   'builderInspector.ai.translateAgain': 'আবার অনুবাদ করুন',
+  // B24b: পুরো পেজ অনুবাদ (পেজ চেকের বাংলা সমাধান)।
+  'builderInspector.ai.page.title': 'পুরো পেজ বাংলায় অনুবাদ করুন',
+  'builderInspector.ai.page.describe': 'এই পেজের যেসব লেখার এখনো বাংলা নেই, AI সেগুলোর বাংলা লিখবে, একবারে একটি সেকশন। যেগুলোর বাংলা আছে, সেগুলো যেমন আছে তেমনই থাকবে। আনডু (Ctrl+Z) করলে এক ধাপেই সব আগের মতো হবে।',
+  'builderInspector.ai.page.saving': 'আগে পেজটি সেভ হচ্ছে…',
+  'builderInspector.ai.page.progress': '{total}টির মধ্যে {current} নম্বর সেকশন অনুবাদ হচ্ছে…',
+  'builderInspector.ai.page.nothing': 'এই পেজের সব লেখার বাংলা আছে।',
+  'builderInspector.ai.page.stopped': { one: '{count}টি লেখা অনুবাদের পর এটি থেমে গেছে।', other: '{count}টি লেখা অনুবাদের পর এটি থেমে গেছে।' },
+  'builderInspector.ai.page.keep': { one: 'অনুবাদ করা {count}টি লেখা রাখুন', other: 'অনুবাদ করা {count}টি লেখা রাখুন' },
+  'builderInspector.ai.page.close': 'বন্ধ করুন',
   'builderInspector.ai.writeAgain': 'আবার লিখুন',
   'builderInspector.ai.use': { one: 'এই লেখাটি ব্যবহার করুন', other: 'এই লেখাগুলো ব্যবহার করুন' },
   // Advanced tab (advanced-tab.tsx)

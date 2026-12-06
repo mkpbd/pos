@@ -36,7 +36,8 @@ export function findSmallTargets(doc: Document): { elements: HTMLElement[]; targ
   for (const el of Array.from(doc.querySelectorAll<HTMLElement>(TAPPABLE))) {
     // A node of the page (not the faded samples around it); a global section counts as its reference.
     const id = (el.closest<HTMLElement>('[data-b-global]') ?? el.closest<HTMLElement>('[data-b]'))?.dataset.b
-    if (!id || el.parentElement?.closest(TAPPABLE)) continue
+    // B24b: not the dimmed store header / footer around a page (nor its chip).
+    if (!id || el.parentElement?.closest(TAPPABLE) || el.closest('[data-canvas-chrome]')) continue
     const r = el.getBoundingClientRect()
     if (r.width <= 0 || r.height <= 0 || (r.width >= MIN_TAP && r.height >= MIN_TAP) || inSentence(el)) continue
     elements.push(el)

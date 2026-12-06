@@ -6,19 +6,16 @@
  */
 
 import { useEffect, useId, useRef, useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
 import { LanguagesIcon, Loader2Icon, RotateCwIcon, SparklesIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { authKeys } from '@/features/auth/api'
 import { useT } from '@/i18n/use-i18n'
-import type { CurrentUser } from '@/features/auth/types'
 import { cn } from '@/lib/utils'
 import { HelpTip, Segmented } from '../controls'
-import { aiOffReason, describeWriteError, writeWithAi, type AiWriteError, type AiWriteInput } from './ai-writer-api'
+import { aiOffReason, describeWriteError, useAiSwitch, writeWithAi, type AiWriteError, type AiWriteInput } from './ai-writer-api'
 import {
   applyProposals,
   currentTexts,
@@ -47,14 +44,6 @@ type Props = {
   onChange: (next: BuilderNode, opts?: InspectorChangeOptions) => void
   /** The element label for the review list of a section ("Heading", "Button", …). */
   labelOf?: (type: string) => string
-}
-
-/** Whether AI is switched on (session flag; unknown counts as on: the server decides). */
-function useAiSwitch(): boolean {
-  const queryClient = useQueryClient()
-  const me = queryClient.getQueryData<CurrentUser | null>(authKeys.me)
-  const flag = me?.ai_enabled ?? me?.organization?.ai_enabled
-  return flag !== false
 }
 
 /** The buttons above the Content tab's fields. */

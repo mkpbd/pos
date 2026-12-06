@@ -39,17 +39,20 @@ export class Collector {
   private keys = new Set<string>()
 
   add(issue: Omit<PageCheckIssue, 'key' | 'source'>, place: Place | null): void {
-    let { node_id, fix, message } = issue
+    let { node_id, fix, message, more } = issue
     // Inside a global section: report on the reference; it's changed in the global itself.
     if (place?.owner) {
       node_id = place.owner
+      more = undefined
       fix = { kind: 'focus', label: ct('fix.selectGlobal'), node_id: place.owner, tab: 'content', field: null }
       message = ct('issue.inGlobal', { message, title: quotedTitle(place.ownerTitle) })
     }
     const key = `${issue.code}:${issue.node_id ?? ''}:${issue.field ?? ''}`
     if (this.keys.has(key)) return
     this.keys.add(key)
-    this.issues.push({ ...issue, node_id, fix, message, key, source: 'client' })
+    const next: PageCheckIssue = { ...issue, node_id, fix, message, key, source: 'client' }
+    if (!more) delete next.more
+    this.issues.push(next)
   }
 }
 

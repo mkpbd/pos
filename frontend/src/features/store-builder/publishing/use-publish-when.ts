@@ -12,7 +12,8 @@ export type PublishLater = {
   timeZone: string | undefined
   /** The pending planned publish a new one replaces (null: none). */
   current: DocumentSchedule | null
-  onSchedule: (publishAt: string, note: string | null) => void
+  /** B24b: `also` — the page publish dialog's ticked dependencies (they go live now). */
+  onSchedule: (publishAt: string, note: string | null, also?: string[]) => void
 }
 
 export type PublishWhen = {

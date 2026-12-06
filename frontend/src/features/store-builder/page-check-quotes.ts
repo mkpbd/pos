@@ -1,0 +1,43 @@
+/*
+ * B24b: the made-up customer quotes of the built-in templates' testimonials (backend
+ * resources/builder-templates), which the page check flags as fake reviews when they are still on
+ * a page. page-check-content.test.ts keeps the list in step with the template files.
+ */
+export const TEMPLATE_SAMPLE_QUOTES: readonly string[] = [
+  'Delivery was quick and exchanging a size was easy. The rain boots are a hit.',
+  'Fair prices and honest photos. What I got looked exactly like the website.',
+  'Finally oat milk that foams properly. Delivery was on time both weeks.',
+  'Friendly service and an easy exchange when I needed a different size.',
+  'Good linen shirts at a fair price. The exchange for a bigger size was easy.',
+  'Good prices on flash deals. Delivery to Sylhet took three days.',
+  'Good prices on the pantry staples and the tote bag is lovely.',
+  'Good quality for the price. I will order again.',
+  'Good quality for the price. The sneakers are my daily pair now.',
+  'Good service. Once an egg was cracked and they replaced the tray the next day.',
+  'Got my laptop the next day with the warranty card and invoice. They even helped me set it up on the phone.',
+  'Honest advice: they told me the cheaper earbuds were enough for me. I will buy here again.',
+  'Honest weights and fair prices. The Himsagar mangoes were the sweetest this year.',
+  'I needed a different size and it took one phone call. I will be back.',
+  'Lovely jute rug. Delivery took a little longer than promised, but it was worth the wait.',
+  'My handloom saree is even nicer in person. Packed with care and delivered in two days.',
+  'Ordered on Monday, it arrived on Tuesday, exactly as pictured.',
+  'Ordering was simple and the parcel arrived a day early. Everything was packed with care.',
+  'Original products and quick delivery to Khulna. The brush set is soft and good value.',
+  'Our sofa is deep and comfortable, and the linen cover washes well.',
+  'Quick delivery and an easy size exchange. The rain boots are a hit.',
+  'Quick delivery and easy exchange when I needed a different size.',
+  'Soft fabrics that still look new after many washes. We have bought every size.',
+  'The bodysuits are so soft and still look new after many washes. We have bought them in every size.',
+  'The candle burns evenly and smells of real beeswax, not perfume.',
+  'The dining table is beautiful and solid. The team assembled it in twenty minutes and cleaned up after.',
+  'The felt mobile is beautiful and arrived wrapped like a present.',
+  'The fish was cleaned exactly as I asked and arrived within two hours. Like having a bazar next door.',
+  'The lamb mobile is beautiful and our daughter watches it every evening. Lovely gift wrapping too.',
+  'The oxford shirt fits perfectly and the fabric feels great after many washes.',
+  'The spinach still crunches two days later. I have not bought greens anywhere else since.',
+  'The vitamin C serum really brightened my skin in a month. Packed beautifully too.',
+  'The wrap dress fits beautifully and the fabric stays cool all day. Already ordered a second one.',
+  'They helped me choose a lipstick shade over chat and it was perfect.',
+  'Wrapped like a present and arrived without a scratch. I ordered a second set the next week.',
+  'You can feel the hand that made it. My morning coffee tastes better from this mug.',
+]

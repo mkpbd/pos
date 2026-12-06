@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import { PanelHeader, SectionTitle } from './panel-header'
-import { countsText, groupBySeverity, type PageCheckIssue, type PageCheckSeverity } from './page-check'
+import { countsText, groupBySeverity, type PageCheckFix, type PageCheckIssue, type PageCheckSeverity } from './page-check'
 import { speedScore } from './page-check-speed'
 import { SpeedScore } from './speed-score'
 import type { PageCheck, ServerCheckState } from './use-page-check'
@@ -44,7 +44,7 @@ export function ServerCheckNote({ server, onRetry }: { server: ServerCheckState;
   return null
 }
 
-export function IssueRow({ issue, label, onShow, onFix }: { issue: PageCheckIssue; label: string | null; onShow: (issue: PageCheckIssue) => void; onFix: (issue: PageCheckIssue) => void }) {
+export function IssueRow({ issue, label, onShow, onFix }: { issue: PageCheckIssue; label: string | null; onShow: (issue: PageCheckIssue) => void; onFix: (issue: PageCheckIssue, fix?: PageCheckFix) => void }) {
   const Icon = SEVERITY_ICON[issue.severity]
   const t = useT()
   return (
@@ -57,10 +57,15 @@ export function IssueRow({ issue, label, onShow, onFix }: { issue: PageCheckIssu
             {label}
           </button>
         )}
+        {/* B24b: `more` fixes after the first one ("Edit · Hide"). */}
         {issue.fix && (
-          <Button type="button" variant="outline" size="sm" className="w-fit" onClick={() => onFix(issue)} aria-label={t('builderChecks.panel.fixAria', { fix: issue.fix.label, message: issue.message })}>
-            {issue.fix.label}
-          </Button>
+          <div className="flex flex-wrap gap-1.5">
+            {[issue.fix, ...(issue.more ?? [])].map((fix, i) => (
+              <Button key={i} type="button" variant="outline" size="sm" className="w-fit" onClick={() => (i === 0 ? onFix(issue) : onFix(issue, fix))} aria-label={t('builderChecks.panel.fixAria', { fix: fix.label, message: issue.message })}>
+                {fix.label}
+              </Button>
+            ))}
+          </div>
         )}
       </div>
     </li>
@@ -75,7 +80,8 @@ export function CheckPanel({ check, labelOf, onShow, onFix, onClose }: {
   /** A node's name ("Heading: Fresh today"); null when it isn't on the page. */
   labelOf: (nodeId: string) => string | null
   onShow: (issue: PageCheckIssue) => void
-  onFix: (issue: PageCheckIssue) => void
+  /** B24b: `fix` is the button pressed (default: the issue's first fix). */
+  onFix: (issue: PageCheckIssue, fix?: PageCheckFix) => void
   onClose: () => void
 }) {
   const groups = groupBySeverity(check.issues.filter((issue) => issue.group !== 'speed'))

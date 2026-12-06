@@ -64,6 +64,8 @@ class StartFromDemo
         return DB::transaction(function () use ($template, $preset, $wanted) {
             /** @var TemplateReferences $references */
             $references = app(TemplateReferences::class);
+            // B24b: the look's links to pages, categories, brands or products this store lacks go to the shop.
+            $links = app(TemplateLinks::class);
             $used = [];
             $newId = function (string $prefix) use (&$used): string {
                 do {
@@ -81,7 +83,7 @@ class StartFromDemo
                     continue;
                 }
                 $context = BuilderDocumentSchema::contextOf($key);
-                $sections = PortableTemplate::concrete($this->library->sections($template['id'], $context), $references, $newId);
+                [$sections] = $links->repoint(PortableTemplate::concrete($this->library->sections($template['id'], $context), $references, $newId));
                 $contents[$part] = ($this->prepare)(['schema_version' => BuilderDocumentSchema::SCHEMA_VERSION, 'sections' => $sections], $context);
             }
 

@@ -760,6 +760,15 @@ export const builderInspector = {
   'builderInspector.ai.writeButton': 'Write',
   'builderInspector.ai.tryAgain': 'Try again',
   'builderInspector.ai.translateAgain': 'Translate again',
+  // B24b: translate the whole page (the page check's Bangla fix).
+  'builderInspector.ai.page.title': 'Translate the page to Bangla',
+  'builderInspector.ai.page.describe': 'AI writes Bangla for the texts on this page that have none yet, one section at a time. Texts that already have Bangla stay as they are. Undo (Ctrl+Z) takes it all back in one step.',
+  'builderInspector.ai.page.saving': 'Saving the page first…',
+  'builderInspector.ai.page.progress': 'Translating section {current} of {total}…',
+  'builderInspector.ai.page.nothing': 'Every text on this page already has Bangla.',
+  'builderInspector.ai.page.stopped': { one: 'It stopped after translating {count} text.', other: 'It stopped after translating {count} texts.' },
+  'builderInspector.ai.page.keep': { one: 'Keep {count} translated text', other: 'Keep {count} translated texts' },
+  'builderInspector.ai.page.close': 'Close',
   'builderInspector.ai.writeAgain': 'Write again',
   'builderInspector.ai.use': { one: 'Use this text', other: 'Use these texts' },
   // Advanced tab (advanced-tab.tsx)

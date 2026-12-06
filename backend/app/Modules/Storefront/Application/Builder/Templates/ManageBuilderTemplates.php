@@ -87,7 +87,8 @@ class ManageBuilderTemplates
     /**
      * The template's sections for a document context, ready to insert into a draft:
      * `{template: {id, name, scope, source}, context, nodes: Section[], imported: {media, banners,
-     * banners_reused}}`. Unknown (or another organization's) template: 404; a context the template
+     * banners_reused}, repointed_links: [{url, to, count}]}` (B24b: links to pages, categories,
+     * brands or products the store lacks go to the shop, TemplateLinks). Unknown (or another organization's) template: 404; a context the template
      * is not made for: 422 TEMPLATE_NOT_ALLOWED. Audited (`storefront.builder_template_used`).
      *
      * @return array<string, mixed>
@@ -108,7 +109,8 @@ class ManageBuilderTemplates
             /** @var TemplateReferences $references */
             $references = app(TemplateReferences::class);
             $portable = $own ? self::sectionsOf($template) : $this->library->sections($meta['id'], $context);
-            $sections = PortableTemplate::concrete($portable, $references, $this->idGenerator());
+            // B24b: links to pages, categories, brands or products this store lacks go to the shop.
+            [$sections, $repointed] = app(TemplateLinks::class)->repoint(PortableTemplate::concrete($portable, $references, $this->idGenerator()));
             // B8b: a popup template brings its settings.
             $settings = $own ? null : $this->library->popupSettings($meta['id']);
             $document = ($this->prepare)(['schema_version' => BuilderDocumentSchema::SCHEMA_VERSION, ...($settings === null ? [] : ['popup' => $settings]), 'sections' => $sections], $context);
@@ -128,6 +130,8 @@ class ManageBuilderTemplates
                 'imported' => $imported,
                 // B8b: the settings of a popup template (null for the others).
                 'popup' => $settings === null ? null : PopupSettings::present($document['popup']),
+                // B24b: `{url, to, count}` per missing address that now goes to the shop.
+                'repointed_links' => $repointed,
             ];
         });
     }
@@ -147,7 +151,7 @@ class ManageBuilderTemplates
         }
         /** @var TemplateReferences $references */
         $references = app(TemplateReferences::class);
-        $sections = PortableTemplate::concrete($this->library->sections($id, 'popup'), $references, $this->idGenerator());
+        [$sections] = app(TemplateLinks::class)->repoint(PortableTemplate::concrete($this->library->sections($id, 'popup'), $references, $this->idGenerator()));
 
         return [
             'content' => ['schema_version' => BuilderDocumentSchema::SCHEMA_VERSION, 'popup' => $settings, 'sections' => $sections],
@@ -172,7 +176,7 @@ class ManageBuilderTemplates
         /** @var TemplateReferences $references */
         $references = app(TemplateReferences::class);
         $references->useLandingProduct($productId);
-        $sections = PortableTemplate::concrete($this->library->sections($id, 'page'), $references, $this->idGenerator());
+        [$sections] = app(TemplateLinks::class)->repoint(PortableTemplate::concrete($this->library->sections($id, 'page'), $references, $this->idGenerator()));
 
         return [
             'content' => ['schema_version' => BuilderDocumentSchema::SCHEMA_VERSION, 'sections' => $sections],

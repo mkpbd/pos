@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
-import { envelope, PAGE_DROP_ID, readCanvasMessage, type CanvasMessage, type CanvasProduct, type CanvasSurroundings, type FileDropHover, type ParentMessage, type Rect, type SmallTarget } from '@/storefront/builder/canvas/protocol'
-import type { BuilderData, BuilderMedia, Device, DeviceOrder, PopupSettings, RenderSection, ScrollProgress } from '@/storefront/builder/types'
+import { envelope, PAGE_DROP_ID, readCanvasMessage, type CanvasMessage, type CanvasProduct, type CanvasSurroundings, type ChromePart, type FileDropHover, type ParentMessage, type Rect, type SmallTarget } from '@/storefront/builder/canvas/protocol'
+import type { BuilderData, BuilderMedia, BuilderPage, Device, DeviceOrder, PopupSettings, RenderSection, ScrollProgress } from '@/storefront/builder/types'
 import type { StorefrontBootstrap } from '@/storefront/types'
 import type { CanvasThemeSettings } from '@/storefront/builder/canvas/theme-override'
 import type { FontSource } from '@/storefront/fonts'
@@ -161,6 +161,10 @@ export type CanvasFrameProps = {
   nextStrip?: ((place: { rect: Rect | null; scale: number; width: number; height: number }) => ReactNode) | null
   /** B22c: the tap targets smaller than 44 × 44 px the canvas reports in Mobile view (for the page check). */
   onSmallTargets?: (targets: SmallTarget[]) => void
+  /** B24b: the store's header and footer drawn dimmed around a page (null / absent: none). */
+  chrome?: { header: BuilderPage | null; footer: BuilderPage | null } | null
+  /** B24b: the canvas's "Edit header" / "Edit footer" chip was pressed. */
+  onOpenPart?: (part: ChromePart) => void
 }
 
 /** B22c: the device frame's bezel (screen px) and status bar (CSS px of the device, scaled with it). */
@@ -168,7 +172,7 @@ const BEZEL = 10
 const STATUS_BAR = 24
 
 export function CanvasFrame(props: CanvasFrameProps) {
-  const { bootstrap, locale, sections, data, media, pending, selection, selectedIds, deviceOrder, hover, errorIds, device, dragging, indicator, onSelect, onHover, onKey, toolbar, hoverLabel, handleRef, theme, resizeRow, onResize, surroundings = 'page', emptyText, popup, product, previewProduct = null, scrollProgress = null, onEdit, spacing, uploads, fonts, heat, previewAs = null, audienceBadges, arms, pageContext, pageSample = null, pins = null, onCommentAt = null, previewMotion = false, nextStrip = null, onSmallTargets } = props
+  const { bootstrap, locale, sections, data, media, pending, selection, selectedIds, deviceOrder, hover, errorIds, device, dragging, indicator, onSelect, onHover, onKey, toolbar, hoverLabel, handleRef, theme, resizeRow, onResize, surroundings = 'page', emptyText, popup, product, previewProduct = null, scrollProgress = null, onEdit, spacing, uploads, fonts, heat, previewAs = null, audienceBadges, arms, pageContext, pageSample = null, pins = null, onCommentAt = null, previewMotion = false, nextStrip = null, onSmallTargets, chrome = null, onOpenPart } = props
   const t = useT()
   const areaRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef<HTMLIFrameElement>(null)
@@ -184,9 +188,9 @@ export function CanvasFrame(props: CanvasFrameProps) {
   const [rects, setRects] = useState<Record<string, Rect>>({})
   const rectsRef = useRef<Record<string, Rect>>({})
   const viewportRef = useRef({ w: DEVICE_WIDTHS.desktop, h: 0 })
-  const callbacks = useRef({ onSelect, onHover, onKey, onEdit, onSmallTargets })
+  const callbacks = useRef({ onSelect, onHover, onKey, onEdit, onSmallTargets, onOpenPart })
   useLayoutEffect(() => {
-    callbacks.current = { onSelect, onHover, onKey, onEdit, onSmallTargets }
+    callbacks.current = { onSelect, onHover, onKey, onEdit, onSmallTargets, onOpenPart }
   })
   // B10: the node whose text is being edited in the canvas (its toolbar and handles step aside).
   const [editing, setEditing] = useState<string | null>(null)
@@ -285,6 +289,10 @@ export function CanvasFrame(props: CanvasFrameProps) {
           // B22c: Mobile view's tap targets smaller than 44 × 44 px.
           if (Array.isArray(message.targets)) callbacks.current.onSmallTargets?.(message.targets)
           break
+        case 'open-part':
+          // B24b: "Edit header" / "Edit footer" on the dimmed part around the page.
+          if (message.part === 'header' || message.part === 'footer') callbacks.current.onOpenPart?.(message.part)
+          break
       }
     }
     window.addEventListener('message', onMessage)
@@ -348,6 +356,16 @@ export function CanvasFrame(props: CanvasFrameProps) {
     if (ready === 0 || pageContext === undefined) return
     send({ type: 'page-context', context: pageContext, sample: pageSample })
   }, [ready, pageContext, pageSample, send])
+
+  // B24b: the header and footer around the page (nulls clear them).
+  const chromeHeader = chrome?.header ?? null
+  const chromeFooter = chrome?.footer ?? null
+  const chromeSent = useRef(false)
+  useEffect(() => {
+    if (ready === 0 || (!chromeHeader && !chromeFooter && !chromeSent.current)) return
+    send({ type: 'chrome', header: chromeHeader, footer: chromeFooter })
+    chromeSent.current = chromeHeader !== null || chromeFooter !== null
+  }, [ready, chromeHeader, chromeFooter, send])
 
   useEffect(() => {
     if (ready > 0 && theme) send(fonts ? { type: 'theme', settings: theme, fonts } : { type: 'theme', settings: theme })

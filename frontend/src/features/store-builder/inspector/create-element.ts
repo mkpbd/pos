@@ -26,7 +26,7 @@ export function newId(prefix: string, taken: Set<string>): string {
 }
 
 /** Starting texts of a new element (friendlier than the stored defaults). */
-const STARTING_PROPS: Record<string, Record<string, unknown>> = {
+export const STARTING_PROPS: Record<string, Record<string, unknown>> = {
   heading: { text: 'Your heading' },
   text: { html: '<p>Write something.</p>' },
   button: { label: 'Shop now', link: { url: '/shop' } },
@@ -37,7 +37,7 @@ const STARTING_PROPS: Record<string, Record<string, unknown>> = {
  * `translations.bn` (stored field keys); the base texts stay the English ones above, which the
  * server's base-language rules require (a heading's text, a button's label may not be empty).
  */
-const BANGLA_STARTING_TEXTS: Record<string, Record<string, string>> = {
+export const BANGLA_STARTING_TEXTS: Record<string, Record<string, string>> = {
   heading: { text: 'আপনার শিরোনাম' },
   text: { html: '<p>এখানে কিছু লিখুন।</p>' },
   button: { label: 'এখনই কিনুন' },

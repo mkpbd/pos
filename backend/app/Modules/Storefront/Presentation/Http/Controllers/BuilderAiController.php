@@ -20,7 +20,8 @@ class BuilderAiController
      * Write texts with AI
      *
      * `{mode: element|section|translate, document_id, node_id, type?, instruction? (≤ 500),
-     * language: en|bn, tone?: friendly|formal|festive|short (default friendly), current?}` →
+     * language: en|bn, tone?: friendly|formal|festive|short (default friendly), current?,
+     * only_current? (B24b, translate: only the texts in `current`)}` →
      * `{source: "ai", mode, language, target: base|translations.bn, texts: {<field>: text},
      * elements: {<element id>: {<field>: text}}}`. Nothing is saved. `element`: the element's
      * translatable fields (`current` = `{<field>: text}`, unsaved texts; `type` for an element not
@@ -41,6 +42,8 @@ class BuilderAiController
             'language' => ['required', Rule::in(WriteBuilderTexts::LANGUAGES)],
             'tone' => ['sometimes', Rule::in(WriteBuilderTexts::TONES)],
             'current' => ['sometimes', 'nullable', 'array'],
+            // B24b: translate only the texts in `current` (the page-wide translate sends those without Bangla).
+            'only_current' => ['sometimes', 'boolean'],
         ]);
         $document = BuilderDocument::query()->builder()->findOrFail(strtolower($data['document_id']));
 

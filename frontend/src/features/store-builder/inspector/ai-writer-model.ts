@@ -213,6 +213,19 @@ export function banglaOf(node: BuilderNode, key: string): string {
   return ('translations' in node ? node.translations?.bn?.[key] : undefined) ?? ''
 }
 
+/**
+ * B24b: the texts of a section (or an element) that have base text but no Bangla yet — what the
+ * page check counts and "Translate with AI" sends. Hidden elements are left out.
+ */
+export function untranslatedEntries(node: BuilderNode): TextEntry[] {
+  const entries = node.type === 'section' ? sectionTextEntries(node) : elementTextEntries(node)
+  return entries.filter((entry) => {
+    const owner = nodeIn(node, entry.nodeId)
+    if (!owner || (owner as { hidden?: boolean }).hidden === true) return false
+    return plainText(entry.value, 400).trim() !== '' && banglaOf(owner, entry.key).trim() === ''
+  })
+}
+
 /** A proposed change: the entry, what it says now and what the AI wrote. */
 export type Proposal = { entry: TextEntry; before: string; after: string }
 

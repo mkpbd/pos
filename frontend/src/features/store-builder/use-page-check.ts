@@ -35,15 +35,15 @@ type Input = PageCheckInput & {
 }
 
 /** Client checks (debounced, over `content` as the canvas draws it) plus the last server answer, merged in page order. */
-export function usePageCheck({ content, draft, documentId, document, theme, media, touch = null }: Input, options: { debounce?: number } = {}): PageCheck {
+export function usePageCheck({ content, draft, documentId, document, theme, media, touch = null, data, bangla, ai }: Input, options: { debounce?: number } = {}): PageCheck {
   const debounce = options.debounce ?? CHECK_DEBOUNCE
-  const [client, setClient] = useState<PageCheckIssue[]>(() => runPageCheck({ content, document, theme, media }))
+  const [client, setClient] = useState<PageCheckIssue[]>(() => runPageCheck({ content, document, theme, media, data, bangla, ai }))
   const kind = document.kind
   const key = document.key
   useEffect(() => {
-    const timer = setTimeout(() => setClient(runPageCheck({ content, document: { kind, key }, theme, media })), debounce)
+    const timer = setTimeout(() => setClient(runPageCheck({ content, document: { kind, key }, theme, media, data, bangla, ai })), debounce)
     return () => clearTimeout(timer)
-  }, [content, kind, key, theme, media, debounce])
+  }, [content, kind, key, theme, media, data, bangla, ai, debounce])
 
   const [server, setServer] = useState<ServerCheckState>({ status: 'idle', issues: [] })
   const latest = useRef(draft ?? content)

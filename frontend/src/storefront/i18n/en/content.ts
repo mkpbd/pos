@@ -22,6 +22,8 @@ export const content = {
   'content.builder.canvas.empty': 'This page is empty. Drag an element from the Add panel onto this area, or click one to add it.',
   'content.builder.canvas.phoneHeader': 'Phones (narrower than 768 px) show this compact header: logo, search, cart and a menu button. Set anything for Phone — hide a part, a column width, the order or a style — to lay it out yourself.',
   'content.builder.canvas.phoneHeaderOwn': 'Phones (narrower than 768 px) show this header with its Phone settings: menus as a menu button, the search as an icon.',
+  'content.builder.canvas.editHeader': 'Edit header',
+  'content.builder.canvas.editFooter': 'Edit footer',
   'content.builder.video.play': 'Play video: {title}',
   'content.builder.video.source': 'Video from {provider}. It loads when you press play.',
   'content.builder.discount.percentOff': '{value}% off',

@@ -38,6 +38,7 @@ import {
   builderAdminKeys,
   discardDraft,
   fetchDocument,
+  fetchDocuments,
   publishDocument,
   renameDocument,
   restoreVersion,
@@ -65,7 +66,7 @@ import { usePageCheck } from './use-page-check'
 import { applyTextEdit, firstInlineField } from './inline-edit'
 import { dropTargetOf, pictureFileProblem, setNodePicture, uploadErrorMessage, uploadPicture } from './media-upload'
 import { useFileDrop } from './use-file-drop'
-import type { PageCheckIssue, PageCheckTab } from './page-check'
+import type { PageCheckFix, PageCheckIssue, PageCheckTab } from './page-check'
 import { applyPageCheckFix } from './page-check-fix'
 import { hasSpacingHandles, setSpacing, spacingAt } from './spacing-drag'
 import type { ResizePhase, ResizeRow } from './column-handles'
@@ -96,6 +97,9 @@ import { useUndoMemory } from './undo-memory'
 import { deviceView, resolveDeviceDrop } from './device-drop'
 import { spacingGuides } from './snapping'
 import { useSiteStyles } from './use-site-styles'
+import { useAiSwitch } from './inspector/ai-writer-api'
+import { applyPageTranslations } from './inspector/ai-writer-page'
+import { publishInOrder, usePublishDependencies, withRun, type DependencyStatus, type PublishDependency } from './publishing/dependencies'
 import { Toolbar } from './toolbar'
 import { LeftRail, RAIL_BADGE, type RailEntry, type RailItem } from './left-rail'
 import { PanelHeader } from './panel-header'
@@ -129,6 +133,8 @@ const PublishDialog = onDemand(() => import('./dialogs').then((m) => m.PublishDi
 const LinkPrompt = onDemand(() => import('./dialogs').then((m) => m.LinkPrompt))
 const ConflictDialog = onDemand(() => import('./dialogs').then((m) => m.ConflictDialog))
 const LeaveDialog = onDemand(() => import('./dialogs').then((m) => m.LeaveDialog))
+// B24b: the page check's "Translate with AI" (whole page to Bangla).
+const TranslatePageDialog = onDemand(() => import('./inspector/ai-writer-page-dialog').then((m) => m.TranslatePageDialog))
 const MakeGlobalDialog = onDemand(() => import('./global-dialogs').then((m) => m.MakeGlobalDialog))
 const DetachConfirm = onDemand(() => import('./global-dialogs').then((m) => m.DetachConfirm))
 const CopyToPagesDialog = onDemand(() => import('./copy-to-pages').then((m) => m.CopyToPagesDialog))
@@ -419,6 +425,9 @@ function livePath(doc: { kind: string; key: string; path: string | null; preview
   return null
 }
 
+/** B24b: no publish run of the dialog's dependencies yet. */
+const NO_RUN: { items: PublishDependency[]; status: Record<string, DependencyStatus> } = { items: [], status: {} }
+
 function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasContext, registry, queryClient }: LayoutProps) {
   const t = useT()
   const store = useEditorStoreApi()
@@ -546,6 +555,45 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   /* ---------------------------------------------------------------- site styles (B3) ------- */
   const siteStyles = useSiteStyles()
   const themeSettings = siteStyles.settings
+  // B24b: what the publish dialog offers to publish with the page (colours & fonts, header, footer, global sections).
+  const themeDraft = siteStyles.draft
+  const themeChanged = themeDraft !== undefined && (themeDraft.has_unpublished_changes === true || themeSettings !== themeDraft.settings)
+  const publishRefs = useMemo(() => referencedGlobals(content), [content])
+  const dependencies = usePublishDependencies({
+    open: publishOpen && canPublish,
+    kind: documentInfo.kind,
+    theme: themeDraft ? { changed: themeChanged, planned: siteStyles.schedule?.status === 'pending' } : null,
+    referenced: publishRefs,
+  })
+  // The last run while the dialog is open: what was tried (it stays listed with its result) and how each went.
+  const [dependencyRun, setDependencyRun] = useState<{ items: PublishDependency[]; status: Record<string, DependencyStatus> }>(NO_RUN)
+  const shownDependencies = useMemo(() => withRun(dependencies, dependencyRun.items), [dependencies, dependencyRun.items])
+
+  /* ---------------------------------------------------------------- B24b header & footer --- */
+  // Pages (and product page layouts) are drawn inside the store's header and footer — the drafts the canvas context carries.
+  const framed = documentInfo.kind === 'page' || documentInfo.kind === 'product_layout'
+  const parts = canvasContext.bootstrap.builder
+  const chrome = useMemo(() => (framed ? { header: parts?.header ?? null, footer: parts?.footer ?? null } : null), [framed, parts])
+  const navigateTo = useNavigate()
+  const backTitle = documentInfo.title
+  const openPart = useCallback(
+    (part: 'header' | 'footer') => {
+      queryClient
+        .fetchQuery({ queryKey: builderAdminKeys.documents, queryFn: ({ signal }) => fetchDocuments({ signal }), staleTime: 30_000 })
+        .then((list) => {
+          const target = list.find((d) => d.kind === part)
+          if (target) void navigateTo(`/storefront/builder/${target.id}`, { state: { back: { id: documentInfo.id, title: backTitle } } })
+        })
+        .catch((error: unknown) => toast.error(error instanceof Error ? errorMessage(error) : translate('builderEditor.load.failed')))
+    },
+    [queryClient, navigateTo, documentInfo.id, backTitle],
+  )
+  // Leaving the header or footer: the pages draw its latest draft next time.
+  const ownKind = documentInfo.kind
+  useEffect(() => {
+    if (ownKind !== 'header' && ownKind !== 'footer') return
+    return () => void queryClient.invalidateQueries({ queryKey: builderAdminKeys.canvasContext })
+  }, [ownKind, queryClient])
   const inspectorTheme = useMemo(() => {
     const colors = (themeSettings?.colors ?? canvasContext.bootstrap.theme.colors) as Record<string, string | null | undefined>
     return {
@@ -806,8 +854,12 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   }, [inspectorTheme.colors, themeSettings, canvasContext.bootstrap.theme.layout, canvasContext.bootstrap.theme.typography, fonts])
   // B22c: the tap targets smaller than 44 × 44 px the canvas last reported in Mobile view.
   const [smallTargets, setSmallTargets] = useState<SmallTarget[] | null>(null)
-  const check = usePageCheck({ content: expanded.content, draft: content, documentId: documentInfo.id, document: { kind: documentInfo.kind, key: documentInfo.key }, theme: checkTheme, media: preview.media, touch: smallTargets })
+  // B24b: the countdowns' data (ended promotions), the store's Bangla and whether AI may translate the page.
+  const aiOn = useAiSwitch()
+  const checkBangla = bangla ? (canvasContext.bootstrap.store.default_locale === 'bn' ? 'main' : 'extra') : undefined
+  const check = usePageCheck({ content: expanded.content, draft: content, documentId: documentInfo.id, document: { kind: documentInfo.kind, key: documentInfo.key }, theme: checkTheme, media: preview.media, touch: smallTargets, data: preview.data, bangla: checkBangla, ai: aiOn && canManage })
   const runServerCheck = check.runServer
+  const [translateOpen, setTranslateOpen] = useState(false)
   const [focus, setFocus] = useState<{ nodeId: string | null; tab: PageCheckTab; field: string | null; token: number } | null>(null)
   const openCheck = useCallback(() => {
     setCheckOpen(true)
@@ -826,17 +878,20 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
     [ownerOf, store, commands],
   )
   const runFix = useCallback(
-    (issue: PageCheckIssue) => {
-      const fix = issue.fix
+    (issue: PageCheckIssue, chosen?: PageCheckFix) => {
+      // B24b: an issue may offer more fixes ("Edit · Hide"); `chosen` is the one pressed.
+      const fix = chosen ?? issue.fix
       if (!fix) return
       const state = store.getState()
       if (fix.kind === 'site-styles') return setStylesOpen(true)
+      if (fix.kind === 'translate-page') return setTranslateOpen(true)
       // B14: a store page's missing main part, added as from the Add panel.
       if (fix.kind === 'insert') return void commands.insert(fix.type)
       if (fix.kind === 'apply') {
         if (insideGlobal(fix.node_id)) return void toast.info(globalNote())
         if (state.apply((c) => applyPageCheckFix(c, fix), { select: fix.node_id })) {
-          commands.reveal(fix.node_id)
+          // (B24b "Delete": the node is gone.)
+          if (findNode(store.getState().content, fix.node_id)) commands.reveal(fix.node_id)
           toast.success(translate('builderEditor.check.fixed'))
         }
         return
@@ -855,7 +910,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
       if (owner) commands.reveal(owner)
       setFocus((f) => ({ nodeId: owner, tab: fix.tab, field: fix.field, token: (f?.token ?? 0) + 1 }))
     },
-    [store, commands, ownerOf, insideGlobal, easy, setEasy],
+    [store, commands, ownerOf, insideGlobal, easy, setEasy, setTranslateOpen],
   )
 
   /* ---------------------------------------------------------------- shortcuts -------------- */
@@ -1125,7 +1180,35 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
     return error instanceof Error ? errorMessage(error) : fallback
   }
 
-  const publish = async (note: string | null, options: { cancelSchedule?: boolean } = {}) => {
+  /**
+   * B24b: the ticked dependencies go live first, one by one (theme, header, footer, global
+   * sections), each through its own publish; the first failure stops everything after it (the
+   * page too) and says so. Answers the ids published, or null when one failed.
+   */
+  const publishAlso = async (ids: readonly string[], note: string | null): Promise<Set<string> | null> => {
+    const done = new Set<string>()
+    const chosen = shownDependencies.filter((item) => ids.includes(item.id))
+    if (chosen.length === 0) return done
+    setDependencyRun((run) => ({ ...run, items: withRun(chosen, run.items) }))
+    const result = await publishInOrder(
+      chosen,
+      async (item) => {
+        if (item.kind === 'theme') {
+          if (!(await siteStyles.publish(note))) throw new Error(translate('builderEditor.ss.publishFailed'))
+        } else await publishDocument(item.id, note)
+      },
+      (id, status) => {
+        if (status === 'done') done.add(id)
+        setDependencyRun((run) => ({ ...run, status: { ...run.status, [id]: status } }))
+      },
+    )
+    refreshList()
+    if (result.ok) return done
+    setPublishError(translate('builderEditor.publish.alsoFailed', { reason: result.error instanceof Error ? errorMessage(result.error) : translate('builderEditor.publish.failed') }))
+    return null
+  }
+
+  const publish = async (note: string | null, options: { cancelSchedule?: boolean } = {}, also: string[] = []) => {
     setPublishPending(true)
     setPublishError(null)
     try {
@@ -1134,6 +1217,8 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
         setPublishError(unsaved)
         return
       }
+      const publishedAlso = await publishAlso(also, note)
+      if (!publishedAlso) return
       const detail = await publishDocument(documentInfo.id, note, options)
       store.getState().setDocument({
         published: detail.published,
@@ -1142,6 +1227,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
         ...('review' in detail ? { review: detail.review ?? null } : {}),
       })
       setPublishOpen(false)
+      setDependencyRun(NO_RUN)
       const state = store.getState()
       const head = detail.published ? translate('builderEditor.publish.headVersion', { number: String(detail.published.number) }) : translate('builderEditor.publish.head')
       // A popup is live only while it is switched on (B8b).
@@ -1151,7 +1237,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
         toast.success(count === 0 ? translate('builderEditor.publish.globalUnused', { head }) : translate('builderEditor.publish.globalUsed', { head, count }))
       } else toast.success(detail.published ? translate('builderEditor.publish.live', { head }) : translate('builderEditor.publish.done'))
       // B9: a page shows a global section only once the global itself is published.
-      const unpublished = (globalsList.data ?? []).filter((g) => !g.published && referencedGlobals(state.content).includes(g.id))
+      const unpublished = (globalsList.data ?? []).filter((g) => !g.published && !publishedAlso.has(g.id) && referencedGlobals(state.content).includes(g.id))
       if (unpublished.length > 0) toast.warning(translate('builderEditor.publish.globalsUnpublished', { count: unpublished.length, names: unpublished.map((g) => `“${g.title}”`).join(', ') }))
       refreshList()
     } catch (error) {
@@ -1162,7 +1248,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   }
 
   /** B11 "Publish later": the saved draft goes live at `publishAt` (it replaces a pending plan). */
-  const scheduleLater = async (publishAt: string, note: string | null) => {
+  const scheduleLater = async (publishAt: string, note: string | null, also: string[] = []) => {
     setPublishPending(true)
     setPublishError(null)
     try {
@@ -1171,10 +1257,13 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
         setPublishError(unsaved)
         return
       }
+      // B24b: what the owner ticked goes live now; the page at the time chosen.
+      if (!(await publishAlso(also, note))) return
       const detail = await schedulePublish(documentInfo.id, { publish_at: publishAt, note })
       const schedule = detail?.schedule ?? null
       store.getState().setDocument({ schedule, ...('review' in (detail ?? {}) ? { review: detail.review ?? null } : {}) })
       setPublishOpen(false)
+      setDependencyRun(NO_RUN)
       toast.success(translate('builderEditor.schedule.done', { noun: info.noun, time: formatStoreTime(schedule?.publish_at ?? publishAt, timeZone) }))
       refreshList()
     } catch (error) {
@@ -1890,6 +1979,8 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
             )}
             <CanvasFrame
               surroundings={surroundings}
+              chrome={chrome}
+              onOpenPart={openPart}
               popup={popupSettings}
               product={canvasProduct}
               previewProduct={layoutSlug}
@@ -2058,13 +2149,33 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
       <Later when={ease.tourOpen}>
         <GuidedTour open={ease.tourOpen} onClose={ease.closeTour} />
       </Later>
+      <Later when={translateOpen}>
+        {translateOpen && (
+          <TranslatePageDialog
+            documentId={documentInfo.id}
+            content={() => store.getState().content}
+            flush={() => autosave.flush()}
+            onApply={(proposals) => {
+              // B24b: every translation in one change: one undo step.
+              if (store.getState().apply((c) => applyPageTranslations(c, proposals))) {
+                toast.success(translate('builderInspector.ai.done', { count: proposals.length, action: translate('builderInspector.ai.done.bn') }))
+              }
+            }}
+            onClose={() => setTranslateOpen(false)}
+          />
+        )}
+      </Later>
       <Later when={publishOpen}>
         <PublishDialog
           open={publishOpen}
-          onOpenChange={setPublishOpen}
+          onOpenChange={(next) => {
+            setPublishOpen(next)
+            if (!next) setDependencyRun(NO_RUN)
+          }}
           pending={publishPending}
           error={publishError}
-          onPublish={(note, options) => void publish(note, options)}
+          onPublish={(note, options, also) => void publish(note, options, also)}
+          also={{ items: shownDependencies, status: dependencyRun.status }}
           popup={isPopup}
           usedOn={documentInfo.kind === 'global' ? (documentInfo.usage?.usage_count ?? 0) : null}
           check={check}
@@ -2073,7 +2184,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
             setCheckOpen(true)
             setCollapsed(null)
           }}
-          later={canPublish ? { timeZone, current: documentInfo.schedule, onSchedule: (at, note) => void scheduleLater(at, note) } : undefined}
+          later={canPublish ? { timeZone, current: documentInfo.schedule, onSchedule: (at, note, also) => void scheduleLater(at, note, also) } : undefined}
         />
       </Later>
       <Later when={submitOpen}>

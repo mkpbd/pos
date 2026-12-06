@@ -2,7 +2,7 @@ import type { BuilderContent, BuilderNode, HeadingElement, ResponsiveStyle } fro
 import { motionState, toMotion } from './inspector/b9-motion'
 import { writeStyleValue } from './inspector/style-model'
 import type { PageCheckFix } from './page-check'
-import { findNode, moveBy, setNode } from './tree'
+import { deleteNode, findNode, moveBy, setHidden, setNode } from './tree'
 
 /*
  * B10: executes an `apply` Fix it of the page check (./page-check.ts) on the draft, purely:
@@ -61,5 +61,11 @@ export function applyPageCheckFix(content: BuilderContent, fix: PageCheckFix): B
       if (props.play === 'view') return content
       return setNode(content, { ...node, props: { ...props, play: 'view' } } as BuilderNode)
     }
+    case 'hide':
+      // B24b "Hide" / "Hide section": the eye (a column has none).
+      return setHidden(content, node.id, true)
+    case 'delete':
+      // B24b "Delete" (made-up reviews).
+      return deleteNode(content, node.id)
   }
 }

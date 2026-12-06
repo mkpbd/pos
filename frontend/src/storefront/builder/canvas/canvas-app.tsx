@@ -24,6 +24,7 @@ import { MotionModeCtx } from '../motion-pause'
 import { NODE_ID } from '../registry'
 import type { BuilderPage, Device, RenderColumn, RenderElement, RenderPageSection, RenderSection } from '../types'
 import { normalizeStorePopupSettings } from '../validate'
+import { isBuilderPayload } from '../payload'
 import {
   CANVAS_SURROUNDINGS,
   envelope,
@@ -34,6 +35,7 @@ import {
   type CanvasMessage,
   type CanvasProduct,
   type CanvasSurroundings,
+  type ChromePart,
   type ParentMessage,
   type Rect,
 } from './protocol'
@@ -167,6 +169,39 @@ function Sample({ label, children, testId = 'canvas-sample' }: { label: string; 
         <p className={`mb-4 ${sampleLabel}`}>{label}</p>
         {children}
       </div>
+    </div>
+  )
+}
+
+/** The chrome parts the editor sent (null = not drawn); only well-formed, non-empty payloads. */
+type Chrome = { header: BuilderPage | null; footer: BuilderPage | null }
+const NO_CHROME: Chrome = { header: null, footer: null }
+const chromePage = (value: unknown): BuilderPage | null => (isBuilderPayload(value) && value.sections.length > 0 ? value : null)
+
+/**
+ * B24b: the store's header or footer around a page, dimmed and read-only (inert: clicks and
+ * focus pass it by, the canvas's click handler ignores it) with an "Edit header" / "Edit footer"
+ * chip that asks the editor to open that document. Phones get the phone header.
+ */
+function StoreChrome({ part, page, device }: { part: ChromePart; page: BuilderPage; device: Device }) {
+  const t = useT()
+  const label = t(part === 'header' ? 'content.builder.canvas.editHeader' : 'content.builder.canvas.editFooter')
+  return (
+    <div data-canvas-chrome={part} data-testid={`canvas-chrome-${part}`} className="relative">
+      <div inert aria-hidden="true" className={faded}>
+        {part === 'header' && device === 'mobile' ? (
+          <PhoneHeader page={page} scope="header" testId="canvas-chrome-header-page" />
+        ) : (
+          <PageRenderer page={page} scope={part} device={device} motion={false} testId={`canvas-chrome-${part}-page`} />
+        )}
+      </div>
+      <button
+        type="button"
+        data-canvas-chip={part}
+        className="absolute top-2 right-2 z-[60] rounded-full bg-violet-700 px-3 py-1 text-xs font-semibold text-white shadow-md hover:bg-violet-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700"
+      >
+        {label}
+      </button>
     </div>
   )
 }
@@ -474,6 +509,8 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
   const stopScrollPreview = useRef<(() => void) | null>(null)
   // B14: the toolbar's sample for a store page template (live text and the main parts draw it).
   const [storePage, setStorePage] = useState<StorePageRuntime>(NO_SAMPLE)
+  // B24b: the store's header and footer drawn dimmed around a page.
+  const [chrome, setChrome] = useState<Chrome>(NO_CHROME)
   const pendingRects = useRef(false)
   // B22c: the Mobile preview's tap targets smaller than 44 × 44 px (reported with the rects).
   const [touch] = useState(createTouchTargets)
@@ -497,8 +534,8 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
       for (const el of Array.from(document.querySelectorAll<HTMLElement>('[data-b]'))) {
         const id = el.dataset.b
         if (!id || Object.hasOwn(nodes, id)) continue
-        // B9: a global section's inner nodes are not the document's (only the reference is).
-        if (el.parentElement?.closest('[data-b-global]')) continue
+        // B9: a global section's inner nodes are not the document's (only the reference is). B24b: nor the dimmed header / footer.
+        if (el.parentElement?.closest('[data-b-global]') || el.closest('[data-canvas-chrome]')) continue
         const r = el.getBoundingClientRect()
         nodes[id] = { x: r.x, y: r.y, w: r.width, h: r.height }
       }
@@ -612,6 +649,8 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
       else if (message.type === 'touch-targets') {
         touch.setOn(message.on === true)
         reportRects()
+      } else if (message.type === 'chrome') {
+        setChrome({ header: chromePage(message.header), footer: chromePage(message.footer) })
       }
     }
     window.addEventListener('message', onMessage)
@@ -624,8 +663,9 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
   useEffect(() => {
     let hovered: string | null = null
     // B9: anything inside a global section selects the reference (its nodes are edited in the global itself).
+    // B24b: nothing in the dimmed header / footer is the page's.
     const idAt = (target: EventTarget | null) =>
-      target instanceof Element ? ((target.closest<HTMLElement>('[data-b-global]') ?? target.closest<HTMLElement>('[data-b]'))?.dataset.b ?? null) : null
+      target instanceof Element && !target.closest('[data-canvas-chrome]') ? ((target.closest<HTMLElement>('[data-b-global]') ?? target.closest<HTMLElement>('[data-b]'))?.dataset.b ?? null) : null
     const swallow = (event: Event) => {
       if (isEditUi(event.target)) return
       event.preventDefault()
@@ -634,6 +674,13 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
     const onClick = (event: MouseEvent) => {
       if (isEditUi(event.target)) return
       swallow(event)
+      // B24b: the dimmed header / footer does nothing but its "Edit header" / "Edit footer" chip.
+      const chrome = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-canvas-chrome]') : null
+      if (chrome) {
+        const chip = (event.target as Element).closest<HTMLElement>('[data-canvas-chip]')?.dataset.canvasChip
+        if (event.type === 'click' && (chip === 'header' || chip === 'footer')) post({ type: 'open-part', part: chip })
+        return
+      }
       // B12: the modifiers select several nodes (the swallowed mousedown keeps Shift from selecting text).
       if (event.type === 'click') {
         const id = idAt(event.target)
@@ -645,6 +692,7 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
     const onDoubleClick = (event: MouseEvent) => {
       if (isEditUi(event.target)) return
       swallow(event)
+      if (event.target instanceof Element && event.target.closest('[data-canvas-chrome]')) return
       editorRef.current.onDoubleClick(event)
     }
     const onOver = (event: MouseEvent) => {
@@ -661,6 +709,8 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
     const onKey = (event: KeyboardEvent) => {
       // Keys typed into the text being edited stay there (Delete, Ctrl+Z …).
       if (editorRef.current.isEditing()) return
+      // B24b: Enter / Space press the focused "Edit header" chip.
+      if ((event.key === 'Enter' || event.key === ' ') && event.target instanceof Element && event.target.closest('[data-canvas-chip]')) return
       if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
         if (editorRef.current.onEnter()) event.preventDefault()
         return
@@ -761,7 +811,7 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
   // Report positions after every drawn frame.
   useLayoutEffect(() => {
     if (page) reportRects()
-  }, [page, reportRects, localeValue])
+  }, [page, reportRects, localeValue, chrome])
 
   if (!bootstrap || !localeValue || !page) {
     return (
@@ -813,6 +863,7 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
                 {hasPhoneSettings(page) ? localeValue.t('content.builder.canvas.phoneHeaderOwn') : localeValue.t('content.builder.canvas.phoneHeader')}
               </p>
             )}
+            {surroundings === 'page' && chrome.header && <StoreChrome part="header" page={chrome.header} device={device} />}
             {samples.before}
             {popupSettings ? (
               // B8b: the popup in its layout over a faded store page; nothing runs (no trigger, close or submit).
@@ -832,6 +883,7 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
               drawn
             )}
             {samples.after}
+            {surroundings === 'page' && chrome.footer && <StoreChrome part="footer" page={chrome.footer} device={device} />}
           </main>
           {editor.editing?.kind === 'html' &&
             createPortal(<FormatBar target={editor.editing.element} onCommand={editor.format} onLink={editor.requestLink} />, document.body)}

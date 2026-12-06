@@ -20,14 +20,18 @@ import { insertionIndex, insertSections, prepareSections } from './model'
 type Instantiate = (id: string, context: DocumentContext) => Promise<InstantiateResult>
 
 /** What the apply added outside the page, for the success toast. */
-export function insertedMessage(name: string, result: Pick<InstantiateResult, 'imported'>): string {
+export function insertedMessage(name: string, result: Pick<InstantiateResult, 'imported' | 'repointed_links'>): string {
   const extras: string[] = []
   const media = result.imported?.media ?? 0
   const banners = result.imported?.banners ?? 0
   if (media) extras.push(ct('templates.mediaAdded', { count: String(media) }))
   if (banners) extras.push(ct('templates.bannersAdded', { count: String(banners) }))
-  if (extras.length === 0) return ct('templates.added', { name })
-  return ct('templates.addedExtras', { name, extras: extras.length === 2 ? ct('templates.extrasJoin', { first: extras[0]!, second: extras[1]! }) : extras[0]! })
+  const added = extras.length === 0 ? ct('templates.added', { name }) : ct('templates.addedExtras', { name, extras: extras.length === 2 ? ct('templates.extrasJoin', { first: extras[0]!, second: extras[1]! }) : extras[0]! })
+  // B24b: links to pages the store doesn't have went to the shop instead.
+  const links = result.repointed_links ?? []
+  if (links.length === 0) return added
+  const count = links.reduce((sum, link) => sum + link.count, 0)
+  return `${added} ${ct('templates.linksRepointed', { count: String(count), urls: links.map((link) => link.url).join(', ') })}`
 }
 
 export type TemplateInserter = {

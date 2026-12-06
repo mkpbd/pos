@@ -2869,6 +2869,15 @@ Endpoints:
 - Other links are refused as before with 422 `DOCUMENT_INVALID`.
 - Nav menus, banners, the theme announcement and section settings are unchanged: site paths and http(s) only.
 
+**B24b:**
+- **`POST /storefront/builder/templates/{template}/instantiate`** answers with an extra `repointed_links: [{url, to, count}]`.
+  - Links to pages, categories, brands or products that the organization does not have (or that are not visible) are re-pointed to `/shop`.
+  - `tel:`, `#anchor` and external links are kept.
+  - The same rule applies to campaign pages and popups created from a template, to start-from-demo, and to the page wizard.
+- **`POST /storefront/builder/ai/write`** accepts an optional `only_current: boolean` (translate mode only).
+  - Only the texts sent in `current` are translated and billed.
+  - Without the flag, behaviour is unchanged.
+
 Storefront requests with `preview_token`:
 - A valid token shows the draft of **that one document** only. The content cache is neither read nor written.
 - An invalid, expired, revoked or other-store token silently gets the published page.

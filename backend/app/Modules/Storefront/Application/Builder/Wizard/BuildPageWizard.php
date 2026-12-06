@@ -2,7 +2,6 @@
 
 namespace App\Modules\Storefront\Application\Builder\Wizard;
 
-use App\Modules\Cms\Application\Contracts\PageDirectory;
 use App\Modules\OnlineCatalog\Application\Contracts\StorefrontCatalog;
 use App\Modules\Promotions\Application\Contracts\PromotionShowcase;
 use App\Modules\Reviews\Application\Contracts\ReviewShowcase;
@@ -11,6 +10,7 @@ use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
 use App\Modules\Storefront\Application\Builder\ManageBuilderDocuments;
 use App\Modules\Storefront\Application\Builder\Templates\BuilderTemplateLibrary;
+use App\Modules\Storefront\Application\Builder\Templates\TemplateLinks;
 use App\Modules\Storefront\Application\Builder\Templates\TemplateReferences;
 use App\Modules\Storefront\Application\Festivals\StoreFestivals;
 use App\Modules\Storefront\Application\Queries\StorefrontConfig;
@@ -40,7 +40,8 @@ use Illuminate\Validation\ValidationException;
  * (WizardAiWriter). The look applies a B18 motion theme (WizardMotion). The result is validated
  * like any draft (PrepareBuilderContent) and saved as a **draft** only: the empty home page's
  * draft (a store whose builder home has no content and was never published) or a new landing
- * page. Nothing is published. Template links to content pages the store lacks are dropped (the
+ * page. Nothing is published. Template links to content pages (B24b: categories, brands and
+ * products too, TemplateLinks) the store lacks are dropped (the
  * page check finds no broken links). The AI call runs outside any transaction (its usage row
  * always stays); the document and its audit row (`storefront.builder_wizard`, counts only) are
  * written in one transaction.
@@ -79,12 +80,9 @@ class BuildPageWizard
         private readonly WizardAiWriter $ai,
         private readonly AuditTrail $audit,
         private readonly TenantContext $tenant,
-        private readonly PageDirectory $pages,
+        private readonly TemplateLinks $links,
         private readonly ReviewShowcase $reviews,
     ) {}
-
-    /** @var array<string, bool> content page slug => whether it is on the store */
-    private array $contentPages = [];
 
     /**
      * @param  array{page_type: string, title: string, slug?: ?string, goal: string, look: string, language: string, use_ai?: bool, category_ids?: list<string>, product_ids?: list<string>, festival?: ?string}  $input  validated
@@ -522,14 +520,10 @@ class BuildPageWizard
         return $value;
     }
 
+    /** B24b: the check is shared with the template insert (TemplateLinks). */
     private function brokenLink(mixed $url): bool
     {
-        if (! is_string($url) || preg_match('#^/pages/([^/?\#]+)/?(?:[?\#].*)?$#', $url, $match) !== 1) {
-            return false;
-        }
-        $slug = rawurldecode($match[1]);
-
-        return ! ($this->contentPages[$slug] ??= $this->pages->visibleBySlug($slug) !== null);
+        return $this->links->broken($url);
     }
 
     /**

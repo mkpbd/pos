@@ -55,7 +55,10 @@ export type BuilderTemplate = {
 export type TemplateImports = { media?: number; banners?: number; banners_reused?: number }
 
 /** POST /storefront/builder/templates/{id}/instantiate: fresh nodes valid in the context. */
-export type InstantiateResult = { nodes: Section[]; imported?: TemplateImports }
+/** B24b: a link of the template to a page, category, brand or product the store doesn't have, now pointing to `to` (the shop). */
+export type RepointedLink = { url: string; to: string; count: number }
+
+export type InstantiateResult = { nodes: Section[]; imported?: TemplateImports; repointed_links?: RepointedLink[] }
 
 /** B23c: a section, or a whole page's sections as a page template (`scope: page`). */
 export type SaveTemplateInput =

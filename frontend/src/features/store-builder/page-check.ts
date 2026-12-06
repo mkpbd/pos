@@ -12,6 +12,7 @@ import { runMotionCheck } from './page-check-motion'
 import { runScrollCheck } from './page-check-scroll'
 import { runGraphicsCheck } from './page-check-graphics'
 import { runProductLayoutCheck } from './page-check-product'
+import { checkBangla, checkContentElement } from './page-check-content'
 import { resolveStyleValue } from './inspector/style-model'
 import { isSafeTemplate, templateKeyOf } from '@/storefront/builder/templates/types'
 import { CORE_NAMES, coreElementOf, elementIsConditional, elementsOfTypeWithState } from './store-page-core'
@@ -54,6 +55,10 @@ export type PageCheckAction =
   | { type: 'turn-off-pin' }
   /** B20: an illustration's `play` set to `view` (plays once when seen). */
   | { type: 'set-play-view' }
+  /** B24b: the node hidden with the eye (`hidden` true). */
+  | { type: 'hide' }
+  /** B24b: the node deleted. */
+  | { type: 'delete' }
 
 export type PageCheckFix =
   /** Select `node_id` (null: the page settings, e.g. `seo.title`) and focus `field` (a form key; null: just select). */
@@ -62,6 +67,8 @@ export type PageCheckFix =
   | { kind: 'insert'; label: string; type: string }
   | { kind: 'apply'; label: string; node_id: string; action: PageCheckAction }
   | { kind: 'site-styles'; label: string }
+  /** B24b: translate the page's texts without Bangla with AI, section by section (one undo step). */
+  | { kind: 'translate-page'; label: string }
 
 export type PageCheckIssue = {
   /** Stable within one check: `<code>:<node_id>:<field>`. */
@@ -76,6 +83,10 @@ export type PageCheckIssue = {
   details?: Record<string, unknown>
   /** B15: `speed` for the Speed group (absent: the B10 checks and the server's). */
   group?: 'speed'
+  /** B24b: more fixes, offered after `fix` ("Hide", "Delete"). */
+  more?: PageCheckFix[]
+  /** B24b: a warning the publish dialog names too (sample text, fake reviews, an ended countdown). */
+  publish?: true
 }
 
 /** One issue of POST /storefront/builder/documents/{id}/check. */
@@ -95,6 +106,14 @@ export type PageCheckInput = {
   /** The draft theme: colour roles (`primary`, `text`, …; B3 roles may be null) and the content width. */
   theme: { colors: Record<string, string | null | undefined>; container_width?: number; /** B15: the fonts in use (speed check). */ fonts?: CheckFonts } | null
   media: Record<string, CheckMedia>
+  /** B24b: the canvas data of data elements (a countdown's promotion end and state). */
+  data?: Record<string, unknown>
+  /** B24b: the time to check against (ms; default now). */
+  now?: number
+  /** B24b: the store has Bangla — `main` when it is the store's main language (absent: no Bangla). */
+  bangla?: 'main' | 'extra'
+  /** B24b: AI writing is available to this user (offers "Translate with AI"). */
+  ai?: boolean
 }
 
 /* ----------------------------------------------------------------------------------------------
@@ -686,6 +705,7 @@ export function runPageCheck(input: PageCheckInput): PageCheckIssue[] {
         continue
       }
       checkEmptyText(element, place, out)
+      checkContentElement(element, place, input, out)
       headings.push(...headingsOf(element, place))
       checkPictures(element, place, input, out)
       checkLinks(element, place, out)
@@ -733,6 +753,7 @@ export function runPageCheck(input: PageCheckInput): PageCheckIssue[] {
 
   checkHeadings(headings, context, out)
   checkStorePage(input, out)
+  checkBangla(input, out)
   return sortIssues([...out.issues, ...runProductLayoutCheck(input), ...runSpeedCheck(input).issues, ...runMotionCheck(input), ...runScrollCheck(input), ...runGraphicsCheck(input)], nodeOrder(input.content))
 }
 

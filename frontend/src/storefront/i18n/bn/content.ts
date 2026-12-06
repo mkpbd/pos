@@ -22,6 +22,8 @@ export const content: Translations<typeof en> = {
   'content.builder.canvas.empty': 'পেজটি খালি। “যোগ” প্যানেল থেকে একটি এলিমেন্ট টেনে এখানে ছাড়ুন, অথবা ক্লিক করে যোগ করুন।',
   'content.builder.canvas.phoneHeader': 'ফোনে (768 px-এর চেয়ে সরু) এই ছোট হেডার দেখায়: লোগো, সার্চ, কার্ট ও একটি মেনু বাটন। নিজে সাজাতে ফোনের জন্য কিছু সেট করুন — কোনো অংশ লুকান, কলামের প্রস্থ, ক্রম বা স্টাইল।',
   'content.builder.canvas.phoneHeaderOwn': 'ফোনে (768 px-এর চেয়ে সরু) এই হেডার তার ফোন সেটিংস অনুযায়ী দেখায়: মেনুগুলো একটি মেনু বাটনে, সার্চ একটি আইকনে।',
+  'content.builder.canvas.editHeader': 'হেডার এডিট করুন',
+  'content.builder.canvas.editFooter': 'ফুটার এডিট করুন',
   'content.builder.video.play': 'ভিডিও চালান: {title}',
   'content.builder.video.source': '{provider} থেকে ভিডিও। প্লে চাপলে লোড হবে।',
   'content.builder.discount.percentOff': '{value}% ছাড়',

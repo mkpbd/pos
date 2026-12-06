@@ -689,3 +689,16 @@ Original questions:
   - Section anchors use the existing `section.props.anchor`; anchor + link are one undo step. `MenuLink` scrolls `#x` links smoothly.
 - **Product grid fields:** one select over `source` + `category_id` (`catalog-section-fields.tsx`), container-query layout.
 - **Shell:** Colours & fonts in the left rail (`data-tour="styles"`); Easy mode at ≤ 1366 px (matchMedia) opens in phone view with Templates; tour step Motion → styles; canvas strings in `storefront/i18n` `content.builder.canvas.*`.
+
+### As built — B24b catch mistakes, publish everything (2026-12-06)
+
+- **Page check:**
+  - `page-check-content.ts` adds `sample_text`, `sample_reviews` (quotes from `page-check-quotes.ts`, synced with the template JSON by a test), `countdown_ended` (uses `preview.data` for promotion countdowns) and `bangla_missing`.
+  - Issues may carry extra fixes (`more`: `hide`, `delete`); `publish: true` issues appear in the publish dialog.
+- **Translate the whole page:** `inspector/ai-writer-page.ts` + dialog. It saves, then posts `ai/write` per section (≤ 40 texts, `only_current: true`) and applies one history snapshot.
+- **Publishing dependencies:** `publishing/dependencies.ts` lists theme, header, footer (only when live and changed) and changed globals. The editor publishes them sequentially through the existing endpoints, then the page; the first failure stops the run. `publish-all` was not used: it is atomic and has no per-item results.
+- **Canvas chrome:**
+  - Protocol messages `chrome {header, footer}` (editor → canvas; page and product-layout documents only) and `open-part {part}` (canvas → editor).
+  - The parts are drawn `inert`, `aria-hidden` and at half opacity, and are ignored by selection, rects and the tap-target check.
+  - Data comes from `builder.header` / `builder.footer` in the canvas-context bootstrap; there is no backend change.
+- **Template links:** `Application/Builder/Templates/TemplateLinks.php` (extracted from the wizard's `brokenLink`) re-points `/pages|category|brand|product/…` links missing in the organization to `/shop`. It runs on instantiate, template-based campaign pages and popups, and start-from-demo. The insert response carries `repointed_links`.

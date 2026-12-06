@@ -91,6 +91,12 @@ export const builderChecks = {
   'builderChecks.fix.showMe': 'Show me',
   'builderChecks.fix.addName': 'Add the name',
   'builderChecks.fix.addBuy': 'Add the Buy block',
+  // B24b: sample text, fake reviews, an ended countdown, Bangla gaps.
+  'builderChecks.fix.edit': 'Edit',
+  'builderChecks.fix.hide': 'Hide',
+  'builderChecks.fix.delete': 'Delete',
+  'builderChecks.fix.hideSection': 'Hide section',
+  'builderChecks.fix.translateAi': 'Translate with AI',
 
   // Page check messages (B10)
   'builderChecks.issue.inGlobal': '{message} It is inside the global section{title}: change it there.',
@@ -134,6 +140,11 @@ export const builderChecks = {
   'builderChecks.issue.productNoTitle': 'This product page has no product name block. Shoppers and search engines need the name: add it (it is the page’s main heading).',
   'builderChecks.issue.productNoBuy': 'This product page has no Buy block, so shoppers can’t choose options or add the product to their cart. Add it.',
   'builderChecks.issue.productExtraBuy': 'A product page holds one Buy block. Keep one and delete this one.',
+  'builderChecks.issue.sampleText': 'This {name} still shows the sample text “{text}”. Write your own, or hide it.',
+  'builderChecks.issue.sampleReviews': 'Don’t publish fake reviews: this {name} still shows the template’s made-up customer quotes. Put in real ones from your customers, or delete it.',
+  'builderChecks.issue.countdownEnded': 'This countdown has ended. Set a new end time, or hide the section.',
+  'builderChecks.issue.countdownPromotionEnded': 'This countdown’s promotion has ended. Choose another one, or hide the section.',
+  'builderChecks.issue.banglaMissing': { one: '{count} text on this page has no Bangla yet. Visitors reading Bangla see it in English.', other: '{count} texts on this page have no Bangla yet. Visitors reading Bangla see them in English.' },
 
   // Motion (B18), scroll (B19), graphics (B20), tap targets (B22c)
   'builderChecks.issue.lcpSection': 'Your first section appears late because it has an entrance animation. Remove its animation for a faster store.',
@@ -322,6 +333,7 @@ export const builderChecks = {
   'builderChecks.templates.extrasJoin': '{first} and {second}',
   'builderChecks.templates.mediaAdded': { one: '{count} image was added to your media library', other: '{count} images were added to your media library' },
   'builderChecks.templates.bannersAdded': { one: '{count} banner was created', other: '{count} banners were created' },
+  'builderChecks.templates.linksRepointed': { one: '{count} link pointed to a page your shop doesn’t have ({urls}); it now goes to the Shop.', other: '{count} links pointed to pages your shop doesn’t have ({urls}); they now go to the Shop.' },
   'builderChecks.templates.saveTitle': 'Save as template',
   'builderChecks.templates.saveText': 'Keep this section to use again on other pages. You’ll find it in the Templates tab under Mine.',
   'builderChecks.templates.name': 'Name',

@@ -30,6 +30,54 @@ The online store can wear four looks — *Default* (unchanged), *Vegan Store*, *
 #### Tests
 - Backend 768 (PostgreSQL: 767 pass, 1 opt-in skip); vitest 900; mocked Playwright `storefront-themes.spec.ts` (each preset, desktop + mobile) and the admin preset mock.
 
+### B24b — Page builder: catch mistakes, publish everything
+
+Second of the four ease-of-use phases. No new packages, no migration.
+
+#### Added
+- **Page check catches mistakes before they go live:**
+  - **Sample text left** (`sample_text`): a heading, text, quote or notice still showing a starting text (English or Bangla). Fixes: Edit, Hide.
+  - **Don't publish fake reviews** (`sample_reviews`): a quote still equal to one of the built-in templates' made-up customer quotes (`page-check-quotes.ts`, kept in step with the template files by a test). Fixes: Edit, Delete.
+  - **Countdown has ended** (`countdown_ended`): a fixed end time in the past, or a promotion countdown whose promotion has ended. Fixes: Edit, Hide section.
+  - The publish dialog lists these under "Look at these before publishing".
+- **Bangla gaps and Translate the whole page:**
+  - For stores with Bangla, the page check counts texts without Bangla (`bangla_missing`; a warning when Bangla is the main language, otherwise a tip). Hidden texts and global sections are not counted.
+  - **Translate with AI** (AI on and `storefront.manage`) saves the page, then translates section by section, at most 40 texts per request, with progress and Cancel.
+  - Everything lands as one undo step. Cancel applies nothing. After an error you can keep what was already translated.
+  - Only texts without Bangla are sent and billed (new `only_current` flag on the AI writer).
+- **One Publish for everything the page needs:**
+  - **The list:** the publish dialog has an "Also publish" list with tick boxes: Colours & fonts, Header, Footer, and global sections on the page that have unpublished changes.
+  - **Order:** they publish first, one by one, then the page. The first failure stops the run, including the page, and the dialog shows what was and wasn't published.
+  - **Blocked items:** an item waiting for approval or with its own planned publish is shown but can't be ticked.
+  - **Publish later:** nothing is ticked by default; ticked items go live now.
+  - **Who sees it:** only people who may publish. Editors still get "Submit for review".
+- **Header and footer around the page:** page and product-layout canvases draw the store's header and footer greyed out, with "Edit header" / "Edit footer" buttons that open them. Phones show the phone header.
+
+#### Changed
+- **Template links that exist:**
+  - **What:** links to pages, categories, brands or products the shop doesn't have now go to `/shop`; `tel:`, `#` and WhatsApp links are untouched.
+  - **When:** inserting a template (built-in or own), creating a campaign page or popup from a template, and starting from a demo look.
+  - **Feedback:** a message says which links were changed.
+- The **page wizard** now also drops links to missing categories, brands and products, not only missing pages (shared `TemplateLinks`).
+
+#### Tests
+- New backend test `StoreBuilderB24bTest`: template links re-pointed, existing ones kept, isolation between organizations, `only_current`.
+- New vitest tests:
+  - `page-check-content` (+ panel);
+  - `ai-writer-page` (one undo, cancel, failure, payload);
+  - `publishing/dependencies`;
+  - `b24b-publish` (dialog, order, failure stops, approval, publish later);
+  - `canvas/chrome`.
+- Backend full run 2484 passed, 1 skipped (PostgreSQL); Pint clean.
+- vitest 3945 passed, 3 skipped; typecheck, lint, build and the bundle budget clean (editor 361.9 kB gzip, budget 385.3; first chunk 96.0 kB; canvas 421.4 kB).
+- Browser tests not run (owner's instruction).
+
+#### Known limits
+- A store on the classic theme header (no page-builder header) shows no header around the page.
+- A countdown that ends while the editor sits idle is flagged at the next edit.
+- Re-pointed links always go to the Shop; a draft page counts as missing. Banner records keep their own link.
+- The fake-review list covers the English template quotes only (the templates have no Bangla quotes).
+
 ### B24a — Page builder: speak the shop's language
 
 First of four phases that make the page builder easier for small Bangladeshi shops (analysis of 2026-12-05). No new packages, no migration. English-only shops work as before.

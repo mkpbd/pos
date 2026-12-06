@@ -3,6 +3,9 @@
  * explanations of why it could not write (AI off, budget, rate limit, failure).
  */
 
+import { useQueryClient } from '@tanstack/react-query'
+import { authKeys } from '@/features/auth/api'
+import type { CurrentUser } from '@/features/auth/types'
 import { errorMessage } from '@/i18n/api-errors'
 import { translate } from '@/i18n/use-i18n'
 import { ApiError, api } from '@/lib/api/client'
@@ -18,6 +21,8 @@ export type AiWriteInput = {
   tone: AiTone
   /** Element: `{<field key>: text}`; section: `{<element id>: {<field key>: text}}` (unsaved texts win over the saved draft). */
   current: Record<string, string> | Record<string, Record<string, string>>
+  /** B24b (translate): only the texts in `current` (the page-wide translate sends those without Bangla). */
+  only_current?: boolean
 }
 
 /** The answer: where the texts go (`translations.bn` whenever the language is Bangla) and the texts. */
@@ -36,6 +41,14 @@ export async function writeWithAi(input: AiWriteInput, signal?: AbortSignal): Pr
     texts: textsOf(data.texts),
     elements,
   }
+}
+
+/** Whether AI is switched on (session flag; unknown counts as on: the server decides). B24b: shared with the page check's "Translate with AI". */
+export function useAiSwitch(): boolean {
+  const queryClient = useQueryClient()
+  const me = queryClient.getQueryData<CurrentUser | null>(authKeys.me)
+  const flag = me?.ai_enabled ?? me?.organization?.ai_enabled
+  return flag !== false
 }
 
 /** Why AI writing is not available, in plain words (the `reason` of a 422 AI_UNAVAILABLE). */
