@@ -4,6 +4,13 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Product pictures while creating a product
+
+#### Added
+- *Products → New product* has an **Images** card: pick pictures (JPEG/PNG/WebP, up to 8, 2 MB each), preview and remove them; they upload one by one right after *Create product*, then the product opens. A picture that fails is reported and can be added again on the product's page (the product is already created).
+- The Images card on an existing product takes several pictures in one pick. Files over 2 MB or past the 8-picture limit are left out with a message before any upload. No API change (`POST /products/{id}/images`, one file per request).
+- Frontend: `useUploadProductImagesMutation` replaces `useUploadProductImageMutation`; test in `product-editor-page.test.tsx`. Checks: full vitest 3977 passed, typecheck, lint, build.
+
 ### Docker — full stack with LAN database access
 
 #### Added

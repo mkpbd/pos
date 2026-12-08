@@ -46,6 +46,9 @@ export const products = {
   'products.images.upload': 'Upload image',
   'products.images.added': 'Image added.',
   'products.images.add': 'Add image',
+  'products.images.uploadOnCreate': 'They upload when you create the product.',
+  'products.images.tooBig': '{name} is larger than 2 MB.',
+  'products.images.tooMany': 'A product can have at most {max} images.',
 
   'products.editor.back': 'Back to products',
   'products.editor.archive': 'Archive',

@@ -240,16 +240,27 @@ export function useRestoreProductMutation() {
   })
 }
 
-export function useUploadProductImageMutation(productId: string) {
+/**
+ * Uploads pictures one at a time (the server takes one per request) and stops at the first
+ * failure. Pictures uploaded before a failure stay, and the cached product shows them.
+ */
+export function useUploadProductImagesMutation() {
   const update = useProductCache()
 
   return useMutation({
-    mutationFn: (file: File) => {
-      const body = new FormData()
-      body.append('image', file)
-      return api.post<Product>(`/products/${productId}/images`, body).then((r) => r.data)
+    mutationFn: async ({ productId, files }: { productId: string; files: File[] }) => {
+      let product: Product | undefined
+      try {
+        for (const file of files) {
+          const body = new FormData()
+          body.append('image', file)
+          product = await api.post<Product>(`/products/${productId}/images`, body).then((r) => r.data)
+        }
+      } finally {
+        update(product)
+      }
+      return product
     },
-    onSuccess: (product) => update(product),
   })
 }
 

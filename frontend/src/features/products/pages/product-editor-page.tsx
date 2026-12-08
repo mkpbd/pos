@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState, type Ref } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -22,7 +22,7 @@ import {
   useProductQuery,
   useRemoveProductImageMutation,
   useSaveProductMutation,
-  useUploadProductImageMutation,
+  useUploadProductImagesMutation,
   type Product,
 } from '@/features/products/api'
 import { BackInStockCard } from '@/features/products/components/back-in-stock-card'
@@ -74,10 +74,80 @@ function SwitchRow({ id, label, hint, checked, onChange, disabled }: { id: strin
   )
 }
 
-function ImagesCard({ product }: { product: Product }) {
-  const upload = useUploadProductImageMutation(product.id)
-  const remove = useRemoveProductImageMutation(product.id)
+// Mirrors the server: ManageProductImages::MAX_IMAGES and the 2 MB upload rule.
+const MAX_IMAGES = 8
+const MAX_IMAGE_BYTES = 2 * 1024 * 1024
+const IMAGE_TYPES = 'image/jpeg,image/png,image/webp'
+
+/** The picked files the server will take, at most `room` of them; says why any were left out. */
+function takeImages(list: FileList | null, room: number, t: ReturnType<typeof useT>): File[] {
+  const files: File[] = []
+  for (const file of Array.from(list ?? [])) {
+    if (file.size > MAX_IMAGE_BYTES) toast.error(t('products.images.tooBig', { name: file.name }))
+    else files.push(file)
+  }
+  if (files.length > room) toast.error(t('products.images.tooMany', { max: MAX_IMAGES }))
+  return files.slice(0, Math.max(room, 0))
+}
+
+function ImageTile({ src, imgRef, alt, removeLabel, disabled, onRemove }: {
+  src?: string
+  imgRef?: Ref<HTMLImageElement>
+  alt: string
+  removeLabel: string
+  disabled: boolean
+  onRemove: () => void
+}) {
+  return (
+    <div className="relative">
+      <img ref={imgRef} src={src} alt={alt} className="size-24 rounded-md border object-cover" />
+      <Button type="button" variant="secondary" size="icon-xs" className="absolute top-1 right-1" aria-label={removeLabel} disabled={disabled} onClick={onRemove}>
+        <XIcon />
+      </Button>
+    </div>
+  )
+}
+
+/** A not-yet-uploaded picture, shown from the browser's copy of the file. */
+function PendingImageTile({ file, removeLabel, disabled, onRemove }: { file: File; removeLabel: string; disabled: boolean; onRemove: () => void }) {
+  // The preview URL lives as long as the <img> does (React 19 ref cleanup), so it is never leaked.
+  const preview = useCallback((img: HTMLImageElement | null) => {
+    if (!img) return
+    const url = URL.createObjectURL(file)
+    img.src = url
+    return () => URL.revokeObjectURL(url)
+  }, [file])
+  return <ImageTile imgRef={preview} alt={file.name} removeLabel={removeLabel} disabled={disabled} onRemove={onRemove} />
+}
+
+function AddImagesButton({ busy, disabled, onPick }: { busy: boolean; disabled: boolean; onPick: (files: FileList | null) => void }) {
   const input = useRef<HTMLInputElement>(null)
+  const t = useT()
+  return (
+    <>
+      <input
+        ref={input}
+        type="file"
+        multiple
+        accept={IMAGE_TYPES}
+        className="sr-only"
+        aria-label={t('products.images.upload')}
+        onChange={(e) => {
+          onPick(e.target.files)
+          e.target.value = ''
+        }}
+      />
+      <Button type="button" variant="outline" className="size-24 flex-col" disabled={busy || disabled} onClick={() => input.current?.click()}>
+        {busy ? <Loader2Icon className="animate-spin" /> : <ImagePlusIcon />}
+        <span className="text-xs">{t('products.images.add')}</span>
+      </Button>
+    </>
+  )
+}
+
+function ImagesCard({ product }: { product: Product }) {
+  const upload = useUploadProductImagesMutation()
+  const remove = useRemoveProductImageMutation(product.id)
   const t = useT()
 
   return (
@@ -88,37 +158,57 @@ function ImagesCard({ product }: { product: Product }) {
       </CardHeader>
       <CardContent className="flex flex-wrap gap-3">
         {product.images.map((image) => (
-          <div key={image.id} className="relative">
-            <img src={image.url} alt={image.original_name} className="size-24 rounded-md border object-cover" />
-            <Button
-              type="button"
-              variant="secondary"
-              size="icon-xs"
-              className="absolute top-1 right-1"
-              aria-label={t('products.images.remove', { name: image.original_name })}
-              disabled={remove.isPending}
-              onClick={() => remove.mutate(image.id, { onError: (e) => toast.error(errorMessage(e)) })}
-            >
-              <XIcon />
-            </Button>
-          </div>
+          <ImageTile
+            key={image.id}
+            src={image.url}
+            alt={image.original_name}
+            removeLabel={t('products.images.remove', { name: image.original_name })}
+            disabled={remove.isPending}
+            onRemove={() => remove.mutate(image.id, { onError: (e) => toast.error(errorMessage(e)) })}
+          />
         ))}
-        <input
-          ref={input}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          className="sr-only"
-          aria-label={t('products.images.upload')}
-          onChange={(e) => {
-            const file = e.target.files?.[0]
-            e.target.value = ''
-            if (file) upload.mutate(file, { onSuccess: () => toast.success(t('products.images.added')), onError: (err) => toast.error(errorMessage(err)) })
+        <AddImagesButton
+          busy={upload.isPending}
+          disabled={product.images.length >= MAX_IMAGES}
+          onPick={(list) => {
+            const files = takeImages(list, MAX_IMAGES - product.images.length, t)
+            if (files.length) {
+              upload.mutate(
+                { productId: product.id, files },
+                { onSuccess: () => toast.success(t('products.images.added')), onError: (err) => toast.error(errorMessage(err)) },
+              )
+            }
           }}
         />
-        <Button type="button" variant="outline" className="size-24 flex-col" disabled={upload.isPending} onClick={() => input.current?.click()}>
-          {upload.isPending ? <Loader2Icon className="animate-spin" /> : <ImagePlusIcon />}
-          <span className="text-xs">{t('products.images.add')}</span>
-        </Button>
+      </CardContent>
+    </Card>
+  )
+}
+
+/** Pictures picked while creating a product; they upload right after the product is created. */
+function NewImagesCard({ files, onChange, disabled }: { files: File[]; onChange: (files: File[]) => void; disabled: boolean }) {
+  const t = useT()
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t('products.images.title')}</CardTitle>
+        <CardDescription>{t('products.images.description')} {t('products.images.uploadOnCreate')}</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-wrap gap-3">
+        {files.map((file, i) => (
+          <PendingImageTile
+            key={`${i}-${file.name}-${file.lastModified}`}
+            file={file}
+            removeLabel={t('products.images.remove', { name: file.name })}
+            disabled={disabled}
+            onRemove={() => onChange(files.filter((_, j) => j !== i))}
+          />
+        ))}
+        <AddImagesButton
+          busy={false}
+          disabled={disabled || files.length >= MAX_IMAGES}
+          onPick={(list) => onChange([...files, ...takeImages(list, MAX_IMAGES - files.length, t)])}
+        />
       </CardContent>
     </Card>
   )
@@ -130,6 +220,8 @@ function ProductForm({ product }: { product?: Product }) {
   const t = useT()
   const save = useSaveProductMutation()
   const archive = useArchiveProductMutation()
+  const uploadImages = useUploadProductImagesMutation()
+  const [newImages, setNewImages] = useState<File[]>([])
   const [confirmArchive, setConfirmArchive] = useState(false)
   const categories = useCatalogList('categories')
   const brands = useCatalogList('brands')
@@ -153,7 +245,14 @@ function ProductForm({ product }: { product?: Product }) {
           toast.success(t(product ? 'products.editor.saved' : 'products.editor.created', { name: saved.name }))
           // Server-assigned SKUs and canonical spellings become the new baseline.
           form.reset(toFormValues(saved))
-          if (!product) navigate(`/products/${saved.id}`, { replace: true })
+          if (product) return
+          const open = () => navigate(`/products/${saved.id}`, { replace: true })
+          if (!newImages.length) return open()
+          // The product exists now; a picture that fails can be added again on its page.
+          uploadImages.mutate(
+            { productId: saved.id, files: newImages },
+            { onError: (err) => toast.error(errorMessage(err)), onSettled: open },
+          )
         },
         onError: (error) => handleFormError(error, form.setError, FIELDS, { nested: true }),
       },
@@ -180,8 +279,8 @@ function ProductForm({ product }: { product?: Product }) {
               <ArchiveIcon data-icon="inline-start" /> {t('products.editor.archive')}
             </Button>
           )}
-          <Button type="submit" disabled={save.isPending || (!!product && !isDirty)}>
-            {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+          <Button type="submit" disabled={save.isPending || uploadImages.isPending || (!!product && !isDirty)}>
+            {(save.isPending || uploadImages.isPending) && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
             {product ? t('products.editor.saveDetails') : t('products.editor.create')}
           </Button>
         </div>
@@ -274,6 +373,8 @@ function ProductForm({ product }: { product?: Product }) {
           </CardContent>
         </Card>
       )}
+
+      {!product && <NewImagesCard files={newImages} onChange={setNewImages} disabled={save.isPending || uploadImages.isPending} />}
 
       {!product && (
         <Card>

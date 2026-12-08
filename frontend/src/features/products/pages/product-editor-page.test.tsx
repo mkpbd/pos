@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { routes } from '@/app/routes'
 import type { Product } from '@/features/products/api'
 import { branchesWithStores, CATALOG_MANAGER_PERMISSIONS, catalogManager, counterCashier, makeCurrentUser } from '@/test/fixtures'
@@ -73,6 +73,48 @@ describe('ProductEditorPage', () => {
       options: null,
       variants: [{ sku: null, purchase_price: '18.50', selling_price: '25', wholesale_price: null, reorder_level: '0', barcodes: ['96385074', '4006381333931'] }],
     })
+  })
+
+  it('takes pictures while creating a product and uploads them once it exists', async () => {
+    const user = userEvent.setup()
+    // jsdom has no object URLs for the previews.
+    const { createObjectURL, revokeObjectURL } = URL
+    URL.createObjectURL = vi.fn(() => 'blob:preview')
+    URL.revokeObjectURL = vi.fn()
+    onTestFinished(() => {
+      Object.assign(URL, { createObjectURL, revokeObjectURL })
+    })
+    const uploaded: string[] = []
+    mockApi({
+      'GET /auth/me': ok(catalogManager()),
+      ...catalog,
+      'POST /products': ok(saved()),
+      'POST /products/p-1/images': (init) => {
+        const file = (init.body as FormData).get('image') as File
+        uploaded.push(file.name)
+        return ok(saved({ images: uploaded.map((name, i) => ({ id: `i-${i}`, url: `/${name}`, original_name: name })) }))
+      },
+      'GET /products/p-1': () => ok(saved({ images: uploaded.map((name, i) => ({ id: `i-${i}`, url: `/${name}`, original_name: name })) })),
+    })
+    const { router } = renderRoutes(routes, '/products/new')
+
+    await user.type(await screen.findByLabelText('Name'), 'Mango Juice')
+    await chooseOption(user, screen.getByText('Choose a unit').closest('button') as HTMLElement, 'Piece (pcs)')
+    await user.type(screen.getByLabelText('Cost price'), '18.50')
+    await user.type(screen.getByLabelText('Selling price'), '25')
+    const png = (name: string, bytes = 10) => new File([new Uint8Array(bytes)], name, { type: 'image/png' })
+    await user.upload(screen.getByLabelText('Upload image'), [png('front.png'), png('side.png'), png('huge.png', 3 * 1024 * 1024)])
+    // The oversized picture is left out; the shopkeeper drops one more before creating.
+    expect(screen.queryByRole('button', { name: 'Remove huge.png' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Remove side.png' }))
+    expect(screen.getByRole('img', { name: 'front.png' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Create product' }))
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/products/p-1'))
+    expect(uploaded).toEqual(['front.png'])
+    // The saved product's picture replaces the preview.
+    await waitFor(() => expect(screen.getByRole('img', { name: 'front.png' })).toHaveAttribute('src', '/front.png'))
   })
 
   it('validates grid prices client-side and shows server errors on the right cell', async () => {

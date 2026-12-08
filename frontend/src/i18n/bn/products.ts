@@ -46,6 +46,9 @@ export const products: Translations<typeof en> = {
   'products.images.upload': 'ছবি আপলোড করুন',
   'products.images.added': 'ছবি যোগ হয়েছে।',
   'products.images.add': 'ছবি যোগ করুন',
+  'products.images.uploadOnCreate': 'পণ্য তৈরি করলে ছবিগুলো আপলোড হবে।',
+  'products.images.tooBig': '{name} 2 MB-এর বেশি বড়।',
+  'products.images.tooMany': 'একটি পণ্যে সর্বোচ্চ {max}টি ছবি রাখা যায়।',
 
   'products.editor.back': 'পণ্যের তালিকায় ফিরুন',
   'products.editor.archive': 'আর্কাইভ',
