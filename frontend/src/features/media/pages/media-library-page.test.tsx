@@ -28,6 +28,9 @@ describe('media library', () => {
     expect(await screen.findByText('hero.png')).toBeInTheDocument()
     expect(screen.getByText('1600×900 · 337 KB')).toBeInTheDocument()
     expect(screen.getByText('No alt text')).toBeInTheDocument()
+    // R1: two picture columns on a 360 px phone, each a square box showing the whole picture (never squashed).
+    expect(screen.getByRole('list', { name: 'Images' })).toHaveClass('grid-cols-2')
+    expect(screen.getByRole('list', { name: 'Images' }).querySelector('img')).toHaveClass('size-full', 'object-contain')
 
     await user.click(screen.getByRole('button', { name: 'Edit alt text of hero.png' }))
     const dialog = await screen.findByRole('dialog')

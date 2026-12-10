@@ -4,6 +4,45 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### R1 — Pictures and layout that work on phones
+
+Frontend only: no backend change, no new packages, no migration. Audits: `.claude/reports/r1-rs-audit.md` (store), `.claude/reports/r1-ra-audit.md` (back office).
+
+#### Fixed — online store
+- **Banners on phones follow the picture's own shape.**
+  - Below 768 px the banner box takes the shape of the picture phones get: the phone picture, else the computer one, kept between 4:5 tall and 3:1 wide.
+  - Pictures with text baked in (Canva-style) are no longer cut off.
+  - Banners with overlay text keep filling the box, with today's minimum height so the text fits.
+  - Applies to the hero slider (full and sale), hero tiles, the banner grid (one column below 640 px) and popups. From 768 px banners look as before.
+- **Hero slider on phones:**
+  - The arrows and dots sit in a strip under the picture instead of covering it.
+  - The box follows the first slide, so the height doesn't jump.
+- **Popups:** show the whole picture (within the same height cap) instead of cropping it.
+- **Phone pictures:** used everywhere one can be set, now with their own width and height so the page doesn't jump while loading.
+- **Product page:** on phones the thumbnails are one sideways-scrolling row.
+- **Page-builder pictures:**
+  - On phones, image, gallery, image carousel, before/after and photo grid elements with a computer or tablet height but no phone height use `height: auto`, so they are not squashed. A phone height still wins.
+  - On computers, an image with a set height now fills that box using its own fit (cover / contain) instead of leaving a gap.
+- **No sideways scrolling:** an element can no longer be wider than its column, and the store frame clips sideways overflow (`overflow-x: clip`, so the sticky header keeps working).
+
+#### Fixed — back office
+- **Dialogs:** tall dialogs scroll inside the screen on phones instead of cutting off their top and Save button (`DialogContent` default `max-h-[calc(100dvh-2rem)] overflow-y-auto`; a dialog's own classes still win).
+- **Tabs:** long rows of status tabs scroll sideways instead of pushing the page wide (`TabsList`, about 25 screens).
+- **iPhone zoom:** search boxes in pickers (`CommandInput`, e.g. the POS customer picker) and the festival dialog's select use 16 px text on phones, so iPhones don't zoom in.
+
+#### Tests
+- New vitest tests:
+  - `storefront-r1-phone.test.tsx` (13: banner shapes and limits, phone `<source>` with sizes, grid, popup, cards, thumbnails, builder picture heights);
+  - `components/ui/phone-layout.test.tsx` (6: dialog, table scroll, tabs, 16 px inputs);
+  - the media-library phone grid.
+- vitest 4023 passed, 3 skipped; typecheck, lint, build and the bundle budget clean.
+- Not checked in a real browser or on a phone (owner's instruction): the fixes come from a code audit and class / style tests.
+
+#### Known limits
+- The page-builder image element has no separate phone picture yet; sections can already set a phone background.
+- Between 640 and 767 px the banner grid stays 2 columns at 4:3.
+- A slider mixing picture shapes shows later slides whole inside the first slide's box.
+
 ### ST3 — Product variants: bulk stock entry
 
 Frontend only: no backend change, no new packages, no migration.

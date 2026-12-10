@@ -289,6 +289,8 @@ html:lang(bn) body {
 .b-full { padding-inline: 1rem; }
 .b-row { --b-gap: 1.5rem; display: flex; flex-wrap: wrap; column-gap: var(--b-gap); row-gap: var(--b-gap); }
 .b-col { --b-align: flex-start; display: flex; flex-direction: column; gap: 1rem; min-width: 0; flex: 0 1 100%; }
+/* R1: an element never gets wider than its column (a 600px width on a phone); :where keeps a builder max_width winning. */
+:where(.b-col) > [data-b] { max-width: 100%; }
 .b-button { align-self: var(--b-align); }
 .b-button.b-full-width { align-self: stretch; }
 .b-spacer { height: 1.5rem; }
@@ -318,7 +320,8 @@ header.sticky[data-testid="site-header"] { top: var(--sf-popup-bar-top, 0px); }
  */
 .b-zone-inline .b-boxed,
 .b-zone-inline .b-full { padding-inline: 0; max-width: none; }
-.sf-frame { padding-bottom: var(--sf-quick-buy-space, 0px); }
+/* R1: last resort against sideways scrolling on phones (clip, not hidden: the sticky header keeps working). */
+.sf-frame { padding-bottom: var(--sf-quick-buy-space, 0px); overflow-x: clip; }
 .sf-quick-buy {
   bottom: var(--sf-popup-bar-bottom, 0px);
   transform: translateY(calc(100% + var(--sf-popup-bar-bottom, 0px)));

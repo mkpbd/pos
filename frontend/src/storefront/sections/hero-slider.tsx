@@ -7,6 +7,7 @@ import { useStoreLayout } from '../theme'
 import type { StoreBanner, StoreSection } from '../types'
 import { bannerFallbackClass } from './banner-colors'
 import { BannerPicture, BannerScrim, BannerText, SaleBannerText } from './banner-content'
+import { bannerHasText, phoneBannerRatio } from './banner-shape'
 
 type Props = { section: Extract<StoreSection, { type: 'hero_slider' }> }
 
@@ -44,6 +45,14 @@ function HeroCarousel({ section, sale }: Props & { sale: boolean }) {
   }, [playing, hovered, count, current, config.autoplay_seconds])
 
   const go = (next: number) => setIndex((next + count) % count)
+  /*
+   * R1 phones (below 768 px): the box takes the shape of the first slide's phone picture (clamped
+   * 4:5 … 3:1) instead of a fixed height, so text baked into the picture isn't cropped away. Slides
+   * with overlay text keep at least today's phone height so their text fits; from 768 px the
+   * heights are as before.
+   */
+  const large = config.height === 'large'
+  const anyText = banners.some(bannerHasText)
 
   return (
     <section
@@ -56,12 +65,18 @@ function HeroCarousel({ section, sale }: Props & { sale: boolean }) {
       onFocusCapture={() => setHovered(true)}
       onBlurCapture={() => setHovered(false)}
     >
-      <div aria-live={playing ? 'off' : 'polite'} className={cn('relative', config.height === 'large' ? 'h-[26rem] md:h-[40rem]' : 'h-[20rem] md:h-[28rem]')}>
+      <div
+        aria-live={playing ? 'off' : 'polite'}
+        data-testid="hero-box"
+        className={cn('relative max-md:aspect-(--sf-banner-ratio)', large ? 'md:h-[40rem]' : 'md:h-[28rem]', anyText && (large ? 'max-md:min-h-[26rem]' : 'max-md:min-h-[20rem]'))}
+        style={banners[0] ? phoneBannerRatio(banners[0], 16 / 9) : undefined}
+      >
         {banners.map((banner, i) => {
           const linkWhole = banner.link_url && !banner.button_label && !banner.secondary_button_label
           const content = (
             <>
-              <BannerPicture banner={banner} sizes="100vw" priority={i === 0} className="absolute inset-0" />
+              {/* R1: a picture-only slide is shown whole on phones (its text is in the picture). */}
+              <BannerPicture banner={banner} sizes="100vw" priority={i === 0} className={cn('absolute inset-0', !bannerHasText(banner) && 'max-md:object-contain')} />
               <BannerScrim banner={banner} from={sale ? 'left' : banner.text_position} />
               <div className={cn('absolute inset-0 flex items-center', sale ? JUSTIFY.left : JUSTIFY[banner.text_position])}>
                 <div className="mx-auto w-full max-w-sf px-6 lg:px-4">
@@ -95,7 +110,8 @@ function HeroCarousel({ section, sale }: Props & { sale: boolean }) {
       </div>
 
       {count > 1 && (
-        <div className="absolute inset-x-0 bottom-4 flex items-center justify-center gap-3">
+        // R1: on phones the controls sit in a strip under the picture, not over its (baked-in) text.
+        <div className="flex items-center justify-center gap-3 py-3 md:absolute md:inset-x-0 md:bottom-4 md:py-0" data-testid="hero-controls">
           <button type="button" aria-label={t('content.section.previousSlide')} onClick={() => go(current - 1)} className="grid size-10 place-items-center rounded-full bg-white/90 text-sf-heading shadow hover:bg-white">
             <ChevronLeftIcon className="size-5" />
           </button>
@@ -169,12 +185,16 @@ function HeroTile({ banner, priority, wide }: { banner: StoreBanner; priority: b
 
   return (
     <article className="group relative flex h-full flex-col rounded-sf-card has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-4 has-[a:focus-visible]:outline-sf-accent" data-testid="hero-tile" data-b-banner={banner.id}>
-      <div className="overflow-hidden rounded-sf-card bg-sf-canvas">
+      {/* R1: on phones (one tile per row) the tile takes its picture's shape and shows it whole. */}
+      <div className="overflow-hidden rounded-sf-card bg-sf-canvas" style={phoneBannerRatio(banner, wide ? 16 / 7 : 4 / 3)}>
         <BannerPicture
           banner={banner}
           sizes={wide ? '100vw' : '(min-width: 768px) 33vw, 100vw'}
           priority={priority}
-          className={cn('transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none', wide ? 'aspect-[16/7]' : 'aspect-[4/3] md:aspect-[4/5]')}
+          className={cn(
+            'transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none max-md:aspect-(--sf-banner-ratio) max-md:object-contain',
+            wide ? 'md:aspect-[16/7]' : 'md:aspect-[4/5]',
+          )}
         />
       </div>
       <div className="flex flex-col items-start gap-2 pt-5">

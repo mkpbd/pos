@@ -336,7 +336,7 @@ export function ReviewScreen({ reviewId, onClose, onDecided }: { reviewId: strin
 
   return (
     <Dialog open={reviewId !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent showCloseButton={false} className="flex h-[100dvh] w-screen max-w-none flex-col gap-0 rounded-none p-0 sm:max-w-none" data-testid="review-screen">
+      <DialogContent showCloseButton={false} className="flex h-[100dvh] max-h-none w-screen max-w-none flex-col gap-0 rounded-none p-0 sm:max-w-none" data-testid="review-screen">
         <DialogHeader className="flex flex-row flex-wrap items-start gap-3 border-b px-4 py-2">
           <div className="mr-auto flex min-w-0 flex-col gap-0.5">
             <DialogTitle className="flex items-center gap-2 text-base">

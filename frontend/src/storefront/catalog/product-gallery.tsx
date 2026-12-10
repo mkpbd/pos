@@ -90,13 +90,16 @@ export function ProductGallery({
   const label = (i: number) => t('catalog.gallery.imageLabel', { name, index: i + 1, count: imageCount })
 
   // B22b: a product layout's gallery may go without thumbnails (arrows and swipes still change the photo).
+  // R1: below 768 px one row that scrolls sideways (five showing, the same size as the grid's), not extra rows.
+  const thumb = cn('max-md:w-[calc((100%-2rem)/5)] max-md:shrink-0', side && 'md:shrink-0')
   const thumbs = count > 1 && thumbnails !== 'none' && (
     <ul
-      className={cn('grid grid-cols-5 gap-2', side && 'md:absolute md:inset-0 md:flex md:flex-col md:overflow-y-auto md:pr-1 md:[scrollbar-width:thin]')}
+      data-testid="gallery-thumbnails"
+      className={cn('grid grid-cols-5 gap-2 max-md:flex max-md:overflow-x-auto max-md:[scrollbar-width:thin]', side &&'md:absolute md:inset-0 md:flex md:flex-col md:overflow-y-auto md:pr-1 md:[scrollbar-width:thin]')}
       aria-label={t('catalog.gallery.images')}
     >
       {images.map((image, i) => (
-        <li key={image.id} className={cn(side && 'md:shrink-0')}>
+        <li key={image.id} className={thumb}>
           <button
             type="button"
             onClick={() => onIndexChange(i)}
@@ -109,7 +112,7 @@ export function ProductGallery({
         </li>
       ))}
       {video && (
-        <li className={cn(side && 'md:shrink-0')}>
+        <li className={thumb}>
           <button
             type="button"
             onClick={() => onIndexChange(imageCount)}

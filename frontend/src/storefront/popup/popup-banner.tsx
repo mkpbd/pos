@@ -18,7 +18,8 @@ function PopupPicture({ popup }: { popup: StorePopup }) {
 
   return (
     <picture>
-      {mobile && <source media="(max-width: 767px)" srcSet={mobile.srcset} sizes="100vw" />}
+      {mobile && <source media="(max-width: 767px)" srcSet={mobile.srcset} sizes="100vw" width={mobile.width} height={mobile.height} />}
+      {/* R1: a tall picture is shown whole inside the height cap (popups are mostly Canva pictures with text), never cropped. */}
       <img
         src={image.url}
         srcSet={image.srcset}
@@ -27,7 +28,7 @@ function PopupPicture({ popup }: { popup: StorePopup }) {
         height={image.height}
         alt={image.alt ?? ''}
         decoding="async"
-        className={cn('max-h-[50dvh] w-full object-cover', focal?.className)}
+        className={cn('max-h-[50dvh] w-full object-contain', focal?.className)}
         style={focal?.style}
       />
     </picture>

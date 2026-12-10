@@ -22,7 +22,8 @@ export function BannerPicture({ banner, sizes, priority = false, className }: { 
 
   return (
     <picture>
-      {mobile && <source media="(max-width: 767px)" srcSet={mobile.srcset} sizes="100vw" />}
+      {/* R1: the phone picture's own size, so the box doesn't jump from the desktop shape while it loads. */}
+      {mobile && <source media="(max-width: 767px)" srcSet={mobile.srcset} sizes="100vw" width={mobile.width} height={mobile.height} />}
       <img
         src={image.url}
         srcSet={image.srcset}

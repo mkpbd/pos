@@ -5,7 +5,7 @@ import { MenuLink } from '../components/menu-link'
 import { RichText } from '../components/rich-text'
 import { SectionItem } from '../sections/section-renderer'
 import type { SectionPreviewState, StoreSection } from '../types'
-import { aspectRatioCss, colorCss, compileStyles, motionTargets, parallaxOf, pointerEffects, scopePrefix, scrollRanges } from './compile-styles'
+import { aspectRatioCss, colorCss, compileStyles, hasStyleHeight, motionTargets, parallaxOf, pointerEffects, scopePrefix, scrollRanges } from './compile-styles'
 import { B4ElementContent } from './elements'
 import { isB4Type } from './elements/b4-types'
 import { B6ElementContent } from './elements/b6'
@@ -322,12 +322,15 @@ function Image({ element }: { element: Extract<RenderElement, { type: 'image' }>
     return draft ? <div data-b={element.id} className="b-image grid min-h-24 place-items-center bg-sf-surface" style={ratio ? { aspectRatio: ratio } : undefined} aria-hidden /> : null
   }
 
+  // R1: a box with an aspect ratio or a height (style) is filled with the picture's fit; otherwise the
+  // picture keeps its own shape. Phones without a height of their own get `height:auto` (compileStyles).
+  const boxed = ratio !== undefined || hasStyleHeight(element.style)
   const img = (
     <MediaImage
       media={{ id: mediaId as string, ...media, alt: alt || media.alt }}
       sizes={imageSizes(width)}
       priority={priority}
-      className={cn('block w-full', ratio ? (fit === 'contain' ? 'h-full object-contain' : 'h-full object-cover') : 'h-auto')}
+      className={cn('block w-full', boxed ? (fit === 'contain' ? 'h-full object-contain' : 'h-full object-cover') : 'h-auto')}
     />
   )
   return (

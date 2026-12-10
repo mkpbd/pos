@@ -510,7 +510,7 @@ function CompareDialog({ documentId, entries, liveVersionId, initial, support, c
 
   return (
     <Dialog open onOpenChange={(next) => !next && onClose()}>
-      <DialogContent showCloseButton={false} className="flex h-[100dvh] w-screen max-w-none flex-col gap-0 rounded-none p-0 sm:max-w-none" data-testid="compare-dialog">
+      <DialogContent showCloseButton={false} className="flex h-[100dvh] max-h-none w-screen max-w-none flex-col gap-0 rounded-none p-0 sm:max-w-none" data-testid="compare-dialog">
         <DialogHeader className="flex flex-row flex-wrap items-center gap-3 border-b px-4 py-2">
           <DialogTitle className="mr-auto flex items-center gap-2 text-base">
             <ColumnsIcon className="size-5" aria-hidden /> {t('builderPanels.versions.compareTitle')}

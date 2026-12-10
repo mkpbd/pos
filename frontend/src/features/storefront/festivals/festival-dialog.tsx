@@ -69,7 +69,7 @@ function DiscountPicker({ value, onChange, endsAt, error }: { value: string | nu
         aria-invalid={error ? true : undefined}
         aria-describedby={`${id}-help`}
         onChange={(e) => onChange(e.target.value === NONE ? null : e.target.value)}
-        className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60"
+        className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-base shadow-xs outline-none md:text-sm focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60"
       >
         <option value={NONE}>{list.isPending ? t('dialog.discountLoading') : t('dialog.discountNone')}</option>
         {options.map((p) => (

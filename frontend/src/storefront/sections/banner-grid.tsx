@@ -4,6 +4,7 @@ import { useLocale } from '../i18n/locale'
 import type { StoreBanner, StoreSection } from '../types'
 import { bannerFallbackClass } from './banner-colors'
 import { BannerPicture, BannerScrim, BannerText } from './banner-content'
+import { bannerHasText, phoneBannerRatio } from './banner-shape'
 import { SectionHeading } from './section-heading'
 
 type Props = { section: Extract<StoreSection, { type: 'banner_grid' }> }
@@ -27,9 +28,14 @@ const WIDE_LAST_TILE = {
 function Tile({ banner, className }: { banner: StoreBanner; className?: string }) {
   const { t } = useLocale()
   const linkWhole = banner.link_url && !banner.button_label
+  const text = bannerHasText(banner)
   const inner = (
     <>
-      <BannerPicture banner={banner} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="absolute inset-0 transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none" />
+      <BannerPicture
+        banner={banner}
+        sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+        className={cn('absolute inset-0 transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none', !text && 'max-sm:object-contain')}
+      />
       <BannerScrim banner={banner} from="bottom" />
       <div className="absolute inset-0 flex items-end p-6">
         <div className="w-full">
@@ -41,7 +47,12 @@ function Tile({ banner, className }: { banner: StoreBanner; className?: string }
 
   return (
     // data-b-banner: the store builder's canvas finds the banner under a drop or a double-click.
-    <li className={cn('group relative min-h-56 overflow-hidden rounded-sf-card', bannerFallbackClass(banner), className)} data-b-banner={banner.id}>
+    // R1: one tile per row below 640 px: the tile takes its picture's shape (picture-only tiles show it whole); tiles with text keep their minimum height.
+    <li
+      className={cn('group relative overflow-hidden rounded-sf-card max-sm:aspect-(--sf-banner-ratio)', text ? 'min-h-56' : 'sm:min-h-56', bannerFallbackClass(banner), className)}
+      style={phoneBannerRatio(banner, 4 / 3)}
+      data-b-banner={banner.id}
+    >
       {linkWhole ? (
         <MenuLink url={banner.link_url!} aria-label={banner.title ?? banner.image.alt ?? t('content.section.openOffer')} className="absolute inset-0 block focus-visible:outline-4 focus-visible:-outline-offset-4">
           {inner}
@@ -72,7 +83,7 @@ export function BannerGrid({ section }: Props) {
       ) : (
         <ul className={cn('grid gap-5', columns)}>
           {banners.map((b, i) => (
-            <Tile key={b.id} banner={b} className={cn('aspect-[4/3]', i === banners.length - 1 && i % 2 === 0 && i > 0 && WIDE_LAST_TILE[config.layout === '2-col' ? '2-col' : 'wider'])} />
+            <Tile key={b.id} banner={b} className={cn('sm:aspect-[4/3]', i ===banners.length - 1 && i % 2 === 0 && i > 0 && WIDE_LAST_TILE[config.layout === '2-col' ? '2-col' : 'wider'])} />
           ))}
         </ul>
       )}

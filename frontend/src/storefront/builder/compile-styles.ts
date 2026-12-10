@@ -660,10 +660,31 @@ function compileColumns(out: Output, columns: unknown, options: CompileOptions) 
   }
 }
 
+/** R1: elements that are pictures in a box (their height crops the picture). */
+const PICTURE_ELEMENTS: ReadonlySet<unknown> = new Set(['image', 'gallery', 'image_carousel', 'before_after', 'photo_grid'])
+
+/** R1: whether a node's style sets a height on any device. */
+export function hasStyleHeight(rawStyle: unknown): boolean {
+  const style = normalizeStyle(rawStyle)
+  return Boolean(style.base?.size?.height || style.tablet?.size?.height || style.mobile?.size?.height)
+}
+
+/**
+ * R1: a computer / tablet height on a picture element would crop it on a phone (or, with an aspect
+ * ratio, make it wider than the screen). Without a phone height of its own, phones get `height:auto`:
+ * the box follows its aspect ratio or the picture's own shape. A phone height still wins.
+ */
+function phonePictureHeight(element: NodeLike): Partial<Record<Breakpoint, string[]>> {
+  if (!PICTURE_ELEMENTS.has(element.type)) return {}
+  const style = normalizeStyle(element.style)
+  const wider = style.base?.size?.height ?? style.tablet?.size?.height
+  return wider && !style.mobile?.size?.height ? { mobile: ['height:auto'] } : {}
+}
+
 function compileElement(out: Output, element: NodeLike, options: CompileOptions) {
   if (typeof element !== 'object' || element === null || !validId(element.id)) return
   const isRow = element.type === 'inner_row'
-  compileNodeStyle(out, element.id, isRow ? 'section' : 'element', element.style, options)
+  compileNodeStyle(out, element.id, isRow ? 'section' : 'element', element.style, options, phonePictureHeight(element))
   compileVisibility(out, element.id, element.visibility, options)
   if (isRow) compileColumns(out, element.columns, options)
 }
