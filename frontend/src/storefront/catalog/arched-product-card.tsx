@@ -48,7 +48,7 @@ export function ArchedProductCard({ product, eager = false, actions, countdown =
   const swatch = useCardSwatches(product)
   const { promotion, promotionLabel } = pricing
   const ribbon = promotionLabel ?? (product.on_sale ? (product.discount_percent ? t('catalog.badges.discount', { percent: product.discount_percent }) : t('catalog.badges.sale')) : null)
-  const badge = 'rounded-full px-2.5 py-0.5 text-xs font-bold text-white'
+  const badge = 'rounded-full px-2.5 py-0.5 text-xs font-bold text-white sf-dark:text-sf-canvas'
 
   return (
     <article
@@ -80,7 +80,7 @@ export function ArchedProductCard({ product, eager = false, actions, countdown =
             {ribbon && (
               // A band across the top-left corner; the box clips its ends.
               <li className="absolute top-0 left-0 size-24 overflow-hidden" data-testid="sale-ribbon">
-                <span className="absolute top-6 -left-9 block w-36 -rotate-45 bg-sf-sale py-1 text-center text-xs font-bold tracking-wide text-white shadow-md">
+                <span className="absolute top-6 -left-9 block w-36 -rotate-45 bg-sf-sale py-1 text-center text-xs font-bold tracking-wide text-white shadow-md sf-dark:text-sf-canvas">
                   {promotionLabel && <span className="sr-only">{t('catalog.badges.offer')}</span>}
                   {ribbon}
                 </span>

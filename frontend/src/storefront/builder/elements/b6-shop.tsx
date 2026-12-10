@@ -118,7 +118,7 @@ function SpotlightBody({ element, product: data }: { element: El<'product_spotli
       <div className={cn('relative min-w-0', imageRight && 'md:order-2')} data-b-card="">
         <ProductGallery images={product.images} name={product.name} index={imageIndex} onIndexChange={setImageIndex} video={galleryVideoOf(product)} />
         {badge && (
-          <span aria-hidden className="pointer-events-none absolute top-3 left-3 rounded-full bg-sf-sale px-3 py-1 text-xs font-bold tracking-wide text-white uppercase">
+          <span aria-hidden className="pointer-events-none absolute top-3 left-3 rounded-full bg-sf-sale px-3 py-1 text-xs font-bold tracking-wide text-white uppercase sf-dark:text-sf-canvas">
             {badge}
           </span>
         )}
@@ -234,7 +234,7 @@ function LookBody({ element, data }: { element: El<'shop_the_look'>; data: ShopT
                 // A 44 px target around an 28 px dot.
                 className="group grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full focus-visible:outline-3 focus-visible:outline-offset-0 focus-visible:outline-white"
               >
-                <span aria-hidden className={cn('grid size-7 place-items-center rounded-full border-2 border-white bg-sf-heading/80 text-white shadow-lg transition group-hover:scale-110 motion-reduce:transition-none', expanded && 'bg-sf-accent text-sf-accent-foreground')}>
+                <span aria-hidden className={cn('grid size-7 place-items-center rounded-full border-2 border-white bg-sf-heading/80 text-white shadow-lg sf-dark:text-sf-canvas transition group-hover:scale-110 motion-reduce:transition-none', expanded && 'bg-sf-accent text-sf-accent-foreground')}>
                   <PlusIcon className={cn('size-4 transition-transform motion-reduce:transition-none', expanded && 'rotate-45')} />
                 </span>
               </button>

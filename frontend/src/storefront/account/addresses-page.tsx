@@ -132,7 +132,7 @@ export function AddressesPage() {
           <AlertDialogFooter>
             <AlertDialogCancel>{t('account.addresses.keep')}</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-sf-sale text-white hover:bg-sf-sale/90"
+              className="bg-sf-sale text-white hover:bg-sf-sale/90 sf-dark:text-sf-canvas"
               onClick={() => {
                 if (!deleting) return
                 setListError(null)

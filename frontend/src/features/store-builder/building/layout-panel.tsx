@@ -16,24 +16,24 @@ import { applyLayoutToContent, layoutVariants, nextVariant, type LayoutPreview, 
  * through them. Only the arrangement changes; every text, picture, button and product stays.
  */
 
-const box = 'rounded-[2px] bg-neutral-400'
+const box = 'rounded-[2px] bg-neutral-400 dark:bg-neutral-500'
 const lines = (
   <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
-    <span className="h-1 w-4/5 rounded-full bg-neutral-700" />
-    <span className="h-0.5 w-full rounded-full bg-neutral-400" />
-    <span className="h-0.5 w-3/5 rounded-full bg-neutral-400" />
+    <span className="h-1 w-4/5 rounded-full bg-neutral-700 dark:bg-neutral-300" />
+    <span className="h-0.5 w-full rounded-full bg-neutral-400 dark:bg-neutral-500" />
+    <span className="h-0.5 w-3/5 rounded-full bg-neutral-400 dark:bg-neutral-500" />
     <span className="mt-0.5 h-1.5 w-1/3 rounded-sm bg-blue-500" />
   </span>
 )
 
 /** A small CSS drawing of an arrangement (decorative; the button carries the name). */
 export function MiniPreview({ preview }: { preview: LayoutPreview }) {
-  const frame = 'flex h-14 w-24 shrink-0 gap-1 overflow-hidden rounded border bg-white p-1.5'
+  const frame = 'flex h-14 w-24 shrink-0 gap-1 overflow-hidden rounded border bg-white p-1.5 dark:bg-muted'
   switch (preview.kind) {
     case 'media':
       if (preview.media === 'behind') {
         return (
-          <span aria-hidden className={cn(frame, 'relative items-center bg-neutral-500 px-3')}>
+          <span aria-hidden className={cn(frame, 'relative items-center bg-neutral-500 px-3 dark:bg-neutral-600')}>
             <span className="flex w-full flex-col items-center gap-0.5">
               <span className="h-1 w-4/5 rounded-full bg-white" />
               <span className="h-0.5 w-full rounded-full bg-white/70" />
@@ -62,7 +62,7 @@ export function MiniPreview({ preview }: { preview: LayoutPreview }) {
           {Array.from({ length: Math.min(preview.count, 3) }, (_, i) => (
             <span key={i} className="flex items-center gap-1">
               <span className={cn(box, 'size-2.5')} />
-              <span className="h-1 flex-1 rounded-full bg-neutral-400" />
+              <span className="h-1 flex-1 rounded-full bg-neutral-400 dark:bg-neutral-500" />
             </span>
           ))}
         </span>
@@ -70,19 +70,19 @@ export function MiniPreview({ preview }: { preview: LayoutPreview }) {
     case 'carousel':
       return (
         <span aria-hidden className={cn(frame, 'items-center')}>
-          <span className="text-[10px] text-neutral-500">‹</span>
+          <span className="text-[10px] text-neutral-500 dark:text-neutral-400">‹</span>
           {[0, 1, 2].map((i) => (
             <span key={i} className={cn(box, 'h-8 flex-1')} />
           ))}
-          <span className="text-[10px] text-neutral-500">›</span>
+          <span className="text-[10px] text-neutral-500 dark:text-neutral-400">›</span>
         </span>
       )
     case 'align':
       return (
         <span aria-hidden className={cn(frame, 'flex-col justify-center gap-0.5', preview.align === 'center' ? 'items-center' : 'items-start')}>
-          <span className="h-1 w-3/5 rounded-full bg-neutral-700" />
-          <span className="h-0.5 w-4/5 rounded-full bg-neutral-400" />
-          <span className="h-0.5 w-1/2 rounded-full bg-neutral-400" />
+          <span className="h-1 w-3/5 rounded-full bg-neutral-700 dark:bg-neutral-300" />
+          <span className="h-0.5 w-4/5 rounded-full bg-neutral-400 dark:bg-neutral-500" />
+          <span className="h-0.5 w-1/2 rounded-full bg-neutral-400 dark:bg-neutral-500" />
           <span className="mt-0.5 h-1.5 w-1/4 rounded-sm bg-blue-500" />
         </span>
       )

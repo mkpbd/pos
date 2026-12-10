@@ -4,6 +4,38 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### D1 — Dark mode: back-office gaps and an online-store dark mode
+
+Backend: one new theme key, no migration, no new packages. Audit: `.claude/reports/d1-da-audit.md` (back office).
+
+#### Fixed — back office (dark mode)
+- Links and form errors (`text-primary`, `text-destructive`) use lighter shades in dark mode so they stay readable on the dark background (`index.css`, dark only; light mode unchanged).
+- The notification count badge, the store logo colour hints, the builder layout strip, the B8a form hints, demo looks and the festival dialog got their missing `dark:` colours.
+- New guard test `app/dark-mode-guard.test.ts`: fails when a new hard-coded light-only colour (e.g. `bg-white`, `text-gray-900`) is added without a `dark:` partner (short allow-list for deliberate cases).
+
+#### Added — online store dark mode
+- **Theme setting `dark_mode`:** `off` (default, the store as today) / `auto` (follows the shopper's phone or computer) / `toggle` (follows the device, plus a sun / moon switch in the header that is remembered in the browser).
+  - Theme page: new **Dark mode** card with a hint per option, a small preview of the dark colours and five contrast checks ("Below AA" badge if one fails).
+  - Applying a preset keeps the setting.
+- **Dark colours are worked out from the theme:** a near-black page and slightly lighter cards / header, tinted with the brand colour. Brand, sale, button and link colours are kept when readable on dark, otherwise lightened until they reach 4.5:1; text on them is picked for contrast.
+- **No flash:** the server marks `<html data-sf-dark="auto|toggle">`, so a dark device paints dark from the first frame (pure CSS, no inline script). The shopper's own choice (`toggle`) is applied before the store renders.
+- **Store parts:** badges and buttons with fixed white text (sale, highlight, countdown, banner kicker, order tabs, toasts, newsletter) stay readable in dark. Checkout, cart, account, popups and the cookie banner follow the theme colours.
+- **Page builder:**
+  - Colours the owner picked stay as picked. A section with an owner-picked light background keeps the light theme text inside it, so it stays readable when the store is dark.
+  - New **Preview dark** switch in the canvas View menu (remembered in this browser). The canvas shows the light store unless it is on.
+- Pictures (logo, products, banners), e-mails and receipts are unchanged.
+
+#### Not done
+- No dark `theme-color` meta for phone browser bars.
+- A shopper whose saved choice differs from their device may see the device's scheme for a moment before the store loads.
+- Custom store CSS with fixed colours is not adjusted.
+
+#### Tests
+- Backend: `dark_mode` validation (422 for other values), default, save / publish, preset keeps it, organisation isolation, the shell's `<html data-sf-dark>` marker; `ThemeSchema` clean-up.
+- vitest: `storefront-dark-mode.test.tsx` (light variables unchanged, AA contrast over four colour sets, CSS swap, off / auto / toggle, switch + reload, Bangla), `theme-dark-mode.test.tsx`, `d1-dark-preview.test.tsx`, the light-background rule in `compile-styles.test.ts`, `dark-mode-guard.test.ts`.
+- Backend (PostgreSQL) 2490 passed, 1 skipped; Pint clean; vitest 4044 passed, 3 skipped; typecheck, lint, build and the bundle budget clean.
+- Not checked in a real browser (owner's instruction): colours come from contrast maths and tests.
+
 ### R1 — Pictures and layout that work on phones
 
 Frontend only: no backend change, no new packages, no migration. Audits: `.claude/reports/r1-rs-audit.md` (store), `.claude/reports/r1-ra-audit.md` (back office).

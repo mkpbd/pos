@@ -230,7 +230,7 @@ function PromoCardBody({ element, product }: { element: El<'promo_card'>; produc
     <article data-b={element.id} aria-labelledby={headingId} className="b-promo-card grid overflow-hidden rounded-sf-card border bg-sf-surface sm:grid-cols-2" data-testid="builder-promo-card">
       <Link to={url} tabIndex={-1} aria-hidden className="relative block">
         <ProductImage image={product.image} alt="" fit="cover" className="aspect-square w-full" />
-        {badge && <span className="absolute top-3 left-3 rounded-full bg-sf-sale px-3 py-1 text-xs font-bold tracking-wide text-white uppercase" data-testid="promo-badge">{badge}</span>}
+        {badge && <span className="absolute top-3 left-3 rounded-full bg-sf-sale px-3 py-1 text-xs font-bold tracking-wide text-white uppercase sf-dark:text-sf-canvas" data-testid="promo-badge">{badge}</span>}
       </Link>
       <div className="flex flex-col justify-center gap-3 p-6 lg:p-10">
         {/* The badge is drawn over the image (hidden with it); readers get it here. */}

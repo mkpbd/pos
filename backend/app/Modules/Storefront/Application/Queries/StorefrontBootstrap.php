@@ -206,6 +206,8 @@ class StorefrontBootstrap
                 'logo' => $ref($t['logo_media_id']),
                 // L1: {desktop, mobile} px, null = the header style's own size.
                 'logo_height' => $t['logo_height'],
+                // D1: off | auto | toggle (ThemeSchema::DARK_MODES).
+                'dark_mode' => $t['dark_mode'],
                 'favicon' => $ref($t['favicon_media_id']),
                 'announcement' => $this->liveAnnouncement($t['announcement'], $locale),
                 'footer' => [

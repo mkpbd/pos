@@ -85,6 +85,23 @@ describe('compileStyles', () => {
     expect(compileStyles(docWith({ base: { typography: { font: 'theme:body' } } }))).toContain('font-family:var(--sf-font-body)')
   })
 
+  it('D1: a part painted in an explicit light colour keeps the light theme colours in the dark store', () => {
+    const light = compileStyles(docWith({ base: { background: { type: 'color', color: '#ffffff' } } }))
+    const chosen = ':root[data-sf-scheme="dark"] [data-b="e_one"]{--sf-primary:var(--sf-light-primary);'
+    expect(light).toContain(chosen)
+    expect(light).toContain('--sf-text:var(--sf-light-text);')
+    expect(light).toContain('color:var(--sf-text);color-scheme:light}')
+    expect(light).toContain('@media (prefers-color-scheme: dark){\n  :root[data-sf-dark]:not([data-sf-scheme]) [data-b="e_one"]{--sf-primary:var(--sf-light-primary);')
+    // Its own text colour (on any device) stays as picked.
+    const ownText = compileStyles(docWith({ base: { background: { type: 'color', color: '#fef3c7' } }, mobile: { color: '#111111' } }))
+    expect(ownText).toContain(':root[data-sf-scheme="dark"] [data-b="e_one"]')
+    expect(ownText).not.toContain('color:var(--sf-text);color-scheme')
+    // Dark or theme backgrounds, gradients and no background: nothing for the dark store.
+    for (const style of [{ base: { background: { type: 'color', color: '#1f2937' } } }, { base: { background: { type: 'color', color: 'theme:surface' } } }, { base: { color: '#ffffff' } }]) {
+      expect(compileStyles(docWith(style))).not.toContain('data-sf-scheme')
+    }
+  })
+
   it('writes desktop rules first, then the tablet and mobile overrides in their media queries', () => {
     const css = compileStyles(sampleDocument.sections, { media: sampleMedia })
     const base = css.indexOf('[data-b="e_heading"]{color:var(--sf-heading)')

@@ -132,6 +132,26 @@
     --sf-star-empty: var(--sf-border);
     /* themeToCssVars picks the theme colour that stands out on the dark footer (the heading colour). */
     --sf-star-on-dark: #ffffff;
+    /*
+     * D1: the dark colours (themeToCssVars sets them from the theme when dark mode is on); the
+     * defaults are the default theme's, so a dark device paints the page dark before the app runs.
+     */
+    --sf-dark-primary: #f59e0b;
+    --sf-dark-primary-foreground: #3b2500;
+    --sf-dark-accent: #9380d1;
+    --sf-dark-accent-foreground: #1b1712;
+    --sf-dark-highlight: #2fb79a;
+    --sf-dark-sale: #d17149;
+    --sf-dark-heading: #f3f1ed;
+    --sf-dark-text: #c5c3c2;
+    --sf-dark-canvas: #1b1712;
+    --sf-dark-surface: #27231d;
+    --sf-dark-border: #45423d;
+    --sf-dark-button: #f59e0b;
+    --sf-dark-button-foreground: #3b2500;
+    --sf-dark-button-hover: #f59e0b;
+    --sf-dark-link: #9380d1;
+    --sf-dark-star-on-dark: #27231d;
     color-scheme: light;
 }
 
@@ -148,6 +168,69 @@
 .sf-on-dark {
     --sf-star: var(--sf-star-on-dark);
     --sf-star-empty: rgb(255 255 255 / 0.35);
+    /* D1: in the dark store that part is painted light (the heading colour). */
+    @variant sf-dark {
+        --sf-star-empty: rgb(0 0 0 / 0.3);
+    }
+}
+
+/*
+ * D1: dark mode. <html data-sf-dark="auto|toggle"> (the shell and storefront-layout set it; absent =
+ * off, today's light store) follows the device's setting; data-sf-scheme="dark|light" (the header
+ * switch in toggle mode, the builder canvas's "Preview dark") overrides it. The theme's colours are
+ * set inline on :root, so the dark ones take their place with !important.
+ */
+:root[data-sf-scheme="dark"] {
+    --sf-primary: var(--sf-dark-primary) !important;
+    --sf-primary-foreground: var(--sf-dark-primary-foreground) !important;
+    --sf-accent: var(--sf-dark-accent) !important;
+    --sf-accent-foreground: var(--sf-dark-accent-foreground) !important;
+    --sf-highlight: var(--sf-dark-highlight) !important;
+    --sf-sale: var(--sf-dark-sale) !important;
+    --sf-heading: var(--sf-dark-heading) !important;
+    --sf-text: var(--sf-dark-text) !important;
+    --sf-canvas: var(--sf-dark-canvas) !important;
+    --sf-surface: var(--sf-dark-surface) !important;
+    --sf-border: var(--sf-dark-border) !important;
+    --sf-button: var(--sf-dark-button) !important;
+    --sf-button-foreground: var(--sf-dark-button-foreground) !important;
+    --sf-button-hover: var(--sf-dark-button-hover) !important;
+    --sf-link: var(--sf-dark-link) !important;
+    --sf-star-on-dark: var(--sf-dark-star-on-dark) !important;
+    color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+    :root[data-sf-dark]:not([data-sf-scheme]) {
+        --sf-primary: var(--sf-dark-primary) !important;
+        --sf-primary-foreground: var(--sf-dark-primary-foreground) !important;
+        --sf-accent: var(--sf-dark-accent) !important;
+        --sf-accent-foreground: var(--sf-dark-accent-foreground) !important;
+        --sf-highlight: var(--sf-dark-highlight) !important;
+        --sf-sale: var(--sf-dark-sale) !important;
+        --sf-heading: var(--sf-dark-heading) !important;
+        --sf-text: var(--sf-dark-text) !important;
+        --sf-canvas: var(--sf-dark-canvas) !important;
+        --sf-surface: var(--sf-dark-surface) !important;
+        --sf-border: var(--sf-dark-border) !important;
+        --sf-button: var(--sf-dark-button) !important;
+        --sf-button-foreground: var(--sf-dark-button-foreground) !important;
+        --sf-button-hover: var(--sf-dark-button-hover) !important;
+        --sf-link: var(--sf-dark-link) !important;
+        --sf-star-on-dark: var(--sf-dark-star-on-dark) !important;
+        color-scheme: dark;
+    }
+}
+
+/* D1: `sf-dark:` utilities apply while the store is dark (e.g. text on a brand-colour badge). */
+@custom-variant sf-dark {
+    &:where([data-sf-scheme="dark"] *) {
+        @slot;
+    }
+    @media (prefers-color-scheme: dark) {
+        &:where([data-sf-dark]:not([data-sf-scheme]) *) {
+            @slot;
+        }
+    }
 }
 
 @layer base {

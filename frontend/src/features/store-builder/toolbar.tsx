@@ -285,9 +285,10 @@ function ViewMenu({ bangla, previewAs, sample, onMotionThemes, onPlayPage }: { b
   const shopper = useEditor((s) => s.previewAs) !== null
   const motionOn = useEditor((s) => s.previewMotion)
   const motion = Boolean(onMotionThemes || onPlayPage)
+  const darkOn = usePreviewPrefs().dark === true
   if (!previewAs && !sample && !motion) return null
-  // The canvas differs from the live page while a shopper preview or moving parts are on.
-  const on = (previewAs && shopper) || motionOn
+  // The canvas differs from the live page while a shopper preview, moving parts or the dark preview are on.
+  const on = (previewAs && shopper) || motionOn || darkOn
   return (
     <Popover>
       <Hint label={t('builderEditor.view.hint')}>
@@ -308,6 +309,11 @@ function ViewMenu({ bangla, previewAs, sample, onMotionThemes, onPlayPage }: { b
           </section>
         )}
         {motion && <MotionControls onThemes={onMotionThemes} onPlayPage={onPlayPage} />}
+        {/* D1: the store's dark colours on the canvas (remembered in this browser; not saved). */}
+        <label className="flex h-8 items-center justify-between gap-2 text-sm">
+          {t('storeTheme.darkMode.previewCanvas')}
+          <Switch checked={darkOn} onCheckedChange={(dark) => setPreviewPrefs({ dark })} data-testid="preview-dark-toggle" />
+        </label>
       </PopoverContent>
     </Popover>
   )

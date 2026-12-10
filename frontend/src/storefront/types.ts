@@ -149,6 +149,13 @@ export type ProductLayout = {
   details: 'tabs' | 'accordion' | 'stacked'
 }
 
+/**
+ * D1: the theme's dark mode — `off` (today's light store), `auto` (follows the shopper's device)
+ * or `toggle` (follows the device, plus a sun / moon switch in the header, remembered per browser).
+ */
+export const DARK_MODES = ['off', 'auto', 'toggle'] as const
+export type DarkMode = (typeof DARK_MODES)[number]
+
 export type StorefrontTheme = {
   colors: ThemeColors
   typography: { heading_font: HeadingFont; body_font: BodyFont } & TypeScaleSettings & BanglaTypography
@@ -161,6 +168,8 @@ export type StorefrontTheme = {
   logo: MediaRef | null
   /** L1: the header logo height (absent before L1 = the header style's own size). */
   logo_height?: LogoHeight | null
+  /** D1: dark mode for shoppers (absent before D1 = `off`, today's light store). */
+  dark_mode?: DarkMode
   favicon: MediaRef | null
   announcement: Announcement | null
   footer: {

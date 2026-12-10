@@ -14,7 +14,8 @@ import { PopupBanner } from '../popup/popup-banner'
 import { WhatsAppChatButton } from '../social/whatsapp'
 import { TrackingHost } from '../tracking/tracking-host'
 import { useThemeFonts } from '../font-loader'
-import { applyCssVars, applyDataAttributes, themeDataAttributes, themeToCssVars } from '../theme'
+import { applyDarkMode } from '../color-scheme'
+import { applyCssVars, applyDataAttributes, darkModeOf, themeDataAttributes, themeToCssVars } from '../theme'
 import type { StorefrontBootstrap } from '../types'
 import { PreviewRibbon } from './announcement-bar'
 import { PreviewLinkKeeper } from './preview-link-keeper'
@@ -102,6 +103,9 @@ function ThemeEffects({ bootstrap, locale }: { bootstrap: StorefrontBootstrap; l
 
   useLayoutEffect(() => applyCssVars(document.documentElement, themeToCssVars(theme)), [theme])
   useLayoutEffect(() => applyDataAttributes(document.documentElement, themeDataAttributes(theme)), [theme])
+  // D1: dark mode (data-sf-dark, a toggle store's saved choice); off leaves the page as it was.
+  const darkMode = darkModeOf(theme)
+  useLayoutEffect(() => applyDarkMode(document.documentElement, darkMode), [darkMode])
 
   useEffect(() => {
     if (!document.title || document.title === 'Storefront') document.title = store.name

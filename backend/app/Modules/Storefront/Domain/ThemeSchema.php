@@ -94,6 +94,14 @@ final class ThemeSchema
     public const LOGO_HEIGHT = ['desktop' => [24, 160], 'mobile' => [24, 96]];
 
     /**
+     * D1: dark mode for shoppers — `off` (today's light store), `auto` (follows the shopper's
+     * device setting) or `toggle` (follows the device, plus a sun / moon switch in the header that
+     * the shopper's browser remembers). The storefront derives the dark colours from the theme's
+     * own colours. A store setting like the logo: applying a preset keeps it.
+     */
+    public const DARK_MODES = ['off', 'auto', 'toggle'];
+
+    /**
      * The base colour roles (always `#rrggbb`). They are also the `theme:<role>` colour tokens of
      * store builder styles (StyleSchema; mirrored by the editor), so this list only grows together
      * with the builder's token list.
@@ -228,6 +236,8 @@ final class ThemeSchema
             'logo_media_id' => null,
             // L1: LOGO_HEIGHT (null = today's size).
             'logo_height' => ['desktop' => null, 'mobile' => null],
+            // D1: DARK_MODES (off = today's light store).
+            'dark_mode' => self::DARK_MODES[0],
             'favicon_media_id' => null,
             'announcement' => [
                 'enabled' => false,
@@ -319,6 +329,11 @@ final class ThemeSchema
             $value = $height[$device] ?? null;
             $value = is_int($value) || (is_string($value) && ctype_digit($value)) ? (int) $value : null;
             $result['logo_height'][$device] = $value !== null && $value >= $min && $value <= $max ? $value : null;
+        }
+
+        // D1: anything but a known mode is today's light store.
+        if (! in_array($result['dark_mode'], self::DARK_MODES, true)) {
+            $result['dark_mode'] = self::DARK_MODES[0];
         }
 
         // B20: optional store-wide effects — only when set (null = unset); values outside their

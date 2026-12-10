@@ -142,7 +142,7 @@ const priceModes = (t: AdminTranslate) =>
 function FeatureLead({ included }: { included: boolean }) {
   const t = useT()
   return included ? (
-    <CheckIcon role="img" className="size-4 shrink-0 text-emerald-600" aria-label={t('builderForms.b8a.feature.included')} />
+    <CheckIcon role="img" className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-label={t('builderForms.b8a.feature.included')} />
   ) : (
     <XIcon role="img" className="size-4 shrink-0 text-muted-foreground" aria-label={t('builderForms.b8a.feature.notIncluded')} />
   )

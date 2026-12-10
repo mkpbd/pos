@@ -42,3 +42,31 @@ export function legibleOn(background: string, candidates: string[], min = 3): st
   }
   return best
 }
+
+/** `#rrggbb` mixed with `other` by `weight` (0 = color, 1 = other); unknown colours come back unchanged. */
+export function mixColors(color: string, other: string, weight: number): string {
+  const rgb = (value: string) => {
+    const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(value.trim())?.[1]
+    if (!hex) return null
+    const full = hex.length === 3 ? [...hex].map((c) => c + c).join('') : hex
+    return [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16))
+  }
+  const a = rgb(color)
+  const b = rgb(other)
+  if (!a || !b) return color
+  return `#${a.map((c, i) => Math.round(c + (b[i]! - c) * weight).toString(16).padStart(2, '0')).join('')}`
+}
+
+/**
+ * D1: `color` lightened (mixed with white in 5 % steps) until it reaches `min` contrast on the dark
+ * `background`; a colour that already does is kept as it is.
+ */
+export function lightenFor(color: string, background: string, min = 4.5): string {
+  for (let step = 0; step <= 20; step++) {
+    const candidate = mixColors(color, '#ffffff', step / 20)
+    const ratio = contrastRatio(candidate, background)
+    if (ratio === null) return color
+    if (ratio >= min) return candidate
+  }
+  return '#ffffff'
+}

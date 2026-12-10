@@ -351,6 +351,18 @@ export function CanvasFrame(props: CanvasFrameProps) {
     send({ type: 'touch-targets', on: touch })
   }, [ready, touch, send])
 
+  // D1: "Preview dark" on change and after every `ready` — a new canvas page starts light.
+  const dark = prefs.dark === true
+  const sentDark = useRef<{ ready: number; on: boolean }>({ ready: 0, on: false })
+  useEffect(() => {
+    if (ready === 0) return
+    const last = sentDark.current
+    if (last.ready === ready && last.on === dark) return
+    sentDark.current = { ready, on: dark }
+    if (last.ready !== ready && !dark) return
+    send({ type: 'preview-dark', on: dark })
+  }, [ready, dark, send])
+
   // B14: the page context after every `ready` and on change (before the render that uses it).
   useEffect(() => {
     if (ready === 0 || pageContext === undefined) return

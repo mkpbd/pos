@@ -75,7 +75,7 @@ function ReviewPanel({ review, canPublish, onPublished, onClose }: { review: Rev
     <Card data-testid="demo-review" role="region" aria-labelledby="demo-review-title" id={LOOKS_ANCHOR}>
       <CardHeader>
         <CardTitle id="demo-review-title" role="heading" aria-level={2} aria-live="polite" className="flex items-center gap-2">
-          {review.published ? <CircleCheckIcon className="size-5 text-emerald-600" aria-hidden /> : <SparklesIcon className="size-5" aria-hidden />}
+          {review.published ? <CircleCheckIcon className="size-5 text-emerald-600 dark:text-emerald-400" aria-hidden /> : <SparklesIcon className="size-5" aria-hidden />}
           {review.published ? t('review.liveTitle', { name }) : t('review.title', { name })}
         </CardTitle>
         <CardDescription>{review.published ? t('review.liveText') : t('review.text')}</CardDescription>

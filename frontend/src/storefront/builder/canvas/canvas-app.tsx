@@ -481,9 +481,15 @@ function surroundingSamples(surroundings: CanvasSurroundings, product: ProductSa
   }
 }
 
-function useThemeEffects(bootstrap: StorefrontBootstrap | null) {
+function useThemeEffects(bootstrap: StorefrontBootstrap | null, dark: boolean) {
   const theme = bootstrap?.theme
-  useLayoutEffect(() => (theme ? applyCssVars(document.documentElement, themeToCssVars(theme)) : undefined), [theme])
+  // D1: "Preview dark" adds the theme's dark colours and shows them; otherwise the light store, also
+  // when the theme follows the device and the owner's device is dark (the canvas always says which).
+  useLayoutEffect(() => (theme ? applyCssVars(document.documentElement, themeToCssVars(dark ? { ...theme, dark_mode: 'toggle' } : theme)) : undefined), [theme, dark])
+  useLayoutEffect(() => {
+    document.documentElement.setAttribute('data-sf-scheme', dark ? 'dark' : 'light')
+    return () => document.documentElement.removeAttribute('data-sf-scheme')
+  }, [dark])
   useLayoutEffect(() => (theme ? applyDataAttributes(document.documentElement, themeDataAttributes(theme)) : undefined), [theme])
 }
 
@@ -504,6 +510,8 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
   const [previewAs, setPreviewAs] = useState<PreviewContext | null>(null)
   // B18: the toolbar's "Preview motion" (off until the editor says otherwise).
   const [previewMotion, setPreviewMotion] = useState(false)
+  // D1: the View menu's "Preview dark" (off until the editor says otherwise).
+  const [previewDark, setPreviewDark] = useState(false)
   // B19: a `preview-scroll` run (scroll effects on while it lasts, even with "Preview motion" off).
   const [scrollPreview, setScrollPreview] = useState(false)
   const stopScrollPreview = useRef<(() => void) | null>(null)
@@ -614,6 +622,7 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
         // B9: the node's whole motion (entrance, staggered children, loop) as the last frame describes it.
         playMotionScope(document, motionTargets(sectionsRef.current), typeof message.id === 'string' ? message.id : '', scope)
       } else if (message.type === 'preview-motion') setPreviewMotion(message.on === true)
+      else if (message.type === 'preview-dark') setPreviewDark(message.on === true)
       else if (message.type === 'preview-scroll') {
         if (typeof message.id !== 'string' || !NODE_ID.test(message.id) || !motionAllowed()) return
         stopScrollPreview.current?.()
@@ -754,7 +763,7 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
     }
   }, [post, reportRects])
 
-  useThemeEffects(bootstrap)
+  useThemeEffects(bootstrap, previewDark)
   // B10: only the fonts the (draft) theme uses.
   useThemeFonts(bootstrap?.theme ?? null, locale)
   useLayoutEffect(() => {

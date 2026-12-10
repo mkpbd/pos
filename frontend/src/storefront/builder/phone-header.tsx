@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useStorefront } from '../api'
-import { CartButton } from '../components/header-actions'
+import { CartButton, SchemeToggle } from '../components/header-actions'
 import { MenuLink } from '../components/menu-link'
 import { MobileMenu } from '../components/mobile-menu'
 import { SearchPanel } from '../components/search-panel'
@@ -71,6 +71,7 @@ function DefaultPhoneHeader({ page, testId }: { page: BuilderPage; testId: strin
         <div data-b={search?.id} className="inline-flex">
           <SearchPanel />
         </div>
+        <SchemeToggle />
         <div data-b={cart?.id} className="inline-flex">
           <CartButton showCount={bool(cart?.props?.show_count, true)} />
         </div>

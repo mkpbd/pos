@@ -12,6 +12,8 @@
  * character that could end a value, a rule or the style element.
  */
 
+import { relativeLuminance } from '../color'
+import { DARK_COLOR_VARS } from '../dark-palette'
 import { NODE_ID } from './registry'
 import type { Background, Breakpoint, Gradient, HoverStyle, Motion, MotionEasing, ResponsiveStyle, ScrollRange, Shadow, Style } from './types'
 import { B9_DEFAULTS, B9_LIMITS, normalizeColor, normalizeGradient, normalizeStyle, normalizeWidth, oneOf } from './validate'
@@ -65,6 +67,8 @@ type Output = Record<Breakpoint, Rule[]> & {
   pointer: Rule[]
   /** B19: scroll-linked effects (`style.base.scroll`). */
   scroll: ScrollRule[]
+  /** D1: nodes painted in an explicit light colour, keeping the light theme colours in the dark store. */
+  dark: Rule[]
 }
 
 /* -------------------------------------------------------------------------------------------- */
@@ -271,6 +275,23 @@ function columnBasis(width: number): string {
 
 /* -------------------------------------------------------------------------------------------- */
 
+/**
+ * D1: a node whose own background is an explicit light colour (a hex the owner picked, not a theme
+ * colour) keeps the light theme colours inside it while the store is dark (`--sf-light-*`, set by
+ * themeToCssVars when dark mode is on), so theme-coloured text on it stays readable. Colours the owner
+ * picked explicitly stay as picked; dark explicit backgrounds already suit the dark colours.
+ */
+function lightGroundDeclarations(style: ResponsiveStyle): string[] {
+  const background = style.base?.background
+  if (background?.type !== 'color') return []
+  const color = normalizeColor(background.color)
+  const luminance = color && !color.startsWith('theme:') ? relativeLuminance(color) : null
+  // Above ~0.18 dark text reads better on it than light text.
+  if (luminance === null || luminance <= 0.18) return []
+  const ownText = Boolean(style.base?.color || style.tablet?.color || style.mobile?.color)
+  return [...DARK_COLOR_VARS.map((name) => `--sf-${name}:var(--sf-light-${name})`), ...(ownText ? [] : ['color:var(--sf-text)']), 'color-scheme:light']
+}
+
 function selectorFor(id: string, options: CompileOptions = {}): string {
   return `${scopePrefix(options.scope)}[data-b="${id}"]`
 }
@@ -317,6 +338,7 @@ function compileNodeStyle(
   if (hasHover) {
     out.reducedMotion.push({ selector, declarations: ['transition:none'] }, { selector: `${selector}:hover,${selector}:focus-visible`, declarations: ['transform:none'] })
   }
+  addRule(out.dark, selector, lightGroundDeclarations(style))
   const motion = motionOf(style)
   if (motion) out.motion.push(...motionRules(selector, motion, options.staggered?.has(id) === true))
   const hover = style.base?.hover
@@ -702,7 +724,7 @@ function hideCss(selectors: string[]): string[] {
 }
 
 function emptyOutput(): Output {
-  return { base: [], tablet: [], mobile: [], hideDesktop: [], hideTablet: [], hideMobile: [], reducedMotion: [], motion: [], pointer: [], scroll: [] }
+  return { base: [], tablet: [], mobile: [], hideDesktop: [], hideTablet: [], hideMobile: [], reducedMotion: [], motion: [], pointer: [], scroll: [], dark: [] }
 }
 
 /**
@@ -745,6 +767,9 @@ export function compileStyles(sections: readonly unknown[], compileOptions: Comp
     ...block('(prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine)', rulesCss(out.pointer)),
     // B19: after the entrances, so a node's scroll effect is what it shows while scrolling.
     ...scrollCss(out.scroll, scopePrefix(compileOptions.scope).trimEnd()),
+    // D1: the dark store (chosen, or the device's with dark mode on; storefront.css).
+    ...rulesCss(out.dark.map((rule) => ({ selector: `:root[data-sf-scheme="dark"] ${rule.selector}`, declarations: rule.declarations }))),
+    ...block('(prefers-color-scheme: dark)', rulesCss(out.dark.map((rule) => ({ selector: `:root[data-sf-dark]:not([data-sf-scheme]) ${rule.selector}`, declarations: rule.declarations })))),
   ].join('\n')
 }
 

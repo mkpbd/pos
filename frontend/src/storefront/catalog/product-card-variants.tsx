@@ -45,7 +45,7 @@ export function MinimalProductCard({ product, eager = false, actions }: ProductC
         {(discount || !product.in_stock || customBadgesOf(product.badges).length > 0) && (
           <ul className="pointer-events-none absolute top-3 left-3 flex max-w-[calc(100%-1.5rem)] flex-col items-start gap-1.5" aria-label={t('catalog.badges.label')}>
             {discount && (
-              <li className="rounded-sf-button bg-sf-sale px-2.5 py-1 text-xs font-semibold tracking-wide text-white" data-testid="discount-badge">
+              <li className="rounded-sf-button bg-sf-sale px-2.5 py-1 text-xs font-semibold tracking-wide text-white sf-dark:text-sf-canvas" data-testid="discount-badge">
                 {pricing.promotionLabel && <span className="sr-only">{t('catalog.badges.offer')}</span>}
                 {discount}
               </li>
@@ -82,7 +82,7 @@ export function CommerceProductCard({ product, eager = false, actions, countdown
   const swatch = useCardSwatches(product)
   const { promotion, promotionLabel } = pricing
   const saleLabel = promotionLabel ?? (product.on_sale ? (product.discount_percent ? t('catalog.badges.discount', { percent: product.discount_percent }) : t('catalog.badges.sale')) : null)
-  const badge = 'rounded-sm px-2 py-1 text-[0.7rem] leading-none font-bold tracking-wide text-white uppercase'
+  const badge = 'rounded-sm px-2 py-1 text-[0.7rem] leading-none font-bold tracking-wide text-white uppercase sf-dark:text-sf-canvas'
   const hoverReveal =
     '[@media(hover:hover)]:translate-x-3 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:translate-x-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:translate-x-0 [@media(hover:hover)]:group-focus-within:opacity-100'
 

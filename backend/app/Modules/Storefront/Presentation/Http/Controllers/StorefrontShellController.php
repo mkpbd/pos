@@ -405,6 +405,12 @@ class StorefrontShellController
         $html = preg_match('#<html[^>]*\slang="#', $html) === 1
             ? (preg_replace('#<html([^>]*?)\slang="[^"]*"#', '<html$1 lang="'.$e($languages['current']).'"', $html, 1) ?? $html)
             : (preg_replace('#<html(?=[\s>])#', '<html lang="'.$e($languages['current']).'"', $html, 1) ?? $html);
+        // D1: the store's dark mode on <html> before the app runs, so a dark device paints the
+        // page dark from the first frame (storefront.css); off adds nothing.
+        $dark = $data['theme']['dark_mode'] ?? 'off';
+        if (in_array($dark, ['auto', 'toggle'], true)) {
+            $html = preg_replace('#<html(?=[\s>])#', '<html data-sf-dark="'.$dark.'"', $html, 1) ?? $html;
+        }
         if ($data['theme']['favicon']) {
             $html = preg_replace('#<link rel="icon"[^>]*>#', '', $html, 1) ?? $html;
         }

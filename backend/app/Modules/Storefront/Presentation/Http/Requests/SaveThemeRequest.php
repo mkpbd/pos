@@ -85,6 +85,8 @@ class SaveThemeRequest extends FormRequest
             "{$p}logo_height" => ['sometimes', 'nullable', 'array'],
             "{$p}logo_height.desktop" => ['sometimes', 'nullable', 'integer', 'between:'.implode(',', ThemeSchema::LOGO_HEIGHT['desktop'])],
             "{$p}logo_height.mobile" => ['sometimes', 'nullable', 'integer', 'between:'.implode(',', ThemeSchema::LOGO_HEIGHT['mobile'])],
+            // D1: dark mode for shoppers.
+            "{$p}dark_mode" => ['sometimes', Rule::in(ThemeSchema::DARK_MODES)],
             "{$p}favicon_media_id" => ['sometimes', 'nullable', 'uuid'],
             "{$p}announcement" => ['sometimes', 'array'],
             "{$p}announcement.enabled" => ['sometimes', 'boolean'],

@@ -114,7 +114,7 @@ export function SaleBannerText({ banner }: { banner: StoreBanner }) {
 
   return (
     <div className="flex max-w-2xl flex-col items-start gap-4 text-left" style={{ color: banner.text_color }} data-testid="sale-banner-text">
-      {banner.kicker && <p className="inline-flex rounded-sm bg-sf-sale px-3 py-1.5 text-xs font-bold tracking-[0.2em] text-white uppercase">{banner.kicker}</p>}
+      {banner.kicker && <p className="inline-flex rounded-sm bg-sf-sale px-3 py-1.5 text-xs font-bold tracking-[0.2em] text-white uppercase sf-dark:text-sf-canvas">{banner.kicker}</p>}
       {banner.title && (
         <h2 className="text-5xl leading-[0.95] font-black tracking-tight text-inherit uppercase lg:text-7xl" style={{ color: banner.text_color }}>
           {banner.title}

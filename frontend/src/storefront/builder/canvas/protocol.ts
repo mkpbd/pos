@@ -169,6 +169,12 @@ export type ParentMessage =
    */
   | { type: 'touch-targets'; on: boolean }
   /**
+   * D1 (additive, v stays 1): the View menu's "Preview dark". While on, the canvas draws the store's
+   * dark colours (derived from the theme, whatever its dark mode); off draws the light store, also on
+   * a device set to dark. Sent on change and after each `ready` (a new canvas starts light).
+   */
+  | { type: 'preview-dark'; on: boolean }
+  /**
    * B24b (additive, v stays 1): the store's header and footer (render payloads — the builder
    * drafts the canvas context carries) drawn dimmed and read-only around a page (`surroundings:
    * 'page'`), each with an "Edit header" / "Edit footer" chip (`open-part`). null = not drawn.
@@ -290,7 +296,7 @@ export function envelope<M extends ParentMessage | CanvasMessage>(message: M): M
   return { ...message, source: BUILDER_SOURCE, v: PROTOCOL_VERSION }
 }
 
-const PARENT_TYPES = new Set(['init', 'render', 'scroll-to', 'scroll-by', 'theme', 'play-motion', 'preview-motion', 'preview-scroll', 'edit-text', 'end-text-edit', 'set-locale', 'text-edit-link-result', 'preview-as', 'page-context', 'touch-targets', 'chrome'])
+const PARENT_TYPES = new Set(['init', 'render', 'scroll-to', 'scroll-by', 'theme', 'play-motion', 'preview-motion', 'preview-scroll', 'edit-text', 'end-text-edit', 'set-locale', 'text-edit-link-result', 'preview-as', 'page-context', 'touch-targets', 'preview-dark', 'chrome'])
 const CANVAS_TYPES = new Set(['ready', 'rects', 'click', 'hover', 'key', 'text-edit-start', 'text-edit-commit', 'text-edit-cancel', 'text-edit-link', 'image-drop', 'image-replace', 'drag-files', 'drop-files', 'small-targets', 'open-part', 'banner-edit'])
 
 function accepted(event: MessageEvent, origin: string, from: MessageEventSource | null | undefined, types: Set<string>): boolean {

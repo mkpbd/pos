@@ -45,9 +45,9 @@ export function NewsletterStrip({ section }: { section: Extract<StoreSection, { 
                 onChange={(e) => setEmail(e.target.value)}
                 aria-invalid={subscribe.isError ? true : undefined}
                 aria-describedby={subscribe.isError ? `${id}-error` : undefined}
-                className="h-12 flex-1 rounded-sf-button border-0 bg-white px-5 text-sf-heading placeholder:text-sf-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                className="h-12 flex-1 rounded-sf-button border-0 bg-white px-5 sf-dark:bg-sf-surface text-sf-heading placeholder:text-sf-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               />
-              <button type="submit" disabled={subscribe.isPending} className="h-12 rounded-sf-button bg-sf-heading px-6 font-semibold text-white transition hover:brightness-125 disabled:opacity-70">
+              <button type="submit" disabled={subscribe.isPending} className="h-12 rounded-sf-button bg-sf-heading px-6 font-semibold text-white sf-dark:text-sf-canvas transition hover:brightness-125 disabled:opacity-70">
                 {subscribe.isPending ? t('content.section.sending') : config.button_label}
               </button>
             </form>

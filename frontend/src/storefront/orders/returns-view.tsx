@@ -191,7 +191,7 @@ export function CancelReturnDialog({ target, onClose }: { target: OrderReturnSum
             <DialogDescription>{t('orders.returns.cancelDescription')}</DialogDescription>
             <FormAlert message={error} />
             <div className="flex flex-wrap gap-3">
-              <button type="submit" className={cn(primaryButtonClass, 'bg-sf-sale text-white')} disabled={cancel.isPending}>
+              <button type="submit" className={cn(primaryButtonClass, 'bg-sf-sale text-white sf-dark:text-sf-canvas')} disabled={cancel.isPending}>
                 {cancel.isPending ? t('orders.cancelling') : t('orders.returns.cancel')}
               </button>
               <button type="button" className={secondaryButtonClass} disabled={cancel.isPending} onClick={close}>

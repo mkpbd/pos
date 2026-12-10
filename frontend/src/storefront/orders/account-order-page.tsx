@@ -262,7 +262,7 @@ function CancelOrderDialog({ order, open, onClose }: { order: AccountOrder; open
             <textarea id={reasonId} rows={3} maxLength={REASON_MAX} value={reason} onChange={(e) => setReason(e.target.value)} className={cn(inputClass, 'resize-y')} disabled={cancel.isPending} />
           </div>
           <div className="flex flex-wrap gap-3">
-            <button type="submit" className={cn(primaryButtonClass, 'bg-sf-sale text-white')} disabled={cancel.isPending}>
+            <button type="submit" className={cn(primaryButtonClass, 'bg-sf-sale text-white sf-dark:text-sf-canvas')} disabled={cancel.isPending}>
               {cancel.isPending ? t('orders.cancelling') : t('orders.detail.cancelOrder')}
             </button>
             <button type="button" className={secondaryButtonClass} disabled={cancel.isPending} onClick={close}>

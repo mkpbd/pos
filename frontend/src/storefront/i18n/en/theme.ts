@@ -10,6 +10,9 @@ export const theme = {
 
   'theme.header.searchTitle': 'Search the store',
   'theme.header.cartWithTotal': 'Cart, {items}, {total}',
+  // D1: the header's light / dark switch (stores that let shoppers switch).
+  'theme.header.darkOn': 'Switch to dark mode',
+  'theme.header.darkOff': 'Switch to light mode',
 
   'theme.footer.about': 'About us',
   'theme.footer.follow': 'Follow us',

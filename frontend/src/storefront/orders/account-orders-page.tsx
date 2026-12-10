@@ -55,7 +55,7 @@ export function AccountOrdersPage() {
                 <Link
                   to={hrefFor(tab.status)}
                   aria-current={active ? 'page' : undefined}
-                  className={cn('block rounded-sf-button px-4 py-1.5 text-sm font-bold transition', active ? 'bg-sf-heading text-white' : 'bg-sf-surface text-sf-heading hover:text-sf-accent')}
+                  className={cn('block rounded-sf-button px-4 py-1.5 text-sm font-bold transition', active ? 'bg-sf-heading text-white sf-dark:text-sf-canvas' : 'bg-sf-surface text-sf-heading hover:text-sf-accent')}
                 >
                   {t(tab.label)}
                 </Link>

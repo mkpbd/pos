@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 import { useStorefront } from '../../api'
 import { AnnouncementBar } from '../../components/announcement-bar'
 import { CURRENT_YEAR, SOCIAL_LABELS } from '../../components/footer-parts'
-import { AccountMenu, CartButton, CartTotalButton, WishlistLink } from '../../components/header-actions'
+import { AccountMenu, CartButton, CartTotalButton, SchemeToggle, WishlistLink } from '../../components/header-actions'
 import { HeaderSearch } from '../../components/header-search'
 import { LanguageSwitcher } from '../../components/language-switcher'
 import { MainNav } from '../../components/main-nav'
@@ -156,6 +156,8 @@ export function CartIconElement({ element }: { element: El<'cart_icon'> }) {
   const showCount = bool(element.props?.show_count, true)
   return (
     <div data-b={element.id} className="b-cart inline-flex">
+      {/* D1: the light / dark switch sits next to the cart (stores that let shoppers switch). */}
+      <SchemeToggle />
       {bool(element.props?.show_total, false) ? <CartTotalButton showCount={showCount} /> : <CartButton showCount={showCount} />}
     </div>
   )

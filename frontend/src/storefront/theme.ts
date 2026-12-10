@@ -1,8 +1,9 @@
 import { useStorefront } from './api'
 import { legibleOn } from './color'
+import { darkThemeColors } from './dark-palette'
 import { resolveTypeScale, typeScaleVars } from './type-scale'
 import { banglaStacks, banglaTypography, customFonts, fontStack } from './fonts'
-import type { ButtonStyle, HeadingCase, LayoutVariants, StorefrontTheme, ThemeColors } from './types'
+import type { ButtonStyle, DarkMode, HeadingCase, LayoutVariants, StorefrontTheme, ThemeColors } from './types'
 
 /*
  * B10: the font stacks live in ./fonts.ts (built-in Latin and Bangla fonts, uploaded fonts). Bangla
@@ -149,7 +150,22 @@ export function themeToCssVars(theme: StorefrontTheme): Record<string, string> {
   // Stars on a dark surface (`.sf-on-dark`, painted in the heading colour): the primary when it
   // stands out there, else the surface colour (classic's primary is as dark as its footer).
   vars['--sf-star-on-dark'] = legibleOn(theme.colors.heading, [theme.colors.primary, theme.colors.surface, '#ffffff'])
+  // D1: with dark mode on, the dark colours ride along as --sf-dark-*; storefront.css swaps them in
+  // while the dark scheme applies. Off adds nothing (today's variables exactly).
+  // The light ones are kept as --sf-light-* for builder parts the owner painted in a light colour
+  // (compile-styles: theme-coloured text on them stays readable in the dark store).
+  if (darkModeOf(theme) !== 'off') {
+    for (const [name, value] of Object.entries(darkThemeColors(theme.colors))) {
+      vars[`--sf-dark-${name}`] = value
+      vars[`--sf-light-${name}`] = vars[`--sf-${name}`]!
+    }
+  }
   return vars
+}
+
+/** D1: the theme's dark mode; absent or unknown = `off`. */
+export function darkModeOf(theme: Pick<StorefrontTheme, 'dark_mode'>): DarkMode {
+  return theme.dark_mode === 'auto' || theme.dark_mode === 'toggle' ? theme.dark_mode : 'off'
 }
 
 /** Applies the variables to an element and returns a function that removes them again. */

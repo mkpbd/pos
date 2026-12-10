@@ -432,6 +432,43 @@ class ThemeDraftTest extends TestCase
         $this->getJson(self::DRAFT)->assertJsonPath('data.settings.logo_height', $today);
     }
 
+    public function test_the_dark_mode_is_validated_kept_by_presets_isolated_and_marked_on_the_page(): void
+    {
+        ['admin' => $berryAdmin] = $this->store('Berry Kids', 'berry.test');
+        $this->getJson(self::DRAFT)->assertOk()->assertJsonPath('data.settings.dark_mode', 'off');
+
+        foreach (['dark', 'on', '', 1, true, ['auto']] as $value) {
+            $this->putJson(self::DRAFT, ['revision' => 0, 'settings' => ['dark_mode' => $value]])
+                ->assertStatus(422)->assertJsonValidationErrorFor('settings.dark_mode', 'error.details');
+        }
+
+        // Saved with the draft, kept by a preset, live on publish.
+        $this->saveDraft(['dark_mode' => 'auto']);
+        $this->getJson(self::DRAFT)->assertJsonPath('data.settings.dark_mode', 'auto');
+        $this->saveDraft(['dark_mode' => 'toggle']);
+        $this->postJson('/api/v1/storefront/theme/presets/vegan/apply')->assertOk()->assertJsonPath('data.settings.dark_mode', 'toggle');
+        $this->asVisitor();
+        $this->getJson('http://berry.test/api/v1/store/bootstrap')->assertOk()->assertJsonPath('data.theme.dark_mode', 'off');
+        $this->actingAsUser($berryAdmin);
+        $this->postJson('/api/v1/storefront/theme/publish')->assertOk();
+        $this->getJson('/api/v1/storefront/theme')->assertJsonPath('data.settings.dark_mode', 'toggle');
+
+        // The page marks <html> before the app runs; another store stays light and unmarked.
+        $shell = tempnam(sys_get_temp_dir(), 'shell');
+        file_put_contents($shell, '<!doctype html><html><head><title>Storefront</title></head><body><div id="root"></div></body></html>');
+        config(['storefront.shell_path' => $shell]);
+        $this->store('Tiny Toes', 'tiny.test');
+        $this->getJson(self::DRAFT)->assertJsonPath('data.settings.dark_mode', 'off');
+        $this->asVisitor();
+        $this->getJson('http://berry.test/api/v1/store/bootstrap')->assertJsonPath('data.theme.dark_mode', 'toggle');
+        $this->getJson('http://tiny.test/api/v1/store/bootstrap')->assertJsonPath('data.theme.dark_mode', 'off');
+        $berry = $this->get('http://berry.test/')->assertOk()->getContent();
+        $this->assertStringContainsString('<html data-sf-dark="toggle" lang="en">', (string) $berry);
+        $this->assertSame('toggle', $this->inlinedBootstrap((string) $berry)['theme']['dark_mode']);
+        $this->assertStringNotContainsString('data-sf-dark', (string) $this->get('http://tiny.test/')->assertOk()->getContent());
+        unlink($shell);
+    }
+
     public function test_tenant_isolation(): void
     {
         ['admin' => $berryAdmin] = $this->store('Berry Kids', 'berry.test');

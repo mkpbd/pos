@@ -290,7 +290,7 @@ function ReviewStep({ festival, review, timeZone, canPublish, onPublished, onClo
     <>
       <DialogHeader>
         <DialogTitle className="flex items-center gap-2" aria-live="polite">
-          {review.published ? <CircleCheckIcon className="size-5 text-emerald-600" aria-hidden /> : <SparklesIcon className="size-5" aria-hidden />}
+          {review.published ? <CircleCheckIcon className="size-5 text-emerald-600 dark:text-emerald-400" aria-hidden /> : <SparklesIcon className="size-5" aria-hidden />}
           {review.published ? t('review.liveTitle', { name }) : t('review.title', { name })}
         </DialogTitle>
         <DialogDescription>{review.published ? t('review.liveText', { from, to }) : t('review.text')}</DialogDescription>

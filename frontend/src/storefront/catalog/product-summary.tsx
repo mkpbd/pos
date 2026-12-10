@@ -76,13 +76,13 @@ export function SummaryPrice({ product, variant, showSavings = true }: { product
           )}
           {!showSavings ? null : promo ? (
             promo.label && (
-              <span className="rounded-full bg-sf-sale px-2.5 py-0.5 text-sm font-bold text-white" data-testid="promotion-badge">
+              <span className="rounded-full bg-sf-sale px-2.5 py-0.5 text-sm font-bold text-white sf-dark:text-sf-canvas" data-testid="promotion-badge">
                 <span className="sr-only">{t('catalog.badges.offer')}</span>
                 {promo.label}
               </span>
             )
           ) : variant?.on_sale && variant.discount_percent ? (
-            <span className="rounded-full bg-sf-sale px-2.5 py-0.5 text-sm font-bold text-white">{t('catalog.badges.discount', { percent: variant.discount_percent })}</span>
+            <span className="rounded-full bg-sf-sale px-2.5 py-0.5 text-sm font-bold text-white sf-dark:text-sf-canvas">{t('catalog.badges.discount', { percent: variant.discount_percent })}</span>
           ) : null}
           {store.prices_include_tax === false && <span className="text-sm">{t('catalog.summary.exclVat')}</span>}
         </div>

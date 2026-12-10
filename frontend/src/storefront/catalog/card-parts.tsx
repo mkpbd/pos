@@ -36,17 +36,17 @@ export function ProductBadges({
   return (
     <ul className={cn('pointer-events-none flex flex-col items-start gap-1.5', className)} aria-label={t('catalog.badges.label')}>
       {promotionLabel ? (
-        <li className="rounded-full bg-sf-sale px-2.5 py-0.5 text-xs font-bold text-white" data-testid="promotion-badge">
+        <li className="rounded-full bg-sf-sale px-2.5 py-0.5 text-xs font-bold text-white sf-dark:text-sf-canvas" data-testid="promotion-badge">
           <span className="sr-only">{t('catalog.badges.offer')}</span>
           {promotionLabel}
         </li>
       ) : onSale && (
-        <li className="rounded-full bg-sf-sale px-2.5 py-0.5 text-xs font-bold text-white">
+        <li className="rounded-full bg-sf-sale px-2.5 py-0.5 text-xs font-bold text-white sf-dark:text-sf-canvas">
           {discountPercent ? t('catalog.badges.saleWithPercent', { percent: discountPercent }) : t('catalog.badges.sale')}
         </li>
       )}
-      {isNew && <li className="rounded-full bg-sf-highlight px-2.5 py-0.5 text-xs font-bold text-white">{t('catalog.badges.new')}</li>}
-      {!inStock && <li className="rounded-full bg-sf-heading px-2.5 py-0.5 text-xs font-bold text-white">{t('catalog.stock.out')}</li>}
+      {isNew && <li className="rounded-full bg-sf-highlight px-2.5 py-0.5 text-xs font-bold text-white sf-dark:text-sf-canvas">{t('catalog.badges.new')}</li>}
+      {!inStock && <li className="rounded-full bg-sf-heading px-2.5 py-0.5 text-xs font-bold text-white sf-dark:text-sf-canvas">{t('catalog.stock.out')}</li>}
       <CustomBadgeItems badges={custom} className="rounded-full px-2.5 py-0.5 text-xs font-bold" />
     </ul>
   )

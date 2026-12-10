@@ -26,10 +26,12 @@ export type PreviewPrefs = {
   frame: { mobile: boolean; tablet: boolean }
   /** Phones: outline tap targets smaller than 44 × 44 px. */
   touch: boolean
+  /** D1: the View menu's "Preview dark" — the canvas draws the store's dark colours. */
+  dark?: boolean
 }
 
 export const PREVIEW_KEY = 'pos.builder.preview'
-const DEFAULTS: PreviewPrefs = { phone: DEVICE_WIDTHS.mobile, tablet: DEVICE_WIDTHS.tablet, turned: false, frame: { mobile: true, tablet: false }, touch: false }
+const DEFAULTS: PreviewPrefs = { phone: DEVICE_WIDTHS.mobile, tablet: DEVICE_WIDTHS.tablet, turned: false, frame: { mobile: true, tablet: false }, touch: false, dark: false }
 
 const oneOf = (list: readonly number[], value: unknown, fallback: number) => (typeof value === 'number' && list.includes(value) ? value : fallback)
 const flag = (value: unknown, fallback: boolean) => (typeof value === 'boolean' ? value : fallback)
@@ -45,6 +47,7 @@ function readPrefs(): PreviewPrefs {
       turned: flag(value.turned, false),
       frame: { mobile: flag(frame.mobile, true), tablet: flag(frame.tablet, false) },
       touch: flag(value.touch, false),
+      dark: flag(value.dark, false),
     }
   } catch {
     return DEFAULTS

@@ -62,7 +62,7 @@ export function Countdown({ endsAt, variant = 'inline', prefix: prefixProp, onEx
         </p>
         <ol className="flex gap-2" aria-hidden data-testid="countdown-time" data-remaining={formatCountdown(remaining, precision)}>
           {boxes.map(([value, unit]) => (
-            <li key={unit} className="flex min-w-14 flex-col items-center rounded-sf-card bg-sf-sale px-2 py-1.5 text-white shadow-sm">
+            <li key={unit} className="flex min-w-14 flex-col items-center rounded-sf-card bg-sf-sale px-2 py-1.5 text-white shadow-sm sf-dark:text-sf-canvas">
               <span className="font-heading text-2xl leading-none font-extrabold tabular-nums lg:text-3xl">{digits(String(value).padStart(2, '0'))}</span>
               <span className="text-[0.65rem] font-semibold tracking-wide uppercase">{unit}</span>
             </li>

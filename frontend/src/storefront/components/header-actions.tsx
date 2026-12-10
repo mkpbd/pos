@@ -1,8 +1,11 @@
 import { Link } from 'react-router'
-import { HeartIcon, ShoppingBagIcon, UserIcon } from 'lucide-react'
+import { HeartIcon, MoonIcon, ShoppingBagIcon, SunIcon, UserIcon } from 'lucide-react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 import { useLocale } from '../i18n/locale'
+import { useStorefront } from '../api'
+import { chooseScheme, useColorScheme } from '../color-scheme'
+import { darkModeOf } from '../theme'
 import { useCustomer, useLogoutMutation } from '../account/api'
 import { useCartQuery } from '../cart/api'
 import { useCartDrawer } from '../cart/cart-drawer-context'
@@ -31,10 +34,28 @@ function CountBadge({ count, testId }: { count: string; testId: string }) {
 export function HeaderActions({ cartTotal = false, className }: { cartTotal?: boolean; className?: string }) {
   return (
     <div className={cn('flex items-center gap-0.5 sm:gap-1', className)}>
+      <SchemeToggle />
       <AccountMenu />
       <WishlistLink />
       {cartTotal ? <CartTotalButton /> : <CartButton />}
     </div>
+  )
+}
+
+/**
+ * D1: the sun / moon switch of a store that lets shoppers choose (theme dark mode `toggle`); nothing
+ * otherwise. Shows the scheme the store isn't in; the choice is remembered in this browser.
+ */
+export function SchemeToggle() {
+  const toggle = darkModeOf(useStorefront().theme) === 'toggle'
+  const scheme = useColorScheme()
+  const { t } = useLocale()
+  if (!toggle) return null
+  const dark = scheme === 'dark'
+  return (
+    <button type="button" className={iconButton} aria-label={t(dark ? 'theme.header.darkOff' : 'theme.header.darkOn')} onClick={() => chooseScheme(dark ? 'light' : 'dark')} data-testid="scheme-toggle">
+      {dark ? <SunIcon aria-hidden className="size-6" /> : <MoonIcon aria-hidden className="size-6" />}
+    </button>
   )
 }
 

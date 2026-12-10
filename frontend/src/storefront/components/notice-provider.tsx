@@ -39,10 +39,10 @@ function NoticeItem({ notice, onDismiss }: { notice: Notice; onDismiss: (id: num
   }, [notice.id, onDismiss])
 
   return (
-    <div className="pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-sf-card bg-sf-heading px-4 py-3 text-sm text-white shadow-lg">
+    <div className="pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-sf-card bg-sf-heading px-4 py-3 text-sm text-white shadow-lg sf-dark:text-sf-canvas">
       <InfoIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
       <p className="flex-1">{notice.message}</p>
-      <button type="button" className="grid size-6 place-items-center rounded-full hover:bg-white/20" aria-label={t('common.dismiss')} onClick={() => onDismiss(notice.id)}>
+      <button type="button" className="grid size-6 place-items-center rounded-full hover:bg-white/20 sf-dark:hover:bg-black/10" aria-label={t('common.dismiss')} onClick={() => onDismiss(notice.id)}>
         <XIcon aria-hidden className="size-4" />
       </button>
     </div>
