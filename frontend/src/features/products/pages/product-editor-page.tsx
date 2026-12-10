@@ -1,12 +1,16 @@
-import { useCallback, useMemo, useRef, useState, type Ref } from 'react'
+import { useCallback, useMemo, useRef, useState, type ComponentProps, type Ref } from 'react'
+import { DndContext, KeyboardSensor, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
+import { SortableContext, arrayMove, rectSortingStrategy, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ArchiveIcon, ArrowLeftIcon, ImagePlusIcon, Loader2Icon, TagIcon, XIcon } from 'lucide-react'
+import { ArchiveIcon, ArrowLeftIcon, ImagePlusIcon, Loader2Icon, StarIcon, TagIcon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -21,6 +25,7 @@ import {
   useArchiveProductMutation,
   useProductQuery,
   useRemoveProductImageMutation,
+  useReorderProductImagesMutation,
   useSaveProductMutation,
   useUploadProductImagesMutation,
   type Product,
@@ -37,6 +42,7 @@ import { errorMessage } from '@/i18n/api-errors'
 import { useT } from '@/i18n/use-i18n'
 import { handleFormError } from '@/lib/forms'
 import { trimDecimal } from '@/lib/money'
+import { cn } from '@/lib/utils'
 
 const NONE = '__none__'
 const FIELDS = [
@@ -90,26 +96,57 @@ function takeImages(list: FileList | null, room: number, t: ReturnType<typeof us
   return files.slice(0, Math.max(room, 0))
 }
 
-function ImageTile({ src, imgRef, alt, removeLabel, disabled, onRemove }: {
+/**
+ * One picture: remove button, "Main" on the first, a star that makes any other one the main
+ * picture, and (when sortable) a drag handle on the picture itself.
+ */
+function ImageTile({ src, imgRef, alt, disabled, onRemove, main, onMakeMain, sortable }: {
   src?: string
   imgRef?: Ref<HTMLImageElement>
   alt: string
-  removeLabel: string
   disabled: boolean
   onRemove: () => void
+  main: boolean
+  onMakeMain: () => void
+  sortable?: ReturnType<typeof useSortable>
 }) {
+  const t = useT()
   return (
-    <div className="relative">
-      <img ref={imgRef} src={src} alt={alt} className="size-24 rounded-md border object-cover" />
-      <Button type="button" variant="secondary" size="icon-xs" className="absolute top-1 right-1" aria-label={removeLabel} disabled={disabled} onClick={onRemove}>
+    <div
+      ref={sortable?.setNodeRef}
+      style={sortable && { transform: CSS.Translate.toString(sortable.transform), transition: sortable.transition }}
+      className={cn('relative', sortable?.isDragging && 'z-10 opacity-80')}
+    >
+      <div
+        ref={sortable?.setActivatorNodeRef}
+        {...sortable?.attributes}
+        {...sortable?.listeners}
+        aria-label={sortable ? t('products.images.drag', { name: alt }) : undefined}
+        className={cn('rounded-md', sortable && 'cursor-grab touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring')}
+      >
+        <img ref={imgRef} src={src} alt={alt} className="size-24 rounded-md border object-cover" draggable={false} />
+      </div>
+      {main ? (
+        <Badge className="absolute bottom-1 left-1">{t('products.images.main')}</Badge>
+      ) : (
+        <Button type="button" variant="secondary" size="icon-xs" className="absolute bottom-1 left-1" aria-label={t('products.images.makeMain', { name: alt })} title={t('products.images.makeMain', { name: alt })} disabled={disabled} onClick={onMakeMain}>
+          <StarIcon />
+        </Button>
+      )}
+      <Button type="button" variant="secondary" size="icon-xs" className="absolute top-1 right-1" aria-label={t('products.images.remove', { name: alt })} disabled={disabled} onClick={onRemove}>
         <XIcon />
       </Button>
     </div>
   )
 }
 
+function SortableImageTile({ id, ...props }: Omit<ComponentProps<typeof ImageTile>, 'sortable'> & { id: string }) {
+  const sortable = useSortable({ id, disabled: props.disabled })
+  return <ImageTile {...props} sortable={sortable} />
+}
+
 /** A not-yet-uploaded picture, shown from the browser's copy of the file. */
-function PendingImageTile({ file, removeLabel, disabled, onRemove }: { file: File; removeLabel: string; disabled: boolean; onRemove: () => void }) {
+function PendingImageTile({ file, ...props }: Omit<ComponentProps<typeof ImageTile>, 'src' | 'imgRef' | 'alt' | 'sortable'> & { file: File }) {
   // The preview URL lives as long as the <img> does (React 19 ref cleanup), so it is never leaked.
   const preview = useCallback((img: HTMLImageElement | null) => {
     if (!img) return
@@ -117,7 +154,7 @@ function PendingImageTile({ file, removeLabel, disabled, onRemove }: { file: Fil
     img.src = url
     return () => URL.revokeObjectURL(url)
   }, [file])
-  return <ImageTile imgRef={preview} alt={file.name} removeLabel={removeLabel} disabled={disabled} onRemove={onRemove} />
+  return <ImageTile imgRef={preview} alt={file.name} {...props} />
 }
 
 function AddImagesButton({ busy, disabled, onPick }: { busy: boolean; disabled: boolean; onPick: (files: FileList | null) => void }) {
@@ -148,25 +185,44 @@ function AddImagesButton({ busy, disabled, onPick }: { busy: boolean; disabled: 
 function ImagesCard({ product }: { product: Product }) {
   const upload = useUploadProductImagesMutation()
   const remove = useRemoveProductImageMutation(product.id)
+  const reorder = useReorderProductImagesMutation(product.id)
   const t = useT()
+  // Touch drags start after a short hold, so a swipe over the pictures still scrolls the page.
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
+  const ids = product.images.map((i) => i.id)
+  const saveOrder = (next: string[]) => reorder.mutate(next, { onError: (e) => toast.error(errorMessage(e)) })
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return
+    saveOrder(arrayMove(ids, ids.indexOf(String(active.id)), ids.indexOf(String(over.id))))
+  }
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>{t('products.images.title')}</CardTitle>
-        <CardDescription>{t('products.images.description')}</CardDescription>
+        <CardDescription>{t('products.images.description')} {product.images.length > 1 && t('products.images.orderHint')}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-wrap gap-3">
-        {product.images.map((image) => (
-          <ImageTile
-            key={image.id}
-            src={image.url}
-            alt={image.original_name}
-            removeLabel={t('products.images.remove', { name: image.original_name })}
-            disabled={remove.isPending}
-            onRemove={() => remove.mutate(image.id, { onError: (e) => toast.error(errorMessage(e)) })}
-          />
-        ))}
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd} accessibility={{ screenReaderInstructions: { draggable: t('products.images.dragHelp') } }}>
+          <SortableContext items={ids} strategy={rectSortingStrategy}>
+            {product.images.map((image, index) => (
+              <SortableImageTile
+                key={image.id}
+                id={image.id}
+                src={image.url}
+                alt={image.original_name}
+                disabled={remove.isPending || reorder.isPending}
+                main={index === 0}
+                onMakeMain={() => saveOrder(arrayMove(ids, index, 0))}
+                onRemove={() => remove.mutate(image.id, { onError: (e) => toast.error(errorMessage(e)) })}
+              />
+            ))}
+          </SortableContext>
+        </DndContext>
         <AddImagesButton
           busy={upload.isPending}
           disabled={product.images.length >= MAX_IMAGES}
@@ -199,8 +255,9 @@ function NewImagesCard({ files, onChange, disabled }: { files: File[]; onChange:
           <PendingImageTile
             key={`${i}-${file.name}-${file.lastModified}`}
             file={file}
-            removeLabel={t('products.images.remove', { name: file.name })}
             disabled={disabled}
+            main={i === 0}
+            onMakeMain={() => onChange(arrayMove(files, i, 0))}
             onRemove={() => onChange(files.filter((_, j) => j !== i))}
           />
         ))}

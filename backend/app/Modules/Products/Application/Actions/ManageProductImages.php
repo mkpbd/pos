@@ -56,6 +56,29 @@ class ManageProductImages
         }
     }
 
+    /**
+     * Put the product's images in the given order; the first is the main picture (lists, till,
+     * web shop). The ids must be exactly the product's images, each once.
+     *
+     * @param  list<string>  $imageIds
+     */
+    public function reorder(Product $product, array $imageIds): void
+    {
+        DB::transaction(function () use ($product, $imageIds) {
+            // Locked so an upload or removal running at the same time cannot slip past the check.
+            $current = $product->images()->lockForUpdate()->pluck('id')->all();
+            $given = array_values(array_unique($imageIds));
+            if (count($given) !== count($imageIds) || count($given) !== count($current) || array_diff($given, $current) !== []) {
+                throw new BusinessRuleViolation('IMAGE_ORDER_MISMATCH', "The list must name each of the product's images once.");
+            }
+
+            foreach ($given as $position => $id) {
+                $product->images()->whereKey($id)->update(['sort_order' => $position + 1]);
+            }
+            $this->audit->record('product.images_reordered', $product, context: ['image_ids' => $given]);
+        });
+    }
+
     public function remove(Product $product, ProductImage $image): void
     {
         DB::transaction(function () use ($product, $image) {

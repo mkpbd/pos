@@ -103,18 +103,50 @@ describe('ProductEditorPage', () => {
     await user.type(screen.getByLabelText('Cost price'), '18.50')
     await user.type(screen.getByLabelText('Selling price'), '25')
     const png = (name: string, bytes = 10) => new File([new Uint8Array(bytes)], name, { type: 'image/png' })
-    await user.upload(screen.getByLabelText('Upload image'), [png('front.png'), png('side.png'), png('huge.png', 3 * 1024 * 1024)])
-    // The oversized picture is left out; the shopkeeper drops one more before creating.
+    await user.upload(screen.getByLabelText('Upload image'), [png('front.png'), png('side.png'), png('back.png'), png('huge.png', 3 * 1024 * 1024)])
+    // The oversized picture is left out; the shopkeeper drops one more and picks the main one.
     expect(screen.queryByRole('button', { name: 'Remove huge.png' })).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Remove side.png' }))
-    expect(screen.getByRole('img', { name: 'front.png' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Remove back.png' }))
+    expect(screen.queryByRole('button', { name: 'Make front.png the main picture' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Make side.png the main picture' }))
+    expect(screen.getByRole('button', { name: 'Make front.png the main picture' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Create product' }))
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/products/p-1'))
-    expect(uploaded).toEqual(['front.png'])
+    expect(uploaded).toEqual(['side.png', 'front.png'])
     // The saved product's picture replaces the preview.
     await waitFor(() => expect(screen.getByRole('img', { name: 'front.png' })).toHaveAttribute('src', '/front.png'))
+  })
+
+  it('makes another picture the main one and puts it back when the server refuses', async () => {
+    const user = userEvent.setup()
+    const images = [{ id: 'i-1', url: '/1.png', original_name: 'front.png' }, { id: 'i-2', url: '/2.png', original_name: 'back.png' }]
+    const orders: unknown[] = []
+    let refuse = false
+    mockApi({
+      'GET /auth/me': ok(catalogManager()),
+      ...catalog,
+      'GET /products/p-1': ok(saved({ images })),
+      'PUT /products/p-1/images/order': (init) => {
+        const body = JSON.parse(String(init.body)) as { image_ids: string[] }
+        orders.push(body)
+        if (refuse) return fail(422, 'IMAGE_ORDER_MISMATCH', "The list must name each of the product's images once.")
+        return ok(saved({ images: body.image_ids.map((id) => images.find((i) => i.id === id)!) }))
+      },
+    })
+    renderRoutes(routes, '/products/p-1')
+
+    await user.click(await screen.findByRole('button', { name: 'Make back.png the main picture' }))
+    expect(orders).toEqual([{ image_ids: ['i-2', 'i-1'] }])
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Make front.png the main picture' })).toBeEnabled())
+    const names = () => screen.getAllByRole('img').map((img) => img.getAttribute('alt')).filter((alt) => alt?.endsWith('.png'))
+    expect(names()).toEqual(['back.png', 'front.png'])
+
+    refuse = true
+    await user.click(screen.getByRole('button', { name: 'Make front.png the main picture' }))
+    await waitFor(() => expect(orders).toHaveLength(2))
+    await waitFor(() => expect(names()).toEqual(['back.png', 'front.png']))
   })
 
   it('validates grid prices client-side and shows server errors on the right cell', async () => {

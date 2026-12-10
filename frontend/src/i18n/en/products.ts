@@ -49,6 +49,11 @@ export const products = {
   'products.images.uploadOnCreate': 'They upload when you create the product.',
   'products.images.tooBig': '{name} is larger than 2 MB.',
   'products.images.tooMany': 'A product can have at most {max} images.',
+  'products.images.main': 'Main',
+  'products.images.makeMain': 'Make {name} the main picture',
+  'products.images.drag': 'Move {name}',
+  'products.images.dragHelp': 'Press space or enter to pick up the picture, the arrow keys to move it, space or enter again to drop it, escape to cancel.',
+  'products.images.orderHint': 'Drag pictures to change their order, or tap the star to make one the main picture.',
 
   'products.editor.back': 'Back to products',
   'products.editor.archive': 'Archive',

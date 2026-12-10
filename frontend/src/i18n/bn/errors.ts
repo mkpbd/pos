@@ -138,6 +138,7 @@ export const errors: Translations<typeof en> = {
   'errors.CATEGORY_TOO_DEEP': 'ক্যাটাগরি এত স্তর গভীরে রাখা যায় না।',
   'errors.INVALID_BASE_UNIT': 'এই মূল একক চলবে না: মূল একক অন্য কোনো একক থেকে তৈরি হতে পারে না।',
   'errors.INVALID_CONVERSION_FACTOR': 'তৈরি করা এককের রূপান্তর হার শূন্যের বেশি হতে হবে।',
+  'errors.IMAGE_ORDER_MISMATCH': 'এর মধ্যে ছবিগুলো বদলে গেছে। পাতাটি আবার লোড করে চেষ্টা করুন।',
   'errors.TOO_MANY_IMAGES': 'এই পণ্যে সর্বোচ্চ সংখ্যক ছবি আগেই আছে।',
   'errors.PRODUCT_NOT_SELLABLE': 'এই পণ্যটি আর্কাইভ করা বা বন্ধ।',
   'errors.KIT_INVALID_PRODUCT': 'কিট ও তার উপকরণ সিরিয়াল নম্বর ছাড়া স্টকের পণ্য হতে হবে।',

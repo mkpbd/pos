@@ -264,6 +264,34 @@ export function useUploadProductImagesMutation() {
   })
 }
 
+/**
+ * Puts the product's pictures in the given order (all ids, each once); the first is the main
+ * picture. The new order shows at once and goes back if the server refuses it.
+ */
+export function useReorderProductImagesMutation(productId: string) {
+  const queryClient = useQueryClient()
+  const update = useProductCache()
+  const key = productKeys.detail(productId)
+
+  return useMutation({
+    mutationFn: (imageIds: string[]) => api.put<Product>(`/products/${productId}/images/order`, { image_ids: imageIds }).then((r) => r.data),
+    onMutate: async (imageIds) => {
+      await queryClient.cancelQueries({ queryKey: key })
+      const before = queryClient.getQueryData<Product>(key)
+      if (before) {
+        const byId = new Map(before.images.map((i) => [i.id, i]))
+        const images = imageIds.flatMap((id) => byId.get(id) ?? [])
+        queryClient.setQueryData<Product>(key, { ...before, images })
+      }
+      return { before }
+    },
+    onError: (_error, _ids, context) => {
+      if (context?.before) queryClient.setQueryData(key, context.before)
+    },
+    onSuccess: (product) => update(product),
+  })
+}
+
 export function useRemoveProductImageMutation(productId: string) {
   const update = useProductCache()
 

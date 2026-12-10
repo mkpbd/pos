@@ -305,6 +305,7 @@ Auth column: **public**; **auth** = session or token; **tenant** = auth + organi
 | DELETE / POST | `/products/{id}`, `/products/{id}/restore` | tenant | `products.manage` | Archive / restore. |
 | GET | `/products/lookup?code=` | tenant | `products.view` | Exact barcode or SKU → product with the matching variant only; `PRODUCT_NOT_SELLABLE` when archived/inactive. |
 | POST / DELETE | `/products/{id}/images[/{imageId}]` | tenant | `products.manage` | Multipart `image`: JPEG/PNG/WebP ≤ 2 MB, ≤ 4000 px; max 8 per product (`TOO_MANY_IMAGES`). |
+| PUT | `/products/{id}/images/order` | tenant | `products.manage` | `image_ids`: every image of the product, each once, in the new order; the first is the main picture (lists, till, web shop). Otherwise `IMAGE_ORDER_MISMATCH` (422). Returns the product. Audited `product.images_reordered`. |
 | GET / POST / GET / PATCH / DELETE | `/suppliers[/{id}]`, `/suppliers/{id}/restore` | tenant | `suppliers.view` / `suppliers.manage` | Blank `code` → `SUP-0001`. |
 | GET / POST | `/customers` | tenant | `customers.view` / `customers.create` | Blank `code` → `CUS-000001`; phone normalised and unique; `customer_group_id`, `credit_limit`, `opening_balance`, `is_active` require `customers.manage`. |
 | GET / PATCH / DELETE | `/customers/{id}`, `/customers/{id}/restore` | tenant | `customers.view` / `customers.manage` | Restore fails with `PHONE_IN_USE` if the phone was reused. |

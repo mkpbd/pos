@@ -139,6 +139,7 @@ export const errors = {
   'errors.CATEGORY_TOO_DEEP': 'Categories cannot be nested this deep.',
   'errors.INVALID_BASE_UNIT': 'This base unit is not allowed: a base unit cannot be derived from another unit.',
   'errors.INVALID_CONVERSION_FACTOR': 'A derived unit needs a conversion factor greater than zero.',
+  'errors.IMAGE_ORDER_MISMATCH': 'The pictures changed meanwhile. Reload the page and try again.',
   'errors.TOO_MANY_IMAGES': 'This product already has the most images allowed.',
   'errors.PRODUCT_NOT_SELLABLE': 'This product is archived or inactive.',
   'errors.KIT_INVALID_PRODUCT': 'Kits and their components must be stocked products without serial numbers.',

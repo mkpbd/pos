@@ -22,5 +22,6 @@ Route::middleware(['auth:sanctum', 'tenant'])->group(function () {
     Route::put('products/{product}/variants', [ProductController::class, 'saveVariants'])->middleware('can:products.manage');
     Route::put('products/{product}/option-images', [ProductController::class, 'saveOptionImages'])->middleware('can:products.manage');
     Route::post('products/{product}/images', [ProductController::class, 'addImage'])->middleware('can:products.manage');
+    Route::put('products/{product}/images/order', [ProductController::class, 'reorderImages'])->middleware('can:products.manage');
     Route::delete('products/{product}/images/{imageId}', [ProductController::class, 'removeImage'])->whereUuid('imageId')->middleware('can:products.manage');
 });

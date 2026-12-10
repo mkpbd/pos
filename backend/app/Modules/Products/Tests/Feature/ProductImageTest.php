@@ -5,6 +5,7 @@ namespace App\Modules\Products\Tests\Feature;
 use App\Modules\Catalog\Tests\Concerns\CreatesCatalog;
 use App\Modules\Products\Application\Actions\ManageProductImages;
 use App\Modules\Shared\Tests\Concerns\InteractsWithTenancy;
+use App\Modules\Users\Domain\Roles\SystemRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -60,5 +61,43 @@ class ProductImageTest extends TestCase
         }
         $this->postJson("/api/v1/products/{$id}/images", ['image' => UploadedFile::fake()->image('one-too-many.jpg')])
             ->assertStatus(422)->assertJsonPath('error.code', 'TOO_MANY_IMAGES');
+    }
+
+    public function test_images_can_be_reordered_and_the_first_becomes_the_main_picture(): void
+    {
+        Storage::fake('public');
+        [$id] = $this->product();
+        foreach (['a', 'b', 'c'] as $name) {
+            $this->postJson("/api/v1/products/{$id}/images", ['image' => UploadedFile::fake()->image("{$name}.png")])->assertCreated();
+        }
+        [$a, $b, $c] = $this->getJson("/api/v1/products/{$id}")->json('data.images.*.id');
+
+        $this->putJson("/api/v1/products/{$id}/images/order", ['image_ids' => [$c, $a, $b]])
+            ->assertOk()
+            ->assertJsonPath('data.images.*.original_name', ['c.png', 'a.png', 'b.png']);
+        $this->assertSame([$c, $a, $b], $this->getJson("/api/v1/products/{$id}")->json('data.images.*.id'));
+        $this->assertDatabaseHas('audit_logs', ['action' => 'product.images_reordered', 'subject_id' => $id]);
+
+        // The list must be exactly the product's images: none missing, none foreign, none twice.
+        $this->putJson("/api/v1/products/{$id}/images/order", ['image_ids' => [$c, $a]])
+            ->assertStatus(422)->assertJsonPath('error.code', 'IMAGE_ORDER_MISMATCH');
+        $this->putJson("/api/v1/products/{$id}/images/order", ['image_ids' => [$c, $a, '0195f3a0-0000-7000-8000-000000000000']])
+            ->assertStatus(422)->assertJsonPath('error.code', 'IMAGE_ORDER_MISMATCH');
+        $this->putJson("/api/v1/products/{$id}/images/order", ['image_ids' => [$c, $a, $a]])->assertStatus(422);
+        $this->assertSame([$c, $a, $b], $this->getJson("/api/v1/products/{$id}")->json('data.images.*.id'));
+    }
+
+    public function test_only_catalog_managers_of_the_same_organization_can_reorder_images(): void
+    {
+        Storage::fake('public');
+        [$id, $org] = $this->product();
+        $this->postJson("/api/v1/products/{$id}/images", ['image' => UploadedFile::fake()->image('a.png')])->assertCreated();
+        $imageId = $this->getJson("/api/v1/products/{$id}")->json('data.images.0.id');
+
+        $this->actingAsUser($this->createUserWithRole($org, SystemRole::Cashier))
+            ->putJson("/api/v1/products/{$id}/images/order", ['image_ids' => [$imageId]])->assertForbidden();
+
+        ['admin' => $foreign] = $this->provisionTenant('Other Shop');
+        $this->actingAsUser($foreign)->putJson("/api/v1/products/{$id}/images/order", ['image_ids' => [$imageId]])->assertNotFound();
     }
 }

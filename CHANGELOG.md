@@ -163,12 +163,14 @@ Frontend only: no backend change, no new packages, no migration. The saved menu 
   - the unchanged save payload.
 - vitest 3990 passed, 3 skipped; typecheck, lint and build clean. Browser and touch-device tests not run (owner's instruction).
 
-### Product pictures while creating a product
+### Product pictures - add while creating, choose the main one
 
 #### Added
 - *Products → New product* has an **Images** card: pick pictures (JPEG/PNG/WebP, up to 8, 2 MB each), preview and remove them; they upload one by one right after *Create product*, then the product opens. A picture that fails is reported and can be added again on the product's page (the product is already created).
 - The Images card on an existing product takes several pictures in one pick. Files over 2 MB or past the 8-picture limit are left out with a message before any upload. No API change (`POST /products/{id}/images`, one file per request).
-- Frontend: `useUploadProductImagesMutation` replaces `useUploadProductImageMutation`; test in `product-editor-page.test.tsx`. Checks: full vitest 3977 passed, typecheck, lint, build.
+- Picture order: the first picture is marked **Main** (shown in lists, at the till and in the web shop). On a product, drag pictures to reorder them (mouse; touch after a short hold so the page still scrolls; keyboard: space, arrows, space), or tap the star to make one the main picture. The star also works on the new-product form, which uploads in the chosen order.
+- API: `PUT /products/{id}/images/order` with `image_ids` (all of the product's images, each once; otherwise `IMAGE_ORDER_MISMATCH`), audited `product.images_reordered`. The new order shows at once and goes back if the server refuses it.
+- Frontend: `useUploadProductImagesMutation` replaces `useUploadProductImageMutation`; new `useReorderProductImagesMutation`. Tests: `ProductImageTest` (order, mismatch, cashier 403, other organization 404), `product-editor-page.test.tsx` (pick, drop, make main, upload order, refused reorder rolls back).
 
 ### Docker — full stack with LAN database access
 

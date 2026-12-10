@@ -151,6 +151,23 @@ class ProductController
         return ApiResponse::created($this->present($request, $product));
     }
 
+    /**
+     * Reorder product images
+     *
+     * `image_ids`: every image of the product, each once, in the new order; the first becomes
+     * the main picture. Anything else is `IMAGE_ORDER_MISMATCH`.
+     */
+    public function reorderImages(Request $request, Product $product, ManageProductImages $images): JsonResponse
+    {
+        $data = $request->validate([
+            'image_ids' => ['required', 'array', 'max:'.ManageProductImages::MAX_IMAGES],
+            'image_ids.*' => ['required', 'uuid', 'distinct'],
+        ]);
+        $images->reorder($product, $data['image_ids']);
+
+        return ApiResponse::success($this->present($request, $product));
+    }
+
     public function removeImage(Request $request, Product $product, string $imageId, ManageProductImages $images): JsonResponse
     {
         $image = ProductImage::query()->where('product_id', $product->id)->whereKey($imageId)->first()

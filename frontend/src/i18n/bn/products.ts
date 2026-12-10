@@ -49,6 +49,11 @@ export const products: Translations<typeof en> = {
   'products.images.uploadOnCreate': 'পণ্য তৈরি করলে ছবিগুলো আপলোড হবে।',
   'products.images.tooBig': '{name} 2 MB-এর বেশি বড়।',
   'products.images.tooMany': 'একটি পণ্যে সর্বোচ্চ {max}টি ছবি রাখা যায়।',
+  'products.images.main': 'প্রধান',
+  'products.images.makeMain': '{name} প্রধান ছবি করুন',
+  'products.images.drag': '{name} টেনে জায়গা বদলান',
+  'products.images.dragHelp': 'ছবি তুলতে স্পেস বা এন্টার চাপুন, তীর কী দিয়ে সরান, রাখতে আবার স্পেস বা এন্টার, বাতিল করতে এসকেপ।',
+  'products.images.orderHint': 'ক্রম বদলাতে ছবি টেনে সরান, বা তারায় চাপ দিয়ে একটিকে প্রধান ছবি করুন।',
 
   'products.editor.back': 'পণ্যের তালিকায় ফিরুন',
   'products.editor.archive': 'আর্কাইভ',
