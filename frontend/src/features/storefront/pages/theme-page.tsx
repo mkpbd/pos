@@ -53,6 +53,7 @@ import { ThemeConflictDialog, ThemePublishDialog, ThemeVersionsDialog } from '@/
 import { applyPalette, BUTTON_RADII, FONT_FAMILIES, FONT_LABELS, type PaletteColors } from '@/features/storefront/theme/theme-options'
 import { LogoColours } from '@/features/storefront/theme/logo-colours'
 import { ANNOUNCEMENT_TEXT_MAX, THEME_FIELDS, themeSchema, toDocument, toFormValues, type ThemeFormValues } from '@/features/storefront/theme-form'
+import { LOGO_HEIGHT_LIMITS } from '@/storefront/builder/validate'
 import { BanglaTranslations } from '@/features/translations/components/bangla-translations'
 import { rhfBnErrors, type TranslationsMap } from '@/features/translations/translations'
 import { errorMessage } from '@/i18n/api-errors'
@@ -312,6 +313,7 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
   })
   const panelSettings: ThemeSettings = { ...draft.settings, colors, palette, typography, shape }
   const logoMediaId = useWatch({ control, name: 'logo_media_id' })
+  const logoHeight = useWatch({ control, name: 'logo_height' })
 
   /**
    * B21 "Get colours from my logo": the chosen palette goes into the form and the draft is saved
@@ -384,6 +386,42 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
                 <Label>{t('storeTheme.branding.favicon')}</Label>
                 <Controller control={control} name="favicon_media_id" render={({ field }) => <MediaField value={field.value} onChange={field.onChange} title={t('storeTheme.branding.chooseFavicon')} disabled={!canManage} />} />
               </div>
+              {logoMediaId && (
+                <fieldset className="flex flex-col gap-3 sm:col-span-2" data-testid="logo-size">
+                  <legend className="text-sm font-medium">{t('storeTheme.branding.logoSize')}</legend>
+                  <p className="text-sm text-muted-foreground">{t('storeTheme.branding.logoSizeHint')}</p>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {(['desktop', 'mobile'] as const).map((device) => (
+                      <FormField
+                        key={device}
+                        label={t(device === 'desktop' ? 'storeTheme.branding.logoHeightDesktop' : 'storeTheme.branding.logoHeightMobile')}
+                        error={errors.logo_height?.[device]?.message}
+                        hint={`${LOGO_HEIGHT_LIMITS[device].min}–${LOGO_HEIGHT_LIMITS[device].max} px`}
+                      >
+                        <Input
+                          type="number"
+                          inputMode="numeric"
+                          min={LOGO_HEIGHT_LIMITS[device].min}
+                          max={LOGO_HEIGHT_LIMITS[device].max}
+                          step={1}
+                          placeholder={t('storeTheme.branding.logoHeightDefault')}
+                          {...register(`logo_height.${device}`, { setValueAs: (v: unknown) => (v === '' || v === null || v === undefined ? null : Number(v)) })}
+                        />
+                      </FormField>
+                    ))}
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="self-start"
+                    disabled={!canManage || (logoHeight.desktop === null && logoHeight.mobile === null)}
+                    onClick={() => form.setValue('logo_height', { desktop: null, mobile: null }, { shouldDirty: true, shouldValidate: form.formState.isSubmitted })}
+                  >
+                    {t('storeTheme.branding.logoSizeReset')}
+                  </Button>
+                </fieldset>
+              )}
             </CardContent>
           </Card>
 

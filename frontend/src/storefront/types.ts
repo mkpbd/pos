@@ -159,6 +159,8 @@ export type StorefrontTheme = {
   /** The preset the theme was last set from (absent before T1 = `default`). */
   preset?: ThemePreset
   logo: MediaRef | null
+  /** L1: the header logo height (absent before L1 = the header style's own size). */
+  logo_height?: LogoHeight | null
   favicon: MediaRef | null
   announcement: Announcement | null
   footer: {
@@ -172,6 +174,9 @@ export type StorefrontTheme = {
   /** B20: store-wide add-to-cart effects (absent / null = the defaults: bump, button feedback on). */
   effects?: ThemeEffects | null
 }
+
+/** L1: the header logo height in px on computers (≥ 1024 px) and on phones; null = the header style's own size. */
+export type LogoHeight = { desktop: number | null; mobile: number | null }
 
 /** B20 add-to-cart animation: the product picture flies to the cart, only the cart count bumps, or nothing. */
 export type AddToCartEffect = 'fly' | 'bump' | 'none'

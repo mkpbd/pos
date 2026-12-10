@@ -20,7 +20,7 @@ import {
 } from '@/features/storefront/api'
 import { BANGLA_FONTS, BANGLA_TYPE_DEFAULTS, BANGLA_TYPE_LIMITS, isCustomFontKey } from '@/storefront/fonts'
 import type { BanglaRoleFont, BodyFont, HeadingFont, ThemeEffects } from '@/storefront/types'
-import { B20_DEFAULTS, B20_ENUMS, normalizeThemeEffects } from '@/storefront/builder/validate'
+import { B20_DEFAULTS, B20_ENUMS, LOGO_HEIGHT_LIMITS, normalizeThemeEffects, resolveLogoHeight } from '@/storefront/builder/validate'
 import { isSafeLink } from '@/features/storefront/menu-tree'
 import { fromLocalInput, toLocalInput } from '@/features/storefront/schedule'
 import { normalizeProductLayout, productLayoutSchema } from '@/features/storefront/theme/product-layout'
@@ -46,6 +46,7 @@ const socialLink = z.union([z.url({ protocol: /^https$/, ...say('storeTheme.chec
 const fontKey = <T extends string>(keys: readonly string[]) => z.custom<T>((v) => (typeof v === 'string' && keys.includes(v)) || isCustomFontKey(v), say('storeTheme.check.font'))
 const banglaRanged = (key: keyof typeof BANGLA_TYPE_LIMITS) => z.number(say('storeTheme.check.number')).min(BANGLA_TYPE_LIMITS[key].min).max(BANGLA_TYPE_LIMITS[key].max)
 const ranged = (key: keyof ThemeTypeScale) => z.number(say('storeTheme.check.number')).min(TYPE_LIMITS[key].min).max(TYPE_LIMITS[key].max)
+const logoHeight = (device: keyof typeof LOGO_HEIGHT_LIMITS) => z.number(say('storeTheme.check.number')).int().min(LOGO_HEIGHT_LIMITS[device].min).max(LOGO_HEIGHT_LIMITS[device].max).nullable()
 
 export const PALETTE_NAME_MAX = 40
 
@@ -97,6 +98,8 @@ export const themeSchema = z
       product: productLayoutSchema.optional(),
     }),
     logo_media_id: z.string().nullable(),
+    /** L1: the header logo height in px (null = the header style's own size). */
+    logo_height: z.object({ desktop: logoHeight('desktop'), mobile: logoHeight('mobile') }),
     favicon_media_id: z.string().nullable(),
     announcement: z.object({
       enabled: z.boolean(),
@@ -127,7 +130,7 @@ export const themeSchema = z
 
 export type ThemeFormValues = z.infer<typeof themeSchema>
 
-export const THEME_FIELDS = ['colors', 'palette', 'preset', 'typography', 'shape', 'layout', 'logo_media_id', 'favicon_media_id', 'announcement', 'footer', 'effects'] as const
+export const THEME_FIELDS = ['colors', 'palette', 'preset', 'typography', 'shape', 'layout', 'logo_media_id', 'logo_height', 'favicon_media_id', 'announcement', 'footer', 'effects'] as const
 
 /** Today's look: the layout variants of a document from before T1. */
 export const DEFAULT_LAYOUT: LayoutVariants = Object.fromEntries(LAYOUT_VARIANT_KEYS.map((key) => [key, LAYOUT_OPTIONS[key][0]])) as LayoutVariants
@@ -195,6 +198,7 @@ export function toFormValues(doc: ThemeDocument): ThemeFormValues {
     shape: { ...doc.shape },
     layout: layoutValues(doc.layout),
     logo_media_id: doc.logo_media_id,
+    logo_height: resolveLogoHeight(doc.logo_height),
     favicon_media_id: doc.favicon_media_id,
     announcement: {
       enabled: doc.announcement.enabled,
@@ -236,6 +240,7 @@ export function toDocument(v: ThemeFormValues, before?: TranslationsMap, base?: 
     shape: { ...v.shape },
     layout: mergeLayout(base?.layout, v.layout),
     logo_media_id: v.logo_media_id,
+    logo_height: { ...v.logo_height },
     favicon_media_id: v.favicon_media_id,
     announcement: {
       enabled: v.announcement.enabled,

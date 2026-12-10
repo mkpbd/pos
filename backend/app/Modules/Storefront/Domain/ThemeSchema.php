@@ -88,6 +88,12 @@ final class ThemeSchema
     public const PRODUCT_LAYOUT_DEFAULT = ['gallery' => 'left', 'thumbnails' => 'bottom', 'sticky_summary' => false, 'details' => 'tabs'];
 
     /**
+     * L1: the header logo height in px [min, max] on computers (≥ 1024 px) and on phones. Null is
+     * today's size for the header style. Owner content like the logo: applying a preset keeps it.
+     */
+    public const LOGO_HEIGHT = ['desktop' => [24, 160], 'mobile' => [24, 96]];
+
+    /**
      * The base colour roles (always `#rrggbb`). They are also the `theme:<role>` colour tokens of
      * store builder styles (StyleSchema; mirrored by the editor), so this list only grows together
      * with the builder's token list.
@@ -220,6 +226,8 @@ final class ThemeSchema
                 'product' => self::PRODUCT_LAYOUT_DEFAULT,
             ],
             'logo_media_id' => null,
+            // L1: LOGO_HEIGHT (null = today's size).
+            'logo_height' => ['desktop' => null, 'mobile' => null],
             'favicon_media_id' => null,
             'announcement' => [
                 'enabled' => false,
@@ -302,6 +310,15 @@ final class ThemeSchema
                 };
             }
             $result['layout']['product'] = $layout;
+        }
+
+        // L1: whole numbers within the device's range, anything else is today's size (null).
+        $height = is_array($result['logo_height']) ? $result['logo_height'] : [];
+        $result['logo_height'] = [];
+        foreach (self::LOGO_HEIGHT as $device => [$min, $max]) {
+            $value = $height[$device] ?? null;
+            $value = is_int($value) || (is_string($value) && ctype_digit($value)) ? (int) $value : null;
+            $result['logo_height'][$device] = $value !== null && $value >= $min && $value <= $max ? $value : null;
         }
 
         // B20: optional store-wide effects — only when set (null = unset); values outside their

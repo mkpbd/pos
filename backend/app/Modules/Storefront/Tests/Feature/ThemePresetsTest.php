@@ -139,6 +139,7 @@ class ThemePresetsTest extends TestCase
 
         $content = [
             'logo_media_id' => $logo['id'],
+            'logo_height' => ['desktop' => 90, 'mobile' => 48],
             'favicon_media_id' => $logo['id'],
             'announcement' => [
                 'enabled' => true, 'text' => 'Free delivery over ৳2000', 'link' => '/shipping',
@@ -168,7 +169,7 @@ class ThemePresetsTest extends TestCase
         foreach (ThemePresets::PRESENTATION_KEYS as $key) {
             $this->assertSame($classic[$key], $saved[$key], $key);
         }
-        foreach (['palette', 'logo_media_id', 'favicon_media_id', 'announcement', 'footer'] as $key) {
+        foreach (['palette', 'logo_media_id', 'logo_height', 'favicon_media_id', 'announcement', 'footer'] as $key) {
             $this->assertSame($before[$key], $saved[$key], $key);
         }
         $this->assertDatabaseHas('audit_logs', ['action' => 'storefront.theme_preset_applied']);

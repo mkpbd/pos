@@ -204,6 +204,8 @@ class StorefrontBootstrap
                 'shape' => $t['shape'],
                 'layout' => $t['layout'],
                 'logo' => $ref($t['logo_media_id']),
+                // L1: {desktop, mobile} px, null = the header style's own size.
+                'logo_height' => $t['logo_height'],
                 'favicon' => $ref($t['favicon_media_id']),
                 'announcement' => $this->liveAnnouncement($t['announcement'], $locale),
                 'footer' => [

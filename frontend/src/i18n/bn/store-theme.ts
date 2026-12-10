@@ -86,6 +86,13 @@ export const storeTheme: Translations<typeof en> = {
   'storeTheme.branding.favicon': 'ফেভিকন',
   'storeTheme.branding.chooseLogo': 'লোগো বেছে নিন',
   'storeTheme.branding.chooseFavicon': 'ফেভিকন বেছে নিন',
+  // L1: হেডারে লোগোর উচ্চতা।
+  'storeTheme.branding.logoSize': 'লোগোর আকার',
+  'storeTheme.branding.logoSizeHint': 'স্টোরের হেডারে লোগো কতটা উঁচু হবে। হেডার স্টাইলের নিজের আকার রাখতে ঘর খালি রাখুন।',
+  'storeTheme.branding.logoHeightDesktop': 'কম্পিউটারে উচ্চতা',
+  'storeTheme.branding.logoHeightMobile': 'ফোনে উচ্চতা',
+  'storeTheme.branding.logoHeightDefault': 'ডিফল্ট',
+  'storeTheme.branding.logoSizeReset': 'ডিফল্টে ফেরান',
   'storeTheme.logoCard.title': 'আপনার লোগো থেকে রং',
   'storeTheme.logoCard.description': 'আপনার লোগোর সাথে মানানসই, সহজে পড়া যায় এমন স্টোরের রং নিন। এগুলো খসড়ায় যায়; দেখাতে পাবলিশ করুন।',
   'storeTheme.width.title': 'পেজের প্রস্থ',

@@ -92,7 +92,7 @@ export const B4_BOUNDS = {
   videoUrl: 500,
   videoStart: { min: 0, max: 86_400 },
   iconSize: { min: 16, max: 128 },
-  logoHeight: { min: 24, max: 96 },
+  logoHeight: { min: 24, max: 160 },
   socialSize: { min: 16, max: 48 },
   paymentHeight: { min: 16, max: 48 },
   customHtml: 20_000,

@@ -94,6 +94,18 @@ class ThemeSchemaTest extends TestCase
         $this->assertSame([], ThemeSchema::normalize(['palette' => 'none'])['palette']);
     }
 
+    public function test_the_logo_height_is_whole_pixels_in_range_or_todays_size(): void
+    {
+        $today = ['desktop' => null, 'mobile' => null];
+        $this->assertSame($today, ThemeSchema::defaults()['logo_height']);
+        $this->assertSame($today, ThemeSchema::normalize(self::OLD_THEME)['logo_height']);
+        $this->assertSame($today, ThemeSchema::normalize(['logo_height' => null])['logo_height']);
+        $this->assertSame($today, ThemeSchema::normalize(['logo_height' => 'tall'])['logo_height']);
+        $this->assertSame(['desktop' => 160, 'mobile' => 24], ThemeSchema::normalize(['logo_height' => ['desktop' => '160', 'mobile' => 24, 'x' => 1]])['logo_height']);
+        $this->assertSame($today, ThemeSchema::normalize(['logo_height' => ['desktop' => 161, 'mobile' => 97]])['logo_height']);
+        $this->assertSame($today, ThemeSchema::normalize(['logo_height' => ['desktop' => 23.5, 'mobile' => 'big']])['logo_height']);
+    }
+
     public function test_same_compares_normalized_documents(): void
     {
         $a = ThemeSchema::normalize(self::OLD_THEME);

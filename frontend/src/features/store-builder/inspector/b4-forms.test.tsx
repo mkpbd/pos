@@ -330,7 +330,7 @@ describe('B4 forms: header and footer parts', () => {
     const height = screen.getByLabelText('Height')
     await user.clear(height)
     await user.type(height, '10')
-    expect(await screen.findByText('Enter a whole number from 24 to 96.')).toBeInTheDocument()
+    expect(await screen.findByText('Enter a whole number from 24 to 160.')).toBeInTheDocument()
   })
 })
 

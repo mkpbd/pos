@@ -389,6 +389,49 @@ class ThemeDraftTest extends TestCase
             ->assertJsonPath('data.bootstrap.theme.colors.primary', '#f59e0b');
     }
 
+    public function test_the_logo_height_is_validated_kept_by_presets_and_isolated(): void
+    {
+        ['admin' => $berryAdmin] = $this->store('Berry Kids', 'berry.test');
+        $today = ['desktop' => null, 'mobile' => null];
+        $this->getJson(self::DRAFT)->assertOk()->assertJsonPath('data.settings.logo_height', $today);
+
+        $invalid = [
+            'settings.logo_height.desktop' => [['desktop' => 23], ['desktop' => 161], ['desktop' => 40.5], ['desktop' => 'big']],
+            'settings.logo_height.mobile' => [['mobile' => 23], ['mobile' => 97]],
+            'settings.logo_height' => ['tall'],
+        ];
+        foreach ($invalid as $field => $values) {
+            foreach ($values as $value) {
+                $this->putJson(self::DRAFT, ['revision' => 0, 'settings' => ['logo_height' => $value]])
+                    ->assertStatus(422)->assertJsonValidationErrorFor($field, 'error.details');
+            }
+        }
+
+        // Saved with the draft (the other device stays at today's size), kept by a preset, live on publish.
+        $this->saveDraft(['logo_height' => ['desktop' => 160]]);
+        $this->getJson(self::DRAFT)->assertJsonPath('data.settings.logo_height', ['desktop' => 160, 'mobile' => null]);
+        $this->saveDraft(['logo_height' => ['desktop' => 120, 'mobile' => 96]]);
+        $this->postJson('/api/v1/storefront/theme/presets/vegan/apply')->assertOk()
+            ->assertJsonPath('data.settings.logo_height', ['desktop' => 120, 'mobile' => 96]);
+        $this->asVisitor();
+        $this->getJson('http://berry.test/api/v1/store/bootstrap')->assertOk()->assertJsonPath('data.theme.logo_height', $today);
+        $this->actingAsUser($berryAdmin);
+        $this->postJson('/api/v1/storefront/theme/publish')->assertOk();
+        $this->getJson('/api/v1/storefront/theme')->assertJsonPath('data.settings.logo_height', ['desktop' => 120, 'mobile' => 96]);
+
+        // Another store keeps today's size.
+        $this->store('Tiny Toes', 'tiny.test');
+        $this->getJson(self::DRAFT)->assertJsonPath('data.settings.logo_height', $today);
+        $this->asVisitor();
+        $this->getJson('http://berry.test/api/v1/store/bootstrap')->assertJsonPath('data.theme.logo_height', ['desktop' => 120, 'mobile' => 96]);
+        $this->getJson('http://tiny.test/api/v1/store/bootstrap')->assertJsonPath('data.theme.logo_height', $today);
+
+        // Null puts both back to today's size.
+        $this->actingAsUser($berryAdmin);
+        $this->saveDraft(['logo_height' => null]);
+        $this->getJson(self::DRAFT)->assertJsonPath('data.settings.logo_height', $today);
+    }
+
     public function test_tenant_isolation(): void
     {
         ['admin' => $berryAdmin] = $this->store('Berry Kids', 'berry.test');

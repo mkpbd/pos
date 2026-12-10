@@ -273,6 +273,9 @@ class BuilderB4SchemaTest extends TestCase
         $this->assertSame(['props.menu_id'], $this->errorPaths('menu', ['menu_id' => null], 'header'));
 
         $this->assertEqualsCanonicalizing(['props.height', 'props.link'], $this->errorPaths('logo', ['height' => 200, 'link' => null], 'header'));
+        // L1: up to 160 px.
+        $this->assertSame([], $this->errorPaths('logo', ['height' => 160], 'header'));
+        $this->assertSame(['props.height'], $this->errorPaths('logo', ['height' => 161], 'header'));
         $this->assertSame(['props.style'], $this->errorPaths('language_switch', ['style' => 'flags'], 'footer'));
         $this->assertEqualsCanonicalizing(['props.size', 'props.style'], $this->errorPaths('social_icons', ['size' => 64, 'style' => 'round'], 'footer'));
         $this->assertSame(['props.height'], $this->errorPaths('payment_icons', ['height' => 12], 'footer'));

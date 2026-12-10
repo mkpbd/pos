@@ -255,7 +255,9 @@ describe('validateNode: B4 elements', () => {
     for (const type of ['logo', 'account_link', 'wishlist_link', 'cart_icon', 'language_switch', 'announcement', 'social_icons', 'payment_icons', 'contact_block', 'copyright', 'newsletter_form', 'faq_list', 'contact_form', 'search_box', 'custom_html']) {
       expect(paths(b4(type)), type).toEqual([])
     }
-    expect(paths(b4('logo', { height: 100 }))).toEqual(['props.height'])
+    // L1: up to 160 px.
+    expect(paths(b4('logo', { height: 160 }))).toEqual([])
+    expect(paths(b4('logo', { height: 161 }))).toEqual(['props.height'])
     expect(paths(b4('social_icons', { size: 50, style: 'round' }))).toEqual(['props.size', 'props.style'])
     expect(paths(b4('payment_icons', { height: 10 }))).toEqual(['props.height'])
     expect(paths(b4('contact_block', { show_phone: 'yes', layout: 'grid' }))).toEqual(['props.show_phone', 'props.layout'])

@@ -91,6 +91,13 @@ export const storeTheme = {
   'storeTheme.branding.favicon': 'Favicon',
   'storeTheme.branding.chooseLogo': 'Choose the logo',
   'storeTheme.branding.chooseFavicon': 'Choose the favicon',
+  // L1: the header logo height.
+  'storeTheme.branding.logoSize': 'Logo size',
+  'storeTheme.branding.logoSizeHint': 'How tall the logo is in the store header. Leave a box empty to keep the size the header style uses.',
+  'storeTheme.branding.logoHeightDesktop': 'Height on computers',
+  'storeTheme.branding.logoHeightMobile': 'Height on phones',
+  'storeTheme.branding.logoHeightDefault': 'Default',
+  'storeTheme.branding.logoSizeReset': 'Reset to default',
   'storeTheme.logoCard.title': 'Colours from your logo',
   'storeTheme.logoCard.description': 'Get store colours that match your logo, already easy to read. They go into your draft; publish to show them.',
   'storeTheme.width.title': 'Page width',

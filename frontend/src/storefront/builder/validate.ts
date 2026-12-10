@@ -5,7 +5,7 @@
  * invalid values are dropped, unknown keys are dropped, nothing is filled in.
  */
 
-import type { AddToCartEffect, ListingColumns, ThemeColors, ThemeEffects } from '../types'
+import type { AddToCartEffect, ListingColumns, LogoHeight, ThemeColors, ThemeEffects } from '../types'
 import { ICON_NAMES } from './icons'
 import { ANIMATED_ICON_NAMES, ILLUSTRATION_NAMES } from './graphics/names'
 import { fieldsFor, STORE_FIELDS, TEMPLATE_FIELDS, type StoreTemplateKey } from './templates/types'
@@ -457,7 +457,7 @@ export const B4_LIMITS = {
   iconSize: { min: 16, max: 128 },
   socialSize: { min: 16, max: 48 },
   paymentHeight: { min: 16, max: 48 },
-  logoHeight: { min: 24, max: 96 },
+  logoHeight: { min: 24, max: 160 },
   ctaTitle: 120,
   ctaText: 400,
   promoBadge: 24,
@@ -2470,6 +2470,19 @@ export function normalizeThemeEffects(value: unknown): ThemeEffects {
     add_to_cart: oneOf(value.add_to_cart, B20_ENUMS.addToCartEffect) ?? d.add_to_cart,
     button_feedback: typeof value.button_feedback === 'boolean' ? value.button_feedback : d.button_feedback,
   }
+}
+
+/** L1: the theme's header logo height limits in px (backend ThemeSchema::LOGO_HEIGHT). */
+export const LOGO_HEIGHT_LIMITS = { desktop: { min: 24, max: 160 }, mobile: { min: 24, max: 96 } } as const
+
+/** L1: the theme `logo_height` with each device a whole number in range, else null (the header style's own size). */
+export function resolveLogoHeight(height: unknown): LogoHeight {
+  const pick = (device: keyof LogoHeight) => {
+    const value = isObject(height) ? height[device] : null
+    const { min, max } = LOGO_HEIGHT_LIMITS[device]
+    return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max ? value : null
+  }
+  return { desktop: pick('desktop'), mobile: pick('mobile') }
 }
 
 /** A custom icon colour: `#rrggbb`, lower case (never a theme reference). */

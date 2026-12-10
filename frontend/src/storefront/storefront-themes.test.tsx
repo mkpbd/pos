@@ -532,3 +532,76 @@ describe('mobile brand', () => {
     expect(within(header).getByText(bootstrapFixture().store.name)).toHaveClass('text-sf-accent', 'font-extrabold')
   })
 })
+
+describe('L1: logo size', () => {
+  const logo = { id: 'logo-1', url: '/storage/media/o/logo.png', srcset: '', width: 400, height: 120, alt: null }
+
+  it('without a logo height every header style keeps today’s sizes', async () => {
+    viewport({ desktop: true })
+    serve(store({}, { logo }))
+    const { unmount } = renderRoutes(storefrontRoutes)
+
+    const header = await screen.findByTestId('site-header')
+    const img = within(header).getByRole('img', { name: 'Berry Kids' })
+    expect(img).toHaveClass('h-10', 'max-w-28', 'sm:max-w-40', 'lg:h-14', 'lg:max-w-56', 'object-contain')
+    expect(img).toHaveAttribute('sizes', '(min-width: 1024px) 220px, 160px')
+    expect(header.style.getPropertyValue('--sf-logo-h')).toBe('')
+    expect(header.style.getPropertyValue('--sf-logo-h-mobile')).toBe('')
+    unmount()
+
+    for (const [style, classes, sizes] of [['centered', ['h-16', 'max-w-64'], '260px'], ['commerce', ['h-12', 'max-w-56'], '220px']] as const) {
+      serve(store({ header_style: style }, { logo, logo_height: { desktop: null, mobile: null } }))
+      const view = renderRoutes(storefrontRoutes)
+      const styled = await screen.findByTestId('site-header')
+      expect(styled).toHaveAttribute('data-header-style', style)
+      const styledImg = within(styled).getByRole('img', { name: 'Berry Kids' })
+      expect(styledImg).toHaveClass(...classes)
+      expect(styledImg).toHaveAttribute('sizes', sizes)
+      expect(styled.style.getPropertyValue('--sf-logo-h')).toBe('')
+      view.unmount()
+    }
+  })
+
+  it('the standard header reads the heights from CSS variables, the width following the height', async () => {
+    viewport({ desktop: true })
+    serve(store({}, { logo, logo_height: { desktop: 120, mobile: 64 } }))
+    renderRoutes(storefrontRoutes)
+
+    const header = await screen.findByTestId('site-header')
+    expect(header.style.getPropertyValue('--sf-logo-h')).toBe('120px')
+    expect(header.style.getPropertyValue('--sf-logo-h-mobile')).toBe('64px')
+    const img = within(header).getByRole('img', { name: 'Berry Kids' })
+    expect(img).toHaveClass('h-(--sf-logo-h-mobile)', 'max-w-[min(calc(var(--sf-logo-h-mobile)*4.5),calc(100vw_-_15.5rem))]', 'lg:h-(--sf-logo-h)', 'lg:max-w-[calc(var(--sf-logo-h)*4.5)]', 'object-contain')
+    expect(img).not.toHaveClass('h-10')
+    expect(img).not.toHaveClass('lg:h-14')
+    expect(img).toHaveAttribute('sizes', '(min-width: 1024px) 540px, 288px')
+  })
+
+  it('one device set: the other keeps today’s size; out-of-range values are ignored', async () => {
+    viewport({ desktop: false })
+    serve(store({}, { logo, logo_height: { desktop: 90, mobile: 500 } }))
+    renderRoutes(storefrontRoutes)
+
+    const header = await screen.findByTestId('site-header')
+    expect(header.style.getPropertyValue('--sf-logo-h')).toBe('90px')
+    expect(header.style.getPropertyValue('--sf-logo-h-mobile')).toBe('')
+    const img = within(header).getByRole('img', { name: 'Berry Kids' })
+    expect(img).toHaveClass('h-10', 'max-w-28', 'sm:max-w-40', 'lg:h-(--sf-logo-h)')
+    expect(img).not.toHaveClass('lg:h-14')
+  })
+
+  it('centered and commerce headers use the computer height', async () => {
+    viewport({ desktop: true })
+    for (const style of ['centered', 'commerce'] as const) {
+      serve(store({ header_style: style }, { logo, logo_height: { desktop: 160, mobile: null } }))
+      const view = renderRoutes(storefrontRoutes)
+      const header = await screen.findByTestId('site-header')
+      expect(header).toHaveAttribute('data-header-style', style)
+      expect(header.style.getPropertyValue('--sf-logo-h')).toBe('160px')
+      const img = within(header).getByRole('img', { name: 'Berry Kids' })
+      expect(img).toHaveClass('h-(--sf-logo-h)', 'max-w-[calc(var(--sf-logo-h)*4.5)]', 'object-contain')
+      expect(img).toHaveAttribute('sizes', '720px')
+      view.unmount()
+    }
+  })
+})

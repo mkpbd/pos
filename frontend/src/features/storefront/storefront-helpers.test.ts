@@ -93,6 +93,7 @@ describe('theme form', () => {
     layout: { container_width: 1170, sticky_header: true, header_style: 'centered', footer_style: 'showcase', card_style: 'minimal', hero_style: 'tiles', heading_case: 'normal', top_bar: 'utility' },
     preset: 'handmade',
     logo_media_id: 'm-1',
+    logo_height: { desktop: 120, mobile: null },
     favicon_media_id: null,
     announcement: { enabled: false, text: 'Eid sale', link: null, background: '#6f55c2', foreground: '#ffffff', starts_at: null, ends_at: null, translations: { bn: { text: 'ঈদ সেল' } } },
     footer: { about: null, copyright: null, contact: { email: null, phone: null, address: null }, social: { facebook: 'https://facebook.com/x', instagram: null, youtube: null, tiktok: null, x: null, linkedin: null }, payment_logo_media_ids: ['m-2'] },

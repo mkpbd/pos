@@ -6,7 +6,7 @@ import type { AdminMessageKey } from '@/i18n/types'
 import type { AssistantSettingsInput } from '@/features/storefront/assistant/model'
 import { THEME_PRESET_KEYS, type ThemePresetKey } from '@/storefront/demos/presets'
 import { BANGLA_FONTS, BODY_FONT_KEYS, HEADING_FONT_KEYS } from '@/storefront/fonts'
-import type { BanglaRoleFont, BanglaTypography, BodyFont, CustomFontKey, HeadingFont, ThemeEffects, ThemeFonts } from '@/storefront/types'
+import type { BanglaRoleFont, BanglaTypography, BodyFont, CustomFontKey, HeadingFont, LogoHeight, ThemeEffects, ThemeFonts } from '@/storefront/types'
 
 /** BN3b: labels read in the admin's current language (`<prefix>.<key>`), enumerable like a plain record. */
 export function adminLabels<K extends string>(prefix: string, keys: readonly K[]): Record<K, string> {
@@ -154,6 +154,8 @@ export type ThemeDocument = {
   /** The preset the theme was last set from; absent before T1 (= `default`). */
   preset?: ThemePresetKey
   logo_media_id: string | null
+  /** L1: absent before L1 (= the header style's own size). */
+  logo_height?: LogoHeight | null
   favicon_media_id: string | null
   announcement: {
     enabled: boolean

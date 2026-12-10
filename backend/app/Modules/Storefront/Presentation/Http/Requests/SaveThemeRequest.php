@@ -81,6 +81,10 @@ class SaveThemeRequest extends FormRequest
             "{$p}layout.product.sticky_summary" => ['sometimes', 'boolean'],
             "{$p}layout.product.details" => ['sometimes', Rule::in(ThemeSchema::PRODUCT_LAYOUT['details'])],
             "{$p}logo_media_id" => ['sometimes', 'nullable', 'uuid'],
+            // L1: the header logo height per device (null = today's size).
+            "{$p}logo_height" => ['sometimes', 'nullable', 'array'],
+            "{$p}logo_height.desktop" => ['sometimes', 'nullable', 'integer', 'between:'.implode(',', ThemeSchema::LOGO_HEIGHT['desktop'])],
+            "{$p}logo_height.mobile" => ['sometimes', 'nullable', 'integer', 'between:'.implode(',', ThemeSchema::LOGO_HEIGHT['mobile'])],
             "{$p}favicon_media_id" => ['sometimes', 'nullable', 'uuid'],
             "{$p}announcement" => ['sometimes', 'array'],
             "{$p}announcement.enabled" => ['sometimes', 'boolean'],

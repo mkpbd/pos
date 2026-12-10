@@ -4,6 +4,36 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### L1 — Online store logo size
+
+No new packages, no migration (the theme is JSON). Stores that don't set a size look exactly as before.
+
+#### Added
+- **Logo size** in *Online store → Theme → Branding*, shown once a logo is chosen.
+  - **Height on computers** 24–160 px and **Height on phones** 24–96 px; an empty box keeps today's size.
+  - **Reset to default** clears both.
+  - Like other theme settings, it goes live on Publish, and a preset keeps it.
+- **All three header styles** (standard, centered, commerce) use it.
+  - The logo's maximum width follows the height (4.5×), so wide logos grow too.
+  - On phones the width stays capped so the cart and menu icons remain visible.
+- **API:** the theme document and the store bootstrap carry `logo_height: {desktop, mobile}` (whole px or null). Out-of-range values are refused with 422 on `settings.logo_height.desktop` / `.mobile`.
+
+#### Changed
+- **Page-builder header logo:** its height limit is now 160 px (was 96).
+
+#### Tests
+- Backend: `ThemeDraftTest`, `ThemeSchemaTest`, `ThemePresetsTest`, `BuilderB4SchemaTest` cover:
+  - saving, refusing and resetting;
+  - one device only;
+  - presets;
+  - publish;
+  - store isolation;
+  - builder logo 160 / 161.
+- New vitest `theme-logo-size.test.tsx` covers the fields, the draft payload, Reset, limits and Bangla. Header tests cover all three styles, with and without a size.
+- Backend full run 2488 passed, 1 skipped (PostgreSQL); Pint clean.
+- vitest 3999 passed, 3 skipped; typecheck, lint, build and the bundle budget clean.
+- Not checked in a browser: the 360 px phone layout.
+
 ### M1 — Online store menus: drag and drop
 
 Frontend only: no backend change, no new packages, no migration. The saved menu has the same shape as before.

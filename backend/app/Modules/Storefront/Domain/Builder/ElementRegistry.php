@@ -415,7 +415,7 @@ final class ElementRegistry
 
     public const ALIGNS = ['left', 'center', 'right'];
 
-    public const LOGO_HEIGHT = [24, 96];
+    public const LOGO_HEIGHT = [24, 160];
 
     public const MENU_LAYOUTS = ['horizontal', 'vertical'];
 
