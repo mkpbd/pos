@@ -4,6 +4,39 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### M1 — Online store menus: drag and drop
+
+Frontend only: no backend change, no new packages, no migration. The saved menu has the same shape as before.
+
+#### Added
+- **Drag and drop in *Online store → Menus*:**
+  - Every item has a ⠿ handle. Drag it up or down to reorder it; its sub items move with it.
+  - Drag right under another item to make it a sub menu; drag left to move it out.
+  - A line shows where and how deep it will land. A drop that isn't allowed shows a red line with the reason, and nothing changes. Not allowed: more than 3 levels, or into itself or its own sub items.
+  - Dragging a mega-menu item below the top level asks first, because the mega menu (columns, picture) is turned off.
+  - Works with a mouse and by touch.
+- **Without dragging:**
+  - **"Move under the item above"** and **"Move out"** buttons next to ↑ / ↓. A disabled button says why.
+  - Every move is announced for screen readers, in English or Bangla.
+- **Undo:**
+  - An **Undo** button (and Ctrl/⌘ + Z outside text fields) steps back through moves, additions and deletions, up to 50 steps, until you Save or Discard.
+  - Undo brings back the whole menu as it was before that step, including what you typed since.
+
+#### Changed
+- The item button **Child** is now **Add sub menu** (Bangla: **সাব-মেনু যোগ করুন**).
+
+#### Tests
+- New vitest `menus-dnd.test.tsx`:
+  - the move model: depth limit, into self, mega turned off, indent / outdent;
+  - real pointer drags;
+  - the mega confirm;
+  - buttons with reasons;
+  - Undo by button and by Ctrl+Z;
+  - read-only;
+  - Bangla;
+  - the unchanged save payload.
+- vitest 3990 passed, 3 skipped; typecheck, lint and build clean. Browser and touch-device tests not run (owner's instruction).
+
 ### Product pictures while creating a product
 
 #### Added

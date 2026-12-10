@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { Loader2Icon, PlusIcon, Trash2Icon } from 'lucide-react'
+import { Loader2Icon, PlusIcon, Trash2Icon, Undo2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
@@ -92,6 +92,9 @@ function CreateMenuDialog({ location, onClose, onCreated }: { location: MenuLoca
   )
 }
 
+/** M1: how many structural changes Undo can step back through. */
+const UNDO_STEPS = 50
+
 function MenuEditor({ menu, canManage, onDeleted }: { menu: MenuDetail; canManage: boolean; onDeleted: () => void }) {
   const t = useT()
   const saveMenu = useSaveMenuMutation()
@@ -103,13 +106,38 @@ function MenuEditor({ menu, canManage, onDeleted }: { menu: MenuDetail; canManag
   const [dirty, setDirty] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [deleting, setDeleting] = useState(false)
+  // M1: the trees before each structural change since the last load or save (newest last).
+  const [history, setHistory] = useState<EditorNode[][]>([])
   const allowsMega = menu.location === 'main'
   const total = countNodes(nodes)
 
-  const change = (next: EditorNode[]) => {
+  const change = (next: EditorNode[], structural = false) => {
+    if (structural) setHistory((h) => [...h.slice(1 - UNDO_STEPS), nodes])
     setNodes(next)
     setDirty(true)
   }
+  const undo = () => {
+    const previous = history.at(-1)
+    if (!previous) return
+    setHistory(history.slice(0, -1))
+    setNodes(previous)
+    setDirty(true)
+  }
+  // Ctrl/⌘+Z undoes a structural change unless the focus is in a text field (which undoes its own typing).
+  const onUndoKey = useEffectEvent((event: KeyboardEvent) => {
+    if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== 'z') return
+    const target = event.target as HTMLElement | null
+    if (target && (target.isContentEditable || target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement)) return
+    if (history.length === 0 || replaceItems.isPending) return
+    event.preventDefault()
+    undo()
+  })
+  useEffect(() => {
+    if (!canManage) return
+    const listener = (event: KeyboardEvent) => onUndoKey(event)
+    document.addEventListener('keydown', listener)
+    return () => document.removeEventListener('keydown', listener)
+  }, [canManage])
 
   const saveItems = () => {
     const local = validateTree(nodes, allowsMega)
@@ -120,6 +148,7 @@ function MenuEditor({ menu, canManage, onDeleted }: { menu: MenuDetail; canManag
     replaceItems.mutate(toApi(nodes), {
       onSuccess: (saved) => {
         setNodes(fromApi(saved.items))
+        setHistory([])
         setDirty(false)
         toast.success(t('storeAdmin.menus.itemsSaved'))
       },
@@ -174,12 +203,16 @@ function MenuEditor({ menu, canManage, onDeleted }: { menu: MenuDetail; canManag
         {canManage && (
           <div className="flex items-center justify-end gap-3 border-t pt-4">
             <span className="text-sm text-muted-foreground">{t('storeAdmin.menus.count', { count: total })}{dirty ? t('storeAdmin.menus.unsaved') : ''}</span>
+            <Button type="button" variant="ghost" aria-keyshortcuts="Control+Z Meta+Z" disabled={history.length === 0 || replaceItems.isPending} onClick={undo}>
+              <Undo2Icon data-icon="inline-start" /> {t('storeAdmin.menus.undo')}
+            </Button>
             <Button
               type="button"
               variant="outline"
               disabled={!dirty || replaceItems.isPending}
               onClick={() => {
                 setNodes(fromApi(menu.items))
+                setHistory([])
                 setErrors({})
                 setDirty(false)
               }}

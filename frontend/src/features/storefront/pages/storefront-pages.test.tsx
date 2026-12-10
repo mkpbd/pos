@@ -146,7 +146,7 @@ describe('online store admin', () => {
     expect(screen.getByLabelText('Item 1 Bangla label')).toHaveAttribute('lang', 'bn')
     await user.type(screen.getByLabelText('Item 1 Bangla label'), 'ছেলেদের')
     await user.type(screen.getByLabelText('Item 1 link'), '/boys')
-    await user.click(screen.getByRole('button', { name: 'Add child to Item 1' }))
+    await user.click(screen.getByRole('button', { name: 'Add a sub menu under Item 1' }))
     await user.type(screen.getByLabelText('Item 1.1 label'), 'Shirts')
     await user.type(screen.getByLabelText('Item 1.1 link'), 'javascript:alert(1)')
     await user.click(screen.getByRole('button', { name: 'Save items' }))

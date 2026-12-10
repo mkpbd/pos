@@ -118,6 +118,111 @@ export function moveNode(nodes: EditorNode[], path: NodePath, direction: -1 | 1)
   })
 }
 
+/** Why a move is refused: into itself or its own sub items, deeper than MAX_MENU_DEPTH, nowhere to go, or no change. */
+export type MoveRefusal = 'self' | 'depth' | 'first' | 'top' | 'missing' | 'same'
+export type MoveResult = { ok: true; nodes: EditorNode[]; megaCleared: boolean } | { ok: false; reason: MoveRefusal }
+/** Where a node goes: `index` among the children of `parent`, both counted in the tree before the move. */
+export type MoveTarget = { parent: NodePath; index: number }
+
+/** Levels the node spans with its sub items (a leaf is 1). */
+export function subtreeDepth(node: EditorNode): number {
+  return 1 + Math.max(0, ...node.children.map(subtreeDepth))
+}
+
+const startsWith = (path: NodePath, prefix: NodePath) => prefix.length <= path.length && prefix.every((v, i) => path[i] === v)
+const samePath = (a: NodePath, b: NodePath) => a.length === b.length && startsWith(a, b)
+
+/**
+ * Moves the node at `from` with its sub items. Refuses moves into itself, past MAX_MENU_DEPTH and
+ * no-ops. A mega top-level item moved below the top level stops being mega (`megaCleared`).
+ */
+export function moveNodeTo(nodes: EditorNode[], from: NodePath, to: MoveTarget): MoveResult {
+  const node = nodeAt(nodes, from)
+  const siblings = to.parent.length === 0 ? nodes : nodeAt(nodes, to.parent)?.children
+  if (!node || from.length === 0 || !siblings || to.index < 0 || to.index > siblings.length) return { ok: false, reason: 'missing' }
+  if (startsWith(to.parent, from)) return { ok: false, reason: 'self' }
+  const fromParent = from.slice(0, -1)
+  const fromIndex = from[from.length - 1]!
+  const sameParent = samePath(fromParent, to.parent)
+  if (sameParent && (to.index === fromIndex || to.index === fromIndex + 1)) return { ok: false, reason: 'same' }
+  if (to.parent.length + subtreeDepth(node) > MAX_MENU_DEPTH) return { ok: false, reason: 'depth' }
+
+  // Paths after `from` is taken out: a later sibling of `from` (or one of its ancestors) moves up one.
+  const level = fromParent.length
+  const parent = to.parent.length > level && startsWith(to.parent, fromParent) && to.parent[level]! > fromIndex ? to.parent.map((v, i) => (i === level ? v - 1 : v)) : to.parent
+  const index = sameParent && to.index > fromIndex ? to.index - 1 : to.index
+  const megaCleared = node.is_mega && to.parent.length > 0
+  const moved = megaCleared ? { ...node, is_mega: false, mega_columns: null, image_media_id: null } : node
+  const result = withSiblings(removeNode(nodes, from), parent, (list) => [...list.slice(0, index), moved, ...list.slice(index)])
+  return { ok: true, nodes: result, megaCleared }
+}
+
+/** Makes the node the last sub item of the item above it. */
+export function indentNode(nodes: EditorNode[], path: NodePath): MoveResult {
+  const index = path[path.length - 1] ?? 0
+  if (index === 0) return { ok: false, reason: 'first' }
+  const above = [...path.slice(0, -1), index - 1]
+  return moveNodeTo(nodes, path, { parent: above, index: nodeAt(nodes, above)?.children.length ?? 0 })
+}
+
+/** Moves a sub item out, right after its parent. */
+export function outdentNode(nodes: EditorNode[], path: NodePath): MoveResult {
+  if (path.length < 2) return { ok: false, reason: 'top' }
+  return moveNodeTo(nodes, path, { parent: path.slice(0, -2), index: path[path.length - 2]! + 1 })
+}
+
+/** The path of the node with this key, if it is in the tree. */
+export function pathOf(nodes: EditorNode[], key: string, parent: NodePath = []): NodePath | null {
+  for (const [i, n] of nodes.entries()) {
+    if (n.key === key) return [...parent, i]
+    const inner = pathOf(n.children, key, [...parent, i])
+    if (inner) return inner
+  }
+  return null
+}
+
+type Row = { path: NodePath; depth: number }
+function flatten(nodes: EditorNode[], parent: NodePath = []): Row[] {
+  return nodes.flatMap((n, i) => [{ path: [...parent, i], depth: parent.length }, ...flatten(n.children, [...parent, i])])
+}
+
+/**
+ * Drag projection (like Layers): the dragged node goes before or after the item under the pointer,
+ * at the depth the horizontal drag offset asks for (`depthDelta` levels), within what the items
+ * around the gap allow. Returns the move target and the depth for the drop line.
+ */
+export function projectDrop(nodes: EditorNode[], from: NodePath, over: NodePath, after: boolean, depthDelta: number): (MoveTarget & { depth: number }) | null {
+  const node = nodeAt(nodes, from)
+  if (!node) return null
+  const all = flatten(nodes)
+  const rows = all.filter((r) => !startsWith(r.path, from))
+  let gap: number
+  if (startsWith(over, from)) gap = all.findIndex((r) => samePath(r.path, from))
+  else {
+    const i = rows.findIndex((r) => samePath(r.path, over))
+    if (i < 0) return null
+    gap = after ? i + 1 : i
+  }
+  const prev = rows[gap - 1]
+  const next = rows[gap]
+  const min = next ? next.depth : 0
+  const max = Math.min(prev ? prev.depth + 1 : 0, MAX_MENU_DEPTH - subtreeDepth(node))
+  const depth = Math.max(min, Math.min(Math.max(min, max), from.length - 1 + depthDelta))
+
+  // Parent: the nearest row above the gap one level up; index: after the nearest sibling above.
+  let parent: NodePath = []
+  let index = 0
+  for (let i = gap - 1; i >= 0; i -= 1) {
+    const row = rows[i]!
+    if (row.depth === depth && index === 0) index = row.path[row.path.length - 1]! + 1
+    if (row.depth < depth) {
+      parent = row.path
+      break
+    }
+  }
+  return { parent, index, depth }
+}
+
 export function updateNode(nodes: EditorNode[], path: NodePath, patch: Partial<Omit<EditorNode, 'key' | 'children'>>): EditorNode[] {
   const index = path.at(-1) ?? 0
   return withSiblings(nodes, path.slice(0, -1), (siblings) => siblings.map((n, i) => (i === index ? { ...n, ...patch } : n)))
