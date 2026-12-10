@@ -320,7 +320,7 @@ export function useGridStockAdjustmentMutation(productId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (input: { store_id: string; reason: AdjustmentReason; lines: { variant_id: string; quantity: string }[] }) =>
+    mutationFn: (input: { store_id: string; reason: AdjustmentReason; lines: { variant_id: string; quantity?: string; counted_quantity?: string }[] }) =>
       api.post<{ id: string; number: string }>('/inventory/adjustments', { ...input, note: 'Variant grid' }).then((r) => r.data),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: productKeys.detail(productId) })

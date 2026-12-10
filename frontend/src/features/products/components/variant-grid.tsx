@@ -201,6 +201,13 @@ export function VariantGrid({ product }: Props) {
     return next
   })
   const allSelected = liveRows.length > 0 && liveRows.every((i) => selected.has(i))
+  /** Saved, non-removed rows of `indexes` as stock-dialog lines (table order). */
+  const stockTargets = (indexes: Iterable<number>): StockTarget[] =>
+    [...indexes]
+      .filter((i) => rows[i]?.id && !rows[i]?.removed)
+      .sort((a, b) => a - b)
+      .map((i) => ({ variant_id: rows[i]!.id!, label: rowLabel(rows[i]!, optionList), stock: product.variants.find((v) => v.id === rows[i]!.id)?.stock }))
+  const canAdjustStock = simpleStock && canAdjust && liveRows.some((i) => rows[i]?.id)
 
   // Spreadsheet keys: arrows and Enter move between cells of the same column / row.
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -395,6 +402,12 @@ export function VariantGrid({ product }: Props) {
                 </SelectContent>
               </Select>
             )}
+            {/* ST3: stock for every saved variant at once; a selection uses the bulk bar's button. */}
+            {selected.size === 0 && canAdjustStock && (
+              <Button type="button" size="sm" variant="outline" className="ml-auto" onClick={() => setAdjusting(stockTargets(liveRows))}>
+                <PackagePlusIcon data-icon="inline-start" /> {t('products.grid.adjustStock')}
+              </Button>
+            )}
           </div>
 
           {selected.size > 0 && (
@@ -428,19 +441,7 @@ export function VariantGrid({ product }: Props) {
               )}
               <Button type="button" size="sm" onClick={applyBulkEdit}>{t('products.grid.applyTo', { count: selected.size })}</Button>
               {simpleStock && canAdjust && [...selected].some((i) => rows[i]?.id && !rows[i]?.removed) && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() =>
-                    setAdjusting(
-                      [...selected]
-                        .filter((i) => rows[i]?.id && !rows[i]?.removed)
-                        .sort((a, b) => a - b)
-                        .map((i) => ({ variant_id: rows[i]!.id!, label: rowLabel(rows[i]!, optionList), stock: product.variants.find((v) => v.id === rows[i]!.id)?.stock })),
-                    )
-                  }
-                >
+                <Button type="button" size="sm" variant="outline" onClick={() => setAdjusting(stockTargets(selected))}>
                   <PackagePlusIcon data-icon="inline-start" /> {t('products.grid.adjustStock')}
                 </Button>
               )}

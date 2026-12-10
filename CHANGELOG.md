@@ -4,6 +4,31 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### ST3 — Product variants: bulk stock entry
+
+Frontend only: no backend change, no new packages, no migration.
+
+#### Added
+- **Adjust stock dialog** (product page, variant table):
+  - **Same for all:** with 2 or more variants, one box and **Apply to all** fill every line. Lines stay editable.
+  - **Set to counted:** a third choice beside Add / Remove.
+    - Type what you counted; each line shows the expected change (+3, −2, no change) from the stock shown.
+    - The server works out the real difference when saving (reason `count`, `counted_quantity`).
+    - A count of 0 is allowed. Lines that already match are skipped; if all match, nothing is posted (`NOTHING_TO_ADJUST`).
+  - **Errors:** a server error now shows on the line it belongs to, even when earlier lines were left empty.
+- **"Adjust stock" above the variant table** when no row is selected: opens the dialog for all variants.
+  - Same conditions as before: no batch or serial tracking, and `inventory.adjust`.
+  - Selected rows still use the button in the selection bar.
+
+#### Tests
+- New vitest `variant-stock-bulk.test.tsx`:
+  - same for all;
+  - set to counted (payload, expected change, 0);
+  - error on the right line;
+  - toolbar button conditions;
+  - Bangla.
+- vitest 4004 passed, 3 skipped (with the owner's uncommitted product-picture work in the tree); typecheck, lint, build clean.
+
 ### L1 — Online store logo size
 
 No new packages, no migration (the theme is JSON). Stores that don't set a size look exactly as before.
