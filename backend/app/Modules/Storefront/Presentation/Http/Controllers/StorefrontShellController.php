@@ -409,7 +409,8 @@ class StorefrontShellController
         // page dark from the first frame (storefront.css); off adds nothing.
         $dark = $data['theme']['dark_mode'] ?? 'off';
         if (in_array($dark, ['auto', 'toggle'], true)) {
-            $html = preg_replace('#<html(?=[\s>])#', '<html data-sf-dark="'.$dark.'"', $html, 1) ?? $html;
+            // DT: after the existing attributes, so `<html lang="…"` stays first.
+            $html = preg_replace('#<html((?:\s[^>]*)?)>#', '<html$1 data-sf-dark="'.$dark.'">', $html, 1) ?? $html;
         }
         if ($data['theme']['favicon']) {
             $html = preg_replace('#<link rel="icon"[^>]*>#', '', $html, 1) ?? $html;

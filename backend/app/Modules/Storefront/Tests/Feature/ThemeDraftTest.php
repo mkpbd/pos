@@ -435,7 +435,8 @@ class ThemeDraftTest extends TestCase
     public function test_the_dark_mode_is_validated_kept_by_presets_isolated_and_marked_on_the_page(): void
     {
         ['admin' => $berryAdmin] = $this->store('Berry Kids', 'berry.test');
-        $this->getJson(self::DRAFT)->assertOk()->assertJsonPath('data.settings.dark_mode', 'off');
+        // DT: shoppers get the switch by default.
+        $this->getJson(self::DRAFT)->assertOk()->assertJsonPath('data.settings.dark_mode', 'toggle');
 
         foreach (['dark', 'on', '', 1, true, ['auto']] as $value) {
             $this->putJson(self::DRAFT, ['revision' => 0, 'settings' => ['dark_mode' => $value]])
@@ -445,27 +446,27 @@ class ThemeDraftTest extends TestCase
         // Saved with the draft, kept by a preset, live on publish.
         $this->saveDraft(['dark_mode' => 'auto']);
         $this->getJson(self::DRAFT)->assertJsonPath('data.settings.dark_mode', 'auto');
-        $this->saveDraft(['dark_mode' => 'toggle']);
-        $this->postJson('/api/v1/storefront/theme/presets/vegan/apply')->assertOk()->assertJsonPath('data.settings.dark_mode', 'toggle');
+        $this->postJson('/api/v1/storefront/theme/presets/vegan/apply')->assertOk()->assertJsonPath('data.settings.dark_mode', 'auto');
+        $this->saveDraft(['dark_mode' => 'off']);
         $this->asVisitor();
-        $this->getJson('http://berry.test/api/v1/store/bootstrap')->assertOk()->assertJsonPath('data.theme.dark_mode', 'off');
+        $this->getJson('http://berry.test/api/v1/store/bootstrap')->assertOk()->assertJsonPath('data.theme.dark_mode', 'toggle');
         $this->actingAsUser($berryAdmin);
         $this->postJson('/api/v1/storefront/theme/publish')->assertOk();
-        $this->getJson('/api/v1/storefront/theme')->assertJsonPath('data.settings.dark_mode', 'toggle');
+        $this->getJson('/api/v1/storefront/theme')->assertJsonPath('data.settings.dark_mode', 'off');
 
-        // The page marks <html> before the app runs; another store stays light and unmarked.
+        // The page marks <html> before the app runs; a store that turned it off stays light and unmarked.
         $shell = tempnam(sys_get_temp_dir(), 'shell');
         file_put_contents($shell, '<!doctype html><html><head><title>Storefront</title></head><body><div id="root"></div></body></html>');
         config(['storefront.shell_path' => $shell]);
         $this->store('Tiny Toes', 'tiny.test');
-        $this->getJson(self::DRAFT)->assertJsonPath('data.settings.dark_mode', 'off');
+        $this->getJson(self::DRAFT)->assertJsonPath('data.settings.dark_mode', 'toggle');
         $this->asVisitor();
-        $this->getJson('http://berry.test/api/v1/store/bootstrap')->assertJsonPath('data.theme.dark_mode', 'toggle');
-        $this->getJson('http://tiny.test/api/v1/store/bootstrap')->assertJsonPath('data.theme.dark_mode', 'off');
-        $berry = $this->get('http://berry.test/')->assertOk()->getContent();
-        $this->assertStringContainsString('<html data-sf-dark="toggle" lang="en">', (string) $berry);
-        $this->assertSame('toggle', $this->inlinedBootstrap((string) $berry)['theme']['dark_mode']);
-        $this->assertStringNotContainsString('data-sf-dark', (string) $this->get('http://tiny.test/')->assertOk()->getContent());
+        $this->getJson('http://berry.test/api/v1/store/bootstrap')->assertJsonPath('data.theme.dark_mode', 'off');
+        $this->getJson('http://tiny.test/api/v1/store/bootstrap')->assertJsonPath('data.theme.dark_mode', 'toggle');
+        $tiny = $this->get('http://tiny.test/')->assertOk()->getContent();
+        $this->assertStringContainsString('<html lang="en" data-sf-dark="toggle">', (string) $tiny);
+        $this->assertSame('toggle', $this->inlinedBootstrap((string) $tiny)['theme']['dark_mode']);
+        $this->assertStringNotContainsString('data-sf-dark', (string) $this->get('http://berry.test/')->assertOk()->getContent());
         unlink($shell);
     }
 

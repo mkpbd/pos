@@ -201,7 +201,8 @@ export function toFormValues(doc: ThemeDocument): ThemeFormValues {
     layout: layoutValues(doc.layout),
     logo_media_id: doc.logo_media_id,
     logo_height: resolveLogoHeight(doc.logo_height),
-    dark_mode: doc.dark_mode === 'auto' || doc.dark_mode === 'toggle' ? doc.dark_mode : 'off',
+    // DT: absent / unknown = the server default, the shopper's own switch.
+    dark_mode: doc.dark_mode === 'auto' || doc.dark_mode === 'off' ? doc.dark_mode : 'toggle',
     favicon_media_id: doc.favicon_media_id,
     announcement: {
       enabled: doc.announcement.enabled,

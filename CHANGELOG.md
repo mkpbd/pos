@@ -4,6 +4,20 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### DT — Shoppers get the dark / light switch by default
+
+No migration, no new packages.
+
+#### Changed
+- **Online-store dark mode now defaults to "Let shoppers switch"** (theme `dark_mode` default `toggle`, was `off`). Every store, including existing ones that never set it, shows the sun / moon button in the header. The store follows the shopper's phone until they pick, and their choice is remembered in their browser.
+- The owner can still pick **Off** (always light) or **Follow the shopper's phone** on Theme → Dark mode. A store that saved Off stays light.
+- Unknown stored values now read as the default (`toggle`).
+- The storefront page marks `<html … data-sf-dark="…">` after the existing attributes, so `<html lang="…"` stays first.
+
+#### Tests
+- Backend: default, old themes, unknown values, preset, publish, a store set to Off has no marker; the language tests check `<html lang="…"` without the closing bracket. vitest: the admin form reads an absent mode as `toggle`.
+- Backend (PostgreSQL) 2490 passed, 1 skipped; Pint clean. vitest 4049 passed, 3 skipped; typecheck, lint and build clean.
+
 ### LW — Logo width in the page-builder header
 
 No migration, no new packages.

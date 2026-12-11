@@ -101,6 +101,9 @@ final class ThemeSchema
      */
     public const DARK_MODES = ['off', 'auto', 'toggle'];
 
+    /** DT: shoppers get the sun / moon switch unless the owner turns dark mode off. */
+    public const DARK_MODE_DEFAULT = 'toggle';
+
     /**
      * The base colour roles (always `#rrggbb`). They are also the `theme:<role>` colour tokens of
      * store builder styles (StyleSchema; mirrored by the editor), so this list only grows together
@@ -236,8 +239,8 @@ final class ThemeSchema
             'logo_media_id' => null,
             // L1: LOGO_HEIGHT (null = today's size).
             'logo_height' => ['desktop' => null, 'mobile' => null],
-            // D1: DARK_MODES (off = today's light store).
-            'dark_mode' => self::DARK_MODES[0],
+            // D1: DARK_MODES; DT: default `toggle` (the shopper's own switch).
+            'dark_mode' => self::DARK_MODE_DEFAULT,
             'favicon_media_id' => null,
             'announcement' => [
                 'enabled' => false,
@@ -331,9 +334,9 @@ final class ThemeSchema
             $result['logo_height'][$device] = $value !== null && $value >= $min && $value <= $max ? $value : null;
         }
 
-        // D1: anything but a known mode is today's light store.
+        // D1: anything but a known mode is the default (DT: the shopper's switch).
         if (! in_array($result['dark_mode'], self::DARK_MODES, true)) {
-            $result['dark_mode'] = self::DARK_MODES[0];
+            $result['dark_mode'] = self::DARK_MODE_DEFAULT;
         }
 
         // B20: optional store-wide effects — only when set (null = unset); values outside their

@@ -161,7 +161,7 @@ class StorefrontLanguagesTest extends TestCase
         $this->asVisitor();
 
         $en = $this->get('http://berry.test/product/polo-shirt')->assertOk()->assertHeader('Content-Language', 'en')->getContent();
-        $this->assertStringContainsString('<html lang="en">', $en);
+        $this->assertStringContainsString('<html lang="en"', $en);
         $this->assertStringContainsString('<title>Polo Shirt | Berry Kids</title>', $en);
         $this->assertStringContainsString('<link rel="canonical" href="http://berry.test/product/polo-shirt">', $en);
         $this->assertStringContainsString('<meta property="og:locale" content="en_US">', $en);
@@ -171,7 +171,7 @@ class StorefrontLanguagesTest extends TestCase
         $this->assertStringContainsString('<link rel="alternate" hreflang="x-default" href="http://berry.test/product/polo-shirt">', $en);
 
         $bn = $this->get('http://berry.test/product/polo-shirt?lang=bn&utm_source=x')->assertOk()->assertHeader('Content-Language', 'bn')->getContent();
-        $this->assertStringContainsString('<html lang="bn">', $bn);
+        $this->assertStringContainsString('<html lang="bn"', $bn);
         $this->assertStringContainsString('<title>পোলো শার্ট | Berry Kids</title>', $bn);
         $this->assertStringContainsString('<meta name="description" content="নরম সুতি।">', $bn);
         $this->assertStringContainsString('<link rel="canonical" href="http://berry.test/product/polo-shirt?lang=bn">', $bn);
@@ -183,10 +183,10 @@ class StorefrontLanguagesTest extends TestCase
 
         // The cookie the switcher writes picks the language when the URL has none; ?lang wins.
         $cookie = $this->withUnencryptedCookie('lang', 'bn')->get('http://berry.test/')->assertOk()->getContent();
-        $this->assertStringContainsString('<html lang="bn">', $cookie);
+        $this->assertStringContainsString('<html lang="bn"', $cookie);
         $this->assertStringContainsString('<link rel="canonical" href="http://berry.test?lang=bn">', $cookie);
         $this->assertMatchesRegularExpression('#"@type":"WebSite"[^<]*"inLanguage":"bn"#', $cookie);
-        $this->assertStringContainsString('<html lang="en">', $this->withUnencryptedCookie('lang', 'bn')->get('http://berry.test/?lang=en')->getContent());
+        $this->assertStringContainsString('<html lang="en"', $this->withUnencryptedCookie('lang', 'bn')->get('http://berry.test/?lang=en')->getContent());
 
         // Listings keep ?page=N; fixed titles are translated.
         $shop = $this->get('http://berry.test/shop?page=2&lang=bn')->assertOk()->getContent();
@@ -205,7 +205,7 @@ class StorefrontLanguagesTest extends TestCase
         $this->asVisitor();
 
         $bn = $this->get('http://berry.test/product/polo-shirt')->assertOk()->assertHeader('Content-Language', 'bn')->getContent();
-        $this->assertStringContainsString('<html lang="bn">', $bn);
+        $this->assertStringContainsString('<html lang="bn"', $bn);
         $this->assertStringContainsString('<link rel="canonical" href="http://berry.test/product/polo-shirt">', $bn);
         $this->assertStringContainsString('<link rel="alternate" hreflang="en" href="http://berry.test/product/polo-shirt?lang=en">', $bn);
         $this->assertStringContainsString('<link rel="alternate" hreflang="bn" href="http://berry.test/product/polo-shirt">', $bn);
@@ -229,7 +229,7 @@ class StorefrontLanguagesTest extends TestCase
         $this->patchJson('/api/v1/storefront/settings', ['bangla_enabled' => false, 'default_locale' => 'en'])->assertOk();
         $this->asVisitor();
         $off = $this->withUnencryptedCookie('lang', 'bn')->get('http://berry.test/product/polo-shirt?lang=bn')->assertOk()->assertHeader('Content-Language', 'en')->getContent();
-        $this->assertStringContainsString('<html lang="en">', $off);
+        $this->assertStringContainsString('<html lang="en"', $off);
         $this->assertStringContainsString('<title>Polo Shirt | Berry Kids</title>', $off);
         $this->assertStringContainsString('<link rel="canonical" href="http://berry.test/product/polo-shirt">', $off);
         $this->assertStringNotContainsString('hreflang', $off);

@@ -106,15 +106,16 @@ class ThemeSchemaTest extends TestCase
         $this->assertSame($today, ThemeSchema::normalize(['logo_height' => ['desktop' => 23.5, 'mobile' => 'big']])['logo_height']);
     }
 
-    public function test_the_dark_mode_is_a_known_mode_or_off(): void
+    public function test_the_dark_mode_is_a_known_mode_or_the_shoppers_switch(): void
     {
-        $this->assertSame('off', ThemeSchema::defaults()['dark_mode']);
-        $this->assertSame('off', ThemeSchema::normalize(self::OLD_THEME)['dark_mode']);
+        // DT: the default (and older themes) give shoppers the sun / moon switch.
+        $this->assertSame('toggle', ThemeSchema::defaults()['dark_mode']);
+        $this->assertSame('toggle', ThemeSchema::normalize(self::OLD_THEME)['dark_mode']);
         foreach (['auto', 'toggle', 'off'] as $mode) {
             $this->assertSame($mode, ThemeSchema::normalize(['dark_mode' => $mode])['dark_mode']);
         }
         foreach ([null, 'dark', 'AUTO', 1, ['auto']] as $value) {
-            $this->assertSame('off', ThemeSchema::normalize(['dark_mode' => $value])['dark_mode']);
+            $this->assertSame('toggle', ThemeSchema::normalize(['dark_mode' => $value])['dark_mode']);
         }
     }
 

@@ -62,12 +62,12 @@ afterEach(async () => {
 })
 
 describe('theme form model: dark mode', () => {
-  it('reads an absent or unknown mode as off and always sends it', () => {
+  it('reads an absent or unknown mode as the shoppers\' switch (the server default) and always sends it', () => {
     const { dark_mode: _omit, ...before } = settings
-    expect(toFormValues(before).dark_mode).toBe('off')
-    expect(toFormValues({ ...settings, dark_mode: 'night' as never }).dark_mode).toBe('off')
-    expect(toDocument(toFormValues(before), undefined, before).dark_mode).toBe('off')
-    for (const mode of ['auto', 'toggle'] as const) expect(toDocument(toFormValues({ ...settings, dark_mode: mode }), undefined, settings).dark_mode).toBe(mode)
+    expect(toFormValues(before).dark_mode).toBe('toggle')
+    expect(toFormValues({ ...settings, dark_mode: 'night' as never }).dark_mode).toBe('toggle')
+    expect(toDocument(toFormValues(before), undefined, before).dark_mode).toBe('toggle')
+    for (const mode of ['auto', 'toggle', 'off'] as const) expect(toDocument(toFormValues({ ...settings, dark_mode: mode }), undefined, settings).dark_mode).toBe(mode)
   })
 })
 
