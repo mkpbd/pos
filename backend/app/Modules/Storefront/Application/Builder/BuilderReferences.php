@@ -142,6 +142,10 @@ class BuilderReferences
                 // B8a: the two photos, each with its own path.
                 $use('MEDIA_NOT_FOUND', "{$path}.props.before.media_id", $node['id'], [$props['before']['media_id']]);
                 $use('MEDIA_NOT_FOUND', "{$path}.props.after.media_id", $node['id'], [$props['after']['media_id']]);
+            } elseif ($node['type'] === 'image') {
+                // RP: the picture and its optional phone picture, each with its own path.
+                $use('MEDIA_NOT_FOUND', "{$path}.props.media_id", $node['id'], [$props['media_id'] ?? null]);
+                $use('MEDIA_NOT_FOUND', "{$path}.props.mobile_media_id", $node['id'], [$props['mobile_media_id'] ?? null]);
             } elseif ($mediaIds !== []) {
                 $prop = match ($node['type']) {
                     'gallery', 'image_carousel', 'photo_grid' => 'images',

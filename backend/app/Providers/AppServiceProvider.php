@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Modules\Shared\Application\Authorization\PermissionRegistry;
 use App\Modules\Shared\Application\Contracts\AiFeatures;
 use App\Modules\Shared\Application\Contracts\AiTextWriter;
+use App\Modules\Shared\Application\Contracts\HtmlCodeSanitizer;
 use App\Modules\Shared\Application\Contracts\HtmlSanitizer;
 use App\Modules\Shared\Application\Contracts\SequenceGenerator;
 use App\Modules\Shared\Application\Export\PdfRenderer;
@@ -14,6 +15,7 @@ use App\Modules\Shared\Application\Support\NoAiTextWriter;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Shared\Infrastructure\Export\BrowsershotPdfRenderer;
 use App\Modules\Shared\Infrastructure\Export\ChromeLocator;
+use App\Modules\Shared\Infrastructure\Html\PurifierHtmlCodeSanitizer;
 use App\Modules\Shared\Infrastructure\Html\PurifierHtmlSanitizer;
 use App\Modules\Shared\Infrastructure\Sequences\DatabaseSequenceGenerator;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -47,6 +49,12 @@ class AppServiceProvider extends ServiceProvider
             $disk = (string) config('media.disk');
 
             return new PurifierHtmlSanitizer($disk === 'public' ? ['/storage/'] : [rtrim(Storage::disk($disk)->url(''), '/').'/']);
+        });
+        // RP CP1: content pages written as HTML code get the wider whitelist (same image rule).
+        $this->app->singleton(HtmlCodeSanitizer::class, function () {
+            $disk = (string) config('media.disk');
+
+            return new PurifierHtmlCodeSanitizer($disk === 'public' ? ['/storage/'] : [rtrim(Storage::disk($disk)->url(''), '/').'/']);
         });
     }
 

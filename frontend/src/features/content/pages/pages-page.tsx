@@ -10,7 +10,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { usePagesQuery, type PageStatus } from '@/features/content/api'
 import { ContentHeader } from '@/features/content/components/content-header'
+import { DesignedBadge, PageDesignAction } from '@/features/content/components/page-design'
+import { usePageDesigns } from '@/features/content/page-designs'
 import { PageStatusBadge } from '@/features/content/components/page-status-badge'
+import { useStartDocument } from '@/features/store-builder/pages/use-start-document'
 import { useI18n } from '@/i18n/use-i18n'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 
@@ -23,6 +26,9 @@ export function PagesPage() {
   const [status, setStatus] = useState<PageStatus | typeof ALL>(ALL)
   const debounced = useDebouncedValue(search, 300)
   const pages = usePagesQuery({ page, search: debounced || undefined, status: status === ALL ? undefined : status })
+  // RP CP3: page-builder designs (storefront.manage only).
+  const designs = usePageDesigns()
+  const starter = useStartDocument()
 
   return (
     <div className="flex flex-col gap-6">
@@ -85,18 +91,23 @@ export function PagesPage() {
                     <TableHead className="hidden md:table-cell">{t('content.pages.layout')}</TableHead>
                     <TableHead>{t('content.status')}</TableHead>
                     <TableHead className="hidden md:table-cell">{t('content.pages.updated')}</TableHead>
+                    {designs.canDesign && <TableHead>{t('content.pages.design.col')}</TableHead>}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {pages.data.items.map((p) => (
                     <TableRow key={p.id}>
                       <TableCell className="font-medium">
-                        <Link to={`/content/pages/${p.id}`} className="hover:underline">{p.title}</Link>
+                        <span className="flex flex-wrap items-center gap-2">
+                          <Link to={`/content/pages/${p.id}`} className="hover:underline">{p.title}</Link>
+                          {designs.designOf(p.id) && <DesignedBadge />}
+                        </span>
                       </TableCell>
                       <TableCell className="font-mono text-sm">/pages/{p.slug}</TableCell>
                       <TableCell className="hidden text-sm text-muted-foreground md:table-cell">{t(`content.template.short.${p.template}`)}</TableCell>
                       <TableCell><PageStatusBadge page={p} /></TableCell>
                       <TableCell className="hidden text-sm whitespace-nowrap text-muted-foreground md:table-cell">{p.updated_at ? dateTime(p.updated_at) : '—'}</TableCell>
+                      {designs.canDesign && <TableCell>{designs.ready && <PageDesignAction page={p} design={designs.designOf(p.id)} starter={starter} />}</TableCell>}
                     </TableRow>
                   ))}
                 </TableBody>

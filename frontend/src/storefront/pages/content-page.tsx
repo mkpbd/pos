@@ -34,6 +34,15 @@ function PageTitle({ title }: { title: string }) {
 }
 
 /**
+ * RP CP2: the page's own CSS, nested under its body (`[data-cms-page]`) so it can't style the
+ * store's header, footer or other pages. The server checked it like the theme CSS (no `<`, no
+ * `@import`, no escapes, url() only from the media library) and that its braces pair up.
+ */
+function PageCss({ page }: { page: StorePage }) {
+  return page.custom_css ? <style data-testid="page-css">{`[data-cms-page="${page.slug}"]{${page.custom_css}}`}</style> : null
+}
+
+/**
  * A content page (/pages/:slug) in its layout: standard, FAQ or contact. B4: a page designed in the
  * store builder (`builder` payload) shows that design instead of the CMS body; the page title
  * band stays unless the design has its own level-1 heading. SEO and meta are the CMS page's.
@@ -71,7 +80,8 @@ export function ContentPage() {
   const data = page.data
   if (data.builder && Array.isArray(data.builder.sections)) return <BuilderContentPage page={data} />
   return (
-    <article>
+    <article data-cms-page={data.slug}>
+      <PageCss page={data} />
       <PageTitle title={data.title} />
       <div className="mx-auto max-w-sf px-4 py-12">
         {data.template === 'contact' ? (
@@ -83,8 +93,9 @@ export function ContentPage() {
             <ContactForm />
           </div>
         ) : (
-          <div className="mx-auto max-w-3xl">
-            {data.body_html && <RichText html={data.body_html} />}
+          // RP CP1: a page written as HTML code lays itself out at the store's width.
+          <div className={data.html_mode ? undefined : 'mx-auto max-w-3xl'}>
+            {data.body_html && <RichText html={data.body_html} data-html-mode={data.html_mode ? 'true' : undefined} />}
             {data.template === 'faq' && <FaqGroups groups={data.faq ?? []} className="mt-10" />}
           </div>
         )}
@@ -99,7 +110,8 @@ function BuilderContentPage({ page }: { page: StorePage }) {
   const { preview } = useStorefront()
   const builder = page.builder!
   return (
-    <article data-testid="content-page" data-builder="true">
+    <article data-testid="content-page" data-builder="true" data-cms-page={page.slug}>
+      <PageCss page={page} />
       {builder.document?.source === 'draft' && (
         <p role="status" className="bg-neutral-900 px-4 py-1.5 text-center text-xs font-semibold text-white">
           {t('content.builder.preview')}

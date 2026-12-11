@@ -28,7 +28,7 @@ final class PopupSettings
 
     public const POSITIONS = ['bottom_left', 'bottom_right'];
 
-    public const WIDTHS = ['sm', 'md', 'lg'];
+    public const WIDTHS = ['sm', 'md', 'lg', 'full'];
 
     public const TRIGGERS = ['on_load', 'on_scroll', 'on_exit'];
 

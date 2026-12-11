@@ -110,10 +110,16 @@ export function styleIsValid(style: ResponsiveStyle): boolean {
 }
 
 /* ----------------------------------------------------------------------------------------------
- * Column widths per device (they fall back like styles: mobile → tablet → desktop)
+ * Column widths per device (tablet falls back to desktop; phones stack, see widthAt)
  * -------------------------------------------------------------------------------------------- */
 
-export function widthAt(width: Column['width'], breakpoint: Breakpoint): Resolved<number> {
+/**
+ * RP: on phones a column without a phone width of its own takes the full row (the columns stack;
+ * `{ value: 100, origin: default }`). `phoneStacks` false (the header, whose phone layout keeps its
+ * row) falls back to the tablet / desktop width as before.
+ */
+export function widthAt(width: Column['width'], breakpoint: Breakpoint, phoneStacks = true): Resolved<number> {
+  if (breakpoint === 'mobile' && phoneStacks && width.mobile === undefined) return { value: 100, origin: { kind: 'default' } }
   for (const bp of CASCADE[breakpoint]) {
     const value = width[bp]
     if (value !== undefined) return { value, origin: bp === breakpoint ? { kind: 'here' } : { kind: 'inherited', from: bp } }

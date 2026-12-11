@@ -179,7 +179,8 @@ describe('Inspector: content forms', () => {
     const image = { id: UUID, url: 'https://cdn.test/a.jpg', srcset: 'https://cdn.test/a.jpg 800w', width: 800, height: 600, alt: 'Mangoes', original_name: 'a.jpg', mime_type: 'image/jpeg', size: 1, created_at: null }
     mockStore({ 'GET /media': ok([image], page) })
     const { user, last, lastOpts } = setup(el('image', { media_id: null, alt: '', link: null, aspect: 'auto', fit: 'cover' }))
-    await user.click(screen.getByRole('button', { name: 'Choose image' }))
+    // RP: the first chooser is the main picture (the second is the optional phone picture).
+    await user.click(screen.getAllByRole('button', { name: 'Choose image' })[0]!)
     const dialog = await screen.findByRole('dialog', { name: 'Choose an image' })
     await user.click(await within(dialog).findByRole('button', { name: 'Mangoes' }))
     await user.click(within(dialog).getByRole('button', { name: 'Use image' }))
@@ -251,7 +252,8 @@ describe('Inspector: content forms', () => {
     const { user, onCommand } = setup(contentWith(el('heading', { text: 'x', level: 2, link: null })).sections[0]!.columns[0]!)
     const widths = screen.getByLabelText('Column width per device')
     expect(within(widths).getAllByText('50 %')).toHaveLength(2)
-    expect(within(widths).getByText('50 % (as tablet)')).toBeInTheDocument()
+    // RP: no phone width → the column takes the full row on phones.
+    expect(within(widths).getByText('100 % (full width on phones, auto)')).toBeInTheDocument()
     expect(screen.queryByRole('tab', { name: /Advanced/ })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Select the section' }))
     expect(onCommand).toHaveBeenCalledWith({ type: 'select', nodeId: 's_sec001' })

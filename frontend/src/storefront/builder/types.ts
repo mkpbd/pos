@@ -261,7 +261,15 @@ export type HeadingElement = ElementOf<'heading', { text: string; level: 1 | 2 |
 export type TextElement = ElementOf<'text', { html: string; text_effect?: TextEffect }>
 export type ImageElement = ElementOf<
   'image',
-  { media_id: string | null; alt: string; link: Link; aspect: 'auto' | '1:1' | '4:3' | '3:2' | '16:9' | '3:4'; fit: 'cover' | 'contain' } & KenBurnsProps
+  {
+    media_id: string | null
+    /** RP: an optional picture shown on phones instead (absent = the same picture everywhere). */
+    mobile_media_id?: string | null
+    alt: string
+    link: Link
+    aspect: 'auto' | '1:1' | '4:3' | '3:2' | '16:9' | '3:4'
+    fit: 'cover' | 'contain'
+  } & KenBurnsProps
 >
 /**
  * B8b `action` (context popup only; absent = link — the server normalizes `link` to absent):
@@ -972,7 +980,8 @@ export type Section = NodeCommon & {
 
 export type PopupLayout = 'modal' | 'slide_in' | 'bar_top' | 'bar_bottom' | 'fullscreen'
 export type PopupPosition = 'bottom_left' | 'bottom_right'
-export type PopupWidth = 'sm' | 'md' | 'lg'
+/** RP: `full` spans the screen width (modal: edge to edge; slide-in: the width less its 1rem side gaps). */
+export type PopupWidth = 'sm' | 'md' | 'lg' | 'full'
 export type PopupTriggerKind = 'on_load' | 'on_scroll' | 'on_exit'
 export type PopupFrequencyKind = 'every_page_view' | 'once_per_session' | 'once_every_days' | 'once_forever'
 export type PopupPagesKind = 'all' | 'home' | 'shop' | 'paths'

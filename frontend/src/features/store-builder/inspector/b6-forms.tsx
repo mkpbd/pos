@@ -48,6 +48,7 @@ import type {
   TrustBadgeItem,
   TrustBadgesElement,
 } from '@/storefront/builder/types'
+import { PHONE_GRID_MAX, phoneGridColumns } from '@/storefront/builder/elements/shared'
 import { B6_LIMITS, B6_TEXT_LIMITS } from '@/storefront/builder/validate'
 import { BuilderIcon } from '@/storefront/builder/icons'
 import { chartLabelTranslations, mapsUrl } from './b6-model'
@@ -549,7 +550,7 @@ export function GalleryForm(props: B6FormProps<GalleryElement>) {
                   <Select value={value === undefined ? INHERIT : String(value)} onValueChange={(v) => setColumns(device, v)}>
                     <SelectTrigger className="w-full" aria-label={t(`builderForms.b6.gallery.perRowOn.${device}`)}><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      {device !== 'base' && <SelectItem value={INHERIT}>{device === 'tablet' ? t('builderForms.b6.gallery.asDesktop') : t('builderForms.b6.gallery.asTablet')}</SelectItem>}
+                      {device !== 'base' && <SelectItem value={INHERIT}>{device === 'tablet' ? t('builderForms.b6.gallery.asDesktop') : t('builderInspector.kit.phoneAuto', { count: phoneGridColumns({ ...p.columns, mobile: undefined }, PHONE_GRID_MAX.gallery) })}</SelectItem>}
                       {choices.map((n) => <SelectItem key={n} value={String(n)}>{n}</SelectItem>)}
                     </SelectContent>
                   </Select>

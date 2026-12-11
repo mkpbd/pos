@@ -352,6 +352,10 @@ export type StorePage = {
   faq?: FaqGroup[]
   /** B4: the page's published builder document (staff `?preview=draft`: the draft); null / absent = the CMS body. */
   builder?: BuilderPage | null
+  /** RP CP1: the body is HTML code (sanitized by the server with the wider list); laid out at the store's width. */
+  html_mode?: boolean
+  /** RP CP2: the page's own CSS, scoped to the page by `[data-cms-page="<slug>"]{…}`. */
+  custom_css?: string | null
 }
 
 export type ContactInput = { name: string; email: string; phone?: string; subject?: string; message: string; website?: string }

@@ -408,7 +408,8 @@ describe('B6 forms: media lists and setup dialogs', () => {
     await user.click(await screen.findByRole('option', { name: '2' }))
     expect(last().props.columns).toEqual({ base: 3, mobile: 2 })
     await user.click(screen.getByRole('combobox', { name: 'Images per row on mobile' }))
-    await user.click(await screen.findByRole('option', { name: 'As tablet' }))
+    // RP: an empty phone count means "at most 2 on phones" (here 3 across → 2).
+    await user.click(await screen.findByRole('option', { name: 'Auto: 2 on phones' }))
     expect(last().props.columns).toEqual({ base: 3 })
   })
 

@@ -27,8 +27,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property ?string $seo_description
  * @property ?CarbonImmutable $updated_at
  * @property ?array<string, array<string, string>> $translations {"bn": {field: text}} (E12b)
+ * @property bool $html_mode the body is written as HTML code (RP CP1)
+ * @property ?string $custom_css the page's own CSS, scoped to its body in the store (RP CP2)
  */
-#[Fillable(['organization_id', 'slug', 'title', 'body_html', 'template', 'status', 'published_at', 'seo_title', 'seo_description', 'translations'])]
+#[Fillable(['organization_id', 'slug', 'title', 'body_html', 'template', 'status', 'published_at', 'seo_title', 'seo_description', 'translations', 'html_mode', 'custom_css'])]
 class CmsPage extends Model
 {
     use BelongsToOrganization, ChangesStorefrontContent, HasUuids, SoftDeletes, TracksAuthor;
@@ -36,6 +38,7 @@ class CmsPage extends Model
     protected $attributes = [
         'template' => 'default',
         'status' => 'draft',
+        'html_mode' => false,
     ];
 
     protected function casts(): array
@@ -46,6 +49,7 @@ class CmsPage extends Model
             'published_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
             'translations' => 'array',
+            'html_mode' => 'boolean',
         ];
     }
 

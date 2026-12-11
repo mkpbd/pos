@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { ArrowLeftIcon, ExternalLinkIcon, Loader2Icon, Trash2Icon } from 'lucide-react'
+import { ArrowLeftIcon, CodeIcon, ExternalLinkIcon, Loader2Icon, PenLineIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
@@ -24,13 +24,18 @@ import {
   type PageTemplate,
 } from '@/features/content/api'
 import { RichTextEditor } from '@/features/content/components/rich-text-editor'
+import { DesignedBadge, PageDesignAction } from '@/features/content/components/page-design'
+import { usePageDesigns } from '@/features/content/page-designs'
 import { PageStatusBadge } from '@/features/content/components/page-status-badge'
+import { useCan } from '@/features/auth/use-auth'
+import { useStartDocument } from '@/features/store-builder/pages/use-start-document'
 import { slugify, SLUG_PATTERN } from '@/features/content/slug'
 import { fromLocalInput, toLocalInput } from '@/features/storefront/schedule'
 import { BanglaTranslations } from '@/features/translations/components/bangla-translations'
 import { bnErrors, readBn, toTranslationsInput, validateBn, type BnValues } from '@/features/translations/translations'
 import { errorMessage } from '@/i18n/api-errors'
 import { useT } from '@/i18n/use-i18n'
+import { ApiError } from '@/lib/api/client'
 import { fieldErrorMap } from '@/lib/forms'
 
 /** Translatable page fields (E12b) with the base fields' limits. */
@@ -42,7 +47,7 @@ const PAGE_TRANSLATIONS = [
 ] as const
 const PAGE_TRANSLATION_NAMES = PAGE_TRANSLATIONS.map((f) => f.name)
 
-type Draft = { title: string; slug: string; template: PageTemplate; status: PageStatus; publishAt: string; body: string; seoTitle: string; seoDescription: string; bn: BnValues }
+type Draft = { title: string; slug: string; template: PageTemplate; status: PageStatus; publishAt: string; body: string; htmlMode: boolean; css: string; seoTitle: string; seoDescription: string; bn: BnValues }
 
 const toDraft = (p?: CmsPage): Draft => ({
   title: p?.title ?? '',
@@ -51,6 +56,8 @@ const toDraft = (p?: CmsPage): Draft => ({
   status: p?.status ?? 'draft',
   publishAt: toLocalInput(p?.published_at ?? null),
   body: p?.body_html ?? '',
+  htmlMode: p?.html_mode ?? false,
+  css: p?.custom_css ?? '',
   seoTitle: p?.seo_title ?? '',
   seoDescription: p?.seo_description ?? '',
   bn: readBn(p?.translations, PAGE_TRANSLATION_NAMES),
@@ -65,7 +72,13 @@ function Editor({ page }: { page?: CmsPage }) {
   const [slugTouched, setSlugTouched] = useState(page !== undefined)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [deleting, setDeleting] = useState(false)
+  const [toVisual, setToVisual] = useState(false)
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }))
+  const can = useCan()
+  // RP CP1 / CP2: HTML code needs storefront.custom_html, the page CSS storefront.custom_css (the server checks too).
+  const canCode = can('storefront.custom_html')
+  const canCss = can('storefront.custom_css')
+  const codeLocked = draft.htmlMode && !canCode
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -86,6 +99,8 @@ function Editor({ page }: { page?: CmsPage }) {
       seo_title: draft.seoTitle.trim() || null,
       seo_description: draft.seoDescription.trim() || null,
       translations: toTranslationsInput(draft.bn, PAGE_TRANSLATION_NAMES, page?.translations),
+      ...(canCode ? { html_mode: draft.htmlMode } : {}),
+      ...(canCss ? { custom_css: draft.css.trim() ? draft.css : null } : {}),
     }
     save.mutate(
       { id: page?.id, input },
@@ -96,7 +111,9 @@ function Editor({ page }: { page?: CmsPage }) {
           if (!page) void navigate(`/content/pages/${saved.id}`, { replace: true })
         },
         onError: (error) => {
-          const map = fieldErrorMap(error)
+          const code = error instanceof ApiError ? error.code : null
+          if (code === 'CUSTOM_CSS_REJECTED') return setErrors({ custom_css: errorMessage(error) })
+          const map = code === 'CUSTOM_HTML_FORBIDDEN' ? { form: t('content.pages.code.forbidden') } : code === 'CUSTOM_CSS_FORBIDDEN' ? { form: t('content.pages.css.forbidden') } : fieldErrorMap(error)
           setErrors(map)
           if (map.form) toast.error(map.form)
         },
@@ -150,14 +167,46 @@ function Editor({ page }: { page?: CmsPage }) {
               />
             </FormField>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="page-body">{t('content.text')}</Label>
-              <RichTextEditor id="page-body" label={t('content.pages.bodyLabel')} value={draft.body} onChange={(body) => set({ body })} invalid={!!errors.body_html} />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Label htmlFor="page-body">{t('content.text')}</Label>
+                {canCode && (
+                  <div role="group" aria-label={t('content.pages.mode.label')} className="inline-flex rounded-md border p-0.5">
+                    <Button type="button" size="sm" variant={draft.htmlMode ? 'ghost' : 'secondary'} aria-pressed={!draft.htmlMode} onClick={() => draft.htmlMode && setToVisual(true)}>
+                      <PenLineIcon data-icon="inline-start" /> {t('content.pages.mode.visual')}
+                    </Button>
+                    <Button type="button" size="sm" variant={draft.htmlMode ? 'secondary' : 'ghost'} aria-pressed={draft.htmlMode} onClick={() => set({ htmlMode: true })}>
+                      <CodeIcon data-icon="inline-start" /> {t('content.pages.mode.code')}
+                    </Button>
+                  </div>
+                )}
+              </div>
+              {draft.htmlMode ? (
+                <>
+                  <Textarea
+                    id="page-body"
+                    aria-label={t('content.pages.bodyLabel')}
+                    aria-describedby="page-body-hint"
+                    aria-invalid={!!errors.body_html}
+                    className="min-h-80 font-mono text-sm"
+                    spellCheck={false}
+                    readOnly={codeLocked}
+                    value={draft.body}
+                    onChange={(e) => set({ body: e.target.value })}
+                  />
+                  <p id="page-body-hint" className="text-sm text-muted-foreground">{codeLocked ? t('content.pages.code.locked') : t('content.pages.code.hint')}</p>
+                </>
+              ) : (
+                <RichTextEditor id="page-body" label={t('content.pages.bodyLabel')} value={draft.body} onChange={(body) => set({ body })} invalid={!!errors.body_html} />
+              )}
               {errors.body_html && <p className="text-sm text-destructive">{errors.body_html}</p>}
             </div>
             <BanglaTranslations
               fields={[
                 { name: 'title', label: t('content.titleLabel'), base: draft.title, max: 160 },
-                { name: 'body_html', label: t('content.pages.bodyLabel'), base: draft.body, kind: 'rich' },
+                // HTML code: a plain code box; left out while the code is locked (it is sent back unchanged).
+                ...(codeLocked
+                  ? []
+                  : [draft.htmlMode ? { name: 'body_html', label: t('content.pages.bodyLabel'), base: draft.body, kind: 'textarea' as const, rows: 12 } : { name: 'body_html', label: t('content.pages.bodyLabel'), base: draft.body, kind: 'rich' as const }]),
                 { name: 'seo_title', label: t('content.seoTitle'), base: draft.seoTitle, max: 160 },
                 { name: 'seo_description', label: t('content.metaDescription'), base: draft.seoDescription, kind: 'textarea', rows: 3, max: 300 },
               ]}
@@ -214,6 +263,22 @@ function Editor({ page }: { page?: CmsPage }) {
             </CardContent>
           </Card>
 
+          {canCss && (
+            <Card>
+              <CardHeader>
+                <CardTitle>{t('content.pages.css.title')}</CardTitle>
+                <CardDescription>{t('content.pages.css.hint')}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <FormField label={t('content.pages.css.label')} error={errors.custom_css}>
+                  <Textarea className="min-h-40 font-mono text-sm" spellCheck={false} placeholder=".my-box { padding: 2rem; }" value={draft.css} onChange={(e) => set({ css: e.target.value })} />
+                </FormField>
+              </CardContent>
+            </Card>
+          )}
+
+          <PageDesignCard page={page} />
+
           {page && (
             <Button type="button" variant="ghost" className="self-start text-destructive" onClick={() => setDeleting(true)}>
               <Trash2Icon data-icon="inline-start" /> {t('content.pages.delete')}
@@ -221,6 +286,19 @@ function Editor({ page }: { page?: CmsPage }) {
           )}
         </div>
       </div>
+
+      <ConfirmDialog
+        open={toVisual}
+        onOpenChange={setToVisual}
+        title={t('content.pages.code.toVisual.title')}
+        description={t('content.pages.code.toVisual.description')}
+        confirmLabel={t('content.pages.code.toVisual.confirm')}
+        destructive={false}
+        onConfirm={() => {
+          set({ htmlMode: false })
+          setToVisual(false)
+        }}
+      />
 
       {page && (
         <ConfirmDialog
@@ -245,6 +323,30 @@ function Editor({ page }: { page?: CmsPage }) {
         />
       )}
     </form>
+  )
+}
+
+/** RP CP3: the page's page-builder design (storefront.manage only). */
+function PageDesignCard({ page }: { page?: CmsPage }) {
+  const t = useT()
+  const designs = usePageDesigns()
+  const starter = useStartDocument()
+  if (!designs.canDesign) return null
+  const design = page ? designs.designOf(page.id) : undefined
+  return (
+    <Card data-testid="page-design">
+      <CardHeader>
+        <CardTitle className="flex flex-wrap items-center justify-between gap-2">{t('content.pages.design.title')} {design && <DesignedBadge />}</CardTitle>
+        <CardDescription>
+          {!page ? t('content.pages.design.saveFirst') : !design ? t('content.pages.design.none') : design.published ? t('content.pages.design.shown') : t('content.pages.design.unpublished')}
+        </CardDescription>
+      </CardHeader>
+      {page && designs.ready && (
+        <CardContent>
+          <PageDesignAction page={page} design={design} starter={starter} />
+        </CardContent>
+      )}
+    </Card>
   )
 }
 

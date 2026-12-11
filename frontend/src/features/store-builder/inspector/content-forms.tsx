@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils'
 import type { ButtonElement, Column, DividerElement, DocumentContext, HeadingElement, ImageElement, InnerRowElement, Section, SpacerElement, Style, TextElement } from '@/storefront/builder/types'
 import type { MediaRef } from '@/storefront/types'
 import { ColorControl, type PaletteColor } from '../controls'
+import { usePhoneStacks } from '../phone-stacks'
 import { SectionShapeControl } from './b6-style'
 import { TextEffectForm } from './b18-text-effect-form'
 import { textEffectBanglaFields } from './b18-text-effect'
@@ -127,7 +128,7 @@ export function ImageForm({ node, onChange, errors, bangla }: FormProps<ImageEle
   const p = node.props
   return (
     <FormGroups>
-      <FormGroup part="content" errors={errors} errorKeys={['media_id', 'alt', 'aspect', 'fit']}>
+      <FormGroup part="content" errors={errors} errorKeys={['media_id', 'mobile_media_id', 'alt', 'aspect', 'fit']}>
       <div className="flex flex-col gap-1.5">
         <span className="text-sm font-medium">{t('builderInspector.form.image')}</span>
         <ImageChooser
@@ -135,6 +136,20 @@ export function ImageForm({ node, onChange, errors, bangla }: FormProps<ImageEle
           value={p.media_id}
           error={errors.media_id}
           onChange={(media_id, ref) => setProps(node, onChange, { media_id }, undefined, ref ? { [ref.id]: ref } : undefined)}
+        />
+      </div>
+      {/* RP: an optional picture for phones; removing it drops the key (the server stores none either). */}
+      <div className="flex flex-col gap-1.5">
+        <span className="text-sm font-medium">{t('builderInspector.form.phoneImage')}</span>
+        <span className="text-xs text-muted-foreground">{t('builderInspector.form.phoneImageHint')}</span>
+        <ImageChooser
+          title={t('builderInspector.form.choosePhoneImage')}
+          value={p.mobile_media_id ?? null}
+          error={errors.mobile_media_id}
+          onChange={(mobile_media_id, ref) => {
+            const { mobile_media_id: _drop, ...rest } = p
+            onChange({ ...node, props: mobile_media_id ? { ...rest, mobile_media_id } : rest }, ref ? { media: { [ref.id]: ref } } : undefined)
+          }}
         />
       </div>
       <FormField label={t('builderInspector.kit.altText')} error={errors.alt} hint={t('builderInspector.form.altHint')}>
@@ -450,7 +465,9 @@ export function ColumnInfo({ node, parent, onCommand }: { node: Column; parent: 
   const t = useT()
   const desktop = pct(node.width.base) ?? '100 %'
   const tablet = pct(node.width.tablet) ?? t('builderInspector.form.asDesktop', { width: desktop })
-  const mobile = pct(node.width.mobile) ?? t('builderInspector.form.asTablet', { width: pct(node.width.tablet) ?? desktop })
+  // RP: phones stack a column without a phone width (the header's phone layout keeps the tablet width).
+  const phoneStacks = usePhoneStacks()
+  const mobile = pct(node.width.mobile) ?? (phoneStacks ? t('builderInspector.form.phoneAuto', { width: '100 %' }) : t('builderInspector.form.asTablet', { width: pct(node.width.tablet) ?? desktop }))
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">{t('builderInspector.form.columnInfo')}</p>

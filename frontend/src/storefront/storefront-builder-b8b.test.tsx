@@ -446,6 +446,25 @@ describe('builder popups on the store', () => {
     await waitFor(() => expect(screen.getByTestId('popup-announcer')).toHaveTextContent('Eid sale'))
   })
 
+  it('RP: spans the screen width when the owner picks Full width', async () => {
+    expect(popupSettingsProblems({ ...POPUP_DEFAULTS, width: 'full' })).toEqual([])
+    expect(normalizePopupSettings({ width: 'full' }).width).toBe('full')
+    expect(normalizePopupSettings({ width: 'xl' }).width).toBe(POPUP_DEFAULTS.width)
+
+    const { unmount } = renderStore([popupEntry(POPUP_A, { layout: 'modal', width: 'full' }, offerElements('a', 'Eid sale'))])
+    const dialog = await screen.findByRole('dialog', { name: 'Eid sale' })
+    expect(dialog).toHaveClass('max-w-none', 'rounded-none', 'w-full')
+    expect(dialog).not.toHaveClass('rounded-sf-card')
+    expect(screen.getByTestId('popup-layer')).toHaveClass('py-4')
+    expect(screen.getByTestId('popup-layer')).not.toHaveClass('p-4')
+    unmount()
+    resetPopupRecords()
+
+    renderStore([popupEntry(POPUP_B, { layout: 'slide_in', position: 'bottom_right', width: 'full' }, offerElements('b', 'Slide sale'))])
+    const slide = await screen.findByRole('dialog', { name: 'Slide sale' })
+    expect(slide).toHaveClass('max-w-none', 'right-4', 'w-[calc(100%-2rem)]')
+  })
+
   it('pads the page by a bar’s height and gives it back when it closes', async () => {
     const user = userEvent.setup()
     const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {

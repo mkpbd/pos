@@ -243,7 +243,8 @@ export function SocialIconsElement({ element }: { element: El<'social_icons'> })
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`${SOCIAL_LABELS[network]} ${t('shell.footer.newTab')}`}
-              className={cn('inline-flex items-center justify-center transition-opacity hover:opacity-75', SOCIAL_SHAPES[style])}
+              // RP: at least 40 px to tap on touch screens (small plain icons).
+              className={cn('inline-flex items-center justify-center transition-opacity hover:opacity-75 pointer-coarse:min-h-10 pointer-coarse:min-w-10', SOCIAL_SHAPES[style])}
             >
               <Glyph size={size} aria-hidden />
             </a>

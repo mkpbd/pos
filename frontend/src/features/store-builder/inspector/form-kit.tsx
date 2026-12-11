@@ -18,6 +18,7 @@ import type { TranslationFieldKind } from '@/features/translations/translations'
 import { useT } from '@/i18n/use-i18n'
 import { api, toPaginated } from '@/lib/api/client'
 import type { MediaRef } from '@/storefront/types'
+import { phoneGridColumns } from '@/storefront/builder/elements/shared'
 import { newItemId, type ItemListChange } from './b6-model'
 import { FieldError, ImageChooser, NodeBangla, type Errors } from './fields'
 import { counter } from './format-text'
@@ -222,12 +223,14 @@ export function ImageListBangla<N extends AnyElement>(props: ElementFormProps<N>
 const INHERIT = 'inherit'
 
 /** Items per row on desktop / tablet / mobile (tablet and mobile may follow the wider device). */
-export function DeviceColumnsField({ label, noun, value, base, onChange, error }: {
+export function DeviceColumnsField({ label, noun, value, base, phoneMax, onChange, error }: {
   label: string
   /** "Photos" → "Photos per row on tablet". */
   noun: string
   value: { base: number; tablet?: number; mobile?: number }
   base: { min: number; max: number }
+  /** RP: the most columns phones get automatically (the phone choice "Auto: n on phones"); absent = as tablet. */
+  phoneMax?: number
   onChange: (value: { base: number; tablet?: number; mobile?: number }) => void
   error?: string
 }) {
@@ -252,7 +255,15 @@ export function DeviceColumnsField({ label, noun, value, base, onChange, error }
               <Select value={current === undefined ? INHERIT : String(current)} onValueChange={(v) => set(device, v)}>
                 <SelectTrigger className="w-full" aria-label={t('builderInspector.kit.perRow', { noun, device: name.toLowerCase() })}><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {device !== 'base' && <SelectItem value={INHERIT}>{t(device === 'tablet' ? 'builderInspector.kit.asDesktop' : 'builderInspector.kit.asTablet')}</SelectItem>}
+                  {device !== 'base' && (
+                    <SelectItem value={INHERIT}>
+                      {device === 'tablet'
+                        ? t('builderInspector.kit.asDesktop')
+                        : phoneMax === undefined
+                          ? t('builderInspector.kit.asTablet')
+                          : t('builderInspector.kit.phoneAuto', { count: phoneGridColumns({ ...value, mobile: undefined }, phoneMax) })}
+                    </SelectItem>
+                  )}
                   {(device === 'base' ? range(base.min) : range(1)).map((n) => <SelectItem key={n} value={String(n)}>{n}</SelectItem>)}
                 </SelectContent>
               </Select>

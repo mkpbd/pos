@@ -101,10 +101,10 @@ export type SameWidthPlan = { kind: 'columns'; widths: number[] } | { kind: 'ele
 const round2 = (n: number) => Math.round(n * 100) / 100
 
 /** What Same width would do (for the button's state and hint). */
-export function sameWidthPlan(nodes: readonly BuilderNode[], breakpoint: Breakpoint, primaryId: string | null): SameWidthPlan {
+export function sameWidthPlan(nodes: readonly BuilderNode[], breakpoint: Breakpoint, primaryId: string | null, phoneStacks = true): SameWidthPlan {
   if (nodes.length < 2) return { kind: 'none', reason: translate('builderInspector.multi.pickTwo') }
   if (nodes.every((n) => n.type === 'column')) {
-    const widths = (nodes as Column[]).map((c) => widthAt(c.width, breakpoint).value ?? 100)
+    const widths = (nodes as Column[]).map((c) => widthAt(c.width, breakpoint, phoneStacks).value ?? 100)
     const total = widths.reduce((sum, w) => sum + w, 0)
     const each = round2(total / nodes.length)
     const out = nodes.map(() => each)
@@ -120,8 +120,8 @@ export function sameWidthPlan(nodes: readonly BuilderNode[], breakpoint: Breakpo
   return { kind: 'elements', width, targets }
 }
 
-export function sameWidth(nodes: readonly BuilderNode[], breakpoint: Breakpoint, primaryId: string | null): WriteResult | null {
-  const plan = sameWidthPlan(nodes, breakpoint, primaryId)
+export function sameWidth(nodes: readonly BuilderNode[], breakpoint: Breakpoint, primaryId: string | null, phoneStacks = true): WriteResult | null {
+  const plan = sameWidthPlan(nodes, breakpoint, primaryId, phoneStacks)
   if (plan.kind === 'none') return null
   if (plan.kind === 'elements') return writeToAll(plan.targets, breakpoint, [[['size', 'width'], plan.width]])
   const out: BuilderNode[] = []

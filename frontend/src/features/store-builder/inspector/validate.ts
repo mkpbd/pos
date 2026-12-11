@@ -646,6 +646,8 @@ function validateElement(node: Element, add: (path: string, message: string) => 
       return
     case 'image':
       if (node.props.media_id !== null && !isUuid(node.props.media_id)) add('props.media_id', translate('builderInspector.v.libraryImage'))
+      // RP: the optional phone picture (null / missing = the same picture on phones).
+      if (node.props.mobile_media_id != null && !isUuid(node.props.mobile_media_id)) add('props.mobile_media_id', translate('builderInspector.v.libraryImage'))
       textRule(node.props.alt ?? '', 0, TEXT_LIMITS.alt, 'props.alt', add, '')
       validateLink(node.props.link, false, add)
       enumRule(node.props.aspect, ENUMS.imageAspect, 'props.aspect', add)

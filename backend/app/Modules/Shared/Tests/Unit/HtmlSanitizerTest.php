@@ -24,6 +24,26 @@ class HtmlSanitizerTest extends TestCase
         $this->assertSame('Title', $this->clean('<h1>Title</h1>'));
     }
 
+    public function test_editor_tables_keep_cells_and_spans_but_lose_widths_and_styles(): void
+    {
+        // What the Tiptap table extension writes.
+        $tiptap = '<table style="min-width: 75px"><colgroup><col style="min-width: 25px"><col style="min-width: 25px"></colgroup><tbody>'
+            .'<tr><th colspan="1" rowspan="1"><p>Size</p></th><th colspan="1" rowspan="1"><p>Price</p></th></tr>'
+            .'<tr><td colspan="2" rowspan="1" style="text-align: right" onclick="x()"><p>Ask us</p></td></tr></tbody></table>';
+
+        $this->assertSame(
+            '<table><tbody><tr><th colspan="1" rowspan="1"><p>Size</p></th><th colspan="1" rowspan="1"><p>Price</p></th></tr>'
+            .'<tr><td colspan="2" rowspan="1"><p>Ask us</p></td></tr></tbody></table>',
+            $this->clean($tiptap),
+        );
+        $this->assertSame(
+            '<table><thead><tr><th>A</th></tr></thead><tbody><tr><td>1</td></tr></tbody></table>',
+            $this->clean('<table><thead><tr><th scope="col" width="90">A</th></tr></thead><tbody><tr><td class="x">1</td></tr></tbody></table>'),
+        );
+        // Spans must be plain positive numbers.
+        $this->assertStringNotContainsString('colspan', $this->clean('<table><tr><td colspan="-2">1</td><td colspan="x">2</td></tr></table>'));
+    }
+
     public function test_links_are_limited_to_safe_schemes_and_new_tabs_get_noopener(): void
     {
         $this->assertSame('<a>x</a>', $this->clean('<a href="javascript:alert(1)">x</a>'));

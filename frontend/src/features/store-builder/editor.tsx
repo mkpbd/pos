@@ -72,6 +72,7 @@ import { hasSpacingHandles, setSpacing, spacingAt } from './spacing-drag'
 import type { ResizePhase, ResizeRow } from './column-handles'
 import { resetColumnWidth, resizeColumns, setColumnWidth } from './column-resize'
 import { EditorUiContext, nodeLabel, nodeName, useCommands, useEditorUi, type EditorUi } from './commands'
+import { PhoneStacksProvider, phoneStacksIn, usePhoneStacks } from './phone-stacks'
 import { ElementIcon } from './element-icon'
 import { globalKeys, useGlobalEntries, useGlobalsQuery } from './global-api'
 import { GlobalDocBar, GlobalDocPanel, GlobalRefPanel, GlobalSectionsPanel } from './global-panel'
@@ -309,13 +310,17 @@ export function Editor({ registry, canvasContext, autosaveOverrides }: EditorPro
       openGlobal,
     }
   }, [registry, canCustomHtml, documentKind, documentKey, globalContext, org, globals, openGlobal])
+  // RP: columns without a phone width stack on phones, except in the header (its phone layout keeps its row).
+  const phoneStacks = phoneStacksIn(elementContext({ kind: documentKind, key: documentKey, context: globalContext }))
 
   return (
     <EditorUiContext value={ui}>
       {/* Its own provider: the editor renders outside the admin shell. */}
       <TooltipProvider delayDuration={300}>
         <ExperimentsProvider autosave={autosave}>
-          <EditorLayout autosave={autosave} canPublish={canPublish} canSubmit={canSubmit} canCustomHtml={canCustomHtml} canvasContext={canvasContext} registry={registry} queryClient={queryClient} />
+          <PhoneStacksProvider value={phoneStacks}>
+            <EditorLayout autosave={autosave} canPublish={canPublish} canSubmit={canSubmit} canCustomHtml={canCustomHtml} canvasContext={canvasContext} registry={registry} queryClient={queryClient} />
+          </PhoneStacksProvider>
         </ExperimentsProvider>
         <DeleteConfirm ids={deleteIds} onClose={() => setDeleteIds([])} />
         <Later when={copySectionId !== null}>
@@ -612,6 +617,8 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
 
   /* ---------------------------------------------------------------- column widths (B3) ----- */
   const breakpoint = BREAKPOINT[device]
+  // RP: phone widths that apply (columns stack on phones, except in the header's phone layout).
+  const phoneStacks = usePhoneStacks()
   const resizeRow = useMemo<ResizeRow | null>(() => {
     if (several) return null
     const info = findNode(content, selection)
@@ -620,17 +627,17 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
     if (!row || (row.type !== 'section' && row.type !== 'inner_row')) return null
     const columns = (row as Section | InnerRowElement).columns as Column[]
     if (columns.length < 2) return null
-    return { rowId: row.id, columns: columns.map((column) => ({ id: column.id, width: widthAt(column.width, breakpoint).value ?? 100 })) }
-  }, [content, selection, breakpoint, several])
+    return { rowId: row.id, columns: columns.map((column) => ({ id: column.id, width: widthAt(column.width, breakpoint, phoneStacks).value ?? 100 })) }
+  }, [content, selection, breakpoint, several, phoneStacks])
   // One drag = one undo step, however long it takes.
   const resizeSession = useRef<string | null>(null)
   const onResize = useCallback(
     (rowId: string, index: number, left: number, phase: ResizePhase) => {
       resizeSession.current ??= `resize:${rowId}:${index}:${Date.now()}`
-      store.getState().apply((c) => resizeColumns(c, rowId, index, left, breakpoint), { coalesceKey: resizeSession.current, coalesceWindow: Number.POSITIVE_INFINITY })
+      store.getState().apply((c) => resizeColumns(c, rowId, index, left, breakpoint, 0, phoneStacks), { coalesceKey: resizeSession.current, coalesceWindow: Number.POSITIVE_INFINITY })
       if (phase === 'end') resizeSession.current = null
     },
-    [breakpoint, store],
+    [breakpoint, store, phoneStacks],
   )
 
   /* ---------------------------------------------------------------- canvas data ------------ */
@@ -2141,7 +2148,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
                         return
                       }
                       const width = command.width
-                      return void state.apply((c) => setColumnWidth(c, command.columnId, bp, width))
+                      return void state.apply((c) => setColumnWidth(c, command.columnId, bp, width, phoneStacks))
                     }
                     case 'open-site-styles':
                       return setStylesOpen(true)

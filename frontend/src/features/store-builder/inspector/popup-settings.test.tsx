@@ -88,6 +88,12 @@ describe('Popup settings panel', () => {
     expect(screen.getByText(/Bars move the page instead of covering it/)).toBeInTheDocument()
   })
 
+  it('RP: a box can span the screen width', async () => {
+    const { user, settings } = setup()
+    await choose(user, 'Size', 'Full width')
+    expect(settings()?.width).toBe('full')
+  })
+
   it('trigger: on scroll asks how far; on leaving asks the phone fallback (20 s by default); a wrong number is explained', async () => {
     const { user, settings, last } = setup()
     await choose(user, 'Show it when', 'When the shopper scrolls down')

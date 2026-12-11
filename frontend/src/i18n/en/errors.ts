@@ -225,6 +225,7 @@ export const errors = {
   // BN3b (FA2): theme, fonts, custom CSS, festivals.
   'errors.DRAFT_CONFLICT': 'This was changed elsewhere since you opened it. Reload it to continue.',
   'errors.NOTHING_SCHEDULED': 'Nothing is scheduled to be published.',
+  'errors.CUSTOM_CSS_FORBIDDEN': 'Only people allowed to edit custom CSS can change it.',
   'errors.CUSTOM_CSS_REJECTED': 'This CSS contains something that isn’t allowed. Check the list of what isn’t allowed and try again.',
   'errors.INVALID_FONT': 'The file is not a WOFF2 font. Convert the font to WOFF2 (at most 500 KB) and try again.',
   'errors.FONT_LIMIT_REACHED': 'A store can have at most {limit} own fonts. Delete one you no longer use first.',

@@ -1347,7 +1347,7 @@ export function elementPropProblems(type: string, props: unknown): PropProblem[]
 export const B8B_ENUMS = {
   popupLayout: ['modal', 'slide_in', 'bar_top', 'bar_bottom', 'fullscreen'],
   popupPosition: ['bottom_left', 'bottom_right'],
-  popupWidth: ['sm', 'md', 'lg'],
+  popupWidth: ['sm', 'md', 'lg', 'full'],
   popupTrigger: ['on_load', 'on_scroll', 'on_exit'],
   popupFrequency: ['every_page_view', 'once_per_session', 'once_every_days', 'once_forever'],
   popupPages: ['all', 'home', 'shop', 'paths'],

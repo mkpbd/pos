@@ -2,8 +2,12 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Image from '@tiptap/extension-image'
+import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import {
+  BetweenHorizontalEndIcon,
+  BetweenVerticalEndIcon,
   BoldIcon,
+  Grid2x2XIcon,
   Heading2Icon,
   Heading3Icon,
   Heading4Icon,
@@ -16,6 +20,9 @@ import {
   QuoteIcon,
   Redo2Icon,
   StrikethroughIcon,
+  TableColumnsSplitIcon,
+  TableIcon,
+  TableRowsSplitIcon,
   UnderlineIcon,
   Undo2Icon,
 } from 'lucide-react'
@@ -158,6 +165,9 @@ function Toolbar({ editor, disabled }: { editor: Editor; disabled: boolean }) {
       quote: e.isActive('blockquote'),
       canUndo: e.can().undo(),
       canRedo: e.can().redo(),
+      table: e.isActive('table'),
+      canDeleteRow: e.isActive('table') && e.can().deleteRow(),
+      canDeleteColumn: e.isActive('table') && e.can().deleteColumn(),
     }),
   })
   const chain = () => editor.chain().focus()
@@ -187,6 +197,16 @@ function Toolbar({ editor, disabled }: { editor: Editor; disabled: boolean }) {
       <ToolButton label={t('content.editor.divider')} disabled={disabled} onClick={() => chain().setHorizontalRule().run()}><MinusIcon /></ToolButton>
       <LinkButton editor={editor} disabled={disabled} />
       <ToolButton label={t('content.editor.image')} disabled={disabled} onClick={() => setPicking(true)}><ImageIcon /></ToolButton>
+      <ToolButton label={t('content.editor.table')} disabled={disabled || state.table} onClick={() => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}><TableIcon /></ToolButton>
+      {state.table && (
+        <div role="group" aria-label={t('content.editor.tableControls')} className="flex items-center gap-0.5 rounded-md bg-accent/50 px-0.5">
+          <ToolButton label={t('content.editor.addRow')} disabled={disabled} onClick={() => chain().addRowAfter().run()}><BetweenHorizontalEndIcon /></ToolButton>
+          <ToolButton label={t('content.editor.addColumn')} disabled={disabled} onClick={() => chain().addColumnAfter().run()}><BetweenVerticalEndIcon /></ToolButton>
+          <ToolButton label={t('content.editor.deleteRow')} disabled={disabled || !state.canDeleteRow} onClick={() => chain().deleteRow().run()}><TableRowsSplitIcon /></ToolButton>
+          <ToolButton label={t('content.editor.deleteColumn')} disabled={disabled || !state.canDeleteColumn} onClick={() => chain().deleteColumn().run()}><TableColumnsSplitIcon /></ToolButton>
+          <ToolButton label={t('content.editor.deleteTable')} disabled={disabled} onClick={() => chain().deleteTable().run()}><Grid2x2XIcon /></ToolButton>
+        </div>
+      )}
       <span className="mx-1 h-5 w-px bg-border" aria-hidden />
       <ToolButton label={t('content.editor.undo')} disabled={disabled || !state.canUndo} onClick={() => chain().undo().run()}><Undo2Icon /></ToolButton>
       <ToolButton label={t('content.editor.redo')} disabled={disabled || !state.canRedo} onClick={() => chain().redo().run()}><Redo2Icon /></ToolButton>
@@ -197,7 +217,7 @@ function Toolbar({ editor, disabled }: { editor: Editor; disabled: boolean }) {
 
 /**
  * Rich text with the formatting the server keeps (headings 2–4, emphasis, lists, quotes,
- * links, images from the media library). The server sanitizes again on save; this editor
+ * links, images from the media library, tables). The server sanitizes again on save; this editor
  * only offers what survives. Emits "" for an empty document.
  */
 export function RichTextEditor({ value, onChange, label, id, invalid, disabled = false, className, lang }: Props) {
@@ -210,6 +230,11 @@ export function RichTextEditor({ value, onChange, label, id, invalid, disabled =
         link: { openOnClick: false, autolink: true, defaultProtocol: 'https' },
       }),
       Image,
+      // RT: column widths are not kept by the server, so no resizing.
+      Table.configure({ resizable: false }),
+      TableRow,
+      TableHeader,
+      TableCell,
     ],
     content: value,
     editable: !disabled,

@@ -185,7 +185,7 @@ export function PopupSettingsPanel({ settings, document, problems, bangla, onCom
           <ChoiceField
             label={t('builderInspector.group.size')}
             value={p.width}
-            options={[{ value: 'sm', label: t('builderInspector.form.small') }, { value: 'md', label: t('builderInspector.form.medium') }, { value: 'lg', label: t('builderInspector.form.large') }]}
+            options={[{ value: 'sm', label: t('builderInspector.form.small') }, { value: 'md', label: t('builderInspector.form.medium') }, { value: 'lg', label: t('builderInspector.form.large') }, { value: 'full', label: t('builderInspector.form.fullWidth') }]}
             onChange={(width) => set({ ...p, width })}
           />
         )}

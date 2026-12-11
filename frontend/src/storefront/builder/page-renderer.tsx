@@ -1,11 +1,12 @@
 import { memo, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { MediaImage } from '../components/media-image'
+import { pictureFocal } from '../focal'
 import { MenuLink } from '../components/menu-link'
 import { RichText } from '../components/rich-text'
 import { SectionItem } from '../sections/section-renderer'
 import type { SectionPreviewState, StoreSection } from '../types'
-import { aspectRatioCss, colorCss, compileStyles, hasStyleHeight, motionTargets, parallaxOf, pointerEffects, scopePrefix, scrollRanges } from './compile-styles'
+import { aspectRatioCss, colorCss, compileStyles, hasStyleHeight, motionTargets, parallaxOf, phoneColumnWidth, pointerEffects, scopePrefix, scrollRanges } from './compile-styles'
 import { B4ElementContent } from './elements'
 import { isB4Type } from './elements/b4-types'
 import { B6ElementContent } from './elements/b6'
@@ -37,7 +38,7 @@ import { backgroundFxOf } from './background-fx-model'
 import { SCROLL_GATE_ATTRIBUTE } from './scroll-css'
 import { useKenBurns, useScrollEffects, useScrollMotionOn } from './scroll-link'
 import { isWrappedSectionType, NODE_ID } from './registry'
-import { ColumnWidthCtx, DeviceOrderCtx, GlobalDocumentCtx, PageCtx, usePage } from './render-context'
+import { ColumnWidthCtx, DeviceOrderCtx, GlobalDocumentCtx, PageCtx, PhoneHeaderCtx, usePage } from './render-context'
 import { DEVICE_ORDER_ROOT, orderedChildren } from './device-order'
 import { useViewportDevice } from './use-viewport-device'
 import { PreviewMark } from './preview-mark'
@@ -186,11 +187,13 @@ function SectionNode({ section, sticky }: { section: RenderSection; sticky: bool
 
 function Columns({ columns, rowId, nested }: { columns: RenderColumn[]; rowId: string; nested: boolean }) {
   const { device, order } = useContext(DeviceOrderCtx)
+  // RP: the widths that apply, phones included (stacked unless set; the header's phone layout keeps its row).
+  const stack = !useContext(PhoneHeaderCtx)
   const list = Array.isArray(columns) ? columns.filter((column) => typeof column?.id === 'string' && NODE_ID.test(column.id)) : []
   return (
     <div className="b-row" data-b-row={rowId}>
       {list.map((column) => (
-        <ColumnWidthCtx.Provider key={column.id} value={normalizeWidth(column.width)}>
+        <ColumnWidthCtx.Provider key={column.id} value={shownWidths(column.width, stack)}>
           <div className="b-col" data-b={column.id}>
             {/* B12: the device's own element order (DOM order = visual order). */}
             {orderedChildren(column.id, Array.isArray(column.elements) ? column.elements : [], order, device).map((element) => (
@@ -298,9 +301,16 @@ function TextElement({ id, html, effect }: { id: string; html: string; effect: u
   return <RichText ref={ref} data-b={id} html={html} className={fx.className} style={fx.style} {...fx.attributes} />
 }
 
+/** RP: a column's widths with the phone width that applies (see phoneColumnWidth). */
+function shownWidths(raw: unknown, stack: boolean): { base: number; tablet?: number; mobile?: number } {
+  const width = normalizeWidth(raw)
+  return { ...width, mobile: phoneColumnWidth(width, stack) ?? width.tablet ?? width.base }
+}
+
 function imageSizes(width: { base: number; tablet?: number; mobile?: number }): string {
   const tablet = width.tablet ?? width.base
-  const mobile = width.mobile ?? tablet
+  // RP: columns stack on phones unless they have a phone width.
+  const mobile = width.mobile ?? 100
   return `(max-width: 639px) ${mobile}vw, (max-width: 1023px) ${tablet}vw, ${width.base}vw`
 }
 
@@ -309,6 +319,9 @@ function Image({ element }: { element: Extract<RenderElement, { type: 'image' }>
   const width = useContext(ColumnWidthCtx)
   const mediaId = element.props?.media_id
   const media = typeof mediaId === 'string' && Object.hasOwn(page.media ?? {}, mediaId) ? page.media[mediaId] : undefined
+  // RP: the optional phone picture (shown below 640 px through a <source>).
+  const phoneId = element.props?.mobile_media_id
+  const phone = typeof phoneId === 'string' && phoneId !== mediaId && Object.hasOwn(page.media ?? {}, phoneId) ? page.media[phoneId] : undefined
   const ratio = aspectRatioCss(element.props?.aspect)
   const fit = oneOf(element.props?.fit, ENUMS.imageFit) ?? 'cover'
   const alt = typeof element.props?.alt === 'string' ? element.props.alt : ''
@@ -325,13 +338,26 @@ function Image({ element }: { element: Extract<RenderElement, { type: 'image' }>
   // R1: a box with an aspect ratio or a height (style) is filled with the picture's fit; otherwise the
   // picture keeps its own shape. Phones without a height of their own get `height:auto` (compileStyles).
   const boxed = ratio !== undefined || hasStyleHeight(element.style)
-  const img = (
+  const imgClass = cn('block w-full', boxed ? (fit === 'contain' ? 'h-full object-contain' : 'h-full object-cover') : 'h-auto')
+  // RP: with a phone picture each keeps its own focal point (CSS variables instead of an inline position).
+  const focal = phone ? pictureFocal(media, phone, 'sm') : undefined
+  const picture = (
     <MediaImage
-      media={{ id: mediaId as string, ...media, alt: alt || media.alt }}
+      media={{ id: mediaId as string, ...media, alt: alt || media.alt, ...(phone ? { focal: null } : {}) }}
       sizes={imageSizes(width)}
       priority={priority}
-      className={cn('block w-full', boxed ? (fit === 'contain' ? 'h-full object-contain' : 'h-full object-cover') : 'h-auto')}
+      className={cn(imgClass, focal?.className)}
+      style={focal?.style}
     />
+  )
+  const img = phone ? (
+    // The phone picture's own width / height, so the box takes its shape (no jump while it loads).
+    <picture className={cn('block', boxed && 'h-full')}>
+      <source media="(max-width: 639px)" srcSet={phone.srcset || phone.url} sizes="100vw" width={phone.width} height={phone.height} />
+      {picture}
+    </picture>
+  ) : (
+    picture
   )
   return (
     <div data-b={element.id} className="b-image overflow-hidden" style={ratio ? { aspectRatio: ratio } : undefined} {...kenBurns}>
@@ -510,7 +536,9 @@ export function PageRenderer({
   const priorityImage = useMemo(() => (validScope === 'page' ? priorityImageElement(drawnSections, page.media ?? {}, order, device) : null), [validScope, drawnSections, page.media, order, device])
   // B19: the LCP picture never waits for a scroll effect.
   const noScroll = useMemo(() => new Set(priorityImage ? [priorityImage] : []), [priorityImage])
-  const css = useMemo(() => compileStyles(sections, { media: page.media ?? {}, scope: validScope, noScroll }), [sections, page.media, validScope, noScroll])
+  // RP: the header's phone layout keeps its columns side by side (no phone stacking).
+  const keepPhoneColumns = useContext(PhoneHeaderCtx)
+  const css = useMemo(() => compileStyles(sections, { media: page.media ?? {}, scope: validScope, noScroll, keepPhoneColumns }), [sections, page.media, validScope, noScroll, keepPhoneColumns])
   // B22c: a page whose sections alone changed (an edit on the editor canvas) keeps the context, so
   // the memoized sections that didn't change skip drawing; any other change gives a new context.
   const [contextPage, setContextPage] = useState(page)

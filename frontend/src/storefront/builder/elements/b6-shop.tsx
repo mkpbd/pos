@@ -291,7 +291,7 @@ function LookCard({ id, product, x, y, onClose }: { id: string; product: Card; x
           </Link>
           <CardPrice product={product} pricing={pricing} />
         </div>
-        <button type="button" onClick={onClose} aria-label={t('content.builder.look.close', { name: product.name })} className="-mt-1 -mr-1 grid size-8 shrink-0 place-items-center rounded-full hover:bg-sf-canvas">
+        <button type="button" onClick={onClose} aria-label={t('content.builder.look.close', { name: product.name })} className="-mt-1 -mr-1 grid size-8 shrink-0 place-items-center rounded-full hover:bg-sf-canvas pointer-coarse:size-10">
           <XIcon aria-hidden className="size-4" />
         </button>
       </div>

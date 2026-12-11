@@ -21,7 +21,12 @@ import { isModalLayout, popupScope } from './rules'
 
 export type PopupCloseReason = 'close' | 'overlay' | 'escape' | 'dismiss' | 'link'
 
-const WIDTHS = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-3xl' } as const
+/**
+ * RP: `full` spans the screen width. A modal goes edge to edge (no side gap, square corners);
+ * a slide-in keeps its 1rem gaps from the screen edges (it is a corner card); bars are always
+ * full width and full screen covers the screen, so neither has a width.
+ */
+const WIDTHS = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-3xl', full: 'max-w-none' } as const
 
 const FOCUSABLE = 'a[href], area[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), iframe, [tabindex]:not([tabindex="-1"]), [contenteditable="true"]'
 
@@ -274,9 +279,13 @@ export function PopupFrame({ id, settings, page, mode = 'live', onClose, onActed
     )
   } else {
     const fullscreen = layout === 'fullscreen'
+    const fullWidth = !fullscreen && settings.width === 'full'
     const dimmed = settings.overlay
     node = (
-      <div className={cn('b-popup-layer inset-0 z-[60] flex justify-center', live ? 'fixed items-center' : 'absolute items-start', !fullscreen && (live ? 'p-4' : 'px-4 py-12'))} data-testid="popup-layer">
+      <div
+        className={cn('b-popup-layer inset-0 z-[60] flex justify-center', live ? 'fixed items-center' : 'absolute items-start', !fullscreen && (live ? (fullWidth ? 'py-4' : 'p-4') : fullWidth ? 'py-12' : 'px-4 py-12'))}
+        data-testid="popup-layer"
+      >
         <div
           aria-hidden="true"
           data-testid="popup-overlay"
@@ -294,7 +303,7 @@ export function PopupFrame({ id, settings, page, mode = 'live', onClose, onActed
             fullscreen
               ? // Fullscreen always covers the page with the store's surface (text stays readable); `overlay` only dims behind it while it enters.
                 'flex h-full w-full items-center bg-sf-surface'
-              : cn('w-full rounded-sf-card bg-sf-surface shadow-xl', live && 'max-h-[90dvh]', WIDTHS[settings.width] ?? WIDTHS.md),
+              : cn('w-full bg-sf-surface shadow-xl', fullWidth ? 'rounded-none' : 'rounded-sf-card', live && 'max-h-[90dvh]', WIDTHS[settings.width] ?? WIDTHS.md),
             live && 'animate-in fade-in-0 zoom-in-95 duration-200 motion-reduce:animate-none',
           )}
         >

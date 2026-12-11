@@ -17,9 +17,12 @@ use Illuminate\Support\Collection;
 final class CmsPresenter
 {
     /**
+     * RP: `html_mode` always; `custom_css` only with `$withCss` (holders of storefront.custom_css,
+     * like the theme's), `has_custom_css` always.
+     *
      * @return array<string, mixed>
      */
-    public static function page(CmsPage $p, bool $withBody): array
+    public static function page(CmsPage $p, bool $withBody, bool $withCss = false): array
     {
         $data = [
             'id' => $p->id,
@@ -32,7 +35,12 @@ final class CmsPresenter
             'seo_title' => $p->seo_title,
             'seo_description' => $p->seo_description,
             'updated_at' => $p->updated_at?->toIso8601String(),
+            'html_mode' => $p->html_mode,
+            'has_custom_css' => $p->custom_css !== null,
         ];
+        if ($withCss) {
+            $data['custom_css'] = $p->custom_css;
+        }
         if ($withBody) {
             $data['body_html'] = $p->body_html;
             // E12b: {bn: {title, body_html, seo_title, seo_description}}.
@@ -44,13 +52,14 @@ final class CmsPresenter
 
     /**
      * A visible page as the storefront shows it, in `$locale` (per-field fallback, E12b).
+     * RP: `html_mode` and `custom_css` (the store wraps it in `[data-cms-page="<slug>"]{…}`).
      *
      * @return array<string, mixed>
      */
     public static function publicPage(CmsPage $p, string $locale): array
     {
-        $data = self::page($p, true);
-        unset($data['id'], $data['status'], $data['is_visible'], $data['translations']);
+        $data = self::page($p, true, true);
+        unset($data['id'], $data['status'], $data['is_visible'], $data['translations'], $data['has_custom_css']);
 
         return array_replace($data, Translations::pickMany($p, ['title', 'body_html', 'seo_title', 'seo_description'], $locale));
     }

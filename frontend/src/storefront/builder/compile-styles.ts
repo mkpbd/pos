@@ -43,6 +43,11 @@ export type CompileOptions = {
    * likely LCP never waits for a scroll).
    */
   noScroll?: ReadonlySet<string>
+  /**
+   * RP: columns without a phone width of their own keep the tablet / desktop width on phones
+   * instead of stacking — the header's phone layout (a logo, menu and cart row stays one row).
+   */
+  keepPhoneColumns?: boolean
 }
 
 const SCOPE = /^[a-z][a-z0-9-]{0,31}$/
@@ -304,6 +309,75 @@ function addRule(rules: Rule[], selector: string, declarations: string[]) {
   if (declarations.length > 0) rules.push({ selector, declarations })
 }
 
+/* ----------------------------------------------------------------------------------------------
+ * RP: phones without the owner's own phone values. A value the owner sets for Phone always wins;
+ * these apply only where that value is empty, inside the phone media query (desktop and tablet
+ * output unchanged). Lengths in px, rem or em count (rem / em as 16 px); %, vh and vw are left alone.
+ * Each rule never makes a value smaller than its threshold, so a bigger value never ends up
+ * smaller on a phone than a smaller one.
+ * -------------------------------------------------------------------------------------------- */
+
+/** RP: text above 28 px → max(28 px, 70 %), whole px. */
+export const PHONE_TEXT = { above: 28, factor: 0.7 } as const
+/** RP: padding / margin above 32 px (either sign) → max(32 px, 50 %), whole px, sign kept. */
+export const PHONE_SPACE = { above: 32, factor: 0.5 } as const
+/** RP: a section / inner row taller than 600 px (no background picture or video) → at most the phone's screen. */
+export const PHONE_MIN_HEIGHT = 600
+
+const PX_LENGTH = /^(-?)(\d{1,4}(?:\.\d{1,2})?)(px|rem|em)$/
+
+/** A length in px (rem / em × 16), or null for %, vh, vw and anything else. */
+function lengthPx(value: unknown): number | null {
+  const match = typeof value === 'string' ? PX_LENGTH.exec(value) : null
+  if (!match) return null
+  const amount = Number(match[2]) * (match[3] === 'px' ? 1 : 16)
+  return match[1] === '-' ? -amount : amount
+}
+
+/** RP: the phone font size for a wider device's size, or undefined when it stays as is. */
+export function phoneFontSize(size: unknown): string | undefined {
+  const px = lengthPx(size)
+  if (px === null || px <= PHONE_TEXT.above) return undefined
+  return `${Math.max(PHONE_TEXT.above, Math.round(px * PHONE_TEXT.factor))}px`
+}
+
+/** RP: the phone padding / margin for a wider device's value, or undefined when it stays as is. */
+export function phoneSpacing(value: unknown): string | undefined {
+  const px = lengthPx(value)
+  if (px === null || Math.abs(px) <= PHONE_SPACE.above) return undefined
+  const size = Math.max(PHONE_SPACE.above, Math.round(Math.abs(px) * PHONE_SPACE.factor))
+  return `${px < 0 ? '-' : ''}${size}px`
+}
+
+/** Whether a section / inner row has a background picture, video or moving background on any device (its height frames it). */
+function hasPictureBackground(style: ResponsiveStyle): boolean {
+  if (style.base?.background_fx) return true
+  return (['base', 'tablet', 'mobile'] as const).some((bp) => {
+    const background = style[bp]?.background
+    return background?.type === 'image' || background?.video !== undefined
+  })
+}
+
+/** RP: the automatic phone declarations of one node (text, spacing, and a section's minimum height). */
+function phoneAutoDeclarations(style: ResponsiveStyle, kind: Kind): string[] {
+  const { base, tablet, mobile } = style
+  const out: string[] = []
+  if (mobile?.typography?.size === undefined) out.push(...declaration('font-size', phoneFontSize(tablet?.typography?.size ?? base?.typography?.size)))
+  for (const box of ['margin', 'padding'] as const) {
+    for (const side of ['top', 'right', 'bottom', 'left'] as const) {
+      if (mobile?.spacing?.[box]?.[side] !== undefined) continue
+      out.push(...declaration(`${box}-${side}`, phoneSpacing(tablet?.spacing?.[box]?.[side] ?? base?.spacing?.[box]?.[side])))
+    }
+  }
+  if (kind === 'section' && mobile?.size?.min_height === undefined && !hasPictureBackground(style)) {
+    const minHeight = tablet?.size?.min_height ?? base?.size?.min_height
+    const px = lengthPx(minHeight)
+    // Browsers without svh drop this and keep the wider value.
+    if (px !== null && px > PHONE_MIN_HEIGHT) out.push(...declaration('min-height', `min(${minHeight}, 100svh)`))
+  }
+  return out
+}
+
 function compileNodeStyle(
   out: Output,
   id: string,
@@ -315,6 +389,8 @@ function compileNodeStyle(
 ) {
   const style: ResponsiveStyle = normalizeStyle(rawStyle)
   const selector = selectorFor(id, options)
+  // RP: big text, spacing and section heights shrink on phones unless the owner set a phone value.
+  const extras: Partial<Record<Breakpoint, string[]>> = { ...extra, mobile: [...(extra.mobile ?? []), ...phoneAutoDeclarations(style, kind)] }
   const breakpoints = ['base', 'tablet', 'mobile'] as const
   // B20: sections and inner rows with a moving background hand their overlay to that layer (every breakpoint).
   const fxScrim = kind === 'section' && style.base?.background_fx !== undefined
@@ -331,7 +407,7 @@ function compileNodeStyle(
 
   breakpoints.forEach((breakpoint, index) => {
     const declarations = compiled[index]!
-    addRule(out[breakpoint], selector, [...(extra[breakpoint] ?? []), ...(breakpoint === 'base' ? scrimReset : []), ...declarations.self, ...(breakpoint === 'base' ? transition : [])])
+    addRule(out[breakpoint], selector, [...(extras[breakpoint] ?? []), ...(breakpoint === 'base' ? scrimReset : []), ...declarations.self, ...(breakpoint === 'base' ? transition : [])])
     addRule(out[breakpoint], `${scopePrefix(options.scope)}[data-b-row="${id}"]`, declarations.row)
     addRule(out[breakpoint], `${selector}:hover,${selector}:focus-visible`, declarations.hover)
   })
@@ -667,15 +743,27 @@ function compileVisibility(out: Output, id: string, visibility: unknown, options
   if (v.mobile === false) out.hideMobile.push(selector)
 }
 
+/**
+ * RP: a column's width on phones when the owner set none: the full row (columns stack). With
+ * `stack` false (the header's phone layout) the tablet / desktop width carries on (undefined here:
+ * no phone rule). The owner's phone width always wins.
+ */
+export function phoneColumnWidth(width: { mobile?: number }, stack = true): number | undefined {
+  return width.mobile ?? (stack ? 100 : undefined)
+}
+
 function compileColumns(out: Output, columns: unknown, options: CompileOptions) {
   if (!Array.isArray(columns)) return
   for (const column of columns as ColumnLike[]) {
     if (typeof column !== 'object' || column === null || !validId(column.id)) continue
     const width = normalizeWidth(column.width)
+    const phone = phoneColumnWidth(width, options.keepPhoneColumns !== true)
+    // An automatic full row is written only where the wider width isn't already the full row.
+    const mobile = width.mobile === undefined && phone === (width.tablet ?? width.base) ? undefined : phone
     const widths: Partial<Record<Breakpoint, string[]>> = {
       base: [`flex:0 1 ${columnBasis(width.base)}`],
       tablet: width.tablet === undefined ? [] : [`flex:0 1 ${columnBasis(width.tablet)}`],
-      mobile: width.mobile === undefined ? [] : [`flex:0 1 ${columnBasis(width.mobile)}`],
+      mobile: mobile === undefined ? [] : [`flex:0 1 ${columnBasis(mobile)}`],
     }
     compileNodeStyle(out, column.id, 'column', column.style, options, widths)
     if (Array.isArray(column.elements)) for (const element of column.elements as NodeLike[]) compileElement(out, element, options)
@@ -736,7 +824,14 @@ const SECTION_RULES = new WeakMap<object, { options: CompileOptions; out: Output
 
 function sectionOutput(section: NodeLike, compileOptions: CompileOptions): Output {
   const hit = SECTION_RULES.get(section)
-  if (hit && hit.options.media === compileOptions.media && hit.options.scope === compileOptions.scope && hit.options.noScroll === compileOptions.noScroll) return hit.out
+  if (
+    hit &&
+    hit.options.media === compileOptions.media &&
+    hit.options.scope === compileOptions.scope &&
+    hit.options.noScroll === compileOptions.noScroll &&
+    hit.options.keepPhoneColumns === compileOptions.keepPhoneColumns
+  )
+    return hit.out
   const out = emptyOutput()
   const staggered = new Set(motionTargets([section]).flatMap((target) => target.children))
   const options: CompileOptions = { ...compileOptions, staggered }

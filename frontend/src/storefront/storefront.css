@@ -324,8 +324,7 @@
   & blockquote { border-left: 4px solid var(--sf-accent); padding-left: 1em; font-style: italic; }
   & img { max-width: 100%; height: auto; border-radius: var(--sf-radius-card); }
   & hr { border-top: 1px solid var(--sf-border); }
-  & table { width: 100%; border-collapse: collapse; display: block; overflow-x: auto; }
-  & th, & td { border: 1px solid var(--sf-border); padding: 0.5em 0.75em; text-align: left; }
+  /* Tables: the RT block at the end of this file. */
   & figcaption { font-size: 0.875rem; text-align: center; margin-top: 0.5em; }
   /* A heading that opens the text sits at the top of its box, not 1.5em below it. */
   & > :first-child { margin-top: 0; }
@@ -374,6 +373,11 @@ html:lang(bn) body {
 .b-col { --b-align: flex-start; display: flex; flex-direction: column; gap: 1rem; min-width: 0; flex: 0 1 100%; }
 /* R1: an element never gets wider than its column (a 600px width on a phone); :where keeps a builder max_width winning. */
 :where(.b-col) > [data-b] { max-width: 100%; }
+/*
+ * RP: a long word or link in builder content wraps instead of pushing the page wider than a phone.
+ * `break-word` (not `anywhere`) only breaks what would overflow, so tables and rows keep their sizes.
+ */
+:where(.b-col) { overflow-wrap: break-word; }
 .b-button { align-self: var(--b-align); }
 .b-button.b-full-width { align-self: stretch; }
 .b-spacer { height: 1.5rem; }
@@ -873,3 +877,20 @@ header.sticky[data-testid="site-header"] { top: var(--sf-popup-bar-top, 0px); }
   .sf-added-mark { animation: sf-added-in 220ms cubic-bezier(0.2, 0.7, 0.2, 1); }
 }
 @keyframes sf-added-in { from { opacity: 0; transform: scale(0.9); } }
+
+/*
+ * RT: tables in rich text (product descriptions, pages, blog, FAQ, category text, builder text).
+ * The table itself is the scroll box: a table wider than the screen scrolls sideways inside the
+ * text instead of widening the page on a phone. Cells keep a minimum width and wrap whole words,
+ * so a column never squashes to one letter per line. Theme colours, so dark mode follows.
+ */
+.sf-rich-text table {
+  display: block; width: max-content; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;
+  border-collapse: collapse;
+}
+.sf-rich-text :is(th, td) {
+  min-width: 6rem; padding: 0.5em 0.75em; border: 1px solid var(--sf-border);
+  text-align: start; vertical-align: top; white-space: normal; overflow-wrap: break-word;
+}
+.sf-rich-text th { background: color-mix(in srgb, var(--sf-border) 45%, transparent); color: var(--sf-heading); font-weight: 600; }
+.sf-rich-text :is(th, td) > * + * { margin-top: 0.5em; }

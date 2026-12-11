@@ -1300,7 +1300,9 @@ final class ElementRegistry
     public static function mediaIds(string $type, array $props): array
     {
         $ids = match ($type) {
-            'image', 'category_card', 'shop_the_look' => [$props['media_id'] ?? null],
+            // RP: an image's optional phone picture.
+            'image' => [$props['media_id'] ?? null, $props['mobile_media_id'] ?? null],
+            'category_card', 'shop_the_look' => [$props['media_id'] ?? null],
             'gallery', 'image_carousel' => array_column(is_array($props['images'] ?? null) ? $props['images'] : [], 'media_id'),
             'logo_carousel' => array_column(is_array($props['logos'] ?? null) ? $props['logos'] : [], 'media_id'),
             // B8a: before / after photos, team portraits and the photo grid.

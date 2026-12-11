@@ -66,6 +66,22 @@ class OnlineCatalogAdminTest extends TestCase
             ->assertJsonPath('data.listing.short_description', 'Fresh.');
     }
 
+    public function test_product_description_table_from_the_editor_survives_saving(): void
+    {
+        $t = $this->openStore('Berry Kids', 'berry.test');
+        $juice = $this->makeProduct($t['unit']->id, 'Mango Juice 1L', [['MJ-1', '120.00']]);
+
+        $html = '<table style="min-width: 50px"><colgroup><col style="min-width: 25px"><col style="min-width: 25px"></colgroup><tbody>'
+            .'<tr><th colspan="1" rowspan="1"><p>Size</p></th><th colspan="1" rowspan="1"><p>Price</p></th></tr>'
+            .'<tr><td colspan="2" rowspan="1" style="color:red" onmouseover="x()"><p>1 L <script>alert(1)</script></p></td></tr></tbody></table>';
+        $expected = '<table><tbody><tr><th colspan="1" rowspan="1"><p>Size</p></th><th colspan="1" rowspan="1"><p>Price</p></th></tr>'
+            .'<tr><td colspan="2" rowspan="1"><p>1 L </p></td></tr></tbody></table>';
+
+        $this->putJson("/api/v1/online-catalog/products/{$juice['id']}", ['is_published' => false, 'is_featured' => false, 'description_html' => $html])
+            ->assertOk()->assertJsonPath('data.listing.description_html', $expected);
+        $this->getJson("/api/v1/online-catalog/products/{$juice['id']}")->assertOk()->assertJsonPath('data.listing.description_html', $expected);
+    }
+
     public function test_product_listing_validation(): void
     {
         $t = $this->openStore('Berry Kids', 'berry.test');

@@ -6,6 +6,7 @@
 import { useCurrentUserQuery } from '@/features/auth/api'
 import { useT } from '@/i18n/use-i18n'
 import type { Element, PhotoGridElement, PhotoGridImage, ProgressBarsElement, ProgressItem, ReviewWallElement, StoreHoursElement, TeamElement, TeamLink, TeamLinkKind, TeamMember } from '@/storefront/builder/types'
+import { PHONE_GRID_MAX } from '@/storefront/builder/elements/shared'
 import { B8A_LIMITS, B8A_TEXT_LIMITS } from '@/storefront/builder/validate'
 import { moveItemTranslations, type ItemListChange } from './b6-model'
 import { emailOf, emailUrl, LINK_KINDS, linkKindLabel, teamLinkProblem } from './b8a-model'
@@ -127,7 +128,7 @@ export function TeamForm(props: Props<TeamElement>) {
         </ItemList>
       </FormGroup>
       <FormGroup part="advanced" errors={errors} errorKeys={['columns.base', 'columns.mobile', 'columns.tablet', 'style']}>
-        <DeviceColumnsField label={t('builderForms.b8a.team.perRow')} noun={t('builderForms.noun.peopleCap')} value={p.columns} base={B8A_LIMITS.teamColumns} error={errors['columns.base'] ?? errors['columns.tablet'] ?? errors['columns.mobile']} onChange={(columns) => patch(node, onChange, { columns })} />
+        <DeviceColumnsField label={t('builderForms.b8a.team.perRow')} noun={t('builderForms.noun.peopleCap')} value={p.columns} base={B8A_LIMITS.teamColumns} phoneMax={PHONE_GRID_MAX.team} error={errors['columns.base'] ?? errors['columns.tablet'] ?? errors['columns.mobile']} onChange={(columns) => patch(node, onChange, { columns })} />
         <ChoiceField
           label={t('builderForms.common.look')}
           value={p.style}
@@ -220,7 +221,7 @@ export function PhotoGridForm(props: Props<PhotoGridElement>) {
         </ImageListField>
       </FormGroup>
       <FormGroup part="advanced" errors={errors} errorKeys={['columns.base', 'columns.mobile', 'columns.tablet', 'gap', 'hover', 'profile', 'profile.label', 'profile.url']}>
-        <DeviceColumnsField label={t('builderForms.b8a.photos.perRow')} noun={t('builderForms.noun.photosCap')} value={p.columns} base={B8A_LIMITS.photoColumns} error={errors['columns.base'] ?? errors['columns.tablet'] ?? errors['columns.mobile']} onChange={(columns) => patch(node, onChange, { columns })} />
+        <DeviceColumnsField label={t('builderForms.b8a.photos.perRow')} noun={t('builderForms.noun.photosCap')} value={p.columns} base={B8A_LIMITS.photoColumns} phoneMax={PHONE_GRID_MAX.photo_grid} error={errors['columns.base'] ?? errors['columns.tablet'] ?? errors['columns.mobile']} onChange={(columns) => patch(node, onChange, { columns })} />
         <ChoiceField label={t('builderForms.b6.gallery.gap')} value={p.gap} error={errors.gap} options={[{ value: 'none', label: t('builderForms.b6.chart.values.none') }, { value: 'sm', label: t('builderForms.common.size.sm') }, { value: 'md', label: t('builderForms.common.size.md') }]} onChange={(gap) => patch(node, onChange, { gap })} />
         <ChoiceField
           label={t('builderForms.b8a.photos.hover')}

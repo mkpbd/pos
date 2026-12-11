@@ -18,7 +18,7 @@ import { B8A_ENUMS, B8A_LIMITS, B8A_TEXT_LIMITS, listItems, normalizeColumns, on
 import { BuilderImg } from './b8a-img'
 import { useB8aData } from './b8a-shared'
 import { isReviewWallData, isStoreHoursData } from './guards'
-import { str, type El } from './shared'
+import { PHONE_GRID_MAX, phoneGridColumns, str, type El } from './shared'
 import { displayOrder, formatTime, hoursOf, openStatus, weekdayName, zonedNow, type Hours, type OpenStatus } from './store-hours'
 
 /*
@@ -26,8 +26,8 @@ import { displayOrder, formatTime, hoursOf, openStatus, weekdayName, zonedNow, t
  */
 
 /** CSS variables of the shared column grid (`.b-gallery-grid`: base, tablet, mobile). */
-function gridVars(columns: { base: number; tablet?: number; mobile?: number }, gap: string): CSSProperties {
-  return { '--b-cols': columns.base, '--b-cols-t': columns.tablet ?? columns.base, '--b-cols-m': columns.mobile ?? columns.tablet ?? columns.base, '--b-gallery-gap': gap } as CSSProperties
+function gridVars(columns: { base: number; tablet?: number; mobile?: number }, gap: string, phone: number): CSSProperties {
+  return { '--b-cols': columns.base, '--b-cols-t': columns.tablet ?? columns.base, '--b-cols-m': phone, '--b-gallery-gap': gap } as CSSProperties
 }
 
 /* -------------------------------------------------------------------------------------------- */
@@ -67,12 +67,14 @@ export function TeamElement({ element }: { element: El<'team'> }) {
   if (members.length === 0) return <DraftPlaceholder element={element} />
   const style = oneOf(p.style, B8A_ENUMS.teamStyle) ?? 'card'
   const columns = normalizeColumns(p.columns, B8A_LIMITS.teamColumns, 3)
+  // RP: at most two across on phones unless the owner set a phone count.
+  const phone = phoneGridColumns(columns, PHONE_GRID_MAX.team)
 
   return (
-    <ul data-b={element.id} aria-label={t('content.builder.team.label')} className="b-team b-gallery-grid" style={gridVars(columns, '1.5rem')} data-style={style} data-testid="builder-team">
+    <ul data-b={element.id} aria-label={t('content.builder.team.label')} className="b-team b-gallery-grid" style={gridVars(columns, '1.5rem', phone)} data-style={style} data-testid="builder-team">
       {members.map((member) => (
         <li key={member.id}>
-          <TeamCard member={member} style={style} columns={columns.base} />
+          <TeamCard member={member} style={style} columns={columns.base} phone={phone} />
         </li>
       ))}
     </ul>
@@ -84,10 +86,10 @@ function useMediaMap(): Record<string, BuilderMedia> {
   return usePage().page.media ?? {}
 }
 
-function TeamCard({ member, style, columns }: { member: Member; style: 'card' | 'plain' | 'circle'; columns: number }) {
+function TeamCard({ member, style, columns, phone }: { member: Member; style: 'card' | 'plain' | 'circle'; columns: number; phone: number }) {
   const { t } = useLocale()
   const circle = style === 'circle'
-  const sizes = `(max-width: 639px) 50vw, ${Math.round(100 / columns)}vw`
+  const sizes = `(max-width: 639px) ${Math.round(100 / phone)}vw, ${Math.round(100 / columns)}vw`
   return (
     <article className={cn('flex h-full flex-col gap-3', style === 'card' && 'overflow-hidden rounded-sf-card border bg-sf-surface', circle && 'items-center text-center')} data-testid="team-member">
       <div className={cn('overflow-hidden bg-sf-canvas', circle ? 'aspect-square w-32 rounded-full' : 'aspect-square w-full', style === 'plain' && 'rounded-sf-card')}>
@@ -254,7 +256,9 @@ export function PhotoGridElement({ element }: { element: El<'photo_grid'> }) {
   const hover = oneOf(p.hover, B8A_ENUMS.photoHover) ?? 'overlay'
   const profile = p.profile && typeof p.profile === 'object' ? { label: str((p.profile as Record<string, unknown>).label).slice(0, L['profile.label']).trim(), url: safeUrl((p.profile as Record<string, unknown>).url) } : null
   const newTab = t('shell.footer.newTab')
-  const sizes = `(max-width: 639px) ${Math.round(100 / (columns.mobile ?? columns.tablet ?? columns.base))}vw, ${Math.round(100 / columns.base)}vw`
+  // RP: at most three across on phones unless the owner set a phone count.
+  const phone = phoneGridColumns(columns, PHONE_GRID_MAX.photo_grid)
+  const sizes = `(max-width: 639px) ${Math.round(100 / phone)}vw, ${Math.round(100 / columns.base)}vw`
 
   return (
     <div data-b={element.id} className="b-photo-grid flex flex-col gap-4" data-hover={hover} data-testid="builder-photo-grid">
@@ -269,7 +273,7 @@ export function PhotoGridElement({ element }: { element: El<'photo_grid'> }) {
           {profile.label}
         </MenuLink>
       )}
-      <ul className="b-gallery-grid" style={gridVars(columns, gap)} aria-label={profile?.label || t('content.builder.photos.label')}>
+      <ul className="b-gallery-grid" style={gridVars(columns, gap, phone)} aria-label={profile?.label || t('content.builder.photos.label')}>
         {images.map((image, i) => {
           const picture = (
             <span className="relative block aspect-square overflow-hidden bg-sf-surface">

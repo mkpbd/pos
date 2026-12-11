@@ -34,6 +34,7 @@ import {
   type TypographyKey,
 } from '../controls'
 import { HelpTip } from '../controls/control-label'
+import { usePhoneStacks } from '../phone-stacks'
 import { BackgroundVideoControl } from './b6-style'
 import { MotionControl } from './b9-motion-control'
 import { MovingBackgroundControl } from './b20-background-fx'
@@ -536,8 +537,11 @@ function SizeGroup({ node, bp, device, get, set, status, onCommand, easy = false
 /** A column's width on the device being styled (the keyboard alternative to the canvas's drag handles). */
 function ColumnWidthField({ column, bp, device, onCommand }: { column: Column; bp: Breakpoint; device: Device; onCommand: (cmd: InspectorCommand) => void }) {
   const t = useT()
-  const resolved = widthAt(column.width, bp)
-  const after = CASCADE[bp].slice(1).find((b) => column.width[b] !== undefined) ?? null
+  // RP: phones stack a column without a phone width (not in the header's phone layout).
+  const phoneStacks = usePhoneStacks()
+  const resolved = widthAt(column.width, bp, phoneStacks)
+  const phoneAuto = bp === 'mobile' && phoneStacks
+  const after = phoneAuto ? null : (CASCADE[bp].slice(1).find((b) => column.width[b] !== undefined) ?? null)
   const [text, setText] = useState(String(resolved.value))
   const [seen, setSeen] = useState(resolved.value)
   const [error, setError] = useState<string | null>(null)
@@ -596,6 +600,11 @@ function ColumnWidthField({ column, bp, device, onCommand }: { column: Column; b
         </Button>
       </div>
       {error && <p className="text-xs text-destructive">{error}</p>}
+      {phoneAuto && resolved.origin.kind === 'default' && (
+        <p className="text-xs text-muted-foreground" data-testid="column-width-phone-auto">
+          {t('builderInspector.column.phoneAuto')}
+        </p>
+      )}
     </div>
   )
 }

@@ -136,6 +136,11 @@ class BuilderB8bSchemaTest extends TestCase
         $this->assertSame(['kind' => 'on_scroll', 'delay_seconds' => 5, 'scroll_percent' => 30], $settings['trigger']);
         $this->assertArrayNotHasKey('extra', $settings);
 
+        // RP (PW): a popup may span the screen width.
+        $full = ['schema_version' => 1, 'popup' => ['layout' => 'modal', 'width' => 'full'], 'sections' => []];
+        $this->assertSame('full', BuilderDocumentSchema::normalize($full, 'popup')['popup']['width']);
+        $this->assertNotContains('popup.width', array_column($this->errors($full, 'popup'), 'path'));
+
         $cases = [
             'popup.layout' => ['layout' => 'sidebar'],
             'popup.position' => ['position' => 'top_left'],

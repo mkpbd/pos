@@ -34,6 +34,7 @@ exports[`compileStyles > compiles the sample document (snapshot) 1`] = `
   [data-b="e_heading"]{font-size:28px;text-align:center}
   [data-b="e_button"]{width:100%}
   [data-b="c_story_media"]{flex:0 1 100%}
+  [data-b="s_features"]{padding-top:32px;padding-bottom:32px}
   [data-b="c_feat_a"]{flex:0 1 100%}
   [data-b="c_feat_b"]{flex:0 1 100%}
   [data-b="e_spacer"]{height:16px}

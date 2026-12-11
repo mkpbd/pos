@@ -14,8 +14,10 @@ use HTMLPurifier_URIDefinition;
  */
 class PurifierHtmlSanitizer implements HtmlSanitizer
 {
+    // Tables: cells may span rows/columns (the editor writes colspan/rowspan); column widths,
+    // <colgroup>/<col> and inline styles are dropped, the store styles tables itself.
     private const ALLOWED = 'p,h2,h3,h4,strong,em,u,s,a[href|title|target],ul,ol,li,blockquote,'
-        .'img[src|alt|width|height],table,thead,tbody,tr,th,td,figure,figcaption,hr,br';
+        .'img[src|alt|width|height],table,thead,tbody,tr,th[colspan|rowspan],td[colspan|rowspan],figure,figcaption,hr,br';
 
     private ?HTMLPurifier $purifier = null;
 
@@ -45,7 +47,7 @@ class PurifierHtmlSanitizer implements HtmlSanitizer
         $config->set('HTML.TargetNoreferrer', true);
         // Bump the revisions whenever the definitions below change (they are cached).
         $config->set('HTML.DefinitionID', 'pos-rich-text');
-        $config->set('HTML.DefinitionRev', 1);
+        $config->set('HTML.DefinitionRev', 2);
         $config->set('URI.DefinitionID', 'pos-rich-text-uri');
         $config->set('URI.DefinitionRev', 1);
 

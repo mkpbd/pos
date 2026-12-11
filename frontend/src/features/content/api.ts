@@ -25,10 +25,14 @@ export type CmsPageSummary = {
   seo_title: string | null
   seo_description: string | null
   updated_at: string | null
+  /** RP CP1: the body is written as HTML code (wider sanitizer; changing it needs storefront.custom_html). */
+  html_mode?: boolean
+  /** RP CP2: the page has its own CSS (the CSS itself only goes to holders of storefront.custom_css). */
+  has_custom_css?: boolean
 }
 
-/** `translations.bn` (E12b): title, body_html, seo_title, seo_description. */
-export type CmsPage = CmsPageSummary & { body_html: string | null; translations?: TranslationsMap }
+/** `translations.bn` (E12b): title, body_html, seo_title, seo_description. `custom_css` only for storefront.custom_css holders. */
+export type CmsPage = CmsPageSummary & { body_html: string | null; translations?: TranslationsMap; custom_css?: string | null }
 
 export type CmsPageInput = {
   slug: string
@@ -40,6 +44,10 @@ export type CmsPageInput = {
   seo_title: string | null
   seo_description: string | null
   translations?: TranslationsInput
+  /** RP CP1: send only with storefront.custom_html (403 CUSTOM_HTML_FORBIDDEN otherwise when it changes). */
+  html_mode?: boolean
+  /** RP CP2: send only with storefront.custom_css (403 CUSTOM_CSS_FORBIDDEN otherwise when it changes); blank clears. */
+  custom_css?: string | null
 }
 
 /** `translations.bn` (E12b): question, answer_html. */

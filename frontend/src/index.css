@@ -262,5 +262,12 @@ html:lang(bn), html:lang(bn) :is(.font-sans, .font-heading) {
   & img { max-width: 100%; height: auto; }
   & img.ProseMirror-selectednode { outline: 2px solid var(--primary); }
   & hr { border-top: 1px solid var(--border); }
+  /* Tables (RT): the editor wraps each table in .tableWrapper; a wide one scrolls sideways. */
+  & .tableWrapper { overflow-x: auto; }
+  & table { border-collapse: collapse; width: 100%; }
+  & th, & td { position: relative; min-width: 6rem; border: 1px solid var(--border); padding: 0.375em 0.625em; text-align: start; vertical-align: top; }
+  & th { background: var(--muted); font-weight: 600; }
+  & :is(th, td) > * + * { margin-top: 0.5em; }
+  & .selectedCell::after { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--primary) 18%, transparent); pointer-events: none; }
   & p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: var(--muted-foreground); float: left; height: 0; pointer-events: none; }
 }

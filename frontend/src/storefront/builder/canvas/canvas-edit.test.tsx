@@ -64,6 +64,8 @@ describe('B10 rich text and plain text commits', () => {
     expect(sanitizeRichText('<p onclick="x()">a <a href="javascript:alert(1)" onclick="y()">x</a> <a href="/shop" target="_top" class="c">s</a></p><script>1</script>')).toBe('<p>a <a>x</a> <a href="/shop">s</a></p>')
     expect(sanitizeRichText('<h1>T</h1><ul><li>a</li></ul><font>f</font><!-- c -->')).toBe('<h2>T</h2><ul><li>a</li></ul>f')
     expect(sanitizeRichText('  ')).toBe('')
+    // RT: table cells keep their spans (as the server does); widths and styles go.
+    expect(sanitizeRichText('<table style="min-width:50px"><tbody><tr><td colspan="2" rowspan="1" style="width:9px">a</td><td colspan="x">b</td></tr></tbody></table>')).toBe('<table><tbody><tr><td colspan="2" rowspan="1">a</td><td>b</td></tr></tbody></table>')
   })
 
   it('reads typed text without the theme case and with line breaks', () => {

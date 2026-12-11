@@ -203,6 +203,8 @@ export function mediaIds(content: BuilderContent): string[] {
     style(node.style)
     const props = (node.props ?? {}) as Record<string, unknown>
     if (MEDIA_PROP_TYPES.has(node.type)) add(props.media_id)
+    // RP: an image's optional phone picture.
+    if (node.type === 'image') add(props.mobile_media_id)
     if (node.type === 'before_after') for (const side of ['before', 'after']) add((props[side] as { media_id?: unknown } | undefined)?.media_id)
     const list = MEDIA_LISTS[node.type]
     if (list && Array.isArray(props[list])) for (const item of props[list] as { media_id?: unknown }[]) add(item?.media_id)

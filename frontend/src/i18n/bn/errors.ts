@@ -223,6 +223,7 @@ export const errors: Translations<typeof en> = {
   // BN3b (FA2): theme, fonts, custom CSS, festivals.
   'errors.DRAFT_CONFLICT': 'আপনি খোলার পর এটি অন্য কোথাও বদলানো হয়েছে। চালিয়ে যেতে আবার লোড করুন।',
   'errors.NOTHING_SCHEDULED': 'পাবলিশের জন্য কিছুই নির্ধারিত নেই।',
+  'errors.CUSTOM_CSS_FORBIDDEN': 'কাস্টম CSS বদলানোর অনুমতি যাঁদের আছে, শুধু তাঁরাই এটি বদলাতে পারেন।',
   'errors.CUSTOM_CSS_REJECTED': 'এই CSS-এ এমন কিছু আছে যা অনুমোদিত নয়। কী কী অনুমোদিত নয় তার তালিকা দেখে আবার চেষ্টা করুন।',
   'errors.INVALID_FONT': 'ফাইলটি WOFF2 ফন্ট নয়। ফন্টটি WOFF2-তে রূপান্তর করুন (সর্বোচ্চ 500 KB) এবং আবার চেষ্টা করুন।',
   'errors.FONT_LIMIT_REACHED': 'একটি স্টোরে সর্বোচ্চ {limit}টি নিজস্ব ফন্ট রাখা যায়। আগে অপ্রয়োজনীয় একটি মুছুন।',

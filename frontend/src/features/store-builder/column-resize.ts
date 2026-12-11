@@ -1,7 +1,7 @@
 /*
  * Column widths per device (B3): the maths behind the canvas's drag handles and the inspector's
- * width fields. Widths are percent of the row (5–100, ≤ 2 decimals); tablet and mobile fall back
- * to the wider device. Dragging the divider between two columns moves width from one to the
+ * width fields. Widths are percent of the row (5–100, ≤ 2 decimals); tablet falls back to desktop,
+ * phones to the full row (RP; the header's phone layout, `phoneStacks` false, to the wider device). Dragging the divider between two columns moves width from one to the
  * other (the pair keeps its total, so the row never grows past 100 %), snapping to 5 %.
  */
 
@@ -19,8 +19,8 @@ export function snapPercent(value: number, step = SNAP): number {
 }
 
 /** The widths of a row's columns that apply at a breakpoint. */
-export function rowWidths(columns: readonly Pick<Column, 'width'>[], breakpoint: Breakpoint): number[] {
-  return columns.map((column) => widthAt(column.width, breakpoint).value ?? 100)
+export function rowWidths(columns: readonly Pick<Column, 'width'>[], breakpoint: Breakpoint, phoneStacks = true): number[] {
+  return columns.map((column) => widthAt(column.width, breakpoint, phoneStacks).value ?? 100)
 }
 
 /**
@@ -62,11 +62,11 @@ function rowOfColumn(content: BuilderContent, columnId: string): { row: Row; ind
  * canvas handles snap `left` themselves (guides, 5 % steps, Alt = free; see snapping.ts), so by
  * default the value is only bounded and rounded (`step` 0).
  */
-export function resizeColumns(content: BuilderContent, rowId: string, index: number, left: number, breakpoint: Breakpoint, step = 0): BuilderContent {
+export function resizeColumns(content: BuilderContent, rowId: string, index: number, left: number, breakpoint: Breakpoint, step = 0, phoneStacks = true): BuilderContent {
   const row = findNode(content, rowId)?.node
   if (!row || (row.type !== 'section' && row.type !== 'inner_row')) return content
   const columns = (row as Row).columns as Column[]
-  const pair = resizePair(rowWidths(columns, breakpoint), index, left, step)
+  const pair = resizePair(rowWidths(columns, breakpoint, phoneStacks), index, left, step)
   if (!pair) return content
   return setColumnWidths(content, rowId, breakpoint, { [columns[index]!.id]: pair[0], [columns[index + 1]!.id]: pair[1] })
 }
@@ -76,12 +76,12 @@ export function resizeColumns(content: BuilderContent, rowId: string, index: num
  * there, the next column (the previous one for the last) gives or takes the difference so the row
  * stays within 100 %; 100 % means "full row" (the columns stack) and changes nothing else.
  */
-export function setColumnWidth(content: BuilderContent, columnId: string, breakpoint: Breakpoint, value: number): BuilderContent {
+export function setColumnWidth(content: BuilderContent, columnId: string, breakpoint: Breakpoint, value: number, phoneStacks = true): BuilderContent {
   const found = rowOfColumn(content, columnId)
   if (!found) return content
   const target = round2(Math.min(100, Math.max(MIN_WIDTH, value)))
   const columns = found.row.columns as Column[]
-  const widths = rowWidths(columns, breakpoint)
+  const widths = rowWidths(columns, breakpoint, phoneStacks)
   const i = found.index
   const updates: Record<string, number> = { [columnId]: target }
   const total = widths.reduce((sum, w) => sum + w, 0)

@@ -41,9 +41,15 @@ class PageController
         );
     }
 
-    public function show(CmsPage $page): JsonResponse
+    /**
+     * Get a page
+     *
+     * RP: `html_mode` (written as HTML code); `custom_css` (the page's own CSS) only for holders of
+     * storefront.custom_css, `has_custom_css` for everyone.
+     */
+    public function show(Request $request, CmsPage $page): JsonResponse
     {
-        return ApiResponse::success(CmsPresenter::page($page, true));
+        return ApiResponse::success(CmsPresenter::page($page, true, $this->mayEditCss($request)));
     }
 
     /**
@@ -51,15 +57,40 @@ class PageController
      *
      * The body is sanitized (formatting, links, tables and images from the media library only).
      * Publishing without `published_at` publishes immediately; a future date schedules the page.
+     * RP CP1: `html_mode: true` — the body is HTML code, sanitized with a wider list (layout
+     * elements, `class` / `id` / `style`, no scripts, styles, frames, forms or event handlers);
+     * switching the mode or changing an HTML-mode body needs storefront.custom_html (403
+     * `CUSTOM_HTML_FORBIDDEN`). CP2: `custom_css` needs storefront.custom_css to change (403
+     * `CUSTOM_CSS_FORBIDDEN`); 422 `CUSTOM_CSS_REJECTED` for CSS the store cannot hold (the theme's
+     * rules, plus every `{` needs its `}`).
      */
     public function store(Request $request, SavePage $save): JsonResponse
     {
-        return ApiResponse::created(CmsPresenter::page($save->save(new CmsPage, $request->validate($this->rules(null))), true));
+        $page = $save->save(new CmsPage, $request->validate($this->rules(null)), $this->mayEditHtml($request), $this->mayEditCss($request));
+
+        return ApiResponse::created(CmsPresenter::page($page, true, $this->mayEditCss($request)));
     }
 
+    /**
+     * Update a page
+     *
+     * Partial; the same rules as creating (RP: `html_mode`, `custom_css` and their permissions).
+     */
     public function update(Request $request, CmsPage $page, SavePage $save): JsonResponse
     {
-        return ApiResponse::success(CmsPresenter::page($save->save($page, $request->validate($this->rules($page))), true));
+        $page = $save->save($page, $request->validate($this->rules($page)), $this->mayEditHtml($request), $this->mayEditCss($request));
+
+        return ApiResponse::success(CmsPresenter::page($page, true, $this->mayEditCss($request)));
+    }
+
+    private function mayEditHtml(Request $request): bool
+    {
+        return (bool) $request->user()?->can('storefront.custom_html');
+    }
+
+    private function mayEditCss(Request $request): bool
+    {
+        return (bool) $request->user()?->can('storefront.custom_css');
     }
 
     /**
@@ -91,6 +122,9 @@ class PageController
             'published_at' => ['sometimes', 'nullable', 'date'],
             'seo_title' => ['sometimes', 'nullable', 'string', 'max:160'],
             'seo_description' => ['sometimes', 'nullable', 'string', 'max:300'],
+            'html_mode' => ['sometimes', 'boolean'],
+            // The byte limit is CustomCssPolicy's (CUSTOM_CSS_REJECTED); this only bounds the request.
+            'custom_css' => ['sometimes', 'nullable', 'string', 'max:40000'],
             // E12b: {bn: {title, body_html, seo_title, seo_description}} (partial; blank removes).
             ...TranslationInput::rules(SavePage::TRANSLATABLE),
         ];

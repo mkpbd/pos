@@ -39,14 +39,14 @@ export function sanitizeHtml(html: string, options: { dropClassAndId?: boolean }
 /*
  * B10: what the on-canvas rich text editor commits — the server's tags only (ADR-009 whitelist:
  * p, h2–h4, strong, em, u, s, a[href|title|target], ul, ol, li, blockquote, img[src|alt|width|height],
- * table parts, figure, figcaption, hr, br). The browser's editing markup is mapped onto them (b →
+ * table parts with th/td[colspan|rowspan], figure, figcaption, hr, br). The browser's editing markup is mapped onto them (b →
  * strong, i → em, a <div> line → p); other wrappers (span, font) are unwrapped, keeping their text.
  */
 const RICH_ALLOWED: Record<string, readonly string[]> = {
   P: [], H2: [], H3: [], H4: [], STRONG: [], EM: [], U: [], S: [], UL: [], OL: [], LI: [], BLOCKQUOTE: [], BR: [], HR: [],
   A: ['href', 'title', 'target'],
   IMG: ['src', 'alt', 'width', 'height'],
-  TABLE: [], THEAD: [], TBODY: [], TR: [], TH: [], TD: [], FIGURE: [], FIGCAPTION: [],
+  TABLE: [], THEAD: [], TBODY: [], TR: [], TH: ['colspan', 'rowspan'], TD: ['colspan', 'rowspan'], FIGURE: [], FIGCAPTION: [],
 }
 const RENAME: Record<string, string> = { B: 'STRONG', I: 'EM', STRIKE: 'S', DEL: 'S', H1: 'H2', H5: 'H4', H6: 'H4' }
 const BLOCKS = new Set(['P', 'DIV', 'UL', 'OL', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE', 'TABLE', 'FIGURE', 'HR'])
@@ -94,7 +94,8 @@ export function sanitizeRichText(html: string): string {
           !keep.includes(name) ||
           ((name === 'href' || name === 'src') && !RICH_URL.test(value)) ||
           (name === 'target' && value !== '_blank') ||
-          ((name === 'width' || name === 'height') && !/^\d{1,4}$/.test(value))
+          ((name === 'width' || name === 'height') && !/^\d{1,4}$/.test(value)) ||
+          ((name === 'colspan' || name === 'rowspan') && !/^[1-9]\d{0,2}$/.test(value))
         if (bad) element.removeAttribute(attribute.name)
       }
       walk(element)

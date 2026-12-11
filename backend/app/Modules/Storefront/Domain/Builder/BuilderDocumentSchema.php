@@ -1476,7 +1476,7 @@ final class BuilderDocumentSchema
                 'link' => $this->link($value('link'), false, "{$path}.link", $id),
                 'aspect' => $enum('aspect', ElementRegistry::IMAGE_ASPECTS),
                 'fit' => $enum('fit', ElementRegistry::IMAGE_FITS),
-            ],
+            ] + $this->phonePicture($props['mobile_media_id'] ?? null, "{$path}.mobile_media_id", $id),
             'button' => [
                 'label' => $text('label', 1, ElementRegistry::TEXT_LIMITS['button.label']),
                 'link' => $this->link($value('link'), true, "{$path}.link", $id) ?? $defaults['link'],
@@ -1519,6 +1519,20 @@ final class BuilderDocumentSchema
         }
 
         return ['action' => $action];
+    }
+
+    /**
+     * RP: an image element's optional phone picture — `[]` when empty (so older documents and the
+     * registry defaults round-trip unchanged), `['mobile_media_id' => uuid]` otherwise. Ownership
+     * is checked by BuilderReferences like the main picture.
+     *
+     * @return array{mobile_media_id?: string}
+     */
+    private function phonePicture(mixed $value, string $path, ?string $id): array
+    {
+        $mediaId = $this->uuid($value, true, $path, $id);
+
+        return $mediaId === null ? [] : ['mobile_media_id' => $mediaId];
     }
 
     /**

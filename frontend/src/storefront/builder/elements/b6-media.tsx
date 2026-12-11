@@ -13,7 +13,7 @@ import { usePage } from '../render-context'
 import type { BuilderMedia, GalleryAspect, MotionSpeed } from '../types'
 import { B6_ENUMS, B6_LIMITS, B6_TEXT_LIMITS, boundedInt, listItems, normalizeGalleryColumns, oneOf, safeLink } from '../validate'
 import { BuilderLightbox, type LightboxImage } from './lightbox'
-import { str, type El } from './shared'
+import { PHONE_GRID_MAX, phoneGridColumns, str, type El } from './shared'
 
 /*
  * B6 media elements (contract §1 "Media"): gallery with a lightbox, image carousel, logo carousel,
@@ -88,8 +88,10 @@ export function GalleryElement({ element }: { element: El<'gallery'> }) {
 
   const count = images.length
   const label = (i: number) => images[i]?.alt || t('content.builder.gallery.image', { index: i + 1, count })
-  const vars = { '--b-cols': columns.base, '--b-cols-t': columns.tablet ?? columns.base, '--b-cols-m': columns.mobile ?? columns.tablet ?? columns.base, '--b-gallery-gap': gap } as CSSProperties
-  const sizes = `(max-width: 639px) ${Math.round(100 / (columns.mobile ?? columns.tablet ?? columns.base))}vw, ${Math.round(100 / columns.base)}vw`
+  // RP: at most two across on phones unless the owner set a phone count.
+  const phone = phoneGridColumns(columns, PHONE_GRID_MAX.gallery)
+  const vars = { '--b-cols': columns.base, '--b-cols-t': columns.tablet ?? columns.base, '--b-cols-m': phone, '--b-gallery-gap': gap } as CSSProperties
+  const sizes = `(max-width: 639px) ${Math.round(100 / phone)}vw, ${Math.round(100 / columns.base)}vw`
   const slides: LightboxImage[] = images.map((image, i) => ({ id: image.id, url: image.media.url, srcset: image.media.srcset, alt: label(i), caption: image.caption }))
 
   return (
@@ -163,7 +165,7 @@ function PauseButton({ paused, onToggle, label, className }: { paused: boolean; 
       aria-pressed={paused}
       aria-label={paused ? t('content.builder.motion.play', { label }) : t('content.builder.motion.pause', { label })}
       className={cn(
-        'grid size-9 shrink-0 place-items-center rounded-full bg-sf-surface/90 text-sf-heading shadow transition hover:bg-sf-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-accent',
+        'grid size-9 shrink-0 place-items-center rounded-full pointer-coarse:size-10 bg-sf-surface/90 text-sf-heading shadow transition hover:bg-sf-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-accent',
         className,
       )}
     >
@@ -272,7 +274,8 @@ export function ImageCarouselElement({ element }: { element: El<'image_carousel'
                   onClick={() => go(i)}
                   aria-label={t('content.section.goToSlide', { index: i + 1 })}
                   aria-current={i === current ? 'true' : undefined}
-                  className="grid size-6 place-items-center focus-visible:outline-2 focus-visible:outline-sf-accent"
+                  // RP: a finger-sized target on touch screens (the dot itself stays small).
+                  className="grid size-6 place-items-center pointer-coarse:size-10 focus-visible:outline-2 focus-visible:outline-sf-accent"
                 >
                   <span aria-hidden className={cn('block size-2.5 rounded-full transition', i === current ? 'bg-sf-accent' : 'bg-sf-border')} />
                 </button>

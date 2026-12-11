@@ -4,6 +4,55 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### RP — Page-builder content on phones, phone pictures, tables in rich text, HTML / CSS for content pages, full-width popups
+
+Backend: one migration (two columns on `cms_pages`), one new builder prop, one new popup width. One new package: `@tiptap/extension-table@3.32.0` (the official table extension of the editor already in use). Audit: `.claude/reports/rp-ra-audit.md`.
+
+#### Changed — page-builder content fits phones by itself (below 640 px)
+Each rule applies only where the owner left the phone value empty; a phone value set in the builder always wins. Computers and tablets are unchanged.
+- **Columns stack on phones.** A column without a phone width is full width on phones (before: it kept the computer / tablet width, so a 4-column row stayed 4 tiny columns). The designed header keeps its row. The builder shows "100 % (full width on phones, auto)".
+- **Big text shrinks.** A size above 28 px (px, or rem / em counted as 16 px) becomes `max(28px, 70 %)`: 64 px → 45 px. 28 px or less, vw and % untouched.
+- **Big spacing shrinks.** Each padding / margin side above 32 px becomes `max(32px, 50 %)`, sign kept: 80 px → 40 px. %, vh, vw untouched.
+- **Very tall sections** (min-height above 600 px, no background picture / video / moving background) are never taller than the phone screen (`min(value, 100svh)`).
+- **Picture grids:** gallery and team at most 2 per row, photo grid at most 3, unless a phone count is set ("Auto: 2 on phones").
+- **Tap targets:** slider dots / pause, plain social icons and the shop-the-look close button get a 40 px tap area on touch screens.
+- **Long words and links** break instead of widening the page.
+- Picture `sizes` follow the phone width (100vw for stacked columns), so phones download smaller pictures.
+
+#### Added — phone picture for the builder image element
+- Image element → **Phone picture (optional)**: shown on phones instead of the main picture (`<picture>` with a phone `<source>`, own width / height and focal point). Empty = same picture everywhere. Works in the builder's phone preview.
+- A picture used as a phone picture can't be deleted from the media library (`IN_USE`); another store's picture is refused.
+
+#### Added — tables in rich text
+- The rich-text editor (product description, content pages, blog, FAQ, category text, builder text) has a **Table** button (3 × 3 with a header row) and, inside a table, Add row / Add column / Delete row / Delete column / Delete table (en + bn).
+- In the store a wide table scrolls sideways inside its own box; the page never gets wider. Cells keep a minimum width and wrap text; borders follow the theme and dark mode.
+- The server keeps `colspan` / `rowspan`; column widths and styles are dropped.
+
+#### Added — HTML and CSS for content pages
+- **Content → Pages → Visual | HTML code.** HTML code mode writes the page as HTML with layout tags (div, section, header, h1–h6, tables, …) and `class`, `id`, `style`, `role`, `aria-label`. Scripts, styles, iframes, forms, `on*` handlers and `javascript:` links are removed on save; pictures only from the media library. Needs the existing **custom HTML** permission; others see the code read-only. Going back to Visual asks first.
+- **Page CSS** box: CSS for this page only, wrapped under the page body (`[data-cms-page="<slug>"]{…}`), so it can't restyle the header or footer. Same safety rules as the theme's custom CSS (20 000 bytes, no `<`, `@import`, remote `url()`), braces must pair. Needs the existing **custom CSS** permission. Audited as a hash.
+- HTML-code pages use the store's full width.
+
+#### Added — content pages in the page builder from Content → Pages
+- Content → Pages list: "Designed with page builder" badge and **Design with page builder** / **Edit design**. The page editor has the same button and says what the store shows (a published design replaces the text; removing it brings the text back). Only for page-builder users. No new endpoints.
+
+#### Added — full-width popups
+- Builder popup **Size → Full width**: a modal popup spans the whole screen width; a slide-in keeps its side gaps. Bars were already full width.
+
+#### Tests
+- New backend tests: `StoreBuilderPhonePictureTest` (3), `CmsPageCodeTest` (5), `HtmlSanitizerTest` table case, `OnlineCatalogAdminTest` description table round-trip, `BuilderB8bSchemaTest` full width.
+- New vitest: `storefront-rp-phone.test.tsx` (14), `rp-phone-layout.test.tsx` (7), `storefront-rp-phone-picture.test.tsx` (4), `rp-phone-picture.test.tsx` (3), `rich-text-editor.test.tsx` (4), `rich-text-table.test.tsx` (2), `content-page-code.test.tsx` (9), `storefront-content-code.test.tsx` (3); popup full-width cases. Updated: compile-styles snapshot (48 px sample padding → 32 px on phones), "100 % (full width on phones, auto)", "Auto: 2 on phones".
+- Backend (PostgreSQL): 2504 tests, 2502 passed, 1 skipped, 1 failed: `TransferRequestTest::test_the_source_rejects_a_request` (Inventory, not touched here), which passes alone (11/11), so it is flaky. Pint clean.
+- vitest 525 files, 4127 passed, 3 skipped; typecheck, oxlint, build and the builder bundle budget (editor 370.9 / 385.3 kB gzip, canvas 425.6 / 463.6) clean.
+
+#### Known limits
+- Sections with a background picture / video keep their height on phones; fixed widths / heights of non-picture elements, letter spacing and line height are not scaled.
+- Page checks don't look at the phone picture (it shares the main picture's alt text); the fast-load hint uses the main picture.
+- Tables: no merge / split cells, column widths aren't kept.
+- HTML code: inline `style` can't use flex / grid (use classes + Page CSS); `@font-face` / `@keyframes` inside Page CSS are ignored; starting a builder design from an HTML-code page may lose its layout markup.
+- The classic banner popup and quick view have no size setting.
+- Not checked in a real browser or on a phone (owner's instruction): from code audit and tests.
+
 ### FM — Full-width store; menus edited from the page builder, pages dragged into menus
 
 Backend: one new theme key, no migration, no new packages.

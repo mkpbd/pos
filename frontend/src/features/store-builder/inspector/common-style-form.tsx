@@ -15,6 +15,7 @@ import type { Background, Device, Shadow, Sides, Typography } from '@/storefront
 import type { MediaRef } from '@/storefront/types'
 import { BackgroundControl, BorderControl, ColorControl, LengthControl, Segmented, ShadowControl, SpacingBox, TypographyControl, type Border, type BorderKey, type LengthUnit, type SpacingBoxName, type TypographyKey } from '../controls'
 import { NOT_SIBLINGS_REASON, siblingGroup } from '../selection'
+import { usePhoneStacks } from '../phone-stacks'
 import { ALIGN_LABELS, alignBlocks, alignText, blockAlignOf, blockAlignTargets, canEqualSpacing, equalSpacing, sameWidth, sameWidthPlan, suggestedSpacing, textAlignTargets, type TextAlign } from './arrange'
 import { COMMON_PART_TITLES, commonGroup, commonParts, commonSizeFields, commonValue, resetForAll, writeToAll, type CommonPart, type CommonValue, type SizeKey, type WriteResult } from './common-style'
 import { BREAKPOINT, DEVICE_KEY, sameJson, type StylePath } from './style-model'
@@ -299,6 +300,7 @@ function LineUp({ content, nodes, primaryId, device, commit }: {
   const t = useT()
   const bp = BREAKPOINT[device]
   const fieldId = useId()
+  const phoneStacks = usePhoneStacks()
   const ids = nodes.map((n) => n.id)
   const group = siblingGroup(content, ids)
   const [spacing, setSpacing] = useState<string>(() => String(suggestedSpacing(nodes, bp)))
@@ -318,7 +320,7 @@ function LineUp({ content, nodes, primaryId, device, commit }: {
   const commonText = text.length > 0 ? commonValue<TextAlign>(text, bp, ['typography', 'align']) : null
   const blockAligns = blocks.map((n) => blockAlignOf(n, bp))
   const commonBlock = blockAligns.length > 0 && blockAligns.every((a) => a === blockAligns[0]) ? blockAligns[0]! : null
-  const plan = sameWidthPlan(nodes, bp, primaryId)
+  const plan = sameWidthPlan(nodes, bp, primaryId, phoneStacks)
   const where = t(DEVICE_KEY[device]).toLowerCase()
 
   const applySpacing = () => {
@@ -371,7 +373,7 @@ function LineUp({ content, nodes, primaryId, device, commit }: {
         </div>
       )}
       <div className="flex flex-col gap-1" data-testid="same-width">
-        <Button type="button" variant="outline" size="sm" className="self-start" disabled={plan.kind === 'none'} aria-describedby={`${fieldId}-width`} onClick={() => commit(sameWidth(nodes, bp, primaryId), 'same-width')}>
+        <Button type="button" variant="outline" size="sm" className="self-start" disabled={plan.kind === 'none'} aria-describedby={`${fieldId}-width`} onClick={() => commit(sameWidth(nodes, bp, primaryId, phoneStacks), 'same-width')}>
           {t('builderInspector.multi.sameWidth')}
         </Button>
         <p id={`${fieldId}-width`} className="text-xs text-muted-foreground">
