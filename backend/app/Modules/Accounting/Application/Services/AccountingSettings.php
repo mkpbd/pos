@@ -2,6 +2,7 @@
 
 namespace App\Modules\Accounting\Application\Services;
 
+use App\Modules\Accounting\Application\Contracts\FiscalCalendar;
 use App\Modules\Organizations\Application\Contracts\OrganizationDirectory;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -11,7 +12,7 @@ use Illuminate\Support\Facades\DB;
  * from; ACC2: the books locked through a day). The row — and the default chart of accounts — is created on first use; posted_from
  * then defaults to that day, so earlier documents are not flooded into the books.
  */
-class AccountingSettings
+class AccountingSettings implements FiscalCalendar
 {
     public function __construct(
         private readonly OrganizationDirectory $organizations,
@@ -88,10 +89,13 @@ class AccountingSettings
         return CarbonImmutable::now($this->timezone($organizationId))->toDateString();
     }
 
-    /** First day of the fiscal year containing $date (Y-m-d). */
+    /**
+     * First day of the fiscal year containing $date (Y-m-d). BR1: reads the saved start month
+     * (default July) without creating the settings row, so sale numbering never seeds the books.
+     */
     public function fiscalYearStart(string $organizationId, string $date): string
     {
-        $month = $this->get($organizationId)['fiscal_year_start_month'];
+        $month = (int) ($this->row($organizationId)?->fiscal_year_start_month ?? 7);
         $day = CarbonImmutable::createFromFormat('!Y-m-d', $date);
         $start = $day->setDate($day->year, $month, 1);
 

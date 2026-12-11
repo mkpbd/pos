@@ -47,9 +47,10 @@ interface BranchDirectory
     public function activeStores(string $organizationId): array;
 
     /**
-     * Contact details printed on documents (receipts, invoices).
+     * Contact details printed on documents (receipts, invoices); BR1: the branch's own receipt
+     * header / footer (null = use the organization's).
      *
-     * @return array{id: string, code: string, name: string, address: ?string, phone: ?string, email: ?string}|null
+     * @return array{id: string, code: string, name: string, address: ?string, phone: ?string, email: ?string, receipt_header: ?string, receipt_footer: ?string}|null
      */
     public function profile(string $branchId, string $organizationId): ?array;
 }

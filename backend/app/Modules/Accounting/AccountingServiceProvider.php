@@ -2,9 +2,11 @@
 
 namespace App\Modules\Accounting;
 
+use App\Modules\Accounting\Application\Contracts\FiscalCalendar;
 use App\Modules\Accounting\Application\Contracts\JournalPoster;
 use App\Modules\Accounting\Application\Posting\PostingRule;
 use App\Modules\Accounting\Application\Posting\PostingRules;
+use App\Modules\Accounting\Application\Services\AccountingSettings;
 use App\Modules\Accounting\Application\Services\QueuedJournalPoster;
 use App\Modules\Accounting\Infrastructure\Console\PostJournalsCommand;
 use App\Modules\Shared\Infrastructure\Providers\ModuleServiceProvider;
@@ -23,6 +25,7 @@ class AccountingServiceProvider extends ModuleServiceProvider
     public function register(): void
     {
         $this->app->bind(JournalPoster::class, QueuedJournalPoster::class);
+        $this->app->bind(FiscalCalendar::class, AccountingSettings::class);
         $this->app->singleton(PostingRules::class, fn ($app) => new PostingRules(
             array_map(fn (string $class) => $app->make($class), self::ruleClasses()),
         ));

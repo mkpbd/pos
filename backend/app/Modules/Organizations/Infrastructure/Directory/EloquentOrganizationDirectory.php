@@ -44,9 +44,13 @@ class EloquentOrganizationDirectory implements OrganizationDirectory
             'tax_mode' => $organization->tax_mode->value,
             'status' => $organization->status->value,
             'invoice_prefix' => $organization->settings['invoice_prefix'] ?? null,
+            // BR1: 'continuous' (default) or 'fiscal_year'.
+            'invoice_numbering' => $organization->settings['invoice_numbering'] ?? Organization::INVOICE_NUMBERING_CONTINUOUS,
             'receipt_header' => $organization->settings['receipt_header'] ?? null,
             'receipt_footer' => $organization->settings['receipt_footer'] ?? null,
             'receipt_language' => ($organization->settings['receipt_language'] ?? null) === 'bn' ? 'bn' : 'en',
+            // TM1: cash totals rounded to 0.50 / 1.00 at the till; null = no rounding.
+            'cash_rounding' => $organization->settings['cash_rounding'] ?? null,
             'legal_name' => $organization->getAttribute('legal_name'),
             'tax_number' => $organization->getAttribute('tax_number'),
             'email' => $organization->getAttribute('email'),

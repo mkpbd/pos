@@ -199,8 +199,11 @@ class SalePresenter
                 // Q1: the seller's BIN; the receipt is a tax invoice only when one is set.
                 'tax_number' => $taxNumber,
                 'is_tax_invoice' => $taxNumber !== null,
-                'header' => $organization['receipt_header'] ?? null,
-                'footer' => $organization['receipt_footer'] ?? null,
+                // BR1: the branch's own receipt text when it has one, else the organization's.
+                'header' => $branch['receipt_header'] ?? $organization['receipt_header'] ?? null,
+                'footer' => $branch['receipt_footer'] ?? $organization['receipt_footer'] ?? null,
+                // BR1: prints so far — the next print is a copy when > 0.
+                'prints' => (int) $sale->receipt_prints,
                 // BN4: the store's receipt language (en / bn), independent of the cashier's screen language.
                 'language' => $organization['receipt_language'] ?? 'en',
                 'branch' => $branch,
@@ -309,6 +312,8 @@ class SalePresenter
             'invoice_discount_total' => $sale->invoice_discount_total,
             'tax_total' => $sale->tax_total,
             'total' => $sale->total,
+            // TM1: the cash rounding (payable = total + rounding_total).
+            'rounding_total' => $sale->rounding_total ?? '0.00',
             'paid_total' => $sale->paid_total,
             'change_total' => $sale->change_total,
             'due_total' => $sale->due_total,

@@ -16,7 +16,7 @@ export type GiftCheck =
 export type TenderRow = { id: number; method: PaymentMethod; amount: string; reference: string; wallet?: MobileWallet | ''; check?: GiftCheck }
 
 /** Tenders whose money goes through the till (they take what the others leave). */
-const ORDINARY: PaymentMethod[] = ['cash', 'card', 'mobile_banking']
+const ORDINARY: PaymentMethod[] = ['cash', 'card', 'mobile_banking', 'bank_transfer', 'cheque']
 
 const positive = (v: string) => MONEY_PATTERN.test(v.trim()) && !/^0+(\.0+)?$/.test(v.trim())
 const min = (a: string, b: string) => (compareDecimal(a, b) <= 0 ? a : b)

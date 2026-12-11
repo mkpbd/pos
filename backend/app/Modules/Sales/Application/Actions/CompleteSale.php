@@ -118,7 +118,7 @@ class CompleteSale
             }
             array_unshift($tenders, ['method' => PaymentMethod::Exchange, 'amount' => $exchange->amount, 'reference' => $exchange->returnNumber]);
         }
-        $settlement = PaymentSettlement::settle(Money::of($priced['total'], $currency), $tenders);
+        $settlement = PaymentSettlement::settle(Money::of($priced['total'], $currency), $tenders, $priced['cash_rounding'] ?? null);
 
         $hasDue = Decimal::compare($settlement['due'], '0') > 0;
         if ($hasDue && $customer === null) {
@@ -181,6 +181,7 @@ class CompleteSale
                 'invoice_discount_total' => $priced['invoice_discount_total'],
                 'tax_total' => $priced['tax_total'],
                 'total' => $priced['total'],
+                'rounding_total' => $settlement['rounding'],
                 'paid_total' => $settlement['paid_total'],
                 'change_total' => $settlement['change'],
                 'due_total' => $settlement['due'],
@@ -290,7 +291,16 @@ class CompleteSale
      */
     public function invoiceNumber(array $store): string
     {
-        return $this->sequences->next($this->context->organizationId(), "sale:{$store['branch_id']}", $this->context->invoicePrefix().$store['branch_code'].'-');
+        $key = "sale:{$store['branch_id']}";
+        $prefix = $this->context->invoicePrefix().$store['branch_code'].'-';
+        // BR1: one counter per branch and fiscal year, the year in the number (INV-DHK-2627-000001).
+        if ($this->context->numbersPerFiscalYear()) {
+            $year = $this->context->fiscalYear();
+            $key .= ":{$year['start']}";
+            $prefix .= $year['label'].'-';
+        }
+
+        return $this->sequences->next($this->context->organizationId(), $key, $prefix);
     }
 
     /**

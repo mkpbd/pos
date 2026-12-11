@@ -15,6 +15,9 @@ enum PaymentMethod: string
     case Cash = 'cash';
     case Card = 'card';
     case MobileBanking = 'mobile_banking';
+    /** TM1: paid straight into the bank (the reference is the transfer id) or by cheque (its number). */
+    case BankTransfer = 'bank_transfer';
+    case Cheque = 'cheque';
     case LoyaltyPoints = 'loyalty_points';
     case StoreCredit = 'store_credit';
     case GiftCard = 'gift_card';
@@ -26,6 +29,8 @@ enum PaymentMethod: string
             self::Cash => 'Cash',
             self::Card => 'Card',
             self::MobileBanking => 'Mobile banking',
+            self::BankTransfer => 'Bank transfer',
+            self::Cheque => 'Cheque',
             self::LoyaltyPoints => 'Loyalty points',
             self::StoreCredit => 'Store credit',
             self::GiftCard => 'Gift card',
@@ -47,7 +52,13 @@ enum PaymentMethod: string
      */
     public function isLedgerMoney(): bool
     {
-        return in_array($this, [self::Cash, self::Card, self::MobileBanking], true);
+        return in_array($this, [self::Cash, self::Card, self::MobileBanking, self::BankTransfer, self::Cheque], true);
+    }
+
+    /** TM1: a tender that is nothing without its reference (transfer id, cheque number). */
+    public function requiresReference(): bool
+    {
+        return in_array($this, [self::BankTransfer, self::Cheque], true);
     }
 
     /**

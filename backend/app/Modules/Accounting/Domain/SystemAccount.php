@@ -84,6 +84,9 @@ final class SystemAccount
 
     public const CASH_OVER_SHORT = 'cash_over_short';
 
+    /** TM1: cash rounding differences at the till. */
+    public const ROUNDING = 'rounding';
+
     // HR2 payroll.
     public const EMPLOYEE_ADVANCES = 'employee_advances';
 
@@ -137,6 +140,7 @@ final class SystemAccount
         '6030' => ['Promotional vouchers', AccountType::EXPENSE, self::PROMOTIONAL_VOUCHERS],
         '6050' => ['Salaries and wages', AccountType::EXPENSE, self::SALARIES],
         '6090' => ['Cash over / short', AccountType::EXPENSE, self::CASH_OVER_SHORT],
+        '6095' => ['Rounding differences', AccountType::EXPENSE, self::ROUNDING],
     ];
 
     /**
@@ -163,6 +167,7 @@ final class SystemAccount
         self::COURIER_CHARGES => self::EXPENSES,
         self::PROMOTIONAL_VOUCHERS => self::EXPENSES,
         self::CASH_OVER_SHORT => self::EXPENSES,
+        self::ROUNDING => self::EXPENSES,
     ];
 
     /**
@@ -175,7 +180,7 @@ final class SystemAccount
      */
     public const MAPPABLE = [
         self::CASH, self::CARD, self::MOBILE, self::MOBILE_BKASH, self::MOBILE_NAGAD, self::MOBILE_ROCKET, self::MOBILE_UPAY, self::BANK, self::CASH_TRANSFERS,
-        self::SALES, self::SALES_RETURNS, self::DELIVERY_INCOME, self::OTHER_INCOME, self::PROMOTIONAL_VOUCHERS, self::CASH_OVER_SHORT,
+        self::SALES, self::SALES_RETURNS, self::DELIVERY_INCOME, self::OTHER_INCOME, self::PROMOTIONAL_VOUCHERS, self::CASH_OVER_SHORT, self::ROUNDING,
         self::INVENTORY, self::COGS, self::INVENTORY_ADJUSTMENTS, self::PAYABLES, self::VAT_INPUT,
         self::RECEIVABLES, self::COURIER_RECEIVABLES, self::COURIER_CHARGES, self::VAT_OUTPUT, self::STORE_CREDIT, self::GIFT_CARDS,
         self::SALARIES, self::SALARIES_PAYABLE, self::TDS_PAYABLE, self::PF_PAYABLE, self::EMPLOYEE_ADVANCES,

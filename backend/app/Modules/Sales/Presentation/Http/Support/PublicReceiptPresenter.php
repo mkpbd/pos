@@ -72,6 +72,7 @@ class PublicReceiptPresenter
             'savings_total' => $doc['savings_total'],
             'tax_total' => $doc['tax_total'],
             'total' => $doc['total'],
+            'rounding_total' => $doc['rounding_total'] ?? '0.00',
             'paid_total' => $doc['paid_total'],
             'change_total' => $doc['change_total'],
             'due_total' => $doc['due_total'],

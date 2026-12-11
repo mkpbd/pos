@@ -38,6 +38,16 @@ class Organization extends Model
 
     public const TWO_FACTOR_POLICIES = [self::TWO_FACTOR_OPTIONAL, 'admins', 'everyone'];
 
+    /** TM1: the increments cash totals may be rounded to at the till (`settings.cash_rounding`; absent = none). */
+    public const CASH_ROUNDINGS = ['0.50', '1.00'];
+
+    /** BR1: `settings.invoice_numbering` — one running number per branch, or restarting each fiscal year. */
+    public const INVOICE_NUMBERING_CONTINUOUS = 'continuous';
+
+    public const INVOICE_NUMBERING_FISCAL_YEAR = 'fiscal_year';
+
+    public const INVOICE_NUMBERINGS = [self::INVOICE_NUMBERING_CONTINUOUS, self::INVOICE_NUMBERING_FISCAL_YEAR];
+
     protected $attributes = [
         'settings' => '{}',
         'status' => 'active',

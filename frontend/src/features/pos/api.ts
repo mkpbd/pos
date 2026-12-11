@@ -123,6 +123,8 @@ export type PricedCart = {
   net_total: string
   tax_total: string
   total: string
+  /** TM1: the increment the cash part of the total is rounded to at checkout (0.50 / 1.00); null or absent = none. */
+  cash_rounding?: string | null
   /** POS1a: till promotions applied to the cart (line and order level). */
   promotions?: { name: string; kind: string; amount: string }[]
   coupon?: PricedCoupon | null
@@ -132,12 +134,15 @@ export type PricedCart = {
   discount_approved_by?: { id: string; name: string } | null
 }
 
-export type PaymentMethod = 'cash' | 'card' | 'mobile_banking' | 'loyalty_points' | 'store_credit' | 'gift_card'
+export type PaymentMethod = 'cash' | 'card' | 'mobile_banking' | 'bank_transfer' | 'cheque' | 'loyalty_points' | 'store_credit' | 'gift_card'
 
 export const PAYMENT_METHODS: Record<PaymentMethod, string> = {
   cash: 'Cash',
   card: 'Card',
   mobile_banking: 'Mobile banking',
+  /** TM1: paid into the bank / by cheque; `reference` (transfer id, cheque number) is required. */
+  bank_transfer: 'Bank transfer',
+  cheque: 'Cheque',
   /** Only for a customer with enough points while the loyalty program is on. */
   loyalty_points: 'Loyalty points',
   /** POS1b: the sale's customer's store credit (advances, refunds to credit). */
@@ -162,9 +167,13 @@ export type HeldSale = {
   cart?: Omit<CartInput, 'store_id'> & { lines: CartLineInput[] }
 }
 
+/** BR1: what another store of the organization holds of one item. */
+export type OtherStoreStock = { store_id: string; store_code: string; store_name: string; branch_id: string; branch_name: string; on_hand: string }
+
 export const posKeys = {
   all: ['pos'] as const,
   catalog: (params: Record<string, unknown>) => ['pos', 'catalog', params] as const,
+  stock: (storeId: string, variantId: string) => ['pos', 'stock', storeId, variantId] as const,
   price: (cart: CartInput) => ['pos', 'price', cart] as const,
   held: ['pos', 'held'] as const,
 }
@@ -175,6 +184,16 @@ export function usePosCatalogQuery(params: { store_id: string | null; category_i
     queryFn: ({ signal }) => api.get<PosItem[]>('/pos/catalog', { signal, query: { ...params, per_page: 48 } }).then(toPaginated),
     enabled: !!params.store_id,
     placeholderData: (previous) => previous,
+  })
+}
+
+/** BR1: the other active stores' stock of one item (the selling store left out; empty for untracked items). */
+export function useOtherStoresStockQuery(storeId: string | null, variantId: string | null) {
+  return useQuery<OtherStoreStock[]>({
+    queryKey: posKeys.stock(storeId ?? '', variantId ?? ''),
+    queryFn: ({ signal }) => api.get<OtherStoreStock[]>('/pos/stock', { signal, query: { store_id: storeId, variant_id: variantId } }).then((r) => r.data),
+    enabled: !!storeId && !!variantId,
+    staleTime: 15_000,
   })
 }
 

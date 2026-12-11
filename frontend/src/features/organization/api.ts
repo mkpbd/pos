@@ -21,6 +21,10 @@ export type Organization = {
     /** BN4: the language printed sale receipts use, whatever the cashier's screen language. Absent = English. */
     receipt_language?: 'en' | 'bn'
     invoice_prefix?: string | null
+    /** BR1: 'continuous' (one running number per branch) or 'fiscal_year' (restarts each fiscal year, year in the number). */
+    invoice_numbering?: 'continuous' | 'fiscal_year'
+    /** TM1: cash totals at the till are rounded to this increment; null / absent = never. */
+    cash_rounding?: '0.50' | '1.00' | null
     /** G1a: who must use two-factor sign-in. Absent = optional. */
     two_factor_policy?: TwoFactorPolicy
   }

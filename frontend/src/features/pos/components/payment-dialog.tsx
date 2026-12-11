@@ -6,11 +6,12 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { pointsFor, pointsValue } from '@/features/loyalty/api'
 import { PAYMENT_METHODS, type PaymentMethod, type PricedCart } from '@/features/pos/api'
+import { cashRounding, payableTotal } from '@/features/pos/cash-rounding'
 import { GiftCardCodeField, StoreCreditNote } from '@/features/pos/components/stored-value-tender'
 import { allocate, checkedCard, storedValueProblem, type TenderRow } from '@/features/pos/stored-value-tenders'
 import { lookupGiftCard, normalizeGiftCode, tenderProblem } from '@/features/pos/stored-value-api'
 import { ApiError } from '@/lib/api/client'
-import { compareDecimal, MONEY_PATTERN, subtractDecimal, sumDecimals } from '@/lib/money'
+import { compareDecimal, isZeroDecimal, MONEY_PATTERN, subtractDecimal, sumDecimals } from '@/lib/money'
 import { errorMessage } from '@/i18n/api-errors'
 import { currentI18n, useI18n } from '@/i18n/use-i18n'
 import { methodLabel, walletLabel } from '@/i18n/labels'
@@ -103,10 +104,13 @@ export function PaymentDialog({
 
   const valid = tenders.filter((t) => positive(t.amount))
   const tendered = sumDecimals(valid.map((t) => t.amount))
-  const remaining = subtractDecimal(total, tendered, 2)
+  const nonCash = sumDecimals(valid.filter((t) => t.method !== 'cash').map((t) => t.amount))
+  // TM1: the cash part may be rounded to the shop's increment; the server rounds the same way.
+  const rounding = cashRounding(total, nonCash, subtractDecimal(tendered, nonCash, 2), priced.cash_rounding)
+  const payable = payableTotal(total, rounding)
+  const remaining = subtractDecimal(payable, tendered, 2)
   const due = remaining.startsWith('-') ? '0.00' : remaining
   const change = remaining.startsWith('-') ? remaining.slice(1) : '0.00'
-  const nonCash = sumDecimals(valid.filter((t) => t.method !== 'cash').map((t) => t.amount))
   const hasDue = compareDecimal(due, '0') > 0
   const canUsePoints = !!loyalty && loyalty.points >= Math.max(loyalty.minRedeemPoints, 1)
   const creditBalance = storeCredit?.balance ?? null
@@ -120,6 +124,7 @@ export function PaymentDialog({
     tenders.some((t) => t.amount.trim() !== '' && !positive(t.amount)) ? tr('pay.error.amounts')
     : tenders.filter((t) => t.method === 'loyalty_points').length > 1 ? tr('pay.error.onePoints')
     : valid.some((t) => t.method === 'mobile_banking' && !t.wallet) ? tr('pay.error.wallet')
+    : valid.some((t) => (t.method === 'bank_transfer' || t.method === 'cheque') && !t.reference.trim()) ? tr('pay.error.reference')
     : pointsTender ? loyaltyProblem(pointsTender.amount.trim(), loyalty, priced.currency)
     : storedValueProblem(tenders, { hasCustomer: !!priced.customer, creditBalance, currency: priced.currency })
   const error =
@@ -199,7 +204,7 @@ export function PaymentDialog({
     onSubmit(valid.map((t) => ({
       method: t.method,
       amount: t.amount.trim(),
-      reference: t.method === 'card' || t.method === 'mobile_banking' ? t.reference.trim() || null
+      reference: t.method === 'card' || t.method === 'mobile_banking' || t.method === 'bank_transfer' || t.method === 'cheque' ? t.reference.trim() || null
         : t.method === 'gift_card' ? normalizeGiftCode(t.reference)
         : null,
       ...(t.method === 'mobile_banking' ? { wallet: t.wallet || null } : {}),
@@ -262,8 +267,14 @@ export function PaymentDialog({
                     <SelectContent>{WALLETS.map((w) => <SelectItem key={w} value={w}>{walletLabel(tr, w)}</SelectItem>)}</SelectContent>
                   </Select>
                 )}
-                {(t.method === 'card' || t.method === 'mobile_banking') && (
-                  <Input aria-label={tr('pay.reference', { n: String(i + 1) })} placeholder={tr(t.method === 'mobile_banking' ? 'pay.trxPlaceholder' : 'pay.referencePlaceholder')} value={t.reference} onChange={(e) => set(i, { reference: e.target.value })} />
+                {(t.method === 'card' || t.method === 'mobile_banking' || t.method === 'bank_transfer' || t.method === 'cheque') && (
+                  <Input
+                    aria-label={tr('pay.reference', { n: String(i + 1) })}
+                    aria-invalid={touched && (t.method === 'bank_transfer' || t.method === 'cheque') && !t.reference.trim()}
+                    placeholder={tr(t.method === 'mobile_banking' ? 'pay.trxPlaceholder' : t.method === 'cheque' ? 'pay.chequePlaceholder' : t.method === 'bank_transfer' ? 'pay.transferPlaceholder' : 'pay.referencePlaceholder')}
+                    value={t.reference}
+                    onChange={(e) => set(i, { reference: e.target.value })}
+                  />
                 )}
                 {t.method === 'loyalty_points' && loyalty && (
                   <p className="text-xs text-muted-foreground">
@@ -319,6 +330,14 @@ export function PaymentDialog({
           </div>
 
           <dl className="grid grid-cols-2 gap-1 rounded-md border p-3 text-sm">
+            {!isZeroDecimal(rounding) && (
+              <>
+                <dt className="text-muted-foreground">{tr('pay.rounding')}</dt>
+                <dd className="text-right font-mono" data-testid="cash-rounding">{rounding.startsWith('-') ? '−' : '+'}{money(rounding.replace('-', ''), priced.currency)}</dd>
+                <dt className="text-muted-foreground">{tr('pay.payable')}</dt>
+                <dd className="text-right font-mono" data-testid="payable-total">{money(payable, priced.currency)}</dd>
+              </>
+            )}
             <dt className="text-muted-foreground">{tr('pay.tendered')}</dt>
             <dd className="text-right font-mono">{money(tendered, priced.currency)}</dd>
             {hasDue ? (

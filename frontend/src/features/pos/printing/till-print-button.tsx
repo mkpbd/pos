@@ -25,11 +25,14 @@ export function TillPrintButton({
   job,
   auto = false,
   onBrowserPrint,
+  onPrinted,
   disabled = false,
 }: {
   job: TillPrintJob | null
   auto?: boolean
   onBrowserPrint: () => void
+  /** BR1: the receipt went to the printer (not a drawer-only kick). */
+  onPrinted?: () => void
   disabled?: boolean
 }) {
   const t = useT()
@@ -48,7 +51,10 @@ export function TillPrintButton({
     setBusy(true)
     try {
       if (mode === 'auto' && !settings.autoPrint) await kickDrawer(settings)
-      else await printOnPrinter(await job.build(), settings, kick)
+      else {
+        await printOnPrinter(await job.build(), settings, kick)
+        onPrinted?.()
+      }
     } catch (error) {
       const reason = error instanceof Error ? error.message : t('till.receipt.noAnswer')
       toast.error(mode === 'auto' && !settings.autoPrint ? t('till.receipt.drawerFailed', { reason }) : t('till.receipt.printFailed', { reason }), {

@@ -21,7 +21,7 @@ interface OrganizationDirectory
      * and the contact details printed on documents (E10a: legal name, tax/BIN number, e-mail,
      * phone, address).
      *
-     * @return array{id: string, name: string, slug: string, base_currency: string, timezone: string, tax_mode: string, status: string, invoice_prefix: ?string, receipt_header: ?string, receipt_footer: ?string, receipt_language: 'en'|'bn', legal_name: ?string, tax_number: ?string, email: ?string, phone: ?string, address: ?string}|null
+     * @return array{id: string, name: string, slug: string, base_currency: string, timezone: string, tax_mode: string, status: string, invoice_prefix: ?string, invoice_numbering: string, receipt_header: ?string, receipt_footer: ?string, receipt_language: 'en'|'bn', cash_rounding: ?string, legal_name: ?string, tax_number: ?string, email: ?string, phone: ?string, address: ?string}|null
      */
     public function summary(string $organizationId): ?array;
 

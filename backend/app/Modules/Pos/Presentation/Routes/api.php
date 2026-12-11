@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('pos')->middleware(['auth:sanctum', 'tenant', 'can:pos.sell'])->group(function () {
     Route::get('catalog', [PosController::class, 'catalog']);
     Route::get('lookup', [PosController::class, 'lookup']);
+    Route::get('stock', [PosController::class, 'stock']);
     Route::post('price', [PosController::class, 'price']);
     Route::post('checkout', [PosController::class, 'checkout'])->middleware('idempotent');
     // POS1c: exchanges at the till.

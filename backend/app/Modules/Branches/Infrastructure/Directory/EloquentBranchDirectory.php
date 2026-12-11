@@ -110,6 +110,8 @@ class EloquentBranchDirectory implements BranchDirectory
             'address' => $branch->address,
             'phone' => $branch->phone,
             'email' => $branch->email,
+            'receipt_header' => filled($branch->settings['receipt_header'] ?? null) ? $branch->settings['receipt_header'] : null,
+            'receipt_footer' => filled($branch->settings['receipt_footer'] ?? null) ? $branch->settings['receipt_footer'] : null,
         ];
     }
 

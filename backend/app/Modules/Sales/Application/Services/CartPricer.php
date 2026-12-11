@@ -200,6 +200,8 @@ class CartPricer
             'net_total' => $totals['net_total'],
             'tax_total' => $totals['tax_total'],
             'total' => $totals['total'],
+            // TM1: the increment a cash total is rounded to at the till (null: none); checkout rounds.
+            'cash_rounding' => $this->context->cashRounding(),
             // POS1a: promotions used, the coupon's outcome, what the customer saves.
             'promotions' => $outcome['promotions'],
             'coupon' => $outcome['coupon'],

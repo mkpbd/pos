@@ -32,7 +32,9 @@ const schema = z.object({
   receipt_header: z.string().max(500),
   receipt_footer: z.string().max(500),
   receipt_language: z.enum(['en', 'bn']),
+  cash_rounding: z.enum(['none', '0.50', '1.00']),
   invoice_prefix: z.string().max(10).regex(/^[A-Z0-9-]*$/, 'organization.validation.prefix'),
+  invoice_numbering: z.enum(['continuous', 'fiscal_year']),
 })
 type Values = z.infer<typeof schema>
 const FIELDS = ['name', 'legal_name', 'tax_number', 'email', 'phone', 'address', 'timezone', 'tax_mode'] as const
@@ -50,7 +52,9 @@ function toValues(o: Organization): Values {
     receipt_header: o.settings.receipt_header ?? '',
     receipt_footer: o.settings.receipt_footer ?? '',
     receipt_language: o.settings.receipt_language === 'bn' ? 'bn' : 'en',
+    cash_rounding: o.settings.cash_rounding ?? 'none',
     invoice_prefix: o.settings.invoice_prefix ?? '',
+    invoice_numbering: o.settings.invoice_numbering ?? 'continuous',
   }
 }
 
@@ -61,10 +65,12 @@ function OrganizationForm({ organization, readOnly }: { organization: Organizati
   const t = useT()
   const watchedTaxMode = useWatch({ control: form.control, name: 'tax_mode' })
   const watchedReceiptLanguage = useWatch({ control: form.control, name: 'receipt_language' })
+  const watchedRounding = useWatch({ control: form.control, name: 'cash_rounding' })
+  const watchedNumbering = useWatch({ control: form.control, name: 'invoice_numbering' })
 
   useEffect(() => form.reset(toValues(organization)), [organization, form])
 
-  const onSubmit = form.handleSubmit(({ receipt_header, receipt_footer, receipt_language, invoice_prefix, ...v }) =>
+  const onSubmit = form.handleSubmit(({ receipt_header, receipt_footer, receipt_language, invoice_prefix, invoice_numbering, cash_rounding, ...v }) =>
     update.mutate(
       {
         ...v,
@@ -73,7 +79,7 @@ function OrganizationForm({ organization, readOnly }: { organization: Organizati
         email: v.email || null,
         phone: v.phone || null,
         address: v.address || null,
-        settings: { receipt_header: receipt_header || null, receipt_footer: receipt_footer || null, receipt_language, invoice_prefix: invoice_prefix || null },
+        settings: { receipt_header: receipt_header || null, receipt_footer: receipt_footer || null, receipt_language, invoice_prefix: invoice_prefix || null, invoice_numbering, cash_rounding: cash_rounding === 'none' ? null : cash_rounding },
       },
       {
         onSuccess: () => toast.success(translate('organization.saved')),
@@ -126,12 +132,33 @@ function OrganizationForm({ organization, readOnly }: { organization: Organizati
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             <FormField label={t('organization.field.invoicePrefix')} error={errors.invoice_prefix?.message}><Input className="uppercase" {...form.register('invoice_prefix', { setValueAs: (v: string) => v.toUpperCase() })} /></FormField>
+            {/* BR1: invoice numbers per branch, running on or restarting each fiscal year. */}
+            <FormField label={t('organization.field.invoiceNumbering')} hint={t('organization.invoiceNumbering.help')} error={errors.invoice_numbering?.message}>
+              <Select value={watchedNumbering} onValueChange={(v) => form.setValue('invoice_numbering', v as Values['invoice_numbering'], { shouldDirty: true })} disabled={readOnly}>
+                <SelectTrigger className="w-full" aria-label={t('organization.field.invoiceNumbering')}><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="continuous">{t('organization.invoiceNumbering.continuous')}</SelectItem>
+                  <SelectItem value="fiscal_year">{t('organization.invoiceNumbering.fiscalYear')}</SelectItem>
+                </SelectContent>
+              </Select>
+            </FormField>
             <FormField label={t('organization.field.receiptLanguage')} hint={t('organization.receiptLanguage.help')} error={errors.receipt_language?.message}>
               <Select value={watchedReceiptLanguage} onValueChange={(v) => form.setValue('receipt_language', v as Values['receipt_language'], { shouldDirty: true })} disabled={readOnly}>
                 <SelectTrigger className="w-full" aria-label={t('organization.field.receiptLanguage')}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="en">{t('organization.receiptLanguage.en')}</SelectItem>
                   <SelectItem value="bn">{t('organization.receiptLanguage.bn')}</SelectItem>
+                </SelectContent>
+              </Select>
+            </FormField>
+            {/* TM1: cash rounding at the till. */}
+            <FormField label={t('organization.field.cashRounding')} hint={t('organization.cashRounding.help')} error={errors.cash_rounding?.message}>
+              <Select value={watchedRounding} onValueChange={(v) => form.setValue('cash_rounding', v as Values['cash_rounding'], { shouldDirty: true })} disabled={readOnly}>
+                <SelectTrigger className="w-full" aria-label={t('organization.field.cashRounding')}><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">{t('organization.cashRounding.none')}</SelectItem>
+                  <SelectItem value="0.50">{t('organization.cashRounding.half')}</SelectItem>
+                  <SelectItem value="1.00">{t('organization.cashRounding.one')}</SelectItem>
                 </SelectContent>
               </Select>
             </FormField>

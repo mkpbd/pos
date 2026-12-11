@@ -593,6 +593,18 @@ Unique `ai_insights_scope_unique (organization_id, scope_key, period, period_dat
 
 - `builder_preview_links`: organization, builder document, `token_hash` (sha256, unique — the token itself is never stored), `expires_at` (24 h), created by / at, `revoked_at`. At most 5 live links per document, enforced under a lock on the document row.
 
+### Branch receipts & numbering BR1 (implemented)
+
+- **`sales.receipt_prints smallint not null default 0`** — receipt prints so far (incremented by `POST /sales/{id}/receipt-prints`; the second print on is a "COPY"). Migration `2027_01_13_100000`. Changed through the query builder, not the frozen sale model.
+- `branches.settings.receipt_header` / `receipt_footer` (jsonb keys, ≤ 500 chars; null/absent = the organization's text).
+- `organizations.settings.invoice_numbering` (`continuous` default | `fiscal_year`). Fiscal-year numbering uses `document_sequences` keys `sale:{branch_id}:{fiscal_year_start}` (one gap-free counter per branch and year) with prefix `{invoice_prefix}{BRANCH}-{YY}{YY+1}-` (or `-{YYYY}-` when the year starts in January); the continuous key `sale:{branch_id}` is untouched.
+
+### Till money TM1 (implemented)
+
+- **`sales.rounding_total numeric(18,2) not null default 0`** — the cash rounding (payable = total + rounding_total; signed). Migration `2027_01_11_100000`.
+- `sale_payments.method` CHECK adds `bank_transfer`, `cheque` (the reference holds the transfer id / cheque number).
+- `organizations.settings.cash_rounding` (`0.50` | `1.00`; absent = none). Default chart adds `6095 Rounding differences` (system key `rounding`, under 6010).
+
 ### Register close controls REG1 (implemented)
 
 - **`cash_registers.blind_close boolean not null default false`**, **`cash_registers.variance_limit numeric(18,2) null`** (null = a variance never needs a manager).

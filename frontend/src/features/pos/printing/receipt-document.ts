@@ -34,13 +34,13 @@ export function tookCash(sale: Sale): boolean {
 }
 
 /**
- * The sale receipt for the printer: the same content as the on-screen thermal receipt (header,
+ * The sale receipt for the printer (`copy`: BR1, a reprint marked "COPY"): the same content as the on-screen thermal receipt (header,
  * lines, exchange, totals, payments, change, store credit left, footer) and, when the sale has a
  * public link, its QR code. VAT1: with a Mushak-6.3 block, the "Mushak-6.3" heading, the buyer's
  * BIN and each line's VAT. BN4: in the store's receipt language; Bangla text cannot go through the
  * printer's code page, so a Bangla receipt prints as a picture (raster mode, chosen automatically).
  */
-export function saleDocument(sale: Sale, link: string | null = null): PrintBlock[] {
+export function saleDocument(sale: Sale, link: string | null = null, copy = false): PrintBlock[] {
   const rt = receiptText(receiptLanguage(sale.receipt))
   const { t } = rt
   const blocks: PrintBlock[] = []
@@ -69,6 +69,8 @@ export function saleDocument(sale: Sale, link: string | null = null): PrintBlock
   blocks.push(text(t('customer', { name: sale.customer ? `${sale.customer.name}${sale.customer.phone ? ` (${sale.customer.phone})` : ''}` : t('walkIn') })))
   if (mushak?.buyer.bin) blocks.push(text(t('buyerBin', { bin: mushak.buyer.bin })))
   if (sale.status === 'cancelled') blocks.push(text(t('cancelledBanner'), { align: 'center', bold: true }))
+  // BR1: a reprint says so.
+  if (copy) blocks.push(text(t('copyBanner'), { align: 'center', bold: true }))
   blocks.push(rule)
 
   if (sale.exchange) {
@@ -95,6 +97,11 @@ export function saleDocument(sale: Sale, link: string | null = null): PrintBlock
   if (sale.coupon_code) blocks.push(row(t('coupon'), sale.coupon_code))
   blocks.push(row(sale.tax_mode === 'inclusive' ? t('taxIncluded') : t('tax'), formatMoney(sale.tax_total)))
   blocks.push(row(t('total'), formatMoney(sale.total, c), true))
+  // TM1: the cash rounding and what was actually payable.
+  if (sale.rounding_total && !isZeroDecimal(sale.rounding_total)) {
+    blocks.push(row(t('rounding'), formatMoney(sale.rounding_total)))
+    blocks.push(row(t('payable'), formatMoney(addDecimal(sale.total, sale.rounding_total, 2), c), true))
+  }
   for (const p of payments) {
     const { label, reference } = rt.paymentRow(p)
     blocks.push(row(`${label}${reference ? ` (${reference})` : ''}`, formatMoney(p.tendered ?? p.amount)))

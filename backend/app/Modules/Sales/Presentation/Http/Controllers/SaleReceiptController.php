@@ -53,6 +53,21 @@ class SaleReceiptController
         return ApiResponse::created($send($user, $sale, $data['channel'], $data['to'] ?? null, fn () => $receipts->present($sale)));
     }
 
+    /**
+     * Record a receipt print
+     *
+     * BR1: counts one more print of the sale's receipt; from the second print on, the receipt
+     * is marked "COPY". → `{receipt_prints}` (prints so far, this one included).
+     */
+    public function recordPrint(Request $request, Sale $sale): JsonResponse
+    {
+        $this->assertBranch($request, $sale);
+        // Query builder, not the model: a posted sale's columns are frozen except its cancellation.
+        Sale::query()->whereKey($sale->id)->increment('receipt_prints');
+
+        return ApiResponse::success(['receipt_prints' => (int) Sale::query()->whereKey($sale->id)->value('receipt_prints')]);
+    }
+
     private function assertBranch(Request $request, Sale $sale): void
     {
         /** @var TenantUser $user */

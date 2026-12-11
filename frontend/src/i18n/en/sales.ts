@@ -69,6 +69,8 @@ export const sales = {
   'sales.totals.total': 'Total',
   'sales.totals.paid': 'Paid',
   'sales.totals.change': 'Change',
+  'sales.totals.rounding': 'Rounding',
+  'sales.totals.payable': 'Payable',
   'sales.totals.due': 'Due',
   'sales.totals.cost': 'Cost of goods',
   'sales.returns.title': 'Returns',

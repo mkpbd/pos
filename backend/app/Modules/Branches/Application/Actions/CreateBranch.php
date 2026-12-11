@@ -19,7 +19,7 @@ class CreateBranch
     ) {}
 
     /**
-     * @param  array{code: string, name: string, email?: ?string, phone?: ?string, address?: ?string, timezone?: ?string, allow_negative_stock?: bool}  $data
+     * @param  array{code: string, name: string, email?: ?string, phone?: ?string, address?: ?string, timezone?: ?string, allow_negative_stock?: bool, settings?: array{receipt_header?: ?string, receipt_footer?: ?string}}  $data
      */
     public function __invoke(array $data): Branch
     {

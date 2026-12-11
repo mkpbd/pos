@@ -21,7 +21,8 @@ const PAGE: Record<ReceiptFormat, string> = {
  * monospace font; A4 is a regular invoice. Shown on screen too (preview), so it uses
  * plain colors that print well. BN4: printed in the store's receipt language, not the screen's.
  */
-export function Receipt({ sale, format }: { sale: Sale; format: ReceiptFormat }) {
+/** `copy` (BR1): a reprint — the receipt says "COPY". */
+export function Receipt({ sale, format, copy = false }: { sale: Sale; format: ReceiptFormat; copy?: boolean }) {
   const thermal = format !== 'a4'
   const text = receiptText(receiptLanguage(sale.receipt))
   const { t } = text
@@ -66,6 +67,7 @@ export function Receipt({ sale, format }: { sale: Sale; format: ReceiptFormat })
         {thermal && mushak?.buyer.bin && <div>{t('buyerBin', { bin: mushak.buyer.bin })}</div>}
       </div>
       {sale.status === 'cancelled' && <div className="my-1 border border-black text-center font-bold">{t('cancelled')}</div>}
+      {copy && <div className="my-1 border border-black text-center font-bold" data-testid="copy-banner">{t('copy')}</div>}
       <Rule thermal={thermal} />
 
       {/* POS1c: the items brought back, then the new items under their own heading. */}
@@ -283,7 +285,7 @@ function Rule({ thermal }: { thermal: boolean }) {
  * and opens the browser's print dialog (pick the receipt printer there; cash drawers that
  * are wired to the printer open with the print job when the driver is set to do so).
  */
-export function ReceiptPrinter({ sale, format, onDone }: { sale: Sale; format: ReceiptFormat; onDone: () => void }) {
+export function ReceiptPrinter({ sale, format, copy = false, onDone }: { sale: Sale; format: ReceiptFormat; copy?: boolean; onDone: () => void }) {
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       window.print()
@@ -295,7 +297,7 @@ export function ReceiptPrinter({ sale, format, onDone }: { sale: Sale; format: R
   return createPortal(
     <div className="print-root">
       <style>{PAGE[format]}</style>
-      <Receipt sale={sale} format={format} />
+      <Receipt sale={sale} format={format} copy={copy} />
     </div>,
     document.body,
   )

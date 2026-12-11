@@ -39,7 +39,7 @@ class AccountingBooksTest extends TestCase
         $this->assertSame(count(SystemAccount::DEFAULT_CHART), DB::table('accounts')->where('organization_id', $org->id)->count());
         $roots = array_filter(SystemAccount::DEFAULT_CHART, fn (array $a) => ! isset(SystemAccount::PARENTS[$a[2]]));
         $this->assertSame(array_map('strval', array_keys($roots)), array_map('strval', array_column($tree, 'code')));
-        $this->assertSame(['6020', '6030', '6090'], array_column(collect($tree)->firstWhere('code', '6010')['children'], 'code'));
+        $this->assertSame(['6020', '6030', '6090', '6095'], array_column(collect($tree)->firstWhere('code', '6010')['children'], 'code'));
         $cash = collect($tree)->firstWhere('code', '1010');
         $this->assertSame(['Cash in hand', 'asset', 'cash', true, '0.00'], [$cash['name'], $cash['type'], $cash['system_key'], $cash['is_system'], $cash['balance']]);
         $this->assertSame(['liability', 'store_credit'], [collect($tree)->firstWhere('code', '2200')['type'], collect($tree)->firstWhere('code', '2200')['system_key']]);

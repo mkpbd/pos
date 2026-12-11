@@ -23,6 +23,8 @@ export type Branch = {
   timezone: string | null
   is_active: boolean
   allow_negative_stock: boolean
+  /** BR1: receipt text for this branch; null = the organization's (absent on older servers). */
+  settings?: { receipt_header: string | null; receipt_footer: string | null }
   stores: Store[]
   created_at: string
 }
@@ -38,6 +40,8 @@ export type BranchInput = {
   timezone?: string | null
   allow_negative_stock?: boolean
   is_active?: boolean
+  /** BR1: only the keys sent change. */
+  settings?: { receipt_header?: string | null; receipt_footer?: string | null }
 }
 
 export type StoreInput = { code: string; name: string; type: StoreType; is_active?: boolean }

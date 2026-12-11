@@ -2,6 +2,7 @@
 
 namespace App\Modules\Pos\Presentation\Http\Controllers;
 
+use App\Modules\Branches\Application\Contracts\BranchDirectory;
 use App\Modules\Catalog\Application\Contracts\CatalogDirectory;
 use App\Modules\Inventory\Application\Contracts\StockLevels;
 use App\Modules\Inventory\Application\Services\StoreAccess;
@@ -18,6 +19,7 @@ use App\Modules\Shared\Domain\ValueObjects\Decimal;
 use App\Modules\Shared\Infrastructure\Http\Responses\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 /**
  * The POS terminal: product grid, scanning, live cart pricing and checkout.
@@ -29,7 +31,41 @@ class PosController
         private readonly StoreAccess $storeAccess,
         private readonly ProductDirectory $products,
         private readonly StockLevels $stock,
+        private readonly BranchDirectory $branches,
     ) {}
+
+    /**
+     * Stock in other stores
+     *
+     * BR1: what the other active stores of the organization hold of one variant, so the till can
+     * send a customer to a branch that has it. `[{store_id, store_code, store_name, branch_id,
+     * branch_name, on_hand}]`, by branch and store name; the selling store itself is left out.
+     */
+    public function stock(Request $request): JsonResponse
+    {
+        $data = $request->validate(['store_id' => ['required', 'uuid'], 'variant_id' => ['required', 'uuid']]);
+        $store = $this->storeAccess->require($this->user($request), $data['store_id']);
+        $organizationId = $this->tenant->requireOrganization();
+        $variant = $this->products->variants($organizationId, [$data['variant_id']])[$data['variant_id']] ?? null;
+        if ($variant === null) {
+            throw ValidationException::withMessages(['variant_id' => ['The selected product does not exist.']]);
+        }
+        if (! $variant['track_stock']) {
+            return ApiResponse::success([]);
+        }
+
+        $others = array_values(array_filter($this->branches->activeStores($organizationId), fn (array $s) => $s['id'] !== $store['id']));
+        $onHand = $this->stock->onHandByStore($data['variant_id'], array_column($others, 'id'));
+
+        return ApiResponse::success(array_map(fn (array $s) => [
+            'store_id' => $s['id'],
+            'store_code' => $s['code'],
+            'store_name' => $s['name'],
+            'branch_id' => $s['branch_id'],
+            'branch_name' => $s['branch_name'],
+            'on_hand' => $onHand[$s['id']] ?? '0.000',
+        ], $others));
+    }
 
     /**
      * Product grid

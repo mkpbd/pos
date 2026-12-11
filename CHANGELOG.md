@@ -4,6 +4,25 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### BR1 — Branch receipts & numbering
+
+#### Added
+- Branches: *Receipt header* and *Receipt footer* per branch (Branches → Edit). A branch's text replaces the organization's on its receipts (screen, print, public link); empty falls back to the organization's.
+- Organization → Receipts: *Invoice numbering* — one running number per branch (as before) or *Restart each fiscal year*: one counter per branch and fiscal year with the year in the number (`INV-DHK-2627-000001`; `INV-DHK-2026-000001` for a January fiscal year). The fiscal year start month comes from Accounting → Settings.
+- Receipts say **COPY** from the second print on: every print (till printer or browser, at the till or from the sale page) is counted on the server, the preview and the print carry the banner (Bangla "কপি"), and the Mushak/A4 receipt too.
+- Till: a store button on every tracked product opens *Stock in other stores* — what the organization's other active stores hold of that item, by branch, loaded when opened.
+- Migration `2027_01_13_100000` (`sales.receipt_prints`). API: `POST /sales/{id}/receipt-prints`, `GET /pos/stock`, branch `settings`, organization `settings.invoice_numbering` (see API docs, BR1).
+- Tests: `BranchReceiptsAndNumberingTest` (branch header/footer override and fallback, continuous vs fiscal-year numbers for July and January years, print counting with branch access, other stores' stock with tenant isolation); frontend `br1-branch-receipts.test.tsx` (print document copy banner en/bn, receipt dialog COPY after a print and when already counted, other-stores popover, branch form settings, organization numbering setting).
+
+### TM1 — Till money: cash rounding, bank transfer and cheque at the till
+
+#### Added
+- Organization → Receipts: *Cash rounding at the till* (none / nearest 0.50 / nearest 1.00). The cash part of a sale is rounded when it is paid in cash in full; the invoice total, lines and VAT stay exact. The payment dialog shows *Rounding* and *To pay* and gives change against the rounded amount; sale details and receipts (screen, print, public link, Bangla) show the rounding and the amount payable.
+- Accounting: system account *6095 Rounding differences* (mappable); the sale journal posts the rounding as income (credit) or expense (debit).
+- Till payments by *Bank transfer* and *Cheque* with a required reference (transfer id / cheque number); they go through the payments ledger, post to the bank account, are refunded the same way on cancellation and show in the daily summary by method.
+- Migration `2027_01_11_100000` (`sales.rounding_total`; `sale_payments.method` adds `bank_transfer`, `cheque`). API: see API docs (TM1).
+- Tests: `PaymentSettlementTest` (rounding rules), `CashRoundingAndBankTendersTest` (setting, priced cart, checkout totals and journals up / down / split / card-only / partial, bank tenders need a reference, ledger, journal, cancellation); frontend `tm1-till-money.test.tsx` (rounding helper, payment dialog rounding and change, cheque reference, organization setting).
+
 ### REG1 — Register close upgrades
 
 Closing a till by counting notes and coins, blind close, a manager's PIN for a variance beyond the register's limit, and safe drops mid-shift.

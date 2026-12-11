@@ -17,6 +17,7 @@ Route::prefix('sales')->middleware(['auth:sanctum', 'tenant'])->group(function (
     Route::post('{sale}/cancel', [SaleController::class, 'cancel'])->whereUuid('sale')->middleware('can:sales.cancel');
     // POS1d: digital receipts — the public link, and sending it by SMS / e-mail.
     Route::get('{sale}/receipt-link', [SaleReceiptController::class, 'link'])->whereUuid('sale')->middleware('can:sales.view');
+    Route::post('{sale}/receipt-prints', [SaleReceiptController::class, 'recordPrint'])->whereUuid('sale');
     Route::post('{sale}/receipt/send', [SaleReceiptController::class, 'send'])->whereUuid('sale')
         ->middleware(['can:sales.view', 'can:pos.sell', 'throttle:receipt-send']);
 });

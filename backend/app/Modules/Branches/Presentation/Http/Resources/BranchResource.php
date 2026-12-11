@@ -23,6 +23,11 @@ class BranchResource extends JsonResource
             'timezone' => $this->timezone,
             'is_active' => $this->is_active,
             'allow_negative_stock' => $this->allow_negative_stock,
+            // BR1: receipt text for this branch; null = the organization's.
+            'settings' => [
+                'receipt_header' => $this->settings['receipt_header'] ?? null,
+                'receipt_footer' => $this->settings['receipt_footer'] ?? null,
+            ],
             'stores' => StoreResource::collection($this->whenLoaded('stores')),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),

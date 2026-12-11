@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 
 class UpdateBranch
 {
-    private const AUDITED = ['code', 'name', 'email', 'phone', 'address', 'timezone', 'is_active', 'allow_negative_stock'];
+    private const AUDITED = ['code', 'name', 'email', 'phone', 'address', 'timezone', 'is_active', 'allow_negative_stock', 'settings'];
 
     public function __construct(private readonly AuditTrail $audit) {}
 
@@ -24,6 +24,10 @@ class UpdateBranch
 
             if (isset($changes['code'])) {
                 $changes['code'] = mb_strtoupper($changes['code']);
+            }
+            if (isset($changes['settings'])) {
+                // BR1: only the keys sent change; other settings stay.
+                $changes['settings'] = array_merge($branch->settings ?? [], $changes['settings']);
             }
             $branch->fill($changes);
 

@@ -24,9 +24,11 @@ const schema = z.object({
   timezone: z.string().trim().max(64),
   allow_negative_stock: z.boolean(),
   is_active: z.boolean(),
+  receipt_header: z.string().trim().max(500),
+  receipt_footer: z.string().trim().max(500),
 })
 type Values = z.infer<typeof schema>
-const FIELDS = ['code', 'name', 'email', 'phone', 'address', 'timezone', 'allow_negative_stock', 'is_active'] as const
+const FIELDS = ['code', 'name', 'email', 'phone', 'address', 'timezone', 'allow_negative_stock', 'is_active', 'receipt_header', 'receipt_footer'] as const
 
 function toValues(branch: Branch | null): Values {
   return {
@@ -38,6 +40,8 @@ function toValues(branch: Branch | null): Values {
     timezone: branch?.timezone ?? '',
     allow_negative_stock: branch?.allow_negative_stock ?? false,
     is_active: branch?.is_active ?? true,
+    receipt_header: branch?.settings?.receipt_header ?? '',
+    receipt_footer: branch?.settings?.receipt_footer ?? '',
   }
 }
 
@@ -52,7 +56,7 @@ export function BranchFormDialog({ open, onOpenChange, branch }: { open: boolean
     if (open) form.reset(toValues(branch))
   }, [open, branch, form])
 
-  const onSubmit = form.handleSubmit(({ is_active, ...values }) => {
+  const onSubmit = form.handleSubmit(({ is_active, receipt_header, receipt_footer, ...values }) => {
     const input = {
       ...values,
       email: values.email || null,
@@ -60,6 +64,8 @@ export function BranchFormDialog({ open, onOpenChange, branch }: { open: boolean
       address: values.address || null,
       timezone: values.timezone || null,
       ...(branch ? { is_active } : {}),
+      // BR1: empty = print the organization's text.
+      settings: { receipt_header: receipt_header || null, receipt_footer: receipt_footer || null },
     }
     save.mutate(
       { id: branch?.id, input },
@@ -98,6 +104,13 @@ export function BranchFormDialog({ open, onOpenChange, branch }: { open: boolean
           </FormField>
           <FormField label={t('branches.form.timezone')} error={errors.timezone?.message} hint={t('branches.form.timezoneHint')} className="sm:col-span-2">
             <Input placeholder="Asia/Dhaka" {...form.register('timezone')} />
+          </FormField>
+          {/* BR1: the branch's own receipt text. */}
+          <FormField label={t('branches.form.receiptHeader')} error={errors.receipt_header?.message} hint={t('branches.form.receiptTextHint')}>
+            <Textarea rows={2} {...form.register('receipt_header')} />
+          </FormField>
+          <FormField label={t('branches.form.receiptFooter')} error={errors.receipt_footer?.message} hint={t('branches.form.receiptTextHint')}>
+            <Textarea rows={2} {...form.register('receipt_footer')} />
           </FormField>
           <div className="flex items-center justify-between gap-3 rounded-md border p-3 sm:col-span-2">
             <div>

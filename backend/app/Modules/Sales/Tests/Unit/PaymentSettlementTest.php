@@ -18,6 +18,33 @@ class PaymentSettlementTest extends TestCase
         return PaymentSettlement::settle(Money::of($total, 'BDT'), array_map(fn (array $t) => ['method' => $t[0], 'amount' => $t[1]], $tenders));
     }
 
+    public function test_cash_totals_round_to_the_shop_increment_only_when_paid_in_cash(): void
+    {
+        // 99.99 in cash: rounded up to 100 (the customer pays 0.01 more); 100 tendered is exact.
+        $up = PaymentSettlement::settle(Money::of('99.99', 'BDT'), [['method' => PaymentMethod::Cash, 'amount' => '100']], '1.00');
+        $this->assertSame(['0.01', '100.00', '100.00', '0.00', '0.00'], [$up['rounding'], $up['payable'], $up['paid_total'], $up['change'], $up['due']]);
+        $this->assertSame('100.00', $up['payments'][0]['amount']);
+
+        // 99.40 in cash: rounded down to 99 (0.40 given away); 100 tendered gives 1.00 change.
+        $down = PaymentSettlement::settle(Money::of('99.40', 'BDT'), [['method' => PaymentMethod::Cash, 'amount' => '100']], '1.00');
+        $this->assertSame(['-0.40', '99.00', '99.00', '1.00', '0.00'], [$down['rounding'], $down['payable'], $down['paid_total'], $down['change'], $down['due']]);
+
+        // Half rounds up; 0.50 increments round to the half.
+        $this->assertSame('0.50', PaymentSettlement::settle(Money::of('99.50', 'BDT'), [['method' => PaymentMethod::Cash, 'amount' => '100']], '1.00')['rounding']);
+        $this->assertSame('0.20', PaymentSettlement::settle(Money::of('99.30', 'BDT'), [['method' => PaymentMethod::Cash, 'amount' => '100']], '0.50')['rounding']);
+
+        // Only the cash part is rounded: 50 by card leaves 49.99 in cash → 50.
+        $split = PaymentSettlement::settle(Money::of('99.99', 'BDT'), [['method' => PaymentMethod::Card, 'amount' => '50'], ['method' => PaymentMethod::Cash, 'amount' => '50']], '1.00');
+        $this->assertSame(['0.01', '100.00', '0.00'], [$split['rounding'], $split['paid_total'], $split['change']]);
+
+        // No cash, cash short of the rounded amount (left due), or no shop rounding: nothing is rounded.
+        $this->assertSame('0.00', PaymentSettlement::settle(Money::of('99.99', 'BDT'), [['method' => PaymentMethod::Card, 'amount' => '99.99']], '1.00')['rounding']);
+        $partial = PaymentSettlement::settle(Money::of('99.99', 'BDT'), [['method' => PaymentMethod::Cash, 'amount' => '20']], '1.00');
+        $this->assertSame(['0.00', '79.99'], [$partial['rounding'], $partial['due']]);
+        $this->assertSame('0.00', PaymentSettlement::settle(Money::of('99.99', 'BDT'), [['method' => PaymentMethod::Cash, 'amount' => '100']])['rounding']);
+        $this->assertSame('0.00', PaymentSettlement::settle(Money::of('99.99', 'BDT'), [['method' => PaymentMethod::Cash, 'amount' => '100']], '5.00')['rounding']);
+    }
+
     public function test_cash_over_the_total_gives_change(): void
     {
         $result = $this->settle('230.00', [[PaymentMethod::Cash, '250']]);

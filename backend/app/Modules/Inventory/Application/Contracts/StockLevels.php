@@ -16,4 +16,13 @@ interface StockLevels
      * @return array<string, string>
      */
     public function onHand(string $storeId, array $variantIds): array;
+
+    /**
+     * BR1: sellable quantity of one variant per store (expired batches excluded); stores without
+     * a stock row are reported as "0.000".
+     *
+     * @param  list<string>  $storeIds
+     * @return array<string, string>
+     */
+    public function onHandByStore(string $variantId, array $storeIds): array;
 }

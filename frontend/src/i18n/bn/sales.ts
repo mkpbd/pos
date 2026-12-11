@@ -69,6 +69,8 @@ export const sales: Translations<typeof en> = {
   'sales.totals.total': 'মোট',
   'sales.totals.paid': 'পরিশোধ',
   'sales.totals.change': 'ফেরত',
+  'sales.totals.rounding': 'রাউন্ডিং',
+  'sales.totals.payable': 'দিতে হবে',
   'sales.totals.due': 'বাকি',
   'sales.totals.cost': 'পণ্যের খরচ',
   'sales.returns.title': 'ফেরত',

@@ -22,6 +22,8 @@ export type SaleHeader = {
   invoice_discount_total: string
   tax_total: string
   total: string
+  /** TM1: the cash rounding (payable = total + rounding_total); absent from older servers. */
+  rounding_total?: string
   paid_total: string
   change_total: string
   due_total: string
@@ -163,6 +165,8 @@ export type Sale = SaleHeader & {
     timezone: string | null
     /** POS1b: the customer's store credit after the sale (null / absent for walk-in sales). */
     customer_store_credit_balance?: string | null
+    /** BR1: receipt prints so far; the next print is a "COPY" when > 0 (absent on older servers). */
+    prints?: number
   }
 }
 
@@ -273,6 +277,11 @@ export function useSalesSummaryQuery(params: { date: string; branch_id?: string 
     queryKey: salesKeys.summary(params),
     queryFn: ({ signal }) => api.get<SalesSummary>('/sales/summary', { signal, query: params }).then((r) => r.data),
   })
+}
+
+/** BR1: counts one more print of the sale's receipt (the next print is a copy). Failures are ignored. */
+export function recordReceiptPrint(saleId: string): Promise<number | null> {
+  return api.post<{ receipt_prints: number }>(`/sales/${saleId}/receipt-prints`).then((r) => r.data.receipt_prints).catch(() => null)
 }
 
 export function useCancelSaleMutation() {

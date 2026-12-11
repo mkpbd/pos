@@ -38,6 +38,7 @@ use LogicException;
  * @property ?string $notes
  * @property Carbon $sold_at
  * @property ?string $created_by
+ * @property int $receipt_prints
  * @property ?Carbon $cancelled_at
  * @property ?string $cancelled_by
  * @property ?string $cancellation_reason
@@ -48,7 +49,7 @@ use LogicException;
 #[Fillable([
     'id', 'organization_id', 'branch_id', 'store_id', 'number', 'customer_id', 'status', 'tax_mode', 'currency',
     'subtotal', 'item_discount_total', 'invoice_discount_type', 'invoice_discount_value', 'invoice_discount_source',
-    'invoice_discount_total', 'tax_total', 'total', 'paid_total', 'change_total', 'due_total', 'cost_total',
+    'invoice_discount_total', 'tax_total', 'total', 'rounding_total', 'paid_total', 'change_total', 'due_total', 'cost_total',
     'notes', 'sold_at', 'created_by', 'cancelled_at', 'cancelled_by', 'cancellation_reason',
     'coupon_code', 'discount_approved_by',
 ])]
@@ -70,6 +71,8 @@ class Sale extends Model
             'invoice_discount_total' => 'decimal:2',
             'tax_total' => 'decimal:2',
             'total' => 'decimal:2',
+            'rounding_total' => 'decimal:2',
+            'receipt_prints' => 'integer',
             'paid_total' => 'decimal:2',
             'change_total' => 'decimal:2',
             'due_total' => 'decimal:2',

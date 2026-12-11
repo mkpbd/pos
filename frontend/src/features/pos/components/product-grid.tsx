@@ -1,9 +1,11 @@
-import { PackageIcon } from 'lucide-react'
+import { useState } from 'react'
+import { Loader2Icon, PackageIcon, StoreIcon } from 'lucide-react'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Button } from '@/components/ui/button'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useCatalogList } from '@/features/catalog/api'
-import { itemLabel, usePosCatalogQuery, type PosItem } from '@/features/pos/api'
+import { itemLabel, useOtherStoresStockQuery, usePosCatalogQuery, type PosItem } from '@/features/pos/api'
 import { isZeroDecimal, trimDecimal } from '@/lib/money'
 import { useI18n } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
@@ -30,6 +32,50 @@ function stockLabel(item: PosItem): { text: string; low: boolean } | null {
   if (item.on_hand === null) return null
   const low = item.on_hand.startsWith('-') || isZeroDecimal(item.on_hand)
   return { text: `${trimDecimal(item.on_hand)} ${item.unit_code ?? ''}`.trim(), low }
+}
+
+/** BR1: a small store button on a tracked item; opens the other stores' stock (loaded when opened). */
+function OtherStoresStock({ storeId, item }: { storeId: string; item: PosItem }) {
+  const { t } = useI18n()
+  const [open, setOpen] = useState(false)
+  const stock = useOtherStoresStockQuery(open ? storeId : null, open ? item.variant_id : null)
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          aria-label={t('pos.grid.otherStores')}
+          title={t('pos.grid.otherStores')}
+          className="absolute top-1 right-1 rounded-md border bg-background/90 p-1 text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+        >
+          <StoreIcon className="size-3.5" aria-hidden />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-64 p-3 text-sm" data-testid="other-stores-stock">
+        <div className="mb-2 font-medium">{t('pos.grid.otherStores')}</div>
+        {stock.isPending ? (
+          <div className="flex items-center gap-2 text-muted-foreground"><Loader2Icon className="size-3.5 animate-spin" aria-hidden /> {t('pos.grid.otherStoresLoading')}</div>
+        ) : stock.error ? (
+          <ErrorState error={stock.error} onRetry={() => stock.refetch()} />
+        ) : stock.data.length === 0 ? (
+          <div className="text-muted-foreground">{t('pos.grid.otherStoresNone')}</div>
+        ) : (
+          <ul className="grid gap-1">
+            {stock.data.map((s) => {
+              const low = s.on_hand.startsWith('-') || isZeroDecimal(s.on_hand)
+              return (
+                <li key={s.store_id} className="flex items-baseline justify-between gap-2">
+                  <span className="truncate">{s.branch_name} · {s.store_name}</span>
+                  <span className={cn('shrink-0 font-mono', low ? 'text-destructive' : 'font-semibold')}>{trimDecimal(s.on_hand)} {item.unit_code ?? ''}</span>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </PopoverContent>
+    </Popover>
+  )
 }
 
 export function ProductGrid({
@@ -61,12 +107,12 @@ export function ProductGrid({
         {data.items.map((item) => {
           const stock = stockLabel(item)
           return (
+            <div key={item.variant_id} className="relative">
             <button
-              key={item.variant_id}
               type="button"
               disabled={!item.sellable}
               onClick={() => onPick(item)}
-              className="flex flex-col gap-1 rounded-lg border bg-card p-2 text-left text-sm transition-colors hover:border-primary hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50"
+              className="flex size-full flex-col gap-1 rounded-lg border bg-card p-2 text-left text-sm transition-colors hover:border-primary hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50"
             >
               <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-md bg-muted">
                 {item.image_url ? <img src={item.image_url} alt="" className="size-full object-cover" loading="lazy" /> : <PackageIcon className="size-6 text-muted-foreground" aria-hidden />}
@@ -77,6 +123,8 @@ export function ProductGrid({
                 {stock && <span className={cn('text-xs', stock.low ? 'text-destructive' : 'text-muted-foreground')}>{stock.text}</span>}
               </span>
             </button>
+            {item.track_stock && <OtherStoresStock storeId={storeId} item={item} />}
+            </div>
           )
         })}
       </div>

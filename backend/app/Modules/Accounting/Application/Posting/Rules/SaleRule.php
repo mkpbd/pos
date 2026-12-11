@@ -31,7 +31,7 @@ final class SaleRule implements PostingRule
     public function build(string $organizationId, string $sourceId): ?JournalDraft
     {
         $sale = DB::table('sales')->where('organization_id', $organizationId)->where('id', $sourceId)
-            ->first(['id', 'branch_id', 'number', 'customer_id', 'total', 'tax_total', 'due_total', 'cost_total', 'sold_at']);
+            ->first(['id', 'branch_id', 'number', 'customer_id', 'total', 'rounding_total', 'tax_total', 'due_total', 'cost_total', 'sold_at']);
         if ($sale === null) {
             return null;
         }
@@ -45,6 +45,13 @@ final class SaleRule implements PostingRule
             $account = $this->support->tenderAccount($tender->method, 'sale', $sale->id, $tender->wallet);
             $customer = $account === SystemAccount::STORE_CREDIT && $sale->customer_id !== null;
             $lines->debit($account, (string) $tender->amount, self::label($tender->method, $tender->wallet), $customer ? 'customer' : null, $customer ? $sale->customer_id : null);
+        }
+        // TM1: the cash rounding — the customer paid a little more (credit) or less (debit) than the total.
+        $rounding = (string) ($sale->rounding_total ?? '0.00');
+        if (Decimal::isNegative($rounding)) {
+            $lines->debit(SystemAccount::ROUNDING, Decimal::negate($rounding, 2), 'Cash rounding');
+        } else {
+            $lines->credit(SystemAccount::ROUNDING, $rounding, 'Cash rounding');
         }
         $lines->debit(SystemAccount::RECEIVABLES, (string) $sale->due_total, 'Due', $sale->customer_id !== null ? 'customer' : null, $sale->customer_id)
             ->credit(SystemAccount::SALES, Decimal::sub((string) $sale->total, (string) $sale->tax_total, 2), 'Sales')

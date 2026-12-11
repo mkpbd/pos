@@ -25,6 +25,10 @@ class SaveBranchRequest extends FormRequest
             'address' => ['sometimes', 'nullable', 'string', 'max:1000'],
             'timezone' => ['sometimes', 'nullable', 'timezone:all'],
             'allow_negative_stock' => ['sometimes', 'boolean'],
+            // BR1: receipt header / footer printed for this branch (null = the organization's).
+            'settings' => ['sometimes', 'array:receipt_header,receipt_footer'],
+            'settings.receipt_header' => ['nullable', 'string', 'max:500'],
+            'settings.receipt_footer' => ['nullable', 'string', 'max:500'],
             'is_active' => [$this->isMethod('POST') ? 'prohibited' : 'sometimes', 'boolean'],
         ];
     }

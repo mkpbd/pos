@@ -26,7 +26,7 @@ import { errorMessage } from '@/i18n/api-errors'
 import { methodLabel, walletLabel } from '@/i18n/labels'
 import { useI18n } from '@/i18n/use-i18n'
 import { rich } from '@/lib/i18n/rich'
-import { isZeroDecimal, trimDecimal } from '@/lib/money'
+import { addDecimal, isZeroDecimal, trimDecimal } from '@/lib/money'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 
 const todayIso = () => new Date().toLocaleDateString('en-CA')
@@ -315,6 +315,13 @@ export function SalePage() {
               <dd className="text-right font-mono">−{money(sale.item_discount_total)} / −{money(sale.invoice_discount_total)}</dd>
               <dt className="text-muted-foreground">{t(`sales.totals.tax.${sale.tax_mode}`)}</dt><dd className="text-right font-mono">{money(sale.tax_total)}</dd>
               <dt className="font-semibold">{t('sales.totals.total')}</dt><dd className="text-right font-mono font-semibold">{money(sale.total, c)}</dd>
+              {/* TM1: cash rounding. */}
+              {sale.rounding_total && !isZeroDecimal(sale.rounding_total) && (
+                <>
+                  <dt className="text-muted-foreground">{t('sales.totals.rounding')}</dt><dd className="text-right font-mono">{money(sale.rounding_total)}</dd>
+                  <dt className="text-muted-foreground">{t('sales.totals.payable')}</dt><dd className="text-right font-mono">{money(addDecimal(sale.total, sale.rounding_total, 2), c)}</dd>
+                </>
+              )}
               <dt className="text-muted-foreground">{t('sales.totals.paid')}</dt><dd className="text-right font-mono">{money(sale.paid_total)}</dd>
               <dt className="text-muted-foreground">{t('sales.totals.change')}</dt><dd className="text-right font-mono">{money(sale.change_total)}</dd>
               <dt className="text-muted-foreground">{t('sales.totals.due')}</dt><dd className="text-right font-mono">{money(sale.due_total)}</dd>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { SendIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useCan } from '@/features/auth/use-auth'
@@ -36,20 +36,18 @@ export function TillReceiptDialog({
   const canSend = can('sales.view') && can('pos.sell')
   const tookCashHere = sale ? (cash ?? tookCash(sale)) : false
 
-  const job = useMemo<TillPrintJob | null>(() => {
-    if (!sale) return null
-    return {
-      key: `sale:${sale.id}`,
-      cash: tookCashHere,
-      build: async () => saleDocument(sale, sale.status === 'cancelled' ? null : await fetchReceiptLink(sale.id)),
-    }
-  }, [sale, tookCashHere])
+  // BR1: `copy` comes from the dialog (prints so far), so a reprint says "COPY".
+  const job = (copy: boolean): TillPrintJob | null => sale ? {
+    key: `sale:${sale.id}`,
+    cash: tookCashHere,
+    build: async () => saleDocument(sale, sale.status === 'cancelled' ? null : await fetchReceiptLink(sale.id), copy),
+  } : null
 
   return (
     <ReceiptDialog
       {...props}
       sale={sale}
-      printAction={(browser) => <TillPrintButton job={job} auto={fresh} onBrowserPrint={browser.print} disabled={browser.printing} />}
+      printAction={(browser) => <TillPrintButton job={job(browser.copy)} auto={fresh} onBrowserPrint={browser.print} onPrinted={browser.printed} disabled={browser.printing} />}
       actions={sale && canSend && sale.status !== 'cancelled' && (
         <>
           <Button type="button" variant="outline" onClick={() => setSending(true)}>
