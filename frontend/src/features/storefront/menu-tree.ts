@@ -1,4 +1,4 @@
-import type { MenuItemNode, MenuItemType } from '@/features/storefront/api'
+import { MENU_LOCATIONS, type MenuItemNode, type MenuItemType, type MenuLocation } from '@/features/storefront/api'
 import type { TranslationsMap } from '@/features/translations/translations'
 import { translate } from '@/i18n/use-i18n'
 
@@ -208,8 +208,11 @@ export function projectDrop(nodes: EditorNode[], from: NodePath, over: NodePath,
   const min = next ? next.depth : 0
   const max = Math.min(prev ? prev.depth + 1 : 0, MAX_MENU_DEPTH - subtreeDepth(node))
   const depth = Math.max(min, Math.min(Math.max(min, max), from.length - 1 + depthDelta))
+  return placeAt(rows, gap, depth)
+}
 
-  // Parent: the nearest row above the gap one level up; index: after the nearest sibling above.
+/** The move target of a gap among the drawn rows at a depth: the parent one level up and the index after the nearest sibling above. */
+function placeAt(rows: Row[], gap: number, depth: number): MoveTarget & { depth: number } {
   let parent: NodePath = []
   let index = 0
   for (let i = gap - 1; i >= 0; i -= 1) {
@@ -221,6 +224,62 @@ export function projectDrop(nodes: EditorNode[], from: NodePath, over: NodePath,
     }
   }
   return { parent, index, depth }
+}
+
+/**
+ * MB: where a new item from the "Add to menu" palette goes: before or after the item under the
+ * pointer (`over`; null = the empty menu), at its depth plus `depthDelta` levels, within what the
+ * items around the gap allow. Unlike a move it is not held below the third level: asking for a
+ * fourth level gives that depth, and `insertNode` refuses it (the drop line turns red and says why).
+ */
+export function projectInsert(nodes: EditorNode[], over: NodePath | null, after: boolean, depthDelta: number): (MoveTarget & { depth: number }) | null {
+  if (over === null) return nodes.length === 0 ? { parent: [], index: 0, depth: 0 } : null
+  const rows = flatten(nodes)
+  const i = rows.findIndex((r) => samePath(r.path, over))
+  if (i < 0) return null
+  const gap = after ? i + 1 : i
+  const prev = rows[gap - 1]
+  const next = rows[gap]
+  const min = next ? next.depth : 0
+  const max = Math.max(min, prev ? prev.depth + 1 : 0)
+  return placeAt(rows, gap, Math.max(min, Math.min(max, over.length - 1 + depthDelta)))
+}
+
+/** MB: puts a new node (with its sub items) at `to`; refuses a place past MAX_MENU_DEPTH or one that does not exist. */
+export function insertNode(nodes: EditorNode[], to: MoveTarget, node: EditorNode): MoveResult {
+  const siblings = to.parent.length === 0 ? nodes : nodeAt(nodes, to.parent)?.children
+  if (!siblings || to.index < 0 || to.index > siblings.length) return { ok: false, reason: 'missing' }
+  if (to.parent.length + subtreeDepth(node) > MAX_MENU_DEPTH) return { ok: false, reason: 'depth' }
+  const placed = node.is_mega && to.parent.length > 0 ? { ...node, is_mega: false, mega_columns: null, image_media_id: null } : node
+  return { ok: true, nodes: withSiblings(nodes, to.parent, (list) => [...list.slice(0, to.index), placed, ...list.slice(to.index)]), megaCleared: false }
+}
+
+/**
+ * MB: an entry of the "Add to menu" palette: what a new item links to and its labels, as picking
+ * that link in an item's link select sets it (pages, categories, brands and blog items keep their
+ * record id; builder landing pages are site paths).
+ */
+export type MenuEntry = {
+  /** Unique within the palette (`page:<id>`, `landing:<path>`, …). */
+  key: string
+  type: MenuItemType
+  target_id: string | null
+  url: string
+  label: string
+  /** Bangla label, when the record has one. */
+  bn_label?: string
+}
+
+/** A new menu item for a palette entry (labels cut to the label limit). */
+export function nodeFromEntry(entry: MenuEntry): EditorNode {
+  return {
+    ...emptyNode(),
+    type: entry.type,
+    target_id: hasTarget(entry.type) ? entry.target_id : null,
+    url: entry.type === 'custom' ? entry.url : '',
+    label: entry.label.trim().slice(0, MENU_LABEL_MAX),
+    bn_label: (entry.bn_label ?? '').trim().slice(0, MENU_LABEL_MAX),
+  }
 }
 
 export function updateNode(nodes: EditorNode[], path: NodePath, patch: Partial<Omit<EditorNode, 'key' | 'children'>>): EditorNode[] {
@@ -287,4 +346,11 @@ export function decodeTarget(value: string): { type: TargetType; id: string } | 
   const [type = '', ...rest] = value.split(':')
   const id = rest.join(':')
   return (TARGET_TYPES as readonly string[]).includes(type) && id ? { type: type as TargetType, id } : null
+}
+
+/** MB: the places a new menu may take (one menu each), the footer columns first when `footerFirst`. */
+export function freeMenuLocations(used: readonly MenuLocation[], footerFirst: boolean): MenuLocation[] {
+  const footers = MENU_LOCATIONS.filter((l) => l.startsWith('footer'))
+  const others = MENU_LOCATIONS.filter((l) => !l.startsWith('footer'))
+  return (footerFirst ? [...footers, ...others] : [...others, ...footers]).filter((l) => !used.includes(l))
 }

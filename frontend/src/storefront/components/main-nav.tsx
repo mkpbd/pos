@@ -25,7 +25,8 @@ const APPEARANCE: Record<NavAppearance, { nav: string; list: string; link: strin
     link: 'flex items-center px-4 py-3.5 text-[0.95rem] font-medium tracking-wide transition-colors hover:text-sf-accent focus-visible:text-sf-accent focus-visible:underline focus-visible:underline-offset-8 focus-visible:outline-none',
     toggle: 'flex items-center pr-3 pl-0.5 transition-colors hover:text-sf-accent focus-visible:text-sf-accent focus-visible:outline-none',
   },
-  /** B4: a menu element in a builder header — no bar of its own (the section's style sets colours). */
+  /** B4: a menu element in a builder header — no bar of its own (the section's style sets colours). FM: its nav is not
+   * positioned, so a mega panel spans the header (or the section's box), not just the menu element. */
   builder: {
     nav: '',
     list: 'gap-x-1',
@@ -82,7 +83,7 @@ export function MainNav({
   if (items.length === 0) return null
 
   return (
-    <nav ref={navRef} aria-label={label ?? t('shell.nav.main')} className={cn('relative', !bare && 'hidden lg:block', APPEARANCE[appearance].nav)} data-appearance={appearance}>
+    <nav ref={navRef} aria-label={label ?? t('shell.nav.main')} className={cn(appearance !== 'builder' && 'relative', !bare && 'hidden lg:block', APPEARANCE[appearance].nav)} data-appearance={appearance}>
       <ul className={cn(bare ? 'flex flex-wrap items-stretch' : 'mx-auto flex max-w-sf flex-wrap items-stretch px-4', APPEARANCE[appearance].list)}>
         {items.map((item) => (
           <NavItem

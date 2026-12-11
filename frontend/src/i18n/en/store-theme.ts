@@ -123,6 +123,10 @@ export const storeTheme = {
   'storeTheme.width.description': 'How wide the content gets on large screens, and whether the header follows while scrolling.',
   'storeTheme.width.content': 'Content width (px)',
   'storeTheme.width.sticky': 'Header stays visible while scrolling',
+  // FW: full width.
+  'storeTheme.width.full': 'Full width (use the whole screen)',
+  'storeTheme.width.fullHint': 'The header, footer and every page stretch edge to edge on large screens, with a small margin at the sides. Long text keeps a comfortable reading width.',
+  'storeTheme.width.contentOff': 'Used when Full width is off',
 
   // Layout
   'storeTheme.layout.title': 'Layout',

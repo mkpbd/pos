@@ -150,7 +150,8 @@ export type ThemeDocument = {
   palette?: PaletteEntry[]
   shape: { button_style: (typeof BUTTON_STYLES)[number]; card_radius: number }
   /** Absent only in documents from before T1 (read as today's look). */
-  layout: { container_width: number; sticky_header: boolean } & Partial<LayoutVariants>
+  /** FW: `full_width` is absent before FW (= off: the content keeps `container_width`). */
+  layout: { container_width: number; sticky_header: boolean; full_width?: boolean } & Partial<LayoutVariants>
   /** The preset the theme was last set from; absent before T1 (= `default`). */
   preset?: ThemePresetKey
   logo_media_id: string | null

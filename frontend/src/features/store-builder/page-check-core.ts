@@ -15,6 +15,15 @@ export const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== nu
 export const str = (v: unknown): string => (typeof v === 'string' ? v : '')
 export const list = (v: unknown): Obj[] => (Array.isArray(v) ? v.filter(isObj) : [])
 
+/**
+ * FW: the width the checks give the theme's content box: its content width (1280 when unknown), or
+ * with the theme's "Full width" on the 1920 px screen the checks already assume for full-width
+ * sections — the content then spans the screen like they do.
+ */
+export function contentWidth(theme: { container_width?: number; full_width?: boolean } | null | undefined): number {
+  return theme?.full_width === true ? 1920 : (theme?.container_width ?? 1280)
+}
+
 export function megabytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }

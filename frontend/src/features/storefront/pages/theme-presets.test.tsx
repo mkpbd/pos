@@ -13,7 +13,7 @@ const settings: ThemeDocument = {
   colors: { primary: '#f59e0b', primary_foreground: '#3b2500', accent: '#6f55c2', accent_foreground: '#ffffff', highlight: '#2fb79a', sale: '#c2410c', heading: '#3d3d3d', text: '#5f6368', canvas: '#f3f7fa', surface: '#ffffff', border: '#e1e1e1' },
   typography: { heading_font: 'baloo', body_font: 'poppins' },
   shape: { button_style: 'pill', card_radius: 12 },
-  layout: { container_width: 1170, sticky_header: true, header_style: 'standard', footer_style: 'columns', card_style: 'standard', hero_style: 'full', heading_case: 'normal', top_bar: 'none' },
+  layout: { container_width: 1170, sticky_header: true, full_width: false, header_style: 'standard', footer_style: 'columns', card_style: 'standard', hero_style: 'full', heading_case: 'normal', top_bar: 'none' },
   preset: 'default',
   logo_media_id: 'logo-1',
   favicon_media_id: null,
@@ -28,7 +28,7 @@ const handmadeLook: ThemePreset['theme'] = {
   colors: { primary: '#9c4a2a', primary_foreground: '#ffffff', accent: '#3b2a20', accent_foreground: '#ffffff', highlight: '#5f7a4f', sale: '#9c2f1f', heading: '#2b1d14', text: '#5a4a3f', canvas: '#f7f2ea', surface: '#fffdf9', border: '#e6dccd' },
   typography: { heading_font: 'playfair', body_font: 'jost' },
   shape: { button_style: 'square', card_radius: 0 },
-  layout: { container_width: 1240, sticky_header: false, header_style: 'centered', footer_style: 'showcase', card_style: 'minimal', hero_style: 'tiles', heading_case: 'normal', top_bar: 'utility' },
+  layout: { container_width: 1240, sticky_header: false, full_width: false, header_style: 'centered', footer_style: 'showcase', card_style: 'minimal', hero_style: 'tiles', heading_case: 'normal', top_bar: 'utility' },
 }
 
 const presets: ThemePreset[] = [
@@ -139,7 +139,7 @@ describe('theme presets', () => {
       colors: { primary: '#ffb020', primary_foreground: '#3d2800', accent: '#7a5cc8', accent_foreground: '#ffffff', highlight: '#1f7a63', sale: '#c24626', heading: '#444444', text: '#5c6166', canvas: '#f3f7fa', surface: '#ffffff', border: '#e1e1e1' },
       typography: { heading_font: 'baloo', body_font: 'poppins' },
       shape: { button_style: 'pill', card_radius: 16 },
-      layout: { container_width: 1170, sticky_header: true, header_style: 'commerce', footer_style: 'columns', card_style: 'commerce', hero_style: 'full', heading_case: 'normal', top_bar: 'none' },
+      layout: { container_width: 1170, sticky_header: true, full_width: false, header_style: 'commerce', footer_style: 'columns', card_style: 'commerce', hero_style: 'full', heading_case: 'normal', top_bar: 'none' },
     }
     const kids: ThemeDraft = { ...theme, settings: { ...settings, ...kidsLook, layout: kidsLook.layout } }
     mockApi({

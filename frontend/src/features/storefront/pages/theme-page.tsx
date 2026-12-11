@@ -315,6 +315,8 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
   const panelSettings: ThemeSettings = { ...draft.settings, colors, palette, typography, shape }
   const logoMediaId = useWatch({ control, name: 'logo_media_id' })
   const logoHeight = useWatch({ control, name: 'logo_height' })
+  // FW: with full width on, the content width is not used (kept for when it is turned off).
+  const fullWidth = useWatch({ control, name: 'layout.full_width' })
 
   /**
    * B21 "Get colours from my logo": the chosen palette goes into the form and the draft is saved
@@ -449,8 +451,27 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
               <CardDescription>{t('storeTheme.width.description')}</CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
-              <FormField label={t('storeTheme.width.content')} error={errors.layout?.container_width?.message} hint="960–1440">
-                <Input type="number" min={960} max={1440} step={10} {...register('layout.container_width', { valueAsNumber: true })} />
+              <Controller control={control} name="layout.full_width" render={({ field }) => (
+                <div className="flex items-start gap-2 sm:col-span-2">
+                  <Switch id="full-width" checked={field.value} onCheckedChange={field.onChange} disabled={!canManage} aria-describedby="full-width-hint" />
+                  <div className="flex flex-col gap-1">
+                    <Label htmlFor="full-width">{t('storeTheme.width.full')}</Label>
+                    <p id="full-width-hint" className="text-sm text-muted-foreground">{t('storeTheme.width.fullHint')}</p>
+                  </div>
+                </div>
+              )} />
+              <FormField label={t('storeTheme.width.content')} error={errors.layout?.container_width?.message} hint={fullWidth ? t('storeTheme.width.contentOff') : '960–1440'}>
+                {/* FW: readOnly (not disabled) so the value is still saved for when Full width is turned off. */}
+                <Input
+                  type="number"
+                  min={960}
+                  max={1440}
+                  step={10}
+                  readOnly={fullWidth}
+                  aria-disabled={fullWidth || undefined}
+                  className={cn(fullWidth && 'cursor-not-allowed opacity-50')}
+                  {...register('layout.container_width', { valueAsNumber: true })}
+                />
               </FormField>
               <Controller control={control} name="layout.sticky_header" render={({ field }) => (
                 <div className="flex items-center gap-2 self-end pb-2">

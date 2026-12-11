@@ -841,7 +841,7 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
         <p className="max-w-sm text-sm">{emptyText}</p>
       </div>
     ) : surroundings === 'header' ? (
-      <header data-canvas-part="header">
+      <header data-canvas-part="header" className="relative">
         {/* B22a: the Phone preview draws the header in its phone layout, as phones show it. */}
         {device === 'mobile' ? <PhoneHeader page={page} placeholder={placeholder} testId="builder-page" /> : <PageRenderer page={page} placeholder={placeholder} device={device} />}
       </header>

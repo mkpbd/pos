@@ -63,6 +63,8 @@ class SaveThemeRequest extends FormRequest
             "{$p}layout" => ['sometimes', 'array'],
             "{$p}layout.container_width" => ['sometimes', 'integer', 'between:960,1440'],
             "{$p}layout.sticky_header" => ['sometimes', 'boolean'],
+            // FW: the content spans the whole screen.
+            "{$p}layout.full_width" => ['sometimes', 'boolean'],
             "{$p}layout.header_style" => ['sometimes', Rule::in(ThemeSchema::HEADER_STYLES)],
             "{$p}layout.footer_style" => ['sometimes', Rule::in(ThemeSchema::FOOTER_STYLES)],
             "{$p}layout.card_style" => ['sometimes', Rule::in(ThemeSchema::CARD_STYLES)],

@@ -117,6 +117,10 @@ export const storeTheme: Translations<typeof en> = {
   'storeTheme.width.description': 'বড় স্ক্রিনে কনটেন্ট কতটা চওড়া হবে, আর স্ক্রল করার সময় হেডার সাথে থাকবে কি না।',
   'storeTheme.width.content': 'কনটেন্টের প্রস্থ (px)',
   'storeTheme.width.sticky': 'স্ক্রল করার সময় হেডার দেখা যাবে',
+  // FW: full width.
+  'storeTheme.width.full': 'পুরো প্রস্থ (পুরো স্ক্রিন জুড়ে)',
+  'storeTheme.width.fullHint': 'বড় স্ক্রিনে হেডার, ফুটার আর সব পেজ এক কিনারা থেকে আরেক কিনারা পর্যন্ত ছড়িয়ে যাবে, দুই পাশে সামান্য ফাঁকা থাকবে। লম্বা লেখা আরামে পড়ার মতো চওড়াই থাকবে।',
+  'storeTheme.width.contentOff': 'পুরো প্রস্থ বন্ধ থাকলে এটি ব্যবহার হয়',
 
   // Layout
   'storeTheme.layout.title': 'লেআউট',

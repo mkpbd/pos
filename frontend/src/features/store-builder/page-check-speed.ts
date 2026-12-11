@@ -2,7 +2,7 @@ import { documentContext } from '@/storefront/builder/registry'
 import type { Column } from '@/storefront/builder/types'
 import { DEFAULT_BANGLA_BODY, DEFAULT_BANGLA_HEADING, FONT_INFO, isBuiltInFont, isCustomFontKey } from '@/storefront/fonts'
 import type { CheckMedia, PageCheckFix, PageCheckInput, PageCheckIssue, PageCheckSeverity } from './page-check'
-import { Collector, focus, isObj, label, list, megabytes, pictures, str, visibleAnywhere, type Obj, type Place, type StyledNode } from './page-check-core'
+import { Collector, contentWidth, focus, isObj, label, list, megabytes, pictures, str, visibleAnywhere, type Obj, type Place, type StyledNode } from './page-check-core'
 import { ct } from './builder-text'
 import { translatedRecord } from './catalogue'
 
@@ -258,7 +258,7 @@ export function runSpeedCheck(input: PageCheckInput): SpeedReport {
   const weight: SpeedWeight = { original: 0, served: 0, first_screen: 0, fonts: 0, estimated: 0 }
   if (input.document.kind === 'popup') return finish(out, counts, weight)
   const context = documentContext(input.document.key ?? '')
-  const container = input.theme?.container_width ?? 1280
+  const container = contentWidth(input.theme)
   const pics: Picture[] = []
   const carousels: { node: StyledNode; place: Place }[] = []
   const embeds: { node: StyledNode; place: Place }[] = []

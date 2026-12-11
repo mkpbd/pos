@@ -132,6 +132,13 @@ export function wrappedElements(content: BuilderContent): Element[] {
   return result
 }
 
+/** MB: the menu elements showing this menu (to re-resolve after its items were saved). */
+export function elementsShowingMenu(content: BuilderContent, menuId: string): string[] {
+  return wrappedElements(content)
+    .filter((element) => element.type === 'menu' && (element.props as { menu_id?: unknown } | undefined)?.menu_id === menuId)
+    .map((element) => element.id)
+}
+
 /** What /builder/resolve needs of a wrapped element (B4 data elements: their props). */
 export function resolveInput(element: Element): ResolveElement | ResolveDataElement {
   if (isDataElement(element)) return { id: element.id, type: element.type, props: element.props as Record<string, unknown>, translations: element.translations ?? {} }

@@ -6,10 +6,13 @@
  * Bangla field when Bangla is enabled.
  */
 
-import { CircleAlertIcon, LockIcon, PlayCircleIcon } from 'lucide-react'
+import { lazy, Suspense, useState } from 'react'
+import { CircleAlertIcon, ListTreeIcon, LockIcon, PlayCircleIcon, PlusIcon } from 'lucide-react'
 import { FormField } from '@/components/common/form-field'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
+import { useCan } from '@/features/auth/use-auth'
 import type { TranslationField } from '@/features/translations/translations'
 import type { AdminTranslate } from '@/i18n/types'
 import { useT } from '@/i18n/use-i18n'
@@ -43,6 +46,7 @@ import type {
 import { parseVideoUrl } from '@/storefront/builder/validate'
 import { ColorControl } from '../controls'
 import type { FormProps } from './content-forms'
+import type { InspectorCommand } from './types'
 import { FieldError, LinkField, NodeBangla } from './fields'
 import { TextEffectForm } from './b18-text-effect-form'
 import { textEffectBanglaFields } from './b18-text-effect'
@@ -59,6 +63,8 @@ export type B4FormProps<N> = FormProps<N> & {
   icons?: readonly string[]
   /** The user may add or change custom HTML (`storefront.custom_html`). */
   canCustomHtml?: boolean
+  /** MB: editor commands (the Menu element says when its menu's items were saved). */
+  onCommand?: (cmd: InspectorCommand) => void
 }
 
 type AnyB4 = Element & { props: Record<string, unknown> }
@@ -490,8 +496,14 @@ export function LogoForm({ node, onChange, errors }: B4FormProps<LogoElement>) {
   )
 }
 
-export function MenuForm({ node, onChange, errors, context }: B4FormProps<MenuElement>) {
+/** MB: the menu editor dialog, loaded when it first opens (it brings the drag and drop editor). */
+const MenuItemsDialog = lazy(() => import('./menu-items-dialog').then((m) => ({ default: m.MenuItemsDialog })))
+
+export function MenuForm({ node, onChange, errors, context, onCommand }: B4FormProps<MenuElement>) {
   const t = useT()
+  const can = useCan()
+  const canManage = can('storefront.manage')
+  const [dialog, setDialog] = useState<'edit' | 'new' | null>(null)
   const p = node.props
   const footer = context === 'footer'
   const childOptions = footer
@@ -508,6 +520,32 @@ export function MenuForm({ node, onChange, errors, context }: B4FormProps<MenuEl
   return (
     <div className="flex flex-col gap-4">
       <MenuPicker value={p.menu_id} error={errors.menu_id} onChange={(menu_id) => patch(node, onChange, { menu_id })} />
+      <div className="flex flex-col gap-1.5">
+        {p.menu_id ? (
+          <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => setDialog('edit')}>
+            <ListTreeIcon data-icon="inline-start" /> {t(canManage ? 'builderForms.b4.menu.editItems' : 'builderForms.b4.menu.viewItems')}
+          </Button>
+        ) : (
+          canManage && (
+            <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => setDialog('new')}>
+              <PlusIcon data-icon="inline-start" /> {t('builderForms.b4.menu.newMenu')}
+            </Button>
+          )
+        )}
+        {p.menu_id && <p className="text-xs text-muted-foreground">{t('builderForms.b4.menu.shared')}</p>}
+      </div>
+      {dialog && (
+        <Suspense fallback={null}>
+          <MenuItemsDialog
+            menuId={dialog === 'edit' ? p.menu_id : null}
+            context={context}
+            canManage={canManage}
+            onClose={() => setDialog(null)}
+            onCreated={(menu_id) => patch(node, onChange, { menu_id })}
+            onSaved={(menuId) => onCommand?.({ type: 'menu-edited', menuId })}
+          />
+        </Suspense>
+      )}
       <ChoiceField
         label={t('builderForms.b4.menu.direction')}
         value={p.layout}

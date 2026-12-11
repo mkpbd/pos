@@ -4,6 +4,41 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### FM — Full-width store; menus edited from the page builder, pages dragged into menus
+
+Backend: one new theme key, no migration, no new packages.
+
+#### Added — full width
+- **Theme → Page width → "Full width (use the whole screen)".** When on, the store's header, footer, menus, catalogue, product, CMS, blog, cart, checkout, account and builder pages use the whole screen width (normal side padding). Page text and blog posts keep their reading width. The content-width number is read-only while it is on ("Used when Full width is off"), and the value is kept.
+- Theme key `layout.full_width` (boolean, default false; older themes read false). Applying a preset keeps it. Stores with it off look exactly as before.
+- Builder page checks treat a full-width store as 1920 px wide when sizing pictures.
+
+#### Added — menus from the page builder
+- The builder **Menu** element has **Edit menu items** (or **See menu items** when read-only): the same editor as Online store → Menus, in a dialog, with sub menus, mega menu (+ picture), drag to reorder / nest, undo, and a warning before closing with unsaved changes. A hint says menus are shared wherever they are used.
+- **New menu** (when no menu is picked): name + a free place; the new menu is picked for the element and opens for editing.
+- After saving, the canvas redraws every menu element showing that menu, including inside global sections.
+- The Menus page and the builder dialog share one editor component (`menu-items-editor.tsx`).
+
+#### Added — drag pages into menus
+- **"Add to menu" list** next to the menu tree (Menus page and the builder dialog): Pages (store pages and builder landing pages), Categories, Brands and Blog, with search. Drag an entry into the tree at any place and depth, or press **+** to add it at the end (the keyboard way). Each add is one undo step. A drop that would make a fourth level is refused with a red line and the "at most three levels" message. On phones the list sits above the tree.
+
+#### Fixed
+- **Mega menus in a header built in the page builder** now open across the header instead of only as wide as the menu element (also in the builder canvas). The classic headers (standard, centered, commerce) were checked and already open full-width mega panels.
+
+#### Not done
+- New menu items from the list get the English page / category name only; the link-targets data has no Bangla titles yet.
+- The phone quick editor doesn't edit menus.
+
+#### Tests
+- Backend `ThemeFullWidthTest` (default and old themes, 422 for non-boolean, draft / publish, preset keeps it, organization isolation, turning it off).
+- vitest:
+  - `theme-full-width.test.tsx` (store and admin);
+  - `menus-palette.test.tsx` (insert at a drop place / depth, groups and search, drag a page in, depth refused, "+" with one undo, Bangla);
+  - `menu-items-builder.test.tsx` (dialog edit and save, canvas refresh, unsaved-changes warning, New menu, read-only, Bangla);
+  - `classic-header-mega.test.tsx` (the three classic headers and the builder header).
+  M1 menu tests unchanged and passing.
+- Backend (PostgreSQL) 2493 passed, 1 skipped; Pint clean. vitest 4079 passed, 3 skipped; typecheck, lint, build and the bundle budget clean. Not checked in a real browser.
+
 ### DT — Shoppers get the dark / light switch by default
 
 No migration, no new packages.

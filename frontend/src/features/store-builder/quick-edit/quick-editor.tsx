@@ -199,7 +199,8 @@ export function QuickEditor({ registry, canvasContext, onOpenFull, autosaveOverr
   /* ---------------------------------------------------------------- publish (as the desktop) */
   const checkTheme = useMemo(() => {
     const colors = canvasContext.bootstrap.theme.colors as Record<string, string | null | undefined>
-    return { colors, container_width: canvasContext.bootstrap.theme.layout?.container_width }
+    const layout = canvasContext.bootstrap.theme.layout
+    return { colors, container_width: layout?.container_width, full_width: layout?.full_width === true }
   }, [canvasContext.bootstrap.theme])
   const check = usePageCheck({
     content,

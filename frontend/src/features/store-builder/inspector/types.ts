@@ -66,6 +66,11 @@ export type InspectorCommand =
   | { type: 'set-seo'; seo: SeoValue | null; coalesceKey?: string }
   /** B16: change a campaign page's address (`landing:<slug>`; the old one forwards to it). */
   | { type: 'change-address' }
+  /**
+   * MB: a menu's items were saved from the Menu element's "Edit menu items": the canvas re-resolves
+   * the menu elements showing it (their props are unchanged, the menu is not).
+   */
+  | { type: 'menu-edited'; menuId: string }
 
 export type InspectorChangeOptions = {
   /** Edits with the same key within a short time are one undo step (typing). */

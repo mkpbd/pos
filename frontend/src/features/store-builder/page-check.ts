@@ -3,7 +3,7 @@ import { documentContext } from '@/storefront/builder/registry'
 import type { Breakpoint, BuilderContent, Column, DocumentContext } from '@/storefront/builder/types'
 import { safeUrl } from '@/storefront/builder/validate'
 import { hasSeo, readSeo } from './inspector/seo-panel-model'
-import { Collector, focus, isObj, label, list, megabytes, pictures, quotedTitle, str, visibleAnywhere, type Obj, type Place, type StyledNode } from './page-check-core'
+import { Collector, contentWidth, focus, isObj, label, list, megabytes, pictures, quotedTitle, str, visibleAnywhere, type Obj, type Place, type StyledNode } from './page-check-core'
 import { currentI18n } from '@/i18n/use-i18n'
 import { ct, elementName } from './builder-text'
 import { translatedRecord } from './catalogue'
@@ -103,8 +103,8 @@ export type PageCheckInput = {
   content: BuilderContent
   /** The document (its key decides the context and whether it has page SEO). */
   document: { kind?: string; key?: string }
-  /** The draft theme: colour roles (`primary`, `text`, …; B3 roles may be null) and the content width. */
-  theme: { colors: Record<string, string | null | undefined>; container_width?: number; /** B15: the fonts in use (speed check). */ fonts?: CheckFonts } | null
+  /** The draft theme: colour roles (`primary`, `text`, …; B3 roles may be null) and the content width (FW: or full width). */
+  theme: { colors: Record<string, string | null | undefined>; container_width?: number; full_width?: boolean; /** B15: the fonts in use (speed check). */ fonts?: CheckFonts } | null
   media: Record<string, CheckMedia>
   /** B24b: the canvas data of data elements (a countdown's promotion end and state). */
   data?: Record<string, unknown>
@@ -413,7 +413,7 @@ function checkPhoneText(element: StyledNode, place: Place, out: Collector): void
 }
 
 function checkPictures(element: StyledNode, place: Place, input: PageCheckInput, out: Collector): void {
-  const container = input.theme?.container_width ?? 1280
+  const container = contentWidth(input.theme)
   const slot = (place.wide ? 1920 : container) * place.fraction
   for (const picture of pictures(element, slot)) {
     const media = input.media[picture.media_id]

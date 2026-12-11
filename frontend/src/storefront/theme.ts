@@ -137,7 +137,8 @@ export function themeToCssVars(theme: StorefrontTheme): Record<string, string> {
   if (spacing.scale !== null) vars['--sf-bangla-scale'] = String(spacing.scale)
   vars['--sf-radius-button'] = BUTTON_RADII[theme.shape.button_style] ?? BUTTON_RADII.rounded
   vars['--sf-radius-card'] = `${theme.shape.card_radius}px`
-  vars['--sf-container'] = `${theme.layout.container_width}px`
+  // FW: full width = the whole screen (the side padding stays); off = the content width, as before.
+  vars['--sf-container'] = theme.layout.full_width === true ? '100%' : `${theme.layout.container_width}px`
   const headingCase = resolveLayout(theme.layout).heading_case
   vars['--sf-heading-transform'] = HEADING_TRANSFORMS[headingCase]
   // Capitals read better slightly spaced; the theme's heading letter spacing (B3) adds to it.

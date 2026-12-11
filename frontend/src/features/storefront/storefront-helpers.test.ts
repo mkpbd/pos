@@ -90,7 +90,7 @@ describe('theme form', () => {
     typography: { heading_font: 'baloo', body_font: 'poppins', body_size: 17, heading_scale: 1.3, line_height: 1.6, heading_weight: 800, mobile_scale: 0.9, letter_spacing: -0.01, bangla_heading_font: 'tiro-bangla', bangla_body_font: null, bangla_line_height: 1.8, bangla_scale: 1.1 },
     palette: [{ name: 'Brand blue', hex: '#1d4ed8' }],
     shape: { button_style: 'pill', card_radius: 12 },
-    layout: { container_width: 1170, sticky_header: true, header_style: 'centered', footer_style: 'showcase', card_style: 'minimal', hero_style: 'tiles', heading_case: 'normal', top_bar: 'utility' },
+    layout: { container_width: 1170, sticky_header: true, full_width: false, header_style: 'centered', footer_style: 'showcase', card_style: 'minimal', hero_style: 'tiles', heading_case: 'normal', top_bar: 'utility' },
     preset: 'handmade',
     logo_media_id: 'm-1',
     logo_height: { desktop: 120, mobile: null },
@@ -133,7 +133,7 @@ describe('theme form', () => {
     delete legacy.preset
     const sent = toDocument(toFormValues(legacy))
     expect(sent.preset).toBe('default')
-    expect(sent.layout).toEqual({ container_width: 1170, sticky_header: true, header_style: 'standard', footer_style: 'columns', card_style: 'standard', hero_style: 'full', heading_case: 'normal', top_bar: 'none' })
+    expect(sent.layout).toEqual({ container_width: 1170, sticky_header: true, full_width: false, header_style: 'standard', footer_style: 'columns', card_style: 'standard', hero_style: 'full', heading_case: 'normal', top_bar: 'none' })
     // An unknown value from a newer API falls back instead of failing validation.
     const odd = toFormValues({ ...doc, layout: { ...doc.layout, header_style: 'floating' as never } })
     expect(odd.layout.header_style).toBe('standard')

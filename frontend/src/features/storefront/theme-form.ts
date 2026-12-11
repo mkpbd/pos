@@ -88,6 +88,8 @@ export const themeSchema = z
     layout: z.object({
       container_width: z.number(say('storeTheme.check.number')).int().min(960).max(1440),
       sticky_header: z.boolean(),
+      /** FW: the content spans the whole screen (container_width is then unused). */
+      full_width: z.boolean(),
       header_style: z.enum(LAYOUT_OPTIONS.header_style),
       footer_style: z.enum(LAYOUT_OPTIONS.footer_style),
       card_style: z.enum(LAYOUT_OPTIONS.card_style),
@@ -149,7 +151,7 @@ export function layoutValues(layout: ThemeDocument['layout']): ThemeFormValues['
     }),
   ) as LayoutVariants
   const product = (layout as { product?: unknown }).product
-  return { container_width: layout.container_width, sticky_header: layout.sticky_header, ...variants, ...(product !== undefined ? { product: normalizeProductLayout(product) } : {}) }
+  return { container_width: layout.container_width, sticky_header: layout.sticky_header, full_width: layout.full_width === true, ...variants, ...(product !== undefined ? { product: normalizeProductLayout(product) } : {}) }
 }
 
 /**

@@ -16,7 +16,7 @@ const theme = (layout: Record<string, unknown> = {}): ThemeDocument => ({
   colors: { primary: '#f59e0b', primary_foreground: '#3b2500', accent: '#6f55c2', accent_foreground: '#ffffff', highlight: '#2fb79a', sale: '#c2410c', heading: '#3d3d3d', text: '#5f6368', canvas: '#f3f7fa', surface: '#ffffff', border: '#e1e1e1' },
   typography: { heading_font: 'baloo', body_font: 'poppins' },
   shape: { button_style: 'pill', card_radius: 12 },
-  layout: { container_width: 1170, sticky_header: true, header_style: 'standard', footer_style: 'columns', card_style: 'standard', hero_style: 'full', heading_case: 'normal', top_bar: 'none', ...layout },
+  layout: { container_width: 1170, sticky_header: true, full_width: false, header_style: 'standard', footer_style: 'columns', card_style: 'standard', hero_style: 'full', heading_case: 'normal', top_bar: 'none', ...layout },
   preset: 'default',
   logo_media_id: null,
   favicon_media_id: null,

@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { DndContext, DragOverlay, MeasuringStrategy, PointerSensor, pointerWithin, useDraggable, useDroppable, useSensor, useSensors, type Active, type DragEndEvent, type DragMoveEvent, type DragStartEvent } from '@dnd-kit/core'
-import { ArrowDownIcon, ArrowUpIcon, BanIcon, CornerDownRightIcon, GripVerticalIcon, IndentDecreaseIcon, IndentIncreaseIcon, PlusIcon, Trash2Icon } from 'lucide-react'
+import { ArrowDownIcon, ArrowUpIcon, BanIcon, CornerDownRightIcon, GripVerticalIcon, IndentDecreaseIcon, IndentIncreaseIcon, PlusIcon, SearchIcon, Trash2Icon } from 'lucide-react'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -20,21 +21,26 @@ import {
   errorKey,
   hasTarget,
   indentNode,
+  insertNode,
   MAX_MENU_DEPTH,
   MENU_LABEL_MAX,
   moveNode,
   moveNodeTo,
   nodeAt,
+  nodeFromEntry,
   outdentNode,
   pathOf,
   projectDrop,
+  projectInsert,
   removeNode,
   updateNode,
   type EditorNode,
+  type MenuEntry,
   type MoveResult,
   type NodePath,
 } from '@/features/storefront/menu-tree'
 import { BanglaInput } from '@/features/translations/components/bangla-translations'
+import { en } from '@/i18n/en'
 import { translate, useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 
@@ -55,7 +61,12 @@ type Props = {
   /** Blog categories and posts an item can link to (E11); the blog index needs no target. */
   blogCategories?: LinkTargetBlogCategory[]
   blogPosts?: LinkTargetBlogPost[]
+  /** MB: pages designed in the store builder (landing pages) an item can link to by their address. */
+  landingPages?: LandingTarget[]
 }
+
+/** MB: a builder landing page for the "Add to menu" palette (`path` like `/p/summer`). */
+export type LandingTarget = { id: string; title: string; path: string; published: boolean }
 
 const CUSTOM = 'custom'
 const offStore = (term: LinkTargetTerm) => (term.url ? '' : translate('storeAdmin.menuTree.notOnStore'))
@@ -90,7 +101,21 @@ type Ctl = {
   spot: Spot | null
 }
 
-const dragData = (active: Active) => active.data.current as DragData | undefined
+/** A menu item being dragged (its card's handle). */
+const dragData = (active: Active) => {
+  const data = active.data.current as Partial<DragData> | undefined
+  return data?.path ? (data as DragData) : undefined
+}
+/** MB: an "Add to menu" palette entry being dragged in (a new item: `node`). */
+type PaletteDrag = { entry: MenuEntry; name: string }
+const paletteData = (active: Active) => {
+  const data = active.data.current as Partial<PaletteDrag> | undefined
+  return data?.entry ? (data as PaletteDrag) : undefined
+}
+/** What a drop target says: the item card's path, or null for the empty menu's drop area. */
+type DropData = { path: NodePath | null }
+/** The empty menu's drop area (`spot.overKey`). */
+const ROOT = 'root'
 
 function NodeEditor({ node, path, siblings, ...props }: Props & { ctl: Ctl; node: EditorNode; path: NodePath; siblings: number }) {
   const { nodes, onChange, allowsMega, errors, readOnly, pages, categories = [], brands = [], blogCategories = [], blogPosts = [], ctl } = props
@@ -267,11 +292,119 @@ function NodeEditor({ node, path, siblings, ...props }: Props & { ctl: Ctl; node
   )
 }
 
+
+/* ---------------------------------------------------------------- MB: the "Add to menu" palette */
+
+type PaletteEntry = MenuEntry & { /** Shown after the name (draft, not on the store). */ note: string }
+type PaletteGroup = { id: string; title: string; entries: PaletteEntry[] }
+
+/** The palette's groups from the link targets the editor already has (empty groups left out). */
+function paletteGroups({ pages, categories = [], brands = [], blogCategories = [], blogPosts = [], landingPages = [] }: Props): PaletteGroup[] {
+  const entry = (key: string, type: MenuEntry['type'], target_id: string | null, label: string, note = '', url = ''): PaletteEntry => ({ key, type, target_id, url, label, note })
+  const groups: PaletteGroup[] = [
+    {
+      id: 'pages',
+      title: translate('storeAdmin.menuTree.pages'),
+      entries: [
+        ...pages.map((p) => entry(`page:${p.id}`, 'page', p.id, p.title, p.status === 'draft' ? flag('draft') : '')),
+        ...landingPages.map((p) => entry(`landing:${p.id}`, 'custom', null, p.title, p.published ? '' : flag('draft'), p.path)),
+      ],
+    },
+    { id: 'categories', title: translate('storeAdmin.menuTree.categories'), entries: categories.map((c) => entry(`category:${c.id}`, 'category', c.id, c.name, offStore(c))) },
+    { id: 'brands', title: translate('storeAdmin.menuTree.brands'), entries: brands.map((b) => entry(`brand:${b.id}`, 'brand', b.id, b.name, offStore(b))) },
+    {
+      id: 'blog',
+      title: translate('storeAdmin.menuTree.blog'),
+      entries: [
+        // The blog index links no record; its label is store data, so it starts in English like a typed one.
+        { ...entry('blog', 'blog', null, en['storeAdmin.menuTree.blog']), note: '' },
+        ...blogCategories.map((c) => entry(`blog_category:${c.id}`, 'blog_category', c.id, c.name)),
+        ...blogPosts.map((p) => entry(`blog_post:${p.id}`, 'blog_post', p.id, p.title, postFlag(p))),
+      ],
+    },
+  ]
+  return groups.filter((g) => g.entries.length > 0)
+}
+
+function PaletteRow({ entry, onAdd }: { entry: PaletteEntry; onAdd: (entry: PaletteEntry) => void }) {
+  const t = useT()
+  const data: PaletteDrag = { entry, name: entry.label }
+  const { attributes, listeners, setNodeRef } = useDraggable({ id: `palette:${entry.key}`, data })
+  return (
+    <li className="flex items-center gap-1 rounded-md hover:bg-muted" data-testid="menu-palette-entry">
+      <button
+        type="button"
+        ref={setNodeRef}
+        {...attributes}
+        {...listeners}
+        // Pointer only: keyboard users press the "+" next to it.
+        tabIndex={-1}
+        aria-label={t('storeAdmin.menuPalette.drag', { name: entry.label })}
+        className="flex min-w-0 flex-1 cursor-grab touch-none items-center gap-1.5 px-1.5 py-1.5 text-left text-sm active:cursor-grabbing"
+      >
+        <GripVerticalIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+        <span className="truncate">{entry.label}</span>
+        {entry.note && <span className="shrink-0 text-xs text-muted-foreground">{entry.note.trim()}</span>}
+      </button>
+      <Button type="button" variant="ghost" size="icon-sm" aria-label={t('storeAdmin.menuPalette.add', { name: entry.label })} onClick={() => onAdd(entry)}>
+        <PlusIcon />
+      </Button>
+    </li>
+  )
+}
+
+/** Pages, categories, brands and blog items to drag into the menu, or add at its end with "+". */
+function MenuPalette({ groups, onAdd }: { groups: PaletteGroup[]; onAdd: (entry: PaletteEntry) => void }) {
+  const t = useT()
+  const [search, setSearch] = useState('')
+  const needle = search.trim().toLocaleLowerCase()
+  const shown = needle ? groups.map((g) => ({ ...g, entries: g.entries.filter((e) => e.label.toLocaleLowerCase().includes(needle)) })).filter((g) => g.entries.length > 0) : groups
+  return (
+    <section className="flex flex-col gap-2 rounded-md border p-3 @3xl:sticky @3xl:top-0 @3xl:self-start" aria-labelledby="menu-palette-title" data-testid="menu-palette">
+      <h3 id="menu-palette-title" className="text-sm font-medium">{t('storeAdmin.menuPalette.title')}</h3>
+      <p className="text-xs text-muted-foreground">{t('storeAdmin.menuPalette.hint')}</p>
+      <div className="relative">
+        <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+        <Input type="search" className="pl-8" aria-label={t('storeAdmin.menuPalette.search')} placeholder={t('storeAdmin.menuPalette.search')} value={search} onChange={(e) => setSearch(e.target.value)} />
+      </div>
+      <div className="flex max-h-80 flex-col gap-3 overflow-y-auto @3xl:max-h-[28rem]">
+        {shown.length === 0 && <p className="text-sm text-muted-foreground">{t('storeAdmin.menuPalette.nothing')}</p>}
+        {shown.map((g) => (
+          <div key={g.id} className="flex flex-col gap-0.5">
+            <h4 className="px-1.5 text-xs font-medium text-muted-foreground uppercase">{g.title}</h4>
+            <ul aria-label={g.title}>
+              {g.entries.map((e) => <PaletteRow key={e.key} entry={e} onAdd={onAdd} />)}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+/** The empty menu's drop area: a palette entry dropped here becomes the first item. */
+function EmptyDrop({ active }: { active: boolean }) {
+  const t = useT()
+  const data: DropData = { path: null }
+  const { setNodeRef } = useDroppable({ id: `drop:${ROOT}`, data })
+  return (
+    <div ref={setNodeRef} data-menu-card="" className={cn('rounded-md border border-dashed p-4 text-sm text-muted-foreground', active && 'border-primary bg-primary/5')}>
+      {t('storeAdmin.menuTree.empty')}
+    </div>
+  )
+}
+
+/* ---------------------------------------------------------------- the editor */
+
 export function MenuTreeEditor(props: Props) {
   const { nodes, onChange, readOnly } = props
   const t = useT()
   const sensors = useSensors(useSensor(PointerSensor, DRAG_POINTER))
   const [dragging, setDragging] = useState<{ key: string; from: NodePath } | null>(null)
+  // MB: a palette entry being dragged in, with the new item it becomes.
+  const [adding, setAdding] = useState<{ entry: MenuEntry; node: EditorNode } | null>(null)
+  // MB: where the pointer first came over the menu: dragging right from there nests the new item.
+  const entryX = useRef<number | null>(null)
   const [spot, setSpot] = useState<Spot | null>(null)
   // The drop uses the spot of the last pointer move (the state may not have drawn yet).
   const spotRef = useRef<Spot | null>(null)
@@ -294,39 +427,69 @@ export function MenuTreeEditor(props: Props) {
     if (result.megaCleared) setMegaOff({ nodes: result.nodes, key, name: nameOf(key) })
     else commit(result.nodes, key)
   }
+  /** MB: a new item from the palette (one undo step), announced with its place. */
+  const added = (next: EditorNode[], node: EditorNode) => {
+    onChange(next, true)
+    const path = pathOf(next, node.key)
+    if (path) setAnnouncement(t('storeAdmin.menuPalette.added', { name: node.label, place: itemName(path) }))
+  }
+  const addAtEnd = (entry: MenuEntry) => {
+    const node = nodeFromEntry(entry)
+    added(addNode(nodes, [], node), node)
+  }
   const ctl: Ctl = { move, draggingKey: dragging?.key ?? null, spot }
 
   const setDropSpot = (next: Spot | null) => {
     spotRef.current = next
-    setSpot((current) => (current?.overKey === next?.overKey && current?.after === next?.after && current?.depth === next?.depth ? current : next))
+    setSpot((current) => (current?.overKey === next?.overKey && current?.after === next?.after && current?.depth === next?.depth && current?.result.ok === next?.result.ok ? current : next))
   }
   const endDrag = () => {
     setDragging(null)
+    setAdding(null)
+    entryX.current = null
     setDropSpot(null)
   }
   const onDragStart = ({ active }: DragStartEvent) => {
+    const entry = paletteData(active)?.entry
+    if (entry) return setAdding({ entry, node: nodeFromEntry(entry) })
     const data = dragData(active)
     if (data) setDragging({ key: String(active.id), from: data.path })
   }
   const onDragMove = (event: DragMoveEvent) => {
-    const from = dragData(event.active)?.path
     const over = event.over
-    const overPath = (over?.data.current as DragData | undefined)?.path
     // Between items (the gaps between cards) the last place stays.
-    if (!from || !over || !overPath) return
+    if (!over) return
+    const overPath = (over.data.current as DropData | undefined)?.path ?? null
     const start = event.activatorEvent as PointerEvent | null
+    const x = (start && 'clientX' in start ? start.clientX : 0) + event.delta.x
     const y = (start && 'clientY' in start ? start.clientY : 0) + event.delta.y
     const after = y >= over.rect.top + over.rect.height / 2
+    const overKey = overPath ? String(over.id).replace(/^drop:/, '') : ROOT
+
+    if (adding) {
+      entryX.current ??= x
+      const target = projectInsert(nodes, overPath, after, Math.round((x - entryX.current) / INDENT))
+      return setDropSpot(target ? { overKey, after, depth: target.depth, result: insertNode(nodes, target, adding.node) } : null)
+    }
+
+    const from = dragData(event.active)?.path
+    if (!from || !overPath) return
     const target = projectDrop(nodes, from, overPath, after, Math.round(event.delta.x / INDENT))
     if (!target) return setDropSpot(null)
     const result = moveNodeTo(nodes, from, target)
     // Where it already is: no line, and the drop changes nothing.
-    setDropSpot(!result.ok && result.reason === 'same' ? null : { overKey: String(over.id).replace(/^drop:/, ''), after, depth: target.depth, result })
+    setDropSpot(!result.ok && result.reason === 'same' ? null : { overKey, after, depth: target.depth, result })
   }
   const onDragEnd = ({ active }: DragEndEvent) => {
     const result = spotRef.current?.result
     const key = String(active.id)
+    const newNode = adding?.node
     endDrag()
+    if (newNode) {
+      if (result?.ok) added(result.nodes, newNode)
+      else setAnnouncement(t('storeAdmin.menuPalette.notAdded', { name: newNode.label }))
+      return
+    }
     if (result?.ok) move(result, key)
     else setAnnouncement(t('storeAdmin.menuTree.notMoved', { name: dragData(active)?.name ?? '' }))
   }
@@ -334,57 +497,70 @@ export function MenuTreeEditor(props: Props) {
   const dragged = dragging ? nodeAt(nodes, dragging.from) : undefined
   const draggedCount = dragged ? countNodes(dragged.children) : 0
   const refused = spot && !spot.result.ok ? t(`storeAdmin.menuTree.refuse.${spot.result.reason}`) : null
+  const preview = (label: string, extra?: ReactNode) => (
+    <div className={cn('flex max-w-xs flex-col gap-0.5 rounded-md border bg-card px-3 py-2 text-sm shadow-lg', refused ? 'cursor-not-allowed border-destructive' : 'cursor-grabbing')} data-testid="menu-drag-preview">
+      <span className="flex items-center gap-2 font-medium">
+        <GripVerticalIcon className="size-4 text-muted-foreground" /> {label}
+      </span>
+      {extra}
+      {refused && (
+        <span className="flex items-center gap-1 text-xs text-destructive">
+          <BanIcon className="size-3.5" /> {t('storeAdmin.menuTree.notHere', { reason: refused })}
+        </span>
+      )}
+    </div>
+  )
 
   return (
-    <div className="flex flex-col gap-3">
-      {nodes.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t('storeAdmin.menuTree.empty')}</p>
-      ) : (
-        <DndContext
-          sensors={sensors}
-          collisionDetection={pointerWithin}
-          // Folding the dragged item's sub items moves the cards below: measure them as they move.
-          measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
-          accessibility={{
-            screenReaderInstructions: { draggable: t('storeAdmin.menuTree.dragHelp') },
-            announcements: {
-              onDragStart: ({ active }) => t('storeAdmin.menuTree.picked', { name: dragData(active)?.name ?? '' }),
-              onDragOver: () => undefined,
-              // The editor's own live region says where it went.
-              onDragEnd: () => undefined,
-              onDragCancel: ({ active }) => t('storeAdmin.menuTree.notMoved', { name: dragData(active)?.name ?? '' }),
-            },
-          }}
-          onDragStart={onDragStart}
-          onDragMove={onDragMove}
-          onDragEnd={onDragEnd}
-          onDragCancel={endDrag}
-        >
-          <ul className="flex flex-col gap-2" aria-label={t('storeAdmin.menuTree.items')}>
-            {nodes.map((node, i) => <NodeEditor key={node.key} {...props} ctl={ctl} node={node} path={[i]} siblings={nodes.length} />)}
-          </ul>
-          <DragOverlay dropAnimation={null}>
-            {dragged && (
-              <div className={cn('flex max-w-xs flex-col gap-0.5 rounded-md border bg-card px-3 py-2 text-sm shadow-lg', refused ? 'cursor-not-allowed border-destructive' : 'cursor-grabbing')} data-testid="menu-drag-preview">
-                <span className="flex items-center gap-2 font-medium">
-                  <GripVerticalIcon className="size-4 text-muted-foreground" /> {dragged.label.trim() || itemName(dragging!.from)}
-                </span>
-                {draggedCount > 0 && <span className="text-xs text-muted-foreground">{t('storeAdmin.menuTree.subItems', { count: draggedCount })}</span>}
-                {refused && (
-                  <span className="flex items-center gap-1 text-xs text-destructive">
-                    <BanIcon className="size-3.5" /> {t('storeAdmin.menuTree.notHere', { reason: refused })}
-                  </span>
-                )}
-              </div>
-            )}
-          </DragOverlay>
-        </DndContext>
-      )}
-      <p role="status" aria-live="polite" className="sr-only" data-testid="menu-moves-status">{announcement}</p>
-      {!readOnly && (
-        <Button type="button" variant="outline" className="self-start" onClick={() => onChange(addNode(nodes, []), true)}>
-          <PlusIcon data-icon="inline-start" /> {t('storeAdmin.menuTree.addItem')}
-        </Button>
+    <DndContext
+      sensors={sensors}
+      collisionDetection={pointerWithin}
+      // Folding the dragged item's sub items moves the cards below: measure them as they move.
+      measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
+      accessibility={{
+        screenReaderInstructions: { draggable: t('storeAdmin.menuTree.dragHelp') },
+        announcements: {
+          onDragStart: ({ active }) => t('storeAdmin.menuTree.picked', { name: (dragData(active) ?? paletteData(active))?.name ?? '' }),
+          onDragOver: () => undefined,
+          // The editor's own live region says where it went.
+          onDragEnd: () => undefined,
+          onDragCancel: ({ active }) => {
+            const entry = paletteData(active)
+            return entry ? t('storeAdmin.menuPalette.notAdded', { name: entry.name }) : t('storeAdmin.menuTree.notMoved', { name: dragData(active)?.name ?? '' })
+          },
+        },
+      }}
+      onDragStart={onDragStart}
+      onDragMove={onDragMove}
+      onDragEnd={onDragEnd}
+      onDragCancel={endDrag}
+    >
+      {/* MB: the palette beside the items on wide screens, above them on phones. */}
+      <div className={cn('@container', !readOnly && 'grid gap-4 @3xl:grid-cols-[15rem_minmax(0,1fr)]')}>
+        {!readOnly && <MenuPalette groups={paletteGroups(props)} onAdd={addAtEnd} />}
+        <div className="flex min-w-0 flex-col gap-3">
+          {nodes.length === 0 ? (
+            readOnly ? <p className="text-sm text-muted-foreground">{t('storeAdmin.menuTree.empty')}</p> : <EmptyDrop active={spot?.overKey === ROOT} />
+          ) : (
+            <ul className="flex flex-col gap-2" aria-label={t('storeAdmin.menuTree.items')}>
+              {nodes.map((node, i) => <NodeEditor key={node.key} {...props} ctl={ctl} node={node} path={[i]} siblings={nodes.length} />)}
+            </ul>
+          )}
+          <p role="status" aria-live="polite" className="sr-only" data-testid="menu-moves-status">{announcement}</p>
+          {!readOnly && (
+            <Button type="button" variant="outline" className="self-start" onClick={() => onChange(addNode(nodes, []), true)}>
+              <PlusIcon data-icon="inline-start" /> {t('storeAdmin.menuTree.addItem')}
+            </Button>
+          )}
+        </div>
+      </div>
+      {/* On the page's body: inside a dialog (the builder's), the dialog's transform would shift it. */}
+      {createPortal(
+        <DragOverlay dropAnimation={null}>
+          {dragged && preview(dragged.label.trim() || itemName(dragging!.from), draggedCount > 0 && <span className="text-xs text-muted-foreground">{t('storeAdmin.menuTree.subItems', { count: draggedCount })}</span>)}
+          {adding && preview(adding.node.label)}
+        </DragOverlay>,
+        document.body,
       )}
       <ConfirmDialog
         open={megaOff !== null}
@@ -398,6 +574,6 @@ export function MenuTreeEditor(props: Props) {
           setMegaOff(null)
         }}
       />
-    </div>
+    </DndContext>
   )
 }

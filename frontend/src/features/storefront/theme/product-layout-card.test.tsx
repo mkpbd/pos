@@ -78,7 +78,7 @@ describe('ProductLayoutFields', () => {
 const manager = () => makeCurrentUser({ permissions: ['storefront.view', 'storefront.manage', 'storefront.publish', 'media.manage'] })
 
 const columns = { desktop: 5, tablet: 4, mobile: 1 }
-const baseLayout = { container_width: 1170, sticky_header: true, header_style: 'standard', footer_style: 'columns', card_style: 'standard', hero_style: 'full', heading_case: 'normal', top_bar: 'none' } as const
+const baseLayout = { container_width: 1170, sticky_header: true, full_width: false, header_style: 'standard', footer_style: 'columns', card_style: 'standard', hero_style: 'full', heading_case: 'normal', top_bar: 'none' } as const
 
 const settings = (layout: Record<string, unknown>): ThemeDocument => ({
   colors: { primary: '#f59e0b', primary_foreground: '#3b2500', accent: '#6f55c2', accent_foreground: '#ffffff', highlight: '#2fb79a', sale: '#c2410c', heading: '#3d3d3d', text: '#5f6368', canvas: '#f3f7fa', surface: '#ffffff', border: '#e1e1e1' },

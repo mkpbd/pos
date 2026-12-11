@@ -162,7 +162,8 @@ export type StorefrontTheme = {
   /** B10: the fonts in effect and their uploaded fonts (absent before B10 = today's fonts). */
   fonts?: ThemeFonts | null
   shape: { button_style: ButtonStyle; card_radius: number }
-  layout: { container_width: number; sticky_header: boolean; listing_columns?: ListingColumns; product?: Partial<ProductLayout> | null } & Partial<LayoutVariants>
+  /** FW: `full_width` true = the content spans the screen (absent before FW = off). */
+  layout: { container_width: number; sticky_header: boolean; full_width?: boolean; listing_columns?: ListingColumns; product?: Partial<ProductLayout> | null } & Partial<LayoutVariants>
   /** The preset the theme was last set from (absent before T1 = `default`). */
   preset?: ThemePreset
   logo: MediaRef | null

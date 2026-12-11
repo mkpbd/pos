@@ -235,6 +235,9 @@ final class ThemeSchema
                 'listing_columns' => self::LISTING_COLUMNS_DEFAULT,
                 // P1b: the product page layout (PRODUCT_LAYOUT).
                 'product' => self::PRODUCT_LAYOUT_DEFAULT,
+                // FW: the content spans the whole screen (side padding only; container_width unused).
+                // Owner content like `listing_columns`: applying a preset keeps it.
+                'full_width' => false,
             ],
             'logo_media_id' => null,
             // L1: LOGO_HEIGHT (null = today's size).
@@ -323,6 +326,12 @@ final class ThemeSchema
                 };
             }
             $result['layout']['product'] = $layout;
+        }
+
+        // FW: a real boolean (a stored "1" / "true" reads as on); anything else is off.
+        if (is_array($result['layout'])) {
+            $value = $result['layout']['full_width'] ?? false;
+            $result['layout']['full_width'] = is_bool($value) ? $value : in_array($value, [1, '1', 'true'], true);
         }
 
         // L1: whole numbers within the device's range, anything else is today's size (null).

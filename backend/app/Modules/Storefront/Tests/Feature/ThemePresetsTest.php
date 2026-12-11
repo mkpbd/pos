@@ -34,6 +34,8 @@ class ThemePresetsTest extends TestCase
         'listing_columns' => ['desktop' => 3, 'tablet' => 3, 'mobile' => 2],
         // P1b: today's product page.
         'product' => ['gallery' => 'left', 'thumbnails' => 'bottom', 'sticky_summary' => false, 'details' => 'tabs'],
+        // FW: the content keeps its width.
+        'full_width' => false,
     ];
 
     public function test_a_theme_stored_before_presets_reads_as_todays_look(): void
@@ -80,6 +82,7 @@ class ThemePresetsTest extends TestCase
                 'hero_style' => 'tiles', 'heading_case' => 'uppercase', 'top_bar' => 'ticker',
                 'listing_columns' => ['desktop' => 3, 'tablet' => 3, 'mobile' => 2],
                 'product' => ['gallery' => 'left', 'thumbnails' => 'bottom', 'sticky_summary' => false, 'details' => 'tabs'],
+                'full_width' => false,
             ]);
 
         $this->publishTheme(['typography' => ['heading_font' => 'jost', 'body_font' => 'jost']])->assertOk();

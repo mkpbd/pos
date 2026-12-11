@@ -209,7 +209,7 @@ function CommerceHeader() {
 function BuilderHeader({ page, phone }: { page: BuilderPage; phone: boolean }) {
   const { sticky_header } = useStoreLayout()
   return (
-    <header className={cn('z-40 bg-sf-surface', sticky_header && 'sticky top-0')} data-testid="site-header" data-header-style="builder" data-header-device={phone ? 'mobile' : undefined}>
+    <header className={cn('z-40 bg-sf-surface', sticky_header ? 'sticky top-0' : 'relative')} data-testid="site-header" data-header-style="builder" data-header-device={phone ? 'mobile' : undefined}>
       {phone ? <PhoneHeader page={page} scope="header" /> : <PageRenderer page={page} testId="builder-header" scope="header" />}
     </header>
   )

@@ -86,7 +86,7 @@ import { BREAKPOINT, DEVICE_LABEL, widthAt } from './inspector/style-model'
 import { flattenLayers } from './layers'
 import { LayersPanel, type LayerIndicator } from './layers-panel'
 import { MiniToolbar } from './mini-toolbar'
-import { toRenderTree } from './render-tree'
+import { elementsShowingMenu, toRenderTree } from './render-tree'
 import { useAudienceBadges } from './audience/badges'
 import { usePreviewContext } from './audience/use-preview'
 import { useEditor, useEditorStoreApi, useSelectedIds } from './store'
@@ -870,9 +870,12 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
     const typo = (themeSettings?.typography ?? canvasContext.bootstrap.theme.typography) as
       | { heading_font?: string; body_font?: string; bangla_heading_font?: string | null; bangla_body_font?: string | null }
       | undefined
+    const layout = (themeSettings?.layout as { container_width?: number; full_width?: boolean } | undefined) ?? canvasContext.bootstrap.theme.layout
     return {
       colors: inspectorTheme.colors,
-      container_width: (themeSettings?.layout as { container_width?: number } | undefined)?.container_width ?? canvasContext.bootstrap.theme.layout?.container_width,
+      container_width: layout?.container_width ?? canvasContext.bootstrap.theme.layout?.container_width,
+      // FW: full width = the content spans the screen (the checks size pictures for it).
+      full_width: layout?.full_width === true,
       fonts: {
         heading: typo?.heading_font,
         body: typo?.body_font,
@@ -2174,6 +2177,9 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
                       return setAddressOpen(true)
                     case 'banner-edited':
                       return bannerEdited(command.bannerId, command.replaced)
+                    case 'menu-edited':
+                      // MB: the menu's items were saved; its elements on the canvas (globals' too) draw them again.
+                      return refreshPreview(elementsShowingMenu(expanded.content, command.menuId))
                   }
                 }}
               />
