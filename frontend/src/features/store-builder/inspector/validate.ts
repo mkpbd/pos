@@ -93,6 +93,7 @@ export const B4_BOUNDS = {
   videoStart: { min: 0, max: 86_400 },
   iconSize: { min: 16, max: 128 },
   logoHeight: { min: 24, max: 160 },
+  logoWidth: { min: 40, max: 600 },
   socialSize: { min: 16, max: 48 },
   paymentHeight: { min: 16, max: 48 },
   customHtml: 20_000,
@@ -312,6 +313,7 @@ function validateB4(node: Element, add: (path: string, message: string) => void,
       return
     case 'logo':
       intRule(p.height, B4_BOUNDS.logoHeight.min, B4_BOUNDS.logoHeight.max, 'props.height', add)
+      if (p.width != null) intRule(p.width, B4_BOUNDS.logoWidth.min, B4_BOUNDS.logoWidth.max, 'props.width', add)
       linkRule(p.link, false, 'props.link', add)
       return
     case 'menu':

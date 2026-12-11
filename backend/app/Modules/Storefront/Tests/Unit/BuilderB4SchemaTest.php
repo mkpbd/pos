@@ -276,6 +276,14 @@ class BuilderB4SchemaTest extends TestCase
         // L1: up to 160 px.
         $this->assertSame([], $this->errorPaths('logo', ['height' => 160], 'header'));
         $this->assertSame(['props.height'], $this->errorPaths('logo', ['height' => 161], 'header'));
+        // LW: optional width 40–600 px; empty is dropped, so older logos are unchanged.
+        $this->assertSame([], $this->errorPaths('logo', ['height' => 48, 'width' => 600], 'header'));
+        $this->assertSame(['props.width'], $this->errorPaths('logo', ['height' => 48, 'width' => 39], 'header'));
+        $this->assertSame(['props.width'], $this->errorPaths('logo', ['height' => 48, 'width' => 601], 'header'));
+        $this->assertSame(['props.width'], $this->errorPaths('logo', ['height' => 48, 'width' => '200'], 'header'));
+        $this->assertSame(220, $this->element('logo', ['height' => 48, 'width' => 220], 'header')[0]['props']['width']);
+        $this->assertArrayNotHasKey('width', $this->element('logo', ['height' => 48, 'width' => null], 'header')[0]['props']);
+        $this->assertArrayNotHasKey('width', $this->element('logo', ['height' => 48], 'header')[0]['props']);
         $this->assertSame(['props.style'], $this->errorPaths('language_switch', ['style' => 'flags'], 'footer'));
         $this->assertEqualsCanonicalizing(['props.size', 'props.style'], $this->errorPaths('social_icons', ['size' => 64, 'style' => 'round'], 'footer'));
         $this->assertSame(['props.height'], $this->errorPaths('payment_icons', ['height' => 12], 'footer'));

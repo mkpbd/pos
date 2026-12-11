@@ -1522,6 +1522,25 @@ final class BuilderDocumentSchema
     }
 
     /**
+     * LW: the logo's optional width — `[]` when empty, `['width' => n]` when a whole number in range.
+     *
+     * @return array{width?: int}
+     */
+    private function logoWidth(mixed $value, string $path, ?string $id): array
+    {
+        if ($value === null) {
+            return [];
+        }
+        [$min, $max] = ElementRegistry::LOGO_WIDTH;
+        if (is_int($value) && $value >= $min && $value <= $max) {
+            return ['width' => $value];
+        }
+        $this->error($path, $id, "Enter a whole number from {$min} to {$max}.");
+
+        return [];
+    }
+
+    /**
      * B4 elements' props (contract §2). Every key is present afterwards; optional texts may
      * arrive as null (stored as '' — or null for the props where null means "use the default").
      * A video stores the `provider` and `video_id` parsed from its URL; a countdown keeps only
@@ -1652,7 +1671,9 @@ final class BuilderDocumentSchema
                 'text' => $text('text', 0, 200),
                 'button_label' => $text('button_label', 0, 30),
             ],
-            'logo' => ['height' => $int('height', ElementRegistry::LOGO_HEIGHT), 'link' => $link('link', true)],
+            // LW: optional `width` (dropped when empty = width follows the height), so older documents round-trip unchanged.
+            'logo' => ['height' => $int('height', ElementRegistry::LOGO_HEIGHT), 'link' => $link('link', true)]
+                + $this->logoWidth($props['width'] ?? null, "{$path}.width", $id),
             'menu' => [
                 'menu_id' => $uuid('menu_id', 'Choose a menu.'),
                 'layout' => $enum('layout', ElementRegistry::MENU_LAYOUTS),

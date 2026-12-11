@@ -2819,6 +2819,8 @@ Endpoints:
 - **Report `payables_aging`** (`reports.financial`): open bills by days past the **due date** (not due, 1–30, 31–60, 61–90, over 90), with the advance and the net. The net equals `supplier_dues`.
 - **Daily alert `supplier_bills_due`** (organization alerts `supplier_bills_due`, `supplier_bills_days_ahead` 1–14, default 3; users with `purchases.pay`; also in the daily summary).
 
+**Logo width (LW).** Builder element `logo` props add optional `width` (integer 40–600 px; omitted / null = sized by `height`, not stored). Out of range → 422 at `props.width`. No migration.
+
 **Dark mode (D1).**
 - **Theme key `dark_mode`:** `off` (default) \| `auto` \| `toggle` in `GET/PUT /storefront/theme/draft`, publish and the storefront bootstrap (`theme.dark_mode`). Unknown stored values read as `off`; applying a preset keeps it.
 - **Storefront shell:** for `auto` / `toggle` the HTML gets `<html data-sf-dark="auto|toggle">`; `off` adds nothing. The store sets `data-sf-scheme="light|dark"` on `<html>` when the shopper chooses (toggle mode; saved in localStorage `sf-color-scheme`). Dark colours are CSS variables `--sf-dark-*` (with `--sf-light-*` copies), swapped in by `storefront.css`; Tailwind variant `sf-dark:` for store components.

@@ -417,6 +417,9 @@ final class ElementRegistry
 
     public const LOGO_HEIGHT = [24, 160];
 
+    /** LW: optional logo width in px (null = from the height and the picture's shape). */
+    public const LOGO_WIDTH = [40, 600];
+
     public const MENU_LAYOUTS = ['horizontal', 'vertical'];
 
     /** How a menu element shows sub-items, per document context. */
@@ -1700,6 +1703,7 @@ final class ElementRegistry
                 'video_start' => ['min' => self::VIDEO_START[0], 'max' => self::VIDEO_START[1]],
                 'icon_size' => ['min' => self::ICON_SIZE[0], 'max' => self::ICON_SIZE[1]],
                 'logo_height' => ['min' => self::LOGO_HEIGHT[0], 'max' => self::LOGO_HEIGHT[1]],
+                'logo_width' => ['min' => self::LOGO_WIDTH[0], 'max' => self::LOGO_WIDTH[1]],
                 'social_icon_size' => ['min' => self::SOCIAL_ICON_SIZE[0], 'max' => self::SOCIAL_ICON_SIZE[1]],
                 'payment_icon_height' => ['min' => self::PAYMENT_ICON_HEIGHT[0], 'max' => self::PAYMENT_ICON_HEIGHT[1]],
                 'custom_html' => self::CUSTOM_HTML_MAX,

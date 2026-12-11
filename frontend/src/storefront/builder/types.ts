@@ -312,7 +312,8 @@ export type CtaElement = ElementOf<'cta', { title: string; text: string; primary
 export type SearchBoxElement = ElementOf<'search_box', { placeholder: string; button_label: string }>
 /** `title` null = the product's name. */
 export type PromoCardElement = ElementOf<'promo_card', { product_id: string | null; badge: string; title: string | null; text: string; button_label: string }>
-export type LogoElement = ElementOf<'logo', { height: number; link: Link }>
+/** LW: `width` null = the width follows the height and the picture's shape. */
+export type LogoElement = ElementOf<'logo', { height: number; width?: number | null; link: Link }>
 /** `show_children`: none | dropdown | mega (header), none | list (footer). */
 export type MenuElement = ElementOf<'menu', { menu_id: string | null; layout: 'horizontal' | 'vertical'; show_children: 'none' | 'dropdown' | 'mega' | 'list' }>
 export type AccountLinkElement = ElementOf<'account_link', { show_label: boolean }>

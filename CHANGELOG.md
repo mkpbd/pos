@@ -4,6 +4,18 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### LW — Logo width in the page-builder header
+
+No migration, no new packages.
+
+#### Added
+- **Width box on the builder Logo element** (header / footer): empty = **Auto** (the logo is sized by its Height, as before); 40–600 px sets the logo's width, and its height then follows the picture's shape. The logo is still never wider than its column. With no logo picture, the store name keeps using the Height.
+- Backend: logo prop `width` (whole number 40–600, optional). An empty width is not stored, so existing headers are unchanged.
+
+#### Tests
+- Backend `BuilderB4SchemaTest` (range, wrong type, empty width dropped); vitest `logo-width.test.tsx` (the box: Auto, set, clear, range, Bangla) and `builder-logo-width.test.tsx` (the logo drawn by height or by width).
+- Backend full run 2491 tests: the 2 registry-default checks that failed are fixed and re-run green (builder schema tests 30 / 30); Pint clean. vitest 4049 passed, 3 skipped; typecheck, lint, build and the bundle budget clean.
+
 ### D1 — Dark mode: back-office gaps and an online-store dark mode
 
 Backend: one new theme key, no migration, no new packages. Audit: `.claude/reports/d1-da-audit.md` (back office).

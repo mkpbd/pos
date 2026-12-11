@@ -126,6 +126,35 @@ export function PixelField({ label, value, min, max, onChange, error, hint }: { 
   )
 }
 
+/** LW: a px box that may be left empty (null = Auto). */
+export function OptionalPixelField({ label, value, min, max, onChange, error, hint, placeholder }: { label: string; value: number | null; min: number; max: number; onChange: (value: number | null) => void; error?: string; hint?: string; placeholder?: string }) {
+  const [text, setText] = useState(value === null ? '' : String(value))
+  const [seen, setSeen] = useState(value)
+  if (seen !== value) {
+    setSeen(value)
+    setText(value === null ? '' : String(value))
+  }
+  return (
+    <FormField label={label} error={error} hint={hint ?? `${min}–${max} px`}>
+      <Input
+        type="number"
+        inputMode="numeric"
+        min={min}
+        max={max}
+        step={1}
+        value={text}
+        placeholder={placeholder}
+        onChange={(e) => {
+          setText(e.target.value)
+          if (e.target.value === '') return onChange(null)
+          const n = Number(e.target.value)
+          if (Number.isFinite(n)) onChange(Math.round(n))
+        }}
+      />
+    </FormField>
+  )
+}
+
 /** "Set it on the X page" pointer for data that lives elsewhere. */
 export function ManageLink({ to, children }: { to: string; children: ReactNode }) {
   return (

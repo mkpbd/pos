@@ -47,7 +47,7 @@ import { FieldError, LinkField, NodeBangla } from './fields'
 import { TextEffectForm } from './b18-text-effect-form'
 import { textEffectBanglaFields } from './b18-text-effect'
 import { counter } from './format-text'
-import { ChoiceField, CouponPreview, IconPicker, ManageLink, MenuPicker, PixelField, PromotionPicker, SingleProductPicker, TextField, ToggleField, ZonedDateTimeField } from './pickers'
+import { ChoiceField, CouponPreview, IconPicker, ManageLink, MenuPicker, OptionalPixelField, PixelField, PromotionPicker, SingleProductPicker, TextField, ToggleField, ZonedDateTimeField } from './pickers'
 import { B4_BOUNDS, B4_TEXT_LIMITS } from './validate'
 import { FormGroup, FormGroups } from './inspector-group'
 
@@ -473,7 +473,17 @@ export function LogoForm({ node, onChange, errors }: B4FormProps<LogoElement>) {
   const p = node.props
   return (
     <div className="flex flex-col gap-4">
-      <PixelField label={t('builderForms.common.height')} value={p.height} min={B4_BOUNDS.logoHeight.min} max={B4_BOUNDS.logoHeight.max} error={errors.height} onChange={(height) => patch(node, onChange, { height }, 'height')} />
+      <PixelField label={t('builderForms.common.height')} value={p.height} min={B4_BOUNDS.logoHeight.min} max={B4_BOUNDS.logoHeight.max} error={errors.height} hint={p.width != null ? t('builderForms.b4.logo.heightHint') : undefined} onChange={(height) => patch(node, onChange, { height }, 'height')} />
+      <OptionalPixelField
+        label={t('builderForms.b4.logo.width')}
+        value={p.width ?? null}
+        min={B4_BOUNDS.logoWidth.min}
+        max={B4_BOUNDS.logoWidth.max}
+        placeholder={t('builderForms.b4.logo.widthAuto')}
+        hint={t('builderForms.b4.logo.widthHint', { min: String(B4_BOUNDS.logoWidth.min), max: String(B4_BOUNDS.logoWidth.max) })}
+        error={errors.width}
+        onChange={(width) => patch(node, onChange, { width }, 'width')}
+      />
       <LinkField key={node.id} label={t('builderForms.common.link')} value={p.link?.url ?? null} error={errors.link} hint={t('builderForms.b4.logo.linkHint')} onChange={(url) => patch(node, onChange, { link: url === null ? null : { url } }, 'link')} />
       <ThemeNote>{t('builderForms.b4.logo.note')}</ThemeNote>
     </div>

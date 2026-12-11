@@ -458,6 +458,7 @@ export const B4_LIMITS = {
   socialSize: { min: 16, max: 48 },
   paymentHeight: { min: 16, max: 48 },
   logoHeight: { min: 24, max: 160 },
+  logoWidth: { min: 40, max: 600 },
   ctaTitle: 120,
   ctaText: 400,
   promoBadge: 24,

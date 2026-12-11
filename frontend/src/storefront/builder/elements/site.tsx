@@ -36,11 +36,14 @@ export function LogoElement({ element }: { element: El<'logo'> }) {
   const { store, theme } = useStorefront()
   const { t } = useLocale()
   const height = boundedInt(element.props?.height, B4_LIMITS.logoHeight.min, B4_LIMITS.logoHeight.max, 48)
+  // LW: a set width wins; the height then follows the picture's shape (still never wider than its column).
+  const rawWidth = element.props?.width
+  const width = typeof rawWidth === 'number' ? boundedInt(rawWidth, B4_LIMITS.logoWidth.min, B4_LIMITS.logoWidth.max, B4_LIMITS.logoWidth.min) : null
   const url = safeLink(element.props?.link) ?? '/'
   return (
     <MenuLink data-b={element.id} url={url} className="b-logo inline-flex max-w-full items-center" aria-label={t('common.storeHome', { store: store.name })} data-testid="builder-logo">
       {theme.logo ? (
-        <MediaImage media={theme.logo} alt={store.name} sizes={`${Math.round(height * 4)}px`} loading="eager" className="w-auto max-w-full object-contain" style={{ height }} />
+        <MediaImage media={theme.logo} alt={store.name} sizes={`${width ?? Math.round(height * 4)}px`} loading="eager" className={width === null ? 'w-auto max-w-full object-contain' : 'h-auto max-w-full object-contain'} style={width === null ? { height } : { width }} />
       ) : (
         <span className="truncate font-heading font-extrabold text-sf-heading" style={{ fontSize: Math.round(height * 0.6) }}>
           {store.name}
