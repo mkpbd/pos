@@ -17,6 +17,8 @@ export const errors = {
   'errors.IDEMPOTENCY_KEY_REUSED': 'This request was already sent with different details. Start again.',
   'errors.IDEMPOTENCY_KEY_REQUIRED': 'The request is missing its safety key. Reload and try again.',
   'errors.INVALID_CREDENTIALS': 'The e-mail or password is wrong.',
+  'errors.ACCOUNT_MAPPED': 'This account is used in Account mapping. Map those purposes to another account first.',
+  'errors.STATEMENT_TOO_LARGE': 'This period has {lines} journal lines; at most {limit} can be listed at once. Choose fewer days or one account, or use Export.',
   'errors.ACCOUNT_INACTIVE': 'This account is switched off. Ask your manager.',
   'errors.ACCOUNT_LOCKED': 'Too many wrong attempts; the account is locked for a while.',
   'errors.ORGANIZATION_SUSPENDED': 'This business account is suspended.',

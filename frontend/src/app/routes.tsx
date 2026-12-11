@@ -164,6 +164,8 @@ const pages = {
   accountLedger: page(() => import('@/features/accounting/pages/ledger-page'), 'LedgerPage'),
   openingBalances: page(() => import('@/features/accounting/pages/opening-balances-page'), 'OpeningBalancesPage'),
   accountingSettings: page(() => import('@/features/accounting/pages/accounting-settings-page'), 'AccountingSettingsPage'),
+  financialReports: page(() => import('@/features/accounting/pages/financial-reports-page'), 'FinancialReportsPage'),
+  accountMapping: page(() => import('@/features/accounting/pages/account-mapping-page'), 'AccountMappingPage'),
   // ACC2: bank reconciliation.
   reconciliations: page(() => import('@/features/accounting/pages/reconcile-pages'), 'ReconciliationsPage'),
   reconcile: page(() => import('@/features/accounting/pages/reconcile-pages'), 'ReconcilePage'),
@@ -343,6 +345,8 @@ export const routes: RouteObject[] = [
               guarded('accounting.view', 'accounting/ledger', pages.accountLedger),
               guarded('accounting.manage', 'accounting/opening-balances', pages.openingBalances),
               guarded('accounting.manage', 'accounting/settings', pages.accountingSettings),
+              guarded('accounting.view', 'accounting/statements', pages.financialReports),
+              guarded('accounting.view', 'accounting/mapping', pages.accountMapping),
               guarded('accounting.view', 'accounting/reconciliations', pages.reconciliations),
               guarded('accounting.view', 'accounting/reconciliations/:reconciliationId', pages.reconcile),
               guarded(['loyalty.view', 'loyalty.manage'], 'loyalty', pages.loyalty),

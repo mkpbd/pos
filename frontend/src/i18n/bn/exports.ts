@@ -48,6 +48,7 @@ export const exportTexts: Translations<typeof en> = {
   'exports.list.employees': 'কর্মী',
   'exports.list.auditLog': 'অডিট লগ',
   'exports.list.accountLedger': 'হিসাবের খতিয়ান',
+  'exports.list.financialStatement': 'আর্থিক বিবরণী',
   'exports.list.report': 'রিপোর্ট',
   'exports.error.failed': 'এক্সপোর্ট হয়নি। আবার চেষ্টা করুন।',
   'exports.error.rows': 'এই তালিকায় {rows}টি সারি আছে',

@@ -12,7 +12,8 @@ use Illuminate\Support\Str;
  * ACC1: the organization's chart of accounts — the default (Bangladesh small retail) chart is
  * seeded on first use, and accounts are found by system key for the posting rules (per-category
  * expense accounts are created under 6010 when first used). Concurrent first uses are absorbed
- * by the unique indexes.
+ * by the unique indexes. ACC3a: a purpose mapped in account_mappings posts to the mapped account
+ * instead (organization-wide, or per branch for money purposes).
  */
 class ChartOfAccounts
 {
@@ -110,7 +111,30 @@ class ChartOfAccounts
             }
         }
 
-        return $ids;
+        // ACC3a: a purpose mapped for the whole organization posts to its mapped account.
+        $mapped = DB::table('account_mappings')->where('organization_id', $organizationId)->whereIn('purpose', $keys)->whereNull('branch_id')
+            ->pluck('account_id', 'purpose')->map(fn ($id) => (string) $id)->all();
+
+        return array_replace($ids, $mapped);
+    }
+
+    /**
+     * ACC3a: the branch mappings of the purposes (money purposes only), purpose => branch id =>
+     * account id. They win over idsByKey() for lines on that branch.
+     *
+     * @param  list<string>  $keys
+     * @return array<string, array<string, string>>
+     */
+    public function branchAccounts(string $organizationId, array $keys): array
+    {
+        $result = [];
+        $rows = DB::table('account_mappings')->where('organization_id', $organizationId)->whereIn('purpose', $keys)->whereNotNull('branch_id')
+            ->get(['purpose', 'branch_id', 'account_id']);
+        foreach ($rows as $row) {
+            $result[$row->purpose][(string) $row->branch_id] = (string) $row->account_id;
+        }
+
+        return $result;
     }
 
     /**

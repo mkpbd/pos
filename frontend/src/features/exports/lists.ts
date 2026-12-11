@@ -68,6 +68,8 @@ export const EXPORTABLE_LISTS = {
   auditLog: { label: 'Audit log', endpoint: '/audit-logs', route: '/audit-log' },
   // ACC1: opening and closing rows included.
   accountLedger: { label: 'Account ledger', endpoint: '/accounting/ledger/:account', route: null, screen: 'Accounting → Account ledger' },
+  // ACC3b: laid out at the screen's view level (`level`, `hide_zero`).
+  financialStatement: { label: 'Financial statement', endpoint: '/accounting/statements/:statement', route: null, screen: 'Accounting → Financial reports' },
   report: { label: 'Report', endpoint: '/reports/:key', route: null, screen: 'Reports → any report page' },
 } as const satisfies Record<string, ExportableList>
 

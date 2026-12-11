@@ -2,7 +2,9 @@
 
 use App\Modules\Accounting\Presentation\Http\Controllers\AccountingController;
 use App\Modules\Accounting\Presentation\Http\Controllers\AccountingExportController;
+use App\Modules\Accounting\Presentation\Http\Controllers\AccountMappingController;
 use App\Modules\Accounting\Presentation\Http\Controllers\BankingController;
+use App\Modules\Accounting\Presentation\Http\Controllers\StatementController;
 use Illuminate\Support\Facades\Route;
 
 // ACC1: the books.
@@ -40,4 +42,9 @@ Route::middleware(['auth:sanctum', 'tenant'])->prefix('accounting')->group(funct
 
     // ACC2 §3: Tally / QuickBooks / CSV export of the journals.
     Route::get('export', AccountingExportController::class)->middleware('can:accounting.view');
+    // ACC3a: account mapping.
+    Route::get('mappings', [AccountMappingController::class, 'index'])->middleware('can:accounting.view');
+    Route::put('mappings', [AccountMappingController::class, 'update'])->middleware('can:accounting.manage');
+    // ACC3b: financial statements.
+    Route::get('statements/{statement}', [StatementController::class, 'show'])->whereIn('statement', ['financial_position', 'profit_and_loss', 'cash_flow', 'trial_balance', 'general_ledger', 'day_book'])->middleware('can:accounting.view');
 });

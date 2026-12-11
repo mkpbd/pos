@@ -211,10 +211,13 @@ class AutomaticPosting
         foreach ($lines as $line) {
             $names[$line->accountKey] ??= $line->accountName;
         }
-        $ids = $this->chart->idsByKey($organizationId, array_map(fn (JournalLineDraft $l) => $l->accountKey, $lines), $names);
+        $keys = array_map(fn (JournalLineDraft $l) => $l->accountKey, $lines);
+        $ids = $this->chart->idsByKey($organizationId, $keys, $names);
+        // ACC3a: a money purpose mapped for the line's branch wins over the organization's account.
+        $branchIds = $this->chart->branchAccounts($organizationId, $keys);
 
         return array_map(fn (JournalLineDraft $l) => [
-            'account_id' => $ids[$l->accountKey],
+            'account_id' => $branchIds[$l->accountKey][(string) ($l->branchId ?? $draft->branchId)] ?? $ids[$l->accountKey],
             'debit' => $l->debit,
             'credit' => $l->credit,
             'branch_id' => $l->branchId ?? $draft->branchId,

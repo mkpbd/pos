@@ -45,9 +45,24 @@ export type Account = {
   /** Masked by the server except the last 4 digits. */
   account_number?: string | null
   bank_branch?: string | null
+  /** ACC3b: the statement head chosen for a top-level account (null = its type's default). */
+  statement_group?: StatementGroup | null
+  /** ACC3b: the head it is reported under (inherited from its top-level account). */
+  effective_statement_group?: StatementGroup
 }
 
-export type AccountInput = Partial<Pick<Account, 'code' | 'name' | 'type' | 'parent_id' | 'is_active' | 'is_money' | 'bank_name' | 'account_number' | 'bank_branch'>>
+export type AccountInput = Partial<Pick<Account, 'code' | 'name' | 'type' | 'parent_id' | 'is_active' | 'is_money' | 'bank_name' | 'account_number' | 'bank_branch' | 'statement_group'>>
+
+/** ACC3b: the heads of the financial statements; the first of each type is its default. */
+export const STATEMENT_GROUPS_BY_TYPE = {
+  asset: ['current_assets', 'non_current_assets'],
+  liability: ['current_liabilities', 'non_current_liabilities'],
+  equity: ['equity'],
+  income: ['revenue', 'other_income'],
+  expense: ['operating_expenses', 'cost_of_sales', 'other_expenses'],
+} as const satisfies Record<AccountType, readonly string[]>
+
+export type StatementGroup = (typeof STATEMENT_GROUPS_BY_TYPE)[AccountType][number]
 
 /** An account in tree order with its depth (0 = top level). */
 export type AccountRow = Account & { depth: number }
@@ -292,6 +307,8 @@ export const accountingKeys = {
   postingStatus: ['accounting', 'posting-status'] as const,
   reconciliations: (accountId?: string) => ['accounting', 'reconciliations', accountId ?? 'all'] as const,
   reconciliation: (id: string) => ['accounting', 'reconciliation', id] as const,
+  mappings: ['accounting', 'mappings'] as const,
+  statement: (statement: StatementKind, params: StatementParams) => ['accounting', 'statement', statement, params] as const,
 }
 
 export function useAccountsQuery(params: { as_of?: string; branch_id?: string } = {}) {
@@ -323,6 +340,40 @@ export function useLedgerQuery(accountId: string | null, params: LedgerParams) {
     queryFn: ({ signal }) => api.get<Ledger>(`/accounting/ledger/${encodeURIComponent(accountId ?? '')}`, { signal, query: params }).then((r) => r.data),
     enabled: accountId !== null,
     placeholderData: (previous) => previous,
+  })
+}
+
+/** ACC3a: a posting purpose of Settings → Account mapping. */
+export type MappingPurpose = {
+  /** A system key (`sales`, `cash`…) or `expense_category:<uuid>`. */
+  purpose: string
+  type: AccountType
+  /** Money purposes take money accounts and may differ per branch. */
+  money: boolean
+  /** The expense category's name (null for system purposes). */
+  name: string | null
+  is_active: boolean
+  /** Where the purpose posts when unmapped (null: an expense category's account, made on first posting). */
+  default_account_id: string | null
+}
+
+export type AccountMapping = { purpose: string; branch_id: string | null; account_id: string }
+
+export type AccountMappings = { purposes: MappingPurpose[]; mappings: AccountMapping[] }
+
+export function useAccountMappingsQuery() {
+  return useQuery({
+    queryKey: accountingKeys.mappings,
+    queryFn: ({ signal }) => api.get<AccountMappings>('/accounting/mappings', { signal }).then((r) => r.data),
+  })
+}
+
+/** Replaces every mapping (an empty list: every purpose on its default account). */
+export function useSaveAccountMappingsMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (mappings: AccountMapping[]) => api.put<AccountMappings>('/accounting/mappings', { mappings }).then((r) => r.data),
+    onSuccess: (data) => queryClient.setQueryData(accountingKeys.mappings, data),
   })
 }
 
@@ -616,3 +667,154 @@ export function exportBooks(format: BookExportFormat, query: { date_from: string
   const ext = BOOK_EXPORTS.find((f) => f.format === format)?.ext ?? 'csv'
   return downloadFile('/accounting/export', { query: { format, ...query }, signal, fallbackFilename: `books-${format}-${query.date_from}-${query.date_to}.${ext}` })
 }
+
+/** ACC3b/c: Financial reports (`GET /accounting/statements/{statement}`). */
+export type StatementKind = 'financial_position' | 'profit_and_loss' | 'cash_flow' | 'trial_balance' | 'general_ledger' | 'day_book'
+
+/** The statements laid out as amount rows with a comparison column. */
+export type AmountStatementKind = 'financial_position' | 'profit_and_loss' | 'cash_flow'
+
+/** Which comparisons each statement offers (none: no comparison column). */
+export const STATEMENT_COMPARES: Record<StatementKind, readonly StatementCompare[]> = {
+  financial_position: ['none', 'previous_year', 'custom'],
+  profit_and_loss: ['none', 'previous_year', 'previous_period', 'custom'],
+  cash_flow: ['none', 'previous_year', 'previous_period', 'custom'],
+  trial_balance: [],
+  general_ledger: [],
+  day_book: [],
+}
+
+export type StatementCompare = 'none' | 'previous_year' | 'previous_period' | 'custom'
+
+export type StatementParams = {
+  as_of?: string
+  date_from?: string
+  date_to?: string
+  compare?: StatementCompare
+  compare_as_of?: string
+  compare_from?: string
+  compare_to?: string
+  branch_id?: string
+  /** General ledger: one account with its sub-accounts. */
+  account_id?: string
+}
+
+export type StatementLevel = 'summary' | 'standard' | 'detailed'
+
+export type StatementRowKind = 'section' | 'head' | 'account' | 'line' | 'head_total' | 'total' | 'result' | 'grand_total'
+
+export type StatementRow = {
+  key: string
+  kind: StatementRowKind
+  /** A head / total key (`current_assets`, `net_profit`…) to translate; null on account rows. */
+  label_key: string | null
+  /** English label from the server (accounts: their name). */
+  label: string
+  depth: number
+  account: { id: string; code: string; name: string; system_key: string | null } | null
+  amount: string | null
+  compare_amount: string | null
+  change: string | null
+  /** One decimal; null without a comparison or when the comparison is zero. */
+  change_percent: string | null
+}
+
+export type StatementCheck =
+  | { key: 'balanced'; ok: boolean; difference: string }
+  | { key: 'wrong_side'; ok: boolean; count: number; accounts: { id: string; code: string; name: string; system_key: string | null; amount: string }[] }
+  | { key: 'suspense'; ok: boolean; amount: string; account_id: string | null }
+  | { key: 'unposted'; ok: boolean; count: number }
+  | { key: 'posting_enabled'; ok: boolean }
+
+export type StatementPeriod = { as_of?: string; date_from?: string; date_to?: string }
+
+export type StatementLetterhead = {
+  name: string
+  legal_name: string | null
+  address: string | null
+  phone: string | null
+  email: string | null
+  tax_number: string | null
+  logo_url: string | null
+}
+
+type StatementBase = {
+  period: StatementPeriod
+  compare: StatementPeriod | null
+  branch_id: string | null
+  fiscal_year_start: string
+  checks: StatementCheck[]
+  organization: StatementLetterhead
+}
+
+export type StatementAccountRef = { id: string; code: string; name: string; system_key: string | null }
+
+/** ACC3c: a trial balance row — balances in the debit or the credit column. */
+export type TrialBalanceRow = {
+  key: string
+  kind: 'head' | 'account' | 'head_total' | 'grand_total'
+  label_key: string | null
+  label: string
+  depth: number
+  account: StatementAccountRef | null
+  opening_debit: string
+  opening_credit: string
+  debit: string
+  credit: string
+  closing_debit: string
+  closing_credit: string
+}
+
+export const TRIAL_COLUMNS = ['opening_debit', 'opening_credit', 'debit', 'credit', 'closing_debit', 'closing_credit'] as const
+
+export type GeneralLedgerAccount = {
+  account: StatementAccountRef & { type: AccountType }
+  opening_balance: string
+  lines: { id: string; date: string; journal: { id: string; number: string }; memo: string | null; description: string | null; source: JournalSource; debit: string; credit: string; balance: string }[]
+  total_debit: string
+  total_credit: string
+  closing_balance: string
+}
+
+export type DayBookJournal = {
+  id: string
+  number: string
+  date: string
+  memo: string | null
+  kind: JournalKind
+  branch_id: string | null
+  source: JournalSource
+  lines: { id: string; account: StatementAccountRef; description: string | null; debit: string; credit: string }[]
+  total: string
+}
+
+export type Statement =
+  | (StatementBase & { statement: AmountStatementKind; rows: StatementRow[] })
+  | (StatementBase & { statement: 'trial_balance'; rows: TrialBalanceRow[] })
+  | (StatementBase & { statement: 'general_ledger'; accounts: GeneralLedgerAccount[]; total_debit: string; total_credit: string })
+  | (StatementBase & { statement: 'day_book'; journals: DayBookJournal[]; total_debit: string; total_credit: string })
+
+/** Only the parameters this statement takes, so the cache key stays stable. */
+export function statementQuery(statement: StatementKind, params: StatementParams): StatementParams {
+  const position = statement === 'financial_position'
+  const offered = STATEMENT_COMPARES[statement]
+  const compare = params.compare && offered.includes(params.compare) ? params.compare : 'none'
+  return {
+    ...(position ? { as_of: params.as_of } : { date_from: params.date_from, date_to: params.date_to }),
+    ...(offered.length > 0 ? { compare } : {}),
+    ...(compare === 'custom' ? (position ? { compare_as_of: params.compare_as_of } : { compare_from: params.compare_from, compare_to: params.compare_to }) : {}),
+    ...(params.branch_id ? { branch_id: params.branch_id } : {}),
+    ...(statement === 'general_ledger' && params.account_id ? { account_id: params.account_id } : {}),
+  }
+}
+
+export function useStatementQuery(statement: StatementKind, params: StatementParams, enabled = true) {
+  const query = statementQuery(statement, params)
+  return useQuery({
+    queryKey: accountingKeys.statement(statement, query),
+    queryFn: ({ signal }) => api.get<Statement>(`/accounting/statements/${statement}`, { signal, query }).then((r) => r.data),
+    enabled,
+    placeholderData: (previous) => (previous?.statement === statement ? previous : undefined),
+  })
+}
+

@@ -14,7 +14,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { ACCOUNT_TYPES, useAccountsQuery, useDeleteAccountMutation, useSaveAccountMutation, type AccountInput, type AccountRow, type AccountType } from '@/features/accounting/api'
+import { ACCOUNT_TYPES, STATEMENT_GROUPS_BY_TYPE, useAccountsQuery, useDeleteAccountMutation, useSaveAccountMutation, type AccountInput, type AccountRow, type AccountType, type StatementGroup } from '@/features/accounting/api'
 import { accountName } from '@/features/accounting/labels'
 import { TransferDialog } from '@/features/accounting/pages/transfer-dialog'
 import { useAuth, useCan } from '@/features/auth/use-auth'
@@ -23,6 +23,7 @@ import { ACCOUNTING_TABS } from '@/features/inventory/sections'
 import { errorMessage } from '@/i18n/api-errors'
 import { useI18n, useT } from '@/i18n/use-i18n'
 import { fieldErrorMap } from '@/lib/forms'
+import type { AdminMessageKey } from '@/i18n/types'
 
 const ALL = 'all'
 const NONE = 'none'
@@ -53,6 +54,7 @@ function AccountForm({ account, accounts, onDone }: { account: AccountRow | null
   const [parentId, setParentId] = useState(account?.parent_id ?? NONE)
   const [active, setActive] = useState(account?.is_active ?? true)
   const [isMoney, setIsMoney] = useState(account?.is_money ?? false)
+  const [group, setGroup] = useState<StatementGroup | typeof NONE>(account?.statement_group ?? NONE)
   const [bankName, setBankName] = useState(account?.bank_name ?? '')
   const [bankBranch, setBankBranch] = useState(account?.bank_branch ?? '')
   // The server only returns the number masked: blank keeps it.
@@ -63,6 +65,12 @@ function AccountForm({ account, accounts, onDone }: { account: AccountRow | null
   const parents = accounts.filter((a) => a.type === type && a.id !== account?.id)
   // Only asset accounts hold money; the system money accounts stay so, and only the bank one has bank details.
   const showBank = type === 'asset' && isMoney && (!system || account?.system_key === 'bank')
+  // ACC3b: a top-level account picks its statement head; sub-accounts report under their top-level one.
+  const groups = STATEMENT_GROUPS_BY_TYPE[type]
+  const showGroup = parentId === NONE && groups.length > 1
+  // System accounts such as cost of goods sold have their own default head.
+  const defaultGroup: StatementGroup = (account && account.parent_id === null && account.type === type && !account.statement_group ? account.effective_statement_group : undefined) ?? groups[0]
+  const groupLabel = (g: StatementGroup) => t(`accounting.statement.label.${g}` as AdminMessageKey)
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -70,7 +78,9 @@ function AccountForm({ account, accounts, onDone }: { account: AccountRow | null
     // A system account sends is_money only when it was switched on here.
     const money: AccountInput = type !== 'asset' ? {} : { ...(!system || isMoney !== (account?.is_money ?? false) ? { is_money: isMoney } : {}), ...bank }
     // System accounts keep their type and stay active.
-    const input: AccountInput = { code: code.trim(), name: name.trim(), parent_id: parentId === NONE ? null : parentId, ...(system ? {} : { type, is_active: active }), ...money }
+    // Sent only when changed here.
+    const statementGroup: AccountInput = showGroup && group !== (account?.statement_group ?? NONE) ? { statement_group: group === NONE ? null : group } : {}
+    const input: AccountInput = { code: code.trim(), name: name.trim(), parent_id: parentId === NONE ? null : parentId, ...(system ? {} : { type, is_active: active }), ...money, ...statementGroup }
     save.mutate({ id: account?.id, input }, {
       onSuccess: (a) => { toast.success(t('accounting.account.saved', { account: `${a.code} ${accountName(i18n, a)}` })); onDone() },
       onError: (err) => setErrors(fieldErrorMap(err)),
@@ -88,7 +98,7 @@ function AccountForm({ account, accounts, onDone }: { account: AccountRow | null
           <Input maxLength={20} className="font-mono" value={code} onChange={(e) => setCode(e.target.value)} />
         </FormField>
         <FormField label={t('accounting.account.type')} error={errors.type}>
-          <Select value={type} disabled={system} onValueChange={(v) => { setType(v as AccountType); setParentId(NONE) }}>
+          <Select value={type} disabled={system} onValueChange={(v) => { setType(v as AccountType); setParentId(NONE); setGroup(NONE) }}>
             <SelectTrigger className="w-full" aria-label={t('accounting.account.typeAria')}><SelectValue /></SelectTrigger>
             <SelectContent>{(Object.keys(ACCOUNT_TYPES) as AccountType[]).map((k) => <SelectItem key={k} value={k}>{ACCOUNT_TYPES[k]}</SelectItem>)}</SelectContent>
           </Select>
@@ -105,6 +115,17 @@ function AccountForm({ account, accounts, onDone }: { account: AccountRow | null
             </SelectContent>
           </Select>
         </FormField>
+        {showGroup && (
+          <FormField label={t('accounting.account.statementGroup')} error={errors.statement_group} className="sm:col-span-2" hint={t('accounting.account.statementGroupHint')}>
+            <Select value={group} onValueChange={(v) => setGroup(v as StatementGroup | typeof NONE)}>
+              <SelectTrigger className="w-full" aria-label={t('accounting.account.statementGroup')}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NONE}>{t('accounting.account.statementGroupDefault', { group: groupLabel(defaultGroup) })}</SelectItem>
+                {groups.map((g) => <SelectItem key={g} value={g}>{groupLabel(g)}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </FormField>
+        )}
         {!system && (
           <div className="flex items-center gap-2">
             <Switch id="account-active" checked={active} onCheckedChange={setActive} />
@@ -182,6 +203,7 @@ export function ChartOfAccountsPage() {
           </SelectContent>
         </Select>
         <div className="ml-auto flex flex-wrap gap-2 text-sm">
+          <Button asChild variant="outline" size="sm"><Link to="/accounting/statements">{t('nav.tab.accounting.statements')}</Link></Button>
           {BOOK_REPORTS.map((r) => <Button key={r} asChild variant="outline" size="sm"><Link to={`/reports/${r}`}>{t(`accounting.report.${r}`)}</Link></Button>)}
         </div>
       </div>

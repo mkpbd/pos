@@ -2909,6 +2909,48 @@ Storefront requests with `preview_token`:
   - The product detail for the editor canvas, with the draft layout and zones; unpublished listings included; no-store.
 - **`GET /store/products/{slug}`** adds `layout`: the resolved product layout page, or null; the draft with `?preview=draft` for staff. With a layout the zones are not rendered.
 
+**Cash flow, trial balance, general ledger, day book (ACC3c).**
+
+Same endpoint, permissions, branch scope, letterhead, `checks` and export as ACC3b.
+
+- **`GET /statements/cash_flow`** — parameters and comparisons as profit and loss. Indirect method, exact because every journal balances: *Operating activities* (net profit as a `result` row, then the credit − debit movement of current-asset and current-liability accounts other than money accounts) → `net_cash_operating`; *Investing activities* (non-current assets) → `net_cash_investing`; *Financing activities* (equity, non-current liabilities) → `net_cash_financing`; `net_change_in_cash`, `opening_cash`, `closing_cash` (money accounts, `is_money`). Check `balanced`: closing − opening cash = net change.
+- **`GET /statements/trial_balance`** `?date_from=&date_to=&branch_id=` (from defaults to the fiscal year start; no comparison). Rows `{key, kind: head|account|head_total|grand_total, label_key, label, depth, account, opening_debit, opening_credit, debit, credit, closing_debit, closing_credit}`, heads per account type (`assets`, `liabilities`, `equity`, `income`, `expenses`), grand total `total`. Opening = all lines before `date_from` (as the account ledger); balances in the debit or the credit column; a parent account shows its netted balance with sub-accounts. Check `balanced`: closing debit = closing credit. Export levels: summary = heads and total.
+- **`GET /statements/general_ledger`** `?date_from=&date_to=&branch_id=&account_id=` (from defaults to the month's first day; `account_id` = that account with its sub-accounts, 422 if not in the chart) → `accounts: [{account {id, code, name, type, system_key}, opening_balance, lines: [{id, date, journal {id, number}, memo, description, source, debit, credit, balance}], total_debit, total_credit, closing_balance}]`, `total_debit`, `total_credit`. Accounts with lines in the period or a non-zero opening balance, in code order.
+- **`GET /statements/day_book`** `?date_from=&date_to=&branch_id=` (both default to today) → `journals: [{id, number, date, memo, kind, branch_id, source, lines: [{id, account, description, debit, credit}], total}]`, `total_debit`, `total_credit`.
+- General ledger and day book: more than 5,000 lines (50,000 in an export) → 422 `STATEMENT_TOO_LARGE` (`details.lines`, `details.limit`). Their `checks` are `unposted` and `posting_enabled`.
+
+**Financial statements (ACC3b).**
+
+Under `/accounting` (`accounting.view`; branch scope as the ledger — a branch the user cannot reach is 403). Figures come from the journals only.
+
+- **`GET /statements/financial_position`** `?as_of=&compare=none|previous_year|custom&compare_as_of=&branch_id=`
+  - Defaults: `as_of` today, `compare` none. `previous_year` = the same day a year earlier; `custom` requires `compare_as_of`.
+  - Sections *Assets* (non-current, current → total assets) and *Equity and liabilities* (equity with *Profit of earlier years* and *Current-year profit* lines from income − expense before / since the fiscal year start, then non-current and current liabilities → total liabilities) → total equity and liabilities.
+- **`GET /statements/profit_and_loss`** `?date_from=&date_to=&compare=none|previous_year|previous_period|custom&compare_from=&compare_to=&branch_id=`
+  - Defaults: `date_to` today, `date_from` the fiscal year start of `date_to`. `previous_period` = the same number of days just before; `custom` requires both compare dates. 422 when to < from.
+  - Revenue − cost of sales → gross profit; − operating expenses → operating profit; + other income − other expenses → net profit.
+- Any other statement → 404.
+- Response `{statement, period, compare, branch_id, fiscal_year_start, rows, checks, organization}`:
+  - `rows`: `[{key, kind: section|head|account|line|head_total|total|result|grand_total, label_key, label, depth, account: {id, code, name, system_key}|null, amount, compare_amount, change, change_percent}]` in display order. Amounts are on the head's normal side (NUMERIC strings); `change_percent` has one decimal and is null without a comparison or when the comparison is zero. A head carries its total and is followed by its accounts (sub-accounts with `depth` ≥ 1, totals rolled up) and a `head_total` row; empty heads are left out.
+  - Heads: an account reports under the statement group of its top-level account (`accounts.statement_group`, else its type's default — current assets, current liabilities, equity, revenue, operating expenses; cost of goods sold and stock adjustments → cost of sales, other income → other income).
+  - `checks`: `balanced` (`difference`, financial position only), `wrong_side` (asset / liability accounts with a negative own balance, suspense and exchange clearing excepted; `count`, first 20 `accounts`), `suspense` (`amount`, `account_id`), `unposted` (failed automatic postings, `count`), `posting_enabled`. Each has `ok`.
+  - `organization`: letterhead — `name`, `legal_name`, `address`, `phone`, `email`, `tax_number`, `logo_url` (the online-store logo).
+- `?export=xlsx|csv|pdf&level=summary|standard|detailed&hide_zero=1`: the rows as a file. *Summary* keeps sections, heads and totals; *standard* adds top-level accounts; *detailed* adds sub-accounts. `hide_zero` drops accounts zero in both columns.
+- Accounts take `statement_group` (nullable; one of the type's groups, else 422 `statement_group`; a type change drops a group that no longer fits). Account responses add `statement_group` and `effective_statement_group`.
+
+**Account mapping (ACC3a).**
+
+Under `/accounting`. Which account each automatic posting purpose uses.
+
+- **`GET /mappings`** (`accounting.view`) → `{purposes, mappings}`.
+  - `purposes`: `[{purpose, type, money, name, is_active, default_account_id}]` — the mappable system keys (money, sales and income, stock and purchases, customers / couriers / VAT, staff, expenses) and every expense-type expense category (`expense_category:<uuid>`, `name` = the category; `default_account_id` null until its first posting creates its account). Suspense, exchange clearing, opening equity, capital and retained earnings are not mappable.
+  - `mappings`: `[{purpose, branch_id, account_id}]`.
+- **`PUT /mappings`** (`accounting.manage`, access to every branch — else 403) `{mappings: [{purpose, branch_id?, account_id}]}` — replaces the whole set (`[]` = every purpose on its default account). Returns the same shape as GET.
+  - 422 per row (`mappings.N.*`): purpose not mappable; `branch_id` on a non-money purpose or not the organization's branch; duplicate purpose / branch; account not in the chart, inactive, of another type than the purpose, or (money purposes) not a money account.
+  - Audited `accounting.mappings_updated` (old / new as "purpose [branch] → code") when the set changes.
+  - Applies to postings made from now on; posted journals are not changed.
+- An account used by a mapping cannot be deactivated, retyped, made a non-money account (money purposes) or deleted: 422 `ACCOUNT_MAPPED`.
+
 **Bank accounts, reconciliation, period lock, books export (ACC2).**
 
 Under `/accounting`; reads need `accounting.view`, writes need `accounting.manage`.

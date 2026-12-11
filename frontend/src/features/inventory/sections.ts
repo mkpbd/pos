@@ -58,9 +58,13 @@ export const ACCOUNTING_TABS: SectionTab[] = [
   { to: '/accounting', label: 'nav.tab.accounting.chart' },
   { to: '/accounting/journals', label: 'nav.tab.accounting.journals' },
   { to: '/accounting/ledger', label: 'nav.tab.accounting.ledger' },
+  // ACC3b: financial position and profit & loss from the journals.
+  { to: '/accounting/statements', label: 'nav.tab.accounting.statements' },
   // ACC2: bank reconciliation of the money accounts.
   { to: '/accounting/reconciliations', label: 'nav.tab.accounting.reconcile' },
   { to: '/accounting/opening-balances', label: 'nav.tab.accounting.openingBalances', permission: 'accounting.manage' },
+  // ACC3a: which account each automatic posting uses.
+  { to: '/accounting/mapping', label: 'nav.tab.accounting.mapping' },
   { to: '/accounting/settings', label: 'nav.tab.settings', permission: 'accounting.manage' },
 ]
 

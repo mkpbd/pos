@@ -593,6 +593,20 @@ Unique `ai_insights_scope_unique (organization_id, scope_key, period, period_dat
 
 - `builder_preview_links`: organization, builder document, `token_hash` (sha256, unique — the token itself is never stored), `expires_at` (24 h), created by / at, `revoked_at`. At most 5 live links per document, enforced under a lock on the document row.
 
+### Cash flow, trial balance, general ledger, day book ACC3c (implemented)
+
+- No schema change: computed from `journal_lines` / `journals` / `accounts` (`is_money` marks the cash for the cash flow statement).
+
+### Financial statements ACC3b (implemented)
+
+- **`accounts.statement_group varchar(40) null`** with CHECK `accounts_statement_group_check` (non_current_assets, current_assets, non_current_liabilities, current_liabilities, equity, revenue, other_income, cost_of_sales, operating_expenses, other_expenses). Null = the type's default. Read from the top-level account only: sub-accounts report under their top-level account's group. Migration `2027_01_08_110000_add_statement_group_to_accounts`.
+- Statements are computed from `journal_lines` on request (no stored totals).
+
+### Account mapping ACC3a (implemented)
+
+- **`account_mappings`:** organization, `purpose` (a system key such as `sales` / `cash`, or `expense_category:<uuid>`), `branch_id` (null = whole organization; set only for the money purposes cash, card, mobile, bank, cash transfers), `account_id` → `accounts` (restrict), `updated_by`, timestamps. Unique `(organization_id, purpose, branch_id) NULLS NOT DISTINCT`; index `(organization_id, account_id)`.
+- Posting resolves an account as: branch mapping of the line's branch → organization mapping → the `system_key` account. Journals keep the account they were posted to; changing a mapping never rewrites them.
+
 ### Bank reconciliation and period lock ACC2 (implemented)
 
 - **`accounts`:** `is_money boolean not null default false` (backfilled for the cash, card, mobile, bank and cash_transfers system accounts), plus `bank_name`, `account_number` and `bank_branch`.

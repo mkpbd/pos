@@ -3,6 +3,7 @@
 namespace App\Modules\Accounting\Application\Queries;
 
 use App\Modules\Accounting\Domain\AccountType;
+use App\Modules\Accounting\Domain\StatementGroup;
 use App\Modules\Accounting\Infrastructure\Models\Account;
 use App\Modules\Shared\Domain\ValueObjects\Decimal;
 use Illuminate\Support\Facades\DB;
@@ -40,6 +41,8 @@ class ChartQueries
                 'bank_name' => $a->bank_name,
                 'account_number' => Account::maskNumber($a->account_number),
                 'bank_branch' => $a->bank_branch,
+                'statement_group' => $a->statement_group,
+                'effective_statement_group' => StatementGroup::effective($a->type, $a->system_key, $a->statement_group),
                 'debit' => $t['debit'],
                 'credit' => $t['credit'],
                 'balance' => AccountBalances::balance($a->type, $t['debit'], $t['credit']),

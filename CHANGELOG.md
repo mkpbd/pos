@@ -4,6 +4,52 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### ACC3c — Cash flow, trial balance, general ledger, day book
+
+Four more statements in *Accounting → Financial reports*, with the same letterhead, signatures, checks, print and export.
+
+#### Added
+- **Statement of cash flows** (indirect): net profit, then the movement of current assets and liabilities (operating), non-current assets (investing), equity and non-current liabilities (financing); net change, cash at the beginning and at the end (money accounts). Compare with previous year / previous period / other dates; Summary / Standard / With sub-accounts views.
+- **Trial balance** for a period: opening balance, the period's debits and credits, closing balance — each balance in the debit or the credit column — under heads per account type, with the debit = credit check. Same views and hide zero.
+- **General ledger**: every account with entries or a balance — opening balance, lines with running balance, closing balance; optionally one account with its sub-accounts.
+- **Day book**: every journal of the period with its lines (today by default).
+- Accounts, journals and lines link to the account ledger / journal. Each statement starts from its own default period (fiscal year, month or today).
+- More than 5,000 lines on screen (50,000 exported) is refused with `STATEMENT_TOO_LARGE` (en / bn message): choose fewer days, one account, or export.
+- API: `GET /accounting/statements/{cash_flow|trial_balance|general_ledger|day_book}` (see API docs). No migration.
+- Tests: `FinancialStatementTest` (cash flow figures and comparison, trial balance columns / heads / export, general ledger with running balance and account filter, day book, line limit, cashier 403); `acc3c-books.test.tsx` (incl. Bangla).
+
+### ACC3b — Financial reports
+
+*Accounting → Financial reports*: statement of financial position and profit and loss from the journals, laid out like a printed report.
+
+#### Added
+- Screen with a list of statements, as-of / from–to dates, *Compare with* (previous year, previous period for profit and loss, or other dates), branch, and views *Summary* / *Standard* / *With sub-accounts* with *Hide zero accounts*. Columns: current, comparison, change, change %. Every account opens its ledger on the statement's period and branch (the ledger now reads `from`, `to`, `branch` from its link).
+- Letterhead (legal name, address, phone, e-mail, BIN, store logo) and *Prepared by* (signed-in user) / *Checked by* / *Approved by* lines; *Print* prints only the sheet. Export to Excel / CSV / PDF at the chosen view.
+- Checks above the sheet: books out of balance, asset / liability accounts on the wrong side, money in suspense, failed automatic postings, automatic posting off — each with ledger links where useful.
+- *Statement group* on top-level accounts (e.g. a fixed-asset account under non-current assets, a loan under non-current liabilities, an expense under other expenses); sub-accounts follow their top-level account.
+- API `GET /accounting/statements/{financial_position|profit_and_loss}` (see API docs); column `accounts.statement_group` (migration `2027_01_08_110000_add_statement_group_to_accounts`). English and Bangla.
+- Tests: `FinancialStatementTest` (heads, roll-up, comparison, checks, letterhead, profit steps, previous period, group validation and inheritance, export levels, 404 / 422, cashier and other-branch 403); `acc3b-statements.test.tsx`.
+
+#### Notes
+- Run `php artisan migrate` for the new column.
+- Profit of the current year is shown inside equity until a year-end close posts it to retained earnings.
+
+### ACC3a — Account mapping
+
+*Accounting → Account mapping* lets the shop choose which account each automatic posting uses, instead of the fixed default chart account.
+
+#### Added
+- Page in six groups — money, sales and income, stock and purchases, customers / couriers / VAT, staff and payroll, expenses (with every expense category). Each row offers its default or any active account of the right type; money rows take money accounts only and can have a different account per branch ("Use a different account per branch"). Read-only for users without `accounting.manage`. English and Bangla.
+- API `GET` / `PUT /accounting/mappings` (see API docs); table `account_mappings` (migration `2027_01_08_100000_create_account_mappings`).
+- Posting looks up the branch mapping, then the organization mapping, then the system account (`ChartOfAccounts::idsByKey` / `branchAccounts`, `AutomaticPosting::resolve`). Opening balances use the organization mapping of opening equity — not mappable, so unchanged.
+- An account in use by a mapping cannot be deactivated, retyped, un-moneyed or deleted (`ACCOUNT_MAPPED`, en / bn message).
+- Tests: `AccountMappingTest` (listing, validation, audit, postings through organization and branch mappings, protected accounts, cashier 403, one-branch accountant reads but cannot save); `acc3a-mapping.test.tsx`.
+
+#### Notes
+- Mappings apply to postings from now on; journals already posted keep their accounts (correct old ones with a manual journal).
+- Mobile wallets: the till records mobile payments as one method (`mobile_banking`), so bKash / Nagad / Rocket cannot have separate accounts yet; per-branch mobile accounts work.
+- Tally export groups ledgers by system key: a mapped non-system account is grouped by its type (money accounts as bank accounts).
+
 ### RP — Page-builder content on phones, phone pictures, tables in rich text, HTML / CSS for content pages, full-width popups
 
 Backend: one migration (two columns on `cms_pages`), one new builder prop, one new popup width. One new package: `@tiptap/extension-table@3.32.0` (the official table extension of the editor already in use). Audit: `.claude/reports/rp-ra-audit.md`.

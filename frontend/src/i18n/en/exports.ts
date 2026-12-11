@@ -52,6 +52,7 @@ export const exportTexts = {
   'exports.list.employees': 'Employees',
   'exports.list.auditLog': 'Audit log',
   'exports.list.accountLedger': 'Account ledger',
+  'exports.list.financialStatement': 'Financial statement',
   'exports.list.report': 'Report',
   'exports.error.failed': 'The export failed. Please try again.',
   'exports.error.rows': 'This list has {rows} rows',

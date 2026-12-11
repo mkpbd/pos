@@ -14,6 +14,7 @@ use App\Modules\Accounting\Application\Services\AccountingSettings;
 use App\Modules\Accounting\Application\Services\AutomaticPosting;
 use App\Modules\Accounting\Application\Services\BranchScope;
 use App\Modules\Accounting\Domain\AccountType;
+use App\Modules\Accounting\Domain\StatementGroup;
 use App\Modules\Accounting\Infrastructure\Jobs\RepostJournals;
 use App\Modules\Accounting\Infrastructure\Models\Account;
 use App\Modules\Accounting\Infrastructure\Models\Journal;
@@ -46,6 +47,8 @@ class AccountingController
         'bank_name' => ['sometimes', 'nullable', 'string', 'max:120'],
         'account_number' => ['sometimes', 'nullable', 'string', 'max:40'],
         'bank_branch' => ['sometimes', 'nullable', 'string', 'max:120'],
+        // ACC3b: the statement head (null = default); must suit the type (checked by SaveAccount).
+        'statement_group' => ['sometimes', 'nullable', 'string', 'max:40'],
     ];
 
     public function __construct(
@@ -343,6 +346,8 @@ class AccountingController
             'bank_name' => $account->bank_name,
             'account_number' => Account::maskNumber($account->account_number),
             'bank_branch' => $account->bank_branch,
+            'statement_group' => $account->statement_group,
+            'effective_statement_group' => StatementGroup::effective($account->type, $account->system_key, $account->statement_group),
         ];
     }
 

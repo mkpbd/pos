@@ -17,6 +17,8 @@ export const errors: Translations<typeof en> = {
   'errors.IDEMPOTENCY_KEY_REUSED': 'এই অনুরোধ আগেই অন্য তথ্য দিয়ে পাঠানো হয়েছে। আবার শুরু করুন।',
   'errors.IDEMPOTENCY_KEY_REQUIRED': 'অনুরোধে নিরাপত্তা কী নেই। রিলোড করে আবার চেষ্টা করুন।',
   'errors.INVALID_CREDENTIALS': 'ই-মেইল বা পাসওয়ার্ড ভুল।',
+  'errors.ACCOUNT_MAPPED': 'এই হিসাবটি হিসাব ম্যাপিংয়ে ব্যবহৃত হচ্ছে। আগে সেগুলো অন্য হিসাবে ম্যাপ করুন।',
+  'errors.STATEMENT_TOO_LARGE': 'এই সময়ে {lines}টি জার্নাল লাইন আছে; একসাথে সর্বোচ্চ {limit}টি দেখানো যায়। কম দিন বা একটি হিসাব বেছে নিন, অথবা এক্সপোর্ট করুন।',
   'errors.ACCOUNT_INACTIVE': 'এই অ্যাকাউন্টটি বন্ধ আছে। ম্যানেজারকে বলুন।',
   'errors.ACCOUNT_LOCKED': 'অনেকবার ভুল হওয়ায় অ্যাকাউন্টটি কিছুক্ষণের জন্য লক করা হয়েছে।',
   'errors.ORGANIZATION_SUSPENDED': 'এই ব্যবসার অ্যাকাউন্টটি স্থগিত আছে।',

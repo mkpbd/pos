@@ -4,6 +4,7 @@ namespace App\Modules\Accounting\Application\Actions;
 
 use App\Modules\Accounting\Application\Services\AccountingSettings;
 use App\Modules\Accounting\Domain\AccountType;
+use App\Modules\Accounting\Domain\StatementGroup;
 use App\Modules\Accounting\Domain\SystemAccount;
 use App\Modules\Accounting\Infrastructure\Models\Account;
 use App\Modules\Shared\Application\Contracts\AuditTrail;
@@ -29,7 +30,7 @@ class SaveAccount
     /**
      * @param  array{code?: string, name?: string, type?: string, parent_id?: ?string, is_active?: bool, is_money?: bool, bank_name?: ?string, account_number?: ?string, bank_branch?: ?string}  $data
      *
-     * @throws BusinessRuleViolation ACCOUNT_SYSTEM, ACCOUNT_IN_USE
+     * @throws BusinessRuleViolation ACCOUNT_SYSTEM, ACCOUNT_IN_USE, ACCOUNT_MAPPED
      */
     public function __invoke(string $organizationId, ?Account $account, array $data): Account
     {
@@ -39,6 +40,11 @@ class SaveAccount
             $old = $account === null ? [] : self::audited($account);
             $account ??= new Account(['organization_id' => $organizationId, 'is_active' => true]);
             $type = $data['type'] ?? $account->type;
+            if ($account->exists) {
+                // Serializes with SaveAccountMappings, which locks the accounts it maps.
+                Account::query()->whereKey($account->id)->lockForUpdate()->first();
+                $this->assertMappingKept($account, $data, $type);
+            }
 
             if ($account->exists && $type !== $account->type) {
                 if ($account->system_key !== null) {
@@ -58,6 +64,7 @@ class SaveAccount
             }
 
             $this->assertMoney($account, $data, $type);
+            $data = $this->statementGroup($account, $data, $type);
 
             $parentId = array_key_exists('parent_id', $data) ? $data['parent_id'] : $account->parent_id;
             if ($parentId !== null) {
@@ -69,7 +76,7 @@ class SaveAccount
                     $data[$field] = trim((string) $data[$field]) === '' ? null : trim((string) $data[$field]);
                 }
             }
-            $account->fill(array_intersect_key($data, array_flip(['code', 'name', 'is_active', 'is_money', ...self::BANK_FIELDS])) + ['type' => $type, 'parent_id' => $parentId]);
+            $account->fill(array_intersect_key($data, array_flip(['code', 'name', 'is_active', 'is_money', 'statement_group', ...self::BANK_FIELDS])) + ['type' => $type, 'parent_id' => $parentId]);
             $account->save();
 
             $this->audit->record($old === [] ? 'accounting.account_created' : 'accounting.account_updated', $account,
@@ -90,6 +97,9 @@ class SaveAccount
 
         DB::transaction(function () use ($account) {
             Account::query()->whereKey($account->id)->lockForUpdate()->first();
+            if ($this->mappedPurposes($account->id) !== []) {
+                throw new BusinessRuleViolation('ACCOUNT_MAPPED', 'This account is used in account mapping; map those purposes to another account first.');
+            }
             if ($this->hasLines($account->id) || Account::query()->where('parent_id', $account->id)->exists()) {
                 throw new BusinessRuleViolation('ACCOUNT_IN_USE', 'An account with journal lines or sub-accounts cannot be deleted; deactivate it instead.');
             }
@@ -99,6 +109,53 @@ class SaveAccount
     }
 
     private const BANK_FIELDS = ['bank_name', 'account_number', 'bank_branch'];
+
+    /**
+     * ACC3b: a statement group must suit the account's type; a type change drops a stored group
+     * that no longer fits (the account then takes its new type's default).
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function statementGroup(Account $account, array $data, string $type): array
+    {
+        if (array_key_exists('statement_group', $data)) {
+            if ($data['statement_group'] !== null && ! StatementGroup::fits($type, (string) $data['statement_group'])) {
+                throw ValidationException::withMessages(['statement_group' => ['Choose a statement group of this account\'s type.']]);
+            }
+        } elseif ($account->statement_group !== null && ! StatementGroup::fits($type, $account->statement_group)) {
+            $data['statement_group'] = null;
+        }
+
+        return $data;
+    }
+
+    /**
+     * ACC3a: an account that posting purposes are mapped to stays usable for them: active, of
+     * the same type, and a money account while a money purpose uses it.
+     *
+     * @param  array<string, mixed>  $data
+     *
+     * @throws BusinessRuleViolation ACCOUNT_MAPPED
+     */
+    private function assertMappingKept(Account $account, array $data, string $type): void
+    {
+        $purposes = $this->mappedPurposes($account->id);
+        if ($purposes === []) {
+            return;
+        }
+        $deactivated = array_key_exists('is_active', $data) && ! $data['is_active'];
+        $unmoneyed = array_key_exists('is_money', $data) && ! $data['is_money'] && array_intersect($purposes, SystemAccount::MONEY) !== [];
+        if ($deactivated || $type !== $account->type || $unmoneyed) {
+            throw new BusinessRuleViolation('ACCOUNT_MAPPED', 'This account is used in account mapping; map those purposes to another account first.');
+        }
+    }
+
+    /** @return list<string> the purposes mapped to the account */
+    private function mappedPurposes(string $accountId): array
+    {
+        return DB::table('account_mappings')->where('account_id', $accountId)->distinct()->pluck('purpose')->all();
+    }
 
     /**
      * Money accounts and bank details are for asset accounts; a default-chart money account stays one.
@@ -126,7 +183,7 @@ class SaveAccount
     /** @return array<string, mixed> */
     private static function audited(Account $account): array
     {
-        return $account->only(['code', 'name', 'type', 'parent_id', 'is_active', 'is_money', 'bank_name', 'bank_branch'])
+        return $account->only(['code', 'name', 'type', 'parent_id', 'is_active', 'is_money', 'bank_name', 'bank_branch', 'statement_group'])
             + ['account_number' => Account::maskNumber($account->account_number)];
     }
 

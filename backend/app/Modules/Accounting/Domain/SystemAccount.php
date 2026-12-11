@@ -137,6 +137,41 @@ final class SystemAccount
         self::CASH_OVER_SHORT => self::EXPENSES,
     ];
 
+    /**
+     * ACC3a: the posting purposes a shop may point at an account of its own choosing (Settings →
+     * Account mapping). Technical accounts (suspense, exchange clearing, opening equity, capital,
+     * retained earnings) always post to their system account. Expense categories are mappable
+     * too ("expense_category:<uuid>").
+     *
+     * @var list<string>
+     */
+    public const MAPPABLE = [
+        self::CASH, self::CARD, self::MOBILE, self::BANK, self::CASH_TRANSFERS,
+        self::SALES, self::SALES_RETURNS, self::DELIVERY_INCOME, self::OTHER_INCOME, self::PROMOTIONAL_VOUCHERS, self::CASH_OVER_SHORT,
+        self::INVENTORY, self::COGS, self::INVENTORY_ADJUSTMENTS, self::PAYABLES, self::VAT_INPUT,
+        self::RECEIVABLES, self::COURIER_RECEIVABLES, self::COURIER_CHARGES, self::VAT_OUTPUT, self::STORE_CREDIT, self::GIFT_CARDS,
+        self::SALARIES, self::SALARIES_PAYABLE, self::TDS_PAYABLE, self::PF_PAYABLE, self::EMPLOYEE_ADVANCES,
+        self::EXPENSES,
+    ];
+
+    /**
+     * The account type a purpose posts to (a mapped account must have it), or null for a key
+     * that is not a posting purpose.
+     */
+    public static function naturalType(string $key): ?string
+    {
+        if (str_starts_with($key, self::EXPENSE_CATEGORY_PREFIX)) {
+            return AccountType::EXPENSE;
+        }
+        foreach (self::DEFAULT_CHART as [, $type, $systemKey]) {
+            if ($systemKey === $key) {
+                return $type;
+            }
+        }
+
+        return null;
+    }
+
     public static function expenseCategory(string $categoryId): string
     {
         return self::EXPENSE_CATEGORY_PREFIX.$categoryId;

@@ -24,10 +24,11 @@ use Illuminate\Support\Carbon;
  * @property ?string $bank_name
  * @property ?string $account_number
  * @property ?string $bank_branch
+ * @property ?string $statement_group ACC3b: statement head (null = default; see StatementGroup)
  * @property Carbon $created_at
  * @property Carbon $updated_at
  */
-#[Fillable(['id', 'organization_id', 'code', 'name', 'type', 'parent_id', 'system_key', 'is_active', 'is_money', 'bank_name', 'account_number', 'bank_branch'])]
+#[Fillable(['id', 'organization_id', 'code', 'name', 'type', 'parent_id', 'system_key', 'is_active', 'is_money', 'bank_name', 'account_number', 'bank_branch', 'statement_group'])]
 class Account extends Model
 {
     use BelongsToOrganization, HasUuids;

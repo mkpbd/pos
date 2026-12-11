@@ -20,7 +20,9 @@ const ALL = 'all'
 const todayIso = () => new Date().toLocaleDateString('en-CA')
 const monthStartIso = () => `${todayIso().slice(0, 8)}01`
 
-/** /accounting/ledger?account= — one account's lines with a running balance. */
+const dayParam = (v: string | null) => (v !== null && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null)
+
+/** /accounting/ledger?account=[&from=&to=&branch=] — one account's lines with a running balance. */
 export function LedgerPage() {
   const me = useAuth()
   const i18n = useI18n()
@@ -28,9 +30,10 @@ export function LedgerPage() {
   const currency = me.organization?.base_currency
   const [search, setSearch] = useSearchParams()
   const accountId = search.get('account')
-  const [from, setFrom] = useState(monthStartIso)
-  const [to, setTo] = useState(todayIso)
-  const [branchId, setBranchId] = useState(ALL)
+  // ACC3b: a financial statement opens the ledger on its own period and branch.
+  const [from, setFrom] = useState(() => dayParam(search.get('from')) ?? monthStartIso())
+  const [to, setTo] = useState(() => dayParam(search.get('to')) ?? todayIso())
+  const [branchId, setBranchId] = useState(() => me.branches.find((b) => b.id === search.get('branch'))?.id ?? ALL)
   const accounts = useAccountsQuery()
   const params = { date_from: from, date_to: to, branch_id: branchId === ALL ? undefined : branchId }
   const ledger = useLedgerQuery(accountId, params)
