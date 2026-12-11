@@ -23,7 +23,7 @@ import { LinePrice, LinePromotion, SaleOffersCard } from '@/features/sales/compo
 import { localPaymentRowLabel } from '@/features/sales/payment-label'
 import { RETURN_STATUS, returnableQuantity } from '@/features/returns/status'
 import { errorMessage } from '@/i18n/api-errors'
-import { methodLabel } from '@/i18n/labels'
+import { methodLabel, walletLabel } from '@/i18n/labels'
 import { useI18n } from '@/i18n/use-i18n'
 import { rich } from '@/lib/i18n/rich'
 import { isZeroDecimal, trimDecimal } from '@/lib/money'
@@ -67,6 +67,10 @@ function SummaryCards({ date }: { date: string }) {
       <div className="flex flex-wrap gap-2 text-sm" aria-label={t('sales.summary.byMethod')}>
         {data.payments.map((p) => (
           <Badge key={p.method} variant="outline" className="font-normal">{locale === 'en' ? p.label : methodLabel(t, p.method)}: <span className="font-mono">{money(p.amount, c)}</span></Badge>
+        ))}
+        {/* WAL1: the wallets mobile banking came through (only those used). */}
+        {(data.wallets ?? []).filter((w) => !isZeroDecimal(w.amount)).map((w) => (
+          <Badge key={w.wallet} variant="secondary" className="font-normal">{walletLabel(t, w.wallet, w.label)}: <span className="font-mono">{money(w.amount, c)}</span></Badge>
         ))}
       </div>
     </div>

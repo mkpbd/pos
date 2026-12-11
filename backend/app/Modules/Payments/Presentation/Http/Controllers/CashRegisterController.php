@@ -25,6 +25,12 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 class CashRegisterController
 {
+    /** REG1: close controls — blind count, and the variance beyond which a manager must approve the close. */
+    private const CLOSE_CONTROL_RULES = [
+        'blind_close' => ['sometimes', 'boolean'],
+        'variance_limit' => ['sometimes', 'nullable', 'decimal:0,2', 'min:0', 'max:99999999'],
+    ];
+
     public function __construct(
         private readonly TenantContext $tenant,
         private readonly PaymentsPresenter $presenter,
@@ -62,6 +68,7 @@ class CashRegisterController
             'code' => ['required', 'string', 'max:20', new TenantUnique('cash_registers', 'code')],
             'name' => ['required', 'string', 'max:100'],
             'is_active' => ['sometimes', 'boolean'],
+            ...self::CLOSE_CONTROL_RULES,
         ]);
         if (! $branches->isActiveBranchOf($data['branch_id'], $this->tenant->requireOrganization()) || ! $this->user($request)->canAccessBranch($data['branch_id'])) {
             throw ValidationException::withMessages(['branch_id' => ['The selected branch does not exist.']]);
@@ -79,6 +86,7 @@ class CashRegisterController
             'code' => ['sometimes', 'string', 'max:20', new TenantUnique('cash_registers', 'code', $cashRegister->id)],
             'name' => ['sometimes', 'string', 'max:100'],
             'is_active' => ['sometimes', 'boolean'],
+            ...self::CLOSE_CONTROL_RULES,
         ]);
 
         return ApiResponse::success($this->presenter->registers(collect([$this->save($cashRegister, $data)]))[0]);

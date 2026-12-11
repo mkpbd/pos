@@ -19,13 +19,14 @@ use Illuminate\Support\Carbon;
  * @property string $currency
  * @property string $amount
  * @property string $method
+ * @property ?string $wallet
  * @property ?string $reference
  * @property ?string $notes
  * @property ?string $created_by
  * @property Carbon $created_at
  */
 #[Table(timestamps: false)]
-#[Fillable(['organization_id', 'branch_id', 'customer_id', 'number', 'currency', 'amount', 'method', 'reference', 'notes', 'created_by', 'created_at'])]
+#[Fillable(['organization_id', 'branch_id', 'customer_id', 'number', 'currency', 'amount', 'method', 'wallet', 'reference', 'notes', 'created_by', 'created_at'])]
 class CustomerPayment extends Model
 {
     use AppendOnly, BelongsToOrganization, HasUuids;

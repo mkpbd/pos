@@ -32,7 +32,7 @@ class AccountMappingTest extends TestCase
 
         $list = $this->getJson('/api/v1/accounting/mappings')->assertOk()->json('data');
         $sales = collect($list['purposes'])->firstWhere('purpose', 'sales');
-        $this->assertSame(['purpose' => 'sales', 'type' => 'income', 'money' => false, 'name' => null, 'is_active' => true], array_diff_key($sales, ['default_account_id' => 1]));
+        $this->assertSame(['purpose' => 'sales', 'type' => 'income', 'money' => false, 'name' => null, 'is_active' => true, 'fallback' => null], array_diff_key($sales, ['default_account_id' => 1]));
         $this->assertNotNull($sales['default_account_id']);
         $this->assertTrue(collect($list['purposes'])->firstWhere('purpose', 'cash')['money']);
         $this->assertNull(collect($list['purposes'])->firstWhere('purpose', 'suspense'), 'technical accounts are not mappable');

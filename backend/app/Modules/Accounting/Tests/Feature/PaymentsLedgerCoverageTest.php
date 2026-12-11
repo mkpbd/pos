@@ -34,6 +34,7 @@ class PaymentsLedgerCoverageTest extends TestCase
         'gift_card_sale' => 'gift_card_sale',
         'cash_in' => 'cash_in',
         'cash_out' => 'cash_out',
+        'safe_drop' => 'safe_drop',
         'online_order' => 'web_order_payment',
         'online_order_refund' => 'web_order_refund',
     ];
@@ -47,7 +48,7 @@ class PaymentsLedgerCoverageTest extends TestCase
         'Expenses/Application/Actions/RecordExpense.php' => ['expense', 'income'],
         'Expenses/Application/Actions/RecordSystemExpense.php' => ['expense'],
         'Expenses/Application/Actions/VoidExpense.php' => ['expense_void', 'income_void'],
-        'Payments/Application/Actions/RecordCashMovement.php' => ['cash_in', 'cash_out'],
+        'Payments/Application/Actions/RecordCashMovement.php' => ['cash_in', 'cash_out', 'safe_drop'],
         'Purchasing/Application/Actions/VoidSupplierMoney.php' => [PaymentSource::SUPPLIER_PAYMENT_VOID, PaymentSource::SUPPLIER_REFUND_VOID],
     ];
 

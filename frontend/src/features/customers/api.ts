@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useInvalidateMoney } from '@/features/payments/api'
 import { salesKeys } from '@/features/sales/api'
 import { api, toPaginated, type Paginated } from '@/lib/api/client'
-import type { MoneyMethod } from '@/lib/payment-methods'
+import type { MobileWallet, MoneyMethod } from '@/lib/payment-methods'
 
 export type CustomerGroup = {
   id: string
@@ -166,6 +166,9 @@ export type CustomerPayment = {
   amount: string
   method: MoneyMethod
   method_label: string
+  /** WAL1: the mobile wallet of a mobile banking row (absent from older servers). */
+  wallet?: MobileWallet | null
+  wallet_label?: string | null
   reference: string | null
   notes: string | null
   created_by: { id: string; name: string | null } | null
@@ -177,6 +180,8 @@ export type CustomerPaymentInput = {
   branch_id: string
   amount: string
   method: MoneyMethod
+  /** WAL1: the wallet of a mobile banking payment. */
+  wallet?: MobileWallet | null
   reference: string | null
   notes: string | null
 }

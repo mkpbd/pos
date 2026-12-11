@@ -3,6 +3,7 @@
 namespace App\Modules\Sales\Infrastructure\Models;
 
 use App\Modules\Sales\Domain\PaymentMethod;
+use App\Modules\Shared\Domain\MobileWallet;
 use App\Modules\Shared\Infrastructure\Persistence\Concerns\BelongsToOrganization;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -26,7 +27,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $created_at
  */
 #[Table(timestamps: false)]
-#[Fillable(['organization_id', 'sale_id', 'branch_id', 'kind', 'method', 'amount', 'tendered', 'reference', 'created_by', 'created_at'])]
+#[Fillable(['organization_id', 'sale_id', 'branch_id', 'kind', 'method', 'wallet', 'amount', 'tendered', 'reference', 'created_by', 'created_at'])]
 class SalePayment extends Model
 {
     use AppendOnly, BelongsToOrganization, HasUuids;
@@ -35,6 +36,7 @@ class SalePayment extends Model
     {
         return [
             'method' => PaymentMethod::class,
+            'wallet' => MobileWallet::class,
             'amount' => 'decimal:2',
             'tendered' => 'decimal:2',
             'created_at' => 'datetime',

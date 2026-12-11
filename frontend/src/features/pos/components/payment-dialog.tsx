@@ -13,7 +13,8 @@ import { ApiError } from '@/lib/api/client'
 import { compareDecimal, MONEY_PATTERN, subtractDecimal, sumDecimals } from '@/lib/money'
 import { errorMessage } from '@/i18n/api-errors'
 import { currentI18n, useI18n } from '@/i18n/use-i18n'
-import { methodLabel } from '@/i18n/labels'
+import { methodLabel, walletLabel } from '@/i18n/labels'
+import { MOBILE_WALLETS, type MobileWallet } from '@/lib/payment-methods'
 
 type Tender = TenderRow
 
@@ -27,6 +28,7 @@ export type StoreCreditTender = { balance: string | null }
 export type LoyaltyTender = { points: number; pointValue: string; minRedeemPoints: number }
 
 const METHODS = Object.keys(PAYMENT_METHODS) as PaymentMethod[]
+const WALLETS = Object.keys(MOBILE_WALLETS) as MobileWallet[]
 
 /** Whole points whose value fits in `amount` (floor). */
 function maxWholePoints(amount: string, pointValue: string): number {
@@ -86,7 +88,7 @@ export function PaymentDialog({
   /** POS1b: the last checkout refusal; store credit / gift card refusals show at their tender. */
   checkoutError?: unknown
   pending: boolean
-  onSubmit: (payments: { method: PaymentMethod; amount: string; reference: string | null }[]) => void
+  onSubmit: (payments: { method: PaymentMethod; amount: string; reference: string | null; wallet?: MobileWallet | null }[]) => void
   /** POS1c: an exchange — the returned items pay `applied` of the total; the tenders settle the rest. */
   exchange?: { applied: string; number: string } | null
 }) {
@@ -117,6 +119,7 @@ export function PaymentDialog({
   const tenderError =
     tenders.some((t) => t.amount.trim() !== '' && !positive(t.amount)) ? tr('pay.error.amounts')
     : tenders.filter((t) => t.method === 'loyalty_points').length > 1 ? tr('pay.error.onePoints')
+    : valid.some((t) => t.method === 'mobile_banking' && !t.wallet) ? tr('pay.error.wallet')
     : pointsTender ? loyaltyProblem(pointsTender.amount.trim(), loyalty, priced.currency)
     : storedValueProblem(tenders, { hasCustomer: !!priced.customer, creditBalance, currency: priced.currency })
   const error =
@@ -199,6 +202,7 @@ export function PaymentDialog({
       reference: t.method === 'card' || t.method === 'mobile_banking' ? t.reference.trim() || null
         : t.method === 'gift_card' ? normalizeGiftCode(t.reference)
         : null,
+      ...(t.method === 'mobile_banking' ? { wallet: t.wallet || null } : {}),
     })))
   }
 
@@ -250,8 +254,16 @@ export function PaymentDialog({
                   onFocus={(e) => e.target.select()}
                 />
                 {t.method === 'store_credit' && <StoreCreditNote balance={creditBalance} currency={priced.currency} problem={problem} />}
+                {t.method === 'mobile_banking' && (
+                  <Select value={t.wallet || undefined} onValueChange={(v) => set(i, { wallet: v as MobileWallet })}>
+                    <SelectTrigger className="w-full" aria-label={tr('pay.wallet', { n: String(i + 1) })} aria-invalid={touched && !t.wallet}>
+                      <SelectValue placeholder={tr('common.wallet.choose')} />
+                    </SelectTrigger>
+                    <SelectContent>{WALLETS.map((w) => <SelectItem key={w} value={w}>{walletLabel(tr, w)}</SelectItem>)}</SelectContent>
+                  </Select>
+                )}
                 {(t.method === 'card' || t.method === 'mobile_banking') && (
-                  <Input aria-label={tr('pay.reference', { n: String(i + 1) })} placeholder={tr('pay.referencePlaceholder')} value={t.reference} onChange={(e) => set(i, { reference: e.target.value })} />
+                  <Input aria-label={tr('pay.reference', { n: String(i + 1) })} placeholder={tr(t.method === 'mobile_banking' ? 'pay.trxPlaceholder' : 'pay.referencePlaceholder')} value={t.reference} onChange={(e) => set(i, { reference: e.target.value })} />
                 )}
                 {t.method === 'loyalty_points' && loyalty && (
                   <p className="text-xs text-muted-foreground">

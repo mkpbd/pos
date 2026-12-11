@@ -13,6 +13,8 @@ export const payments = {
   'payments.direction.out': 'Money out',
   'payments.filter.method': 'Filter by method',
   'payments.filter.allMethods': 'All methods',
+  'payments.filter.wallet': 'Wallet',
+  'payments.filter.allWallets': 'All wallets',
   'payments.filter.type': 'Filter by type',
   'payments.filter.allTypes': 'All types',
   'payments.search': 'Search payments',

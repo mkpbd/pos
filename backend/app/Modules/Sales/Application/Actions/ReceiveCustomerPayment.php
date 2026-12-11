@@ -17,6 +17,7 @@ use App\Modules\Shared\Application\Contracts\AuditTrail;
 use App\Modules\Shared\Application\Contracts\SequenceGenerator;
 use App\Modules\Shared\Application\Contracts\TenantUser;
 use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
+use App\Modules\Shared\Domain\MobileWallet;
 use App\Modules\Shared\Domain\ValueObjects\Money;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -41,7 +42,7 @@ class ReceiveCustomerPayment
     ) {}
 
     /**
-     * @param  array{customer_id: string, branch_id: string, amount: string, method: string, reference?: ?string, notes?: ?string}  $data
+     * @param  array{customer_id: string, branch_id: string, amount: string, method: string, wallet?: ?string, reference?: ?string, notes?: ?string}  $data
      */
     public function __invoke(TenantUser $actor, array $data): CustomerPayment
     {
@@ -76,6 +77,7 @@ class ReceiveCustomerPayment
                 'currency' => $currency,
                 'amount' => $amount->amount(),
                 'method' => $method->value,
+                'wallet' => MobileWallet::forMethod($method->value, $data['wallet'] ?? null)?->value,
                 'reference' => filled($data['reference'] ?? null) ? trim($data['reference']) : null,
                 'notes' => filled($data['notes'] ?? null) ? trim($data['notes']) : null,
                 'created_by' => $actor->getAuthIdentifier(),
@@ -83,7 +85,7 @@ class ReceiveCustomerPayment
             ]);
 
             $this->payments->record($actor, $data['branch_id'], [
-                new LedgerEntry(PaymentDirection::In, $method, $amount->amount(), $customer['id'], $payment->reference, "Payment from {$customer['name']}"),
+                new LedgerEntry(PaymentDirection::In, $method, $amount->amount(), $customer['id'], $payment->reference, "Payment from {$customer['name']}", wallet: MobileWallet::tryFrom((string) $payment->wallet)),
             ], new PaymentSource('customer_payment', $payment->id, $payment->number));
 
             $this->audit->record('customer_payment.received', $payment, new: [

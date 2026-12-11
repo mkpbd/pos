@@ -27,6 +27,7 @@ class PaymentsLedgerExport extends PaymentsListExport
             ExportColumn::dateTime('created_at', 'Date'),
             ExportColumn::status('direction', 'Direction'),
             ExportColumn::text('method_label', 'Method'),
+            ExportColumn::text('wallet_label', 'Wallet'),
             ExportColumn::text('source_label', 'Source'),
             ExportColumn::text('source_number', 'Document'),
             ExportColumn::text('branch_id', 'Branch', fn (array $r) => $this->branchName($r['branch_id'] ?? null)),

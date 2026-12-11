@@ -138,7 +138,7 @@ class PaymentClaimWorkflow
 
             $entryId = (string) Str::uuid7();
             $this->payments->recordSystem($locked->branch_id, [
-                new LedgerEntry(PaymentDirection::In, LedgerMethod::MobileBanking, $amount->amount(), $locked->customer_id, $reference, "Web order {$locked->number}", $entryId),
+                new LedgerEntry(PaymentDirection::In, LedgerMethod::MobileBanking, $amount->amount(), $locked->customer_id, $reference, "Web order {$locked->number}", $entryId, wallet: $claim->method->wallet()),
             ], new PaymentSource(PaymentSource::ONLINE_ORDER, $locked->id, $locked->number), $actorId);
             $this->journals->queue('web_order_payment', $entryId);
 

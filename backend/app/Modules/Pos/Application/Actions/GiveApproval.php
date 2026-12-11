@@ -4,6 +4,7 @@ namespace App\Modules\Pos\Application\Actions;
 
 use App\Modules\Authentication\Application\Contracts\TillPins;
 use App\Modules\Inventory\Application\Services\StoreAccess;
+use App\Modules\Payments\Infrastructure\Models\RegisterSession;
 use App\Modules\Pos\Application\Contracts\TillApprovals;
 use App\Modules\Pos\Infrastructure\Models\PosApproval;
 use App\Modules\Products\Application\Contracts\ProductDirectory;
@@ -31,6 +32,7 @@ class GiveApproval
         TillApprovals::RETURN => 'returns.approve',
         // POS1d: opening the cash drawer without a sale.
         TillApprovals::NO_SALE => 'pos.no_sale',
+        TillApprovals::REGISTER_CLOSE => 'cash_registers.manage',
     ];
 
     public function __construct(
@@ -114,6 +116,16 @@ class GiveApproval
 
         if ($action === TillApprovals::NO_SALE) {
             return [];
+        }
+
+        if ($action === TillApprovals::REGISTER_CLOSE) {
+            // REG1: the session being closed (tenant-scoped: another organization's is unknown).
+            $sessionId = $details['session_id'] ?? null;
+            if (! is_string($sessionId) || ! RegisterSession::query()->whereKey($sessionId)->exists()) {
+                throw ValidationException::withMessages(['details.session_id' => ['Choose the register session being closed.']]);
+            }
+
+            return ['session_id' => $sessionId];
         }
 
         if ($action === TillApprovals::RETURN) {

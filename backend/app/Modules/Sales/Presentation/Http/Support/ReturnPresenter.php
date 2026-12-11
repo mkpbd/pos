@@ -110,6 +110,8 @@ class ReturnPresenter
             'refunds' => $refunds->map(fn (SaleReturnRefund $r) => [
                 'method' => $r->method->value,
                 'method_label' => $r->method->label(),
+                'wallet' => $r->wallet?->value,
+                'wallet_label' => $r->wallet?->label(),
                 'amount' => $r->amount,
                 'reference' => $r->reference,
                 // POS1b: the credit note a gift card refund was issued as (never the full code).

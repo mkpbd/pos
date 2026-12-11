@@ -3,6 +3,7 @@
 namespace App\Modules\Sales\Domain;
 
 use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
+use App\Modules\Shared\Domain\MobileWallet;
 use App\Modules\Shared\Domain\ValueObjects\Money;
 
 /**
@@ -13,9 +14,9 @@ use App\Modules\Shared\Domain\ValueObjects\Money;
 final class PaymentSettlement
 {
     /**
-     * @param  list<array{method: PaymentMethod, amount: string, reference?: ?string}>  $tenders
+     * @param  list<array{method: PaymentMethod, amount: string, reference?: ?string, wallet?: ?MobileWallet}>  $tenders
      * @return array{
-     *   payments: list<array{method: PaymentMethod, amount: string, tendered: ?string, reference: ?string}>,
+     *   payments: list<array{method: PaymentMethod, amount: string, tendered: ?string, reference: ?string, wallet: ?MobileWallet}>,
      *   paid_total: string, change: string, due: string
      * }
      *
@@ -60,6 +61,7 @@ final class PaymentSettlement
                 'amount' => $applied[$i]->amount(),
                 'tendered' => $t['method'] === PaymentMethod::Cash ? Money::of($t['amount'], $currency)->amount() : null,
                 'reference' => $t['reference'] ?? null,
+                'wallet' => $t['wallet'] ?? null,
             ];
         }
 

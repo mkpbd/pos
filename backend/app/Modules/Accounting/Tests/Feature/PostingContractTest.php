@@ -200,7 +200,10 @@ class PostingContractTest extends TestCase
         $this->assertThrows(fn () => new JournalLineDraft('cash', '10.00', '10.00'), \InvalidArgumentException::class);
         $this->assertThrows(fn () => new JournalLineDraft('cash', '0.00', '0.00'), \InvalidArgumentException::class);
         $this->assertThrows(fn () => new JournalLineDraft('cash', '-1.00'), \InvalidArgumentException::class);
-        $this->assertSame('mobile', SystemAccount::forPaymentMethod('bkash'));
+        $this->assertSame('mobile_bkash', SystemAccount::forPaymentMethod('bkash'), 'WAL1: Send Money lands in its wallet (mobile until mapped)');
+        $this->assertSame('mobile_nagad', SystemAccount::forPaymentMethod('mobile_banking', 'nagad'));
+        $this->assertSame('mobile', SystemAccount::forPaymentMethod('mobile_banking'));
+        $this->assertSame('cash', SystemAccount::forPaymentMethod('cash', 'nagad'));
         $this->assertSame('bank', SystemAccount::forPaymentMethod('bank_transfer'));
         $this->assertSame('bank', SystemAccount::forPaymentMethod('cheque'));
         $this->assertSame('suspense', SystemAccount::forPaymentMethod('other'));

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, toPaginated, type Paginated } from '@/lib/api/client'
 import { paymentsKeys, type PaymentDirection, type PaymentEntry } from '@/features/payments/api'
-import type { MoneyMethod } from '@/lib/payment-methods'
+import type { MobileWallet, MoneyMethod } from '@/lib/payment-methods'
 import { translate } from '@/i18n/use-i18n'
 
 export type UserRef = { id: string; name: string | null }
@@ -13,6 +13,10 @@ export type CashRegister = {
   code: string
   name: string
   is_active: boolean
+  /** REG1: the cashier counts without seeing the expected cash (absent from older servers). */
+  blind_close?: boolean
+  /** REG1: a variance beyond this needs a manager's approval; null = never. */
+  variance_limit?: string | null
   branch: BranchRef | null
   open_session: { id: string; number: string; opened_at: string; opened_by: UserRef } | null
 }
@@ -31,16 +35,27 @@ export type RegisterSession = {
   /** Frozen when the session closes; the live figure of an open session is `cash.expected`. */
   expected_cash: string | null
   counted_cash: string | null
+  /** REG1: the notes and coins the drawer was counted in (null: a total was typed). */
+  counted_denominations?: Denomination[] | null
   variance: string | null
+  /** REG1: the manager who approved a variance beyond the register's limit. */
+  variance_approved_by?: UserRef | null
   closing_notes: string | null
   closed_by: UserRef | null
   closed_at: string | null
 }
 
 /** X report while open, Z report once closed. */
+/** REG1: one row of a note / coin count. */
+export type Denomination = { value: string; count: number }
+
 export type SessionReport = RegisterSession & {
-  cash: { opening_float: string; cash_in: string; cash_out: string; expected: string; counted: string | null; variance: string | null }
+  /** REG1: a blind-close register hides every amount from the cashier until the drawer is counted (the fields below are null). */
+  blind?: boolean
+  cash: { opening_float: string; cash_in: string | null; cash_out: string | null; safe_drops?: string | null; expected: string | null; counted: string | null; variance: string | null }
   by_method: { method: MoneyMethod; label: string; in: string; out: string; net: string }[]
+  /** WAL1: mobile banking per wallet (wallet null = none named); absent from older servers. */
+  by_wallet?: { wallet: MobileWallet | null; label: string; in: string; out: string; net: string }[]
   by_source: { source_type: string; label: string; in: string; out: string; entries: number }[]
   entries: PaymentEntry[]
   /** POS1d: times the drawer was opened without a sale in this session (absent before POS1d). */
@@ -52,8 +67,11 @@ export type SessionReport = RegisterSession & {
 /** POS1d: a drawer opening without a sale ("No sale"), with the reason and the approving manager. */
 export type NoSaleOpening = { opened_at: string; reason: string; user_name: string | null; approved_by_name: string | null }
 
-export type CashRegisterInput = { branch_id?: string; code: string; name: string; is_active: boolean }
-export type CashMovementInput = { direction: PaymentDirection; amount: string; reason: string }
+export type CashRegisterInput = { branch_id?: string; code: string; name: string; is_active: boolean; blind_close?: boolean; variance_limit?: string | null }
+/** REG1: `kind: 'safe_drop'` marks a cash out dropped into the safe. */
+export type CashMovementInput = { direction: PaymentDirection; amount: string; reason: string; kind?: 'safe_drop' }
+/** REG1: the close with an optional note / coin count and a manager's approval of a large variance. */
+export type CloseSessionInput = { counted_cash: string; notes: string | null; denominations?: Denomination[]; approval_id?: string }
 
 export type SessionsParams = { page: number; status?: SessionStatus; branch_id?: string; cash_register_id?: string }
 
@@ -146,8 +164,8 @@ export function useCashMovementMutation() {
 export function useCloseSessionMutation() {
   const apply = useApplyReport()
   return useMutation({
-    mutationFn: ({ sessionId, countedCash, notes }: { sessionId: string; countedCash: string; notes: string | null }) =>
-      api.post<SessionReport>(`/register-sessions/${sessionId}/close`, { counted_cash: countedCash, notes }).then((r) => r.data),
+    mutationFn: ({ sessionId, input }: { sessionId: string; input: CloseSessionInput }) =>
+      api.post<SessionReport>(`/register-sessions/${sessionId}/close`, input).then((r) => r.data),
     onSuccess: (report) => apply(report, { mine: false }),
   })
 }

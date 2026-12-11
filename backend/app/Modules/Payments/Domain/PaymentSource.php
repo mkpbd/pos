@@ -32,6 +32,9 @@ final readonly class PaymentSource
     /** POS1b: a gift card sold at the till (money in, receipt GCS-000001; StoredValue). Not a sale. */
     public const GIFT_CARD_SALE = 'gift_card_sale';
 
+    /** REG1: cash dropped from the drawer into the safe mid-shift (a cash out of its own kind). */
+    public const SAFE_DROP = 'safe_drop';
+
     public function __construct(
         public string $type,
         public ?string $id = null,

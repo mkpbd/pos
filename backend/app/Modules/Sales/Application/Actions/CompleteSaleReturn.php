@@ -31,6 +31,7 @@ use App\Modules\Sales\Infrastructure\Models\SaleReturnRefund;
 use App\Modules\Shared\Application\Contracts\AuditTrail;
 use App\Modules\Shared\Application\Contracts\TenantUser;
 use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
+use App\Modules\Shared\Domain\MobileWallet;
 use App\Modules\Shared\Domain\ValueObjects\Decimal;
 use App\Modules\Shared\Domain\ValueObjects\Money;
 use Illuminate\Support\Facades\DB;
@@ -72,7 +73,7 @@ class CompleteSaleReturn
      * min(refund due, its total) is refunded as `exchange` naming the sale's number, and
      * `$refunds` must add up to the rest.
      *
-     * @param  list<array{method: string, amount: string|int|float, reference?: ?string}>  $refunds
+     * @param  list<array{method: string, amount: string|int|float, reference?: ?string, wallet?: ?string}>  $refunds
      * @param  ?array{total: string, sale_number: string}  $exchange
      */
     public function __invoke(TenantUser $actor, SaleReturn $return, array $refunds, ?array $exchange = null): SaleReturn
@@ -116,7 +117,7 @@ class CompleteSaleReturn
             }
 
             $this->payments->record($actor, $locked->branch_id, array_values(array_map(
-                fn (array $r) => new LedgerEntry(PaymentDirection::Out, LedgerMethod::from($r['method']->value), $r['amount'], $sale->customer_id, $r['reference']),
+                fn (array $r) => new LedgerEntry(PaymentDirection::Out, LedgerMethod::from($r['method']->value), $r['amount'], $sale->customer_id, $r['reference'], wallet: $r['wallet'] ?? null),
                 // Points, store credit, gift cards (POS1b) and exchanges (POS1c) are value, not money.
                 array_filter($refundLines, fn (array $r) => $r['method']->isLedgerMoney()),
             )), new PaymentSource('sale_return', $locked->id, $locked->number));
@@ -131,6 +132,7 @@ class CompleteSaleReturn
                     'organization_id' => $locked->organization_id,
                     'sale_return_id' => $locked->id,
                     'method' => $refund['method'],
+                    'wallet' => $refund['wallet'] ?? null,
                     'amount' => $refund['amount'],
                     'reference' => $refund['reference'],
                     'created_by' => $actor->getAuthIdentifier(),
@@ -227,11 +229,11 @@ class CompleteSaleReturn
     }
 
     /**
-     * @param  list<array{method: string, amount: string|int|float, reference?: ?string}>  $refunds
+     * @param  list<array{method: string, amount: string|int|float, reference?: ?string, wallet?: ?string}>  $refunds
      * @param  array{credit: string, refund_due: string, refundable: list<array{method: string, label: string, max: ?string}>}  $settlement
      * @param  ?string  $exchange  POS1c: the part of the refund due that pays an exchange's new sale
      * @param  ?string  $exchangeReference  POS1c: the new sale's number
-     * @return list<array{method: PaymentMethod, amount: string, reference: ?string}>
+     * @return list<array{method: PaymentMethod, amount: string, reference: ?string, wallet?: ?MobileWallet}>
      *
      * @throws BusinessRuleViolation REFUND_MISMATCH
      * @throws ValidationException
@@ -273,7 +275,7 @@ class CompleteSaleReturn
                 $errors["refunds.{$i}.amount"] = [__('At most :amount can be refunded by :method.', ['amount' => $limits[$method->value], 'method' => __($method->label())])];
             }
             $total = $total->plus($amount);
-            $result[] = ['method' => $method, 'amount' => $amount->amount(), 'reference' => filled($refund['reference'] ?? null) ? trim((string) $refund['reference']) : null];
+            $result[] = ['method' => $method, 'amount' => $amount->amount(), 'reference' => filled($refund['reference'] ?? null) ? trim((string) $refund['reference']) : null, 'wallet' => MobileWallet::forMethod($method->value, $refund['wallet'] ?? null)];
         }
 
         if ($errors !== []) {

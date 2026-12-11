@@ -231,6 +231,7 @@ class SendMoneyPaymentsTest extends TestCase
         $ledger = Payment::query()->withoutGlobalScopes()->where('source_type', 'online_order')->where('source_id', $id)->get();
         $this->assertCount(1, $ledger);
         $this->assertNull($ledger[0]->cash_register_session_id);
+        $this->assertSame('bkash', $ledger[0]->wallet?->value, 'WAL1: the claim\'s wallet lands in the ledger');
         $audit = AuditLog::query()->withoutGlobalScopes()->where('action', 'web_order.payment_claim_confirmed')->sole();
         $this->assertSame(['pending_payment', 'unpaid'], [$audit->old_values['status'], $audit->old_values['payment_status']]);
         $this->assertSame(['confirmed', 'paid', '120.50'], [$audit->new_values['status'], $audit->new_values['payment_status'], $audit->new_values['amount']]);
@@ -324,6 +325,7 @@ class SendMoneyPaymentsTest extends TestCase
         $this->assertContains('confirm_payment', $this->getJson("/api/v1/web-orders/{$id}")->json('data.allowed_actions'));
         $paid = $this->postJson("/api/v1/web-orders/{$id}/confirm-payment", ['reference' => 'TRX-77'], ['Idempotency-Key' => (string) Str::uuid()])->assertOk()->json('data');
         $this->assertSame(['confirmed', 'paid', 'mobile_banking', '120.50', 'TRX-77'], [$paid['status'], $paid['payment_status'], $paid['payments'][0]['method'], $paid['payments'][0]['amount'], $paid['payments'][0]['reference']]);
+        $this->assertSame('bkash', Payment::query()->withoutGlobalScopes()->where('source_id', $id)->value('wallet')?->value, 'WAL1: the order\'s Send-Money wallet');
     }
 
     public function test_a_waiting_claim_is_decided_on_its_own_not_by_a_reference(): void

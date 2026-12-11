@@ -145,7 +145,7 @@ class SaveAccount
             return;
         }
         $deactivated = array_key_exists('is_active', $data) && ! $data['is_active'];
-        $unmoneyed = array_key_exists('is_money', $data) && ! $data['is_money'] && array_intersect($purposes, SystemAccount::MONEY) !== [];
+        $unmoneyed = array_key_exists('is_money', $data) && ! $data['is_money'] && array_intersect($purposes, SystemAccount::MONEY_PURPOSES) !== [];
         if ($deactivated || $type !== $account->type || $unmoneyed) {
             throw new BusinessRuleViolation('ACCOUNT_MAPPED', 'This account is used in account mapping; map those purposes to another account first.');
         }

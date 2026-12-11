@@ -325,7 +325,8 @@ class OrderWorkflow
     {
         $id = (string) Str::uuid7();
         $this->payments->recordSystem($o->branch_id, [
-            new LedgerEntry(PaymentDirection::In, $method, $amount, $o->customer_id, $reference, "Web order {$o->number}", $id),
+            new LedgerEntry(PaymentDirection::In, $method, $amount, $o->customer_id, $reference, "Web order {$o->number}", $id,
+                wallet: $method === LedgerMethod::MobileBanking ? $o->payment_method->wallet() : null),
         ], new PaymentSource(PaymentSource::ONLINE_ORDER, $o->id, $o->number), $actorId);
 
         return $id;

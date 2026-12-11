@@ -150,12 +150,15 @@ const BN_METHODS: Record<string, string> = {
   exchange: 'এক্সচেঞ্জ',
 }
 
+/** WAL1: the wallets on a Bangla receipt. */
+const BN_WALLETS: Record<string, string> = { bkash: 'বিকাশ', nagad: 'নগদ', rocket: 'রকেট', upay: 'উপায়' }
+
 export type ReceiptText = {
   language: ReceiptLanguage
   t: (key: ReceiptTextKey, vars?: Record<string, string | number>) => string
   /** The sale time: English as before (the browser's own format); Bangla months with Latin digits. */
   date: (iso: string, timeZone: string | null | undefined) => string
-  paymentRow: (p: { method: string; method_label: string | null; reference: string | null }) => { label: string; reference: string | null }
+  paymentRow: (p: { method: string; method_label: string | null; reference: string | null; wallet?: string | null; wallet_label?: string | null }) => { label: string; reference: string | null }
 }
 
 /** The receipt language of a sale (anything but `bn` is English). */
@@ -175,6 +178,8 @@ export function receiptText(language: ReceiptLanguage): ReceiptText {
         timeStyle: 'short',
         ...(language === 'bn' ? { numberingSystem: 'latn' } : {}),
       }),
-    paymentRow: (p) => paymentRowLabel(language === 'bn' && BN_METHODS[p.method] ? { ...p, method_label: BN_METHODS[p.method] ?? null } : p),
+    paymentRow: (p) => paymentRowLabel(language === 'bn' && BN_METHODS[p.method]
+      ? { ...p, method_label: BN_METHODS[p.method] ?? null, wallet_label: p.wallet ? BN_WALLETS[p.wallet] ?? p.wallet_label : null }
+      : p),
   }
 }

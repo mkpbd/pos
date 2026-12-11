@@ -18,22 +18,25 @@ import { useCustomerBalancesQuery } from '@/features/sales/api'
 import { ApiError } from '@/lib/api/client'
 import { handleFormError } from '@/lib/forms'
 import { errorMessage } from '@/i18n/api-errors'
-import { methodLabel } from '@/i18n/labels'
+import { methodLabel, walletLabel } from '@/i18n/labels'
 import { useI18n } from '@/i18n/use-i18n'
 import { rich } from '@/lib/i18n/rich'
 import { compareDecimal, MONEY_PATTERN } from '@/lib/money'
-import { MONEY_METHODS, type MoneyMethod } from '@/lib/payment-methods'
+import { MOBILE_WALLETS, MONEY_METHODS, type MobileWallet, type MoneyMethod } from '@/lib/payment-methods'
 import { useSessionStore } from '@/stores/session-store'
 
 const METHODS = Object.keys(MONEY_METHODS) as MoneyMethod[]
-const FIELDS = ['amount', 'method', 'reference', 'notes'] as const
+const WALLETS = Object.keys(MOBILE_WALLETS) as MobileWallet[]
+const FIELDS = ['amount', 'method', 'wallet', 'reference', 'notes'] as const
 
 const schema = z.object({
   amount: z.string().trim().regex(MONEY_PATTERN, 'customers.validation.amount').refine((v) => !/^0+(\.0+)?$/.test(v), 'customers.validation.positive'),
   method: z.enum(METHODS as [MoneyMethod, ...MoneyMethod[]]),
+  // WAL1: the wallet of a mobile banking payment ('' = not chosen).
+  wallet: z.string(),
   reference: z.string().max(100),
   notes: z.string().max(1000),
-})
+}).refine((v) => v.method !== 'mobile_banking' || v.wallet !== '', { path: ['wallet'], message: 'customers.validation.wallet' })
 type Values = z.infer<typeof schema>
 
 type Props = {
@@ -56,7 +59,7 @@ function ReceivePaymentForm({ onOpenChange, customer, receive }: Omit<Props, 'op
   // One Idempotency-Key per logical payment, reused when the same payload is retried.
   const idempotency = useIdempotencyKey()
 
-  const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { amount: '', method: 'cash', reference: '', notes: '' } })
+  const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { amount: '', method: 'cash', wallet: '', reference: '', notes: '' } })
   const { errors } = form.formState
   const method = useWatch({ control: form.control, name: 'method' })
 
@@ -67,7 +70,7 @@ function ReceivePaymentForm({ onOpenChange, customer, receive }: Omit<Props, 'op
       return
     }
     setBlocker(null)
-    const input = { customer_id: customer.id, branch_id: branchId, amount: v.amount.trim(), method: v.method, reference: v.reference.trim() || null, notes: v.notes.trim() || null }
+    const input = { customer_id: customer.id, branch_id: branchId, amount: v.amount.trim(), method: v.method, ...(v.method === 'mobile_banking' ? { wallet: v.wallet as MobileWallet } : {}), reference: v.reference.trim() || null, notes: v.notes.trim() || null }
     receive.mutate({ input, idempotencyKey: idempotency.keyFor(input) }, {
       onSuccess: (p) => {
         idempotency.settle()
@@ -128,6 +131,16 @@ function ReceivePaymentForm({ onOpenChange, customer, receive }: Omit<Props, 'op
           <Button type="button" variant="link" size="sm" className="-mt-2 justify-self-start px-0 sm:col-span-2" onClick={() => form.setValue('amount', balance, { shouldValidate: true })}>
             {t('customers.payment.payFull', { amount: money(balance, currency) })}
           </Button>
+        )}
+        {method === 'mobile_banking' && (
+          <FormField label={t('common.wallet.label')} error={errors.wallet?.message}>
+            <Controller control={form.control} name="wallet" render={({ field }) => (
+              <Select value={field.value || undefined} onValueChange={field.onChange}>
+                <SelectTrigger className="w-full" aria-label={t('common.wallet.label')} aria-invalid={errors.wallet ? true : undefined}><SelectValue placeholder={t('common.wallet.choose')} /></SelectTrigger>
+                <SelectContent>{WALLETS.map((w) => <SelectItem key={w} value={w}>{walletLabel(t, w)}</SelectItem>)}</SelectContent>
+              </Select>
+            )} />
+          </FormField>
         )}
         {method === 'cash' && (
           <p className="text-sm text-muted-foreground sm:col-span-2">{branch ? t('customers.payment.cashIntoBranch', { branch: branch.name }) : t('customers.payment.cashInto')}</p>

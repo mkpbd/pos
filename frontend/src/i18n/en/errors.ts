@@ -37,6 +37,7 @@ export const errors = {
   'errors.PIN_NOT_ALLOWED': 'This account uses two-factor sign-in. Sign in with your password and code.',
   'errors.TERMINAL_NOT_FOUND': 'This device is not set up as a till.',
   'errors.APPROVAL_REQUIRED': 'A manager must approve this.',
+  'errors.VARIANCE_APPROVAL_REQUIRED': 'The drawer is {variance} off, more than this register allows without a manager ({limit}).',
   'errors.APPROVAL_INVALID': 'The manager approval is no longer valid. Ask for approval again.',
   'errors.APPROVER_NOT_ALLOWED': 'This person cannot approve this here. Choose a manager of this branch.',
   'errors.INSUFFICIENT_STOCK': 'Not enough stock of {sku}: {available} available, {requested} needed.',

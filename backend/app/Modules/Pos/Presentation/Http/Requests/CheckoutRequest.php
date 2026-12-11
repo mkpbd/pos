@@ -3,6 +3,7 @@
 namespace App\Modules\Pos\Presentation\Http\Requests;
 
 use App\Modules\Sales\Domain\PaymentMethod;
+use App\Modules\Shared\Domain\MobileWallet;
 use Illuminate\Validation\Rule;
 
 /**
@@ -23,6 +24,8 @@ class CheckoutRequest extends CartRequest
             'payments.*.method' => ['required', Rule::enum(PaymentMethod::class)->except(PaymentMethod::Exchange)],
             'payments.*.amount' => ['required', 'decimal:0,2', 'gt:0', 'max:9999999999999'],
             'payments.*.reference' => ['nullable', 'string', 'max:100'],
+            // WAL1: bKash / Nagad / Rocket / Upay, for mobile banking only.
+            'payments.*.wallet' => ['nullable', Rule::enum(MobileWallet::class), 'prohibited_unless:payments.*.method,mobile_banking'],
             'held_sale_id' => ['nullable', 'uuid'],
         ];
     }

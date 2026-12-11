@@ -1,4 +1,5 @@
 import type { PaymentMethod } from '@/features/pos/api'
+import type { MobileWallet } from '@/lib/payment-methods'
 import { giftCardReasonText, maskedCard, normalizeGiftCode, type GiftCardLookup } from '@/features/pos/stored-value-api'
 import { compareDecimal, MONEY_PATTERN, subtractDecimal, sumDecimals } from '@/lib/money'
 import { currentI18n } from '@/i18n/use-i18n'
@@ -11,7 +12,8 @@ export type GiftCheck =
   | { status: 'checked'; code: string; card: GiftCardLookup }
   | { status: 'failed'; code: string; message: string }
 
-export type TenderRow = { id: number; method: PaymentMethod; amount: string; reference: string; check?: GiftCheck }
+/** WAL1: `wallet` — the mobile wallet of a mobile banking tender ('' = not chosen yet). */
+export type TenderRow = { id: number; method: PaymentMethod; amount: string; reference: string; wallet?: MobileWallet | ''; check?: GiftCheck }
 
 /** Tenders whose money goes through the till (they take what the others leave). */
 const ORDINARY: PaymentMethod[] = ['cash', 'card', 'mobile_banking']

@@ -24,13 +24,13 @@ final class CustomerPaymentRule implements PostingRule
     public function build(string $organizationId, string $sourceId): ?JournalDraft
     {
         $payment = DB::table('customer_payments')->where('organization_id', $organizationId)->where('id', $sourceId)
-            ->first(['id', 'branch_id', 'customer_id', 'number', 'amount', 'method', 'created_at']);
+            ->first(['id', 'branch_id', 'customer_id', 'number', 'amount', 'method', 'wallet', 'created_at']);
         if ($payment === null) {
             return null;
         }
 
         return (new LineSet($payment->branch_id))
-            ->debit($this->support->moneyAccount($payment->method, 'customer_payment', $payment->id), (string) $payment->amount, SaleRule::label($payment->method))
+            ->debit($this->support->moneyAccount($payment->method, 'customer_payment', $payment->id, $payment->wallet), (string) $payment->amount, SaleRule::label($payment->method, $payment->wallet))
             ->credit(SystemAccount::RECEIVABLES, (string) $payment->amount, 'Payment received', 'customer', $payment->customer_id)
             ->draft($this->support->localDate($organizationId, $payment->created_at), "Customer payment {$payment->number}", $payment->number);
     }

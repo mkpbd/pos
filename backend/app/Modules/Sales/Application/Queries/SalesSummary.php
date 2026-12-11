@@ -8,6 +8,7 @@ use App\Modules\Sales\Domain\SaleStatus;
 use App\Modules\Sales\Infrastructure\Models\Sale;
 use App\Modules\Sales\Infrastructure\Models\SalePayment;
 use App\Modules\Shared\Application\Contracts\TenantUser;
+use App\Modules\Shared\Domain\MobileWallet;
 use App\Modules\Shared\Domain\ValueObjects\Decimal;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -61,6 +62,13 @@ class SalesSummary
             ->groupBy('method')
             ->selectRaw('method, SUM(amount) as amount')
             ->pluck('amount', 'method');
+        // WAL1: mobile banking split by wallet (payments without one count only under mobile banking).
+        $byWallet = SalePayment::query()->tap($scope)
+            ->where('created_at', '>=', $from)->where('created_at', '<', $to)
+            ->where('method', PaymentMethod::MobileBanking->value)->whereNotNull('wallet')
+            ->groupBy('wallet')
+            ->selectRaw('wallet, SUM(amount) as amount')
+            ->pluck('amount', 'wallet');
 
         $money = fn ($value) => Decimal::round((string) ($value ?? '0'), 2);
         $count = (int) $sold->sales_count;
@@ -90,6 +98,11 @@ class SalesSummary
                 'label' => $m->label(),
                 'amount' => $money($byMethod[$m->value] ?? null),
             ], PaymentMethod::cases()),
+            'wallets' => array_map(fn (MobileWallet $w) => [
+                'wallet' => $w->value,
+                'label' => $w->label(),
+                'amount' => $money($byWallet[$w->value] ?? null),
+            ], MobileWallet::cases()),
         ];
     }
 }

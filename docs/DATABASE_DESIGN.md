@@ -593,6 +593,18 @@ Unique `ai_insights_scope_unique (organization_id, scope_key, period, period_dat
 
 - `builder_preview_links`: organization, builder document, `token_hash` (sha256, unique — the token itself is never stored), `expires_at` (24 h), created by / at, `revoked_at`. At most 5 live links per document, enforced under a lock on the document row.
 
+### Register close controls REG1 (implemented)
+
+- **`cash_registers.blind_close boolean not null default false`**, **`cash_registers.variance_limit numeric(18,2) null`** (null = a variance never needs a manager).
+- **`cash_register_sessions.counted_denominations jsonb null`** — `[{value: "500.00", count: 3}, …]`, the notes and coins the drawer was counted in (null when a total was typed); **`cash_register_sessions.variance_approved_by uuid null`** → users (null on delete): the manager whose PIN approved a variance beyond the limit. Migration `2027_01_10_100000`.
+- `payments.source_type` may be `safe_drop` (a cash out dropped into the safe; `source_id` = the session like `cash_in` / `cash_out`).
+- `pos_approvals.action` CHECK adds `register_close` (`details.session_id` = the session; consumed with the session id in `sale_id`). Migration `2027_01_10_100100`.
+
+### Mobile wallets WAL1 (implemented)
+
+- **`wallet varchar(20) null`** on `payments`, `sale_payments`, `sale_return_refunds` and `customer_payments`, with CHECK `<table>_wallet_check`: null, or one of `bkash`, `nagad`, `rocket`, `upay` with `method = 'mobile_banking'`. Existing rows stay null (shown as plain mobile banking). Migrations `2027_01_09_100000_add_wallet_to_payments`, `2027_01_09_100100_add_wallet_to_sale_payments`.
+- `account_mappings.purpose` may be `mobile_bkash` / `mobile_nagad` / `mobile_rocket` / `mobile_upay` (no system account; unmapped they post to `mobile`).
+
 ### Cash flow, trial balance, general ledger, day book ACC3c (implemented)
 
 - No schema change: computed from `journal_lines` / `journals` / `accounts` (`is_money` marks the cash for the cash flow statement).

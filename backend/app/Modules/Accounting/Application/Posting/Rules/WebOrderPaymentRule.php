@@ -29,14 +29,14 @@ final class WebOrderPaymentRule implements PostingRule
     public function build(string $organizationId, string $sourceId): ?JournalDraft
     {
         $entry = $this->entries($organizationId)->where('p.id', $sourceId)
-            ->first(['p.id', 'p.branch_id', 'p.method', 'p.amount', 'p.customer_id', 'p.source_number', 'p.created_at']);
+            ->first(['p.id', 'p.branch_id', 'p.method', 'p.wallet', 'p.amount', 'p.customer_id', 'p.source_number', 'p.created_at']);
         if ($entry === null) {
             return null;
         }
         $party = $entry->customer_id !== null ? 'customer' : null;
 
         return (new LineSet($entry->branch_id))
-            ->debit($this->support->moneyAccount($entry->method, 'web_order_payment', $entry->id), (string) $entry->amount, SaleRule::label($entry->method))
+            ->debit($this->support->moneyAccount($entry->method, 'web_order_payment', $entry->id, $entry->wallet), (string) $entry->amount, SaleRule::label($entry->method, $entry->wallet))
             ->credit(SystemAccount::RECEIVABLES, (string) $entry->amount, 'Web order payment', $party, $entry->customer_id)
             ->draft($this->support->localDate($organizationId, $entry->created_at), "Payment of web order {$entry->source_number}", $entry->source_number);
     }

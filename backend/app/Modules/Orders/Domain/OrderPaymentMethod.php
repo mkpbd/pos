@@ -2,6 +2,8 @@
 
 namespace App\Modules\Orders\Domain;
 
+use App\Modules\Shared\Domain\MobileWallet;
+
 /**
  * How the shopper chose to pay (the OnlinePayments method code). E8a: offline methods only.
  * BD1c: the bKash / Nagad / Rocket "Send Money" methods (the shopper reports the TrxID).
@@ -42,6 +44,17 @@ enum OrderPaymentMethod: string
             self::BkashManual => 'bKash',
             self::NagadManual => 'Nagad',
             self::RocketManual => 'Rocket',
+            default => null,
+        };
+    }
+
+    /** WAL1: the wallet of a Send-Money method (its money lands in that wallet's account). */
+    public function wallet(): ?MobileWallet
+    {
+        return match ($this) {
+            self::BkashManual => MobileWallet::Bkash,
+            self::NagadManual => MobileWallet::Nagad,
+            self::RocketManual => MobileWallet::Rocket,
             default => null,
         };
     }

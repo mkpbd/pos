@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, toPaginated, type ApiMeta, type Paginated } from '@/lib/api/client'
-import type { MoneyMethod } from '@/lib/payment-methods'
+import type { MobileWallet, MoneyMethod } from '@/lib/payment-methods'
 
 export type PaymentDirection = 'in' | 'out'
 
@@ -11,6 +11,9 @@ export type PaymentEntry = {
   direction: PaymentDirection
   method: MoneyMethod
   method_label: string
+  /** WAL1: the mobile wallet of a mobile banking row (absent from older servers). */
+  wallet?: MobileWallet | null
+  wallet_label?: string | null
   currency: string
   amount: string
   source_type: string
@@ -53,6 +56,8 @@ export type PaymentsLedgerParams = {
   page: number
   branch_id?: string
   method?: MoneyMethod
+  /** WAL1: one mobile wallet's payments. */
+  wallet?: MobileWallet
   direction?: PaymentDirection
   source_type?: string
   from?: string

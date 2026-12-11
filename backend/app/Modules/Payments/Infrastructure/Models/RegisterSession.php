@@ -35,7 +35,7 @@ use LogicException;
 #[Table(name: 'cash_register_sessions')]
 #[Fillable([
     'organization_id', 'branch_id', 'cash_register_id', 'number', 'status', 'currency', 'opening_float', 'opened_by', 'opened_at',
-    'expected_cash', 'counted_cash', 'variance', 'closing_notes', 'closed_by', 'closed_at',
+    'expected_cash', 'counted_cash', 'counted_denominations', 'variance', 'variance_approved_by', 'closing_notes', 'closed_by', 'closed_at',
 ])]
 class RegisterSession extends Model
 {
@@ -48,6 +48,7 @@ class RegisterSession extends Model
             'opening_float' => 'decimal:2',
             'expected_cash' => 'decimal:2',
             'counted_cash' => 'decimal:2',
+            'counted_denominations' => 'array',
             'variance' => 'decimal:2',
             'opened_at' => 'datetime',
             'closed_at' => 'datetime',

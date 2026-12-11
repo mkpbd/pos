@@ -21,7 +21,7 @@ export type PublicReceiptLine = {
   line_total: string
 }
 
-export type PublicReceiptPayment = { method: string; method_label: string; amount: string; tendered: string | null; reference: string | null }
+export type PublicReceiptPayment = { method: string; method_label: string; wallet?: string | null; wallet_label?: string | null; amount: string; tendered: string | null; reference: string | null }
 
 export type PublicReceiptExchange = {
   return_number: string
@@ -119,6 +119,8 @@ export function normalizePublicReceipt(raw: unknown): PublicReceipt {
       .map((p) => ({
         method: str(p.method) ?? '',
         method_label: str(p.method_label) ?? str(p.label) ?? str(p.method) ?? '',
+        // WAL1: only when the server names a wallet.
+        ...(str(p.wallet) ? { wallet: str(p.wallet), wallet_label: str(p.wallet_label) } : {}),
         amount: amount(p.amount),
         tendered: str(p.tendered),
         reference: str(p.reference) ?? ((last4) => (last4 ? `••••${last4}` : null))(str(p.gift_card_last4) ?? str(p.last4)),

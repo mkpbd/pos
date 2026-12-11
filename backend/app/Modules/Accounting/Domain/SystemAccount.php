@@ -14,6 +14,26 @@ final class SystemAccount
 
     public const MOBILE = 'mobile';
 
+    /**
+     * WAL1: the posting purposes of the mobile wallets. They have no system account: until the
+     * shop maps one (Account mapping) a wallet's money posts to MOBILE.
+     */
+    public const MOBILE_BKASH = 'mobile_bkash';
+
+    public const MOBILE_NAGAD = 'mobile_nagad';
+
+    public const MOBILE_ROCKET = 'mobile_rocket';
+
+    public const MOBILE_UPAY = 'mobile_upay';
+
+    /** @var array<string, string> wallet purpose => the purpose it posts to when not mapped */
+    public const FALLBACKS = [
+        self::MOBILE_BKASH => self::MOBILE,
+        self::MOBILE_NAGAD => self::MOBILE,
+        self::MOBILE_ROCKET => self::MOBILE,
+        self::MOBILE_UPAY => self::MOBILE,
+    ];
+
     public const BANK = 'bank';
 
     public const CASH_TRANSFERS = 'cash_transfers';
@@ -127,6 +147,14 @@ final class SystemAccount
     public const MONEY = [self::CASH, self::CARD, self::MOBILE, self::BANK, self::CASH_TRANSFERS];
 
     /**
+     * WAL1: the money purposes of Account mapping (a money account, may differ by branch): the
+     * money system accounts and the mobile wallets.
+     *
+     * @var list<string>
+     */
+    public const MONEY_PURPOSES = [...self::MONEY, self::MOBILE_BKASH, self::MOBILE_NAGAD, self::MOBILE_ROCKET, self::MOBILE_UPAY];
+
+    /**
      * ACC1b: the default-chart accounts that sit under another one (system key => parent key).
      *
      * @var array<string, string>
@@ -146,7 +174,7 @@ final class SystemAccount
      * @var list<string>
      */
     public const MAPPABLE = [
-        self::CASH, self::CARD, self::MOBILE, self::BANK, self::CASH_TRANSFERS,
+        self::CASH, self::CARD, self::MOBILE, self::MOBILE_BKASH, self::MOBILE_NAGAD, self::MOBILE_ROCKET, self::MOBILE_UPAY, self::BANK, self::CASH_TRANSFERS,
         self::SALES, self::SALES_RETURNS, self::DELIVERY_INCOME, self::OTHER_INCOME, self::PROMOTIONAL_VOUCHERS, self::CASH_OVER_SHORT,
         self::INVENTORY, self::COGS, self::INVENTORY_ADJUSTMENTS, self::PAYABLES, self::VAT_INPUT,
         self::RECEIVABLES, self::COURIER_RECEIVABLES, self::COURIER_CHARGES, self::VAT_OUTPUT, self::STORE_CREDIT, self::GIFT_CARDS,
@@ -163,6 +191,9 @@ final class SystemAccount
         if (str_starts_with($key, self::EXPENSE_CATEGORY_PREFIX)) {
             return AccountType::EXPENSE;
         }
+        if (isset(self::FALLBACKS[$key])) {
+            return self::naturalType(self::FALLBACKS[$key]);
+        }
         foreach (self::DEFAULT_CHART as [, $type, $systemKey]) {
             if ($systemKey === $key) {
                 return $type;
@@ -178,16 +209,19 @@ final class SystemAccount
     }
 
     /**
-     * The money account a payment method lands in: cash → cash, card → card, mobile banking and
-     * the Send-Money methods (bkash / nagad / rocket) → mobile, bank transfer and cheque → bank
+     * The money account a payment method lands in: cash → cash, card → card, mobile banking →
+     * mobile, or its wallet's purpose (WAL1: mobile_bkash…, mobile until mapped), the Send-Money
+     * methods (bkash / nagad / rocket) → their wallet's purpose, bank transfer and cheque → bank
      * (ACC1b: until ACC2 adds cheques in hand). Anything else → suspense (the caller logs it).
      */
-    public static function forPaymentMethod(string $method): string
+    public static function forPaymentMethod(string $method, ?string $wallet = null): string
     {
+        $walletPurpose = self::MOBILE.'_'.($method === 'mobile_banking' ? $wallet : $method);
+
         return match ($method) {
             'cash' => self::CASH,
             'card' => self::CARD,
-            'mobile_banking', 'bkash', 'nagad', 'rocket' => self::MOBILE,
+            'mobile_banking', 'bkash', 'nagad', 'rocket' => isset(self::FALLBACKS[$walletPurpose]) ? $walletPurpose : self::MOBILE,
             'bank_transfer', 'cheque' => self::BANK,
             default => self::SUSPENSE,
         };

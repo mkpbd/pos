@@ -13,6 +13,8 @@ export const payments: Translations<typeof en> = {
   'payments.direction.out': 'টাকা গেছে',
   'payments.filter.method': 'মাধ্যম অনুযায়ী বাছুন',
   'payments.filter.allMethods': 'সব মাধ্যম',
+  'payments.filter.wallet': 'ওয়ালেট',
+  'payments.filter.allWallets': 'সব ওয়ালেট',
   'payments.filter.type': 'ধরন অনুযায়ী বাছুন',
   'payments.filter.allTypes': 'সব ধরন',
   'payments.search': 'পেমেন্ট খুঁজুন',

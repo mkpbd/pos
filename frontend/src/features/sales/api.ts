@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useInvalidateMoney } from '@/features/payments/api'
 import { api, type Paginated, toPaginated } from '@/lib/api/client'
+import type { MobileWallet } from '@/lib/payment-methods'
 
 export type SaleStatus = 'completed' | 'cancelled'
 
@@ -117,6 +118,9 @@ export type SalePayment = {
    */
   method: 'cash' | 'card' | 'mobile_banking' | 'loyalty_points' | 'store_credit' | 'gift_card' | 'exchange'
   method_label: string
+  /** WAL1: the mobile wallet of a mobile banking row (absent from older servers). */
+  wallet?: MobileWallet | null
+  wallet_label?: string | null
   amount: string
   tendered: string | null
   reference: string | null
@@ -229,6 +233,8 @@ export type SalesSummary = {
   cancelled_count: number
   cancelled_total: string
   payments: { method: string; label: string; amount: string }[]
+  /** WAL1: mobile banking per wallet (absent from older servers). */
+  wallets?: { wallet: MobileWallet; label: string; amount: string }[]
 }
 
 export const salesKeys = {

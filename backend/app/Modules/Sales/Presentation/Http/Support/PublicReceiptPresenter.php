@@ -79,6 +79,8 @@ class PublicReceiptPresenter
                 'kind' => $p['kind'],
                 'method' => $p['method'],
                 'method_label' => $p['method_label'],
+                'wallet' => $p['wallet'] ?? null,
+                'wallet_label' => $p['wallet_label'] ?? null,
                 'amount' => $p['amount'],
                 'tendered' => $p['tendered'],
                 'gift_card_last4' => $p['gift_card_last4'],

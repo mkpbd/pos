@@ -355,6 +355,8 @@ export type MappingPurpose = {
   is_active: boolean
   /** Where the purpose posts when unmapped (null: an expense category's account, made on first posting). */
   default_account_id: string | null
+  /** WAL1: a mobile wallet's purpose posts to this purpose (`mobile`) until mapped; absent from older servers. */
+  fallback?: string | null
 }
 
 export type AccountMapping = { purpose: string; branch_id: string | null; account_id: string }

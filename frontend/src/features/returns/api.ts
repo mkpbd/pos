@@ -1,7 +1,7 @@
 import { useCallback, useRef } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError, type Paginated, toPaginated } from '@/lib/api/client'
-import type { RecordedRefundMethod, RefundMethod } from '@/lib/payment-methods'
+import type { MobileWallet, RecordedRefundMethod, RefundMethod } from '@/lib/payment-methods'
 import { useInvalidateMoney } from '@/features/payments/api'
 import { salesKeys, type SaleReturnStatus } from '@/features/sales/api'
 
@@ -72,6 +72,9 @@ export type SaleReturnRefund = {
   /** POS1c: `exchange` = the part that paid the new sale of an exchange (reference: its invoice number). */
   method: RecordedRefundMethod
   method_label: string
+  /** WAL1: the mobile wallet of a mobile banking row (absent from older servers). */
+  wallet?: MobileWallet | null
+  wallet_label?: string | null
   amount: string
   reference: string | null
   created_by: string | null
@@ -92,7 +95,7 @@ export type SaleReturn = SaleReturnHeader & {
 /** POS1b: the credit note a "Gift card" refund issues; the full `code` never comes back again. */
 export type CreditNote = { code: string; code_last4: string; amount: string; expires_at: string | null }
 
-export type RefundInput = { method: RefundMethod; amount: string; reference: string | null }
+export type RefundInput = { method: RefundMethod; amount: string; reference: string | null; wallet?: MobileWallet }
 
 export type ReturnLineInput = { sale_line_id: string; quantity: string; restock: boolean; serials?: string[] }
 

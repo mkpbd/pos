@@ -32,6 +32,7 @@ use App\Modules\Sales\Infrastructure\Models\SalePayment;
 use App\Modules\Shared\Application\Contracts\SequenceGenerator;
 use App\Modules\Shared\Application\Contracts\TenantUser;
 use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
+use App\Modules\Shared\Domain\MobileWallet;
 use App\Modules\Shared\Domain\ValueObjects\Decimal;
 use App\Modules\Shared\Domain\ValueObjects\Money;
 use Illuminate\Support\Facades\DB;
@@ -73,7 +74,7 @@ class CompleteSale
     ) {}
 
     /**
-     * @param  array{store_id: string, customer_id?: ?string, lines: list<array{variant_id: string, quantity: string, discount?: ?array{type: string, value: string}, serials?: ?list<string>}>, invoice_discount?: ?array{type: string, value: string}, notes?: ?string, payments: list<array{method: string, amount: string, reference?: ?string}>}  $data
+     * @param  array{store_id: string, customer_id?: ?string, lines: list<array{variant_id: string, quantity: string, discount?: ?array{type: string, value: string}, serials?: ?list<string>}>, invoice_discount?: ?array{type: string, value: string}, notes?: ?string, payments: list<array{method: string, amount: string, reference?: ?string, wallet?: ?string}>}  $data
      * @param  ?ExchangeTender  $exchange  POS1c (ExchangeItems only): the returned value paying part of the sale
      *
      * @throws ValidationException|BusinessRuleViolation
@@ -107,6 +108,8 @@ class CompleteSale
             'method' => PaymentMethod::from($p['method']),
             'amount' => (string) $p['amount'],
             'reference' => filled($p['reference'] ?? null) ? trim($p['reference']) : null,
+            // WAL1: the mobile wallet (bKash, Nagad…) of a mobile banking payment.
+            'wallet' => MobileWallet::forMethod($p['method'], $p['wallet'] ?? null),
         ], array_values($data['payments'] ?? []));
         // POS1c: the exchange's returned value comes first (it never gives change).
         if ($exchange !== null && ! Decimal::isZero($exchange->amount)) {
@@ -252,6 +255,7 @@ class CompleteSale
                     'branch_id' => $store['branch_id'],
                     'kind' => 'payment',
                     'method' => $payment['method'],
+                    'wallet' => $payment['wallet'] ?? null,
                     'amount' => $payment['amount'],
                     'tendered' => $payment['tendered'],
                     'reference' => $payment['reference'],
@@ -261,7 +265,7 @@ class CompleteSale
             }
 
             $this->payments->record($actor, $store['branch_id'], array_values(array_map(
-                fn (array $p) => new LedgerEntry(PaymentDirection::In, LedgerMethod::from($p['method']->value), $p['amount'], $customer['id'] ?? null, $p['reference']),
+                fn (array $p) => new LedgerEntry(PaymentDirection::In, LedgerMethod::from($p['method']->value), $p['amount'], $customer['id'] ?? null, $p['reference'], wallet: $p['wallet'] ?? null),
                 // Points, store credit, gift cards (POS1b) and exchanges (POS1c) are value, not money.
                 array_filter($settlement['payments'], fn (array $p) => $p['method']->isLedgerMoney()),
             )), new PaymentSource('sale', $sale->id, $number));

@@ -68,6 +68,7 @@ export const customers: Translations<typeof en> = {
   'customers.validation.email': 'ই-মেইল ঠিক নয়।',
   'customers.validation.amount': 'টাকার পরিমাণ দিন, দশমিকের পরে সর্বোচ্চ 2 ঘর।',
   'customers.validation.positive': 'শূন্যের বেশি হতে হবে।',
+  'customers.validation.wallet': 'ওয়ালেট (বিকাশ, নগদ…) বেছে নিন।',
   'customers.form.saved': '{name} ({code}) সেভ হয়েছে।',
   'customers.form.edit': '{name} সম্পাদনা',
   'customers.form.new': 'নতুন কাস্টমার',

@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $name
  * @property bool $is_active
  */
-#[Fillable(['organization_id', 'branch_id', 'code', 'name', 'is_active'])]
+#[Fillable(['organization_id', 'branch_id', 'code', 'name', 'is_active', 'blind_close', 'variance_limit'])]
 class CashRegister extends Model
 {
     use BelongsToOrganization, HasUuids, TracksAuthor;
@@ -31,6 +31,8 @@ class CashRegister extends Model
     {
         return [
             'is_active' => 'boolean',
+            'blind_close' => 'boolean',
+            'variance_limit' => 'decimal:2',
         ];
     }
 

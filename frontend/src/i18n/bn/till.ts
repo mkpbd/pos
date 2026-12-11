@@ -6,6 +6,7 @@ export const till: Translations<typeof en> = {
   'till.approval.title.discount': 'ছাড়ের অনুমোদন',
   'till.approval.title.return': 'ফেরতের অনুমোদন',
   'till.approval.title.no_sale': 'ড্রয়ার খোলার অনুমোদন',
+  'till.approval.title.register_close': 'রেজিস্টার বন্ধের অনুমোদন',
   'till.approval.notAllowed': 'তিনি এখানে এটি অনুমোদন করতে পারবেন না।',
   'till.approval.withPin': 'ম্যানেজার তাঁর টিল PIN দিয়ে অনুমোদন করবেন।',
   'till.approval.loading': 'অনুমোদনকারী লোড হচ্ছে',

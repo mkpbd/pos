@@ -35,8 +35,8 @@ final class SaleReturnRule implements PostingRule
         }
 
         $refunds = DB::table('sale_return_refunds')->where('sale_return_id', $return->id)
-            ->groupBy('method')->orderBy('method')
-            ->selectRaw('method, SUM(amount) as amount')->get();
+            ->groupBy('method', 'wallet')->orderBy('method')->orderBy('wallet')
+            ->selectRaw('method, wallet, SUM(amount) as amount')->get();
         $restocked = (string) (DB::table('sale_return_lines')->where('sale_return_id', $return->id)->where('restock', true)->sum('cost_total') ?? '0');
         $party = $return->customer_id !== null ? 'customer' : null;
 
@@ -45,9 +45,9 @@ final class SaleReturnRule implements PostingRule
             ->debit(SystemAccount::VAT_OUTPUT, (string) $return->tax_total, 'Output VAT reversed')
             ->credit(SystemAccount::RECEIVABLES, (string) $return->credited_total, 'Credited against the amount due', $party, $return->customer_id);
         foreach ($refunds as $refund) {
-            $account = $this->support->tenderAccount($refund->method, 'sale_return', $return->id);
+            $account = $this->support->tenderAccount($refund->method, 'sale_return', $return->id, $refund->wallet);
             $customer = $account === SystemAccount::STORE_CREDIT && $party !== null;
-            $lines->credit($account, (string) $refund->amount, 'Refund: '.SaleRule::label($refund->method), $customer ? $party : null, $customer ? $return->customer_id : null);
+            $lines->credit($account, (string) $refund->amount, 'Refund: '.SaleRule::label($refund->method, $refund->wallet), $customer ? $party : null, $customer ? $return->customer_id : null);
         }
         $lines->debit(SystemAccount::INVENTORY, $restocked, 'Restocked at cost')
             ->credit(SystemAccount::COGS, $restocked, 'Restocked at cost');

@@ -152,7 +152,7 @@ trait InteractsWithSales
         return [
             'store_id' => $storeId,
             'lines' => array_map(fn (array $l) => ['variant_id' => $l[0]->id, 'quantity' => $l[1]] + ($l[2] ?? []), $lines),
-            'payments' => array_map(fn (array $p) => ['method' => $p[0], 'amount' => $p[1]], $payments),
+            'payments' => array_map(fn (array $p) => ['method' => $p[0], 'amount' => $p[1]] + ($p[2] ?? []), $payments),
         ] + $extra;
     }
 }

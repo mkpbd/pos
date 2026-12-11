@@ -68,6 +68,7 @@ export const customers = {
   'customers.validation.email': 'Invalid e-mail.',
   'customers.validation.amount': 'Amount with up to 2 decimals.',
   'customers.validation.positive': 'Must be greater than zero.',
+  'customers.validation.wallet': 'Choose the wallet (bKash, Nagad…).',
   'customers.form.saved': '{name} ({code}) saved.',
   'customers.form.edit': 'Edit {name}',
   'customers.form.new': 'New customer',

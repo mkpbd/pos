@@ -180,6 +180,8 @@ class SalePresenter
                 'kind' => $p->kind,
                 'method' => $p->method->value,
                 'method_label' => $p->method->label(),
+                'wallet' => $p->wallet?->value,
+                'wallet_label' => $p->wallet?->label(),
                 'amount' => $p->amount,
                 'tendered' => $p->tendered,
                 'reference' => $p->reference,

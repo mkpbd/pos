@@ -86,7 +86,7 @@ class SaveAccountMappings
 
                 continue;
             }
-            $money = in_array($purpose, SystemAccount::MONEY, true);
+            $money = in_array($purpose, SystemAccount::MONEY_PURPOSES, true);
             if ($branchId !== null && (! $money || ! in_array($branchId, $branches, true))) {
                 $errors["mappings.{$i}.branch_id"] = [$money ? 'Choose one of your branches.' : 'Only money accounts can differ by branch.'];
             }

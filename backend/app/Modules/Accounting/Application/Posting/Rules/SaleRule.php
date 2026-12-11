@@ -5,6 +5,7 @@ namespace App\Modules\Accounting\Application\Posting\Rules;
 use App\Modules\Accounting\Application\Posting\JournalDraft;
 use App\Modules\Accounting\Application\Posting\PostingRule;
 use App\Modules\Accounting\Domain\SystemAccount;
+use App\Modules\Shared\Domain\MobileWallet;
 use App\Modules\Shared\Domain\ValueObjects\Decimal;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -36,14 +37,14 @@ final class SaleRule implements PostingRule
         }
 
         $tenders = DB::table('sale_payments')->where('sale_id', $sale->id)->where('kind', 'payment')
-            ->groupBy('method')->orderBy('method')
-            ->selectRaw('method, SUM(amount) as amount')->get();
+            ->groupBy('method', 'wallet')->orderBy('method')->orderBy('wallet')
+            ->selectRaw('method, wallet, SUM(amount) as amount')->get();
 
         $lines = new LineSet($sale->branch_id);
         foreach ($tenders as $tender) {
-            $account = $this->support->tenderAccount($tender->method, 'sale', $sale->id);
+            $account = $this->support->tenderAccount($tender->method, 'sale', $sale->id, $tender->wallet);
             $customer = $account === SystemAccount::STORE_CREDIT && $sale->customer_id !== null;
-            $lines->debit($account, (string) $tender->amount, self::label($tender->method), $customer ? 'customer' : null, $customer ? $sale->customer_id : null);
+            $lines->debit($account, (string) $tender->amount, self::label($tender->method, $tender->wallet), $customer ? 'customer' : null, $customer ? $sale->customer_id : null);
         }
         $lines->debit(SystemAccount::RECEIVABLES, (string) $sale->due_total, 'Due', $sale->customer_id !== null ? 'customer' : null, $sale->customer_id)
             ->credit(SystemAccount::SALES, Decimal::sub((string) $sale->total, (string) $sale->tax_total, 2), 'Sales')
@@ -63,9 +64,13 @@ final class SaleRule implements PostingRule
             ->select('id as source_id');
     }
 
-    /** The line description of a tender / refund method. */
-    public static function label(string $method): string
+    /** The line description of a tender / refund method (WAL1: a mobile payment's wallet, e.g. "bKash"). */
+    public static function label(string $method, ?string $wallet = null): string
     {
+        if ($method === 'mobile_banking' && ($w = MobileWallet::tryFrom((string) $wallet)) !== null) {
+            return $w->label();
+        }
+
         return match ($method) {
             'cash' => 'Cash',
             'card' => 'Card',

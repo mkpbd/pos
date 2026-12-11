@@ -212,12 +212,22 @@ class AutomaticPosting
             $names[$line->accountKey] ??= $line->accountName;
         }
         $keys = array_map(fn (JournalLineDraft $l) => $l->accountKey, $lines);
-        $ids = $this->chart->idsByKey($organizationId, $keys, $names);
+        // WAL1: a wallet purpose (mobile_bkash…) has no system account; unmapped it posts to its
+        // fallback (mobile). Order: branch mapping, organization mapping, then the fallback's.
+        $base = fn (string $key) => SystemAccount::FALLBACKS[$key] ?? $key;
+        $ids = $this->chart->idsByKey($organizationId, array_map($base, $keys), $names);
+        $wallets = array_values(array_unique(array_intersect($keys, array_keys(SystemAccount::FALLBACKS))));
+        $own = $wallets === [] ? [] : $this->chart->organizationAccounts($organizationId, $wallets);
         // ACC3a: a money purpose mapped for the line's branch wins over the organization's account.
-        $branchIds = $this->chart->branchAccounts($organizationId, $keys);
+        $branchIds = $this->chart->branchAccounts($organizationId, array_values(array_unique([...$keys, ...array_map($base, $keys)])));
+        $account = function (JournalLineDraft $l) use ($draft, $base, $ids, $own, $branchIds): string {
+            $branch = (string) ($l->branchId ?? $draft->branchId);
+
+            return $branchIds[$l->accountKey][$branch] ?? $own[$l->accountKey] ?? $branchIds[$base($l->accountKey)][$branch] ?? $ids[$base($l->accountKey)];
+        };
 
         return array_map(fn (JournalLineDraft $l) => [
-            'account_id' => $branchIds[$l->accountKey][(string) ($l->branchId ?? $draft->branchId)] ?? $ids[$l->accountKey],
+            'account_id' => $account($l),
             'debit' => $l->debit,
             'credit' => $l->credit,
             'branch_id' => $l->branchId ?? $draft->branchId,

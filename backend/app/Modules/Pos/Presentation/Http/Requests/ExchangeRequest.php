@@ -2,6 +2,9 @@
 
 namespace App\Modules\Pos\Presentation\Http\Requests;
 
+use App\Modules\Shared\Domain\MobileWallet;
+use Illuminate\Validation\Rule;
+
 /**
  * POS1c: an exchange at the till — the return half (`return`: lines of an earlier invoice of
  * this branch), the new sale as a checkout cart with its payments (may be empty), `refunds` of
@@ -33,6 +36,7 @@ class ExchangeRequest extends CheckoutRequest
             'refunds.*.method' => ['required', 'string', 'max:20', 'not_in:exchange'],
             'refunds.*.amount' => ['required', 'decimal:0,2', 'gt:0'],
             'refunds.*.reference' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'refunds.*.wallet' => ['sometimes', 'nullable', Rule::enum(MobileWallet::class), 'prohibited_unless:refunds.*.method,mobile_banking'],
         ];
     }
 

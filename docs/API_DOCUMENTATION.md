@@ -341,13 +341,13 @@ Auth column: **public**; **auth** = session or token; **tenant** = auth + organi
 | GET | `/sales/summary` | tenant | `sales.view` | Daily summary (`date`, `branch_id`): counts, gross/net sales, tax, discounts, due, cancelled, payments by method; `cost`/`gross_profit` only with `products.view_cost`. |
 | GET | `/sales/customer-balances?customer_ids[]=` | tenant | `sales.view` | `{customer_id: amount owed}` = opening balance + dues of completed sales − returns credited − payments received. |
 | GET | `/cash-registers` | tenant | any `cash_registers.*` | Registers of accessible branches (`branch_id`), each with `open_session` (`id`, `number`, `opened_at`, `opened_by`). |
-| POST / PUT | `/cash-registers[/{id}]` | tenant | `cash_registers.manage` | `{branch_id, code, name, is_active}` (code unique per organization). |
+| POST / PUT | `/cash-registers[/{id}]` | tenant | `cash_registers.manage` | `{branch_id, code, name, is_active, blind_close?, variance_limit?}` (code unique per organization; REG1 close controls below). |
 | POST | `/cash-registers/{id}/sessions` | tenant | `cash_registers.operate` | Open a session: `{opening_float}` → `201` session report. `SESSION_ALREADY_OPEN`, `REGISTER_IN_USE`, `REGISTER_INACTIVE`. Number `SES-{BRANCH}-000001`. |
 | GET | `/register-sessions` | tenant | `cash_registers.view` (all in branches) or `.operate` (own) | `branch_id`, `cash_register_id`, `opened_by`, `status`; sort `opened_at`, `number`. |
 | GET | `/register-sessions/current` | tenant | `cash_registers.operate` | Caller's open session report or `null`. |
 | GET | `/register-sessions/{id}` | tenant | as list | Report: header (`opening_float`, `expected_cash`, `counted_cash`, `variance`, opened/closed by/at), `cash{opening_float, cash_in, cash_out, expected, counted, variance}`, `by_method[]{method, label, in, out, net}`, `by_source[]{source_type, label, in, out, entries}`, latest 200 `entries`. |
-| POST | `/register-sessions/{id}/cash-movements` | tenant | `cash_registers.operate` (own session) + `Idempotency-Key` | `{direction: in\|out, amount, reason}`; `INSUFFICIENT_CASH`. Returns the report. |
-| POST | `/register-sessions/{id}/close` | tenant | own with `.operate`, any with `.manage` | `{counted_cash, notes?}` → closed report with `expected_cash`, `variance`; `SESSION_CLOSED`. |
+| POST | `/register-sessions/{id}/cash-movements` | tenant | `cash_registers.operate` (own session) + `Idempotency-Key` | `{direction: in\|out, amount, reason, kind?: safe_drop}` (REG1: `kind` only with `out`); `INSUFFICIENT_CASH`. Returns the report. |
+| POST | `/register-sessions/{id}/close` | tenant | own with `.operate`, any with `.manage` | `{counted_cash, notes?, denominations?: [{value, count}], approval_id?}` → closed report with `expected_cash`, `variance`; `SESSION_CLOSED`, `VARIANCE_APPROVAL_REQUIRED`, `APPROVAL_INVALID` (REG1). |
 | GET | `/payments` | tenant | `payments.view` | Payments ledger: `branch_id`, `method`, `direction`, `source_type`, `customer_id`, `cash_register_session_id`, `from`/`to`, `search` (document number/reference). `meta.totals{in, out, net}`. Rows: `direction`, `method`(+`_label`), `amount`, `source_type`(+`_label`), `source_id`, `source_number`, `session{id, number}`, `created_by`. |
 | GET | `/returns` | tenant | `returns.view` | `status` (`pending`, `completed`, `rejected`), `branch_id`, `sale_id`, `customer_id`, `from`/`to`, `search`; sort `requested_at`, `number`, `total`. |
 | POST | `/returns/preview` | tenant | `returns.create` | Same body as `POST /returns`; values the lines and returns `settlement{credit, refund_due, refundable[]{method, label, max}}` (max `null` = cash, unlimited) and `completes_immediately`. |
@@ -2908,6 +2908,25 @@ Storefront requests with `preview_token`:
 - **`GET /storefront/builder/preview-product?slug=&lang=`** (`storefront.view`)
   - The product detail for the editor canvas, with the draft layout and zones; unpublished listings included; no-store.
 - **`GET /store/products/{slug}`** adds `layout`: the resolved product layout page, or null; the draft with `?preview=draft` for staff. With a layout the zones are not rendered.
+
+**Register close controls (REG1).**
+
+Per register (`POST / PUT /cash-registers`, `cash_registers.manage`): `blind_close` (boolean, default false) and `variance_limit` (money ≥ 0 or null = never; `decimal:0,2`). Both come back on `GET /cash-registers`.
+
+- **Denomination count.** `POST /register-sessions/{id}/close` takes `denominations: [{value, count}]` (≤ 40 rows; `value` > 0 with ≤ 2 decimals, `count` 0–100000). The server adds them up (rows with count 0 dropped) and they must equal `counted_cash`: 422 on `counted_cash` otherwise. Stored as `counted_denominations` (values normalized to 2 decimals) on the session header; null when a total was typed.
+- **Blind close.** On a register with `blind_close`, the report of an *open* session (`GET /register-sessions/{id}`, `/current`, and the report returned by cash movements) shows a viewer without `cash_registers.view` only the opening float: `blind: true`, `cash.cash_in/cash_out/safe_drops/expected/counted/variance` null, `by_method`, `by_wallet`, `by_source`, `entries` empty. Managers (`cash_registers.view`) and the closed Z report (also the close response) carry everything; `blind: false`.
+- **Variance approval.** When `|variance| > variance_limit` and the closer lacks `cash_registers.manage`, the close is refused with `422 VARIANCE_APPROVAL_REQUIRED` `{variance, limit}` and nothing is written. A manager approves with their till PIN: `POST /pos/approvals` `{action: register_close, approver_id, pin, store_id, details: {session_id}}` (approvers need `cash_registers.manage` in the store's branch; `GET /pos/approvers?action=register_close`); the cashier retries the close with `approval_id`. The approval is bound to that session, single-use (consumed with the session id in `sale_id`), and `APPROVAL_INVALID` otherwise. The Z report returns `variance_approved_by {id, name}` (null when none was needed); the close audit entry records it. A manager closing needs no approval.
+- **Safe drops.** `POST /register-sessions/{id}/cash-movements` with `kind: safe_drop` (direction `out` only) records the cash out under its own source type `safe_drop` (label "Safe drops", payments ledger `source_type=safe_drop`, audit `register_session.safe_drop`). The report's `cash.safe_drops` totals them (they are included in `cash.cash_out` and reduce `expected`); `by_source` lists them apart from other cash outs. Accounting posts them like a cash out (Dr cash transfers / Cr cash).
+
+**Mobile wallets (WAL1).**
+
+A mobile banking payment may name its wallet: `wallet` = `bkash | nagad | rocket | upay` (nullable; 422 on any other value or on a method other than `mobile_banking`). The trx ID stays in `reference`.
+
+- Accepted on `POST /pos/checkout` and `POST /pos/exchanges` (`payments[].wallet`), `POST /returns`, approving a return and exchanges (`refunds[].wallet`), and `POST /customer-payments` (`wallet`). The till UI requires it for mobile banking; the API keeps it optional (older clients).
+- Returned as `wallet`, `wallet_label` on sale payments, return refunds, customer payments, payments-ledger rows (`GET /payments?wallet=` filters, export column *Wallet*) and the public receipt.
+- `GET /register-sessions/{id}` and `/current` add `by_wallet: [{wallet|null, label, in, out, net}]` (mobile banking only; null = no wallet named, last). `GET /sales/summary` adds `wallets: [{wallet, label, amount}]` (every wallet).
+- Web orders paid by bKash / Nagad / Rocket Send Money record that wallet on their payments-ledger entry.
+- Accounting: mapping purposes `mobile_bkash`, `mobile_nagad`, `mobile_rocket`, `mobile_upay` (asset, money, per branch allowed). `GET /accounting/mappings` purposes add `fallback` (`mobile` for a wallet, else null; a wallet's `default_account_id` is the Mobile banking account). Posting a wallet's money: branch mapping of the wallet → its organization mapping → Mobile banking's branch mapping → Mobile banking's account. Journal lines read "bKash", "Refund: Nagad"…
 
 **Cash flow, trial balance, general ledger, day book (ACC3c).**
 

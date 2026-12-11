@@ -15,9 +15,9 @@ import { customerPaymentsListQuery, useCustomerPaymentsQuery } from '@/features/
 import { SectionTabs } from '@/features/inventory/components/inventory-tabs'
 import { PAYMENTS_TABS } from '@/features/inventory/sections'
 import { PAYMENT_SOURCES, usePaymentsLedgerQuery, type PaymentDirection, type PaymentEntry } from '@/features/payments/api'
-import { enumLabel, methodLabel } from '@/i18n/labels'
+import { enumLabel, methodLabel, walletLabel } from '@/i18n/labels'
 import { useI18n, useT } from '@/i18n/use-i18n'
-import { MONEY_METHODS, type MoneyMethod } from '@/lib/payment-methods'
+import { MOBILE_WALLETS, MONEY_METHODS, type MobileWallet, type MoneyMethod } from '@/lib/payment-methods'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 
 const ALL = 'all'
@@ -57,6 +57,7 @@ export function PaymentsPage() {
   const [from, setFrom] = useState(monthStartIso)
   const [to, setTo] = useState(todayIso)
   const [method, setMethod] = useState<MoneyMethod | typeof ALL>(ALL)
+  const [wallet, setWallet] = useState<MobileWallet | typeof ALL>(ALL)
   const [direction, setDirection] = useState<PaymentDirection | typeof ALL>(ALL)
   const [source, setSource] = useState<string>(ALL)
   const [search, setSearch] = useState('')
@@ -65,6 +66,7 @@ export function PaymentsPage() {
     from,
     to,
     method: method === ALL ? undefined : method,
+    wallet: method === 'mobile_banking' && wallet !== ALL ? wallet : undefined,
     direction: direction === ALL ? undefined : direction,
     source_type: source === ALL ? undefined : source,
     search: term || undefined,
@@ -97,6 +99,15 @@ export function PaymentsPage() {
             {(Object.keys(MONEY_METHODS) as MoneyMethod[]).map((m) => <SelectItem key={m} value={m}>{methodLabel(t, m)}</SelectItem>)}
           </SelectContent>
         </Select>
+        {method === 'mobile_banking' && (
+          <Select value={wallet} onValueChange={(v) => { setWallet(v as MobileWallet | typeof ALL); reset() }}>
+            <SelectTrigger className="w-36" aria-label={t('payments.filter.wallet')}><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>{t('payments.filter.allWallets')}</SelectItem>
+              {(Object.keys(MOBILE_WALLETS) as MobileWallet[]).map((w) => <SelectItem key={w} value={w}>{walletLabel(t, w)}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        )}
         <Select value={source} onValueChange={(v) => { setSource(v); reset() }}>
           <SelectTrigger className="w-48" aria-label={t('payments.filter.type')}><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -151,7 +162,7 @@ export function PaymentsPage() {
                         {e.source_number && (link ? <Link to={link} className="font-mono text-xs underline-offset-4 hover:underline">{e.source_number}</Link> : <span className="font-mono text-xs text-muted-foreground">{e.source_number}</span>)}
                         {(e.reference || e.description) && <div className="text-xs text-muted-foreground">{[e.reference, e.description].filter(Boolean).join(' · ')}</div>}
                       </TableCell>
-                      <TableCell className="text-sm">{locale === 'en' ? e.method_label : methodLabel(t, e.method)}</TableCell>
+                      <TableCell className="text-sm">{locale === 'en' ? e.method_label : methodLabel(t, e.method)}{e.wallet && <span className="text-muted-foreground"> · {walletLabel(t, e.wallet, e.wallet_label)}</span>}</TableCell>
                       <TableCell className="hidden lg:table-cell">
                         {e.session ? <Link to={`/cash-registers/sessions/${e.session.id}`} className="font-mono text-xs underline-offset-4 hover:underline">{e.session.number}</Link> : <span className="text-muted-foreground">—</span>}
                       </TableCell>
@@ -218,7 +229,7 @@ export function CustomerPaymentsPage() {
                     <TableCell className="font-mono text-sm">{p.number}</TableCell>
                     <TableCell className="text-sm whitespace-nowrap">{dateTime(p.created_at)}</TableCell>
                     <TableCell className="text-sm">{p.customer?.name ?? '—'} <span className="font-mono text-xs text-muted-foreground">{p.customer?.code}</span></TableCell>
-                    <TableCell className="text-sm">{locale === 'en' ? p.method_label : methodLabel(t, p.method)}{p.reference && <div className="text-xs text-muted-foreground">{p.reference}</div>}</TableCell>
+                    <TableCell className="text-sm">{locale === 'en' ? p.method_label : methodLabel(t, p.method)}{p.wallet && <span className="text-muted-foreground"> · {walletLabel(t, p.wallet, p.wallet_label)}</span>}{p.reference && <div className="text-xs text-muted-foreground">{p.reference}</div>}</TableCell>
                     <TableCell className="hidden text-sm md:table-cell">{p.created_by?.name ?? '—'}</TableCell>
                     <TableCell className="text-right font-mono">{money(p.amount, p.currency)}</TableCell>
                   </TableRow>

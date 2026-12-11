@@ -4,6 +4,7 @@ namespace App\Modules\Payments\Infrastructure\Models;
 
 use App\Modules\Payments\Domain\PaymentDirection;
 use App\Modules\Payments\Domain\PaymentMethod;
+use App\Modules\Shared\Domain\MobileWallet;
 use App\Modules\Shared\Infrastructure\Persistence\Concerns\BelongsToOrganization;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -33,7 +34,7 @@ use LogicException;
  */
 #[Table(timestamps: false)]
 #[Fillable([
-    'organization_id', 'branch_id', 'cash_register_session_id', 'direction', 'method', 'currency', 'amount',
+    'organization_id', 'branch_id', 'cash_register_session_id', 'direction', 'method', 'wallet', 'currency', 'amount',
     'source_type', 'source_id', 'source_number', 'customer_id', 'reference', 'description', 'created_by', 'created_at',
 ])]
 class Payment extends Model
@@ -45,6 +46,7 @@ class Payment extends Model
         return [
             'direction' => PaymentDirection::class,
             'method' => PaymentMethod::class,
+            'wallet' => MobileWallet::class,
             'amount' => 'decimal:2',
             'created_at' => 'datetime',
         ];

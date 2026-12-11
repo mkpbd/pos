@@ -28,7 +28,7 @@ final class WebOrderRefundRule implements PostingRule
     public function build(string $organizationId, string $sourceId): ?JournalDraft
     {
         $entry = $this->entries($organizationId)->where('id', $sourceId)
-            ->first(['id', 'branch_id', 'method', 'amount', 'customer_id', 'source_number', 'created_at']);
+            ->first(['id', 'branch_id', 'method', 'wallet', 'amount', 'customer_id', 'source_number', 'created_at']);
         if ($entry === null) {
             return null;
         }
@@ -36,7 +36,7 @@ final class WebOrderRefundRule implements PostingRule
 
         return (new LineSet($entry->branch_id))
             ->debit(SystemAccount::RECEIVABLES, (string) $entry->amount, 'Web order refund', $party, $entry->customer_id)
-            ->credit($this->support->moneyAccount($entry->method, 'web_order_refund', $entry->id), (string) $entry->amount, 'Refund: '.SaleRule::label($entry->method))
+            ->credit($this->support->moneyAccount($entry->method, 'web_order_refund', $entry->id, $entry->wallet), (string) $entry->amount, 'Refund: '.SaleRule::label($entry->method, $entry->wallet))
             ->draft($this->support->localDate($organizationId, $entry->created_at), "Web order refund {$entry->source_number}", $entry->source_number);
     }
 

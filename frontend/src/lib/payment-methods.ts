@@ -13,6 +13,19 @@ export const MONEY_METHODS: Record<MoneyMethod, string> = {
 }
 
 /**
+ * WAL1: the mobile wallet of a mobile banking payment (the server's MobileWallet). The till asks
+ * for it; each wallet can post to its own money account (Accounting → Account mapping).
+ */
+export type MobileWallet = 'bkash' | 'nagad' | 'rocket' | 'upay'
+
+export const MOBILE_WALLETS: Record<MobileWallet, string> = {
+  bkash: 'bKash',
+  nagad: 'Nagad',
+  rocket: 'Rocket',
+  upay: 'Upay',
+}
+
+/**
  * Methods a refund can use; points only when the sale was (partly) paid with points. POS1b: store
  * credit (the sale has a customer) and a gift card, which issues a new credit note for the amount.
  */

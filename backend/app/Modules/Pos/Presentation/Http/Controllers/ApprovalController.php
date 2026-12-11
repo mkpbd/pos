@@ -18,7 +18,7 @@ use Illuminate\Validation\Rule;
  */
 class ApprovalController
 {
-    private const ACTIONS = [TillApprovals::PRICE_OVERRIDE, TillApprovals::DISCOUNT, TillApprovals::RETURN, TillApprovals::NO_SALE];
+    private const ACTIONS = [TillApprovals::PRICE_OVERRIDE, TillApprovals::DISCOUNT, TillApprovals::RETURN, TillApprovals::NO_SALE, TillApprovals::REGISTER_CLOSE];
 
     /**
      * Who can approve
@@ -59,6 +59,7 @@ class ApprovalController
             'details.unit_price' => ['sometimes', 'nullable', 'decimal:0,2', 'min:0.01', 'max:99999999.99'],
             'details.scope' => ['sometimes', 'nullable', Rule::in(['line', 'invoice'])],
             'details.sale_id' => ['required_if:action,'.TillApprovals::RETURN, 'nullable', 'uuid'],
+            'details.session_id' => ['required_if:action,'.TillApprovals::REGISTER_CLOSE, 'nullable', 'uuid'],
         ]);
 
         return ApiResponse::created($give($this->user($request), $data));

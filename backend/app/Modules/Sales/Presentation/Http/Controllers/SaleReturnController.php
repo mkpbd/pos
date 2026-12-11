@@ -16,6 +16,7 @@ use App\Modules\Sales\Presentation\Http\Exports\SaleReturnsExport;
 use App\Modules\Sales\Presentation\Http\Support\ReturnPresenter;
 use App\Modules\Shared\Application\Contracts\TenantUser;
 use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
+use App\Modules\Shared\Domain\MobileWallet;
 use App\Modules\Shared\Infrastructure\Http\Exports\ListExporter;
 use App\Modules\Shared\Infrastructure\Http\Exports\RowSource;
 use App\Modules\Shared\Infrastructure\Http\Queries\ListQuery;
@@ -190,6 +191,7 @@ class SaleReturnController
             'refunds.*.method' => ['required', 'string', 'max:20'],
             'refunds.*.amount' => ['required', 'decimal:0,2', 'gt:0'],
             'refunds.*.reference' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'refunds.*.wallet' => ['sometimes', 'nullable', Rule::enum(MobileWallet::class), 'prohibited_unless:refunds.*.method,mobile_banking'],
         ];
     }
 

@@ -112,10 +112,19 @@ class ChartOfAccounts
         }
 
         // ACC3a: a purpose mapped for the whole organization posts to its mapped account.
-        $mapped = DB::table('account_mappings')->where('organization_id', $organizationId)->whereIn('purpose', $keys)->whereNull('branch_id')
-            ->pluck('account_id', 'purpose')->map(fn ($id) => (string) $id)->all();
+        return array_replace($ids, $this->organizationAccounts($organizationId, $keys));
+    }
 
-        return array_replace($ids, $mapped);
+    /**
+     * ACC3a: the purposes mapped for the whole organization, purpose => account id.
+     *
+     * @param  list<string>  $keys
+     * @return array<string, string>
+     */
+    public function organizationAccounts(string $organizationId, array $keys): array
+    {
+        return DB::table('account_mappings')->where('organization_id', $organizationId)->whereIn('purpose', $keys)->whereNull('branch_id')
+            ->pluck('account_id', 'purpose')->map(fn ($id) => (string) $id)->all();
     }
 
     /**

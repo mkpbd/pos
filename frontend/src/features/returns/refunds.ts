@@ -2,9 +2,10 @@ import type { RefundableMethod, RefundInput, Settlement } from '@/features/retur
 import { compareDecimal, isZeroDecimal, MONEY_PATTERN, subtractDecimal, sumDecimals } from '@/lib/money'
 import { methodLabel } from '@/i18n/labels'
 import { currentI18n, translate } from '@/i18n/use-i18n'
-import { REFUND_METHODS, type RefundMethod } from '@/lib/payment-methods'
+import { REFUND_METHODS, type MobileWallet, type RefundMethod } from '@/lib/payment-methods'
 
-export type RefundRow = { key: string; method: RefundMethod; amount: string; reference: string }
+/** WAL1: `wallet` — the wallet a mobile banking refund is sent from (optional). */
+export type RefundRow = { key: string; method: RefundMethod; amount: string; reference: string; wallet?: MobileWallet | '' }
 
 /** POS1b: refunds that move no money take no reference (store credit, a new credit note). */
 const NO_REFERENCE: RefundMethod[] = ['cash', 'store_credit', 'gift_card']
@@ -60,5 +61,10 @@ export function refundsProblem(rows: RefundRow[], settlement: Settlement, curren
 }
 
 export function toRefundInput(rows: RefundRow[]): RefundInput[] {
-  return rows.map((r) => ({ method: r.method, amount: r.amount.trim(), reference: takesReference(r.method) ? r.reference.trim() || null : null }))
+  return rows.map((r) => ({
+    method: r.method,
+    amount: r.amount.trim(),
+    reference: takesReference(r.method) ? r.reference.trim() || null : null,
+    ...(r.method === 'mobile_banking' && r.wallet ? { wallet: r.wallet } : {}),
+  }))
 }

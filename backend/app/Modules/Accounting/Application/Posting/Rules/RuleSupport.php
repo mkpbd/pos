@@ -44,9 +44,10 @@ final class RuleSupport
         return $date instanceof DateTimeInterface ? $date->format('Y-m-d') : substr($date, 0, 10);
     }
 
-    public function moneyAccount(string $method, string $sourceType, string $sourceId): string
+    /** The money account of a payment method (WAL1: and wallet of a mobile banking payment). */
+    public function moneyAccount(string $method, string $sourceType, string $sourceId, ?string $wallet = null): string
     {
-        $account = SystemAccount::forPaymentMethod($method);
+        $account = SystemAccount::forPaymentMethod($method, $wallet);
         if ($account === SystemAccount::SUSPENSE) {
             Log::warning('Accounting: payment method without a money account, posted to suspense.', ['method' => $method, 'source_type' => $sourceType, 'source_id' => $sourceId]);
         }
@@ -60,14 +61,14 @@ final class RuleSupport
      * account (a discount: it reduces revenue); an exchange exchange_clearing (the return's
      * refund and the new sale's tender cancel out).
      */
-    public function tenderAccount(string $method, string $sourceType, string $sourceId): string
+    public function tenderAccount(string $method, string $sourceType, string $sourceId, ?string $wallet = null): string
     {
         return match ($method) {
             'store_credit' => SystemAccount::STORE_CREDIT,
             'gift_card' => SystemAccount::GIFT_CARDS,
             'loyalty_points' => SystemAccount::SALES,
             'exchange' => SystemAccount::EXCHANGE_CLEARING,
-            default => $this->moneyAccount($method, $sourceType, $sourceId),
+            default => $this->moneyAccount($method, $sourceType, $sourceId, $wallet),
         };
     }
 }

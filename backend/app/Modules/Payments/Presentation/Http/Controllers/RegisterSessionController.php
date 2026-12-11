@@ -6,6 +6,7 @@ use App\Modules\Payments\Application\Actions\CloseRegisterSession;
 use App\Modules\Payments\Application\Actions\OpenRegisterSession;
 use App\Modules\Payments\Application\Actions\RecordCashMovement;
 use App\Modules\Payments\Domain\PaymentDirection;
+use App\Modules\Payments\Domain\PaymentSource;
 use App\Modules\Payments\Domain\SessionStatus;
 use App\Modules\Payments\Infrastructure\Models\CashRegister;
 use App\Modules\Payments\Infrastructure\Models\RegisterSession;
@@ -115,8 +116,10 @@ class RegisterSessionController
             'direction' => ['required', Rule::enum(PaymentDirection::class)],
             'amount' => ['required', 'decimal:0,2', 'gt:0', 'max:99999999'],
             'reason' => ['required', 'string', 'max:255'],
+            // REG1: a cash out dropped into the safe.
+            'kind' => ['sometimes', 'nullable', Rule::in([PaymentSource::SAFE_DROP]), 'prohibited_unless:direction,out'],
         ]);
-        $session = $record($this->user($request), $registerSession, PaymentDirection::from($data['direction']), (string) $data['amount'], trim($data['reason']));
+        $session = $record($this->user($request), $registerSession, PaymentDirection::from($data['direction']), (string) $data['amount'], trim($data['reason']), $data['kind'] ?? null);
 
         return ApiResponse::success($this->presenter->sessionReport($session));
     }
@@ -124,15 +127,22 @@ class RegisterSessionController
     /**
      * Close a session
      *
-     * `{counted_cash, notes?}`. Stores expected cash and the variance (counted − expected).
+     * `{counted_cash, notes?, denominations?: [{value, count}], approval_id?}`. Stores expected cash and the
+     * variance (counted − expected). REG1: the notes and coins must add up to `counted_cash`; a
+     * variance beyond the register's limit needs a manager's `register_close` approval (422
+     * `VARIANCE_APPROVAL_REQUIRED` with `details.variance` / `details.limit` without one).
      */
     public function close(Request $request, RegisterSession $registerSession, CloseRegisterSession $close): JsonResponse
     {
         $data = $request->validate([
             'counted_cash' => ['required', 'decimal:0,2', 'min:0', 'max:99999999'],
             'notes' => ['sometimes', 'nullable', 'string', 'max:1000'],
+            'denominations' => ['sometimes', 'nullable', 'array', 'max:40'],
+            'denominations.*.value' => ['required', 'decimal:0,2', 'gt:0', 'max:99999'],
+            'denominations.*.count' => ['required', 'integer', 'min:0', 'max:100000'],
+            'approval_id' => ['sometimes', 'nullable', 'uuid'],
         ]);
-        $session = $close($this->user($request), $registerSession, (string) $data['counted_cash'], filled($data['notes'] ?? null) ? trim($data['notes']) : null);
+        $session = $close($this->user($request), $registerSession, $data);
 
         return ApiResponse::success($this->presenter->sessionReport($session));
     }

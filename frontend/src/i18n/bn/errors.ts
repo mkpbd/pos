@@ -37,6 +37,7 @@ export const errors: Translations<typeof en> = {
   'errors.PIN_NOT_ALLOWED': 'এই অ্যাকাউন্টে টু-ফ্যাক্টর সাইন ইন চালু। পাসওয়ার্ড ও কোড দিয়ে সাইন ইন করুন।',
   'errors.TERMINAL_NOT_FOUND': 'এই ডিভাইসটি টিল হিসেবে সেটআপ করা নেই।',
   'errors.APPROVAL_REQUIRED': 'এর জন্য ম্যানেজারের অনুমোদন লাগবে।',
+  'errors.VARIANCE_APPROVAL_REQUIRED': 'ড্রয়ারে {variance} পার্থক্য, ম্যানেজার ছাড়া এই রেজিস্টারে সর্বোচ্চ {limit} চলে।',
   'errors.APPROVAL_INVALID': 'ম্যানেজারের অনুমোদনটি আর বৈধ নেই। আবার অনুমোদন নিন।',
   'errors.APPROVER_NOT_ALLOWED': 'তিনি এখানে এটি অনুমোদন করতে পারবেন না। এই ব্রাঞ্চের একজন ম্যানেজার বেছে নিন।',
   'errors.INSUFFICIENT_STOCK': '{sku} পণ্যের স্টক কম: আছে {available}, লাগবে {requested}।',

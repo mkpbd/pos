@@ -11,6 +11,7 @@ use App\Modules\Accounting\Application\Posting\Rules\GiftCardIssueRule;
 use App\Modules\Accounting\Application\Posting\Rules\GiftCardSaleRule;
 use App\Modules\Accounting\Application\Posting\Rules\GiftCardVoidRule;
 use App\Modules\Accounting\Application\Posting\Rules\RegisterCloseRule;
+use App\Modules\Accounting\Application\Posting\Rules\SafeDropRule;
 use App\Modules\Accounting\Application\Posting\Rules\StoreCreditAdjustmentRule;
 use App\Modules\Accounting\Application\Posting\Rules\StoreCreditTopUpRule;
 use App\Modules\Accounting\Application\Posting\Rules\StoreCreditWithdrawalRule;
@@ -52,6 +53,7 @@ class TillMoneyPostingTest extends TestCase
         'gift_card_void' => GiftCardVoidRule::class,
         'cash_in' => CashInRule::class,
         'cash_out' => CashOutRule::class,
+        'safe_drop' => SafeDropRule::class,
         'register_close' => RegisterCloseRule::class,
     ];
 
@@ -121,15 +123,19 @@ class TillMoneyPostingTest extends TestCase
 
         $this->send("register-sessions/{$session->id}/cash-movements", ['direction' => 'in', 'amount' => '1000', 'reason' => 'Change from the safe']);
         $this->send("register-sessions/{$session->id}/cash-movements", ['direction' => 'out', 'amount' => '300', 'reason' => 'Bank drop']);
+        // REG1: a safe drop is a cash out of its own kind, posted the same way.
+        $this->send("register-sessions/{$session->id}/cash-movements", ['direction' => 'out', 'amount' => '100', 'reason' => 'Drop', 'kind' => 'safe_drop']);
         $in = (string) DB::table('payments')->where('source_type', 'cash_in')->value('id');
         $out = (string) DB::table('payments')->where('source_type', 'cash_out')->value('id');
+        $drop = (string) DB::table('payments')->where('source_type', 'safe_drop')->value('id');
 
         $this->assertSame(['dr cash 1000.00', 'cr cash_transfers 1000.00'], $this->journalLines('cash_in', $in, branchId: $branch->id));
         $this->assertSame(['dr cash_transfers 300.00', 'cr cash 300.00'], $this->journalLines('cash_out', $out, branchId: $branch->id));
+        $this->assertSame(['dr cash_transfers 100.00', 'cr cash 100.00'], $this->journalLines('safe_drop', $drop, branchId: $branch->id));
         $this->assertSame($session->number, $this->journal('cash_in', $in)->source_number);
 
-        // 700 expected, 690 counted: 10 short.
-        $this->postJson("/api/v1/register-sessions/{$session->id}/close", ['counted_cash' => '690'])->assertOk()->assertJsonPath('data.variance', '-10.00');
+        // 600 expected, 590 counted: 10 short.
+        $this->postJson("/api/v1/register-sessions/{$session->id}/close", ['counted_cash' => '590'])->assertOk()->assertJsonPath('data.variance', '-10.00');
         $this->assertSame(['cr cash 10.00', 'dr cash_over_short 10.00'], $this->journalLines('register_close', $session->id, branchId: $branch->id));
 
         // An exact count posts nothing; an over posts the other way.
@@ -141,7 +147,7 @@ class TillMoneyPostingTest extends TestCase
         $this->assertSame(['dr cash 5.00', 'cr cash_over_short 5.00'], $this->journalLines('register_close', $over->id));
 
         // Cash in the books = what was counted in the drawers.
-        $this->assertSame('695.00', $this->books($org)['balances']['cash']);
+        $this->assertSame('595.00', $this->books($org)['balances']['cash']);
         $this->assertIdempotent();
         $this->assertNull($this->journal('register_close', $exact->id));
     }
@@ -199,7 +205,7 @@ class TillMoneyPostingTest extends TestCase
                 app(SellGiftCard::class)($admin, ['store_id' => $store, 'amount' => '100', 'payments' => [['method' => 'cash', 'amount' => '100']]]);
                 app(IssueVoucher::class)($admin, ['amount' => '20', 'reason' => 'Prize']);
                 app(RecordCashMovement::class)($admin, $session, PaymentDirection::In, '50', 'Change');
-                app(CloseRegisterSession::class)($admin, $session, '10', null);
+                app(CloseRegisterSession::class)($admin, $session, ['counted_cash' => '10']);
 
                 throw new RuntimeException('the caller fails afterwards');
             }));
@@ -234,8 +240,9 @@ class TillMoneyPostingTest extends TestCase
         $this->send('gift-cards/vouchers', ['amount' => '20', 'reason' => 'Prize']);
         $this->postJson("/api/v1/gift-cards/{$sold['id']}/void", ['reason' => 'Lost'])->assertOk();
         $this->send("register-sessions/{$session->id}/cash-movements", ['direction' => 'in', 'amount' => '50', 'reason' => 'Change']);
-        $this->send("register-sessions/{$session->id}/cash-movements", ['direction' => 'out', 'amount' => '20', 'reason' => 'Safe']);
-        $this->postJson("/api/v1/register-sessions/{$session->id}/close", ['counted_cash' => '420'])->assertOk();
+        $this->send("register-sessions/{$session->id}/cash-movements", ['direction' => 'out', 'amount' => '20', 'reason' => 'Bank']);
+        $this->send("register-sessions/{$session->id}/cash-movements", ['direction' => 'out', 'amount' => '10', 'reason' => 'Safe', 'kind' => 'safe_drop']);
+        $this->postJson("/api/v1/register-sessions/{$session->id}/close", ['counted_cash' => '410'])->assertOk();
 
         // Every document stands; every failure is recorded; nothing is posted.
         $this->assertSame('void', DB::table('gift_cards')->where('id', $sold['id'])->value('status'));
@@ -252,7 +259,7 @@ class TillMoneyPostingTest extends TestCase
         $this->assertSame(0, DB::table('accounting_posting_failures')->count());
         $posted = DB::table('journals')->whereIn('source_type', array_keys(self::RULES))->pluck('source_type')->unique()->sort()->values()->all();
         $this->assertSame(collect(array_keys(self::RULES))->sort()->values()->all(), $posted);
-        // 500 − 100 + 50 − 20 = 430 expected, 420 counted.
+        // 500 − 100 + 50 − 20 − 10 = 420 expected, 410 counted.
         $this->assertSame(['cr cash 10.00', 'dr cash_over_short 10.00'], $this->journalLines('register_close', $session->id));
         $books = $this->books($org);
         $this->assertSame($books['debit'], $books['credit']);

@@ -14,7 +14,10 @@ use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
  * - `return` (POS1c, approver needs `returns.approve`) is bound to `details.sale_id` — the
  *   original invoice of an exchange at the till; it is consumed by the exchange's new sale;
  * - `no_sale` (POS1d, approver needs `pos.no_sale`) opens the cash drawer without a sale; it is
- *   consumed by the drawer opening (its id goes where a sale id goes).
+ *   consumed by the drawer opening (its id goes where a sale id goes);
+ * - `register_close` (REG1, approver needs `cash_registers.manage`) is bound to
+ *   `details.session_id` — the register session whose variance passes the register's limit; it
+ *   is consumed by the close (the session id goes where a sale id goes).
  */
 interface TillApprovals
 {
@@ -27,9 +30,13 @@ interface TillApprovals
     /** POS1d: opening the cash drawer without a sale (approver needs `pos.no_sale`; no details). */
     public const NO_SALE = 'no_sale';
 
+    /** REG1: closing a register with a variance beyond its limit (approver needs `cash_registers.manage`). */
+    public const REGISTER_CLOSE = 'register_close';
+
     /**
      * Checks an approval for this requester and action. For `price_override` pass
-     * `['variant_id' => …]`, for `return` pass `['sale_id' => …]` (the original invoice); an
+     * `['variant_id' => …]`, for `return` pass `['sale_id' => …]` (the original invoice), for
+     * `register_close` pass `['session_id' => …]`; an
      * optional `store_id` must match the store it was given at.
      *
      * @param  array<string, mixed>  $details

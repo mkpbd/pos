@@ -27,7 +27,7 @@ const EXPENSE_CATEGORY = 'expense_category:'
 
 /** The page's sections, in order; expense categories join the last one. */
 const GROUPS: { key: string; purposes: string[] }[] = [
-  { key: 'money', purposes: ['cash', 'card', 'mobile', 'bank', 'cash_transfers'] },
+  { key: 'money', purposes: ['cash', 'card', 'mobile', 'mobile_bkash', 'mobile_nagad', 'mobile_rocket', 'mobile_upay', 'bank', 'cash_transfers'] },
   { key: 'sales', purposes: ['sales', 'sales_returns', 'delivery_income', 'other_income', 'promotional_vouchers', 'cash_over_short'] },
   { key: 'stock', purposes: ['inventory', 'cogs', 'inventory_adjustments', 'payables', 'vat_input'] },
   { key: 'customers', purposes: ['receivables', 'courier_receivables', 'courier_charges', 'vat_output', 'store_credit', 'gift_cards'] },
@@ -95,8 +95,12 @@ function MappingForm({ data, accounts, canEdit }: { data: AccountMappings; accou
   const row = (p: MappingPurpose, branch: { id: string; name: string } | null) => {
     const key = slot(p.purpose, branch?.id ?? null)
     const current = choices[key]
-    const fallback = branch
+    // WAL1: an unmapped wallet posts where Mobile banking does (for this branch, then the shop).
+    const viaParent = p.fallback ? choices[slot(p.fallback, branch?.id ?? null)] ?? choices[slot(p.fallback, null)] ?? p.default_account_id : null
+    const fallback = branch && (!p.fallback || choices[slot(p.purpose, null)])
       ? t('accounting.mapping.sameAsShop', { account: label(byId.get(choices[slot(p.purpose, null)] ?? p.default_account_id ?? '')) || t('accounting.mapping.defaultAccount') })
+      : p.fallback
+        ? t('accounting.mapping.sameAsMobile', { account: label(byId.get(viaParent ?? '')) || t('accounting.mapping.defaultAccount') })
       : p.default_account_id
         ? t('accounting.mapping.default', { account: label(byId.get(p.default_account_id)) })
         : t('accounting.mapping.categoryDefault')

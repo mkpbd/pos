@@ -3,6 +3,7 @@
 namespace App\Modules\Sales\Infrastructure\Models;
 
 use App\Modules\Sales\Domain\PaymentMethod;
+use App\Modules\Shared\Domain\MobileWallet;
 use App\Modules\Shared\Infrastructure\Persistence\Concerns\BelongsToOrganization;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -22,7 +23,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $created_at
  */
 #[Table(timestamps: false)]
-#[Fillable(['organization_id', 'sale_return_id', 'method', 'amount', 'reference', 'created_by', 'created_at'])]
+#[Fillable(['organization_id', 'sale_return_id', 'method', 'wallet', 'amount', 'reference', 'created_by', 'created_at'])]
 class SaleReturnRefund extends Model
 {
     use AppendOnly, BelongsToOrganization, HasUuids;
@@ -31,6 +32,7 @@ class SaleReturnRefund extends Model
     {
         return [
             'method' => PaymentMethod::class,
+            'wallet' => MobileWallet::class,
             'amount' => 'decimal:2',
             'created_at' => 'datetime',
         ];

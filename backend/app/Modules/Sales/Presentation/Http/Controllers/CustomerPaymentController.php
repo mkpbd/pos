@@ -11,6 +11,7 @@ use App\Modules\Sales\Infrastructure\Models\CustomerPayment;
 use App\Modules\Sales\Presentation\Http\Exports\CustomerPaymentsExport;
 use App\Modules\Sales\Presentation\Http\Exports\CustomerStatementExport;
 use App\Modules\Shared\Application\Contracts\TenantUser;
+use App\Modules\Shared\Domain\MobileWallet;
 use App\Modules\Shared\Infrastructure\Http\Exports\ListExporter;
 use App\Modules\Shared\Infrastructure\Http\Exports\RowSource;
 use App\Modules\Shared\Infrastructure\Http\Queries\ListQuery;
@@ -75,6 +76,8 @@ class CustomerPaymentController
             'branch_id' => ['required', 'uuid'],
             'amount' => ['required', 'decimal:0,2', 'gt:0', 'max:99999999'],
             'method' => ['required', Rule::enum(PaymentMethod::class)],
+            // WAL1: bKash / Nagad / Rocket / Upay, for mobile banking only.
+            'wallet' => ['sometimes', 'nullable', Rule::enum(MobileWallet::class), 'prohibited_unless:method,mobile_banking'],
             'reference' => ['sometimes', 'nullable', 'string', 'max:100'],
             'notes' => ['sometimes', 'nullable', 'string', 'max:1000'],
         ]);
@@ -125,6 +128,8 @@ class CustomerPaymentController
             'amount' => $p->amount,
             'method' => $p->method,
             'method_label' => PaymentMethod::tryFrom($p->method)?->label() ?? $p->method,
+            'wallet' => $p->wallet,
+            'wallet_label' => MobileWallet::tryFrom((string) $p->wallet)?->label(),
             'reference' => $p->reference,
             'notes' => $p->notes,
             'created_by' => $p->created_by === null ? null : ['id' => $p->created_by, 'name' => $users[$p->created_by] ?? null],

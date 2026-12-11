@@ -10,6 +10,7 @@ use App\Modules\Payments\Presentation\Http\Exports\PaymentsLedgerExport;
 use App\Modules\Payments\Presentation\Http\Support\PaymentsPresenter;
 use App\Modules\Shared\Application\Contracts\TenantUser;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
+use App\Modules\Shared\Domain\MobileWallet;
 use App\Modules\Shared\Domain\ValueObjects\Decimal;
 use App\Modules\Shared\Infrastructure\Http\Exports\ListExporter;
 use App\Modules\Shared\Infrastructure\Http\Exports\RowSource;
@@ -37,7 +38,7 @@ class PaymentController
     /**
      * Payment history
      *
-     * Filters: `branch_id`, `method`, `direction`, `source_type`, `customer_id`,
+     * Filters: `branch_id`, `method`, `wallet` (WAL1: bkash|nagad|rocket|upay), `direction`, `source_type`, `customer_id`,
      * `cash_register_session_id`, `from`/`to` (days in the organization's timezone); `search`
      * matches the document number or reference. `meta.totals` sums the filtered rows.
      */
@@ -46,6 +47,7 @@ class PaymentController
         $request->validate([
             'branch_id' => ['sometimes', 'uuid'],
             'method' => ['sometimes', Rule::enum(PaymentMethod::class)],
+            'wallet' => ['sometimes', Rule::enum(MobileWallet::class)],
             'direction' => ['sometimes', Rule::enum(PaymentDirection::class)],
             'source_type' => ['sometimes', 'string', 'max:30'],
             'customer_id' => ['sometimes', 'uuid'],
@@ -63,6 +65,7 @@ class PaymentController
             ->when($accessible !== null, fn (Builder $q) => $q->whereIn('branch_id', $accessible))
             ->when($request->query('branch_id'), fn (Builder $q, string $v) => $q->where('branch_id', $v))
             ->when($request->query('method'), fn (Builder $q, string $v) => $q->where('method', $v))
+            ->when($request->query('wallet'), fn (Builder $q, string $v) => $q->where('wallet', $v))
             ->when($request->query('direction'), fn (Builder $q, string $v) => $q->where('direction', $v))
             ->when($request->query('source_type'), fn (Builder $q, string $v) => $q->where('source_type', $v))
             ->when($request->query('customer_id'), fn (Builder $q, string $v) => $q->where('customer_id', $v))

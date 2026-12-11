@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { ArrowDownToLineIcon, ArrowLeftIcon, ArrowUpFromLineIcon, LockIcon, PencilIcon, PlayIcon, PlusIcon } from 'lucide-react'
+import { ArrowDownToLineIcon, ArrowLeftIcon, ArrowUpFromLineIcon, LockIcon, VaultIcon, PencilIcon, PlayIcon, PlusIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { FormField } from '@/components/common/form-field'
 import { ExportMenu } from '@/components/common/export-menu'
@@ -45,11 +45,14 @@ function RegisterForm({ register, onOpenChange, save }: { register: CashRegister
   const [code, setCode] = useState(register?.code ?? '')
   const [name, setName] = useState(register?.name ?? '')
   const [active, setActive] = useState(register?.is_active ?? true)
+  // REG1: close controls.
+  const [blind, setBlind] = useState(register?.blind_close ?? false)
+  const [varianceLimit, setVarianceLimit] = useState(register?.variance_limit ?? '')
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
-    const input = { ...(register ? {} : { branch_id: branchId }), code: code.trim(), name: name.trim(), is_active: active }
+    const input = { ...(register ? {} : { branch_id: branchId }), code: code.trim(), name: name.trim(), is_active: active, blind_close: blind, variance_limit: varianceLimit.trim() || null }
     save.mutate({ id: register?.id, input }, {
       onSuccess: (r) => { toast.success(t('registers.form.saved', { name: r.name })); onOpenChange(false) },
       onError: (err) => setErrors(fieldErrorMap(err)),
@@ -78,6 +81,13 @@ function RegisterForm({ register, onOpenChange, save }: { register: CashRegister
           <Switch id="register-active" checked={active} onCheckedChange={setActive} />
           <Label htmlFor="register-active" className="font-normal">{t('registers.form.active')}</Label>
         </div>
+        <div className="flex items-center gap-2 sm:col-span-2">
+          <Switch id="register-blind" checked={blind} onCheckedChange={setBlind} />
+          <Label htmlFor="register-blind" className="font-normal">{t('registers.form.blindClose')}</Label>
+        </div>
+        <FormField label={t('registers.form.varianceLimit')} hint={t('registers.form.varianceLimitHint')} error={errors.variance_limit} className="sm:col-span-2">
+          <Input inputMode="decimal" className="font-mono" value={varianceLimit} onChange={(e) => setVarianceLimit(e.target.value)} placeholder="50" />
+        </FormField>
         {errors.form && <p role="alert" className="text-sm text-destructive sm:col-span-2">{errors.form}</p>}
       </form>
       <DialogFooter>
@@ -293,7 +303,7 @@ export function RegisterSessionPage() {
   const { t } = useI18n()
   const { data: report, error, isPending, refetch } = useSessionReportQuery(sessionId)
   const current = useCurrentSessionQuery(can('cash_registers.operate'))
-  const [moving, setMoving] = useState<PaymentDirection | null>(null)
+  const [moving, setMoving] = useState<{ direction: PaymentDirection; kind?: 'safe_drop' } | null>(null)
   const [closing, setClosing] = useState(false)
 
   if (isPending) return <LoadingState rows={6} label={t('registers.session.loading')} />
@@ -314,8 +324,10 @@ export function RegisterSessionPage() {
           <div className="flex flex-wrap gap-2">
             {mine && (
               <>
-                <Button variant="outline" onClick={() => setMoving('in')}><ArrowDownToLineIcon data-icon="inline-start" /> {t('registers.cashIn')}</Button>
-                <Button variant="outline" onClick={() => setMoving('out')}><ArrowUpFromLineIcon data-icon="inline-start" /> {t('registers.cashOut')}</Button>
+                <Button variant="outline" onClick={() => setMoving({ direction: 'in' })}><ArrowDownToLineIcon data-icon="inline-start" /> {t('registers.cashIn')}</Button>
+                <Button variant="outline" onClick={() => setMoving({ direction: 'out' })}><ArrowUpFromLineIcon data-icon="inline-start" /> {t('registers.cashOut')}</Button>
+                {/* REG1: cash dropped into the safe mid-shift. */}
+                <Button variant="outline" onClick={() => setMoving({ direction: 'out', kind: 'safe_drop' })}><VaultIcon data-icon="inline-start" /> {t('registers.safeDrop')}</Button>
               </>
             )}
             {(mine || can('cash_registers.manage')) && <Button onClick={() => setClosing(true)}><LockIcon data-icon="inline-start" /> {t('registers.close.submit')}</Button>}
@@ -325,7 +337,7 @@ export function RegisterSessionPage() {
 
       <SessionReportView report={report} />
 
-      {mine && moving && <CashMovementDialog open onOpenChange={(o) => !o && setMoving(null)} session={report} direction={moving} />}
+      {mine && moving && <CashMovementDialog open onOpenChange={(o) => !o && setMoving(null)} session={report} direction={moving.direction} kind={moving.kind} />}
       <CloseSessionDialog open={closing} onOpenChange={setClosing} session={report} />
     </div>
   )

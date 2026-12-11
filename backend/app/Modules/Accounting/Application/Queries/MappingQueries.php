@@ -16,7 +16,7 @@ class MappingQueries
 
     /**
      * @return array{
-     *     purposes: list<array{purpose: string, type: string, money: bool, name: ?string, is_active: bool, default_account_id: ?string}>,
+     *     purposes: list<array{purpose: string, type: string, money: bool, name: ?string, is_active: bool, default_account_id: ?string, fallback: ?string}>,
      *     mappings: list<array{purpose: string, branch_id: ?string, account_id: string}>
      * }
      */
@@ -29,10 +29,12 @@ class MappingQueries
         $purposes = array_map(fn (string $key) => [
             'purpose' => $key,
             'type' => (string) SystemAccount::naturalType($key),
-            'money' => in_array($key, SystemAccount::MONEY, true),
+            'money' => in_array($key, SystemAccount::MONEY_PURPOSES, true),
             'name' => null,
             'is_active' => true,
-            'default_account_id' => $defaults[$key] ?? null,
+            // WAL1: a wallet posts to its fallback's account (mobile) until mapped.
+            'default_account_id' => $defaults[SystemAccount::FALLBACKS[$key] ?? $key] ?? null,
+            'fallback' => SystemAccount::FALLBACKS[$key] ?? null,
         ], SystemAccount::MAPPABLE);
 
         // Expense categories: their own account (created on first posting, so maybe not yet).
@@ -47,6 +49,7 @@ class MappingQueries
                 'name' => $category->name,
                 'is_active' => (bool) $category->is_active,
                 'default_account_id' => $defaults[$key] ?? null,
+                'fallback' => null,
             ];
         }
 

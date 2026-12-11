@@ -5,9 +5,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { Settlement } from '@/features/returns/api'
 import { newRefundKey, refundOptionLabel, refundsRemaining, takesReference, type RefundRow } from '@/features/returns/refunds'
 import { compareDecimal, isZeroDecimal } from '@/lib/money'
-import type { RefundMethod } from '@/lib/payment-methods'
+import { MOBILE_WALLETS, type MobileWallet, type RefundMethod } from '@/lib/payment-methods'
 import { cn } from '@/lib/utils'
 import { useI18n } from '@/i18n/use-i18n'
+import { walletLabel } from '@/i18n/labels'
 
 /** What happens to refunds that take no reference (dictionary keys). */
 const REFUND_HINTS: Partial<Record<RefundMethod, 'common.refunds.hint.cash' | 'common.refunds.hint.store_credit' | 'common.refunds.hint.gift_card'>> = {
@@ -42,7 +43,7 @@ export function RefundsEditor({ settlement, currency, rows, onChange, errors = {
         const choices = settlement.refundable.filter((o) => o.method === row.method || !used.has(o.method))
         const amountError = errors[`refunds.${i}.amount`]
         const methodError = errors[`refunds.${i}.method`]
-        const referenceError = errors[`refunds.${i}.reference`]
+        const referenceError = errors[`refunds.${i}.reference`] ?? errors[`refunds.${i}.wallet`]
         return (
           <div key={row.key} className="flex flex-col gap-1">
             <div className="grid grid-cols-[minmax(0,1fr)_7rem_auto] items-start gap-2 sm:grid-cols-[10rem_8rem_minmax(0,1fr)_auto]">
@@ -64,16 +65,24 @@ export function RefundsEditor({ settlement, currency, rows, onChange, errors = {
               {!takesReference(row.method) ? (
                 <span className="col-span-3 row-start-2 text-xs text-muted-foreground sm:col-span-1 sm:row-start-auto sm:self-center">{REFUND_HINTS[row.method] ? t(REFUND_HINTS[row.method]!) : ''}</span>
               ) : (
-                <Input
-                  aria-label={t('common.refunds.reference', { n: String(i + 1) })}
-                  aria-invalid={referenceError ? true : undefined}
-                  placeholder={t('common.refunds.referencePlaceholder')}
-                  className="col-span-3 row-start-2 sm:col-span-1 sm:row-start-auto"
-                  maxLength={100}
-                  value={row.reference}
-                  disabled={disabled}
-                  onChange={(e) => update(row.key, { reference: e.target.value })}
-                />
+                <div className="col-span-3 row-start-2 flex gap-2 sm:col-span-1 sm:row-start-auto">
+                  {/* WAL1: the wallet a mobile banking refund is sent from. */}
+                  {row.method === 'mobile_banking' && (
+                    <Select value={row.wallet || undefined} onValueChange={(v) => update(row.key, { wallet: v as MobileWallet })} disabled={disabled}>
+                      <SelectTrigger className="w-32 shrink-0" aria-label={t('common.refunds.wallet', { n: String(i + 1) })}><SelectValue placeholder={t('common.wallet.label')} /></SelectTrigger>
+                      <SelectContent>{(Object.keys(MOBILE_WALLETS) as MobileWallet[]).map((w) => <SelectItem key={w} value={w}>{walletLabel(t, w)}</SelectItem>)}</SelectContent>
+                    </Select>
+                  )}
+                  <Input
+                    aria-label={t('common.refunds.reference', { n: String(i + 1) })}
+                    aria-invalid={referenceError ? true : undefined}
+                    placeholder={t('common.refunds.referencePlaceholder')}
+                    maxLength={100}
+                    value={row.reference}
+                    disabled={disabled}
+                    onChange={(e) => update(row.key, { reference: e.target.value })}
+                  />
+                </div>
               )}
               <Button
                 type="button"

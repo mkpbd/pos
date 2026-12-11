@@ -4,6 +4,35 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### REG1 — Register close upgrades
+
+Closing a till by counting notes and coins, blind close, a manager's PIN for a variance beyond the register's limit, and safe drops mid-shift.
+
+#### Added
+- Close session: *Count notes and coins* (BDT 1000 … 1 or a generic set for other currencies) adds the drawer up live and sends the count with the total; the server re-adds the notes and refuses a total that does not match. The Z report lists the notes and coins counted.
+- Cash registers: *Blind close* and *Variance needing a manager* on the register form (`cash_registers.manage`).
+- Blind close: on such a register a cashier's X report, cash in/out dialogs and close dialog show only the opening float (no expected cash, variance preview, payments or entries) until the drawer is counted; managers see everything, and so does the Z report.
+- Variance approval: a drawer over or short by more than the register's limit cannot be closed by a cashier until a manager approves with their till PIN (*Ask a manager* in the close dialog, approval kind `register_close` bound to the session, single-use). The Z report names who approved. Managers close without it.
+- Safe drop: a *Safe drop* button next to Cash in / Cash out records a cash out of its own kind (payments ledger source "Safe drops", audit `register_session.safe_drop`); the X/Z report shows "of which safe drops" under cash out and lists safe drops apart in *By type*. Accounting posts them like a cash out.
+- Migrations `2027_01_10_100000` (`cash_registers.blind_close`, `variance_limit`; `cash_register_sessions.counted_denominations`, `variance_approved_by`) and `2027_01_10_100100` (`pos_approvals.action` adds `register_close`). API: see API docs (REG1).
+- Tests: `RegisterCloseControlsTest` (denomination sum, blind masking per viewer and after close, variance limit → approval by PIN bound to the session and consumed, manager exempt, safe drop kind / report / audit), `TillMoneyPostingTest` posts `safe_drop`; frontend `reg1-close-controls.test.tsx` (count by notes + approval retry, blind X report and dialog, safe drop, register form).
+
+### WAL1 — Mobile wallets at the till
+
+The cashier names the wallet (bKash, Nagad, Rocket, Upay) of a mobile banking payment, with its transaction ID; each wallet can post to its own money account.
+
+#### Added
+- Till payment: choosing *Mobile banking* asks for the wallet (required) and the TrxID. Refunds (returns, exchanges) and *Receive payment* from a customer take the wallet too.
+- Receipts (printed, public link, Bangla), sale and return details read the wallet ("bKash") instead of "Mobile banking".
+- Payments: *Wallet* filter (with method Mobile banking) and the wallet next to the method; *Wallet* export column. Register X/Z report splits mobile banking per wallet; the sales summary shows each wallet used.
+- Accounting → Account mapping: rows bKash, Nagad, Rocket, Upay under money (per branch allowed). Unmapped, a wallet posts where Mobile banking does ("Same as Mobile banking"). Journal lines name the wallet.
+- Web orders paid by bKash / Nagad / Rocket Send Money record that wallet in the payments ledger (and post to its account).
+- Column `wallet` on payments, sale payments, return refunds and customer payments (migrations `2027_01_09_100000`, `2027_01_09_100100`; existing rows stay plain mobile banking). API: see API docs (WAL1).
+- Tests: `MobileWalletTest` (validation, ledger, register / sales summary split, sale / return / cancellation / customer payment journals, mapping fallback incl. branch mapping of Mobile banking), Send Money wallet on web orders; `wal1-wallets.test.tsx` (till wallet required and sent, receipt, Bangla label, register report, mapping).
+
+#### Fixed
+- The ACC3b/c statements export route is now covered by the exportable-lists check.
+
 ### ACC3c — Cash flow, trial balance, general ledger, day book
 
 Four more statements in *Accounting → Financial reports*, with the same letterhead, signatures, checks, print and export.

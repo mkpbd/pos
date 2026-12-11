@@ -89,6 +89,7 @@ class CancelSale
                     'branch_id' => $locked->branch_id,
                     'kind' => 'reversal',
                     'method' => $payment->method,
+                    'wallet' => $payment->wallet,
                     'amount' => Decimal::negate($payment->amount, 2),
                     'tendered' => null,
                     'reference' => $payment->reference,
@@ -99,7 +100,7 @@ class CancelSale
 
             $this->payments->record($actor, $locked->branch_id, $paid
                 ->filter(fn (SalePayment $p) => $p->method->isLedgerMoney())
-                ->map(fn (SalePayment $p) => new LedgerEntry(PaymentDirection::Out, LedgerMethod::from($p->method->value), $p->amount, $locked->customer_id, $p->reference))
+                ->map(fn (SalePayment $p) => new LedgerEntry(PaymentDirection::Out, LedgerMethod::from($p->method->value), $p->amount, $locked->customer_id, $p->reference, wallet: $p->wallet))
                 ->values()->all(), new PaymentSource('sale_cancellation', $locked->id, $locked->number));
             if ($locked->customer_id !== null) {
                 $this->loyalty->reverseSale($locked->customer_id, $locked->id, $locked->number);
