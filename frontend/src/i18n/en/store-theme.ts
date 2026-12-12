@@ -125,6 +125,11 @@ export const storeTheme = {
   'storeTheme.width.sticky': 'Header stays visible while scrolling',
   // FW: full width.
   'storeTheme.width.full': 'Full width (use the whole screen)',
+  'storeTheme.width.sizeGuide': 'Size guide pop-up width',
+  'storeTheme.width.sizeGuide.standard': 'Standard',
+  'storeTheme.width.sizeGuide.wide': 'Wide',
+  'storeTheme.width.sizeGuide.full': 'Full screen',
+  'storeTheme.width.sizeGuideHint': 'How wide the size guide opens on product pages. Full screen fits big size charts.',
   'storeTheme.width.fullHint': 'The header, footer and every page stretch edge to edge on large screens, with a small margin at the sides. Long text keeps a comfortable reading width.',
   'storeTheme.width.contentOff': 'Used when Full width is off',
 

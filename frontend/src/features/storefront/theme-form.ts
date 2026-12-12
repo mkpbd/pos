@@ -58,6 +58,9 @@ export const DEFAULT_THEME_EFFECTS: ThemeEffects = B20_DEFAULTS.effects
 /** B20: a stored `effects` group with every key valid (absent / null / unknown keys as the defaults). */
 export const effectsValues = normalizeThemeEffects
 
+/** SG1: the size guide pop-up widths (first = today's look); the API checks the same list. */
+export const SIZE_GUIDE_WIDTHS = ['standard', 'wide', 'full'] as const
+
 export const themeSchema = z
   .object({
     colors: z.object({
@@ -90,6 +93,8 @@ export const themeSchema = z
       sticky_header: z.boolean(),
       /** FW: the content spans the whole screen (container_width is then unused). */
       full_width: z.boolean(),
+      /** SG1: the size guide pop-up's width on product pages. */
+      size_guide_width: z.enum(SIZE_GUIDE_WIDTHS),
       header_style: z.enum(LAYOUT_OPTIONS.header_style),
       footer_style: z.enum(LAYOUT_OPTIONS.footer_style),
       card_style: z.enum(LAYOUT_OPTIONS.card_style),
@@ -151,7 +156,8 @@ export function layoutValues(layout: ThemeDocument['layout']): ThemeFormValues['
     }),
   ) as LayoutVariants
   const product = (layout as { product?: unknown }).product
-  return { container_width: layout.container_width, sticky_header: layout.sticky_header, full_width: layout.full_width === true, ...variants, ...(product !== undefined ? { product: normalizeProductLayout(product) } : {}) }
+  const sizeGuide = (SIZE_GUIDE_WIDTHS as readonly unknown[]).includes(layout.size_guide_width) ? layout.size_guide_width! : SIZE_GUIDE_WIDTHS[0]
+  return { container_width: layout.container_width, sticky_header: layout.sticky_header, full_width: layout.full_width === true, size_guide_width: sizeGuide, ...variants, ...(product !== undefined ? { product: normalizeProductLayout(product) } : {}) }
 }
 
 /**

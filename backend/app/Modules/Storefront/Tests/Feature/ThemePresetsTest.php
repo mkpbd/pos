@@ -36,6 +36,8 @@ class ThemePresetsTest extends TestCase
         'product' => ['gallery' => 'left', 'thumbnails' => 'bottom', 'sticky_summary' => false, 'details' => 'tabs'],
         // FW: the content keeps its width.
         'full_width' => false,
+        // SG1: today's size guide pop-up.
+        'size_guide_width' => 'standard',
     ];
 
     public function test_a_theme_stored_before_presets_reads_as_todays_look(): void
@@ -83,6 +85,7 @@ class ThemePresetsTest extends TestCase
                 'listing_columns' => ['desktop' => 3, 'tablet' => 3, 'mobile' => 2],
                 'product' => ['gallery' => 'left', 'thumbnails' => 'bottom', 'sticky_summary' => false, 'details' => 'tabs'],
                 'full_width' => false,
+                'size_guide_width' => 'standard',
             ]);
 
         $this->publishTheme(['typography' => ['heading_font' => 'jost', 'body_font' => 'jost']])->assertOk();

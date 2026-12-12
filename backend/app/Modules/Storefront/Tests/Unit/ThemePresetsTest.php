@@ -41,6 +41,8 @@ class ThemePresetsTest extends TestCase
             'product' => ['gallery' => 'left', 'thumbnails' => 'bottom', 'sticky_summary' => false, 'details' => 'tabs'],
             // FW: the content keeps its width.
             'full_width' => false,
+            // SG1: today's size guide pop-up.
+            'size_guide_width' => 'standard',
         ], ThemeSchema::defaults()['layout']);
         $this->assertSame('default', ThemeSchema::defaults()['preset']);
 
@@ -78,8 +80,8 @@ class ThemePresetsTest extends TestCase
 
         $layout = $partial['layout'];
         // B4: presets do not set the products per row (owner content, kept when applying one); P1b: nor the product page layout;
-        // FW: nor full width.
-        $this->assertSame(array_values(array_diff(array_keys(ThemeSchema::defaults()['layout']), ['listing_columns', 'product', 'full_width'])), array_keys($layout));
+        // FW: nor full width; SG1: nor the size guide width.
+        $this->assertSame(array_values(array_diff(array_keys(ThemeSchema::defaults()['layout']), ['listing_columns', 'product', 'full_width', 'size_guide_width'])), array_keys($layout));
         $this->assertThat($layout['container_width'], $this->logicalAnd($this->greaterThanOrEqual(960), $this->lessThanOrEqual(1440)));
         $this->assertIsBool($layout['sticky_header']);
         $this->assertContains($layout['header_style'], ThemeSchema::HEADER_STYLES);

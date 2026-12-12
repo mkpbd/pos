@@ -65,6 +65,8 @@ class SaveThemeRequest extends FormRequest
             "{$p}layout.sticky_header" => ['sometimes', 'boolean'],
             // FW: the content spans the whole screen.
             "{$p}layout.full_width" => ['sometimes', 'boolean'],
+            // SG1: the size guide pop-up width.
+            "{$p}layout.size_guide_width" => ['sometimes', Rule::in(ThemeSchema::SIZE_GUIDE_WIDTHS)],
             "{$p}layout.header_style" => ['sometimes', Rule::in(ThemeSchema::HEADER_STYLES)],
             "{$p}layout.footer_style" => ['sometimes', Rule::in(ThemeSchema::FOOTER_STYLES)],
             "{$p}layout.card_style" => ['sometimes', Rule::in(ThemeSchema::CARD_STYLES)],

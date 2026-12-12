@@ -65,6 +65,8 @@ class ThemeSchemaTest extends TestCase
             'product' => ['gallery' => 'left', 'thumbnails' => 'bottom', 'sticky_summary' => false, 'details' => 'tabs'],
             // FW: older themes read as not full width.
             'full_width' => false,
+            // SG1: and today's size guide pop-up.
+            'size_guide_width' => 'standard',
         ], $normalized['layout']);
         $this->assertSame(self::OLD_THEME['colors'], array_intersect_key($normalized['colors'], self::OLD_THEME['colors']));
         // The new colour roles copy this theme's primary pair and accent (not the default ones).

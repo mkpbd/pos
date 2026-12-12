@@ -85,6 +85,9 @@ final class ThemeSchema
         'details' => ['tabs', 'accordion', 'stacked'],
     ];
 
+    /** SG1: the size guide pop-up's width on the product page (first = today's look). */
+    public const SIZE_GUIDE_WIDTHS = ['standard', 'wide', 'full'];
+
     public const PRODUCT_LAYOUT_DEFAULT = ['gallery' => 'left', 'thumbnails' => 'bottom', 'sticky_summary' => false, 'details' => 'tabs'];
 
     /**
@@ -238,6 +241,8 @@ final class ThemeSchema
                 // FW: the content spans the whole screen (side padding only; container_width unused).
                 // Owner content like `listing_columns`: applying a preset keeps it.
                 'full_width' => false,
+                // SG1: SIZE_GUIDE_WIDTHS; owner content, presets keep it.
+                'size_guide_width' => self::SIZE_GUIDE_WIDTHS[0],
             ],
             'logo_media_id' => null,
             // L1: LOGO_HEIGHT (null = today's size).
@@ -332,6 +337,8 @@ final class ThemeSchema
         if (is_array($result['layout'])) {
             $value = $result['layout']['full_width'] ?? false;
             $result['layout']['full_width'] = is_bool($value) ? $value : in_array($value, [1, '1', 'true'], true);
+            $width = $result['layout']['size_guide_width'] ?? null;
+            $result['layout']['size_guide_width'] = in_array($width, self::SIZE_GUIDE_WIDTHS, true) ? $width : self::SIZE_GUIDE_WIDTHS[0];
         }
 
         // L1: whole numbers within the device's range, anything else is today's size (null).

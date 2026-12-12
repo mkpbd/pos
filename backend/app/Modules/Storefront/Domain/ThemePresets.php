@@ -32,7 +32,7 @@ final class ThemePresets
         $defaults = ThemeSchema::defaults();
         // B4: presets do not set the products per row on listings (owner content); P1b: nor the product page layout;
         // FW: nor full width.
-        unset($defaults['layout']['listing_columns'], $defaults['layout']['product'], $defaults['layout']['full_width']);
+        unset($defaults['layout']['listing_columns'], $defaults['layout']['product'], $defaults['layout']['full_width'], $defaults['layout']['size_guide_width']);
 
         return [
             'default' => array_intersect_key($defaults, array_flip(self::PRESENTATION_KEYS)),
@@ -399,7 +399,7 @@ final class ThemePresets
      * The theme with the preset's presentation values over it; content (logo, favicon,
      * announcement, footer) is kept — B4: and the products per row on listings
      * (`layout.listing_columns`), P1b: and the product page layout (`layout.product`), FW: and
-     * full width (`layout.full_width`), which presets do not set.
+     * full width (`layout.full_width`), SG1: and the size guide width (`layout.size_guide_width`), which presets do not set.
      *
      * @param  array<string, mixed>  $settings  the current theme
      * @return array<string, mixed>
@@ -411,6 +411,7 @@ final class ThemePresets
         $result['layout']['listing_columns'] = $current['layout']['listing_columns'];
         $result['layout']['product'] = $current['layout']['product'];
         $result['layout']['full_width'] = $current['layout']['full_width'];
+        $result['layout']['size_guide_width'] = $current['layout']['size_guide_width'];
 
         return $result;
     }

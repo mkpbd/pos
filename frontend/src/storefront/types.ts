@@ -163,7 +163,8 @@ export type StorefrontTheme = {
   fonts?: ThemeFonts | null
   shape: { button_style: ButtonStyle; card_radius: number }
   /** FW: `full_width` true = the content spans the screen (absent before FW = off). */
-  layout: { container_width: number; sticky_header: boolean; full_width?: boolean; listing_columns?: ListingColumns; product?: Partial<ProductLayout> | null } & Partial<LayoutVariants>
+  /** SG1: `size_guide_width` — the size guide pop-up (absent = standard). */
+  layout: { container_width: number; sticky_header: boolean; full_width?: boolean; size_guide_width?: 'standard' | 'wide' | 'full'; listing_columns?: ListingColumns; product?: Partial<ProductLayout> | null } & Partial<LayoutVariants>
   /** The preset the theme was last set from (absent before T1 = `default`). */
   preset?: ThemePreset
   logo: MediaRef | null

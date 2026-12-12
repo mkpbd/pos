@@ -1,6 +1,8 @@
-import { useId, useState } from 'react'
+import { useContext, useId, useState } from 'react'
 import { RulerIcon, XIcon } from 'lucide-react'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { cn } from '@/lib/utils'
+import { BootstrapContext } from '../api'
 import { useLocale } from '../i18n/locale'
 import type { SizeGuide } from '../types'
 
@@ -26,11 +28,21 @@ export function SizeGuideButton({ guide }: { guide: SizeGuide }) {
   )
 }
 
+/** SG1: the theme's `layout.size_guide_width`; full screen leaves a small margin and fills the height. */
+const WIDTH_CLASS = {
+  standard: 'sm:max-w-2xl',
+  wide: 'sm:max-w-5xl',
+  full: 'h-[calc(100dvh-2rem)] max-h-[calc(100dvh-2rem)] content-start max-w-[calc(100vw-2rem)] sm:max-w-[calc(100vw-2rem)]',
+} as const
+
 /**
  * The guide: title, intro, an optional picture, the measurements as a real table (scrolls sideways
  * on phones with the first column kept in view; the scroll area takes keyboard focus) and a note.
  */
 function SizeGuideDialog({ guide }: { guide: SizeGuide }) {
+  // Outside the storefront layout (builder previews) there is no theme: standard.
+  const layoutWidth = useContext(BootstrapContext)?.theme.layout.size_guide_width
+  const width = layoutWidth === 'wide' || layoutWidth === 'full' ? layoutWidth : 'standard'
   const { t } = useLocale()
   const captionId = useId()
   const [first, ...rest] = guide.columns
@@ -38,7 +50,8 @@ function SizeGuideDialog({ guide }: { guide: SizeGuide }) {
   return (
     <DialogContent
       showCloseButton={false}
-      className="max-h-[92dvh] w-full gap-4 overflow-y-auto bg-sf-surface p-5 text-sf-text sm:max-w-2xl md:p-6"
+      className={cn('max-h-[92dvh] w-full gap-4 overflow-y-auto bg-sf-surface p-5 text-sf-text md:p-6', WIDTH_CLASS[width])}
+      data-width={width}
       data-testid="size-guide"
       {...(guide.intro ? {} : { 'aria-describedby': undefined })}
     >

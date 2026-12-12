@@ -217,6 +217,23 @@ describe('size guide', () => {
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Close' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
+
+  it('opens at the theme width: standard by default, full screen when the theme says so (SG1)', async () => {
+    serve(photoProduct())
+    const first = renderRoutes(storefrontRoutes, '/product/kids-tee')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Size guide' }))
+    expect(await screen.findByRole('dialog')).toHaveAttribute('data-width', 'standard')
+    first.unmount()
+
+    const base = bootstrapFixture()
+    serve(photoProduct(), {}, { ...base, theme: { ...base.theme, layout: { ...base.theme.layout, size_guide_width: 'full' } } })
+    renderRoutes(storefrontRoutes, '/product/kids-tee')
+    await user.click(await screen.findByRole('button', { name: 'Size guide' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog).toHaveAttribute('data-width', 'full')
+    expect(dialog.className).toContain('max-w-[calc(100vw-2rem)]')
+  })
 })
 
 describe('card colour chips', () => {

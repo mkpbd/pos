@@ -53,7 +53,7 @@ import { DarkModeCard } from '@/features/storefront/theme/dark-mode-card'
 import { ThemeConflictDialog, ThemePublishDialog, ThemeVersionsDialog } from '@/features/storefront/theme/theme-dialogs'
 import { applyPalette, BUTTON_RADII, FONT_FAMILIES, FONT_LABELS, type PaletteColors } from '@/features/storefront/theme/theme-options'
 import { LogoColours } from '@/features/storefront/theme/logo-colours'
-import { ANNOUNCEMENT_TEXT_MAX, THEME_FIELDS, themeSchema, toDocument, toFormValues, type ThemeFormValues } from '@/features/storefront/theme-form'
+import { ANNOUNCEMENT_TEXT_MAX, SIZE_GUIDE_WIDTHS, THEME_FIELDS, themeSchema, toDocument, toFormValues, type ThemeFormValues } from '@/features/storefront/theme-form'
 import { LOGO_HEIGHT_LIMITS } from '@/storefront/builder/validate'
 import { BanglaTranslations } from '@/features/translations/components/bangla-translations'
 import { rhfBnErrors, type TranslationsMap } from '@/features/translations/translations'
@@ -477,6 +477,16 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
                 <div className="flex items-center gap-2 self-end pb-2">
                   <Switch id="sticky-header" checked={field.value} onCheckedChange={field.onChange} disabled={!canManage} />
                   <Label htmlFor="sticky-header">{t('storeTheme.width.sticky')}</Label>
+                </div>
+              )} />
+              <Controller control={control} name="layout.size_guide_width" render={({ field }) => (
+                <div className="flex flex-col gap-1.5 sm:col-span-2">
+                  <Label htmlFor="size-guide-width">{t('storeTheme.width.sizeGuide')}</Label>
+                  <Select value={field.value} onValueChange={field.onChange} disabled={!canManage}>
+                    <SelectTrigger id="size-guide-width" className="w-full sm:w-72" aria-describedby="size-guide-width-hint"><SelectValue /></SelectTrigger>
+                    <SelectContent>{SIZE_GUIDE_WIDTHS.map((o) => <SelectItem key={o} value={o}>{t(`storeTheme.width.sizeGuide.${o}`)}</SelectItem>)}</SelectContent>
+                  </Select>
+                  <p id="size-guide-width-hint" className="text-sm text-muted-foreground">{t('storeTheme.width.sizeGuideHint')}</p>
                 </div>
               )} />
             </CardContent>

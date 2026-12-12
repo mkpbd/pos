@@ -103,6 +103,22 @@ describe('theme page: full width', () => {
     expect(puts[1]!.layout).toMatchObject({ full_width: false, container_width: 1240 })
   })
 
+  it('saves the size guide pop-up width with the draft (SG1)', async () => {
+    const user = userEvent.setup()
+    const puts: ThemeDocument[] = []
+    serve(settings, puts)
+    renderRoutes(routes, '/storefront/theme')
+
+    const select = await screen.findByRole('combobox', { name: 'Size guide pop-up width' })
+    expect(select).toHaveTextContent('Standard')
+    expect(select).toHaveAccessibleDescription(/size guide opens on product pages/)
+    await user.click(select)
+    await user.click(await screen.findByRole('option', { name: 'Full screen' }))
+    await user.click(screen.getByRole('button', { name: 'Save draft' }))
+    await waitFor(() => expect(puts).toHaveLength(1))
+    expect(puts[0]!.layout).toMatchObject({ size_guide_width: 'full', full_width: false })
+  })
+
   it('cannot be changed without storefront.manage', async () => {
     serve({ ...settings, layout: { ...settings.layout, full_width: true } }, [], ['storefront.view'])
     renderRoutes(routes, '/storefront/theme')
