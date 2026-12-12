@@ -68,7 +68,8 @@ function HeroCarousel({ section, sale }: Props & { sale: boolean }) {
       <div
         aria-live={playing ? 'off' : 'polite'}
         data-testid="hero-box"
-        className={cn('relative max-md:aspect-(--sf-banner-ratio)', large ? 'md:h-[40rem]' : 'md:h-[28rem]', anyText && (large ? 'max-md:min-h-[26rem]' : 'max-md:min-h-[20rem]'))}
+        // `w-full`: with an auto width, Chrome grows the box sideways to keep the ratio at the min-height (951px on a 412px phone).
+        className={cn('relative w-full max-md:aspect-(--sf-banner-ratio)', large ? 'md:h-[40rem]' : 'md:h-[28rem]', anyText && (large ? 'max-md:min-h-[26rem]' : 'max-md:min-h-[20rem]'))}
         style={banners[0] ? phoneBannerRatio(banners[0], 16 / 9) : undefined}
       >
         {banners.map((banner, i) => {

@@ -18,12 +18,12 @@ namespace App\Modules\Sms\Domain;
  */
 final class SmsTemplate
 {
-    public const PLACEHOLDERS = ['shop', 'name', 'order', 'total', 'link', 'courier', 'tracking', 'tracking_link', 'invoice', 'due', 'product', 'batch', 'shop_phone', 'points', 'date'];
+    public const PLACEHOLDERS = ['shop', 'name', 'order', 'total', 'link', 'courier', 'tracking', 'tracking_link', 'invoice', 'due', 'product', 'batch', 'shop_phone', 'points', 'date', 'branch'];
 
     public const MAX_LENGTH = 480;
 
     /** Events switched on until the merchant changes them (payment confirmations are off). */
-    public const ENABLED_BY_DEFAULT = ['order_placed' => true, 'order_confirmed' => false, 'order_shipped' => true, 'order_delivered' => true, 'order_cancelled' => true, 'sale_receipt' => true, 'due_reminder' => true, 'cart_reminder' => true, 'batch_recall' => true, 'birthday_points' => true, 'layaway_due' => true];
+    public const ENABLED_BY_DEFAULT = ['order_placed' => true, 'order_confirmed' => false, 'order_shipped' => true, 'order_delivered' => true, 'order_cancelled' => true, 'sale_receipt' => true, 'due_reminder' => true, 'cart_reminder' => true, 'batch_recall' => true, 'birthday_points' => true, 'layaway_due' => true, 'order_ready' => true];
 
     /**
      * @param  array<string, string|int|float|null>  $vars
@@ -69,6 +69,10 @@ final class SmsTemplate
             'order_cancelled' => [
                 'en' => '{shop}: Order {order} has been cancelled. {link}',
                 'bn' => '{shop}: অর্ডার {order} বাতিল করা হয়েছে। {link}',
+            ],
+            'order_ready' => [
+                'en' => '{shop}: Order {order} is ready for pickup at {branch}. {link}',
+                'bn' => '{shop}: অর্ডার {order} {branch}-এ সংগ্রহের জন্য প্রস্তুত। {link}',
             ],
             'sale_receipt' => [
                 'en' => '{shop}: Receipt {invoice}, total Tk {total}. Thank you for shopping with us! {link}',

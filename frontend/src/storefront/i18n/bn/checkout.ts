@@ -161,4 +161,17 @@ export const checkout: Translations<typeof en> = {
   'checkout.validation.areaChoice': 'অনুগ্রহ করে আপনার এলাকা বা থানা বেছে নিন।',
   'checkout.validation.addressLine': 'অনুগ্রহ করে রাস্তার ঠিকানা লিখুন।',
   'checkout.validation.postcode': 'পোস্টকোড 4 অঙ্কের হয়।',
+
+  // BD3: ক্লিক অ্যান্ড কালেক্ট।
+  'checkout.fulfilment.heading': 'অর্ডারটি কীভাবে নিতে চান?',
+  'checkout.fulfilment.delivery': 'হোম ডেলিভারি',
+  'checkout.fulfilment.deliveryHint': 'কুরিয়ারে আপনার ঠিকানায় পৌঁছে দেওয়া হবে।',
+  'checkout.fulfilment.deliveryUnavailable': 'এখন হোম ডেলিভারি দেওয়া যাচ্ছে না।',
+  'checkout.fulfilment.pickup': 'দোকান থেকে সংগ্রহ',
+  'checkout.fulfilment.pickupHint': 'নিজে এসে নিয়ে যান — ডেলিভারি চার্জ নেই।',
+  'checkout.pickup.heading': 'পিকআপ পয়েন্ট',
+  'checkout.pickup.choose': 'কোন দোকান থেকে অর্ডার নেবেন বেছে নিন।',
+  'checkout.pickup.free': 'ফ্রি',
+  'checkout.pickup.readyNote': 'অর্ডার প্রস্তুত হলে আমরা আপনাকে এসএমএস পাঠাব।',
+  'checkout.validation.pickupPoint': 'অনুগ্রহ করে একটি পিকআপ পয়েন্ট বেছে নিন।',
 }

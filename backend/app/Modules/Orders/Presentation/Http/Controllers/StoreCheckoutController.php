@@ -22,6 +22,7 @@ use App\Modules\Shared\Domain\CampaignAttribution;
 use App\Modules\Shared\Domain\ClickIds;
 use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
 use App\Modules\Shared\Infrastructure\Http\Responses\ApiResponse;
+use App\Modules\Shipping\Application\Contracts\PickupPointDirectory;
 use App\Modules\Storefront\Application\Queries\CheckoutContact;
 use App\Modules\Storefront\Application\Queries\StorefrontConfig;
 use Illuminate\Http\JsonResponse;
@@ -52,15 +53,19 @@ class StoreCheckoutController
      * `phone_verification` off | cod | all (which orders need the mobile number checked with an
      * SMS code first — off while SMS cannot send codes) and `phone_login` (sign-in with a code).
      */
-    public function options(Request $request, CheckoutPaymentMethods $payments, BranchDirectory $branches, TenantContext $tenant): JsonResponse
+    public function options(Request $request, CheckoutPaymentMethods $payments, BranchDirectory $branches, TenantContext $tenant, PickupPointDirectory $pickupPoints): JsonResponse
     {
         $settings = $this->storefront->settings();
         $storeId = $settings->fulfilment_store_id;
         $store = $storeId === null ? null : $branches->store($storeId, $tenant->requireOrganization());
         $cart = $this->carts->find(CartCookie::owner($request));
+        // BD3: the stores the order can be collected from; checkout is open when there is a
+        // fulfilment store (home delivery) or a pickup point.
+        $pickup = $pickupPoints->activeForStorefront();
+        $delivery = $store !== null && $store['is_active'] && $store['branch_is_active'];
 
         $reason = match (true) {
-            $store === null || ! $store['is_active'] || ! $store['branch_is_active'] => 'no_fulfilment_store',
+            ! $delivery && $pickup === [] => 'no_fulfilment_store',
             $cart === null || ! $cart->items()->exists() => 'cart_empty',
             default => null,
         };
@@ -68,6 +73,8 @@ class StoreCheckoutController
         return ApiResponse::success([
             'available' => $reason === null,
             'reason' => $reason,
+            'delivery_available' => $delivery,
+            'pickup_points' => $pickup,
             'guest_checkout' => $settings->guest_checkout_enabled,
             // BD1c: Send Money methods add {instructions, account_number, account_type}.
             'payment_methods' => array_map(fn (array $m) => $payments->shopperView($m) + [
@@ -118,6 +125,8 @@ class StoreCheckoutController
             'address.area_id' => ['sometimes', 'nullable', 'uuid'],
             'address.phone' => ['sometimes', 'nullable', 'string', 'max:30'],
             'shipping_method_id' => ['sometimes', 'nullable', 'uuid'],
+            // BD3: a pickup point instead of an address.
+            'pickup_point_id' => ['sometimes', 'nullable', 'uuid'],
             'payment_method' => ['sometimes', 'nullable', 'string', 'max:30'],
         ]);
         if ($this->contact->emailMode() === 'hidden') {
@@ -126,7 +135,7 @@ class StoreCheckoutController
 
         $storeId = $this->storefront->settings()->fulfilment_store_id;
         $store = $storeId === null ? null : $branches->store($storeId, $tenant->requireOrganization());
-        if ($store === null || ! $store['is_active'] || ! $store['branch_is_active']) {
+        if (! filled($data['pickup_point_id'] ?? null) && ($store === null || ! $store['is_active'] || ! $store['branch_is_active'])) {
             throw new BusinessRuleViolation('CHECKOUT_UNAVAILABLE', 'Online ordering is not available right now. Please try again later.', ['reason' => 'no_fulfilment_store']);
         }
         $cart = $this->carts->find(CartCookie::owner($request));
@@ -180,7 +189,9 @@ class StoreCheckoutController
         }
 
         $useSaved = $account !== null && filled($request->input('shipping_address_id'));
-        $addressRule = $useSaved ? 'sometimes' : 'required';
+        // BD3: a pickup order needs neither an address nor a delivery method.
+        $pickup = filled($request->input('pickup_point_id'));
+        $addressRule = $useSaved || $pickup ? 'sometimes' : 'required';
         $mobile = ['string', 'regex:'.BangladeshMobile::PATTERN];
         $emailMode = $this->contact->emailMode();
         $data = $request->validate([
@@ -204,7 +215,8 @@ class StoreCheckoutController
             'address.address_line' => [$addressRule, 'string', 'max:255'],
             'address.postcode' => ['sometimes', 'nullable', 'string', 'regex:/^\d{4}$/'],
             'save_address' => ['sometimes', 'boolean'],
-            'shipping_method_id' => ['required', 'uuid'],
+            'shipping_method_id' => [$pickup ? 'sometimes' : 'required', 'nullable', 'uuid'],
+            'pickup_point_id' => ['sometimes', 'nullable', 'uuid'],
             'payment_method' => ['required', 'string', Rule::in(OrderPaymentMethod::values())],
             'notes' => ['sometimes', 'nullable', 'string', 'max:500'],
             'expected_total' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
@@ -214,8 +226,11 @@ class StoreCheckoutController
             'contact.phone.regex' => 'Enter a Bangladeshi mobile number, e.g. 01712345678.',
             'address.phone.regex' => 'Enter a Bangladeshi mobile number, e.g. 01712345678.',
         ]);
-        if ($useSaved) {
+        if ($useSaved || $pickup) {
             unset($data['address']);
+        }
+        if ($pickup) {
+            unset($data['shipping_method_id'], $data['shipping_address_id']);
         }
         $email = $emailMode === 'hidden' || ! is_string($data['contact']['email'] ?? null) ? '' : trim($data['contact']['email']);
         $data['contact'] = ['name' => trim($data['contact']['name']), 'email' => $email === '' ? null : $email, 'phone' => trim($data['contact']['phone'])];

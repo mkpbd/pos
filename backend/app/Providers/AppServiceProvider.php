@@ -17,6 +17,8 @@ use App\Modules\Shared\Infrastructure\Export\BrowsershotPdfRenderer;
 use App\Modules\Shared\Infrastructure\Export\ChromeLocator;
 use App\Modules\Shared\Infrastructure\Html\PurifierHtmlCodeSanitizer;
 use App\Modules\Shared\Infrastructure\Html\PurifierHtmlSanitizer;
+use App\Modules\Shared\Infrastructure\Http\Outbound\DnsHostResolver;
+use App\Modules\Shared\Infrastructure\Http\Outbound\HostResolver;
 use App\Modules\Shared\Infrastructure\Sequences\DatabaseSequenceGenerator;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -38,6 +40,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(LocaleContext::class);
         $this->app->singleton(PermissionRegistry::class);
         $this->app->bind(SequenceGenerator::class, DatabaseSequenceGenerator::class);
+        // BD1a / WH1: DNS for the outbound host guard (SMS gateway, webhook endpoints); tests swap it.
+        $this->app->bind(HostResolver::class, DnsHostResolver::class);
         // Phase 8: the AI module rebinds this when installed.
         $this->app->bind(AiFeatures::class, NoAiFeatures::class);
         // P2b: short texts for other modules (social captions); the AI module rebinds this too.

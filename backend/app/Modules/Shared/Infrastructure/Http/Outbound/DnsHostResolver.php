@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Modules\Sms\Infrastructure\Gateways;
+namespace App\Modules\Shared\Infrastructure\Http\Outbound;
 
 /**
  * The system resolver: A records (gethostbynamel) and AAAA records (dns_get_record).

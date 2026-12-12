@@ -32,8 +32,10 @@ export const RETURN_REASONS: { value: ReturnReasonCode; label: MessageKey }[] = 
  */
 const camel = (code: string) => code.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase())
 
-export function orderStatusLabel(t: Translate, status: string, fallback: string): string {
-  const key = `orders.status.${camel(status)}` as MessageKey
+export function orderStatusLabel(t: Translate, status: string, fallback: string, fulfilment?: string | null): string {
+  // BD3: a pickup order's `shipped` is "ready for pickup" and its `delivered` "collected".
+  const code = fulfilment === 'pickup' && status === 'shipped' ? 'ready_for_pickup' : fulfilment === 'pickup' && status === 'delivered' ? 'collected' : status
+  const key = `orders.status.${camel(code)}` as MessageKey
   const text = t(key)
   return text === key ? fallback : text
 }

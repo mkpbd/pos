@@ -426,3 +426,52 @@ describe('new order notification', () => {
     expect(read).toBe(true)
   })
 })
+
+describe('click & collect (BD3)', () => {
+  const pickupPoint = { id: 'pp-1', name: 'Uttara shop', instructions: 'Ask at the counter.', branch: { name: 'Uttara', address: 'Sector 7, Uttara', phone: '01700000000' } }
+
+  it('marks a pickup order ready with a note, then collected', async () => {
+    const user = userEvent.setup()
+    const bodies: Record<string, unknown>[] = []
+    let current: WebOrder = webOrder({ status: 'processing', status_label: 'Processing', fulfilment: 'pickup', pickup_point: pickupPoint, shipping_address: null, shipping_method_name: 'Uttara shop', shipping_total: '0.00', allowed_actions: ['ready', 'cancel'] })
+    mockApi({
+      'GET /auth/me': ok(orderManager()),
+      'GET /web-orders/wo-1': () => ok(current),
+      'POST /web-orders/wo-1/ready': (init) => {
+        bodies.push(JSON.parse(String(init.body)))
+        current = webOrder({ status: 'shipped', status_label: 'Ready for pickup', fulfilment: 'pickup', pickup_point: pickupPoint, ready_at: '2026-11-02T10:00:00+06:00', shipping_total: '0.00', allowed_actions: ['deliver', 'cancel'] })
+        return ok(current)
+      },
+      'POST /web-orders/wo-1/deliver': (init) => {
+        bodies.push(init.body ? JSON.parse(String(init.body)) : {})
+        current = webOrder({ status: 'delivered', status_label: 'Collected', fulfilment: 'pickup', pickup_point: pickupPoint, ready_at: '2026-11-02T10:00:00+06:00', shipping_total: '0.00', allowed_actions: [] })
+        return ok(current)
+      },
+    })
+    renderRoutes(routes, '/web-orders/wo-1')
+
+    await screen.findByRole('heading', { name: 'WEB-000001' })
+    const actions = screen.getByRole('group', { name: 'Order actions' })
+    expect(within(actions).getAllByRole('button').map((b) => b.textContent?.trim())).toEqual(['Ready for pickup', 'Cancel order'])
+    expect(screen.getByTestId('order-pickup-point')).toHaveTextContent('Uttara shop')
+    expect(screen.getByText('Sector 7, Uttara · 01700000000')).toBeInTheDocument()
+    expect(screen.queryByText(/House 12, Road 5/)).not.toBeInTheDocument()
+
+    await user.click(within(actions).getByRole('button', { name: 'Ready for pickup' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Mark WEB-000001 ready for pickup?' })
+    expect(dialog).toHaveTextContent('waiting at Uttara shop')
+    await user.type(within(dialog).getByLabelText('Note (optional)'), 'At the counter')
+    await user.click(within(dialog).getByRole('button', { name: 'Mark ready for pickup' }))
+    await waitFor(() => expect(bodies[0]).toEqual({ note: 'At the counter' }))
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('WEB-000001 is ready for pickup.'))
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'WEB-000001' }).parentElement).toHaveTextContent('Ready for pickup'))
+    expect(screen.getByText(/Ready since/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Mark collected' }))
+    const collect = await screen.findByRole('dialog', { name: 'Mark WEB-000001 as collected?' })
+    await user.click(within(collect).getByRole('button', { name: 'Mark as collected' }))
+    await waitFor(() => expect(bodies).toHaveLength(2))
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('WEB-000001 marked as collected.'))
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'WEB-000001' }).parentElement).toHaveTextContent('Collected'))
+  })
+})

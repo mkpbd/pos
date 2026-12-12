@@ -16,6 +16,7 @@ use App\Modules\Payments\Domain\PaymentDirection;
 use App\Modules\Payments\Domain\PaymentMethod as LedgerMethod;
 use App\Modules\Payments\Domain\PaymentSource;
 use App\Modules\Sales\Application\Contracts\LoyaltyProgram;
+use App\Modules\Sales\Application\Events\SaleCompleted;
 use App\Modules\Sales\Application\Services\CustomerCredit;
 use App\Modules\Sales\Application\Services\SalesContext;
 use App\Modules\Sales\Application\Services\StoredValueTenders;
@@ -292,6 +293,8 @@ class CompleteSale
                 $this->loyalty->award($customer['id'], Decimal::sub($priced['total'], $redeemed, 2), $sale->id, $number);
             }
             $this->journals->queue('sale', $sale->id);
+            // WH1: announced once the transaction commits (webhooks).
+            event(new SaleCompleted($organizationId, $sale->id, $sale->branch_id));
 
             return $sale;
         });

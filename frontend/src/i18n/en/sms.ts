@@ -142,6 +142,7 @@ export const sms = {
   'sms.eventHint.cart_reminder': 'When a signed-in shopper with no e-mail address left items in the cart — switch cart reminders on in Online store settings.',
   'sms.eventHint.batch_recall': 'When a batch is recalled with “Text customers” — to every customer who bought from it. The recall can replace the text.',
   'sms.eventHint.birthday_points': 'When birthday points are credited to a customer — Loyalty program → Birthday points, to customers with a date of birth and a Bangladeshi mobile number, at 9:00 on the day.',
+  'sms.eventHint.order_ready': 'When a click & collect order is marked ready for pickup — instead of the "shipped" message; {branch} is the pickup point.',
   'sms.eventHint.layaway_due': 'When a layaway is due — the days before set in Layaways → Settings, on the due date, and weekly while overdue, to customers with a Bangladeshi mobile number, from 10:00.',
 
   'sms.purpose.otp': 'Sign-in / checkout code',
@@ -156,6 +157,7 @@ export const sms = {
   'sms.purpose.batch_recall': 'Batch recall',
   'sms.purpose.birthday_points': 'Birthday points',
   'sms.purpose.layaway_due': 'Layaway due',
+  'sms.purpose.order_ready': 'Order ready for pickup',
   'sms.purpose.test': 'Test message',
   'sms.status.queued': 'Queued',
   'sms.status.sent': 'Sent',

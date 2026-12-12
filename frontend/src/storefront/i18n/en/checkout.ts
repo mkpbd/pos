@@ -161,4 +161,17 @@ export const checkout = {
   'checkout.validation.areaChoice': 'Please choose your area or thana.',
   'checkout.validation.addressLine': 'Please enter the street address.',
   'checkout.validation.postcode': 'A postcode has 4 digits.',
+
+  // BD3: click & collect.
+  'checkout.fulfilment.heading': 'How would you like to get your order?',
+  'checkout.fulfilment.delivery': 'Home delivery',
+  'checkout.fulfilment.deliveryHint': 'Delivered to your address by courier.',
+  'checkout.fulfilment.deliveryUnavailable': 'Home delivery is not available right now.',
+  'checkout.fulfilment.pickup': 'Pick up at store',
+  'checkout.fulfilment.pickupHint': 'Collect it yourself — no delivery fee.',
+  'checkout.pickup.heading': 'Pickup point',
+  'checkout.pickup.choose': 'Choose the store to collect your order from.',
+  'checkout.pickup.free': 'Free',
+  'checkout.pickup.readyNote': 'We will text you when your order is ready to collect.',
+  'checkout.validation.pickupPoint': 'Please choose a pickup point.',
 } as const satisfies Messages

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { BanknoteIcon, ExternalLinkIcon, PhoneCallIcon } from 'lucide-react'
+import { BanknoteIcon, ExternalLinkIcon, PhoneCallIcon, StoreIcon } from 'lucide-react'
 import { isZeroDecimal } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { displayQuantity } from '../cart/quantity'
@@ -120,6 +120,7 @@ export function OrderItemsCard<L extends Line>({ lines, currency, lineActions }:
 
 export function OrderAddressCard({ address }: { address: OrderView['shipping_address'] }) {
   const { t } = useLocale()
+  if (!address) return null
   return (
     <section aria-labelledby="order-address" className={orderCardClass}>
       <h2 id="order-address" className={orderHeadingClass}>
@@ -137,6 +138,39 @@ export function OrderAddressCard({ address }: { address: OrderView['shipping_add
         <br />
         {address.phone}
       </address>
+    </section>
+  )
+}
+
+/** BD3: where a click & collect order is collected — the pickup point, its branch's address and phone, and the instructions. */
+export function OrderPickupCard({ point }: { point: NonNullable<OrderView['pickup_point']> }) {
+  const { t } = useLocale()
+  return (
+    <section aria-labelledby="order-pickup" className={orderCardClass} data-testid="order-pickup">
+      <h2 id="order-pickup" className={cn(orderHeadingClass, 'flex items-center gap-2')}>
+        <StoreIcon aria-hidden className="size-5" />
+        {t('orders.pickup.title')}
+      </h2>
+      <address className="text-sm leading-relaxed not-italic">
+        <span className="font-semibold text-sf-heading">{point.name}</span>
+        {point.branch.address && (
+          <>
+            <br />
+            {point.branch.address}
+          </>
+        )}
+        {point.branch.phone && (
+          <>
+            <br />
+            {point.branch.phone}
+          </>
+        )}
+      </address>
+      {point.instructions && (
+        <p className="text-sm">
+          <span className="font-medium text-sf-heading">{t('orders.pickup.instructions')}:</span> {point.instructions}
+        </p>
+      )}
     </section>
   )
 }
@@ -181,14 +215,21 @@ function paymentStateLabel(order: Pick<OrderView, 'payment_status' | 'payment_me
 /** `showCourier: false` when the timeline shows the courier and tracking number instead. */
 export function OrderDeliveryCard({ order, showCourier = true }: { order: (OrderView | Omit<OrderView, 'lines'>) & Tracking; showCourier?: boolean }) {
   const { t } = useLocale()
-  const eta = etaLabel(order.eta_min_days, order.eta_max_days, t)
+  // BD3: a pickup order has no delivery time or courier.
+  const pickup = order.fulfilment === 'pickup'
+  const eta = pickup ? null : etaLabel(order.eta_min_days, order.eta_max_days, t)
   return (
     <section aria-labelledby="order-delivery" className={orderCardClass}>
       <h2 id="order-delivery" className={orderHeadingClass}>
         {t('orders.delivery.title')}
       </h2>
       <dl className="flex flex-col gap-2 text-sm">
-        {order.shipping_method_name && (
+        {pickup ? (
+          <div>
+            <dt className="font-medium text-sf-heading">{t('orders.delivery.pickup')}</dt>
+            <dd data-testid="order-pickup-at">{t('orders.delivery.pickupAt', { name: order.pickup_point?.name ?? order.shipping_method_name ?? '' })}</dd>
+          </div>
+        ) : order.shipping_method_name && (
           <div>
             <dt className="font-medium text-sf-heading">{t('orders.delivery.delivery')}</dt>
             <dd>
@@ -197,7 +238,7 @@ export function OrderDeliveryCard({ order, showCourier = true }: { order: (Order
             </dd>
           </div>
         )}
-        {showCourier && order.courier_name && (
+        {showCourier && !pickup && order.courier_name && (
           <div>
             <dt className="font-medium text-sf-heading">{t('orders.delivery.courier')}</dt>
             <dd data-testid="order-courier">
@@ -245,7 +286,7 @@ export function OrderTotalsCard({ order }: { order: OrderView | Omit<OrderView, 
  * The status history, oldest first, the current status highlighted; `withTracking` adds the
  * courier and tracking number under it once the order is shipped.
  */
-export function OrderTimeline({ order, withTracking = false }: { order: Pick<OrderView, 'history' | 'courier_name' | 'tracking_number'> & Tracking; withTracking?: boolean }) {
+export function OrderTimeline({ order, withTracking = false }: { order: Pick<OrderView, 'history' | 'courier_name' | 'tracking_number'> & Tracking & { fulfilment?: string | null }; withTracking?: boolean }) {
   const { t } = useLocale()
   if (order.history.length === 0) return null
   return (
@@ -259,7 +300,7 @@ export function OrderTimeline({ order, withTracking = false }: { order: Pick<Ord
           return (
             <li key={`${entry.status}-${entry.at}-${index}`} className="relative text-sm" aria-current={current ? 'step' : undefined}>
               <span aria-hidden className={cn('absolute top-1.5 -left-[1.4rem] size-2.5 rounded-full', current ? 'bg-sf-accent' : 'bg-sf-border')} />
-              <span className="block font-semibold text-sf-heading">{orderStatusLabel(t, entry.status, entry.label)}</span>
+              <span className="block font-semibold text-sf-heading">{orderStatusLabel(t, entry.status, entry.label, order.fulfilment)}</span>
               <time dateTime={entry.at} className="text-xs">
                 {formatDateTime(entry.at)}
               </time>

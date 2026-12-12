@@ -193,4 +193,12 @@ export const orders = {
   'orders.returnForm.submit': 'Request return',
   'orders.returnForm.requested': 'Return {number} was requested. We will e-mail you once the store has reviewed it.',
   'orders.returnForm.requestedGeneric': 'Your return was requested.',
+
+  // BD3: click & collect.
+  'orders.pickup.title': 'Pickup point',
+  'orders.pickup.instructions': 'Instructions',
+  'orders.delivery.pickup': 'Pickup',
+  'orders.delivery.pickupAt': 'Pick up at {name}',
+  'orders.status.readyForPickup': 'Ready for pickup',
+  'orders.status.collected': 'Collected',
 } as const satisfies Messages

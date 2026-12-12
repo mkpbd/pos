@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { BD_MOBILE, bdPhoneFrom, normalizeBdPhone } from '../account/schemas'
 import type { MessageKey } from '../i18n/en'
 import { isPlaceableMethod } from '../payments/manual-methods'
-import type { CheckoutEmailMode, CheckoutPreviewInput, Customer, CustomerAddress, GeoId, PaymentMethodCode, PhoneVerificationMode, PlaceOrderInput } from '../types'
+import type { CheckoutEmailMode, CheckoutPreviewInput, Customer, CustomerAddress, Fulfilment, GeoId, PaymentMethodCode, PhoneVerificationMode, PlaceOrderInput } from '../types'
 
 /** The "New address" choice of the address radio list (the other choices are address ids). */
 export const NEW_ADDRESS = 'new'
@@ -38,7 +38,10 @@ export const checkoutSchemaFor = (emailMode: CheckoutEmailMode, options: { areas
     name: z.string().trim().min(2, m('checkout.validation.name')).max(120, m('checkout.validation.max120')),
     email: emailFor(emailMode),
     phone: mobile('checkout.validation.phoneRequired'),
-    address_choice: z.string().min(1, m('checkout.validation.addressChoice')),
+    /** BD3: delivered to an address, or collected at `pickup_point_id`. */
+    fulfilment: z.enum(['delivery', 'pickup']),
+    pickup_point_id: z.string(),
+    address_choice: z.string(),
     recipient_name: z.string(),
     address_phone: z.string(),
     division_id: z.string(),
@@ -49,13 +52,20 @@ export const checkoutSchemaFor = (emailMode: CheckoutEmailMode, options: { areas
     address_line: z.string(),
     postcode: z.string(),
     save_address: z.boolean(),
-    shipping_method_id: z.string().min(1, m('checkout.validation.shippingMethod')),
+    shipping_method_id: z.string(),
     payment_method: z.string().refine((v) => isPlaceableMethod(v), m('checkout.validation.paymentMethod')),
     notes: z.string().max(500, m('checkout.validation.max500')),
   })
   .superRefine((values, ctx) => {
-    if (values.address_choice !== NEW_ADDRESS) return
     const issue = (path: keyof typeof values, message: MessageKey) => ctx.addIssue({ code: 'custom', path: [path], message })
+    // BD3: a pickup order needs a pickup point and nothing of the address or delivery method.
+    if (values.fulfilment === 'pickup') {
+      if (values.pickup_point_id === '') issue('pickup_point_id', 'checkout.validation.pickupPoint')
+      return
+    }
+    if (values.address_choice === '') issue('address_choice', 'checkout.validation.addressChoice')
+    if (values.shipping_method_id === '') issue('shipping_method_id', 'checkout.validation.shippingMethod')
+    if (values.address_choice !== NEW_ADDRESS) return
     const recipient = values.recipient_name.trim()
     if (recipient.length < 2) issue('recipient_name', 'checkout.validation.recipientName')
     else if (recipient.length > 120) issue('recipient_name', 'checkout.validation.max120')
@@ -86,6 +96,8 @@ export const FIELD_ORDER: CheckoutField[] = [
   'name',
   'email',
   'phone',
+  'fulfilment',
+  'pickup_point_id',
   'address_choice',
   'recipient_name',
   'address_phone',
@@ -106,6 +118,7 @@ export const SERVER_FIELDS: Record<string, CheckoutField> = {
   'contact.name': 'name',
   'contact.email': 'email',
   'contact.phone': 'phone',
+  pickup_point_id: 'pickup_point_id',
   shipping_address_id: 'address_choice',
   'address.recipient_name': 'recipient_name',
   'address.phone': 'address_phone',
@@ -135,6 +148,8 @@ export function initialCheckoutValues(customer: Customer | null, addresses: Cust
     name: customer?.name ?? '',
     email: customer?.email ?? '',
     phone: customer?.phone ?? '',
+    fulfilment: 'delivery',
+    pickup_point_id: '',
     address_choice: preferred ? preferred.id : NEW_ADDRESS,
     recipient_name: customer?.name ?? '',
     address_phone: customer?.phone ?? '',
@@ -158,10 +173,16 @@ const asIs: GeoIdLookup = (_kind, value) => value
 
 /** The pricing part of the form for POST /store/checkout/preview (partial input is fine). */
 export function toPreviewInput(
-  values: Pick<CheckoutValues, 'address_choice' | 'division_id' | 'district_id' | 'shipping_method_id' | 'payment_method'> & { area_id?: string },
+  values: Pick<CheckoutValues, 'address_choice' | 'division_id' | 'district_id' | 'shipping_method_id' | 'payment_method'> & { area_id?: string; fulfilment?: Fulfilment; pickup_point_id?: string },
   geoId: GeoIdLookup = asIs,
 ): CheckoutPreviewInput {
   const input: CheckoutPreviewInput = {}
+  // BD3: a pickup order is priced for its pickup point — no address, no delivery method.
+  if (values.fulfilment === 'pickup') {
+    if (values.pickup_point_id) input.pickup_point_id = values.pickup_point_id
+    if (values.payment_method) input.payment_method = values.payment_method as PaymentMethodCode
+    return input
+  }
   if (values.address_choice && values.address_choice !== NEW_ADDRESS) input.shipping_address_id = values.address_choice
   else if (values.district_id) {
     input.address = { division_id: geoId('division', values.division_id), district_id: geoId('district', values.district_id) }
@@ -197,10 +218,17 @@ export function toPlaceInput(values: CheckoutValues, expectedTotal: string, opti
   const input: PlaceOrderInput = {
     // BD1a: no e-mail when the store does not ask for it, or the optional field was left empty.
     contact: { name: values.name.trim(), ...(emailMode !== 'hidden' && (email !== '' || emailMode === 'required') ? { email } : {}), phone: bdPhoneFrom(values.phone) },
-    shipping_method_id: values.shipping_method_id,
     payment_method: values.payment_method as PaymentMethodCode,
     expected_total: expectedTotal,
   }
+  const notes = values.notes.trim()
+  // BD3: a pickup order carries its pickup point instead of an address and delivery method.
+  if (values.fulfilment === 'pickup') {
+    input.pickup_point_id = values.pickup_point_id
+    if (notes) input.notes = notes
+    return input
+  }
+  input.shipping_method_id = values.shipping_method_id
   if (options.signedIn && values.address_choice !== NEW_ADDRESS) {
     input.shipping_address_id = values.address_choice
   } else {
@@ -216,7 +244,6 @@ export function toPlaceInput(values: CheckoutValues, expectedTotal: string, opti
     if (values.postcode.trim()) input.address.postcode = values.postcode.trim()
     if (options.signedIn) input.save_address = values.save_address
   }
-  const notes = values.notes.trim()
   if (notes) input.notes = notes
   return input
 }

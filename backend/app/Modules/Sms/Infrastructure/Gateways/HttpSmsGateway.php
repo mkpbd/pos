@@ -2,6 +2,7 @@
 
 namespace App\Modules\Sms\Infrastructure\Gateways;
 
+use App\Modules\Shared\Infrastructure\Http\Outbound\HostGuard;
 use App\Modules\Sms\Application\Contracts\SmsGateway;
 use App\Modules\Sms\Application\Data\SmsResult;
 use App\Modules\Sms\Application\Data\SmsSettingsData;
@@ -40,7 +41,7 @@ final class HttpSmsGateway implements SmsGateway
             return SmsResult::failed('not_configured');
         }
 
-        $target = $this->guard->inspect($url);
+        $target = $this->guard->inspect($url, (bool) config('sms.allow_private_hosts', false), (bool) config('sms.allow_insecure_http', false));
         if ($target['error'] !== null) {
             $this->log($target['host'], null, $target['error']);
 

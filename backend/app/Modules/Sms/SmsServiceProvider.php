@@ -8,8 +8,6 @@ use App\Modules\Sms\Application\Contracts\PhoneVerification;
 use App\Modules\Sms\Application\Contracts\SmsSender;
 use App\Modules\Sms\Application\Services\OtpCodes;
 use App\Modules\Sms\Application\Services\SmsMessenger;
-use App\Modules\Sms\Infrastructure\Gateways\DnsHostResolver;
-use App\Modules\Sms\Infrastructure\Gateways\HostResolver;
 use App\Modules\Sms\Infrastructure\Retention\PruneSmsRecords;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -27,7 +25,6 @@ class SmsServiceProvider extends ModuleServiceProvider
     {
         $this->app->bind(SmsSender::class, SmsMessenger::class);
         $this->app->bind(PhoneVerification::class, OtpCodes::class);
-        $this->app->bind(HostResolver::class, DnsHostResolver::class);
         $this->app->tag([PruneSmsRecords::class], RetentionTask::TAG);
     }
 

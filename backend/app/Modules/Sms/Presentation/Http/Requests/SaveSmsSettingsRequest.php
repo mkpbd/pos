@@ -2,8 +2,8 @@
 
 namespace App\Modules\Sms\Presentation\Http\Requests;
 
+use App\Modules\Shared\Infrastructure\Http\Outbound\HostGuard;
 use App\Modules\Sms\Domain\SmsTemplate;
-use App\Modules\Sms\Infrastructure\Gateways\HostGuard;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -27,7 +27,7 @@ class SaveSmsSettingsRequest extends FormRequest
             'driver' => ['sometimes', Rule::in(['log', 'http'])],
             'http_url' => ['sometimes', 'nullable', 'string', 'max:500', 'url', function (string $attribute, mixed $value, Closure $fail) {
                 $scheme = strtolower((string) parse_url((string) $value, PHP_URL_SCHEME));
-                if (is_string($value) && trim($value) !== '' && ! HostGuard::schemeAllowed($scheme)) {
+                if (is_string($value) && trim($value) !== '' && ! HostGuard::schemeAllowed($scheme, (bool) config('sms.allow_insecure_http', false))) {
                     $fail('The gateway address must start with https://.');
                 }
             }],

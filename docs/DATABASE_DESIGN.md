@@ -626,6 +626,21 @@ Unique `ai_insights_scope_unique (organization_id, scope_key, period, period_dat
 
 - `builder_preview_links`: organization, builder document, `token_hash` (sha256, unique — the token itself is never stored), `expires_at` (24 h), created by / at, `revoked_at`. At most 5 live links per document, enforced under a lock on the document row.
 
+### Outbound webhooks WH1 (implemented)
+
+Migration `2027_01_19_100000_create_webhooks_tables` (Webhooks):
+- `webhook_endpoints`: uuid, organization, `url` (varchar 2048), `description` (200, null), `events` jsonb (CHECK array), `secret` text (encrypted by the app), `is_active`, `created_by` / `updated_by` (users, null on delete), timestamps; index (organization, is_active).
+- `webhook_deliveries`: uuid, organization, endpoint (cascade on delete), `event` (40), `event_id` uuid (the envelope id, kept on retry), `payload` **json** (not jsonb: key order and the signed bytes stay as built), `status` `pending|succeeded|failed` CHECK, `attempts` smallint, `response_status`, `response_body` (≤ 1 000 chars), `error` (40), `duration_ms`, `next_attempt_at`, `delivered_at`, timestamps; indexes (endpoint, created_at) and (organization, created_at). Pruned after `POS_RETAIN_WEBHOOK_DAYS` (pending kept).
+
+### Click & collect BD3 (implemented)
+
+Migration `2027_01_19_100000_create_pickup_points` (Shipping):
+- `pickup_points`: uuid, organization (restrict), `store_id` → stores (restrict), `name` varchar(60) (CHECK non-blank), `instructions` varchar(300) NULL, `is_active` (default true), `sort_order`, `created_by` / `updated_by` (users, null on delete), timestamps; unique `(organization_id, store_id)` (one point per store), index `(organization_id, sort_order)`.
+
+Migration `2027_01_19_100100_add_click_and_collect_to_orders` (Orders):
+- `orders.fulfilment` varchar(10) (`delivery` | `pickup`, default `delivery`, CHECK), `pickup_point_id` → pickup_points NULL (restrict — a point with orders cannot be deleted), `pickup_point_name` varchar(60) NULL (snapshot), `ready_at` timestamptz NULL. CHECK `orders_pickup_point_check`: `(fulfilment = 'pickup') = (pickup_point_id IS NOT NULL)`. A pickup order has no `order_addresses` row and `shipping_method_id` NULL with `shipping_method_name` = the point's name.
+- `sms_messages.purpose` CHECK gains `order_ready`.
+
 ### Layaways LAY1 (implemented)
 
 Migration `2027_01_18_100000_create_layaways` (Layaways): the four tables above; `sale_payments.method` and `sale_lines.price_source` CHECKs gain `layaway`; `alert_runs.kind` gains `layaway_due`; `sms_messages.purpose` gains `layaway_due`. Stock movement types `layaway` (out, batches allocated, forbids negative stock) and `layaway_release` (in, at the allocated cost). `down` restores the previous CHECK lists `NOT VALID`.

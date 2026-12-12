@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { AreaInput, Courier, CourierInput, District, Division, MethodInput, ShippingArea, ShippingMethod, ShippingZone } from '@/features/shipping/api'
+import type { AreaInput, Courier, CourierInput, District, Division, MethodInput, PickupPoint, PickupPointInput, ShippingArea, ShippingMethod, ShippingZone } from '@/features/shipping/api'
 import { readBn, toTranslationsInput, translationsSchema, type TranslationsMap } from '@/features/translations/translations'
 import { ApiError } from '@/lib/api/client'
 import { MONEY_PATTERN, trimDecimal } from '@/lib/money'
@@ -229,5 +229,42 @@ export function sortCouriers(couriers: Courier[]): Courier[] {
 /** Explains a refused delete: a courier with shipments stays for the record and can only be deactivated. */
 export function courierDeleteError(error: unknown, name: string): string {
   if (error instanceof ApiError && error.code === 'IN_USE') return translate('shipping.couriers.inUse', { name })
+  return error instanceof Error ? errorMessage(error) : translate('shipping.genericError')
+}
+
+// ── Pickup points (BD3) ───────────────────────────────────────────────────────
+
+export const pickupPointSchema = z.object({
+  store_id: z.string().min(1, required),
+  name: z.string().trim().min(1, required).max(60, maxChars(60)),
+  instructions: z.string().trim().max(300, maxChars(300)),
+  is_active: z.boolean(),
+  sort_order: z.number(wholeNumber).int(wholeNumber).min(0, wholeNumber),
+})
+
+export type PickupPointValues = z.infer<typeof pickupPointSchema>
+export const PICKUP_POINT_FIELDS = ['store_id', 'name', 'instructions', 'is_active', 'sort_order'] as const
+
+export function toPickupPointValues(point: PickupPoint | null, nextSortOrder = 0): PickupPointValues {
+  return {
+    store_id: point?.store_id ?? '',
+    name: point?.name ?? '',
+    instructions: point?.instructions ?? '',
+    is_active: point?.is_active ?? true,
+    sort_order: point?.sort_order ?? nextSortOrder,
+  }
+}
+
+export function toPickupPointInput(v: PickupPointValues): PickupPointInput {
+  return { store_id: v.store_id, name: v.name, instructions: v.instructions || null, is_active: v.is_active, sort_order: v.sort_order }
+}
+
+export function sortPickupPoints(points: PickupPoint[]): PickupPoint[] {
+  return [...points].sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name))
+}
+
+/** Explains a refused delete: a pickup point orders were placed for stays for the record and can only be deactivated. */
+export function pickupPointDeleteError(error: unknown, name: string): string {
+  if (error instanceof ApiError && error.code === 'IN_USE') return translate('shipping.pickupPoints.inUse', { name })
   return error instanceof Error ? errorMessage(error) : translate('shipping.genericError')
 }

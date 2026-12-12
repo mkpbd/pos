@@ -2,6 +2,7 @@
 
 namespace App\Modules\Orders\Presentation\Http\Support;
 
+use App\Modules\Branches\Application\Contracts\BranchDirectory;
 use App\Modules\Customers\Application\Contracts\CustomerDirectory;
 use App\Modules\OnlinePayments\Application\Contracts\CheckoutPaymentMethods;
 use App\Modules\Orders\Application\Actions\CancelOrder;
@@ -30,6 +31,7 @@ use App\Modules\Sales\Domain\TaxMode;
 use App\Modules\Shared\Domain\ValueObjects\Decimal;
 use App\Modules\Shared\Domain\ValueObjects\Money;
 use App\Modules\Shipping\Application\Contracts\CourierDirectory;
+use App\Modules\Shipping\Application\Contracts\PickupPointDirectory;
 use App\Modules\Users\Application\Contracts\UserDirectory;
 
 /**
@@ -53,6 +55,9 @@ class OrderPresenter
         private readonly OrderEditsPresenter $edits,
         // BD1c: Send Money payments due and payment claims.
         private readonly PaymentClaimPresenter $claims,
+        // BD3: the pickup point's branch address and phone, and its instructions.
+        private readonly BranchDirectory $branches,
+        private readonly PickupPointDirectory $pickupPoints,
     ) {}
 
     /**
@@ -68,7 +73,10 @@ class OrderPresenter
         return [
             'number' => $order->number,
             'status' => $order->status->value,
-            'status_label' => $order->status->label(),
+            'status_label' => self::statusLabel($order, $order->status),
+            // BD3: `delivery` | `pickup`; the pickup point of a pickup order (null for delivery).
+            'fulfilment' => $order->fulfilment,
+            'pickup_point' => $this->pickupPoint($order),
             'payment_status' => $order->payment_status->value,
             'payment_method' => $order->payment_method->value,
             'payment_method_label' => $this->methodLabel($order->payment_method),
@@ -133,9 +141,46 @@ class OrderPresenter
             // BD1b: staff edits (from = to) are not status steps for the shopper.
             'history' => $order->history->reject(fn (OrderStatusChange $h) => $h->from_status === $h->to_status)->map(fn (OrderStatusChange $h) => [
                 'status' => $h->to_status->value,
-                'label' => $h->to_status->label(),
+                'label' => self::statusLabel($order, $h->to_status),
                 'at' => $h->created_at->toIso8601String(),
             ])->values()->all(),
+        ];
+    }
+
+    /**
+     * BD3: a pickup order's `shipped` is "Ready for pickup" and its `delivered` "Collected".
+     */
+    public static function statusLabel(Order $order, OrderStatus $status): string
+    {
+        if ($order->isPickup()) {
+            return match ($status) {
+                OrderStatus::Shipped => 'Ready for pickup',
+                OrderStatus::Delivered => 'Collected',
+                default => $status->label(),
+            };
+        }
+
+        return $status->label();
+    }
+
+    /**
+     * BD3: the pickup point of a pickup order with its branch's address and phone, or null.
+     *
+     * @return array{id: ?string, name: ?string, instructions: ?string, branch: array{name: ?string, address: ?string, phone: ?string}}|null
+     */
+    private function pickupPoint(Order $order): ?array
+    {
+        if (! $order->isPickup()) {
+            return null;
+        }
+        $branch = $this->branches->profile($order->branch_id, $order->organization_id);
+        $point = $order->pickup_point_id === null ? null : $this->pickupPoints->find($order->pickup_point_id);
+
+        return [
+            'id' => $order->pickup_point_id,
+            'name' => $order->pickup_point_name,
+            'instructions' => $point['instructions'] ?? null,
+            'branch' => ['name' => $branch['name'] ?? null, 'address' => $branch['address'] ?? null, 'phone' => $branch['phone'] ?? null],
         ];
     }
 
@@ -160,6 +205,8 @@ class OrderPresenter
         return [
             'number' => $order->number,
             'status' => $order->status->value,
+            // BD3: `delivery` | `pickup` (a pickup order's `shipped` reads "ready for pickup").
+            'fulfilment' => $order->fulfilment,
             'payment_method' => $order->payment_method->value,
             'payment_status' => $order->payment_status->value,
             'placed_at' => $order->placed_at->toIso8601String(),
@@ -246,7 +293,9 @@ class OrderPresenter
             'number' => $order->number,
             'placed_at' => $order->placed_at->toIso8601String(),
             'status' => $order->status->value,
-            'status_label' => $order->status->label(),
+            'status_label' => self::statusLabel($order, $order->status),
+            // BD3: `delivery` | `pickup`.
+            'fulfilment' => $order->fulfilment,
             'payment_status' => $order->payment_status->value,
             'payment_method_label' => $this->methodLabel($order->payment_method),
             'item_count' => self::quantity(Decimal::round((string) ($order->getAttribute('lines_sum_quantity') ?? '0'), 3)),
@@ -302,7 +351,7 @@ class OrderPresenter
         $view['history'] = $order->history->map(fn (OrderStatusChange $h) => [
             'from_status' => $h->from_status?->value,
             'status' => $h->to_status->value,
-            'label' => $h->to_status->label(),
+            'label' => self::statusLabel($order, $h->to_status),
             'note' => $h->note,
             'at' => $h->created_at->toIso8601String(),
             'actor_type' => self::actorType($h),
@@ -333,6 +382,8 @@ class OrderPresenter
             'cancel_reason' => $order->cancel_reason,
             'confirmed_at' => $order->confirmed_at?->toIso8601String(),
             'shipped_at' => $order->shipped_at?->toIso8601String(),
+            // BD3: when a pickup order became ready for pickup.
+            'ready_at' => $order->ready_at?->toIso8601String(),
             'delivered_at' => $order->delivered_at?->toIso8601String(),
             'payments' => array_map(fn (array $p) => [
                 'method' => $p['method'],
@@ -546,7 +597,10 @@ class OrderPresenter
             'number' => $order->number,
             'placed_at' => $order->placed_at->toIso8601String(),
             'status' => $order->status->value,
-            'status_label' => $order->status->label(),
+            'status_label' => self::statusLabel($order, $order->status),
+            // BD3: `delivery` | `pickup` and the pickup point's name.
+            'fulfilment' => $order->fulfilment,
+            'pickup_point_name' => $order->pickup_point_name,
             'payment_status' => $order->payment_status->value,
             'payment_method' => $order->payment_method->value,
             'contact_name' => $order->contact_name,
@@ -586,7 +640,9 @@ class OrderPresenter
             // BD1b: a cash-on-delivery order held for a confirmation call.
             'confirm' => $order->status === OrderStatus::PendingConfirmation,
             'process' => $order->status === OrderStatus::Confirmed,
-            'ship' => $order->status === OrderStatus::Processing,
+            // BD3: a pickup order is marked ready for pickup instead of shipped.
+            'ship' => $order->status === OrderStatus::Processing && ! $order->isPickup(),
+            'ready' => $order->status === OrderStatus::Processing && $order->isPickup(),
             'deliver' => $shipped && ! $returned,
             // E10a: courier updates (in transit, delivered, returned) on the order's shipment.
             'add_shipment_event' => $shipped && $shipment !== null && ! $shipment->status->isFinal(),

@@ -38,7 +38,7 @@ contradictions below were then re-checked by hand in the code (marked ✔). "Mis
 | Live AI call never made (AI1, AI2a, AI2b) | Unverified | AI_INTEGRATION | P1 before switching AI on |
 | E-mail actually sending: default mailer is `log`, e-mails are queued | Config | `.env.example` | P0 at deploy (configure SMTP + worker) |
 | Data retention (audit logs, login history, notifications, failed jobs, AI logs grow forever) | **Done (G1b)** | `pos:prune-records` daily; audit kept unless configured | P2 |
-| API tokens always full access (`['*']`), no outbound webhooks | Missing | `IssueDeviceToken.php:19` ✔ | P2 |
+| API tokens always full access (`['*']`); outbound webhooks | **Webhooks done (WH1)**; token scopes still missing | Settings → Webhooks (signed, retried, SSRF-guarded); `IssueDeviceToken.php:19` ✔ | P2 |
 
 ## 3. In-store POS
 
@@ -107,7 +107,7 @@ storefront, the page builder (B1–B21), shop assistant (AI2b).
 | Abandoned-cart recovery; shipped / out-for-delivery / delivered notifications to shoppers; guest "track my order" page | **Done (BD2b)** — signed-in carts only; track page BD1a | — |
 | Messenger inbox / comment-to-order; e-mail campaigns & web push (newsletter sign-up exists, nothing sends) | **E-mail campaigns done (BD2b)**; Messenger needs a Meta app, web push open | — |
 | Delivery areas below district (upazila / thana), weight-based fees | **Done (BD2a)** — the shop's own areas per district (no national upazila list) | — |
-| Bangla order e-mails, gift cards, click & collect, loyalty on web orders (**done, LOY2**), review photos, change e-mail, link POS & online customer by phone | P2 | — |
+| Bangla order e-mails, gift cards, click & collect (**done, BD3**), loyalty on web orders (**done, LOY2**), review photos, change e-mail, link POS & online customer by phone (self-service linking ruled out by ADR-018; a staff merge is open) | P2 | — |
 | Better search (typo tolerance, Banglish → Bangla; trigram index exists but unused) | P2 | — |
 | Meta live posting tested only against a fake Graph API; checkout load test; Lighthouse | Unverified | — |
 

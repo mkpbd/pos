@@ -73,6 +73,10 @@ use LogicException;
  * @property ?string $shipping_base_fee BD2a: the delivery method's fee before free_over / promotions (null before BD2a)
  * @property ?string $shipping_area_adjustment BD2a: the delivery area's part of it
  * @property ?string $shipping_weight_fee BD2a: the extra-weight part of it
+ * @property string $fulfilment BD3: delivery | pickup
+ * @property ?string $pickup_point_id BD3: the pickup point of a pickup order
+ * @property ?string $pickup_point_name BD3: its name at placement
+ * @property ?CarbonImmutable $ready_at BD3: when a pickup order became ready for pickup
  * @property-read ?Shipment $shipment
  */
 #[Fillable([
@@ -90,6 +94,8 @@ use LogicException;
     'tracking_ids',
     // BD2a: the delivery fee breakdown.
     'shipping_base_fee', 'shipping_area_adjustment', 'shipping_weight_fee',
+    // BD3: click & collect.
+    'fulfilment', 'pickup_point_id', 'pickup_point_name',
 ])]
 class Order extends Model
 {
@@ -106,6 +112,12 @@ class Order extends Model
 
     public const SOURCES = [self::SOURCE_STOREFRONT, self::SOURCE_LANDING_PAGE, self::SOURCE_STAFF];
 
+    /** BD3: delivered to an address. */
+    public const FULFILMENT_DELIVERY = 'delivery';
+
+    /** BD3: collected at a pickup point (click & collect). */
+    public const FULFILMENT_PICKUP = 'pickup';
+
     /** BD1b: where a staff order was taken, with its label. */
     public const CHANNELS = [
         'phone' => 'Phone', 'facebook' => 'Facebook', 'whatsapp' => 'WhatsApp', 'instagram' => 'Instagram', 'walk_in' => 'Walk-in', 'other' => 'Other',
@@ -115,6 +127,8 @@ class Order extends Model
     private const MUTABLE = [
         'status', 'payment_status', 'paid_total', 'refunded_total', 'shipping_method_id', 'courier_name', 'tracking_number', 'expires_at',
         'confirmed_at', 'shipped_at', 'delivered_at', 'cancelled_at', 'cancelled_by', 'cancel_reason', 'updated_at',
+        // BD3.
+        'ready_at',
     ];
 
     /** BD1b: the contents an order edit (EditOrder, inside Order::revising) may replace too. */
@@ -126,6 +140,12 @@ class Order extends Model
     ];
 
     private static bool $revising = false;
+
+    /** BD3: collected at a pickup point rather than delivered. */
+    public function isPickup(): bool
+    {
+        return $this->fulfilment === self::FULFILMENT_PICKUP;
+    }
 
     protected function casts(): array
     {
@@ -157,6 +177,7 @@ class Order extends Model
             'expires_at' => 'immutable_datetime',
             'confirmed_at' => 'immutable_datetime',
             'shipped_at' => 'immutable_datetime',
+            'ready_at' => 'immutable_datetime',
             'delivered_at' => 'immutable_datetime',
             'cancelled_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',

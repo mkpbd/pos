@@ -20,6 +20,8 @@ use Throwable;
  * placed (`order_placed`), payment confirmed (`order_confirmed`, only pending_payment →
  * confirmed), handed to the courier (`order_shipped`, with courier, tracking number and the
  * courier's tracking link), delivered (`order_delivered`) and cancelled (`order_cancelled`).
+ * BD3: a pickup order sends `order_ready` (with the pickup point as {branch}) instead of
+ * `order_shipped`, and nothing when collected.
  *
  * To the order's contact mobile number, in the order's language. `{link}`: a guest's order page
  * with its one-time token on `order_placed` (the token exists only then), else the store's
@@ -61,8 +63,23 @@ class SendOrderSms
         }
 
         $this->safely($event->organizationId, $event->orderId, function (Order $order) use ($name) {
+            // BD3: a pickup order's `shipped` is "ready for pickup" (`order_ready`, with the
+            // pickup point as {branch}); its collection sends nothing.
+            if ($order->isPickup()) {
+                $name = match ($name) {
+                    'order_shipped' => 'order_ready',
+                    'order_delivered' => null,
+                    default => $name,
+                };
+                if ($name === null) {
+                    return null;
+                }
+            }
             $site = $this->storefront->primaryUrl();
             $vars = ['link' => $site === null ? null : self::trackLink($site, $order)];
+            if ($name === 'order_ready') {
+                $vars += ['branch' => $order->pickup_point_name];
+            }
             if ($name === 'order_shipped') {
                 $vars += [
                     'courier' => $order->courier_name,

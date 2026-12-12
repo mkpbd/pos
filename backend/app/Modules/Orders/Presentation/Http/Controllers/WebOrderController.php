@@ -266,6 +266,20 @@ class WebOrderController
     }
 
     /**
+     * Mark ready for pickup
+     *
+     * BD3: `{note? (≤ 200)}`: `processing` → `shipped` for a pickup order (click & collect) —
+     * no courier or shipment; `ready_at` is set and the shopper gets the `order_ready` text
+     * message. 422 `NOT_PICKUP_ORDER` for a delivery order (ship it instead).
+     */
+    public function ready(Request $request, Order $webOrder, OrderWorkflow $workflow): JsonResponse
+    {
+        $data = $request->validate(['note' => ['sometimes', 'nullable', 'string', 'max:200']]);
+
+        return $this->document($request, $workflow->ready($webOrder, self::text($data, 'note'), $this->actor($request)));
+    }
+
+    /**
      * Add a shipment event
      *
      * `{status: in_transit|delivered|returned, note? (≤ 200), occurred_at? (ISO date-time,

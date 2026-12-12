@@ -588,3 +588,95 @@ describe('delivery areas and weight (BD2a)', () => {
     expect(places[0]!.address).toEqual({ recipient_name: 'Karim Uddin', phone: '01811223344', division_id: 3, district_id: 47, area_id: 'ar-2', address_line: 'Road 3, House 9' })
   })
 })
+
+describe('click & collect (BD3)', () => {
+  const point = (id: string, name: string, branch: { name: string; address: string | null; phone: string | null }, instructions: string | null = null) => ({ id, store_id: `s-${id}`, name, instructions, branch })
+  const uttara = point('pp-1', 'Uttara shop', { name: 'Uttara', address: 'Sector 7, Uttara', phone: '01700000000' }, 'Ask at the counter.')
+  const dhanmondi = point('pp-2', 'Dhanmondi shop', { name: 'Dhanmondi', address: null, phone: null })
+
+  it('lets the shopper pick the order up at a store: no address, no delivery fee, pickup point sent instead', async () => {
+    const places: Body[] = []
+    const { previews } = serve({
+      options: checkoutOptionsFixture({ delivery_available: true, pickup_points: [uttara, dhanmondi] }),
+      routes: {
+        'POST /store/checkout/preview': (init) => {
+          const body = bodyOf(init)
+          previews.push(body)
+          if (!body.pickup_point_id) return ok(previewFor(body))
+          const cod = body.payment_method === 'cod' ? 0 : 0
+          return ok(previewFixture({ fulfilment: 'pickup', pickup_point_id: String(body.pickup_point_id), total: money(900 + cod), payment_method: (body.payment_method as 'cod') ?? null }))
+        },
+        'POST /store/checkout': (init) => {
+          places.push(bodyOf(init))
+          const order = orderFixture({ fulfilment: 'pickup', shipping_address: null, shipping_method_name: 'Uttara shop', shipping_total: '0.00', total: '900.00', pickup_point: { id: 'pp-1', name: 'Uttara shop', instructions: 'Ask at the counter.', branch: uttara.branch } })
+          return { status: 201, body: { success: true, data: { order, access_token: 'guest-token' }, meta: { request_id: 't' } } }
+        },
+      },
+    })
+    renderRoutes(storefrontRoutes, '/checkout')
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText('Full name'), 'Karim Uddin')
+    await user.type(screen.getByLabelText('E-mail'), 'karim@example.com')
+    await user.type(screen.getByLabelText('Mobile number'), '01811-223344')
+
+    // Home delivery is the default: the address form is there and both ways are offered.
+    expect(screen.getByLabelText('Division')).toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: /Pick up at store/ }))
+    expect(screen.queryByLabelText('Division')).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Delivery method' })).not.toBeInTheDocument()
+    const pickup = screen.getByTestId('pickup-section')
+    expect(within(pickup).getAllByRole('radio')).toHaveLength(2)
+    expect(pickup).toHaveTextContent('Sector 7, Uttara · 01700000000')
+    expect(pickup).toHaveTextContent('Ask at the counter.')
+
+    await user.click(screen.getByRole('radio', { name: /Cash on delivery/ }))
+    // No pickup point chosen yet: the summary waits and the order cannot be placed.
+    expect(placeButton()).toBeDisabled()
+    expect(places).toHaveLength(0)
+
+    await user.click(within(pickup).getByRole('radio', { name: /Uttara shop/ }))
+    await waitFor(() => expect(previews.at(-1)).toMatchObject({ pickup_point_id: 'pp-1', payment_method: 'cod' }))
+    expect(previews.at(-1)).not.toHaveProperty('address')
+    expect(previews.at(-1)).not.toHaveProperty('shipping_method_id')
+    await waitFor(() => expect(screen.getByTestId('summary-total')).toHaveTextContent('৳900.00'))
+    await waitForReady()
+    await user.click(placeButton())
+    await screen.findByRole('heading', { level: 1, name: /Thank you/ })
+    expect(places).toHaveLength(1)
+    expect(places[0]).toMatchObject({ contact: { name: 'Karim Uddin', email: 'karim@example.com', phone: '01811223344' }, pickup_point_id: 'pp-1', payment_method: 'cod', expected_total: '900.00' })
+    expect(places[0]).not.toHaveProperty('address')
+    expect(places[0]).not.toHaveProperty('shipping_address_id')
+    expect(places[0]).not.toHaveProperty('shipping_method_id')
+    // The confirmation shows where to collect instead of a delivery address.
+    const card = await screen.findByTestId('order-pickup')
+    expect(card).toHaveTextContent('Uttara shop')
+    expect(card).toHaveTextContent('Sector 7, Uttara')
+    expect(card).toHaveTextContent('Ask at the counter.')
+    expect(screen.getByTestId('order-pickup-at')).toHaveTextContent('Pick up at Uttara shop')
+    expect(screen.queryByText(/House 12, Road 5/)).not.toBeInTheDocument()
+  })
+
+  it('offers only pickup when the store cannot deliver, and words the order status for collection', async () => {
+    serve({
+      options: checkoutOptionsFixture({ delivery_available: false, pickup_points: [uttara] }),
+      routes: {
+        'GET /store/orders/WEB-000001': ok(orderFixture({ status: 'shipped', status_label: 'Shipped', fulfilment: 'pickup', shipping_address: null, shipping_method_name: 'Uttara shop', shipping_total: '0.00', total: '900.00', pickup_point: { id: 'pp-1', name: 'Uttara shop', instructions: null, branch: uttara.branch } })),
+      },
+    })
+    const { unmount } = renderRoutes(storefrontRoutes, '/checkout')
+    await screen.findByLabelText('Full name')
+    const delivery = screen.getByRole('radio', { name: /Home delivery/ })
+    expect(delivery).toBeDisabled()
+    expect(screen.getByTestId('fulfilment-section')).toHaveTextContent('Home delivery is not available right now.')
+    expect(screen.getByRole('radio', { name: /Pick up at store/ })).toBeChecked()
+    // The only pickup point is chosen for the shopper.
+    expect(within(screen.getByTestId('pickup-section')).getByRole('radio', { name: /Uttara shop/ })).toBeChecked()
+    unmount()
+
+    renderRoutes(storefrontRoutes, '/order/WEB-000001?token=secret-token')
+    await screen.findByRole('heading', { level: 1, name: 'Order WEB-000001' })
+    expect(screen.getByTestId('order-status')).toHaveTextContent('Ready for pickup')
+    expect(screen.getByTestId('order-pickup-at')).toHaveTextContent('Pick up at Uttara shop')
+    expect(screen.getByTestId('order-pickup')).toHaveTextContent('Uttara shop')
+  })
+})

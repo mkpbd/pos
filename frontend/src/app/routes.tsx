@@ -52,6 +52,8 @@ const pages = {
   organization: page(() => import('@/features/organization/pages/organization-page'), 'OrganizationPage'),
   // BD1a: SMS gateway, templates and message log; changes need sms.manage (page and API).
   sms: page(() => import('@/features/sms/pages/sms-page'), 'SmsPage'),
+  // WH1: outbound webhooks (webhooks.manage).
+  webhooks: page(() => import('@/features/webhooks/pages/webhooks-page'), 'WebhooksPage'),
   // POS1a: till devices (PIN sign-in); pos.terminals.manage.
   tills: page(() => import('@/features/tills/pages/tills-page'), 'TillsPage'),
   auditLog: page(() => import('@/features/audit/pages/audit-log-page'), 'AuditLogPage'),
@@ -192,6 +194,7 @@ const pages = {
   productQuestions: page(() => import('@/features/reviews/pages/questions-page'), 'QuestionsPage'),
   storefrontShipping: page(() => import('@/features/shipping/pages/shipping-page'), 'ShippingPage'),
   storefrontCouriers: page(() => import('@/features/shipping/pages/couriers-page'), 'CouriersPage'),
+  storefrontPickupPoints: page(() => import('@/features/shipping/pages/pickup-points-page'), 'PickupPointsPage'),
   storefrontPayments: page(() => import('@/features/online-payments/pages/payment-methods-page'), 'PaymentMethodsPage'),
   campaigns: page(() => import('@/features/marketing/pages/campaigns-page'), 'CampaignsPage'),
   campaign: page(() => import('@/features/marketing/pages/campaigns-page'), 'CampaignPage'),
@@ -453,6 +456,7 @@ export const routes: RouteObject[] = [
               guarded('storefront.view', 'storefront/festivals', pages.storefrontFestivals),
               guarded('shipping.manage', 'storefront/shipping', pages.storefrontShipping),
               guarded('shipping.manage', 'storefront/shipping/couriers', pages.storefrontCouriers),
+              guarded('shipping.manage', 'storefront/shipping/pickup-points', pages.storefrontPickupPoints),
               guarded('payment_gateways.manage', 'storefront/payments', pages.storefrontPayments),
               guarded('online_catalog.view', 'storefront/categories', pages.webCategories),
               guarded('online_catalog.view', 'storefront/brands', pages.webBrands),
@@ -482,6 +486,7 @@ export const routes: RouteObject[] = [
               guarded('roles.view', 'roles', pages.roles),
               guarded(ORGANIZATION_PERMISSIONS, 'organization', pages.organization),
               guarded('sms.view', 'settings/sms', pages.sms),
+              guarded('webhooks.manage', 'settings/webhooks', pages.webhooks),
               guarded('pos.terminals.manage', 'settings/tills', pages.tills),
               guarded('audit.view', 'audit-log', pages.auditLog),
               guarded('audit.view', 'audit-log/sign-ins', pages.signIns),

@@ -133,6 +133,7 @@ class OrderWorkflow
         }
 
         return $this->locked($order, function (Order $o) use ($courier, $trackingNumber, $note, $actorId) {
+            $this->assertDelivery($o);
             $now = CarbonImmutable::now();
             $this->move($o, OrderStatus::Shipped, [
                 'courier_name' => $courier['name'],
@@ -158,8 +159,24 @@ class OrderWorkflow
     }
 
     /**
+     * BD3: processing → shipped for a pickup order: the items are packed and waiting at the
+     * pickup point (`ready_at`; no courier, no shipment). `order_ready` text message. Delivery
+     * orders cannot be marked ready (`NOT_PICKUP_ORDER`).
+     */
+    public function ready(Order $order, ?string $note, string $actorId): Order
+    {
+        return $this->locked($order, function (Order $o) use ($note, $actorId) {
+            if (! $o->isPickup()) {
+                throw new BusinessRuleViolation('NOT_PICKUP_ORDER', "{$o->number} is delivered to an address; ship it instead.");
+            }
+            $this->move($o, OrderStatus::Shipped, ['ready_at' => CarbonImmutable::now()], $note ?? "Ready for pickup at {$o->pickup_point_name}", $actorId, 'web_order.ready');
+        });
+    }
+
+    /**
      * shipped → delivered. With a shipment (E10a) the parcel becomes delivered too and gets a
-     * `delivered` event; a parcel returned to the sender cannot be delivered.
+     * `delivered` event; a parcel returned to the sender cannot be delivered. BD3: a pickup
+     * order is collected by the customer.
      */
     public function deliver(Order $order, string $actorId): Order
     {
@@ -175,6 +192,7 @@ class OrderWorkflow
     public function shipmentEvent(Order $order, ShipmentStatus $status, ?string $note, ?CarbonImmutable $occurredAt, string $actorId): Order
     {
         return $this->locked($order, function (Order $o) use ($status, $note, $occurredAt, $actorId) {
+            $this->assertDelivery($o);
             $shipment = $this->lockedShipment($o);
             $at = $occurredAt ?? CarbonImmutable::now();
             if ($at->lessThan($shipment->shipped_at)) {
@@ -254,6 +272,10 @@ class OrderWorkflow
     private function deliverLocked(Order $o, ?string $note, ?CarbonImmutable $at, string $actorId): void
     {
         $at ??= CarbonImmutable::now();
+        // BD3: a pickup order is collected at the pickup point.
+        if ($o->isPickup()) {
+            $note ??= 'Collected by the customer';
+        }
         $shipment = Shipment::query()->where('order_id', $o->id)->lockForUpdate()->first();
         if ($shipment !== null && $o->status === OrderStatus::Shipped) {
             $shipment->status->assertCanBecome(ShipmentStatus::Delivered, $o->number);
@@ -284,6 +306,18 @@ class OrderWorkflow
     /**
      * @throws BusinessRuleViolation SHIPMENT_NOT_FOUND
      */
+    /**
+     * BD3: couriers and shipments are for delivery orders only.
+     *
+     * @throws BusinessRuleViolation PICKUP_ORDER
+     */
+    private function assertDelivery(Order $o): void
+    {
+        if ($o->isPickup()) {
+            throw new BusinessRuleViolation('PICKUP_ORDER', "{$o->number} is collected at {$o->pickup_point_name}; it is not shipped by courier.", ['pickup_point_name' => $o->pickup_point_name]);
+        }
+    }
+
     private function lockedShipment(Order $o): Shipment
     {
         return Shipment::query()->where('order_id', $o->id)->lockForUpdate()->first()

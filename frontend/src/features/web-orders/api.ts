@@ -13,8 +13,11 @@ export type WebPaymentStatus = 'unpaid' | 'partially_paid' | 'paid' | 'partially
 /** BD1c: `*_manual` = bKash / Nagad / Rocket "Send Money" checked by staff from the shopper's transaction ID. */
 export type WebPaymentMethod = 'cod' | 'bank_transfer' | 'bkash_manual' | 'nagad_manual' | 'rocket_manual'
 
-/** Staff actions, in the order they are offered; the server decides which apply (`allowed_actions`). BD1b: `confirm` after a call. */
-export const WEB_ORDER_ACTIONS = ['confirm', 'confirm_payment', 'process', 'ship', 'deliver', 'record_cod_payment', 'cancel'] as const
+/** Staff actions, in the order they are offered; the server decides which apply (`allowed_actions`). BD1b: `confirm` after a call; BD3: `ready` (ready for pickup) instead of `ship` for a pickup order. */
+export const WEB_ORDER_ACTIONS = ['confirm', 'confirm_payment', 'process', 'ship', 'ready', 'deliver', 'record_cod_payment', 'cancel'] as const
+
+/** BD3: delivered to an address, or collected at a pickup point (click & collect). */
+export type WebOrderFulfilment = 'delivery' | 'pickup'
 export type WebOrderAction = (typeof WEB_ORDER_ACTIONS)[number]
 
 /** Where the order was placed (P2a): the shop's cart checkout or a campaign page's order form; BD1b: `staff` = entered by staff. */
@@ -58,6 +61,9 @@ export type WebOrderRow = OrderOrigin & {
   courier_name?: string | null
   tracking_number?: string | null
   district?: string | null
+  /** BD3: `pickup` with the pickup point's name; absent (older servers) = delivery. */
+  fulfilment?: WebOrderFulfilment
+  pickup_point_name?: string | null
   shipment_status?: ShipmentStatus | null
   /** BD1b: the contact number's delivery record and block. */
   risk?: OrderRisk | null
@@ -146,7 +152,12 @@ export type WebOrder = OrderOrigin & {
   placed_at: string
   expires_at: string | null
   contact: { name: string; email: string | null; phone: string | null }
+  /** null for a pickup order (BD3). */
   shipping_address: WebOrderAddress | null
+  /** BD3: `pickup` = collected at `pickup_point` (`ready_at` once marked ready); absent (older servers) = delivery. */
+  fulfilment?: WebOrderFulfilment
+  pickup_point?: { id: string | null; name: string | null; instructions: string | null; branch: { name: string | null; address: string | null; phone: string | null } } | null
+  ready_at?: string | null
   shipping_method_name: string | null
   eta_min_days: number | null
   eta_max_days: number | null
@@ -295,6 +306,7 @@ export const ACTION_PATHS: Record<WebOrderAction, string> = {
   confirm_payment: 'confirm-payment',
   process: 'process',
   ship: 'ship',
+  ready: 'ready',
   deliver: 'deliver',
   record_cod_payment: 'record-cod-payment',
   cancel: 'cancel',

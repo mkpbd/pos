@@ -193,4 +193,12 @@ export const orders: Translations<typeof en> = {
   'orders.returnForm.submit': 'রিটার্নের অনুরোধ করুন',
   'orders.returnForm.requested': 'রিটার্ন {number}-এর অনুরোধ করা হয়েছে। স্টোর যাচাই করার পর আমরা আপনাকে ই-মেইল করব।',
   'orders.returnForm.requestedGeneric': 'আপনার রিটার্নের অনুরোধ করা হয়েছে।',
+
+  // BD3: ক্লিক অ্যান্ড কালেক্ট।
+  'orders.pickup.title': 'পিকআপ পয়েন্ট',
+  'orders.pickup.instructions': 'নির্দেশনা',
+  'orders.delivery.pickup': 'পিকআপ',
+  'orders.delivery.pickupAt': '{name} থেকে সংগ্রহ',
+  'orders.status.readyForPickup': 'সংগ্রহের জন্য প্রস্তুত',
+  'orders.status.collected': 'সংগ্রহ করা হয়েছে',
 }

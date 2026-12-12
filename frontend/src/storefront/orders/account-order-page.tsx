@@ -23,7 +23,7 @@ import { reorderNotice, useAccountOrderQuery, useCancelOrderMutation, useReorder
 import { ReturnRequestDialog } from './return-request-dialog'
 import { canRequestReturn, orderStatusLabel } from './returns-api'
 import { CancelReturnDialog, OrderReturnsCard } from './returns-view'
-import { AwaitingConfirmationNote, OrderAddressCard, OrderDeliveryCard, OrderItemsCard, OrderStatusBadge, OrderTimeline, OrderTotalsCard, PaymentInstructionsCard } from './order-view'
+import { AwaitingConfirmationNote, OrderAddressCard, OrderDeliveryCard, OrderItemsCard, OrderPickupCard, OrderStatusBadge, OrderTimeline, OrderTotalsCard, PaymentInstructionsCard } from './order-view'
 
 const REASON_MAX = 200
 
@@ -145,7 +145,7 @@ function AccountOrderDetails({ order }: { order: AccountOrder }) {
     <>
       <header className="flex flex-col gap-3">
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-          <OrderStatusBadge label={orderStatusLabel(t, order.status, order.status_label)} />
+          <OrderStatusBadge label={orderStatusLabel(t, order.status, order.status_label, order.fulfilment)} />
           <span>{rich(t('orders.placedAt'), { date: <time dateTime={order.placed_at}>{formatDateTime(order.placed_at)}</time> })}</span>
         </p>
         <AwaitingConfirmationNote status={order.status} className="self-start" />
@@ -188,7 +188,7 @@ function AccountOrderDetails({ order }: { order: AccountOrder }) {
           <OrderItemsCard lines={order.lines} currency={order.currency} lineActions={lineActions} />
           <OrderReturnsCard returns={order.returns ?? []} currency={order.currency} orderLines={order.lines} onCancel={setCancellingReturn} />
           <div className="grid gap-6 md:grid-cols-2">
-            <OrderAddressCard address={order.shipping_address} />
+            {order.pickup_point ? <OrderPickupCard point={order.pickup_point} /> : <OrderAddressCard address={order.shipping_address} />}
             <OrderDeliveryCard order={order} showCourier={false} />
           </div>
         </div>

@@ -2,8 +2,8 @@
 
 namespace App\Modules\Sms\Tests\Concerns;
 
+use App\Modules\Shared\Infrastructure\Http\Outbound\HostResolver;
 use App\Modules\Shared\Tests\Concerns\InteractsWithTenancy;
-use App\Modules\Sms\Infrastructure\Gateways\HostResolver;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Event;
 

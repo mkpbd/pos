@@ -830,7 +830,23 @@ export type CheckoutOptions = {
   phone_verification?: PhoneVerificationMode
   /** BD1a: shoppers can sign in with a code sent to their mobile. */
   phone_login?: boolean
+  /** BD3: false when the store has no fulfilment store for home delivery (pickup only); absent = true. */
+  delivery_available?: boolean
+  /** BD3: the stores the order can be collected from (click & collect); absent / empty = delivery only. */
+  pickup_points?: PickupPoint[]
 }
+
+/** BD3: a store shoppers may collect an online order from, with its branch's address and phone. */
+export type PickupPoint = {
+  id: string
+  store_id?: string
+  name: string
+  instructions: string | null
+  branch: { name: string | null; address: string | null; phone: string | null }
+}
+
+/** BD3: how an order reaches the shopper — delivered to an address or collected at a pickup point. */
+export type Fulfilment = 'delivery' | 'pickup'
 
 /** A delivery method of the zone that serves a district. */
 export type ShippingMethod = {
@@ -875,6 +891,9 @@ export type CheckoutPreview = {
   prices_include_tax: boolean
   shipping_methods: ShippingMethod[]
   shipping_method_id: string | null
+  /** BD3: `pickup` with the pickup point when one was sent; absent = delivery. */
+  fulfilment?: Fulfilment
+  pickup_point_id?: string | null
   payment_method: PaymentMethodCode | null
   issues: CartIssue[]
   /** BD1b: false when the given mobile number may not order with cash on delivery (it is then unusable here). Absent = available. */
@@ -902,7 +921,10 @@ export type PlaceOrderInput = {
   shipping_address_id?: string
   address?: CheckoutAddressInput
   save_address?: boolean
-  shipping_method_id: string
+  /** Required for a delivery order; left out (with the address) for a pickup order. */
+  shipping_method_id?: string
+  /** BD3: the pickup point of a click & collect order (then no address or delivery method). */
+  pickup_point_id?: string
   payment_method: PaymentMethodCode
   notes?: string
   expected_total: string
@@ -917,6 +939,8 @@ export type CheckoutPreviewInput = {
   shipping_address_id?: string
   address?: Partial<CheckoutAddressInput>
   shipping_method_id?: string
+  /** BD3: a pickup point instead of an address. */
+  pickup_point_id?: string
   payment_method?: PaymentMethodCode
 }
 
@@ -937,7 +961,11 @@ export type OrderView = {
   placed_at: string
   expires_at: string | null
   contact: { name: string; email: string | null; phone: string }
-  shipping_address: { recipient_name: string; phone: string; division: string; district: string; area: string | null; address_line: string; postcode: string | null }
+  /** null for a pickup order (BD3). */
+  shipping_address: { recipient_name: string; phone: string; division: string; district: string; area: string | null; address_line: string; postcode: string | null } | null
+  /** BD3: `pickup` = collected at `pickup_point`; absent (older payloads) = delivery. */
+  fulfilment?: Fulfilment | (string & {})
+  pickup_point?: { id: string | null; name: string | null; instructions: string | null; branch: { name: string | null; address: string | null; phone: string | null } } | null
   shipping_method_name: string | null
   eta_min_days: number | null
   eta_max_days: number | null
@@ -993,6 +1021,8 @@ export type AccountOrderRow = {
   total: string
   currency: string | null
   first_item: { name: string; image_url: string | null } | null
+  /** BD3: a pickup order's `shipped` reads "ready for pickup". */
+  fulfilment?: Fulfilment | (string & {})
 }
 
 export type ReviewStatus = 'pending' | 'approved' | 'rejected' | (string & {})

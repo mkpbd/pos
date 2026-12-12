@@ -117,6 +117,8 @@ return [
         'import_files' => env('POS_RETAIN_IMPORT_FILES_DAYS', 30),
         // BD1a: the SMS message log (one-time codes are always deleted after a day).
         'sms_messages' => env('POS_RETAIN_SMS_DAYS', 180),
+        // WH1: webhook deliveries (pending ones still being retried are kept).
+        'webhook_deliveries' => env('POS_RETAIN_WEBHOOK_DAYS', 30),
     ],
 
     /*

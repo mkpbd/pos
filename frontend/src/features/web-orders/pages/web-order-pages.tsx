@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
-import { ArrowLeftIcon, BanIcon, CheckIcon, HandCoinsIcon, PackageCheckIcon, PackageIcon, PencilIcon, PhoneCallIcon, PrinterIcon, TruckIcon, type LucideIcon } from 'lucide-react'
+import { ArrowLeftIcon, BanIcon, CheckIcon, HandCoinsIcon, PackageCheckIcon, StoreIcon, PackageIcon, PencilIcon, PhoneCallIcon, PrinterIcon, TruckIcon, type LucideIcon } from 'lucide-react'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -48,6 +48,7 @@ const ACTION_ICONS: Record<WebOrderAction, LucideIcon> = {
   confirm_payment: CheckIcon,
   process: PackageIcon,
   ship: TruckIcon,
+  ready: StoreIcon,
   deliver: PackageCheckIcon,
   record_cod_payment: HandCoinsIcon,
   cancel: BanIcon,
@@ -185,8 +186,10 @@ export function WebOrderPage() {
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />
 
   const c = order.currency
-  const status = statusBadge(order.status)
+  const status = statusBadge(order.status, order.fulfilment)
   const actions = can('web_orders.manage') ? WEB_ORDER_ACTIONS.filter((a) => order.allowed_actions.includes(a)) : []
+  // BD3: collected at a pickup point — no address, courier or delivery time.
+  const pickup = order.fulfilment === 'pickup'
   const address = order.shipping_address
   const eta = etaLabel(order.eta_min_days, order.eta_max_days)
   const lineDiscounts = order.lines.some((l) => !isZeroDecimal(l.discount_amount))
@@ -218,7 +221,7 @@ export function WebOrderPage() {
                 const Icon = ACTION_ICONS[a]
                 return (
                   <Button key={a} variant={a === 'cancel' ? 'outline' : 'default'} onClick={() => setAction(a)}>
-                    <Icon data-icon="inline-start" /> {actionLabel(a)}
+                    <Icon data-icon="inline-start" /> {actionLabel(a, order.fulfilment)}
                   </Button>
                 )
               })}
@@ -259,7 +262,15 @@ export function WebOrderPage() {
           <CardHeader><CardTitle>{t('webOrders.totals.delivery')}</CardTitle></CardHeader>
           <CardContent>
             <dl className="flex flex-col gap-2 text-sm">
-              {address ? (
+              {pickup ? (
+                <Field label={t('webOrders.detail.pickupPoint')}>
+                  <span data-testid="order-pickup-point">{order.pickup_point?.name ?? order.shipping_method_name ?? '—'}</span>
+                  {order.pickup_point && (order.pickup_point.branch.address || order.pickup_point.branch.phone) && (
+                    <span className="block font-normal text-muted-foreground">{[order.pickup_point.branch.address, order.pickup_point.branch.phone].filter(Boolean).join(' · ')}</span>
+                  )}
+                  {order.ready_at && <span className="block font-normal text-muted-foreground">{t('webOrders.detail.readyAt', { date: formatDateTime(order.ready_at, timeZone) })}</span>}
+                </Field>
+              ) : address ? (
                 <Field label={t('webOrders.detail.address')}>
                   <address className="not-italic">
                     {address.recipient_name}{address.phone && ` · ${address.phone}`}
@@ -274,7 +285,7 @@ export function WebOrderPage() {
               ) : (
                 <Field label={t('webOrders.detail.address')}>—</Field>
               )}
-              <Field label={t('webOrders.detail.method')}>{order.shipping_method_name ?? '—'}{eta && <span className="font-normal text-muted-foreground"> · {eta}</span>}</Field>
+              {!pickup && <Field label={t('webOrders.detail.method')}>{order.shipping_method_name ?? '—'}{eta && <span className="font-normal text-muted-foreground"> · {eta}</span>}</Field>}
               {!order.shipment && (order.courier_name || order.tracking_number) && (
                 <Field label={t('webOrders.detail.courier')}>
                   {order.courier_name ?? '—'}

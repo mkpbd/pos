@@ -40,6 +40,7 @@ use App\Modules\Storefront\StorefrontServiceProvider;
 use App\Modules\Suppliers\SuppliersServiceProvider;
 use App\Modules\System\SystemServiceProvider;
 use App\Modules\Users\UsersServiceProvider;
+use App\Modules\Webhooks\WebhooksServiceProvider;
 use App\Providers\AppServiceProvider;
 
 return [
@@ -88,6 +89,7 @@ return [
     ImportsServiceProvider::class,
     // BD1a: text messages (SMS gateway, order messages, one-time phone codes).
     SmsServiceProvider::class,
+    WebhooksServiceProvider::class,
     // POS1b: store credit (customer advances) and gift cards / vouchers.
     StoredValueServiceProvider::class,
     // ACC1: double-entry books (chart of accounts, journals posted from the documents above, ledger).

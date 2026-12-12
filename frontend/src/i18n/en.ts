@@ -39,6 +39,7 @@ import { layaways } from './en/layaways'
 import { promotions } from './en/promotions'
 import { ai } from './en/ai'
 import { sms } from './en/sms'
+import { webhooks } from './en/webhooks'
 import { organization } from './en/organization'
 import { branches } from './en/branches'
 import { users } from './en/users'
@@ -116,6 +117,7 @@ export const en = {
   ...promotions,
   ...ai,
   ...sms,
+  ...webhooks,
   ...organization,
   ...branches,
   ...users,

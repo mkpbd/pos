@@ -119,12 +119,12 @@ export function TrackOrderPage() {
 function TrackedOrderCard({ order }: { order: TrackedOrder }) {
   const { t, formatNumber } = useLocale()
   const format = usePriceFormat()
-  const status = orderStatusLabel(t, order.status, order.status)
+  const status = orderStatusLabel(t, order.status, order.status, order.fulfilment)
   const method = paymentMethodLabel(t, order.payment_method)
   const paymentState = t(paymentStateKey(order.payment_status, order.payment_method))
   const count = Number(order.item_count)
   const shipment = order.shipment
-  const history = (Array.isArray(order.history) ? order.history : []).map((entry) => ({ ...entry, label: orderStatusLabel(t, entry.status, entry.status) }))
+  const history = (Array.isArray(order.history) ? order.history : []).map((entry) => ({ ...entry, label: orderStatusLabel(t, entry.status, entry.status, order.fulfilment) }))
 
   return (
     <>

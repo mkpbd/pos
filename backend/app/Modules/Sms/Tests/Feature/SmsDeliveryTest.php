@@ -3,11 +3,11 @@
 namespace App\Modules\Sms\Tests\Feature;
 
 use App\Modules\Shared\Application\Tenancy\TenantContext;
+use App\Modules\Shared\Infrastructure\Http\Outbound\HostGuard;
 use App\Modules\Sms\Application\Contracts\SmsSender;
 use App\Modules\Sms\Application\Data\SmsSettingsData;
 use App\Modules\Sms\Domain\SmsTemplate;
 use App\Modules\Sms\Domain\SmsText;
-use App\Modules\Sms\Infrastructure\Gateways\HostGuard;
 use App\Modules\Sms\Infrastructure\Gateways\HttpSmsGateway;
 use App\Modules\Sms\Infrastructure\Jobs\SendSmsJob;
 use App\Modules\Sms\Infrastructure\Models\SmsMessage;

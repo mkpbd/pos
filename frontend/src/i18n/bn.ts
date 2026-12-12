@@ -40,6 +40,7 @@ import { layaways } from './bn/layaways'
 import { promotions } from './bn/promotions'
 import { ai } from './bn/ai'
 import { sms } from './bn/sms'
+import { webhooks } from './bn/webhooks'
 import { organization } from './bn/organization'
 import { branches } from './bn/branches'
 import { users } from './bn/users'
@@ -114,6 +115,7 @@ export const bn: Translations<typeof en> = {
   ...promotions,
   ...ai,
   ...sms,
+  ...webhooks,
   ...organization,
   ...branches,
   ...users,

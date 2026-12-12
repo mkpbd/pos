@@ -327,3 +327,17 @@ describe('print view', () => {
     expect(print).not.toHaveBeenCalled()
   })
 })
+
+describe('click & collect (BD3)', () => {
+  it('shows the pickup point instead of the district, and the pickup wording of the status', async () => {
+    mockApi({
+      'GET /auth/me': ok(orderManager()),
+      ...common,
+      'GET /web-orders': paged([orderRow({ status: 'shipped', fulfilment: 'pickup', pickup_point_name: 'Uttara shop', district: null, courier_name: null })]),
+    })
+    renderRoutes(routes, '/web-orders')
+    await screen.findByRole('link', { name: 'WEB-000001' })
+    expect(screen.getByText(/Pickup: Uttara shop/)).toBeInTheDocument()
+    expect(screen.getByText('Ready for pickup')).toBeInTheDocument()
+  })
+})

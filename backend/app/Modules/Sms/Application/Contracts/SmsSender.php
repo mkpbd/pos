@@ -10,7 +10,7 @@ namespace App\Modules\Sms\Application\Contracts;
 interface SmsSender
 {
     /** Order events with a message template (also the `sms_messages.purpose` used for them). */
-    public const ORDER_EVENTS = ['order_placed', 'order_confirmed', 'order_shipped', 'order_delivered', 'order_cancelled'];
+    public const ORDER_EVENTS = ['order_placed', 'order_confirmed', 'order_shipped', 'order_delivered', 'order_cancelled', 'order_ready'];
 
     /** POS1d: the digital receipt of a till sale (template event and `sms_messages.purpose`). */
     public const SALE_RECEIPT = 'sale_receipt';
@@ -55,7 +55,8 @@ interface SmsSender
 
     /**
      * Renders and queues the template of an order event (one of ORDER_EVENTS) unless the
-     * template is switched off. Vars: name, order, total, link, courier, tracking, tracking_link
+     * template is switched off. Vars: name, order, total, link, courier, tracking, tracking_link,
+     * branch (BD3 `order_ready`: the pickup point)
      * ({shop} defaults to the storefront / organization name). Deduplicated per order + event.
      *
      * @param  array<string, string|null>  $vars

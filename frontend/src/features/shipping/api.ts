@@ -189,3 +189,51 @@ export function useDeleteCourierMutation() {
     onSettled: () => void queryClient.invalidateQueries({ queryKey: courierKeys.all }),
   })
 }
+
+// ── Pickup points (BD3 click & collect) ──────────────────────────────────────
+
+/** A store shoppers may collect an online order from; one per store. */
+export type PickupPoint = {
+  id: string
+  store_id: string
+  store_name: string | null
+  branch_name: string | null
+  name: string
+  instructions: string | null
+  is_active: boolean
+  sort_order: number
+}
+
+/** An active store a pickup point may be added for. */
+export type PickupStore = { id: string; code: string; name: string; branch_name: string }
+
+export type PickupPointInput = { store_id: string; name: string; instructions: string | null; is_active: boolean; sort_order: number }
+
+export const pickupPointKeys = {
+  all: ['shipping', 'pickup-points'] as const,
+}
+
+/** Every pickup point (active or not) and the stores one may be added for (staff with shipping.manage or web_orders.view). */
+export function usePickupPointsQuery() {
+  return useQuery({
+    queryKey: pickupPointKeys.all,
+    queryFn: ({ signal }) => api.get<{ pickup_points: PickupPoint[]; stores: PickupStore[] }>('/shipping/pickup-points', { signal }).then((r) => r.data),
+  })
+}
+
+export function useSavePickupPointMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, input }: { id?: string; input: Partial<PickupPointInput> }) =>
+      (id ? api.patch<PickupPoint>(`/shipping/pickup-points/${id}`, input) : api.post<PickupPoint>('/shipping/pickup-points', input)).then((r) => r.data),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: pickupPointKeys.all }),
+  })
+}
+
+export function useDeletePickupPointMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => api.delete(`/shipping/pickup-points/${id}`),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: pickupPointKeys.all }),
+  })
+}

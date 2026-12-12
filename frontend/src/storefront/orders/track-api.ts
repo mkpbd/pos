@@ -8,6 +8,8 @@ import type { OrderStatus, PaymentDue, PaymentMethodCode } from '../types'
  */
 export type TrackedOrder = {
   number: string
+  /** BD3: a pickup order's `shipped` reads "ready for pickup". */
+  fulfilment?: 'delivery' | 'pickup' | (string & {})
   status: OrderStatus
   payment_method: PaymentMethodCode | (string & {})
   payment_status: 'unpaid' | 'paid' | (string & {})

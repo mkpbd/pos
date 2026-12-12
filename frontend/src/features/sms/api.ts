@@ -33,12 +33,14 @@ export const BATCH_RECALL_EXAMPLES: Record<string, string> = { product: 'Mango J
 export const BIRTHDAY_POINTS_EVENT = 'birthday_points'
 /** LAY1: a layaway's balance is due (sent by the hourly layaway reminder job). */
 export const LAYAWAY_DUE_EVENT = 'layaway_due'
-const EXTRA_EVENTS = [SALE_RECEIPT_EVENT, DUE_REMINDER_EVENT, CART_REMINDER_EVENT, BATCH_RECALL_EVENT, BIRTHDAY_POINTS_EVENT, LAYAWAY_DUE_EVENT] as const
+/** BD3: a click & collect order is ready for pickup (sent when staff mark it ready). */
+export const ORDER_READY_EVENT = 'order_ready'
+const EXTRA_EVENTS = [ORDER_READY_EVENT, SALE_RECEIPT_EVENT, DUE_REMINDER_EVENT, CART_REMINDER_EVENT, BATCH_RECALL_EVENT, BIRTHDAY_POINTS_EVENT, LAYAWAY_DUE_EVENT] as const
 export type TemplateEvent = OrderEvent | (typeof EXTRA_EVENTS)[number]
 
 export type SmsTemplate = { enabled: boolean; en: string; bn: string }
 /** `sale_receipt` (POS1d), `due_reminder` (R1) and `cart_reminder` (BD2b) are present when the server has them. */
-export type SmsTemplates = Record<OrderEvent, SmsTemplate> & { sale_receipt?: SmsTemplate; due_reminder?: SmsTemplate; cart_reminder?: SmsTemplate; batch_recall?: SmsTemplate; birthday_points?: SmsTemplate; layaway_due?: SmsTemplate }
+export type SmsTemplates = Record<OrderEvent, SmsTemplate> & { sale_receipt?: SmsTemplate; due_reminder?: SmsTemplate; cart_reminder?: SmsTemplate; batch_recall?: SmsTemplate; birthday_points?: SmsTemplate; layaway_due?: SmsTemplate; order_ready?: SmsTemplate }
 
 /** The events the templates have, in display order: the order events, then the sale receipt and the reminders when the server lists them. */
 export function templateEvents(templates: SmsTemplates): TemplateEvent[] {
@@ -249,6 +251,7 @@ export const PURPOSE_LABELS: Record<SmsPurpose, string> = {
   batch_recall: 'Batch recall',
   birthday_points: 'Birthday points',
   layaway_due: 'Layaway due',
+  order_ready: 'Order ready for pickup',
   test: 'Test message',
 }
 

@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/features/auth/use-auth'
-import { BATCH_RECALL_EVENT, BATCH_RECALL_EXAMPLES, BATCH_RECALL_PLACEHOLDERS, BIRTHDAY_POINTS_EVENT, CART_REMINDER_EVENT, DUE_REMINDER_EVENT, LAYAWAY_DUE_EVENT, SALE_RECEIPT_EVENT, templateEvents, useSaveSmsSettingsMutation, type SmsSettings, type SmsTemplate, type SmsTemplates, type TemplateEvent } from '@/features/sms/api'
+import { BATCH_RECALL_EVENT, BATCH_RECALL_EXAMPLES, BATCH_RECALL_PLACEHOLDERS, BIRTHDAY_POINTS_EVENT, CART_REMINDER_EVENT, DUE_REMINDER_EVENT, LAYAWAY_DUE_EVENT, ORDER_READY_EVENT, SALE_RECEIPT_EVENT, templateEvents, useSaveSmsSettingsMutation, type SmsSettings, type SmsTemplate, type SmsTemplates, type TemplateEvent } from '@/features/sms/api'
 import { analyzeSms, describeSms, EXAMPLE_VALUES, insertAt, renderSmsTemplate } from '@/features/sms/sms-text'
 import { useT } from '@/i18n/use-i18n'
 import { fieldErrorMap } from '@/lib/forms'
@@ -33,6 +33,9 @@ const BIRTHDAY_POINTS_EXAMPLES = { points: '50' }
 
 /** LAY1: the layaway reminder knows the layaway number, what is left and the due date. */
 const LAYAWAY_DUE_PLACEHOLDERS = ['shop', 'name', 'order', 'due', 'date']
+/** BD3: {branch} is the pickup point. */
+const ORDER_READY_PLACEHOLDERS = ['shop', 'name', 'order', 'branch', 'link']
+const ORDER_READY_EXAMPLES = { order: 'WEB-000123', branch: 'Dhanmondi shop' }
 const LAYAWAY_DUE_EXAMPLES = { order: 'LAY-MAIN-000012', due: '1,500.00', date: '2026-12-31' }
 
 /** Placeholders and example values of an event's template (the order events share the server's list). */
@@ -43,7 +46,8 @@ function eventPlaceholders(event: TemplateEvent, all: string[], vars: Record<str
   if (event === BATCH_RECALL_EVENT) return { placeholders: BATCH_RECALL_PLACEHOLDERS, vars: { ...vars, ...BATCH_RECALL_EXAMPLES } }
   if (event === BIRTHDAY_POINTS_EVENT) return { placeholders: BIRTHDAY_POINTS_PLACEHOLDERS, vars: { ...vars, ...BIRTHDAY_POINTS_EXAMPLES } }
   if (event === LAYAWAY_DUE_EVENT) return { placeholders: LAYAWAY_DUE_PLACEHOLDERS, vars: { ...vars, ...LAYAWAY_DUE_EXAMPLES } }
-  return { placeholders: all.filter((p) => !['invoice', 'due', 'product', 'batch', 'shop_phone', 'points', 'date'].includes(p)), vars }
+  if (event === ORDER_READY_EVENT) return { placeholders: ORDER_READY_PLACEHOLDERS, vars: { ...vars, ...ORDER_READY_EXAMPLES } }
+  return { placeholders: all.filter((p) => !['invoice', 'due', 'product', 'batch', 'shop_phone', 'points', 'date', 'branch'].includes(p)), vars }
 }
 
 const EMPTY: SmsTemplate = { enabled: false, en: '', bn: '' }

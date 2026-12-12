@@ -3245,6 +3245,46 @@ Sale documents add `exchange: {return_id, return_number, original_sale_id, origi
 - Blocked numbers: `GET /web-orders/blocked-phones?search=&page=` (`web_orders.view`) → `{id, phone, reason, created_by{id, name}, created_at}`; `POST` `{phone, reason?}` (`web_orders.manage`) → 201 (already blocked or invalid → 422 `phone`); `DELETE /web-orders/blocked-phones/{id}` → 204. Audited. A shop or landing-page order paid by cash on delivery whose contact or delivery phone is blocked → 422 `COD_NOT_AVAILABLE`; checkout previews (cart and direct) return `cod_available` (they take `contact.phone` and `address.phone`).
 - `GET /web-orders/phone-report?phone=` (`web_orders.view`) → `{phone, orders, delivered, returned, cancelled, in_progress, success_rate, last_order_at, blocked, block_reason}` over the organization's web orders with that contact phone; buckets do not overlap (a parcel returned to the sender counts as `returned` even once cancelled; `cancelled` includes `failed`); `success_rate` = delivered ÷ (delivered + returned) in %, null when both are 0. The order detail carries it as `phone_report`; list rows carry `risk{success_rate, blocked}`.
 
+**Outbound webhooks (WH1).**
+
+*Endpoints* (`auth:sanctum`, `tenant`, `webhooks.manage`):
+- `GET /webhooks` → `[{id, url, description, events, is_active, secret_hint ("whsec_…ab12"), last_delivery: {status, event, at}|null, created_at, updated_at}]`, meta `events: [{key, description}]` (the events one can subscribe to) and `max_endpoints` (config `webhooks.max_endpoints`, 20).
+- `POST /webhooks` `{url, description?, events: [..], is_active?}` → 201, the endpoint plus `secret` (`whsec_` + 48 hex) — returned only here and on rotate; stored encrypted, never logged or audited. `url` must be `https` (plain `http` only with `WEBHOOKS_ALLOW_INSECURE_HTTP` outside production) and resolve only to public addresses (private / loopback / link-local refused unless `WEBHOOKS_ALLOW_PRIVATE_HOSTS`) — a field error on `url` otherwise; checked again on every send. `events` ⊆ `sale.completed`, `order.placed`, `order.status_changed`, `stock.low`. More than the limit → 422 `WEBHOOK_LIMIT_REACHED` (`details.max`).
+- `PATCH /webhooks/{id}` — any of the fields; `DELETE /webhooks/{id}` → 204 (its deliveries go with it). `POST /webhooks/{id}/secret` → the endpoint plus the new `secret` (the old one stops at once). Audit `webhooks.endpoint_created|endpoint_updated|endpoint_deleted|secret_rotated`.
+- `POST /webhooks/{id}/test` (10 a minute per user) — sends a `ping` at once, one try, even to a switched-off endpoint → the delivery with `payload` and `response_body`.
+- `GET /webhooks/{id}/deliveries?status=pending|succeeded|failed&event=` — paginated, newest first `{id, webhook_endpoint_id, event, event_id, status, attempts, response_status, error, duration_ms, next_attempt_at, delivered_at, created_at}`; `GET /webhooks/deliveries/{id}` adds `payload` and `response_body` (first 1 000 characters). `POST /webhooks/deliveries/{id}/retry` — a failed delivery is queued again with the same envelope and event id; `WEBHOOK_NOT_FAILED`, `WEBHOOK_ENDPOINT_OFF` (422). Error values: `blocked_host`, `host_not_found`, `connection_failed`, `request_failed`, `http_<status>`.
+
+*Delivery:* `POST <url>` with `Content-Type: application/json`, `User-Agent: EnterprisePOS-Webhooks/1.0`, `X-Webhook-Event`, `X-Webhook-Id` (the event id — the same on every retry; use it to skip duplicates), `X-Webhook-Delivery` and `X-Webhook-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256(secret, "<t>.<raw body>")>`. Any 2xx = delivered; redirects are not followed. 408, 429, 5xx and network errors are retried after 1 min, 5 min, 30 min, 2 h and 6 h (`config/webhooks.php` `backoff`; 10 s timeout); other answers fail at once. Body (keys in this order):
+
+```json
+{"id": "<event uuid>", "event": "sale.completed", "created_at": "2026-12-12T08:30:00Z", "organization_id": "<uuid>",
+ "data": {"sale": {"id": "…", "number": "S-000123", "status": "completed", "branch_id": "…", "store_id": "…", "customer_id": null,
+   "sold_at": "…", "currency": "BDT", "subtotal": "200.00", "discount_total": "0.00", "tax_total": "0.00", "total": "200.00",
+   "paid_total": "200.00", "due_total": "0.00", "lines": [{"variant_id": "…", "sku": "…", "name": "…", "quantity": "2.000",
+   "unit_price": "100.00", "discount": "0.00", "net_amount": "200.00", "tax_amount": "0.00", "line_total": "200.00"}]}}}
+```
+
+`order.placed` / `order.status_changed` carry `data.order` (number, status, payment status / method, channel, branch, store, customer id, placed at, money totals, lines; status changes add `from`, `to`, `changed_by`); `stock.low` carries `{variant_id, product_id, sku, name, branch_id, store_id, quantity, reorder_level}`; `ping` carries `{message, sent_by}`. Money and quantities are decimal strings; no customer names, phones or addresses are sent. Checking a delivery (PHP):
+
+```php
+[$t, $v1] = array_map(fn ($p) => explode('=', $p, 2)[1], explode(',', $_SERVER['HTTP_X_WEBHOOK_SIGNATURE']));
+$ok = abs(time() - (int) $t) < 300 && hash_equals(hash_hmac('sha256', $t.'.'.file_get_contents('php://input'), $secret), $v1);
+```
+
+Deliveries older than `POS_RETAIN_WEBHOOK_DAYS` (30) are pruned by `pos:prune-records` (pending ones kept).
+
+**Click & collect (BD3).**
+
+*Pickup points* (`auth:sanctum`, `tenant`; read with `shipping.manage` or `web_orders.view`, write with `shipping.manage`):
+- `GET /shipping/pickup-points` → `{pickup_points: [{id, store_id, store_name, branch_name, name, instructions, is_active, sort_order}], stores: [{id, code, name, branch_name}]}` (the organization's active stores to pick from).
+- `POST /shipping/pickup-points` `{store_id, name (≤ 60), instructions? (≤ 300), is_active?, sort_order? (0–9999)}` → 201; `PATCH /shipping/pickup-points/{id}`; `DELETE` → 204, `IN_USE` (409) once an order was placed for it. One point per store (`PICKUP_POINT_EXISTS` 422); a store of another organization or an inactive store → `store_id` validation error. Audit `pickup_point.created|updated|deleted`.
+
+*Storefront:* `GET /store/checkout/options` adds `delivery_available` (a delivery zone covers the shop and a fulfilment store is open) and `pickup_points: [{id, store_id, name, instructions, branch: {name, address, phone}}]` (active points whose store is open); `available` is false with `reason: no_fulfilment_store` only when neither is possible. `POST /store/checkout/preview` and `POST /store/checkout` take `pickup_point_id` **instead of** `address` / `shipping_address_id` / `shipping_method_id`: the district check is skipped, `shipping_total` is `"0.00"`, no COD advance applies, and the preview carries `fulfilment: "pickup"`, `pickup_point_id` and `shipping_breakdown: null`. An unknown or closed pickup point → `pickup_point_id` validation error; a pickup point whose store closed meanwhile → `CHECKOUT_UNAVAILABLE` with `reason: pickup_point_closed`. The placed order and the account / order / tracking views carry `fulfilment` (`delivery` | `pickup`), `shipping_address: null` and `pickup_point: {id, name, instructions, branch: {name, address, phone}}`; `status_label` reads *Ready for pickup* (shipped) and *Collected* (delivered).
+
+*Staff:* `POST /web-orders/{id}/ready` `{note? (≤ 200)}` (`web_orders.manage`, idempotent) moves a processing pickup order to `shipped` with `ready_at` and a history note (default "Ready for pickup at <point>"), sends the `order_ready` SMS and no e-mail; `NOT_PICKUP_ORDER` (422) for a delivery order. `ship` and `shipment/events` answer `PICKUP_ORDER` (422) for pickup orders; `deliver` records "Collected by the customer". `allowed_actions` lists `ready` (never `ship`) for a processing pickup order. Rows and the detail add `fulfilment`, `pickup_point_name` / `pickup_point` and `ready_at`.
+
+*SMS:* event `order_ready` (purpose `order_ready`, placeholders `{shop} {name} {order} {branch} {link}`, on by default) — en "{shop}: Order {order} is ready for pickup at {branch}. {link}".
+
 **SMS, phone sign-in and phone-only checkout (BD1a).**
 
 *SMS settings* (`auth:sanctum`, `tenant`; `sms.view` to read, `sms.manage` to change):

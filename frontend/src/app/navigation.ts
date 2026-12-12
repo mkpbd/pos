@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { ActivityIcon, SparklesIcon, ChartColumnIcon, LayoutDashboardIcon, BadgePercentIcon, MegaphoneIcon, MessageSquareTextIcon, MonitorSmartphoneIcon, BanknoteIcon, BoxesIcon, BuildingIcon, Building2Icon, ClipboardListIcon, ContactIcon, ContactRoundIcon, FileTextIcon, GiftIcon, GlobeIcon, HandCoinsIcon, ImagesIcon, LandmarkIcon, PackageCheckIcon, PackageIcon, PackageXIcon, PhoneOffIcon, ReceiptIcon, ReceiptTextIcon, ScanBarcodeIcon, ScrollTextIcon, ShieldCheckIcon, ShoppingBagIcon, ShoppingCartIcon, StarIcon, StoreIcon, TagsIcon, TicketIcon, TruckIcon, Undo2Icon, UsersIcon, WalletIcon } from 'lucide-react'
+import { ActivityIcon, SparklesIcon, ChartColumnIcon, LayoutDashboardIcon, BadgePercentIcon, MegaphoneIcon, MessageSquareTextIcon, MonitorSmartphoneIcon, BanknoteIcon, BoxesIcon, BuildingIcon, Building2Icon, ClipboardListIcon, ContactIcon, ContactRoundIcon, FileTextIcon, GiftIcon, GlobeIcon, HandCoinsIcon, ImagesIcon, LandmarkIcon, PackageCheckIcon, PackageIcon, PackageXIcon, PhoneOffIcon, ReceiptIcon, ReceiptTextIcon, ScanBarcodeIcon, ScrollTextIcon, ShieldCheckIcon, ShoppingBagIcon, ShoppingCartIcon, StarIcon, StoreIcon, TagsIcon, TicketIcon, TruckIcon, Undo2Icon, UsersIcon, WalletIcon, WebhookIcon } from 'lucide-react'
 import { effectivePermissions } from '@/features/auth/permissions'
 import type { CurrentUser } from '@/features/auth/types'
 import type { AdminMessageKey } from '@/i18n/types'
@@ -67,6 +67,8 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/organization', label: 'nav.organization', icon: BuildingIcon, permission: ['organization.view', 'ai.manage'] },
   // BD1a: SMS gateway, order message templates and the message log.
   { to: '/settings/sms', label: 'nav.sms', icon: MessageSquareTextIcon, permission: 'sms.view' },
+  // WH1: outbound webhooks (sales, web orders, low stock) to other systems.
+  { to: '/settings/webhooks', label: 'nav.webhooks', icon: WebhookIcon, permission: 'webhooks.manage' },
   // POS1a: till devices for PIN sign-in.
   { to: '/settings/tills', label: 'nav.tills', icon: MonitorSmartphoneIcon, permission: 'pos.terminals.manage' },
   { to: '/audit-log', label: 'nav.auditLog', icon: ScrollTextIcon, permission: 'audit.view' },

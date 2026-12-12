@@ -311,7 +311,7 @@ export function WebOrdersPage() {
               </TableHeader>
               <TableBody>
                 {rows.map((o) => {
-                  const status = statusBadge(o.status)
+                  const status = statusBadge(o.status, o.fulfilment)
                   const payment = paymentBadge(o.payment_status)
                   const isSelected = selected.includes(o.id)
                   return (
@@ -327,7 +327,9 @@ export function WebOrdersPage() {
                       <TableCell className="hidden text-sm whitespace-nowrap md:table-cell">{formatDateTime(o.placed_at, timeZone)}</TableCell>
                       <TableCell className="text-sm">
                         {o.contact_name}
-                        {(o.contact_phone || o.district) && <div className="text-xs text-muted-foreground">{[o.contact_phone, o.district].filter(Boolean).join(' · ')}</div>}
+                        {(o.contact_phone || o.district || o.fulfilment === 'pickup') && (
+                          <div className="text-xs text-muted-foreground">{[o.contact_phone, o.fulfilment === 'pickup' ? t('webOrders.board.pickupAt', { name: o.pickup_point_name ?? '' }) : o.district].filter(Boolean).join(' · ')}</div>
+                        )}
                         <RiskIndicator risk={o.risk} orderNumber={o.number} />
                       </TableCell>
                       <TableCell className="hidden text-sm lg:table-cell">

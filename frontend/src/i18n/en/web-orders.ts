@@ -498,4 +498,22 @@ export const webOrders = {
   'webOrders.blocked.actions': 'Actions',
   'webOrders.blocked.unblockNumber': 'Unblock {phone}',
   'webOrders.blocked.unblockGeneric': 'Unblock number?',
+
+  // BD3: click & collect.
+  'webOrders.action.ready': 'Ready for pickup',
+  'webOrders.action.collected': 'Mark collected',
+  'webOrders.status.ready_for_pickup': 'Ready for pickup',
+  'webOrders.status.collected': 'Collected',
+  'webOrders.detail.pickupPoint': 'Pickup point',
+  'webOrders.detail.readyAt': 'Ready since {date}',
+  'webOrders.board.pickupAt': 'Pickup: {name}',
+  'webOrders.do.ready.title': 'Mark {number} ready for pickup?',
+  'webOrders.do.ready.description': 'The order is packed and waiting at {name}. The customer gets a text message to come and collect it.',
+  'webOrders.do.ready.submit': 'Mark ready for pickup',
+  'webOrders.do.ready.success': '{number} is ready for pickup.',
+  'webOrders.do.ready.notePlaceholder': 'e.g. At the counter, ask for Rahim',
+  'webOrders.do.collect.title': 'Mark {number} as collected?',
+  'webOrders.do.collect.description': 'Use this once the customer has picked the order up. Cash on delivery is recorded separately with "Record COD payment".',
+  'webOrders.do.collect.submit': 'Mark as collected',
+  'webOrders.do.collect.success': '{number} marked as collected.',
 } as const satisfies Messages

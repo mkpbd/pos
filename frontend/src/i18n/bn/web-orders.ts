@@ -498,4 +498,22 @@ export const webOrders: Translations<typeof en> = {
   'webOrders.blocked.actions': 'কাজ',
   'webOrders.blocked.unblockNumber': '{phone} আনব্লক করুন',
   'webOrders.blocked.unblockGeneric': 'নম্বর আনব্লক করবেন?',
+
+  // BD3: ক্লিক অ্যান্ড কালেক্ট।
+  'webOrders.action.ready': 'সংগ্রহের জন্য প্রস্তুত',
+  'webOrders.action.collected': 'সংগ্রহ হয়েছে চিহ্নিত করুন',
+  'webOrders.status.ready_for_pickup': 'সংগ্রহের জন্য প্রস্তুত',
+  'webOrders.status.collected': 'সংগ্রহ করা হয়েছে',
+  'webOrders.detail.pickupPoint': 'পিকআপ পয়েন্ট',
+  'webOrders.detail.readyAt': '{date} থেকে প্রস্তুত',
+  'webOrders.board.pickupAt': 'পিকআপ: {name}',
+  'webOrders.do.ready.title': '{number} সংগ্রহের জন্য প্রস্তুত চিহ্নিত করবেন?',
+  'webOrders.do.ready.description': 'অর্ডারটি প্যাক হয়ে {name}-এ অপেক্ষা করছে। ক্রেতা এসে নিয়ে যাওয়ার জন্য একটি এসএমএস পাবেন।',
+  'webOrders.do.ready.submit': 'সংগ্রহের জন্য প্রস্তুত চিহ্নিত করুন',
+  'webOrders.do.ready.success': '{number} সংগ্রহের জন্য প্রস্তুত।',
+  'webOrders.do.ready.notePlaceholder': 'যেমন কাউন্টারে, রহিমকে জিজ্ঞেস করুন',
+  'webOrders.do.collect.title': '{number} সংগ্রহ হয়েছে চিহ্নিত করবেন?',
+  'webOrders.do.collect.description': 'ক্রেতা অর্ডারটি নিয়ে যাওয়ার পর এটি ব্যবহার করুন। ক্যাশ অন ডেলিভারি আলাদাভাবে "COD পেমেন্ট রেকর্ড করুন" দিয়ে লিখুন।',
+  'webOrders.do.collect.submit': 'সংগ্রহ হয়েছে চিহ্নিত করুন',
+  'webOrders.do.collect.success': '{number} সংগ্রহ হয়েছে চিহ্নিত করা হলো।',
 }

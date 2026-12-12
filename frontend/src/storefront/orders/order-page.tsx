@@ -21,7 +21,7 @@ import { privatePage, useDocumentMeta } from '../use-document-meta'
 import { PaymentDueCard } from '../payments/payment-due-card'
 import { trackPurchase } from '../tracking/payloads'
 import { useTrackOnce } from '../tracking/use-track-once'
-import { AwaitingConfirmationNote, OrderAddressCard, OrderDeliveryCard, OrderItemsCard, OrderStatusBadge, OrderTimeline, OrderTotalsCard, PaymentInstructionsCard } from './order-view'
+import { AwaitingConfirmationNote, OrderAddressCard, OrderDeliveryCard, OrderItemsCard, OrderPickupCard, OrderStatusBadge, OrderTimeline, OrderTotalsCard, PaymentInstructionsCard } from './order-view'
 
 /**
  * /order/:number — the confirmation page right after placing an order ("Thank you…") and the
@@ -113,7 +113,7 @@ function OrderTemplatePage({ order, thankYou, accountLink, fallback }: { order: 
   const { t } = useLocale()
   const runtime = useMemo<StorePageRuntime>(
     () => ({
-      context: { template: 'order', store: storeContext(bootstrap), order: orderContext(order, orderStatusLabel(t, order.status, order.status_label)) },
+      context: { template: 'order', store: storeContext(bootstrap), order: orderContext(order, orderStatusLabel(t, order.status, order.status_label, order.fulfilment)) },
       order: { order, thankYou, accountLink },
     }),
     [bootstrap, order, thankYou, accountLink, t],
@@ -171,7 +171,7 @@ export function OrderDetails({
           <h1 className="text-3xl font-extrabold lg:text-4xl">{rich(t('orders.title'), { number: <span data-testid="order-number">{order.number}</span> })}</h1>
         )}
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-          <OrderStatusBadge label={orderStatusLabel(t, order.status, order.status_label)} />
+          <OrderStatusBadge label={orderStatusLabel(t, order.status, order.status_label, order.fulfilment)} />
           <span>{rich(t('orders.placedAt'), { date: <time dateTime={order.placed_at}>{formatDateTime(order.placed_at)}</time> })}</span>
         </p>
         <AwaitingConfirmationNote status={order.status} className="self-start" />
@@ -192,7 +192,7 @@ export function OrderDetails({
           {show.items && <OrderItemsCard lines={order.lines} currency={order.currency} />}
           {side && (
             <div className="grid gap-6 md:grid-cols-2">
-              {show.address && <OrderAddressCard address={order.shipping_address} />}
+              {show.address && (order.pickup_point ? <OrderPickupCard point={order.pickup_point} /> : <OrderAddressCard address={order.shipping_address} />)}
               {show.delivery && <OrderDeliveryCard order={order} />}
             </div>
           )}

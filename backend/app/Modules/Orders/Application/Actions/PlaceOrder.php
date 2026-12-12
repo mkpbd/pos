@@ -36,6 +36,7 @@ use App\Modules\Shared\Domain\CampaignAttribution;
 use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
 use App\Modules\Shared\Domain\ValueObjects\Decimal;
 use App\Modules\Shared\Domain\ValueObjects\Money;
+use App\Modules\Shipping\Application\Contracts\PickupPointDirectory;
 use App\Modules\Shipping\Domain\ShippingFee;
 use App\Modules\Storefront\Application\Queries\StorefrontConfig;
 use Illuminate\Support\Facades\DB;
@@ -95,6 +96,8 @@ class PlaceOrder
         private readonly CodRiskPolicy $codRisk,
         // BD1c: the advance delivery charge of shoppers' COD orders.
         private readonly CodAdvancePolicy $codAdvance,
+        // BD3: click & collect.
+        private readonly PickupPointDirectory $pickupPoints,
     ) {}
 
     /**
@@ -167,7 +170,11 @@ class PlaceOrder
         if ($customer === null && $staffId === null && ! $settings->guest_checkout_enabled) {
             throw new BusinessRuleViolation('GUEST_CHECKOUT_DISABLED', 'Please sign in or create an account to place your order.');
         }
-        $store = $this->fulfilmentStore($organizationId, $settings->fulfilment_store_id);
+        // BD3: a pickup order is fulfilled from the pickup point's store.
+        $pickupPointId = is_string($data['pickup_point_id'] ?? null) && $data['pickup_point_id'] !== '' ? $data['pickup_point_id'] : null;
+        $store = $pickupPointId === null
+            ? $this->fulfilmentStore($organizationId, $settings->fulfilment_store_id)
+            : $this->pickupStore($organizationId, $pickupPointId);
 
         [$order, $token] = DB::transaction(function () use ($owner, $lines, $customer, $data, $client, $organizationId, $store, $locale, $staffId) {
             $customerId = $customer['customer_id'] ?? null;
@@ -197,16 +204,23 @@ class PlaceOrder
                 ]);
             }
 
-            $address = $this->address($customer, $data, $quote['saved_address']);
+            // BD3: a pickup order has no address.
+            $pickup = $quote['pickup'];
+            if ($quote['pickup_error'] !== null) {
+                throw ValidationException::withMessages($quote['pickup_error']);
+            }
+            $address = $pickup !== null ? null : $this->address($customer, $data, $quote['saved_address']);
             // BD2a: a district with delivery areas needs one of them; the order keeps its name and id.
             if ($quote['area_error'] !== null) {
                 throw ValidationException::withMessages($quote['area_error']);
             }
-            $address['area'] = $quote['area']['name'] ?? $address['area'];
-            $address['area_id'] = $quote['area']['id'] ?? null;
+            if ($address !== null) {
+                $address['area'] = $quote['area']['name'] ?? $address['area'];
+                $address['area_id'] = $quote['area']['id'] ?? null;
+            }
             if ($quote['method'] === null) {
                 throw new BusinessRuleViolation('SHIPPING_UNAVAILABLE', 'We do not deliver to this district with the chosen delivery method. Choose another delivery method or address.', [
-                    'district_id' => $address['district_id'],
+                    'district_id' => $address['district_id'] ?? null,
                     'shipping_method_id' => $data['shipping_method_id'] ?? null,
                     'available_methods' => array_column($preview['shipping_methods'], 'id'),
                 ]);
@@ -216,7 +230,7 @@ class PlaceOrder
             // BD1b: shoppers' orders (not staff-entered ones) — no cash on delivery to a blocked number.
             $shopperOrder = ($data['source'] ?? Order::SOURCE_STOREFRONT) !== Order::SOURCE_STAFF;
             if ($shopperOrder && $paymentMethod === OrderPaymentMethod::CashOnDelivery) {
-                $this->codRisk->ensureCodAvailable([$data['contact']['phone'] ?? null, $address['phone']]);
+                $this->codRisk->ensureCodAvailable([$data['contact']['phone'] ?? null, $address['phone'] ?? null]);
             }
             $currency = $preview['currency'];
             $codFee = $paymentMethod === OrderPaymentMethod::CashOnDelivery
@@ -254,7 +268,7 @@ class PlaceOrder
             $status = $initiation->awaitsPayment ? OrderStatus::PendingPayment : OrderStatus::Confirmed;
             $holdHours = (int) ($payment['settings']['hold_hours'] ?? 48);
             // BD1c: a shopper's COD order may owe the delivery charge in advance (Send Money) — instead of the call.
-            $advance = $shopperOrder && $paymentMethod === OrderPaymentMethod::CashOnDelivery
+            $advance = $shopperOrder && $paymentMethod === OrderPaymentMethod::CashOnDelivery && $pickup === null
                 ? $this->codAdvance->advanceFor((string) $data['contact']['phone'], $preview['shipping_total'], $codFee->amount(), $total->amount(), $currency)
                 : null;
             if ($advance !== null) {
@@ -283,6 +297,10 @@ class PlaceOrder
                 'shipping_method_name' => $method['name'],
                 'eta_min_days' => $method['eta_min_days'],
                 'eta_max_days' => $method['eta_max_days'],
+                // BD3: collected at a pickup point (no address, no delivery fee).
+                'fulfilment' => $pickup === null ? Order::FULFILMENT_DELIVERY : Order::FULFILMENT_PICKUP,
+                'pickup_point_id' => $pickup['id'] ?? null,
+                'pickup_point_name' => $pickup['name'] ?? null,
                 'currency' => $currency,
                 'tax_mode' => $quote['tax_mode'],
                 'subtotal' => $preview['subtotal'],
@@ -375,13 +393,15 @@ class PlaceOrder
                 $this->redemptions->record($orderId, $number, $customer['customer_id'] ?? null, $customer['account_id'] ?? null, $data['contact']['email'] ?? null, $quote['redemptions'], $data['contact']['phone'] ?? null);
             }
 
-            OrderAddress::query()->create($address + [
-                'organization_id' => $organizationId,
-                'order_id' => $orderId,
-                'kind' => 'shipping',
-                'email' => $data['contact']['email'] ?? null,
-                'created_at' => $now,
-            ]);
+            if ($address !== null) {
+                OrderAddress::query()->create($address + [
+                    'organization_id' => $organizationId,
+                    'order_id' => $orderId,
+                    'kind' => 'shipping',
+                    'email' => $data['contact']['email'] ?? null,
+                    'created_at' => $now,
+                ]);
+            }
             OrderStatusChange::query()->create([
                 'organization_id' => $organizationId,
                 'order_id' => $orderId,
@@ -479,6 +499,28 @@ class PlaceOrder
         $store = $storeId === null ? null : $this->branches->store($storeId, $organizationId);
         if ($store === null || ! $store['is_active'] || ! $store['branch_is_active']) {
             throw new BusinessRuleViolation('CHECKOUT_UNAVAILABLE', 'Online ordering is not available right now. Please try again later.', ['reason' => 'no_fulfilment_store']);
+        }
+
+        return $store;
+    }
+
+    /**
+     * BD3: the store of the pickup point a pickup order is collected from. An unknown or
+     * inactive pickup point is a field error; a closed store or branch makes pickup unavailable.
+     *
+     * @return array{id: string, branch_id: string}
+     *
+     * @throws ValidationException
+     */
+    private function pickupStore(string $organizationId, string $pickupPointId): array
+    {
+        $pickup = $this->pickupPoints->find($pickupPointId);
+        if ($pickup === null || ! $pickup['is_active']) {
+            throw ValidationException::withMessages(['pickup_point_id' => ['Choose one of the pickup points.']]);
+        }
+        $store = $this->branches->store($pickup['store_id'], $organizationId);
+        if ($store === null || ! $store['is_active'] || ! $store['branch_is_active']) {
+            throw new BusinessRuleViolation('CHECKOUT_UNAVAILABLE', 'Pickup at this store is not available right now. Please choose another option.', ['reason' => 'pickup_point_closed']);
         }
 
         return $store;

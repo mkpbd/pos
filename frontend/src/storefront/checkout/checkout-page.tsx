@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { useForm, useWatch, type Resolver, type UseFormReturn } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
-import { ChevronDownIcon, CircleAlertIcon, Loader2Icon, LockIcon, ShoppingBagIcon, TruckIcon } from 'lucide-react'
+import { ChevronDownIcon, CircleAlertIcon, Loader2Icon, LockIcon, ShoppingBagIcon, StoreIcon, TruckIcon } from 'lucide-react'
 import { ApiError } from '@/lib/api/client'
 import { isZeroDecimal } from '@/lib/money'
 import { cn } from '@/lib/utils'
@@ -20,7 +20,7 @@ import { formatPrice } from '../money'
 import type { MessageKey } from '../i18n/en'
 import { useLocale } from '../i18n/locale'
 import { checkoutKeys, customerKeys, localized, setLocalizedData } from '../store-keys'
-import type { Cart, CartCoupon, CheckoutEmailMode, CodAdvance, CheckoutOptions, CheckoutPreview, Customer, CustomerAddress, DeliveryArea, GeoId, ShippingMethod } from '../types'
+import type { Cart, CartCoupon, CheckoutEmailMode, CodAdvance, CheckoutOptions, CheckoutPreview, Customer, CustomerAddress, DeliveryArea, GeoId, PickupPoint, ShippingMethod } from '../types'
 import { privatePage, useDocumentMeta } from '../use-document-meta'
 import { checkoutPhoneCode, useCheckoutOptionsQuery, useCheckoutPreviewQuery, useDeliveryAreasQuery, usePlaceOrderMutation } from './api'
 import { etaLabel, feeNote, goodsTotal, methodFee } from './delivery'
@@ -222,6 +222,12 @@ function CheckoutForm({ layout, customer, addresses, options, cart }: { layout: 
     shouldFocusError: false,
   })
   const { control } = form
+  // BD3: click & collect — the pickup points on offer and whether home delivery is available at all.
+  const pickupPoints = useMemo(() => options.pickup_points ?? [], [options.pickup_points])
+  const deliveryAvailable = options.delivery_available ?? true
+  const fulfilment = useWatch({ control, name: 'fulfilment' })
+  const pickupPointId = useWatch({ control, name: 'pickup_point_id' })
+  const pickup = fulfilment === 'pickup' && pickupPoints.length > 0
   const addressChoice = useWatch({ control, name: 'address_choice' })
   const divisionId = useWatch({ control, name: 'division_id' })
   const districtId = useWatch({ control, name: 'district_id' })
@@ -252,30 +258,43 @@ function CheckoutForm({ layout, customer, addresses, options, cart }: { layout: 
     return list?.find((item) => String(item.id) === value)?.id ?? value
   }
 
+  // BD3: pickup only when the store cannot deliver; the only pickup point is chosen for the shopper.
+  useEffect(() => {
+    if (pickupPoints.length === 0) {
+      if (fulfilment !== 'delivery') form.setValue('fulfilment', 'delivery')
+      return
+    }
+    if (!deliveryAvailable && fulfilment !== 'pickup') form.setValue('fulfilment', 'pickup')
+    if (fulfilment === 'pickup' && pickupPoints.length === 1 && pickupPointId !== pickupPoints[0]!.id) form.setValue('pickup_point_id', pickupPoints[0]!.id)
+  }, [pickupPoints, deliveryAvailable, fulfilment, pickupPointId, form])
+
   // BD1b: the numbers go along (once valid) so the preview can say whether cash on delivery is allowed for them.
   const previewInput = withCheckoutPhones(
-    toPreviewInput({ address_choice: addressChoice, division_id: divisionId, district_id: districtId, area_id: areaId, shipping_method_id: shippingMethodId, payment_method: paymentMethod }, geoId),
+    toPreviewInput(
+      { fulfilment: pickup ? 'pickup' : 'delivery', pickup_point_id: pickupPointId, address_choice: addressChoice, division_id: divisionId, district_id: districtId, area_id: areaId, shipping_method_id: shippingMethodId, payment_method: paymentMethod },
+      geoId,
+    ),
     contactPhone,
-    addressPhone,
+    pickup ? '' : addressPhone,
   )
   const [settledInput, debouncing] = useDebouncedValue(previewInput, PREVIEW_DEBOUNCE_MS)
   const preview = useCheckoutPreviewQuery(settledInput, true)
   const current = preview.isPlaceholderData ? null : (preview.data ?? null)
   const shown = preview.data ?? null
   const updating = debouncing || preview.isFetching
-  const deliveryPending = !settledInput.shipping_address_id && !settledInput.address
+  const deliveryPending = pickup ? !settledInput.pickup_point_id : !settledInput.shipping_address_id && !settledInput.address
   const needsAttention = (cart ? cartNeedsAttention(cart) : false) || (current?.issues.length ?? 0) > 0
   const methods = shown?.shipping_methods ?? []
-  const selectedMethod = methods.find((m) => m.id === shippingMethodId) ?? null
+  const selectedMethod = pickup ? null : (methods.find((m) => m.id === shippingMethodId) ?? null)
 
   // Take the server's delivery choice when ours is not offered for this address.
   useEffect(() => {
-    if (!current) return
+    if (!current || pickup) return
     const offered = current.shipping_methods
     if (offered.some((m) => m.id === shippingMethodId)) return
     const next = current.shipping_method_id && offered.some((m) => m.id === current.shipping_method_id) ? current.shipping_method_id : offered.length === 1 ? offered[0]!.id : ''
     if (next !== shippingMethodId) form.setValue('shipping_method_id', next)
-  }, [current, shippingMethodId, form])
+  }, [current, shippingMethodId, form, pickup])
 
   // Cash on delivery is not offered by every delivery method, nor (BD1b) for a blocked number.
   const codBlockedForNumber = codUnavailable(shown)
@@ -453,17 +472,24 @@ function CheckoutForm({ layout, customer, addresses, options, cart }: { layout: 
                 : null
             }
           />
-          <AddressSection form={form} customer={customer} addresses={addresses} divisions={divisions} districts={districts} areas={areaList} />
-          <DeliverySection
-            form={form}
-            methods={methods}
-            preview={shown}
-            deliveryPending={deliveryPending}
-            loading={updating && methods.length === 0}
-            error={preview.error}
-            currency={shown?.currency ?? null}
-            freeShipping={Boolean(cart?.free_shipping) || (shown?.promotions ?? []).some((p) => p.kind === 'shipping')}
-          />
+          {pickupPoints.length > 0 && <FulfilmentSection form={form} deliveryAvailable={deliveryAvailable} />}
+          {pickup ? (
+            <PickupSection form={form} points={pickupPoints} />
+          ) : (
+            <>
+              <AddressSection form={form} customer={customer} addresses={addresses} divisions={divisions} districts={districts} areas={areaList} />
+              <DeliverySection
+                form={form}
+                methods={methods}
+                preview={shown}
+                deliveryPending={deliveryPending}
+                loading={updating && methods.length === 0}
+                error={preview.error}
+                currency={shown?.currency ?? null}
+                freeShipping={Boolean(cart?.free_shipping) || (shown?.promotions ?? []).some((p) => p.kind === 'shipping')}
+              />
+            </>
+          )}
           <PaymentSection form={form} options={options} selectedMethod={selectedMethod} currency={shown?.currency ?? null} codBlockedForNumber={codBlockedForNumber} codAdvance={codAdvanceOf(shown)} />
           <NotesSection form={form} />
 
@@ -553,6 +579,74 @@ function ContactSection({ form, emailMode, phoneCheck }: { form: Form; emailMode
 }
 
 type GeoQuery = { data?: { id: GeoId; name: string; name_bn: string | null }[]; isPending: boolean; isError: boolean }
+
+/** BD3: home delivery or pick up at a store (shown only when the store has pickup points). */
+function FulfilmentSection({ form, deliveryAvailable }: { form: Form; deliveryAvailable: boolean }) {
+  const { t } = useLocale()
+  return (
+    <fieldset className={sectionClass} data-testid="fulfilment-section">
+      <legend className="float-left w-full">
+        <h2 className={headingClass}>{t('checkout.fulfilment.heading')}</h2>
+      </legend>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <RadioCard value="delivery" registered={form.register('fulfilment')} invalid={undefined} disabled={!deliveryAvailable} testId="fulfilment-option">
+          <span className="flex items-center gap-2 font-semibold text-sf-heading">
+            <TruckIcon aria-hidden className="size-4" />
+            {t('checkout.fulfilment.delivery')}
+          </span>
+          <span className="block text-sm">{deliveryAvailable ? t('checkout.fulfilment.deliveryHint') : t('checkout.fulfilment.deliveryUnavailable')}</span>
+        </RadioCard>
+        <RadioCard value="pickup" registered={form.register('fulfilment')} invalid={undefined} testId="fulfilment-option">
+          <span className="flex items-center gap-2 font-semibold text-sf-heading">
+            <StoreIcon aria-hidden className="size-4" />
+            {t('checkout.fulfilment.pickup')}
+          </span>
+          <span className="block text-sm">{t('checkout.fulfilment.pickupHint')}</span>
+        </RadioCard>
+      </div>
+    </fieldset>
+  )
+}
+
+/** BD3: the store to collect the order from. */
+function PickupSection({ form, points }: { form: Form; points: PickupPoint[] }) {
+  const errors = form.formState.errors
+  const errorId = useId()
+  const { t } = useLocale()
+  const errorText = useErrorText()
+  const invalid = errors.pickup_point_id ? true : undefined
+  return (
+    <fieldset className={sectionClass} aria-describedby={errors.pickup_point_id ? errorId : undefined} data-testid="pickup-section">
+      <legend className="float-left w-full">
+        <h2 className={cn(headingClass, 'flex items-center gap-2')}>
+          <StoreIcon aria-hidden className="size-5" />
+          {t('checkout.pickup.heading')}
+        </h2>
+      </legend>
+      <p className="text-sm">{t('checkout.pickup.choose')}</p>
+      <div className="flex flex-col gap-3">
+        {points.map((point) => (
+          <RadioCard key={point.id} value={point.id} registered={form.register('pickup_point_id')} invalid={invalid} testId="pickup-option">
+            <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <span className="font-semibold text-sf-heading">{point.name}</span>
+              <span className="font-semibold text-sf-heading">{t('checkout.pickup.free')}</span>
+            </span>
+            {(point.branch.address || point.branch.phone) && (
+              <span className="block text-sm">{[point.branch.address, point.branch.phone].filter(Boolean).join(' · ')}</span>
+            )}
+            {point.instructions && <span className="block text-xs">{point.instructions}</span>}
+          </RadioCard>
+        ))}
+      </div>
+      <p className="text-xs">{t('checkout.pickup.readyNote')}</p>
+      {errors.pickup_point_id && (
+        <p id={errorId} className="text-sm text-sf-sale">
+          {errorText(errors.pickup_point_id.message)}
+        </p>
+      )}
+    </fieldset>
+  )
+}
 
 function AddressSection({ form, customer, addresses, divisions, districts, areas }: { form: Form; customer: Customer | null; addresses: CustomerAddress[]; divisions: GeoQuery; districts: GeoQuery; areas: DeliveryArea[] }) {
   const choice = useWatch({ control: form.control, name: 'address_choice' })

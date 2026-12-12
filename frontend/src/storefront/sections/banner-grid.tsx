@@ -49,7 +49,7 @@ function Tile({ banner, className }: { banner: StoreBanner; className?: string }
     // data-b-banner: the store builder's canvas finds the banner under a drop or a double-click.
     // R1: one tile per row below 640 px: the tile takes its picture's shape (picture-only tiles show it whole); tiles with text keep their minimum height.
     <li
-      className={cn('group relative overflow-hidden rounded-sf-card max-sm:aspect-(--sf-banner-ratio)', text ? 'min-h-56' : 'sm:min-h-56', bannerFallbackClass(banner), className)}
+      className={cn('group relative w-full overflow-hidden rounded-sf-card max-sm:aspect-(--sf-banner-ratio)', text ? 'min-h-56' : 'sm:min-h-56', bannerFallbackClass(banner), className)}
       style={phoneBannerRatio(banner, 4 / 3)}
       data-b-banner={banner.id}
     >

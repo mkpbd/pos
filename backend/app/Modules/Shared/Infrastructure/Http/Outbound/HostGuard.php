@@ -1,13 +1,15 @@
 <?php
 
-namespace App\Modules\Sms\Infrastructure\Gateways;
+namespace App\Modules\Shared\Infrastructure\Http\Outbound;
 
 /**
- * BD1a: server-side request forgery guard for the merchant-configured SMS gateway address.
- * Only https (http only when `sms.allow_insecure_http` and not in production); the host is
- * resolved and every address must be public — loopback, private, link-local (cloud metadata),
- * carrier-grade NAT, multicast, reserved and documentation ranges are refused unless
- * `sms.allow_private_hosts`. IP-literal hosts are checked the same way.
+ * BD1a: server-side request forgery guard for merchant-configured addresses (the SMS gateway;
+ * WH1: webhook endpoints — moved here from Sms). Only https (http only when the caller allows it
+ * and not in production); the host is resolved and every address must be public — loopback,
+ * private, link-local (cloud metadata), carrier-grade NAT, multicast, reserved and documentation
+ * ranges are refused unless the caller allows private hosts (its own config: `sms.*`,
+ * `webhooks.*`). IP-literal hosts are checked the same way. Callers connect to `ips[0]`
+ * (CURLOPT_RESOLVE) so a second DNS answer cannot point elsewhere.
  */
 final class HostGuard
 {
@@ -25,7 +27,7 @@ final class HostGuard
     /**
      * @return array{error: ?string, retryable: bool, host: string, port: int, ips: list<string>}
      */
-    public function inspect(string $url): array
+    public function inspect(string $url, bool $allowPrivate = false, bool $allowInsecureHttp = false): array
     {
         $parts = parse_url(trim($url));
         $parts = is_array($parts) ? $parts : [];
@@ -34,11 +36,10 @@ final class HostGuard
         $port = (int) ($parts['port'] ?? ($scheme === 'http' ? 80 : 443));
         $refuse = fn (string $error = 'blocked_host', bool $retryable = false) => ['error' => $error, 'retryable' => $retryable, 'host' => $host, 'port' => $port, 'ips' => []];
 
-        if ($host === '' || ! self::schemeAllowed($scheme)) {
+        if ($host === '' || ! self::schemeAllowed($scheme, $allowInsecureHttp)) {
             return $refuse();
         }
 
-        $allowPrivate = (bool) config('sms.allow_private_hosts', false);
         if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
             $ips = [$host];
         } else {
@@ -62,17 +63,12 @@ final class HostGuard
         return ['error' => null, 'retryable' => false, 'host' => $host, 'port' => $port, 'ips' => array_values($ips)];
     }
 
-    /** https always; http only when allowed and not in production. */
-    public static function schemeAllowed(string $scheme): bool
+    /** https always; http only when the caller allows it and not in production. */
+    public static function schemeAllowed(string $scheme, bool $allowInsecureHttp = false): bool
     {
         $scheme = strtolower($scheme);
 
-        return $scheme === 'https' || ($scheme === 'http' && self::insecureHttpAllowed());
-    }
-
-    public static function insecureHttpAllowed(): bool
-    {
-        return (bool) config('sms.allow_insecure_http', false) && ! app()->isProduction();
+        return $scheme === 'https' || ($scheme === 'http' && $allowInsecureHttp && ! app()->isProduction());
     }
 
     public static function isPublic(string $ip): bool

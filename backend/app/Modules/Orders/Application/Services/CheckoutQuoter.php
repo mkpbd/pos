@@ -12,6 +12,7 @@ use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Shared\Domain\BangladeshMobile;
 use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
 use App\Modules\Shared\Domain\ValueObjects\Money;
+use App\Modules\Shipping\Application\Contracts\PickupPointDirectory;
 use App\Modules\Shipping\Application\Contracts\ShippingRates;
 use App\Modules\Shipping\Domain\ParcelWeight;
 use App\Modules\Shipping\Domain\ShippingFee;
@@ -48,6 +49,8 @@ class CheckoutQuoter
         // BD2a: the variants' weights.
         private readonly ProductDirectory $products,
         private readonly TenantContext $tenant,
+        // BD3: click & collect.
+        private readonly PickupPointDirectory $pickupPoints,
     ) {}
 
     /**
@@ -124,9 +127,23 @@ class CheckoutQuoter
         $view = $quote['cart'];
         $currency = $view['currency'];
 
+        // BD3: a pickup point instead of an address — no district, no delivery fee, a synthetic
+        // "method" named after it (cash on delivery allowed, no COD fee, ETA 0).
+        $pickup = null;
+        $pickupError = null;
+        if (is_string($input['pickup_point_id'] ?? null) && $input['pickup_point_id'] !== '') {
+            $pickup = $this->pickupPoints->find($input['pickup_point_id']);
+            if ($pickup === null || ! $pickup['is_active']) {
+                $pickup = null;
+                $pickupError = ['pickup_point_id' => ['Choose one of the pickup points.']];
+            }
+        }
+
         $savedAddress = null;
         $districtId = null;
-        if ($customerId !== null && is_string($input['shipping_address_id'] ?? null)) {
+        if ($pickup !== null) {
+            // No address is priced for a pickup order.
+        } elseif ($customerId !== null && is_string($input['shipping_address_id'] ?? null)) {
             $savedAddress = $this->addresses->find($customerId, $input['shipping_address_id']);
             $districtId = $savedAddress['district']['id'] ?? null;
         } elseif (is_numeric($input['address']['district_id'] ?? null)) {
@@ -145,6 +162,9 @@ class CheckoutQuoter
         // The preview picks the only method there is; placement insists on the shopper's choice.
         if ($method === null && $autoPickMethod && count($methods) === 1) {
             $method = $methods[0];
+        }
+        if ($pickup !== null) {
+            $method = self::pickupMethod($pickup);
         }
 
         $goods = Money::of($view['total'], $currency);
@@ -191,13 +211,16 @@ class CheckoutQuoter
                 'shipping_total' => $delivery->amount(),
                 'shipping_discount' => $shippingDiscount->amount(),
                 // BD2a: the chosen method's fee before free_over / promotions, explained.
-                'shipping_breakdown' => $method === null ? null : self::breakdown($method),
+                'shipping_breakdown' => $method === null || $pickup !== null ? null : self::breakdown($method),
                 'cod_fee' => $codFee->amount(),
                 'total' => $total->amount(),
                 'currency' => $currency,
                 'prices_include_tax' => $view['prices_include_tax'],
                 'shipping_methods' => $methods,
                 'shipping_method_id' => $method['id'] ?? null,
+                // BD3: `pickup` with the pickup point, else `delivery`.
+                'fulfilment' => $pickup === null ? 'delivery' : 'pickup',
+                'pickup_point_id' => $pickup['id'] ?? null,
                 'payment_method' => $paymentMethod,
                 'promotions' => $shownPromotions,
                 'coupon_code' => $couponCode,
@@ -217,6 +240,24 @@ class CheckoutQuoter
             'coupon_code' => $couponCode,
             'area' => $area,
             'area_error' => $areaError,
+            // BD3.
+            'pickup' => $pickup,
+            'pickup_error' => $pickupError,
+        ];
+    }
+
+    /**
+     * BD3: the delivery "method" of a pickup order — free, cash on delivery allowed, no ETA.
+     *
+     * @param  array{id: string, name: string}  $pickup
+     * @return array<string, mixed>
+     */
+    public static function pickupMethod(array $pickup): array
+    {
+        return [
+            'id' => null, 'name' => $pickup['name'], 'description' => null, 'fee' => '0.00', 'free_over' => null,
+            'cod_allowed' => true, 'cod_fee' => '0.00', 'eta_min_days' => 0, 'eta_max_days' => 0,
+            'base_fee' => '0.00', 'area_adjustment' => '0.00', 'weight_fee' => '0.00',
         ];
     }
 

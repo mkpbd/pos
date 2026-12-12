@@ -82,6 +82,8 @@ Route::prefix('web-orders')->middleware(['auth:sanctum', 'tenant'])->group(funct
         Route::post('{webOrder}/confirm', [WebOrderController::class, 'confirm'])->whereUuid('webOrder');
         Route::post('bulk/confirm', [WebOrderController::class, 'bulkConfirm']);
         Route::post('{webOrder}/ship', [WebOrderController::class, 'ship'])->whereUuid('webOrder');
+        // BD3: a pickup order is ready for pickup (no courier).
+        Route::post('{webOrder}/ready', [WebOrderController::class, 'ready'])->whereUuid('webOrder');
         Route::post('{webOrder}/shipment/events', [WebOrderController::class, 'shipmentEvent'])->whereUuid('webOrder');
         Route::post('{webOrder}/deliver', [WebOrderController::class, 'deliver'])->whereUuid('webOrder');
         Route::post('{webOrder}/record-cod-payment', [WebOrderController::class, 'recordCodPayment'])->whereUuid('webOrder');

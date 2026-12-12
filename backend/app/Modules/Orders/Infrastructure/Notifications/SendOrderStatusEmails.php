@@ -13,7 +13,7 @@ use Throwable;
 /**
  * BD2b: the shopper's "on its way" (→ shipped) and "delivered" (→ delivered) e-mails to the
  * order's contact address, while the store's `email_shipped` / `email_delivered` is on. Orders
- * without an e-mail address get none. Links: the store's track page; for a delivered account
+ * without an e-mail address get none; BD3: pickup orders get none either. Links: the store's track page; for a delivered account
  * order the account order page (where the items can be reviewed). A failure is reported, never
  * thrown — the order and its workflow stand.
  */
@@ -45,7 +45,8 @@ class SendOrderStatusEmails
                 /** @var Order|null $order */
                 $order = Order::query()->find($event->orderId);
                 $email = trim((string) $order?->contact_email);
-                if ($order === null || $email === '') {
+                // BD3: the courier e-mails do not fit a pickup order (its text message says "ready").
+                if ($order === null || $email === '' || $order->isPickup()) {
                     return;
                 }
 

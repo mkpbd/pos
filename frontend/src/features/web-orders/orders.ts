@@ -14,7 +14,9 @@ import { compareDecimal, subtractDecimal } from '@/lib/money'
  */
 
 /** Button label on the order page for each action. */
-export function actionLabel(action: WebOrderAction): string {
+/** BD3: a pickup order is "collected", not "delivered". */
+export function actionLabel(action: WebOrderAction, fulfilment?: string | null): string {
+  if (action === 'deliver' && fulfilment === 'pickup') return translate('webOrders.action.collected')
   return translate(`webOrders.action.${action}`)
 }
 
@@ -63,10 +65,13 @@ export function serverLabel(label: string | null | undefined, ours: string): str
   return label && currentI18n().locale === 'en' ? label : ours
 }
 
-/** Unknown values from a newer server still render, just unstyled. */
-export function statusBadge(status: string): { label: string; variant: BadgeVariant } {
+/** Unknown values from a newer server still render, just unstyled. BD3: a pickup order's `shipped` / `delivered` read "Ready for pickup" / "Collected". */
+export function statusBadge(status: string, fulfilment?: string | null): { label: string; variant: BadgeVariant } {
   const variant = ORDER_STATUS_VARIANT[status as WebOrderStatus]
-  return variant ? { label: translate(`webOrders.status.${status as WebOrderStatus}`), variant } : { label: status, variant: 'outline' }
+  if (!variant) return { label: status, variant: 'outline' }
+  if (fulfilment === 'pickup' && status === 'shipped') return { label: translate('webOrders.status.ready_for_pickup'), variant }
+  if (fulfilment === 'pickup' && status === 'delivered') return { label: translate('webOrders.status.collected'), variant }
+  return { label: translate(`webOrders.status.${status as WebOrderStatus}`), variant }
 }
 
 export function paymentBadge(status: string, t: AdminTranslate = translate): { label: string; variant: BadgeVariant } {

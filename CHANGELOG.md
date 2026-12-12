@@ -4,6 +4,30 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### BD3 — Click & collect
+
+#### Added
+- Storefront → Shipping → *Pickup points* (`/storefront/shipping/pickup-points`, `shipping.manage`): one pickup point per store (name, instructions, active, order). The storefront checkout offers *Pick up at store* next to *Home delivery* whenever a pickup point is open; a pickup order needs no address, district or delivery method and pays no delivery fee (COD stays allowed, no COD advance). When no delivery zone covers the shop, pickup alone keeps the checkout open.
+- Pickup orders carry `fulfilment: pickup`, the pickup point and its name snapshot; stock leaves the pickup point's store. Staff mark them *Ready for pickup* (`POST /web-orders/{id}/ready`, note optional; `ready_at`) instead of shipping, then *Collected* instead of delivered; the board shows *Pickup: <point>* instead of the district. Shipping, shipment events and shipped / delivered e-mails are refused or skipped for pickup orders.
+- SMS event `order_ready` (placeholder `{branch}`; on by default, en + bn defaults) when the order is ready; the storefront order, account and tracking pages say *Ready for pickup* / *Collected* and show the pickup point with the branch's address and phone.
+- Migrations `2027_01_19_100000_create_pickup_points` (Shipping) and `2027_01_19_100100_add_click_and_collect_to_orders` (Orders: `fulfilment`, `pickup_point_id`, `pickup_point_name`, `ready_at`; `sms_messages.purpose` gains `order_ready`).
+- Error codes `PICKUP_ORDER`, `NOT_PICKUP_ORDER`, `PICKUP_POINT_EXISTS` (en + bn).
+
+#### Deferred
+- Linking an online account to an existing POS customer by phone stays open: ADR-018 forbids self-service linking (account takeover risk); a staff-side merge is its own phase.
+
+### WH1 — Outbound webhooks
+
+#### Added
+- Settings → *Webhooks* (`/settings/webhooks`, new permission `webhooks.manage`): add https endpoints, choose events (`sale.completed`, `order.placed`, `order.status_changed`, `stock.low`), switch them on / off, see the signing secret once (and make a new one), send a test `ping`, browse each endpoint's deliveries with the payload and the receiver's answer, and send a failed delivery again.
+- Deliveries are signed JSON (`X-Webhook-Signature: t=…,v1=HMAC-SHA256(secret, "t.body")`, `X-Webhook-Id` stable across retries), queued after the transaction commits, retried on 408 / 429 / 5xx / network errors after 1 min, 5 min, 30 min, 2 h and 6 h. Payloads hold ids, numbers, decimal-string money and lines — no customer contact details.
+- New Webhooks module, migration `2027_01_19_100000_create_webhooks_tables` (`webhook_endpoints`, `webhook_deliveries`); `config/webhooks.php` (`WEBHOOKS_ALLOW_PRIVATE_HOSTS`, `WEBHOOKS_ALLOW_INSECURE_HTTP`, `WEBHOOKS_TIMEOUT`, `WEBHOOKS_CONNECT_TIMEOUT`); retention `POS_RETAIN_WEBHOOK_DAYS` (30, pending kept).
+- Sales: `SaleCompleted` event (after commit) from `CompleteSale`.
+- Error codes `WEBHOOK_LIMIT_REACHED`, `WEBHOOK_NOT_FAILED`, `WEBHOOK_ENDPOINT_OFF` (en + bn).
+
+#### Changed
+- The SMS gateway's SSRF guard (`HostGuard`, `HostResolver`, `DnsHostResolver`) moved to `Shared\Infrastructure\Http\Outbound` and takes the private-host / plain-http policy from its caller; SMS behaviour is unchanged (`sms.allow_private_hosts`, `sms.allow_insecure_http`).
+
 ### R2 — Hourly sales, transfers, loyalty liability and register-session reports
 
 #### Added

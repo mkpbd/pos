@@ -68,7 +68,23 @@ function copyFor({ t, money }: I18n, action: WebOrderAction, order: WebOrder, re
         submit: t('webOrders.do.ship.submit'),
         success: t('webOrders.do.ship.success', { number }),
       }
+    case 'ready':
+      // BD3: a pickup order is packed and waiting at the pickup point.
+      return {
+        title: t('webOrders.do.ready.title', { number }),
+        description: t('webOrders.do.ready.description', { name: order.pickup_point?.name ?? order.shipping_method_name ?? '' }),
+        submit: t('webOrders.do.ready.submit'),
+        success: t('webOrders.do.ready.success', { number }),
+      }
     case 'deliver':
+      if (order.fulfilment === 'pickup') {
+        return {
+          title: t('webOrders.do.collect.title', { number }),
+          description: t('webOrders.do.collect.description'),
+          submit: t('webOrders.do.collect.submit'),
+          success: t('webOrders.do.collect.success', { number }),
+        }
+      }
       return {
         title: t('webOrders.do.deliver.title', { number }),
         description: t('webOrders.do.deliver.description'),
@@ -102,6 +118,7 @@ const EMPTY: Fields = { reference: '', courier_id: '', tracking_number: '', note
 function bodyFor(action: WebOrderAction, f: Fields, refundDue: string | null): Record<string, unknown> | undefined {
   switch (action) {
     case 'confirm':
+    case 'ready':
       return f.note.trim() ? { note: f.note.trim() } : {}
     case 'confirm_payment':
       return { reference: f.reference.trim() }
@@ -231,6 +248,11 @@ export function OrderActionDialog({ order, action, onClose }: Props) {
               hint={action === 'confirm_payment' ? (isSendMoneyCode(order.payment_method) ? t('webOrders.do.referenceHintTrxid') : t('webOrders.do.referenceHintBank')) : t('webOrders.do.referenceHintCod')}
             >
               <Input autoFocus maxLength={80} value={fields.reference} onChange={(e) => set({ reference: e.target.value })} />
+            </FormField>
+          )}
+          {action === 'ready' && (
+            <FormField label={t('webOrders.form.noteOptional')} error={errors.note}>
+              <Textarea autoFocus rows={2} maxLength={200} value={fields.note} onChange={(e) => set({ note: e.target.value })} placeholder={t('webOrders.do.ready.notePlaceholder')} />
             </FormField>
           )}
           {action === 'confirm' && (
