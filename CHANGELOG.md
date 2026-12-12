@@ -4,6 +4,16 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Storefront & variant grid fixes (HD1, SC10b, SR1)
+
+#### Added
+- HD1: the builder *Cart* and *Language switch* elements have a *Show the light / dark switch* option (`scheme_toggle`, optional; absent = on for the cart, off for the language switch, so existing headers are unchanged). Turn it on for Language in a menu bar and off for Cart to move the switch next to the language select.
+- SR1: shop search matches every word in any order ("juice mango", "red polo") across name, Bangla name, brand and SKU; when nothing matches it shows close spellings ("juce", "polu shrt", pg_trgm `word_similarity` ≥ 0.4, best first) with the note *Nothing matched “…” exactly — showing close matches* (en + bn); search suggestions do the same. `GET /store/products` `context` adds `match` (`exact` | `close` | null). No migration (uses the E6 trigram extension).
+- SC10b: the variant grid's bulk action list has *Set stock (counted)* (shown with `inventory.adjust` for simple stock products): it opens *Adjust stock* on *Set to counted* for the selected variants — one Inventory adjustment with reason `count` in the chosen store (counted − on hand, movement history kept).
+
+#### Fixed
+- Storefront hero slider and banner tiles no longer grow wider than a phone screen (Chrome widened the ratio box at its minimum height).
+
 ### BD3 — Click & collect
 
 #### Added

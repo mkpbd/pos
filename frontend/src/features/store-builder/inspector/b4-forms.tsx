@@ -578,6 +578,7 @@ export function CartIconForm({ node, onChange }: B4FormProps<CartIconElement>) {
     <div className="flex flex-col gap-4">
       <ToggleField label={t('builderForms.b4.cart.count')} checked={node.props.show_count} onChange={(show_count) => patch(node, onChange, { show_count })} />
       <ToggleField label={t('builderForms.b4.cart.total')} checked={node.props.show_total} onChange={(show_total) => patch(node, onChange, { show_total })} />
+      <ToggleField label={t('builderForms.b4.scheme')} checked={node.props.scheme_toggle ?? true} onChange={(scheme_toggle) => patch(node, onChange, { scheme_toggle })} />
       <p className="text-sm text-muted-foreground">{t('builderForms.b4.cart.note')}</p>
     </div>
   )
@@ -597,7 +598,9 @@ export function LanguageSwitchForm({ node, onChange, errors }: B4FormProps<Langu
         ]}
         onChange={(style) => patch(node, onChange, { style })}
       />
+      <ToggleField label={t('builderForms.b4.scheme')} checked={node.props.scheme_toggle ?? false} onChange={(scheme_toggle) => patch(node, onChange, { scheme_toggle })} />
       <p className="text-sm text-muted-foreground">{t('builderForms.b4.language.note')}</p>
+      <p className="text-sm text-muted-foreground">{t('builderForms.b4.schemeNote')}</p>
     </div>
   )
 }

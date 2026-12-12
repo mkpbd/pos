@@ -285,7 +285,8 @@ function Results({
     )
   }
 
-  return (
+  const close = results.data.context?.match === 'close'
+  const list = (
     <ul
       aria-busy={results.isPlaceholderData || results.isLoadingMore || undefined}
       className={cn('grid gap-3 transition-opacity sm:gap-5', state.view === 'list' ? 'grid-cols-1' : listingGridClasses(columns), results.isPlaceholderData && 'opacity-60')}
@@ -298,5 +299,14 @@ function Results({
         </li>
       ))}
     </ul>
+  )
+  if (!close) return list
+  return (
+    <>
+      <p role="status" className="mb-4 rounded-sf-card bg-sf-surface px-4 py-3 text-sm" data-testid="close-matches">
+        {t('catalog.search.closeMatches', { q: results.data.context?.q ?? state.q })}
+      </p>
+      {list}
+    </>
   )
 }

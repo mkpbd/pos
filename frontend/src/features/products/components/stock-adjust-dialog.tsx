@@ -48,6 +48,8 @@ type Props = {
   productId: string
   targets: StockTarget[]
   allowDecimal: boolean
+  /** SC10b: the bulk action "Set stock (counted)" opens on "Set to counted". */
+  initialMode?: Mode
   onClose: () => void
 }
 
@@ -56,12 +58,12 @@ type Props = {
  * with the note "Variant grid" (audited, in a transaction on the server). Not idempotent, so the
  * button is disabled while it posts and the product is fetched again afterwards.
  */
-export function StockAdjustDialog({ productId, targets, allowDecimal, onClose }: Props) {
+export function StockAdjustDialog({ productId, targets, allowDecimal, initialMode = 'add', onClose }: Props) {
   const ids = useId()
   const t = useT()
   const post = useGridStockAdjustmentMutation(productId)
   const [storeId, setStoreId] = useState<string | null>(null)
-  const [mode, setMode] = useState<Mode>('add')
+  const [mode, setMode] = useState<Mode>(initialMode)
   const [reason, setReason] = useState<GridReason>('correction')
   const [quantities, setQuantities] = useState<Record<string, string>>({})
   const [sameForAll, setSameForAll] = useState('')

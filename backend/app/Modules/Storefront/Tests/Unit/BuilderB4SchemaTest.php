@@ -285,6 +285,13 @@ class BuilderB4SchemaTest extends TestCase
         $this->assertArrayNotHasKey('width', $this->element('logo', ['height' => 48, 'width' => null], 'header')[0]['props']);
         $this->assertArrayNotHasKey('width', $this->element('logo', ['height' => 48], 'header')[0]['props']);
         $this->assertSame(['props.style'], $this->errorPaths('language_switch', ['style' => 'flags'], 'footer'));
+        // HD1: optional light / dark switch on the cart and language elements; absent stays absent.
+        $this->assertSame(true, $this->element('language_switch', ['style' => 'select', 'scheme_toggle' => true], 'header')[0]['props']['scheme_toggle']);
+        $this->assertSame(false, $this->element('cart_icon', ['show_count' => true, 'show_total' => false, 'scheme_toggle' => false], 'header')[0]['props']['scheme_toggle']);
+        $this->assertArrayNotHasKey('scheme_toggle', $this->element('cart_icon', ['show_count' => true, 'show_total' => false], 'header')[0]['props']);
+        $this->assertArrayNotHasKey('scheme_toggle', $this->element('language_switch', ['style' => 'links', 'scheme_toggle' => null], 'header')[0]['props']);
+        $this->assertSame(['props.scheme_toggle'], $this->errorPaths('language_switch', ['style' => 'links', 'scheme_toggle' => 'yes'], 'header'));
+        $this->assertSame(['props.scheme_toggle'], $this->errorPaths('cart_icon', ['show_count' => true, 'show_total' => true, 'scheme_toggle' => 1], 'header'));
         $this->assertEqualsCanonicalizing(['props.size', 'props.style'], $this->errorPaths('social_icons', ['size' => 64, 'style' => 'round'], 'footer'));
         $this->assertSame(['props.height'], $this->errorPaths('payment_icons', ['height' => 12], 'footer'));
         $this->assertSame(['props.show_email'], $this->errorPaths('contact_block', ['show_email' => 'no']));

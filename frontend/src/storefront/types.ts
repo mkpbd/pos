@@ -483,7 +483,8 @@ export type ListingFacets = {
   on_sale: { count: number }
 }
 
-export type ListingContext = { category: { slug: string; name: string } | null; brand: { slug: string; name: string } | null; q: string | null }
+/** `match` (SR1): with a search, `close` when nothing matched as typed and close spellings are shown. */
+export type ListingContext = { category: { slug: string; name: string } | null; brand: { slug: string; name: string } | null; q: string | null; match?: 'exact' | 'close' | null }
 
 export type ListingPagination = { current_page: number; per_page: number; total: number; last_page: number }
 

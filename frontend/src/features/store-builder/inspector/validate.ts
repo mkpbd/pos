@@ -328,9 +328,11 @@ function validateB4(node: Element, add: (path: string, message: string) => void,
     case 'cart_icon':
       boolRule(p.show_count, 'props.show_count', add)
       boolRule(p.show_total, 'props.show_total', add)
+      if (p.scheme_toggle !== undefined) boolRule(p.scheme_toggle, 'props.scheme_toggle', add)
       return
     case 'language_switch':
       enumRule(p.style, B4_ENUMS.languageStyle, 'props.style', add)
+      if (p.scheme_toggle !== undefined) boolRule(p.scheme_toggle, 'props.scheme_toggle', add)
       return
     case 'social_icons':
       intRule(p.size, B4_BOUNDS.socialSize.min, B4_BOUNDS.socialSize.max, 'props.size', add)

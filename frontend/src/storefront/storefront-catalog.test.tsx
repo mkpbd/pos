@@ -237,6 +237,24 @@ describe('category, brand and search pages', () => {
     expect(productsRequests(fetchMock).at(-1)?.get('q')).toBe('kiwi')
   })
 
+  it('says when the results are close spellings of the term (SR1)', async () => {
+    const body = { ...listingBody([productCard('mango-juice', { name: 'Mango Juice' })]), context: { category: null, brand: null, q: 'juce', match: 'close' } }
+    mockApi({ 'GET /store/bootstrap': ok(bootstrapFixture()), 'GET /store/products': { body } })
+    renderRoutes(storefrontRoutes, '/search?q=juce')
+
+    expect(await screen.findByTestId('close-matches')).toHaveTextContent('Nothing matched “juce” exactly — showing close matches.')
+    expect(screen.getByTestId('product-results')).toBeInTheDocument()
+  })
+
+  it('shows no close-match note for exact results', async () => {
+    const body = { ...listingBody([productCard('kiwi', { name: 'Kiwi' })]), context: { category: null, brand: null, q: 'kiwi', match: 'exact' } }
+    mockApi({ 'GET /store/bootstrap': ok(bootstrapFixture()), 'GET /store/products': { body } })
+    renderRoutes(storefrontRoutes, '/search?q=kiwi')
+
+    expect(await screen.findByTestId('product-results')).toBeInTheDocument()
+    expect(screen.queryByTestId('close-matches')).not.toBeInTheDocument()
+  })
+
   it('asks for a term on the search page without one', async () => {
     const fetchMock = mockApi({ 'GET /store/bootstrap': ok(bootstrapFixture()) })
     renderRoutes(storefrontRoutes, '/search')

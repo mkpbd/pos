@@ -139,7 +139,7 @@ class StoreCatalogTest extends TestCase
         $this->assertSame(['count' => 1], $all['facets']['on_sale']);
         $this->assertSame('size', $all['facets']['attributes'][0]['slug']);
         $this->assertSame([['value' => 'M', 'swatch_hex' => null, 'count' => 1, 'selected' => false], ['value' => 'L', 'swatch_hex' => null, 'count' => 1, 'selected' => false]], $all['facets']['attributes'][0]['values']);
-        $this->assertSame(['category' => null, 'brand' => null, 'q' => null], $all['context']);
+        $this->assertSame(['category' => null, 'brand' => null, 'q' => null, 'match' => null], $all['context']);
     }
 
     public function test_facets_are_disjunctive(): void
@@ -202,6 +202,34 @@ class StoreCatalogTest extends TestCase
         $this->assertSame(['Mango Juice', 'Rice Bag'], $this->names($this->list('q=pran')));
         $this->assertSame('juice', $this->list('q=juice')['context']['q']);
         $this->assertSame([], $this->list('q=100%25')['data']);
+    }
+
+    public function test_search_matches_every_word_in_any_order_then_close_spellings(): void
+    {
+        $this->fixture();
+
+        // SR1: every word must match (name, brand or SKU), in any order.
+        $this->assertSame(['Mango Juice'], $this->names($this->list('q=juice+mango')));
+        $this->assertSame(['Mango Juice'], $this->names($this->list('q=pran+juice')));
+        $this->assertSame(['Polo Shirt'], $this->names($this->list('q=shirt++polo')));
+        $exact = $this->list('q=juice');
+        $this->assertSame('exact', $exact['context']['match']);
+
+        // Nothing as typed: close spellings, flagged so the shop can say so.
+        $close = $this->list('q=juce');
+        $this->assertSame(['Mango Juice', 'Orange Juice'], $this->names($close));
+        $this->assertSame('close', $close['context']['match']);
+        $this->assertSame(['Orange Juice', 'Mango Juice'], $this->names($this->list('q=juce&sort=price_asc')), 'A chosen order wins.');
+        $this->assertSame(['Polo Shirt'], $this->names($this->list('q=polu+shrt')));
+        $this->assertSame(['Mango Juice'], $this->names($this->list('q=juce&category=grocery&on_sale=1')));
+
+        // Still nothing: an honest empty result; short words never match loosely.
+        $none = $this->list('q=zzzzz');
+        $this->assertSame([], $none['data']);
+        $this->assertSame('exact', $none['context']['match']);
+        $this->assertSame([], $this->list('q=pz')['data']);
+
+        $this->assertSame(['Polo Shirt'], array_column($this->getJson('http://berry.test/api/v1/store/search/suggest?q=polu')->assertOk()->json('data.products'), 'name'));
     }
 
     public function test_category_scope_includes_subcategories(): void

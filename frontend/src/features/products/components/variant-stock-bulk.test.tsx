@@ -134,6 +134,47 @@ describe('Variant grid bulk stock (ST3)', () => {
     expect(within(dialog).getByLabelText(/^Counted M/)).not.toHaveAttribute('aria-invalid')
   })
 
+  it('offers "Set stock (counted)" in the bulk action list for the selected rows (SC10b)', async () => {
+    const user = userEvent.setup()
+    const sent = mockProduct(polo())
+    renderRoutes(routes, '/products/p-1')
+    await screen.findByRole('table', { name: 'Variant grid' })
+
+    await user.click(screen.getByRole('checkbox', { name: 'Select S' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Select L' }))
+    const bulk = screen.getByRole('region', { name: 'Bulk edit' })
+    await user.click(within(bulk).getByRole('combobox', { name: 'Bulk action' }))
+    await user.click(await screen.findByRole('option', { name: 'Set stock (counted)' }))
+    expect(within(bulk).queryByLabelText('Bulk value')).not.toBeInTheDocument()
+    await user.click(within(bulk).getByRole('button', { name: 'Enter counted stock' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Adjust stock' })
+    expect(within(dialog).getByRole('radio', { name: 'Set to counted' })).toBeChecked()
+    expect(within(dialog).queryByLabelText(/^Counted M/)).not.toBeInTheDocument()
+    await user.click(within(dialog).getByRole('combobox', { name: 'Store for the stock change' }))
+    await user.click(await screen.findByRole('option', { name: 'Shop floor (FLOOR)' }))
+    await user.type(within(dialog).getByLabelText(/^Counted S/), '6')
+    await user.type(within(dialog).getByLabelText(/^Counted L/), '3')
+    await user.click(within(dialog).getByRole('button', { name: 'Set to counted' }))
+
+    await waitFor(() => expect(sent).toHaveLength(1))
+    expect(sent[0]).toEqual({
+      store_id: 's-1', reason: 'count', note: 'Variant grid',
+      lines: [{ variant_id: 'v-s', counted_quantity: '6' }, { variant_id: 'v-l', counted_quantity: '3' }],
+    })
+  })
+
+  it('leaves "Set stock (counted)" out without inventory.adjust', async () => {
+    const user = userEvent.setup()
+    mockProduct(polo(), false)
+    renderRoutes(routes, '/products/p-1')
+    await screen.findByRole('table', { name: 'Variant grid' })
+    await user.click(screen.getByRole('checkbox', { name: 'Select S' }))
+    await user.click(within(screen.getByRole('region', { name: 'Bulk edit' })).getByRole('combobox', { name: 'Bulk action' }))
+    expect(await screen.findByRole('option', { name: 'Set wholesale price' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'Set stock (counted)' })).not.toBeInTheDocument()
+  })
+
   it('hides the toolbar button for batch or serial products and without inventory.adjust', async () => {
     mockProduct(polo({ track_batches: true }))
     const first = renderRoutes(routes, '/products/p-1')

@@ -670,6 +670,8 @@ export const builderForms = {
   'builderForms.b4.promo.badgeHint': 'A short label such as “New” or “Best seller”.',
   'builderForms.b4.promo.note': 'Price, picture and stock come from the product. If it stops being sold online, the card disappears from your store.',
   'builderForms.b4.promo.titleHint': 'Leave empty to use the product’s name.',
+  'builderForms.b4.scheme': 'Show the light / dark switch',
+  'builderForms.b4.schemeNote': 'The light / dark switch shows only when your theme lets shoppers switch. Turn it on here and off on the Cart to move it into a menu bar.',
   'builderForms.b4.search.buttonHint': 'Leave empty to show only the magnifier icon.',
   'builderForms.b4.search.note': 'Searching opens your shop’s search results.',
   'builderForms.b4.search.placeholder': 'Text in the empty box',

@@ -326,8 +326,9 @@ export type LogoElement = ElementOf<'logo', { height: number; width?: number | n
 export type MenuElement = ElementOf<'menu', { menu_id: string | null; layout: 'horizontal' | 'vertical'; show_children: 'none' | 'dropdown' | 'mega' | 'list' }>
 export type AccountLinkElement = ElementOf<'account_link', { show_label: boolean }>
 export type WishlistLinkElement = ElementOf<'wishlist_link', { show_label: boolean }>
-export type CartIconElement = ElementOf<'cart_icon', { show_count: boolean; show_total: boolean }>
-export type LanguageSwitchElement = ElementOf<'language_switch', { style: 'links' | 'select' }>
+/** HD1: `scheme_toggle` — the light / dark switch beside the element (absent: on for the cart, off for the language switch). */
+export type CartIconElement = ElementOf<'cart_icon', { show_count: boolean; show_total: boolean; scheme_toggle?: boolean }>
+export type LanguageSwitchElement = ElementOf<'language_switch', { style: 'links' | 'select'; scheme_toggle?: boolean }>
 /** The theme's announcement (text, link, colours, schedule). */
 export type AnnouncementElement = ElementOf<'announcement', Record<string, never>>
 export type SocialIconsElement = ElementOf<'social_icons', { size: number; style: 'plain' | 'circle' | 'square'; color: Color | null }>

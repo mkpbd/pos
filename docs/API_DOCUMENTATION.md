@@ -628,7 +628,7 @@ Public endpoints (`/api/v1/store/*`, organization from the host, `throttle:store
 | GET `/store/products` | Query below. Returns the envelope plus `facets` and `context` (example below). |
 | GET `/store/products/{slug}` | `{id, slug, name, url, short_description, description_html, specifications, brand: {name, slug\|null}\|null, category: {name, slug\|null}\|null, breadcrumbs, images: [{id, url, alt}], options: [{name, slug\|null, display, values: [{value, swatch_hex}]}], variants: [{id, sku, name, option_values, price, compare_at_price, on_sale, discount_percent, in_stock, low_stock, image_id}], price, price_max, on_sale, in_stock, is_new, default_variant_id, unit, seo: {title, description, image_url}}`. Inactive variants are omitted; option values follow the attribute dictionary when the option is linked (else the product's order) and list only values active variants use; `default_variant_id` = first in-stock variant, else the first. `?preview=1` from signed-in staff of this store with `storefront.view` also opens draft, scheduled and expired listings and adds `preview_state` (`Cache-Control: no-store, private`). |
 | GET `/store/products/{slug}/related` | `{related: [card…], frequently_bought: [card…]}` — live hand-picked products in order; without a live related pick, up to 8 other live products of the same category, newest first. Frequently bought has no fallback. |
-| GET `/store/search/suggest?q=` | `q` < 2 characters → empty lists. `{products: [{slug, name, url, image, price}] (≤ 6; names starting with the term first), categories: [{slug, name, url}] (≤ 4 visible categories whose name contains the term)}`. |
+| GET `/store/search/suggest?q=` | `q` < 2 characters → empty lists. `{products: [{slug, name, url, image, price}] (≤ 6; names starting with the term first; close spellings when nothing matches, SR1), categories: [{slug, name, url}] (≤ 4 visible categories whose name contains the term)}`. |
 | GET `/store/bootstrap` | `store` adds `currency` (organization base currency, e.g. `BDT`) and `prices_include_tax` (`true` in inclusive tax mode; otherwise the storefront shows prices "Excl. VAT" and tax is added at checkout, E8). Menu items of type `category`/`brand` resolve to `/category/{slug}` / `/brand/{slug}` and are left out while the target is not visible. |
 | GET `/store/homepage` | Catalog sections add `products: [card…]` (carousel, grid), `tabs: [{label, products: [card…]}]` (tabs without products are dropped), `categories: [{slug, name, url, image, product_count}]` (category strip) or `brands: [{slug, name, url, logo}]` (brand strip). A catalog section without products/categories/brands is left out (preview: `state: "empty"`). |
 
@@ -636,7 +636,7 @@ Public endpoints (`/api/v1/store/*`, organization from the host, `throttle:store
 
 | Parameter | Meaning |
 |-----------|---------|
-| `q` | ≤ 100 characters; case-insensitive substring of the product name, an active variant's SKU or the brand name. |
+| `q` | ≤ 100 characters, split into words (first 6 used). Every word must be a case-insensitive substring of the product name (base or Bangla), an active variant's SKU or the brand name, in any order. SR1: when nothing matches, words of 3+ letters match close spellings of names and brands (pg_trgm `word_similarity` ≥ 0.4) and `context.match` is `close` (results best first unless `sort` is given); otherwise `exact`, and `null` without `q`. |
 | `category` | Category slug; scopes the listing to the category and its subcategories. Unknown or hidden → 404 `NOT_FOUND`. |
 | `brand[]` (or `brand=a,b`) | Brand slugs, OR-ed; unknown slugs are ignored. |
 | `price_min`, `price_max` | Decimals (`100`, `99.50`) compared with the card price (cheapest active variant). |
@@ -684,7 +684,7 @@ Host: shop.example.com
     "in_stock": { "count": 2 },
     "on_sale": { "count": 1 }
   },
-  "context": { "category": { "slug": "beverages", "name": "Beverages" }, "brand": { "slug": "pran", "name": "Pran" }, "q": null }
+  "context": { "category": { "slug": "beverages", "name": "Beverages" }, "brand": { "slug": "pran", "name": "Pran" }, "q": null, "match": null }
 }
 ```
 

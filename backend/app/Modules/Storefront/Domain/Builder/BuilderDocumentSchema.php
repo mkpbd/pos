@@ -1536,6 +1536,26 @@ final class BuilderDocumentSchema
     }
 
     /**
+     * HD1: an optional true / false prop — `[]` when absent or null, `[key => bool]` when set.
+     *
+     * @param  array<string, mixed>  $props
+     * @return array<string, bool>
+     */
+    private function optionalBool(array $props, string $key, string $path, ?string $id): array
+    {
+        $value = $props[$key] ?? null;
+        if ($value === null) {
+            return [];
+        }
+        if (is_bool($value)) {
+            return [$key => $value];
+        }
+        $this->error("{$path}.{$key}", $id, 'This setting is true or false.');
+
+        return [];
+    }
+
+    /**
      * LW: the logo's optional width — `[]` when empty, `['width' => n]` when a whole number in range.
      *
      * @return array{width?: int}
@@ -1694,8 +1714,12 @@ final class BuilderDocumentSchema
                 'show_children' => $enum('show_children', ElementRegistry::MENU_CHILDREN[$this->context] ?? ElementRegistry::MENU_CHILDREN['header']),
             ],
             'account_link', 'wishlist_link' => ['show_label' => $bool('show_label')],
-            'cart_icon' => ['show_count' => $bool('show_count'), 'show_total' => $bool('show_total')],
-            'language_switch' => ['style' => $enum('style', ElementRegistry::LANGUAGE_SWITCH_STYLES)],
+            // HD1: optional `scheme_toggle` (the light / dark switch beside the element; absent = cart on,
+            // language off), stored only when set so older documents round-trip unchanged.
+            'cart_icon' => ['show_count' => $bool('show_count'), 'show_total' => $bool('show_total')]
+                + $this->optionalBool($props, 'scheme_toggle', $path, $id),
+            'language_switch' => ['style' => $enum('style', ElementRegistry::LANGUAGE_SWITCH_STYLES)]
+                + $this->optionalBool($props, 'scheme_toggle', $path, $id),
             'social_icons' => [
                 'size' => $int('size', ElementRegistry::SOCIAL_ICON_SIZE),
                 'style' => $enum('style', ElementRegistry::SOCIAL_ICON_STYLES),

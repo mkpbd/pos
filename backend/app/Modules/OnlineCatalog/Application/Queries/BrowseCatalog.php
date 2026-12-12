@@ -59,6 +59,12 @@ class BrowseCatalog
             'q' => $q,
             'category_ids' => $categoryIds,
         ], fn ($v) => $v !== null));
+        // SR1: nothing matched the words as typed — show close spellings, and say so.
+        $match = $q === null ? null : 'exact';
+        if ($q !== null && $records === [] && $categoryIds !== []) {
+            $records = $this->catalog->products(array_filter(['q' => $q, 'fuzzy' => true, 'category_ids' => $categoryIds], fn ($v) => $v !== null));
+            $match = $records === [] ? 'exact' : 'close';
+        }
 
         $visibleBrands = $this->catalog->visibleBrands();
         $brandIdsBySlug = [];
@@ -98,6 +104,15 @@ class BrowseCatalog
 
         $sort = CatalogSort::tryFrom((string) ($params['sort'] ?? '')) ?? CatalogSort::Featured;
         $matching = $sort->sort(FacetCalculator::apply($items, $filter));
+        if ($match === 'close' && ($params['sort'] ?? null) === null) {
+            // SR1: close matches best first (fewest letters off), unless the shopper chose an order.
+            $words = CatalogReadModel::searchWords((string) $q);
+            $distance = [];
+            foreach ($matching as $item) {
+                $distance[$item->id] = self::lettersOff($words, $item->name);
+            }
+            usort($matching, fn (CatalogItem $a, CatalogItem $b) => $distance[$a->id] <=> $distance[$b->id]);
+        }
         $counts = FacetCalculator::compute($items, $filter, $facetableSlugs);
 
         $perPage = (int) ($params['per_page'] ?? 24);
@@ -124,8 +139,25 @@ class BrowseCatalog
                 'category' => $category === null ? null : ['slug' => $listings[$category]->slug, 'name' => $tree->node($category)['name']],
                 'brand' => count($brandIds) === 1 ? ['slug' => $visibleBrands[$brandIds[0]]['slug'], 'name' => $visibleBrands[$brandIds[0]]['name']] : null,
                 'q' => $q,
+                'match' => $match,
             ],
         ];
+    }
+
+    /**
+     * Sum over the search words of the edit distance to the closest word of the name.
+     *
+     * @param  list<string>  $words
+     */
+    private static function lettersOff(array $words, string $name): int
+    {
+        $nameWords = preg_split('/[^\p{L}\p{N}\p{M}]+/u', mb_strtolower($name), -1, PREG_SPLIT_NO_EMPTY) ?: [''];
+        $total = 0;
+        foreach ($words as $word) {
+            $total += min(array_map(fn (string $w) => levenshtein($word, $w), $nameWords));
+        }
+
+        return $total;
     }
 
     /**

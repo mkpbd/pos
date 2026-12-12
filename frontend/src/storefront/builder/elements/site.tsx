@@ -159,8 +159,8 @@ export function CartIconElement({ element }: { element: El<'cart_icon'> }) {
   const showCount = bool(element.props?.show_count, true)
   return (
     <div data-b={element.id} className="b-cart inline-flex">
-      {/* D1: the light / dark switch sits next to the cart (stores that let shoppers switch). */}
-      <SchemeToggle />
+      {/* D1: the light / dark switch sits next to the cart (stores that let shoppers switch); HD1: unless switched off here. */}
+      {bool(element.props?.scheme_toggle, true) && <SchemeToggle />}
       {bool(element.props?.show_total, false) ? <CartTotalButton showCount={showCount} /> : <CartButton showCount={showCount} />}
     </div>
   )
@@ -170,11 +170,22 @@ export function CartIconElement({ element }: { element: El<'cart_icon'> }) {
 export function LanguageSwitchElement({ element }: { element: El<'language_switch'> }) {
   const id = useId()
   const { locale, locales, setLocale, t } = useLocale()
-  if (!locales.includes('en') || !locales.includes('bn')) return <DraftPlaceholder element={element} />
+  // HD1: the light / dark switch can sit beside the languages (e.g. at the end of a menu bar).
+  const scheme = bool(element.props?.scheme_toggle, false)
+  if (!locales.includes('en') || !locales.includes('bn')) {
+    return scheme ? (
+      <div data-b={element.id} className="b-language inline-flex items-center">
+        <SchemeToggle />
+      </div>
+    ) : (
+      <DraftPlaceholder element={element} />
+    )
+  }
   if (oneOf(element.props?.style, B4_ENUMS.languageStyle) !== 'select') {
     return (
-      <div data-b={element.id} className="b-language inline-flex">
+      <div data-b={element.id} className="b-language inline-flex items-center gap-1">
         <LanguageSwitcher />
+        {scheme && <SchemeToggle />}
       </div>
     )
   }

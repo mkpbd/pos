@@ -54,6 +54,15 @@ class CatalogReadModel
     /** Quantities at or below this (but above zero) show as "only a few left". */
     public const LOW_STOCK_THRESHOLD = '5';
 
+    /** SR1: search words used (each must match); a 100-character query can't build a huge query. */
+    private const SEARCH_WORDS = 6;
+
+    /** SR1: close-match search — shortest word compared by spelling, and how close it must be. */
+    private const FUZZY_MIN_LENGTH = 3;
+
+    // 0.4: a four-letter word one letter off ("juce", "shrt") scores 0.4 in pg_trgm.
+    private const FUZZY_THRESHOLD = 0.4;
+
     private ?CategoryTree $tree = null;
 
     /** @var array<string, CategoryListing>|null */
@@ -96,9 +105,10 @@ class CatalogReadModel
     /**
      * Products with their listing, active variants, images, stock and popularity.
      *
-     * `live` (default true) keeps live listings of active products only.
+     * `live` (default true) keeps live listings of active products only. `fuzzy` (with `q`, SR1)
+     * matches close spellings instead of substrings — see applySearch.
      *
-     * @param  array{ids?: list<string>, slug?: string, slugs?: list<string>, q?: ?string, category_ids?: list<string>, live?: bool, include_inactive_variants?: bool}  $options
+     * @param  array{ids?: list<string>, slug?: string, slugs?: list<string>, q?: ?string, fuzzy?: bool, category_ids?: list<string>, live?: bool, include_inactive_variants?: bool}  $options
      * @return list<ProductRecord>
      */
     public function products(array $options = []): array
@@ -255,7 +265,7 @@ class CatalogReadModel
     }
 
     /**
-     * @param  array{ids?: list<string>, slug?: string, slugs?: list<string>, q?: ?string, category_ids?: list<string>, live?: bool, include_inactive_variants?: bool}  $options
+     * @param  array{ids?: list<string>, slug?: string, slugs?: list<string>, q?: ?string, fuzzy?: bool, category_ids?: list<string>, live?: bool, include_inactive_variants?: bool}  $options
      * @return list<ProductRecord>
      */
     private function loadProducts(array $options): array
@@ -289,7 +299,7 @@ class CatalogReadModel
             $query->whereIn('p.category_id', $options['category_ids'] === [] ? [''] : $options['category_ids']);
         }
         if (isset($options['q']) && trim($options['q']) !== '') {
-            $this->applySearch($query, $options['q']);
+            $this->applySearch($query, $options['q'], (bool) ($options['fuzzy'] ?? false));
         }
 
         if (isset($options['ids'])) {
@@ -768,29 +778,54 @@ class CatalogReadModel
     }
 
     /**
-     * Case-insensitive substring match on product name, any live SKU or the brand name —
-     * base and Bangla names (the listings' translations, E12b) in every language.
+     * SR1: the search words, lower-cased, at most SEARCH_WORDS (longer queries keep the first ones).
+     *
+     * @return list<string>
+     */
+    public static function searchWords(string $q): array
+    {
+        $words = preg_split('/\s+/u', mb_strtolower(trim($q)), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        return array_slice(array_values(array_unique($words)), 0, self::SEARCH_WORDS);
+    }
+
+    /**
+     * Case-insensitive match on product name, any live SKU or the brand name — base and Bangla
+     * names (the listings' translations, E12b) in every language. SR1: every word of the query
+     * must match one of them, in any order ("red polo" finds "Polo Shirt Red").
+     *
+     * `$fuzzy` (PostgreSQL, pg_trgm): words of FUZZY_MIN_LENGTH letters or more match a name or
+     * brand whose closest word is similar enough (`word_similarity` ≥ FUZZY_THRESHOLD: "polu",
+     * "shrt"), shorter words and SKUs still need the substring. Used only when nothing matched.
      *
      * @param  Builder<ProductListing>  $query
      */
-    private function applySearch(Builder $query, string $q): void
+    private function applySearch(Builder $query, string $q, bool $fuzzy = false): void
     {
-        $like = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower(trim($q))).'%';
         $grammar = $query->getQuery()->getGrammar();
         $translated = fn (string $column) => 'lower('.$grammar->wrap($column.'->'.LocaleContext::BN.'->name').')';
+        $fuzzy = $fuzzy && $query->getConnection()->getDriverName() === 'pgsql';
 
-        $query->where(fn (Builder $w) => $w
-            ->whereRaw("lower(p.name) like ? escape '!'", [$like])
-            ->orWhereRaw($translated('product_listings.translations')." like ? escape '!'", [$like])
-            ->orWhereExists(fn (QueryBuilder $s) => $s->from('brand_listings as sbl')
-                ->whereColumn('sbl.brand_id', 'p.brand_id')
-                ->whereRaw($translated('sbl.translations')." like ? escape '!'", [$like]))
-            ->orWhereExists(fn (QueryBuilder $s) => $s->from('product_variants as sv')
-                ->whereColumn('sv.product_id', 'p.id')->whereNull('sv.deleted_at')->where('sv.is_active', true)
-                ->whereRaw("lower(sv.sku) like ? escape '!'", [$like]))
-            ->orWhereExists(fn (QueryBuilder $s) => $s->from('brands as sb')
-                ->whereColumn('sb.id', 'p.brand_id')
-                ->whereRaw("lower(sb.name) like ? escape '!'", [$like])));
+        foreach (self::searchWords($q) as $word) {
+            $like = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $word).'%';
+            $close = $fuzzy && mb_strlen($word) >= self::FUZZY_MIN_LENGTH;
+            [$test, $binding] = $close
+                ? [fn (string $expr) => "word_similarity(?, {$expr}) >= ".self::FUZZY_THRESHOLD, $word]
+                : [fn (string $expr) => "{$expr} like ? escape '!'", $like];
+
+            $query->where(fn (Builder $w) => $w
+                ->whereRaw($test('lower(p.name)'), [$binding])
+                ->orWhereRaw($test($translated('product_listings.translations')), [$binding])
+                ->orWhereExists(fn (QueryBuilder $s) => $s->from('brand_listings as sbl')
+                    ->whereColumn('sbl.brand_id', 'p.brand_id')
+                    ->whereRaw($test($translated('sbl.translations')), [$binding]))
+                ->orWhereExists(fn (QueryBuilder $s) => $s->from('product_variants as sv')
+                    ->whereColumn('sv.product_id', 'p.id')->whereNull('sv.deleted_at')->where('sv.is_active', true)
+                    ->whereRaw("lower(sv.sku) like ? escape '!'", [$like]))
+                ->orWhereExists(fn (QueryBuilder $s) => $s->from('brands as sb')
+                    ->whereColumn('sb.id', 'p.brand_id')
+                    ->whereRaw($test('lower(sb.name)'), [$binding])));
+        }
     }
 
     /**

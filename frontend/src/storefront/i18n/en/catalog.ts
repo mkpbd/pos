@@ -180,6 +180,7 @@ export const catalog = {
   'catalog.empty.filteredTitle': 'No products match these filters',
   'catalog.empty.searchTitle': 'Nothing found for “{q}”',
   'catalog.empty.title': 'No products here yet',
+  'catalog.search.closeMatches': 'Nothing matched “{q}” exactly — showing close matches.',
   'catalog.empty.filteredText': 'Try removing a filter or two.',
   'catalog.empty.searchText': 'Check the spelling or try a more general word.',
   'catalog.empty.text': 'Please check back soon.',

@@ -664,6 +664,8 @@ export const builderForms: Translations<typeof en> = {
   'builderForms.b4.promo.badgeHint': 'ছোট একটি লেবেল, যেমন “নতুন” বা “বেস্ট সেলার”।',
   'builderForms.b4.promo.note': 'দাম, ছবি ও স্টক পণ্য থেকে আসে। পণ্যটি অনলাইনে বিক্রি বন্ধ হলে কার্ডটি আপনার স্টোর থেকে সরে যায়।',
   'builderForms.b4.promo.titleHint': 'পণ্যের নাম ব্যবহার করতে খালি রাখুন।',
+  'builderForms.b4.scheme': 'লাইট / ডার্ক সুইচ দেখান',
+  'builderForms.b4.schemeNote': 'থিমে ক্রেতাদের সুইচ করার সুযোগ থাকলেই লাইট / ডার্ক সুইচ দেখায়। মেনু বারে নিতে এখানে চালু করুন এবং কার্টে বন্ধ করুন।',
   'builderForms.b4.search.buttonHint': 'শুধু ম্যাগনিফায়ার আইকন দেখাতে খালি রাখুন।',
   'builderForms.b4.search.note': 'খুঁজলে আপনার দোকানের খোঁজের ফলাফল খোলে।',
   'builderForms.b4.search.placeholder': 'খালি বক্সের লেখা',

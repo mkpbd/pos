@@ -180,6 +180,7 @@ export const catalog: Translations<typeof en> = {
   'catalog.empty.filteredTitle': 'এই ফিল্টারগুলোর সাথে মেলে এমন কোনো পণ্য নেই',
   'catalog.empty.searchTitle': '“{q}” এর জন্য কিছু পাওয়া যায়নি',
   'catalog.empty.title': 'এখানে এখনো কোনো পণ্য নেই',
+  'catalog.search.closeMatches': '“{q}” হুবহু মেলেনি — কাছাকাছি পণ্য দেখানো হচ্ছে।',
   'catalog.empty.filteredText': 'এক-দুটি ফিল্টার সরিয়ে আবার দেখুন।',
   'catalog.empty.searchText': 'বানানটি যাচাই করুন অথবা আরও সাধারণ কোনো শব্দ দিয়ে খুঁজুন।',
   'catalog.empty.text': 'অনুগ্রহ করে কিছুদিন পর আবার দেখুন।',
