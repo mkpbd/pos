@@ -20,10 +20,11 @@ export function HrPage({ title, description, actions, children }: { title: strin
   )
 }
 
-/** /hr: the first HR tab the user may open. */
+/** /hr: the first HR tab the user's permissions open (My payslips, open to everyone, only failing that). */
 export function HrRedirect() {
   const can = useCan()
-  const tab = HR_TABS.find((x) => !x.permission || (Array.isArray(x.permission) ? x.permission.some(can) : can(x.permission)))
+  const allowed = HR_TABS.filter((x) => !x.permission || (Array.isArray(x.permission) ? x.permission.some(can) : can(x.permission)))
+  const tab = allowed.find((x) => x.permission) ?? allowed[0]
   return <Navigate to={tab?.to ?? '/profile'} replace />
 }
 

@@ -118,6 +118,8 @@ export function RequisitionForm({ requisition }: { requisition?: Requisition }) 
   const { t, money, message } = useI18n()
   const currency = requisition?.currency ?? me.organization?.base_currency
   const canPickSupplier = can('suppliers.view')
+  // AC0: costs only for products.view_cost — without it the server fills them from the catalog (and keeps saved ones).
+  const canSeeCost = can('products.view_cost')
   const save = useSaveRequisitionMutation()
   const action = useRequisitionActionMutation()
   const submitKey = useIdempotencyKey()
@@ -146,9 +148,9 @@ export function RequisitionForm({ requisition }: { requisition?: Requisition }) 
     }
     const current = form.getValues(`lines.${index}`)
     if (!estimate || current?.variant?.id !== option.id) return
-    if (!current.estimated_unit_cost) form.setValue(`lines.${index}.estimated_unit_cost`, trimDecimal(estimate.estimated_unit_cost))
+    if (!current.estimated_unit_cost && estimate.estimated_unit_cost !== null) form.setValue(`lines.${index}.estimated_unit_cost`, trimDecimal(estimate.estimated_unit_cost))
     if (!current.supplier && estimate.preferred_supplier) form.setValue(`lines.${index}.supplier`, { id: estimate.preferred_supplier.id, name: estimate.preferred_supplier.name })
-    form.setValue(`lines.${index}.cost_source`, costSourceLabel(estimate, current.supplier?.name))
+    if (estimate.source !== null) form.setValue(`lines.${index}.cost_source`, costSourceLabel(estimate, current.supplier?.name))
   }
 
   const submit = (andSubmit: boolean) =>
@@ -255,11 +257,17 @@ export function RequisitionForm({ requisition }: { requisition?: Requisition }) 
                     {err('quantity') && <p className="text-xs text-destructive">{message(err('quantity') ?? '')}</p>}
                   </div>
                   <div className="sm:col-span-2">
-                    <Input aria-label={t('procurement.reqForm.costAria', { n: String(i + 1) })} inputMode="decimal" placeholder={t('procurement.reqForm.costPlaceholder')} aria-invalid={!!err('estimated_unit_cost') || undefined} {...form.register(`lines.${i}.estimated_unit_cost`)} />
-                    {err('estimated_unit_cost') ? (
-                      <p className="mt-1 text-xs text-destructive">{message(err('estimated_unit_cost') ?? '')}</p>
+                    {canSeeCost ? (
+                      <>
+                        <Input aria-label={t('procurement.reqForm.costAria', { n: String(i + 1) })} inputMode="decimal" placeholder={t('procurement.reqForm.costPlaceholder')} aria-invalid={!!err('estimated_unit_cost') || undefined} {...form.register(`lines.${i}.estimated_unit_cost`)} />
+                        {err('estimated_unit_cost') ? (
+                          <p className="mt-1 text-xs text-destructive">{message(err('estimated_unit_cost') ?? '')}</p>
+                        ) : (
+                          <p className="mt-1 text-xs text-muted-foreground">{line?.cost_source ?? (line?.estimated_unit_cost ? '' : t('procurement.reqForm.blankCost'))}</p>
+                        )}
+                      </>
                     ) : (
-                      <p className="mt-1 text-xs text-muted-foreground">{line?.cost_source ?? (line?.estimated_unit_cost ? '' : t('procurement.reqForm.blankCost'))}</p>
+                      <p className="py-1.5 text-sm text-muted-foreground">{t('procurement.reqForm.costFromCatalog')}</p>
                     )}
                   </div>
                   <div className="sm:col-span-3">
@@ -291,11 +299,13 @@ export function RequisitionForm({ requisition }: { requisition?: Requisition }) 
             <Button type="button" variant="outline" size="sm" onClick={() => append(emptyLine())}>
               <PlusIcon data-icon="inline-start" /> {t('procurement.form.addLine')}
             </Button>
-            <p className="text-sm">
-              {t('procurement.estimatedTotal')} <span className="font-mono font-semibold" data-testid="requisition-estimate">{money(estimate, currency)}</span>
-            </p>
+            {canSeeCost && (
+              <p className="text-sm">
+                {t('procurement.estimatedTotal')} <span className="font-mono font-semibold" data-testid="requisition-estimate">{money(estimate, currency)}</span>
+              </p>
+            )}
           </div>
-          <p className="text-xs text-muted-foreground">{t('procurement.reqForm.serverEstimate')}</p>
+          {canSeeCost && <p className="text-xs text-muted-foreground">{t('procurement.reqForm.serverEstimate')}</p>}
         </CardContent>
       </Card>
       <div className="flex flex-wrap justify-end gap-2">

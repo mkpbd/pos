@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useCan } from '@/features/auth/use-auth'
 import { translate } from '@/i18n/use-i18n'
 import { api, toPaginated } from '@/lib/api/client'
 
@@ -45,16 +46,29 @@ export const isEditable = (item: Pick<MediaItem, 'mime_type'>) => ['image/jpeg',
 export const MEDIA_ACCEPT = 'image/jpeg,image/png,image/webp,image/gif,image/avif'
 export const MEDIA_MAX_BYTES = 5 * 1024 * 1024
 
+/**
+ * AC0: who may browse the library (the API's `media.read`): its managers and the editors that embed
+ * the picture picker. Uploading, editing and deleting pictures stay with `media.manage`.
+ */
+export const MEDIA_READ_PERMISSIONS = ['media.manage', 'cms.manage', 'storefront.manage', 'online_catalog.manage']
+
+export function useCanBrowseMedia(): boolean {
+  const can = useCan()
+  return MEDIA_READ_PERMISSIONS.some(can)
+}
+
 export const mediaKeys = {
   all: ['media'] as const,
   list: (params: { page: number; search?: string; per_page?: number }) => ['media', 'list', params] as const,
 }
 
 export function useMediaQuery(params: { page: number; search?: string; per_page?: number }) {
+  const canBrowse = useCanBrowseMedia()
   return useQuery({
     queryKey: mediaKeys.list(params),
     queryFn: ({ signal }) => api.get<MediaItem[]>('/media', { signal, query: { ...params, sort: '-created_at' } }).then(toPaginated),
     placeholderData: (previous) => previous,
+    enabled: canBrowse,
   })
 }
 
@@ -62,15 +76,17 @@ export function useMediaQuery(params: { page: number; search?: string; per_page?
  * Media items by id (`GET /media?ids=`, max. 100) for showing what a setting points at.
  */
 export function useMediaLookup(ids: string[]) {
+  const canBrowse = useCanBrowseMedia()
   const unique = [...new Set(ids)].sort()
+  const enabled = canBrowse && unique.length > 0
   const query = useQuery({
     queryKey: [...mediaKeys.all, 'lookup', unique] as const,
     queryFn: ({ signal }) => api.get<MediaItem[]>('/media', { signal, query: { ids: unique.join(','), per_page: 100 } }).then(toPaginated),
-    enabled: unique.length > 0,
+    enabled,
     staleTime: 60_000,
   })
   const byId = new Map((query.data?.items ?? []).map((m) => [m.id, m]))
-  return { byId, isPending: unique.length > 0 && query.isPending }
+  return { byId, isPending: enabled && query.isPending }
 }
 
 export function useUploadMediaMutation() {

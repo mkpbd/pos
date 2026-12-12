@@ -55,6 +55,8 @@ type Tab = RequisitionStatus | 'all'
 /** /purchasing/requisitions — requests to buy, by status (requesters see their own). */
 export function RequisitionsPage() {
   const can = useCan()
+  // AC0: estimates are costs — the API sends them only with products.view_cost.
+  const showCost = can('products.view_cost')
   const me = useAuth()
   const { t, money } = useI18n()
   const [params, setParams] = useSearchParams()
@@ -108,7 +110,7 @@ export function RequisitionsPage() {
                   <TableHead className="hidden sm:table-cell">{t('procurement.field.requestedBy')}</TableHead>
                   <TableHead className="hidden lg:table-cell">{t('procurement.field.neededBy')}</TableHead>
                   <TableHead>{t('procurement.col.status')}</TableHead>
-                  <TableHead className="text-right">{t('procurement.col.estimate')}</TableHead>
+                  {showCost && <TableHead className="text-right">{t('procurement.col.estimate')}</TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -129,7 +131,7 @@ export function RequisitionsPage() {
                           {r.status === 'submitted' && <ApprovalLevelBadge level={r.approval_level} />}
                         </div>
                       </TableCell>
-                      <TableCell className="text-right font-mono">{money(r.estimated_total, r.currency ?? me.organization?.base_currency)}</TableCell>
+                      {showCost && <TableCell className="text-right font-mono">{money(r.estimated_total, r.currency ?? me.organization?.base_currency)}</TableCell>}
                     </TableRow>
                   )
                 })}
@@ -151,6 +153,8 @@ function RequisitionView({ requisition: req }: { requisition: Requisition }) {
   const { t, money } = useI18n()
   const timeZone = me.organization?.timezone
   const currency = req.currency ?? me.organization?.base_currency
+  // AC0: the API leaves the estimates out without products.view_cost.
+  const showCost = req.estimated_total !== null
   const action = useRequisitionActionMutation()
   const keys = { submit: useIdempotencyKey(), approve: useIdempotencyKey(), reject: useIdempotencyKey(), cancel: useIdempotencyKey() }
   const [dialog, setDialog] = useState<Pending>(null)
@@ -233,7 +237,7 @@ function RequisitionView({ requisition: req }: { requisition: Requisition }) {
                 <Field label={t('procurement.field.forStore')}>{req.store?.name ?? '—'}{req.store?.branch_name && <span className="font-normal text-muted-foreground"> · {req.store.branch_name}</span>}</Field>
                 <Field label={t('procurement.field.requestedBy')}>{req.requested_by?.name ?? '—'}</Field>
                 <Field label={t('procurement.field.neededBy')}>{req.needed_by ?? '—'}</Field>
-                <Field label={t('procurement.requisitions.totalInclTax')}>{money(req.estimated_total, currency)}</Field>
+                {showCost && <Field label={t('procurement.requisitions.totalInclTax')}>{money(req.estimated_total, currency)}</Field>}
                 {req.approved_by && <Field label={t('procurement.requisitions.approvedBy')}>{req.approved_by.name}</Field>}
                 {req.notes && <Field label={t('procurement.field.notes')} className="sm:col-span-3">{req.notes}</Field>}
               </dl>
@@ -245,7 +249,7 @@ function RequisitionView({ requisition: req }: { requisition: Requisition }) {
                 <TableRow>
                   <TableHead>{t('procurement.col.product')}</TableHead>
                   <TableHead className="text-right">{t('procurement.col.qty')}</TableHead>
-                  <TableHead className="hidden text-right sm:table-cell">{t('procurement.requisitions.col.estCost')}</TableHead>
+                  {showCost && <TableHead className="hidden text-right sm:table-cell">{t('procurement.requisitions.col.estCost')}</TableHead>}
                   <TableHead className="hidden md:table-cell">{t('procurement.col.supplier')}</TableHead>
                   <TableHead className="text-right">{t('procurement.requisitions.col.converted')}</TableHead>
                 </TableRow>
@@ -259,18 +263,20 @@ function RequisitionView({ requisition: req }: { requisition: Requisition }) {
                       {l.notes && <div className="text-xs text-muted-foreground">{l.notes}</div>}
                     </TableCell>
                     <TableCell className="text-right font-mono">{trimDecimal(l.quantity)} {l.variant?.unit_code ?? l.variant?.unit}</TableCell>
-                    <TableCell className="hidden text-right font-mono sm:table-cell">{l.estimated_unit_cost ? money(l.estimated_unit_cost, undefined, 2) : '—'}</TableCell>
+                    {showCost && <TableCell className="hidden text-right font-mono sm:table-cell">{l.estimated_unit_cost ? money(l.estimated_unit_cost, undefined, 2) : '—'}</TableCell>}
                     <TableCell className="hidden text-sm md:table-cell">{l.suggested_supplier?.name ?? '—'}</TableCell>
                     <TableCell className="text-right font-mono">{isZeroDecimal(l.converted_quantity) ? '—' : trimDecimal(l.converted_quantity)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
-              <TableFooter>
-                <TableRow>
-                  <TableCell colSpan={4} className="text-right font-semibold">{t('procurement.estimatedTotal')}</TableCell>
-                  <TableCell className="text-right font-mono font-semibold">{money(req.estimated_total, currency)}</TableCell>
-                </TableRow>
-              </TableFooter>
+              {showCost && (
+                <TableFooter>
+                  <TableRow>
+                    <TableCell colSpan={4} className="text-right font-semibold">{t('procurement.estimatedTotal')}</TableCell>
+                    <TableCell className="text-right font-mono font-semibold">{money(req.estimated_total, currency)}</TableCell>
+                  </TableRow>
+                </TableFooter>
+              )}
             </Table>
           </div>
         </div>
@@ -310,7 +316,9 @@ function RequisitionView({ requisition: req }: { requisition: Requisition }) {
         title={dialog === 'approve' ? t('procurement.requisitions.approveTitle', { number: req.number }) : dialog === 'cancel' ? t('procurement.confirm.cancelTitle', { number: req.number }) : t('procurement.requisitions.submitTitle', { number: req.number })}
         description={
           dialog === 'approve'
-            ? t('procurement.requisitions.approveDescription', { amount: money(req.estimated_total, currency) })
+            ? showCost
+              ? t('procurement.requisitions.approveDescription', { amount: money(req.estimated_total, currency) })
+              : t('procurement.requisitions.approveDescriptionNoAmount')
             : dialog === 'cancel'
               ? t('procurement.requisitions.cancelDescription')
               : t('procurement.requisitions.submitDescription')

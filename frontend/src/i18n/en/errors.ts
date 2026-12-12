@@ -207,6 +207,8 @@ export const errors = {
   'errors.CANNOT_MODIFY_OWN_ACCESS': 'You cannot change your own status or roles.',
   'errors.LAST_ORGANIZATION_ADMIN': 'The organization must keep at least one active Organization Admin.',
   'errors.PRIVILEGE_ESCALATION': 'You cannot grant permissions you do not have yourself.',
+  // AC1: per-user permission overrides.
+  'errors.OVERRIDE_NOT_ALLOWED': 'Permissions cannot be blocked for an Organization Admin.',
   'errors.SYSTEM_ROLE_READ_ONLY': 'Built-in roles cannot be changed or deleted. Create a custom role instead.',
   'errors.ROLE_IN_USE': 'Remove this role from all users before deleting it.',
   'errors.CANNOT_RESET_OWN_TWO_FACTOR': 'You cannot reset your own two-factor sign-in. Turn it off from your profile instead.',

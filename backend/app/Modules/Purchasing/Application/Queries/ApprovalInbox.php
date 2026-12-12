@@ -22,7 +22,8 @@ use Illuminate\Database\Eloquent\Builder;
  * approval in the user's branches, at levels the user may approve, that the user did not
  * raise or submit — oldest submission first. SC6: also the write-offs waiting for approval (kind
  * `write_off`, Inventory's PendingWriteOffs) for users with `inventory.approve_write_off`; their
- * amount is the value at cost (null without `products.view_cost`).
+ * amount is the value at cost (null without `products.view_cost`). A requisition's amount is
+ * its cost estimate, so it is null without `products.view_cost` too (AC0).
  */
 class ApprovalInbox
 {
@@ -56,6 +57,7 @@ class ApprovalInbox
         }
         $me = (string) $user->getAuthIdentifier();
         $branches = $user->accessibleBranchIds();
+        $withCost = $this->rules->hasAny($user, ['products.view_cost']);
         $scope = function (Builder $q) use ($branches, $levels, $search) {
             $q->whereIn('approval_level', $levels)
                 ->when($branches !== null, fn (Builder $b) => $b->whereIn('branch_id', $branches))
@@ -90,7 +92,7 @@ class ApprovalInbox
                 'id' => $r->id,
                 'number' => $r->number,
                 'status' => $r->status->value,
-                'amount' => $r->estimated_total,
+                'amount' => $withCost ? $r->estimated_total : null,
                 'currency' => $r->currency,
                 'approval_level' => $r->approval_level?->value,
                 'approver_permission' => $r->approval_level?->requiredPermission(),

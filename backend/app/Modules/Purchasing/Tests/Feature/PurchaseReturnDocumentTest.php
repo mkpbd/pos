@@ -56,7 +56,7 @@ class PurchaseReturnDocumentTest extends TestCase
             ->assertHeader('Content-Type', 'application/pdf')
             ->assertHeader('Content-Disposition', 'inline; filename="debit-note-'.$return['number'].'-'.Str::slug($pran->code).'.pdf"');
         $html = $pdf->lastHtml();
-        foreach (['Debit note', $return['number'], now()->format('d M Y'), 'Acme Retail', '12 Motijheel, Dhaka', '000111222-0101',
+        foreach (['Debit note', $return['number'], now('Asia/Dhaka')->format('d M Y'), 'Acme Retail', '12 Motijheel, Dhaka', '000111222-0101',
             'Pran', 'Tejgaon, Dhaka', 'BIN: 004455667-0202', $receipt['number'], 'INV-9001', 'Damaged in transit', 'Boxes crushed',
             'Napa 500mg', 'Batch NP-1', '4 pcs', '20.00', '80.00', '12.00', '92.00', 'Authorised by', 'Received by (supplier)'] as $text) {
             $this->assertStringContainsString($text, $html);

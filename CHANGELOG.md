@@ -4,6 +4,38 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### AC — Access control: roles per branch, per-user permissions, permission matrix, permission audit fixes
+
+#### Added
+- Users → Edit: *Roles in specific branches* — a user can hold different roles in different branches (e.g. Branch Manager in Dhaka, Cashier in Chattogram). Holding a role in a branch makes the user a member of it. Permissions follow the branch picked in the branch switcher; a user with any branch role works one branch at a time (lists and reports show the selected branch). A branch role never grants *access to all branches*.
+- Users → Edit: *Extra / blocked permissions* — allow or block single permissions for one user on top of their roles. A block beats every role. Blocks cannot be set on an Organization Admin (`OVERRIDE_NOT_ALLOWED`); overrides of a permission later removed from the catalog are ignored.
+- Roles → *Permission matrix* tab (`/roles?view=matrix`): permissions by module × roles, tick boxes for custom roles (built-in roles read-only), one save per changed role with the refusal reason shown per role, *Copy role*, *Compare two roles* (only the differences), search.
+- Manager PIN approvals, PIN sign-in, approval / alert recipients and queued imports check the permission in the branch of the store or document (`hasPermissionInBranch`), not the switcher's branch.
+- Migration `2027_01_12_100000` (`branch_role_user`, `permission_user`). API: user `branch_roles`, `permission_overrides`; `/auth/me` `branch_permissions` (see API docs, AC).
+
+#### Changed
+- Users list and user pages show only users who belong to one of the caller's branches (plus the caller) unless the caller has access to all branches; other users answer 404. A user's branch list and branch roles show only the caller's branches, and saving keeps the memberships elsewhere. Adding a user to a branch outside the caller's reach is refused (`PRIVILEGE_ESCALATION`) — before, any `users.manage` holder could add users (or themself) to any branch.
+- Escalation guard: allowing / blocking a permission needs that permission org-wide; a role in a branch needs its permissions in that branch; nobody edits their own branch roles or overrides (`CANNOT_MODIFY_OWN_ACCESS`).
+- Two-factor policy *admins* also counts users.manage / roles.manage / organization.update held through a branch role or an allowed permission.
+- `ROLE_IN_USE` also counts users holding the role in a branch.
+- Permission audit (`.claude/reports/ac0-coverage-audit.md`): no staff endpoint was open without a permission; the gaps found are fixed:
+  - Purchase costs need `products.view_cost`: requisition estimates and totals, the estimates lookup, sorting / export by estimate, the approvals inbox amount, requisition notifications and reorder-suggestion unit costs (screen, preview and export) are hidden without it (the requisition form shows "Cost: from the catalog"). Purchase orders created from reorder suggestions by such a buyer take the server's cost estimate (supplier catalog price, preferred catalog price, last receipt cost, purchase price) instead of the screen's.
+  - Blind close: the sales summary no longer shows money per payment method to a viewer without `cash_registers.view` when a register in scope closes blind (`blind: true`).
+  - Till close approval: a register operator without `pos.sell` can ask a manager to approve a variance (`register_close` only; discounts and no-sale still need `pos.sell`); the approval must be given for a store in the session's branch and is refused at close otherwise (`APPROVAL_INVALID`).
+  - Media picker: content, storefront, store-builder and online-catalog editors may browse the media library (`media.read`); uploading and editing pictures still need `media.manage`, and the picker hides those buttons without it.
+  - HR: settings and leave types are readable by whoever manages them; *My payslips* opens for any linked employee.
+  - Builder review queue needs both `storefront.manage` and `storefront.publish`, as the API does.
+  - Till customer picker needs `customers.view`; without it the sale stays walk-in.
+  - Customer statement: without access to all branches it lists only your branches' sales, returns and payments, with a balance built from those rows (note on screen and in the export).
+  - Unlocking a user's sign-in and clearing their till PIN refuse a more powerful user, like editing does.
+  - Counting a receipt print (BR1) needs what opening the sale needs (`sales.view` in its branch, or `pos.sell` for one's own sale); before, any staff member of the branch could raise the count.
+
+#### Fixed
+- Demo looks seeder closed the demo till with the pre-REG1 arguments (`DemoThemesSeederTest`).
+- `PurchaseReturnDocumentTest` expected the UTC date on the debit note, failing between 00:00 and 06:00 Dhaka time.
+- Same role in two branches was refused by validation (AC1 internal).
+- Tests: `BranchRolesAndOverridesTest`, `UserBranchScopeTest` (new); `UserManagementTest`, `TwoFactorManagementTest`, `RegisterCloseControlsTest`, `RequisitionWorkflowTest`, `ReorderSuggestionsTest`, `MediaLibraryTest`, `EmployeesTest`, `CustomerPaymentTest`, `BranchReceiptsAndNumberingTest`, `RouteGuardsTest` extended; frontend `permission-matrix.test.tsx`, `users-access.test.tsx`, `media-picker.test.tsx` (new) and the roles, users, auth, procurement, supply-chain, registers, HR, store-builder and till tests updated. Backend full run on PostgreSQL: 2564 tests, 2562 passed, 1 skipped, 1 failure (the receipt-print route guard — fixed, its suites re-run green), frontend 537 files / 4190 tests, typecheck, lint, build and builder bundle budgets green.
+
 ### BR1 — Branch receipts & numbering
 
 #### Added

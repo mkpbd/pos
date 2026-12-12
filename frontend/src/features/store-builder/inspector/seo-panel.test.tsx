@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import { ELEMENT_REGISTRY } from '@/storefront/builder/registry'
+import { ADMIN_PERMISSIONS, makeCurrentUser } from '@/test/fixtures'
 import { mockApi, ok, renderWithQuery } from '@/test/utils'
 import { Inspector, withSeo, type BuilderContent, type ElementsMetadata, type InspectorCommand, type InspectorProps } from './index'
 import { breadcrumb, hasSeo, readSeo, storeDomain, toSeo, truncate } from './seo-panel-model'
@@ -133,7 +134,11 @@ describe('Page settings → Search & sharing', () => {
   })
 
   it('noindex switch and the chosen picture in the social card', async () => {
-    mockApi({ 'GET /media': ok([{ id: UUID, url: '/m/eid.jpg', srcset: '', width: 1200, height: 630, alt: 'Eid', original_name: 'eid.jpg', mime_type: 'image/jpeg', size: 1, created_at: null }], { pagination: { current_page: 1, per_page: 100, total: 1, last_page: 1 } }) })
+    mockApi({
+      // AC0: the media library is browsed by the builder's editors (storefront.manage).
+      'GET /auth/me': ok(makeCurrentUser({ permissions: [...ADMIN_PERMISSIONS, 'storefront.view', 'storefront.manage'] })),
+      'GET /media': ok([{ id: UUID, url: '/m/eid.jpg', srcset: '', width: 1200, height: 630, alt: 'Eid', original_name: 'eid.jpg', mime_type: 'image/jpeg', size: 1, created_at: null }], { pagination: { current_page: 1, per_page: 100, total: 1, last_page: 1 } }),
+    })
     const { user, last } = setup({ content: { ...EMPTY, seo: { title: null, description: null, image: { media_id: UUID }, noindex: false, translations: {} } } as unknown as BuilderContent })
     expect(await screen.findByTestId('seo-social-image')).toHaveAttribute('src', '/m/eid.jpg')
     await user.click(screen.getByRole('switch', { name: 'Hide this page from search engines' }))

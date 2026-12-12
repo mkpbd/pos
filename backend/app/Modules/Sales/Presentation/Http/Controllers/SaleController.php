@@ -3,6 +3,7 @@
 namespace App\Modules\Sales\Presentation\Http\Controllers;
 
 use App\Modules\Customers\Application\Contracts\CustomerDirectory;
+use App\Modules\Payments\Application\Contracts\PaymentLedger;
 use App\Modules\Sales\Application\Actions\CancelSale;
 use App\Modules\Sales\Application\Queries\SalesSummary;
 use App\Modules\Sales\Application\Services\CustomerCredit;
@@ -110,19 +111,27 @@ class SaleController
      * Daily sales summary
      *
      * `date` (default today in the organization's timezone) and optional `branch_id`.
-     * `cost` and `gross_profit` are `null` without `products.view_cost`.
+     * `cost` and `gross_profit` are `null` without `products.view_cost`. `blind: true` (REG1):
+     * the viewer gets blind register closes and a register in scope closes blind, so the totals
+     * per method (`payments`, `wallets`) are empty — they would reveal the cash in its drawer.
      */
-    public function summary(Request $request, SalesSummary $summary): JsonResponse
+    public function summary(Request $request, SalesSummary $summary, PaymentLedger $ledger): JsonResponse
     {
         $data = $request->validate([
             'date' => ['sometimes', 'date_format:Y-m-d'],
             'branch_id' => ['sometimes', 'uuid'],
         ]);
+        $user = $this->user($request);
         $timezone = $this->context->organization()['timezone'] ?? config('app.timezone');
-        $result = $summary($this->user($request), $data['date'] ?? now($timezone)->toDateString(), $data['branch_id'] ?? null);
+        $result = $summary($user, $data['date'] ?? now($timezone)->toDateString(), $data['branch_id'] ?? null);
         if (! $request->user()->can('products.view_cost')) {
             $result['cost'] = null;
             $result['gross_profit'] = null;
+        }
+        $result['blind'] = $ledger->hidesDrawerCash($user, $data['branch_id'] ?? null);
+        if ($result['blind']) {
+            $result['payments'] = [];
+            $result['wallets'] = [];
         }
 
         return ApiResponse::success($result);

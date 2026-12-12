@@ -5,6 +5,7 @@ namespace App\Modules\Users\Application\Actions;
 use App\Modules\Shared\Application\Contracts\AuditTrail;
 use App\Modules\Shared\Application\Support\Changes;
 use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
+use App\Modules\Users\Application\DTOs\UserData;
 use App\Modules\Users\Application\Services\PrivilegeEscalationGuard;
 use App\Modules\Users\Domain\Enums\UserStatus;
 use App\Modules\Users\Domain\Roles\SystemRole;
@@ -30,20 +31,35 @@ class UpdateUser
     ) {}
 
     /**
-     * @param  array{name?: string, email?: string, phone?: ?string, status?: string, password?: string, role_ids?: list<string>, branch_ids?: list<string>}  $changes
+     * AC1: `branch_roles` (`[{branch_id, role_ids}]`) and `permission_overrides` (`[{permission, effect}]`)
+     * replace the whole set when present.
+     *
+     * @param  array{name?: string, email?: string, phone?: ?string, status?: string, password?: string, role_ids?: list<string>, branch_ids?: list<string>, branch_roles?: list<array{branch_id: string, role_ids?: list<string>}>, permission_overrides?: list<array{permission: string, effect: string}>}  $changes
      */
     public function __invoke(User $user, array $changes, User $actor): User
     {
-        if ($user->is($actor) && (isset($changes['status']) || isset($changes['role_ids']))) {
-            throw new BusinessRuleViolation('CANNOT_MODIFY_OWN_ACCESS', 'You cannot change your own status or roles.');
+        $branchRoles = isset($changes['branch_roles']) ? UserData::branchRoleMap($changes['branch_roles']) : null;
+        $overrides = isset($changes['permission_overrides']) ? UserData::overrideMap($changes['permission_overrides']) : null;
+
+        if ($user->is($actor) && (isset($changes['status']) || isset($changes['role_ids']) || $branchRoles !== null || $overrides !== null)) {
+            throw new BusinessRuleViolation('CANNOT_MODIFY_OWN_ACCESS', 'You cannot change your own status, roles or permissions.');
         }
 
         $this->guard->assertCanManageUser($actor, $user);
         if (isset($changes['role_ids'])) {
             $this->guard->assertCanAssignRoles($actor, $changes['role_ids']);
         }
+        if (isset($changes['branch_ids'])) {
+            $this->guard->assertCanAssignBranches($actor, $changes['branch_ids']);
+        }
+        if ($branchRoles !== null) {
+            $this->guard->assertCanAssignBranchRoles($actor, $branchRoles);
+        }
+        if ($overrides !== null) {
+            $this->guard->assertCanChangeOverrides($actor, $this->overrides($user), $overrides);
+        }
 
-        return DB::transaction(function () use ($user, $changes) {
+        return DB::transaction(function () use ($user, $changes, $branchRoles, $overrides, $actor) {
             $before = $this->snapshot($user);
             $wasAdmin = $this->isActiveAdmin($user);
 
@@ -61,7 +77,9 @@ class UpdateUser
             $passwordChanged = $user->isDirty('password');
             $user->save();
 
-            ($this->assignAccess)($user, $changes['role_ids'] ?? null, $changes['branch_ids'] ?? null);
+            // Memberships and branch roles in branches the actor cannot access are kept.
+            ($this->assignAccess)($user, $changes['role_ids'] ?? null, $changes['branch_ids'] ?? null, $branchRoles, $overrides, $actor->id,
+                withinBranchIds: $actor->accessibleBranchIds());
 
             if ($wasAdmin && ! $this->isActiveAdmin($user)) {
                 $this->assertAnotherActiveAdminExists($user);
@@ -123,6 +141,20 @@ class UpdateUser
             'status' => $user->status->value,
             'role_ids' => $user->roles()->pluck('roles.id')->sort()->values()->all(),
             'branch_ids' => collect($user->assignedBranchIds())->sort()->values()->all(),
+            // AC1: branch id => role ids, permission => grant|deny.
+            'branch_roles' => DB::table('branch_role_user')->where('user_id', $user->id)
+                ->orderBy('branch_id')->orderBy('role_id')->get(['branch_id', 'role_id'])
+                ->groupBy('branch_id')->map(fn ($rows) => $rows->pluck('role_id')->all())->all(),
+            'permission_overrides' => $this->overrides($user),
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function overrides(User $user): array
+    {
+        return DB::table('permission_user')->where('user_id', $user->id)
+            ->orderBy('permission_name')->pluck('effect', 'permission_name')->all();
     }
 }

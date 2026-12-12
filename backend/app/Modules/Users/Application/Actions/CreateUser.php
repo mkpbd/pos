@@ -25,8 +25,11 @@ class CreateUser
     {
         $organizationId = $this->tenant->requireOrganization();
         $this->guard->assertCanAssignRoles($actor, $data->roleIds);
+        $this->guard->assertCanAssignBranches($actor, $data->branchIds);
+        $this->guard->assertCanAssignBranchRoles($actor, $data->branchRoles);
+        $this->guard->assertCanChangeOverrides($actor, [], $data->permissionOverrides);
 
-        return DB::transaction(function () use ($data, $organizationId) {
+        return DB::transaction(function () use ($data, $organizationId, $actor) {
             $user = User::query()->create([
                 'organization_id' => $organizationId,
                 'name' => $data->name,
@@ -36,15 +39,18 @@ class CreateUser
                 'status' => $data->status,
             ]);
 
-            ($this->assignAccess)($user, $data->roleIds, $data->branchIds);
+            ($this->assignAccess)($user, $data->roleIds, $data->branchIds, $data->branchRoles, $data->permissionOverrides, $actor?->id);
 
-            $this->audit->record('user.created', $user, new: [
+            $this->audit->record('user.created', $user, new: array_filter([
                 'name' => $user->name,
                 'email' => $user->email,
                 'status' => $user->status->value,
                 'role_ids' => $data->roleIds,
                 'branch_ids' => $data->branchIds,
-            ]);
+                // AC1: only when set, so entries of users without them look as before.
+                'branch_roles' => $data->branchRoles ?: null,
+                'permission_overrides' => $data->permissionOverrides ?: null,
+            ], fn ($value) => $value !== null));
 
             return $user;
         });

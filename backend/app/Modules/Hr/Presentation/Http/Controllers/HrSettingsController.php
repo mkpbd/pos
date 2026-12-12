@@ -9,6 +9,7 @@ use App\Modules\Shared\Infrastructure\Http\Responses\ApiResponse;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -27,11 +28,12 @@ class HrSettingsController
     /**
      * HR settings
      *
-     * hr.view or payroll.view; the payroll settings (HrSettings::PAYROLL_KEYS) only with payroll.view.
+     * hr.view or payroll.view — or hr.manage / payroll.manage, whose saves answer with the same
+     * settings (AC0); the payroll settings (HrSettings::PAYROLL_KEYS) only with payroll.view.
      */
     public function show(Request $request): JsonResponse
     {
-        if (! $request->user()->can('hr.view') && ! $request->user()->can('payroll.view')) {
+        if (! Gate::forUser($request->user())->any(['hr.view', 'payroll.view', 'hr.manage', 'payroll.manage'])) {
             throw new AuthorizationException('This action is unauthorized.');
         }
 

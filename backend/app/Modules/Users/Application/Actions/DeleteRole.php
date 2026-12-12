@@ -18,7 +18,12 @@ class DeleteRole
         }
 
         DB::transaction(function () use ($role) {
-            $assigned = $role->users()->count();
+            // AC1: a role held in a branch is in use too.
+            $assigned = DB::query()->fromSub(
+                DB::table('role_user')->where('role_id', $role->id)->select('user_id')
+                    ->union(DB::table('branch_role_user')->where('role_id', $role->id)->select('user_id')),
+                'holders',
+            )->count();
             if ($assigned > 0) {
                 throw new BusinessRuleViolation('ROLE_IN_USE', 'Remove this role from all users before deleting it.', ['users' => $assigned]);
             }

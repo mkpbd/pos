@@ -93,6 +93,13 @@ describe('Customer → due reminder (R1)', () => {
     expect(within(sheet).queryByRole('link', { name: 'WhatsApp' })).not.toBeInTheDocument()
   })
 
+  it('tells a branch-limited user the statement covers only their branches (AC0)', async () => {
+    setup(['customers.manage'], { extra: { 'GET /customers/c-1/statement': ok({ ...statement('700.00'), branch_limited: true }) } })
+    const { sheet } = await openSheet()
+    expect(within(sheet).getByText('Balance at your branches')).toBeInTheDocument()
+    expect(within(sheet).getByTestId('statement-branch-limited')).toHaveTextContent('Only your branches’ invoices, returns and payments are shown')
+  })
+
   it('has no SMS button for a customer without a phone', async () => {
     setup(['customers.manage'], { phone: null, whatsapp: null })
     const { sheet } = await openSheet()

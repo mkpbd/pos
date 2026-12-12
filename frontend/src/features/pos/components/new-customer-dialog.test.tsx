@@ -127,4 +127,25 @@ describe('New customer at the till (Q1 §2)', () => {
     await screen.findByPlaceholderText('Name, phone or code')
     expect(screen.queryByRole('button', { name: 'New customer' })).not.toBeInTheDocument()
   })
+
+  it('keeps the sale walk-in without customers.view: no search, no customer lookup (AC0)', async () => {
+    const user = userEvent.setup()
+    const me = posCashier()
+    let searched = false
+    tillApi({
+      'GET /customers': () => {
+        searched = true
+        return paged([])
+      },
+    }, { ...me, permissions: me.permissions.filter((p) => p !== 'customers.view') })
+    renderRoutes(routes, '/pos')
+
+    const picker = await screen.findByRole('button', { name: 'Customer' })
+    expect(picker).toBeDisabled()
+    expect(picker).toHaveTextContent('Walk-in customer')
+    expect(picker).toHaveAttribute('title', 'Choosing a customer needs permission to view customers.')
+    await user.keyboard('{F4}')
+    expect(screen.queryByPlaceholderText('Name, phone or code')).not.toBeInTheDocument()
+    expect(searched).toBe(false)
+  })
 })

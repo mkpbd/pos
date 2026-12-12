@@ -80,10 +80,12 @@ return [
         'requisition_submitted' => [
             'title' => 'Requisition :number needs approval',
             'message' => ':name requested goods for :amount :currency (:level approval).',
+            'message_no_amount' => ':name requested goods (:level approval).',
         ],
         'requisition_approved' => [
             'title' => 'Requisition :number approved',
             'message' => 'Your requisition :number for :amount :currency was approved.',
+            'message_no_amount' => 'Your requisition :number was approved.',
         ],
         'requisition_rejected' => [
             'title' => 'Requisition :number rejected',

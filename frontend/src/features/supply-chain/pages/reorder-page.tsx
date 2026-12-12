@@ -84,8 +84,8 @@ function SupplierFilter({ value, onChange }: { value: string | null; onChange: (
   )
 }
 
-/** Supplier of one suggestion row, switchable to any other active catalog supplier of the variant. */
-function RowSupplierSelect({ row, current, onChange }: { row: ReorderSuggestion; current: { id: string; name: string } | null; onChange: (edit: NonNullable<RowEdit['supplier']>) => void }) {
+/** Supplier of one suggestion row, switchable to any other active catalog supplier of the variant (prices only with `showCost`). */
+function RowSupplierSelect({ row, current, showCost, onChange }: { row: ReorderSuggestion; current: { id: string; name: string } | null; showCost: boolean; onChange: (edit: NonNullable<RowEdit['supplier']>) => void }) {
   const { t, money } = useI18n()
   const [open, setOpen] = useState(false)
   const catalog = useSupplierProductsQuery({ variant_id: row.variant.id, per_page: 50 }, open)
@@ -114,7 +114,8 @@ function RowSupplierSelect({ row, current, onChange }: { row: ReorderSuggestion;
         ) : (
           options.map((c) => (
             <SelectItem key={c.id} value={c.supplier!.id}>
-              {c.supplier!.name} <span className="text-muted-foreground">· {money(c.unit_cost, undefined, 2)}{c.is_preferred ? t('supplyChain.reorder.preferredOption') : ''}</span>
+              {c.supplier!.name}{' '}
+              <span className="text-muted-foreground">{showCost && `· ${money(c.unit_cost, undefined, 2)}`}{c.is_preferred && t('supplyChain.reorder.preferredOption')}</span>
             </SelectItem>
           ))
         )}
@@ -173,6 +174,8 @@ export function ReorderPage() {
   const canEditPurchase = canPurchase || canRequisition
   const canTransfer = can(SUPPLY_PERMISSIONS.transfer)
   const canAct = canEditPurchase || canTransfer
+  // AC0: unit costs only for products.view_cost (the API sends them null otherwise).
+  const canSeeCost = can(SUPPLY_PERMISSIONS.viewCost)
   const currency = me.organization?.base_currency
 
   const defaults = useDefaultStore()
@@ -254,7 +257,8 @@ export function ReorderPage() {
     if (!storeId) return
     const input = {
       store_id: storeId,
-      lines: purchases.groups.flatMap((g) => g.lines.map((l) => ({ variant_id: l.row.row.variant.id, supplier_id: g.supplier.id, quantity: l.quantity, unit_cost: l.row.unitCost ?? '0' }))),
+      // No cost shown (null): the server takes the suggestion's estimate.
+      lines: purchases.groups.flatMap((g) => g.lines.map((l) => ({ variant_id: l.row.row.variant.id, supplier_id: g.supplier.id, quantity: l.quantity, unit_cost: l.row.unitCost }))),
     }
     setActionError(null)
     createOrders.mutate({ input, idempotencyKey: orderKey.keyFor(input) }, {
@@ -382,7 +386,7 @@ export function ReorderPage() {
                       <TableHead className="hidden text-right sm:table-cell">{t('supplyChain.reorder.col.cover')}</TableHead>
                       {showPurchase && <TableHead className="text-right">{t('supplyChain.reorder.col.buy')}</TableHead>}
                       {showPurchase && <TableHead>{t('supplyChain.col.supplier')}</TableHead>}
-                      {showPurchase && <TableHead className="hidden text-right md:table-cell">{t('supplyChain.col.unitCost')}</TableHead>}
+                      {showPurchase && canSeeCost && <TableHead className="hidden text-right md:table-cell">{t('supplyChain.col.unitCost')}</TableHead>}
                       {showTransfer && <TableHead className="text-right">{t('supplyChain.reorder.col.transfer')}</TableHead>}
                     </TableRow>
                   </TableHeader>
@@ -426,11 +430,11 @@ export function ReorderPage() {
                           )}
                           {showPurchase && (
                             <TableCell className="align-top">
-                              {canEditPurchase ? <RowSupplierSelect row={row} current={r.supplier} onChange={(supplier) => edit(row.variant.id, { supplier })} /> : <span className="text-sm">{r.supplier?.name ?? '—'}</span>}
+                              {canEditPurchase ? <RowSupplierSelect row={row} current={r.supplier} showCost={canSeeCost} onChange={(supplier) => edit(row.variant.id, { supplier })} /> : <span className="text-sm">{r.supplier?.name ?? '—'}</span>}
                               {row.lead_time_days > 0 && !edits[row.variant.id]?.supplier && r.supplier && <div className="mt-1 text-xs text-muted-foreground">{t('supplyChain.reorder.lead', { days: String(row.lead_time_days) })}</div>}
                             </TableCell>
                           )}
-                          {showPurchase && <TableCell className="hidden text-right font-mono md:table-cell">{r.unitCost ? money(r.unitCost, undefined, 2) : '—'}</TableCell>}
+                          {showPurchase && canSeeCost && <TableCell className="hidden text-right font-mono md:table-cell">{r.unitCost ? money(r.unitCost, undefined, 2) : '—'}</TableCell>}
                           {showTransfer && (
                             <TableCell className="text-right align-top">
                               {canTransfer ? (

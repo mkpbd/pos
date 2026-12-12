@@ -61,7 +61,8 @@ class PinSignIn
         // Records account_inactive / organization_suspended like the password sign-in.
         $this->verify->assertCanSignIn($user, 'pin');
 
-        if (! $user->hasPermission(TillDevices::SIGN_IN_PERMISSION) || ! $user->canAccessBranch($terminal['branch_id'])) {
+        // AC1: the till's branch — roles held in that branch count.
+        if (! $user->hasPermissionInBranch(TillDevices::SIGN_IN_PERMISSION, $terminal['branch_id']) || ! $user->mayWorkInBranch($terminal['branch_id'])) {
             throw new AuthorizationException;
         }
 

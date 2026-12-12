@@ -69,7 +69,7 @@ class GiveApproval
         $organizationId = $this->tenant->requireOrganization();
         $store = $this->storeAccess->require($requester, $data['store_id']);
         $action = $data['action'];
-        $details = $this->details($organizationId, $action, $data['details'] ?? []);
+        $details = $this->details($organizationId, $action, $data['details'] ?? [], $store['branch_id']);
         $requesterId = (string) $requester->getAuthIdentifier();
 
         if ($data['approver_id'] === $requesterId
@@ -106,9 +106,10 @@ class GiveApproval
 
     /**
      * @param  array<string, mixed>  $details
+     * @param  string  $branchId  the branch of the store the approval is given at
      * @return array<string, mixed>
      */
-    private function details(string $organizationId, string $action, array $details): array
+    private function details(string $organizationId, string $action, array $details, string $branchId): array
     {
         if ($action === TillApprovals::DISCOUNT) {
             return isset($details['scope']) ? ['scope' => $details['scope']] : [];
@@ -120,9 +121,13 @@ class GiveApproval
 
         if ($action === TillApprovals::REGISTER_CLOSE) {
             // REG1: the session being closed (tenant-scoped: another organization's is unknown).
+            // AC0: and of the store's branch — the approver is checked for that branch, so a
+            // manager of one branch never approves closing a drawer of another; a session of
+            // another branch is refused like an unknown one.
             $sessionId = $details['session_id'] ?? null;
-            if (! is_string($sessionId) || ! RegisterSession::query()->whereKey($sessionId)->exists()) {
-                throw ValidationException::withMessages(['details.session_id' => ['Choose the register session being closed.']]);
+            $sessionBranchId = is_string($sessionId) ? RegisterSession::query()->whereKey($sessionId)->value('branch_id') : null;
+            if ($sessionBranchId === null || $sessionBranchId !== $branchId) {
+                throw ValidationException::withMessages(['details.session_id' => ['Choose the register session being closed (a session of this store\'s branch).']]);
             }
 
             return ['session_id' => $sessionId];

@@ -205,6 +205,8 @@ export const errors: Translations<typeof en> = {
   'errors.CANNOT_MODIFY_OWN_ACCESS': 'নিজের অবস্থা বা রোল বদলানো যায় না।',
   'errors.LAST_ORGANIZATION_ADMIN': 'প্রতিষ্ঠানে অন্তত একজন চালু প্রতিষ্ঠানের অ্যাডমিন রাখতে হবে।',
   'errors.PRIVILEGE_ESCALATION': 'নিজের নেই এমন অনুমতি অন্যকে দেওয়া যায় না।',
+  // AC1: per-user permission overrides.
+  'errors.OVERRIDE_NOT_ALLOWED': 'প্রতিষ্ঠানের অ্যাডমিনের কোনো অনুমতি আটকানো যায় না।',
   'errors.SYSTEM_ROLE_READ_ONLY': 'তৈরি রোল বদলানো বা মুছে ফেলা যায় না। নিজের একটি রোল বানান।',
   'errors.ROLE_IN_USE': 'মুছে ফেলার আগে সব ইউজার থেকে এই রোলটি সরান।',
   'errors.CANNOT_RESET_OWN_TWO_FACTOR': 'নিজের টু-ফ্যাক্টর সাইন ইন রিসেট করা যায় না। প্রোফাইল থেকে বন্ধ করুন।',

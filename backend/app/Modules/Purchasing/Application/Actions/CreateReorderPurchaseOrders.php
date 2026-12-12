@@ -5,6 +5,7 @@ namespace App\Modules\Purchasing\Application\Actions;
 use App\Modules\Inventory\Application\Services\StockLineRules;
 use App\Modules\Inventory\Application\Services\StoreAccess;
 use App\Modules\Organizations\Application\Support\OrganizationDate;
+use App\Modules\Purchasing\Application\Queries\CostEstimates;
 use App\Modules\Purchasing\Application\Services\PurchasingContext;
 use App\Modules\Purchasing\Infrastructure\Models\PurchaseOrder;
 use App\Modules\Purchasing\Infrastructure\Models\SupplierProduct;
@@ -21,6 +22,9 @@ use Illuminate\Validation\ValidationException;
  * transaction. Order date = today in the organization's timezone; expected date = today +
  * the longest catalog lead time among the order's lines (7 days without a catalog row).
  * The route is idempotent (Idempotency-Key), so a retry never creates a second set.
+ * AC0: a line without a unit cost (users without `products.view_cost` see none) gets the
+ * estimate the suggestion is built on — the supplier's catalog price, else the last receipt
+ * cost, else the product's purchase price (CostEstimates).
  */
 class CreateReorderPurchaseOrders
 {
@@ -31,10 +35,11 @@ class CreateReorderPurchaseOrders
         private readonly SupplierDirectory $suppliers,
         private readonly OrganizationDate $dates,
         private readonly SavePurchaseOrder $save,
+        private readonly CostEstimates $estimates,
     ) {}
 
     /**
-     * @param  array{store_id: string, lines: list<array{variant_id: string, supplier_id: string, quantity: string, unit_cost: string}>}  $data
+     * @param  array{store_id: string, lines: list<array{variant_id: string, supplier_id: string, quantity: string, unit_cost?: ?string}>}  $data
      * @return list<PurchaseOrder>
      */
     public function __invoke(TenantUser $actor, array $data): array
@@ -66,8 +71,14 @@ class CreateReorderPurchaseOrders
             ->keyBy(fn (SupplierProduct $p) => $p->supplier_id.'|'.$p->variant_id);
         $leadTimes = $catalog->map(fn (SupplierProduct $p) => $p->lead_time_days);
         $today = CarbonImmutable::parse($this->dates->today());
+        $uncosted = array_values(array_filter($lines, fn (array $l) => ($l['unit_cost'] ?? null) === null));
+        $estimates = $uncosted === [] ? [] : $this->estimates->forVariants(
+            $organizationId,
+            array_column($uncosted, 'variant_id'),
+            array_column($uncosted, 'supplier_id', 'variant_id'),
+        );
 
-        return DB::transaction(function () use ($actor, $store, $groups, $leadTimes, $today, $catalog, $variants) {
+        return DB::transaction(function () use ($actor, $store, $groups, $leadTimes, $today, $catalog, $variants, $estimates) {
             $orders = [];
             foreach ($groups as $supplierId => $supplierLines) {
                 $lead = max(array_map(fn (array $l) => $leadTimes[$supplierId.'|'.$l['variant_id']] ?? SupplierProduct::DEFAULT_LEAD_TIME_DAYS, $supplierLines));
@@ -80,7 +91,7 @@ class CreateReorderPurchaseOrders
                     'lines' => array_map(fn (array $l) => [
                         'variant_id' => $l['variant_id'],
                         'quantity' => $l['quantity'],
-                        'unit_cost' => $l['unit_cost'],
+                        'unit_cost' => $l['unit_cost'] ?? $estimates[$l['variant_id']]['estimated_unit_cost'],
                         ...self::pack($l, $catalog->get($supplierId.'|'.$l['variant_id'])?->pack_size, $variants[$l['variant_id']]['packs'] ?? []),
                     ], $supplierLines),
                 ]);

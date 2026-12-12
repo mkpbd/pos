@@ -118,11 +118,14 @@ class RouteGuardsTest extends TestCase
             // HR2: only the payslips of the caller's own linked employee (MyPayslipController).
             'GET api/v1/hr/me/payslips', 'GET api/v1/hr/me/payslips/{lineId}',
         ],
-        'HR2: either of two permissions — HR settings (hr.view / payroll.view to read; hr.manage for HR fields, payroll.manage for payroll fields) and the employee list (hr.view or payroll.manage)' => [
+        'HR2: either of two permissions — HR settings (hr.view / payroll.view / hr.manage / payroll.manage to read; hr.manage for HR fields, payroll.manage for payroll fields) and the employee list (hr.view or payroll.manage)' => [
             'GET api/v1/hr/settings', 'PUT api/v1/hr/settings', 'GET api/v1/hr/employees',
         ],
+        'POS1a / REG1: manager approval by PIN — pos.sell, or cash_registers.operate for register_close (Pos ApprovalController)' => [
+            'GET api/v1/pos/approvers', 'POST api/v1/pos/approvals',
+        ],
         "Sales and register sessions: branch access, or the cashier's own sessions (scopeVisible / assertVisible)" => [
-            'GET api/v1/sales', 'GET api/v1/sales/{sale}', 'GET api/v1/register-sessions', 'GET api/v1/register-sessions/{registerSession}',
+            'GET api/v1/sales', 'GET api/v1/sales/{sale}', 'POST api/v1/sales/{sale}/receipt-prints', 'GET api/v1/register-sessions', 'GET api/v1/register-sessions/{registerSession}',
             'POST api/v1/register-sessions/{registerSession}/close',
         ],
     ];

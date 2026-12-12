@@ -137,10 +137,10 @@ function HomeCard({ home, canManage }: { home: DocumentSummary | undefined; canM
   )
 }
 
-/** B11: "All pages | Waiting for approval (n)" for people who may publish; the plain list for everyone else. */
-function PagesTabs({ canPublish, tab, onTab, count, reviews, children }: { canPublish: boolean; tab: 'all' | 'reviews'; onTab: (tab: 'all' | 'reviews') => void; count: number | null; reviews: ReactNode; children: ReactNode }) {
+/** B11: "All pages | Waiting for approval (n)" for people who review (edit and publish); the plain list for everyone else. */
+function PagesTabs({ canReview, tab, onTab, count, reviews, children }: { canReview: boolean; tab: 'all' | 'reviews'; onTab: (tab: 'all' | 'reviews') => void; count: number | null; reviews: ReactNode; children: ReactNode }) {
   const { t, num } = useScreenText()
-  if (!canPublish) return children
+  if (!canReview) return children
   return (
     <Tabs value={tab} onValueChange={(value) => onTab(value as 'all' | 'reviews')} className="flex flex-col gap-6">
       <TabsList aria-label={t('tabs.label')} className="w-fit">
@@ -243,10 +243,11 @@ function PagesScreen() {
   const [creating, setCreating] = useState(false)
   const [importing, setImporting] = useState(false)
   const [removing, setRemoving] = useState<RemoveRequest | null>(null)
-  // B11: approval requests (publishers only).
-  const reviews = useReviewsQuery('pending', canPublish)
+  // B11: approval requests — AC0: for publishers who may also edit (the review API needs storefront.manage too).
+  const canReview = canManage && canPublish
+  const reviews = useReviewsQuery('pending', canReview)
   const [params, setParams] = useSearchParams()
-  const openReview = canPublish ? params.get('review') : null
+  const openReview = canReview ? params.get('review') : null
   const [tab, setTab] = useState<'all' | 'reviews'>(() => (params.get('tab') === 'reviews' || params.get('review') ? 'reviews' : 'all'))
   const reviewCount = reviews.data?.length ?? 0
   // B15: views and orders of the last 30 days per page (store calendar); no columns when they can't be loaded.
@@ -340,7 +341,7 @@ function PagesScreen() {
           <ErrorState title={t('screen.error')} error={documents.error} onRetry={() => void documents.refetch()} />
         ) : (
           <PageStatsContext value={stats.data ?? null}>
-          <PagesTabs canPublish={canPublish} tab={tab} onTab={setTab} count={reviews.data ? reviewCount : null} reviews={<ReviewsCard reviews={reviews} onOpen={(review) => setReview(review.id)} />}>
+          <PagesTabs canReview={canReview} tab={tab} onTab={setTab} count={reviews.data ? reviewCount : null} reviews={<ReviewsCard reviews={reviews} onOpen={(review) => setReview(review.id)} />}>
             <>
             <GroupChips counts={counts} onJump={jump} />
             {canManage && <StartGuide documents={all} canPublish={canPublish} />}
@@ -405,7 +406,7 @@ function PagesScreen() {
       </div>
       <NewLandingDialog open={creating} onOpenChange={setCreating} />
       {canManage && <ImportPageDialog open={importing} onOpenChange={setImporting} documents={all} />}
-      {canPublish && <ReviewScreen reviewId={openReview} onClose={() => setReview(null)} />}
+      {canReview && <ReviewScreen reviewId={openReview} onClose={() => setReview(null)} />}
       <ScreenConfirm
         open={removing !== null}
         onOpenChange={(open) => !open && setRemoving(null)}

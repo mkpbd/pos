@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { resetAdminLocale, setAdminLocale } from '@/i18n/runtime'
 import { ELEMENT_REGISTRY } from '@/storefront/builder/registry'
 import type { Column, Element, Section } from '@/storefront/builder/types'
-import { makeCurrentUser } from '@/test/fixtures'
+import { ADMIN_PERMISSIONS, makeCurrentUser } from '@/test/fixtures'
 import { mockApi, ok, renderWithQuery } from '@/test/utils'
 import { buildElement } from './create-element'
 import { Inspector, type BuilderContent, type BuilderNode, type ElementsMetadata } from './index'
@@ -65,7 +65,8 @@ function setup(initial: Element) {
     )
   }
   mockApi({
-    'GET /auth/me': ok(makeCurrentUser()),
+    // AC0: the media library is browsed by the builder's editors (storefront.manage; uploads need media.manage).
+    'GET /auth/me': ok(makeCurrentUser({ permissions: [...ADMIN_PERMISSIONS, 'storefront.view', 'storefront.manage', 'media.manage'] })),
     'GET /storefront/link-targets': ok({ pages: [], categories: [], brands: [], blog_categories: [], blog_posts: [] }),
     'GET /storefront/theme': ok({ settings: { colors: { primary: '#0f766e' } }, custom_css: null, has_custom_css: false, updated_at: null }),
     'GET /media': ok([media(MAIN, 'Wide jars'), media(PHONE, 'Tall jars')], pagination),

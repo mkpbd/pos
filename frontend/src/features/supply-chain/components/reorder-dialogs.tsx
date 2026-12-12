@@ -4,7 +4,8 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { variantDisplayName, variantUnit, type CreatedPurchaseOrder, type CreatedTransfer } from '@/features/supply-chain/api'
+import { useCan } from '@/features/auth/use-auth'
+import { SUPPLY_PERMISSIONS, variantDisplayName, variantUnit, type CreatedPurchaseOrder, type CreatedTransfer } from '@/features/supply-chain/api'
 import type { EffectiveRow, PurchaseGroup } from '@/features/supply-chain/reorder-lines'
 import { normalizeQuantity } from '@/features/supply-chain/quantities'
 import { enumLabel } from '@/i18n/labels'
@@ -23,9 +24,14 @@ type PurchaseProps = {
   onConfirm: () => void
 }
 
-/** Grouped preview (one draft purchase order per supplier) → confirm → links to the drafts. */
+/**
+ * Grouped preview (one draft purchase order per supplier) → confirm → links to the drafts.
+ * AC0: costs and totals only for products.view_cost.
+ */
 export function PurchasePreviewDialog({ open, onOpenChange, storeName, groups, withoutSupplier, currency, pending, error, created, onConfirm }: PurchaseProps) {
   const { t, money } = useI18n()
+  const can = useCan()
+  const showCost = can(SUPPLY_PERMISSIONS.viewCost)
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-3xl">
@@ -48,7 +54,8 @@ export function PurchasePreviewDialog({ open, onOpenChange, storeName, groups, w
                   <span className="text-sm">{po.supplier?.name}</span>
                 </div>
                 <div className="text-sm text-muted-foreground">
-                  {t('supplyChain.lineCount', { count: po.line_count })} · <span className="font-mono text-foreground">{money(po.total, po.currency ?? currency)}</span>
+                  {t('supplyChain.lineCount', { count: po.line_count })}
+                  {showCost && <> · <span className="font-mono text-foreground">{money(po.total, po.currency ?? currency)}</span></>}
                 </div>
               </li>
             ))}
@@ -64,8 +71,8 @@ export function PurchasePreviewDialog({ open, onOpenChange, storeName, groups, w
                       <TableRow>
                         <TableHead>{t('supplyChain.col.product')}</TableHead>
                         <TableHead className="text-right">{t('supplyChain.col.qty')}</TableHead>
-                        <TableHead className="text-right">{t('supplyChain.col.unitCost')}</TableHead>
-                        <TableHead className="text-right">{t('procurement.col.estimate')}</TableHead>
+                        {showCost && <TableHead className="text-right">{t('supplyChain.col.unitCost')}</TableHead>}
+                        {showCost && <TableHead className="text-right">{t('procurement.col.estimate')}</TableHead>}
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -76,17 +83,19 @@ export function PurchasePreviewDialog({ open, onOpenChange, storeName, groups, w
                             {l.hint && !l.hint.ok && <div className="flex items-center gap-1 text-xs text-warning-soft-foreground"><AlertTriangleIcon className="size-3" aria-hidden /> {l.hint.text}</div>}
                           </TableCell>
                           <TableCell className="text-right font-mono">{l.quantity} {variantUnit(l.row.row.variant)}</TableCell>
-                          <TableCell className="text-right font-mono">{l.row.unitCost ? money(l.row.unitCost, undefined, 2) : '—'}</TableCell>
-                          <TableCell className="text-right font-mono">{money(l.estimate)}</TableCell>
+                          {showCost && <TableCell className="text-right font-mono">{l.row.unitCost ? money(l.row.unitCost, undefined, 2) : '—'}</TableCell>}
+                          {showCost && <TableCell className="text-right font-mono">{money(l.estimate)}</TableCell>}
                         </TableRow>
                       ))}
                     </TableBody>
-                    <TableFooter>
-                      <TableRow>
-                        <TableCell colSpan={3} className="text-right">{t('supplyChain.estimatedTotal')}</TableCell>
-                        <TableCell className="text-right font-mono font-semibold">{money(g.estimate, currency)}</TableCell>
-                      </TableRow>
-                    </TableFooter>
+                    {showCost && (
+                      <TableFooter>
+                        <TableRow>
+                          <TableCell colSpan={3} className="text-right">{t('supplyChain.estimatedTotal')}</TableCell>
+                          <TableCell className="text-right font-mono font-semibold">{money(g.estimate, currency)}</TableCell>
+                        </TableRow>
+                      </TableFooter>
+                    )}
                   </Table>
                 </div>
               </section>

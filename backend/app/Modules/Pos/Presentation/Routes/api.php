@@ -22,12 +22,15 @@ Route::prefix('pos')->middleware(['auth:sanctum', 'tenant', 'can:pos.sell'])->gr
     Route::get('held/{heldSale}', [HeldSaleController::class, 'show'])->whereUuid('heldSale');
     Route::delete('held/{heldSale}', [HeldSaleController::class, 'destroy'])->whereUuid('heldSale');
 
-    // POS1a: manager approval by PIN.
-    Route::get('approvers', [ApprovalController::class, 'approvers']);
-    Route::post('approvals', [ApprovalController::class, 'store'])->middleware('throttle:pos-approval');
-
     // POS1d: the cash drawer opened without a sale.
     Route::post('drawer-openings', [DrawerOpeningController::class, 'store'])->middleware('idempotent');
+});
+
+// POS1a: manager approval by PIN (`pos.sell`; REG1: `register_close` also for `cash_registers.operate`
+// — a register's operator may not sell; checked in the controller).
+Route::prefix('pos')->middleware(['auth:sanctum', 'tenant'])->group(function () {
+    Route::get('approvers', [ApprovalController::class, 'approvers']);
+    Route::post('approvals', [ApprovalController::class, 'store'])->middleware('throttle:pos-approval');
 });
 
 // POS1d: no-sale drawer openings (`cash_registers.view` or `pos.no_sale`, checked in the controller).

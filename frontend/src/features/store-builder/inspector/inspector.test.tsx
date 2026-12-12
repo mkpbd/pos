@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { Banner } from '@/features/storefront/api'
 import { ELEMENT_REGISTRY } from '@/storefront/builder/registry'
 import type { Column, Element, Section } from '@/storefront/builder/types'
-import { makeCurrentUser } from '@/test/fixtures'
+import { ADMIN_PERMISSIONS, makeCurrentUser } from '@/test/fixtures'
 import { mockApi, ok, renderWithQuery } from '@/test/utils'
 import { createElement, Inspector, type BuilderContent, type BuilderNode, type ElementsMetadata, type InspectorProps, type Problem } from './index'
 import { preloadInspectorForms } from './lazy-forms'
@@ -88,7 +88,8 @@ const banner = (id: string, name: string): Banner => ({
 
 function mockStore(extra: Parameters<typeof mockApi>[0] = {}) {
   return mockApi({
-    'GET /auth/me': ok(makeCurrentUser()),
+    // AC0: the media library is browsed by the builder's editors (storefront.manage; uploads need media.manage).
+    'GET /auth/me': ok(makeCurrentUser({ permissions: [...ADMIN_PERMISSIONS, 'storefront.view', 'storefront.manage', 'media.manage'] })),
     'GET /storefront/link-targets': ok({
       pages: [{ id: 'p-1', slug: 'about-us', title: 'About us', status: 'published' }],
       categories: [{ id: 'cat-1', name: 'Juices', url: '/category/juices' }],

@@ -5,7 +5,9 @@ namespace App\Modules\Purchasing\Tests\Feature;
 use App\Modules\Catalog\Infrastructure\Models\TaxRate;
 use App\Modules\Purchasing\Infrastructure\Models\PurchaseRequisitionStatusChange;
 use App\Modules\Purchasing\Tests\Concerns\BuildsProcurement;
+use App\Modules\Shared\Tests\Concerns\ReadsExports;
 use App\Modules\Users\Domain\Roles\SystemRole;
+use App\Modules\Users\Infrastructure\Models\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use LogicException;
@@ -17,7 +19,7 @@ use Tests\TestCase;
  */
 class RequisitionWorkflowTest extends TestCase
 {
-    use BuildsProcurement, RefreshDatabase;
+    use BuildsProcurement, ReadsExports, RefreshDatabase;
 
     public function test_draft_with_prefilled_estimates_and_server_side_totals(): void
     {
@@ -251,7 +253,7 @@ class RequisitionWorkflowTest extends TestCase
 
     public function test_requisition_from_reorder_suggestions_for_staff_without_purchases_manage(): void
     {
-        ['org' => $org, 'branch' => $branch, 'store' => $store, 'variant' => $juice] = $this->procurementWorld();
+        ['admin' => $admin, 'org' => $org, 'branch' => $branch, 'store' => $store, 'variant' => $juice] = $this->procurementWorld();
         $water = $this->stockedVariant($org, 'Water');
         $pran = $this->supplier($org, 'Pran');
         $cashier = $this->createUserWithRole($org, SystemRole::Cashier, [$branch->id]);
@@ -269,11 +271,89 @@ class RequisitionWorkflowTest extends TestCase
             ->assertJsonPath('data.status', 'approved') // 864 + 240, below the auto limit
             ->assertJsonPath('data.requested_by.id', $cashier->id)
             ->assertJsonPath('data.lines.0.suggested_supplier.id', $pran->id)
-            ->assertJsonPath('data.lines.1.estimated_unit_cost', '10.0000')
-            ->assertJsonPath('data.estimated_total', '1104.00')
+            // AC0: the cashier (no products.view_cost) gets no cost estimates back.
+            ->assertJsonPath('data.lines.1.estimated_unit_cost', null)
+            ->assertJsonPath('data.estimated_total', null)
             ->assertJsonPath('data.history.0.note', 'Raised from reorder suggestions.')
             ->json('data');
         $this->postJson($url, $body, ['Idempotency-Key' => $key])->assertCreated()->assertHeader('Idempotent-Replayed', 'true')->assertJsonPath('data.id', $created['id']);
         $this->getJson('/api/v1/purchasing/requisitions')->assertJsonCount(1, 'data');
+        $this->actingAsUser($admin)->getJson("/api/v1/purchasing/requisitions/{$created['id']}")
+            ->assertJsonPath('data.lines.1.estimated_unit_cost', '10.0000')
+            ->assertJsonPath('data.estimated_total', '1104.00');
+    }
+
+    /**
+     * AC0: requisition cost estimates (editor estimates, line costs, totals, list sort and export,
+     * approvals inbox, notifications) are only shown to holders of products.view_cost.
+     */
+    public function test_cost_estimates_are_hidden_without_view_cost(): void
+    {
+        ['admin' => $admin, 'org' => $org, 'branch' => $branch, 'store' => $store, 'variant' => $variant] = $this->procurementWorld();
+        $cashier = $this->createUserWithRole($org, SystemRole::Cashier, [$branch->id]);
+        $approverRole = $this->inTenant($org, function () {
+            $role = Role::query()->create(['name' => 'Approver without costs']);
+            $role->permissions()->sync(['purchases.view', 'purchases.approve']);
+
+            return $role;
+        });
+        $approver = $this->createUserWithRole($org, $approverRole, [$branch->id]);
+        $line = fn (string $quantity, ?string $cost = null) => [array_filter(['variant_id' => $variant->id, 'quantity' => $quantity, 'estimated_unit_cost' => $cost])];
+
+        // The editor's estimates: no cost and no source; the tax rate and preferred supplier stay.
+        $this->actingAsUser($cashier)->getJson('/api/v1/purchasing/requisitions/estimates?'.http_build_query(['variant_ids' => [$variant->id]]))
+            ->assertOk()
+            ->assertJsonStructure(['data' => [['variant_id', 'estimated_unit_cost', 'source', 'tax_rate', 'preferred_supplier']]])
+            ->assertJsonPath('data.0.estimated_unit_cost', null)
+            ->assertJsonPath('data.0.source', null);
+        $this->actingAsUser($admin)->getJson('/api/v1/purchasing/requisitions/estimates?'.http_build_query(['variant_ids' => [$variant->id]]))
+            ->assertJsonPath('data.0.estimated_unit_cost', '10.0000')
+            ->assertJsonPath('data.0.source', 'variant_cost');
+
+        $this->actingAsUser($cashier);
+        $draft = $this->raiseRequisition($store, $line('5'))
+            ->assertJsonPath('data.estimated_subtotal', null)
+            ->assertJsonPath('data.estimated_tax', null)
+            ->assertJsonPath('data.estimated_total', null)
+            ->assertJsonPath('data.lines.0.estimated_unit_cost', null)
+            ->assertJsonPath('data.lines.0.estimated_total', null)
+            ->json('data');
+        $this->getJson('/api/v1/purchasing/requisitions')->assertOk()->assertJsonPath('data.0.estimated_total', null);
+        $this->getJson('/api/v1/purchasing/requisitions?sort=-estimated_total')->assertStatus(422);
+        $this->assertNotContains('Estimated total', $this->csvRows($this->get('/api/v1/purchasing/requisitions?export=csv')->assertOk())[0]);
+
+        // A cost set by someone who may see it survives the requester's later edit.
+        $this->actingAsUser($admin)->getJson("/api/v1/purchasing/requisitions/{$draft['id']}")
+            ->assertJsonPath('data.lines.0.estimated_unit_cost', '10.0000')
+            ->assertJsonPath('data.estimated_total', '50.00');
+        $this->getJson('/api/v1/purchasing/requisitions?sort=-estimated_total')->assertOk();
+        $this->assertContains('Estimated total', $this->csvRows($this->get('/api/v1/purchasing/requisitions?export=csv')->assertOk())[0]);
+        $this->putJson("/api/v1/purchasing/requisitions/{$draft['id']}", ['store_id' => $store, 'lines' => $line('5', '12')])
+            ->assertOk()->assertJsonPath('data.estimated_total', '60.00');
+        $this->actingAsUser($cashier)->putJson("/api/v1/purchasing/requisitions/{$draft['id']}", ['store_id' => $store, 'lines' => $line('2000')])
+            ->assertOk()->assertJsonPath('data.estimated_total', null);
+        $this->actingAsUser($admin)->getJson("/api/v1/purchasing/requisitions/{$draft['id']}")
+            ->assertJsonPath('data.lines.0.estimated_unit_cost', '12.0000')
+            ->assertJsonPath('data.estimated_total', '24000.00');
+
+        // Submitted: an approver without products.view_cost sees no amount in the inbox or the notification.
+        $this->actingAsUser($cashier);
+        $this->transition("requisitions/{$draft['id']}/submit")->assertOk()->assertJsonPath('data.approval_level', 'manager');
+        $this->actingAsUser($approver)->getJson('/api/v1/purchasing/approvals')->assertOk()
+            ->assertJsonPath('data.0.id', $draft['id'])
+            ->assertJsonPath('data.0.amount', null);
+        $note = collect($this->getJson('/api/v1/notifications')->json('data'))->firstWhere('type', 'purchasing.requisition_submitted');
+        $this->assertNull($note['data']['amount']);
+        $this->assertStringNotContainsString('24000', $note['data']['message']);
+        $this->actingAsUser($admin)->getJson('/api/v1/purchasing/approvals')->assertJsonPath('data.0.amount', '24000.00');
+        $note = collect($this->getJson('/api/v1/notifications')->json('data'))->firstWhere('type', 'purchasing.requisition_submitted');
+        $this->assertSame('24000.00', $note['data']['amount']);
+
+        // Approved: the requester is told without the amount.
+        $this->actingAsUser($approver);
+        $this->transition("requisitions/{$draft['id']}/approve")->assertOk()->assertJsonPath('data.status', 'approved')->assertJsonPath('data.estimated_total', null);
+        $note = collect($this->actingAsUser($cashier)->getJson('/api/v1/notifications')->json('data'))->firstWhere('type', 'purchasing.requisition_approved');
+        $this->assertStringContainsString($draft['number'], $note['data']['message']);
+        $this->assertStringNotContainsString('24000', $note['data']['message']);
     }
 }

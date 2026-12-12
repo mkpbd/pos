@@ -2,6 +2,7 @@
 
 namespace App\Modules\Pos\Application\Services;
 
+use App\Modules\Branches\Application\Contracts\BranchDirectory;
 use App\Modules\Pos\Application\Contracts\TillApprovals;
 use App\Modules\Pos\Infrastructure\Models\PosApproval;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
@@ -18,6 +19,7 @@ class EloquentTillApprovals implements TillApprovals
     public function __construct(
         private readonly TenantContext $tenant,
         private readonly UserDirectory $users,
+        private readonly BranchDirectory $branches,
     ) {}
 
     public function check(string $approvalId, string $requesterId, string $action, array $details): array
@@ -33,6 +35,8 @@ class EloquentTillApprovals implements TillApprovals
             || ($action === self::RETURN && (($details['sale_id'] ?? null) === null || ($approval->details['sale_id'] ?? null) !== $details['sale_id']))
             || ($action === self::REGISTER_CLOSE && (($details['session_id'] ?? null) === null || ($approval->details['session_id'] ?? null) !== $details['session_id']))
             || (isset($details['store_id']) && $approval->store_id !== $details['store_id'])
+            // AC0: given at a store of this branch (the approver was checked for that branch).
+            || (isset($details['branch_id']) && ($this->branches->store($approval->store_id, $this->tenant->requireOrganization())['branch_id'] ?? null) !== $details['branch_id'])
         ) {
             throw self::invalid();
         }

@@ -4,6 +4,7 @@ namespace App\Modules\Authentication\Application\Actions;
 
 use App\Modules\Authentication\Domain\Pin\PinRules;
 use App\Modules\Shared\Application\Contracts\AuditTrail;
+use App\Modules\Users\Application\Services\PrivilegeEscalationGuard;
 use App\Modules\Users\Infrastructure\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -17,7 +18,10 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 class ManagePin
 {
-    public function __construct(private readonly AuditTrail $audit) {}
+    public function __construct(
+        private readonly AuditTrail $audit,
+        private readonly PrivilegeEscalationGuard $guard,
+    ) {}
 
     /**
      * @throws ValidationException `pin` when it breaks the PIN rules
@@ -48,12 +52,15 @@ class ManagePin
     /**
      * An administrator clears another user's PIN (the user sets a new one). The target is bound
      * inside the tenant; platform administrators are never touched from an organization.
+     * AC0: like editing a user, the target's permissions must be within the actor's
+     * (`PRIVILEGE_ESCALATION`).
      */
     public function clearByAdministrator(User $user, User $actor): void
     {
         if (($user->isPlatformAdmin() || $user->organization_id === null) && ! $actor->isPlatformAdmin()) {
             throw new NotFoundHttpException;
         }
+        $this->guard->assertCanManageUser($actor, $user);
 
         $hadPin = $user->hasPin();
         DB::transaction(function () use ($user, $hadPin) {

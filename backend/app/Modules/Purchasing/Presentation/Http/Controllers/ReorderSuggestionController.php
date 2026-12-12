@@ -46,8 +46,9 @@ class ReorderSuggestionController
      * For `store_id` (a store of the user's branches): variants to transfer from the source
      * store and/or buy from their preferred supplier. Filters: `supplier_id`, `search`,
      * `only=purchase|transfer`. `meta` carries the store, the source store and the settings.
+     * Without `products.view_cost` `unit_cost` is null and the export has no cost column (AC0).
      */
-    public function index(Request $request, ReorderSuggestions $suggestions, ListExporter $exports): Response
+    public function index(Request $request, ReorderSuggestions $suggestions, ListExporter $exports, ProcurementPresenter $presenter): Response
     {
         $request->validate([
             'store_id' => ['required', 'uuid'],
@@ -55,22 +56,26 @@ class ReorderSuggestionController
             'search' => ['sometimes', 'string', 'max:100'],
             'only' => ['sometimes', Rule::in(['purchase', 'transfer'])],
         ]);
-        $store = $this->storeAccess->require($this->user($request), (string) $request->query('store_id'));
+        $user = $this->user($request);
+        $store = $this->storeAccess->require($user, (string) $request->query('store_id'));
         $result = $suggestions->forStore($this->tenant->requireOrganization(), $store['id'], [
             'supplier_id' => $request->query('supplier_id'),
             'search' => $request->query('search'),
             'only' => $request->query('only'),
         ]);
+        $rows = $presenter->seesCost($user)
+            ? $result['rows']
+            : array_map(fn (array $row) => array_replace($row, ['unit_cost' => null]), $result['rows']);
 
         if ($format = ListExporter::requested($request)) {
-            return $exports->download($request, $format, ReorderSuggestionsExport::class, RowSource::fromRows($result['rows']));
+            return $exports->download($request, $format, ReorderSuggestionsExport::class, RowSource::fromRows($rows));
         }
 
         $perPage = ListQuery::perPage($request);
         $current = max(1, (int) $request->query('page', 1));
         $page = new LengthAwarePaginator(
-            array_slice($result['rows'], ($current - 1) * $perPage, $perPage),
-            count($result['rows']),
+            array_slice($rows, ($current - 1) * $perPage, $perPage),
+            count($rows),
             $perPage,
             $current,
         );

@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 import { ActivityIcon, SparklesIcon, ChartColumnIcon, LayoutDashboardIcon, BadgePercentIcon, MegaphoneIcon, MessageSquareTextIcon, MonitorSmartphoneIcon, BanknoteIcon, BoxesIcon, BuildingIcon, Building2Icon, ClipboardListIcon, ContactIcon, ContactRoundIcon, FileTextIcon, GiftIcon, GlobeIcon, HandCoinsIcon, ImagesIcon, LandmarkIcon, PackageIcon, PackageXIcon, PhoneOffIcon, ReceiptIcon, ReceiptTextIcon, ScanBarcodeIcon, ScrollTextIcon, ShieldCheckIcon, ShoppingBagIcon, ShoppingCartIcon, StarIcon, StoreIcon, TagsIcon, TicketIcon, TruckIcon, Undo2Icon, UsersIcon, WalletIcon } from 'lucide-react'
+import { effectivePermissions } from '@/features/auth/permissions'
 import type { CurrentUser } from '@/features/auth/types'
 import type { AdminMessageKey } from '@/i18n/types'
 
@@ -71,16 +72,18 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/system-status', label: 'nav.systemStatus', icon: ActivityIcon },
 ]
 
-export function visibleNavItems(me: CurrentUser): NavItem[] {
+/** AC1: `activeBranchId` picks the branch's permissions for users with roles in specific branches. */
+export function visibleNavItems(me: CurrentUser, activeBranchId: string | null = null): NavItem[] {
   const isPlatform = me.user.is_platform_admin
+  const permissions = effectivePermissions(me, activeBranchId)
 
   return NAV_ITEMS.filter((item) => {
     if (item.platform) return isPlatform
-    if (item.unless && (isPlatform || item.unless.some((p) => me.permissions.includes(p)))) return false
+    if (item.unless && (isPlatform || item.unless.some((p) => permissions.includes(p)))) return false
     // Tenant pages need an organization; platform admins without one only see platform pages.
     if (item.permission && !me.organization) return false
     const required = item.permission === undefined ? [] : Array.isArray(item.permission) ? item.permission : [item.permission]
-    return required.length === 0 || isPlatform || required.some((p) => me.permissions.includes(p))
+    return required.length === 0 || isPlatform || required.some((p) => permissions.includes(p))
   })
 }
 
@@ -88,9 +91,10 @@ export function visibleNavItems(me: CurrentUser): NavItem[] {
  * Where "/" lands: the first sidebar entry, except that till staff — who can sell but run no
  * reports — stay on the POS terminal even though they may open the dashboard.
  */
-export function homePath(me: CurrentUser): string {
-  const items = visibleNavItems(me)
-  const can = (p: string) => me.user.is_platform_admin || me.permissions.includes(p)
+export function homePath(me: CurrentUser, activeBranchId: string | null = null): string {
+  const items = visibleNavItems(me, activeBranchId)
+  const permissions = effectivePermissions(me, activeBranchId)
+  const can = (p: string) => me.user.is_platform_admin || permissions.includes(p)
   const tillOnly = can('pos.sell') && !can('reports.view') && !can('reports.financial')
   if (tillOnly && items.some((i) => i.to === '/pos')) return '/pos'
   return items[0]?.to ?? '/profile'

@@ -10,6 +10,7 @@ import { NotificationBell } from '@/features/notifications/notification-bell'
 import { visibleNavItems } from '@/app/navigation'
 import { useTillLockStore } from '@/features/pos/till-lock'
 import { useAuth } from '@/features/auth/use-auth'
+import { useSessionStore } from '@/stores/session-store'
 import { cn } from '@/lib/utils'
 import { useT } from '@/i18n/use-i18n'
 
@@ -32,7 +33,8 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const me = useAuth()
   const t = useT()
   const { pathname } = useLocation()
-  const items = visibleNavItems(me)
+  const activeBranchId = useSessionStore((s) => s.activeBranchId)
+  const items = visibleNavItems(me, activeBranchId)
   const within = (to: string) => pathname === to || pathname.startsWith(`${to}/`)
   // The most specific entry wins: /web-orders/blocked-numbers lights "Blocked numbers", not "Web orders" too.
   const activeTo = items.filter((item) => within(item.to)).sort((a, b) => b.to.length - a.to.length)[0]?.to

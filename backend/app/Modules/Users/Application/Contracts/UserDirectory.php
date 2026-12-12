@@ -13,14 +13,16 @@ use Illuminate\Support\Collection;
 interface UserDirectory
 {
     /**
-     * Active users of the organization holding the permission who may work in the branch.
+     * Active users of the organization holding the permission in the branch (org-wide roles,
+     * roles held in that branch, grants; minus denies — AC1) who may work in the branch.
      *
      * @return Collection<int, Authenticatable&RoutesNotifications>
      */
     public function withPermissionInBranch(string $organizationId, string $permission, string $branchId): Collection;
 
     /**
-     * Active users of the organization holding the permission (any branch).
+     * Active users of the organization holding the permission org-wide (org-wide roles and grants,
+     * minus denies; a role held in one branch does not count — AC1).
      *
      * @return Collection<int, Authenticatable&RoutesNotifications>
      */

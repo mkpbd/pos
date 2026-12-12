@@ -89,10 +89,16 @@ class SaveRequisition
             array_column($lines, 'variant_id'),
             array_combine(array_column($lines, 'variant_id'), array_map(fn (array $l) => $l['suggested_supplier_id'] ?? null, $lines)),
         );
+        // AC0: a user without products.view_cost never sees the saved costs, so a cost they leave
+        // empty keeps the one already saved for that product instead of resetting it.
+        $saved = $requisition !== null && ! $this->rules->has($actor, 'products.view_cost')
+            ? $requisition->lines()->pluck('estimated_unit_cost', 'variant_id')->all()
+            : [];
         foreach ($lines as $i => $line) {
             $estimate = $estimates[$line['variant_id']];
             $cost = $line['estimated_unit_cost'] ?? null;
-            $lines[$i]['unit_cost'] = Decimal::round($cost === null || $cost === '' ? $estimate['estimated_unit_cost'] : (string) $cost, 4);
+            $fallback = $saved[$line['variant_id']] ?? $estimate['estimated_unit_cost'];
+            $lines[$i]['unit_cost'] = Decimal::round($cost === null || $cost === '' ? (string) $fallback : (string) $cost, 4);
             $lines[$i]['tax_rate'] = $estimate['tax_rate'];
             $lines[$i]['quantity'] = Decimal::round((string) $line['quantity'], 3);
         }

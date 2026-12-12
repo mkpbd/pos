@@ -35,7 +35,8 @@ describe('RequisitionsPage', () => {
       'GET /auth/me': ok(requester()),
       'GET /purchasing/requisitions': (_init, url) => {
         queries.push(url.searchParams)
-        return paged([requisition()])
+        // AC0: the API withholds the estimate without products.view_cost.
+        return paged([requisition({ estimated_total: null })])
       },
     })
     renderRoutes(routes, '/purchasing/requisitions')
@@ -43,7 +44,7 @@ describe('RequisitionsPage', () => {
     const row = (await screen.findByRole('link', { name: 'PR-000004' })).closest('tr') as HTMLElement
     expect(within(row).getByText('Awaiting approval')).toBeInTheDocument()
     expect(within(row).getByText('Manager approval')).toBeInTheDocument()
-    expect(within(row).getByText('BDT 25,000.00')).toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'Estimate' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'New requisition' })).toHaveAttribute('href', '/purchasing/requisitions/new')
     expect(screen.getByRole('button', { name: 'Export' })).toHaveAttribute('data-export-list', 'purchaseRequisitions')
 
@@ -55,6 +56,15 @@ describe('RequisitionsPage', () => {
 
     await userEvent.setup().click(screen.getByRole('tab', { name: 'Approved' }))
     await waitFor(() => expect(queries.at(-1)?.get('status')).toBe('approved'))
+  })
+
+  it('shows the estimate to staff who may see costs', async () => {
+    mockApi({ 'GET /auth/me': ok(manager()), 'GET /purchasing/requisitions': paged([requisition()]) })
+    renderRoutes(routes, '/purchasing/requisitions')
+
+    const row = (await screen.findByRole('link', { name: 'PR-000004' })).closest('tr') as HTMLElement
+    expect(screen.getByRole('columnheader', { name: 'Estimate' })).toBeInTheDocument()
+    expect(within(row).getByText('BDT 25,000.00')).toBeInTheDocument()
   })
 
   it('shows purchasing staff the Purchasing entry, not a second Requisitions entry', async () => {
@@ -84,7 +94,8 @@ describe('RequisitionPage — editor', () => {
       'GET /products': ok([riceProduct]),
       'GET /purchasing/requisitions/estimates': (_init, url) => {
         estimateQuery = url.searchParams
-        return ok([{ variant_id: 'v-2', estimated_unit_cost: '61.2500', source: 'last_cost', tax_rate: '0.0000', preferred_supplier: null }])
+        // AC0: no products.view_cost → the API withholds the cost and its source.
+        return ok([{ variant_id: 'v-2', estimated_unit_cost: null, source: null, tax_rate: '0.0000', preferred_supplier: null }])
       },
       'POST /purchasing/requisitions': (init) => {
         saved = JSON.parse(String(init.body))
@@ -109,10 +120,11 @@ describe('RequisitionPage — editor', () => {
     await user.type(screen.getByPlaceholderText('Name, SKU or barcode'), 'rice')
     await user.click(await screen.findByRole('option', { name: /Miniket Rice/ }))
     await user.type(screen.getByLabelText('Quantity of line 1'), '25.5')
-    // Requesters get the server's cost estimate too; purchasing picks the supplier.
-    await waitFor(() => expect(screen.getByLabelText('Estimated unit cost of line 1')).toHaveValue('61.25'))
-    expect(estimateQuery?.getAll('variant_ids[]')).toEqual(['v-2'])
-    expect(screen.getByText('Last purchase cost')).toBeInTheDocument()
+    // Without products.view_cost the server prices the line from the catalog; purchasing picks the supplier.
+    await waitFor(() => expect(estimateQuery?.getAll('variant_ids[]')).toEqual(['v-2']))
+    expect(screen.queryByLabelText('Estimated unit cost of line 1')).not.toBeInTheDocument()
+    expect(screen.getByText('Cost: from the catalog')).toBeInTheDocument()
+    expect(screen.queryByTestId('requisition-estimate')).not.toBeInTheDocument()
     expect(screen.getByText('Supplier chosen by purchasing')).toBeInTheDocument()
     await user.type(screen.getByLabelText('Notes'), 'Weekend promotion')
     await user.click(screen.getByRole('button', { name: 'Save & submit' }))
@@ -120,7 +132,7 @@ describe('RequisitionPage — editor', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/purchasing/requisitions/pr-9'))
     expect(saved).toEqual({
       store_id: 's-1', needed_by: null, notes: 'Weekend promotion',
-      lines: [{ variant_id: 'v-2', quantity: '25.5', estimated_unit_cost: '61.25', suggested_supplier_id: null, notes: null }],
+      lines: [{ variant_id: 'v-2', quantity: '25.5', estimated_unit_cost: null, suggested_supplier_id: null, notes: null }],
     })
     expect(submitKey).toMatch(/[0-9a-f-]{36}/)
     expect(toastSuccess).toHaveBeenCalledWith('PR-000009 submitted for approval.')
@@ -162,6 +174,20 @@ describe('RequisitionPage — approval', () => {
     expect(screen.getByText('You raised this requisition, so someone else has to approve it.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Cancel requisition' })).toBeInTheDocument()
     expect(within(screen.getByRole('list', { name: 'Requisition history' })).getByText('Submitted for approval')).toBeInTheDocument()
+  })
+
+  it('shows an approver without cost access the requisition without amounts (AC0)', async () => {
+    const user = userEvent.setup()
+    const base = requisition()
+    const withheld = { ...base, estimated_total: null, lines: base.lines.map((l) => ({ ...l, estimated_unit_cost: null, estimated_total: null })) }
+    mockApi({ 'GET /auth/me': ok(owner()), 'GET /purchasing/requisitions/pr-1': ok(withheld) })
+    renderRoutes(routes, '/purchasing/requisitions/pr-1')
+
+    expect(await screen.findByRole('heading', { name: 'PR-000004' })).toBeInTheDocument()
+    expect(screen.queryByText('Estimated total (incl. tax)')).not.toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'Est. cost' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Approve' }))
+    expect(within(await screen.findByRole('alertdialog')).getByText('Approves the requisition. Purchasing can then convert it to orders.')).toBeInTheDocument()
   })
 
   it('hides approval from a manager who raised the requisition (no self-approval)', async () => {

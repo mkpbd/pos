@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { routes } from '@/app/routes'
-import { branchesWithStores, makeCurrentUser, openSessionReport, posCashier } from '@/test/fixtures'
+import { makeCurrentUser, openSessionReport, posCashier } from '@/test/fixtures'
 import { fail, mockApi, ok, renderRoutes } from '@/test/utils'
 
 /**
@@ -13,8 +13,8 @@ const xReport = openSessionReport({
   cash: { opening_float: '500.00', cash_in: '1250.00', cash_out: '100.00', safe_drops: '0.00', expected: '1650.00', counted: null, variance: null },
   by_method: [{ method: 'cash', label: 'Cash', in: '1250.00', out: '100.00', net: '1150.00' }],
   blind: false,
+  approval_store_id: 's-1',
 })
-const page = { pagination: { current_page: 1, per_page: 25, total: 1, last_page: 1 } }
 
 describe('REG1 register close controls', () => {
   it('counts the drawer by notes and coins and gets a manager PIN for a variance beyond the limit', async () => {
@@ -23,10 +23,10 @@ describe('REG1 register close controls', () => {
     const approvals: unknown[] = []
     let report: Record<string, unknown> = xReport
     mockApi({
-      'GET /auth/me': ok(posCashier()),
+      // AC0: an operator who may neither sell nor list branches — the report names the store to ask at.
+      'GET /auth/me': ok(makeCurrentUser({ ...posCashier(), permissions: ['cash_registers.operate'] })),
       'GET /register-sessions/current': () => ok(report['status'] === 'open' ? report : null),
       'GET /register-sessions/ses-1': () => ok(report),
-      'GET /branches': ok(branchesWithStores(), page),
       'GET /pos/approvers': ok([{ id: 'u-9', name: 'Manager Mina' }]),
       'POST /pos/approvals': (init) => {
         approvals.push(JSON.parse(String(init.body)))

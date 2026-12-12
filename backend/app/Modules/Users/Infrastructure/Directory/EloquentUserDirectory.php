@@ -5,30 +5,33 @@ namespace App\Modules\Users\Infrastructure\Directory;
 use App\Modules\Users\Application\Contracts\UserDirectory;
 use App\Modules\Users\Domain\Enums\UserStatus;
 use App\Modules\Users\Infrastructure\Models\User;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 class EloquentUserDirectory implements UserDirectory
 {
     public function withPermissionInBranch(string $organizationId, string $permission, string $branchId): Collection
     {
+        // AC1: includes holders of a role in that branch and grants; denies leave users out.
         return User::query()->withoutGlobalScope('organization')
             ->where('organization_id', $organizationId)
             ->where('status', UserStatus::Active->value)
-            ->whereHas('roles.permissions', fn (Builder $q) => $q->where('name', $permission))
+            ->mayHoldPermission($permission, $branchId)
             ->with('branchMemberships')
             ->get()
-            ->filter(fn (User $user) => $user->canAccessBranch($branchId))
+            ->filter(fn (User $user) => $user->mayWorkInBranch($branchId) && $user->hasPermissionInBranch($permission, $branchId))
             ->values();
     }
 
     public function withPermission(string $organizationId, string $permission): Collection
     {
+        // AC1: org-wide holders only (org-wide roles and grants, minus denies) — a role held in one
+        // branch does not make anyone a recipient of organization-wide digests.
         return User::query()->withoutGlobalScope('organization')
             ->where('organization_id', $organizationId)
             ->where('status', UserStatus::Active->value)
-            ->whereHas('roles.permissions', fn (Builder $q) => $q->where('name', $permission))
+            ->mayHoldPermission($permission)
             ->get()
+            ->filter(fn (User $user) => isset($user->permissionNamesFor(null)[$permission]))
             ->values();
     }
 

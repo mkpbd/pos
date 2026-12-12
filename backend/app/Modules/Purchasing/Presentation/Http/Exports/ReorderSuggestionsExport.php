@@ -7,6 +7,7 @@ use App\Modules\Shared\Application\Export\ExportColumn;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Suppliers\Application\Contracts\SupplierDirectory;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * GET /purchasing/reorder-suggestions?store_id=…&export=xlsx|pdf
@@ -28,9 +29,10 @@ class ReorderSuggestionsExport extends PurchasingListExport
         return 'Reorder suggestions';
     }
 
+    /** The unit cost only for holders of `products.view_cost` (AC0). */
     public function columns(): array
     {
-        return [
+        return array_values(array_filter([
             ExportColumn::text('variant.product_name', 'Product'),
             ExportColumn::text('variant.variant_name', 'Variant'),
             ExportColumn::text('variant.sku', 'SKU'),
@@ -44,10 +46,10 @@ class ReorderSuggestionsExport extends PurchasingListExport
             ExportColumn::quantity('suggested_transfer', 'Transfer'),
             ExportColumn::quantity('suggested_purchase', 'Purchase'),
             ExportColumn::text('supplier.name', 'Supplier'),
-            ExportColumn::money('unit_cost', 'Unit cost'),
+            Gate::allows('products.view_cost') ? ExportColumn::money('unit_cost', 'Unit cost') : null,
             ExportColumn::number('lead_time_days', 'Lead time (days)'),
             ExportColumn::status('reason', 'Reason'),
-        ];
+        ]));
     }
 
     public function filters(Request $request): array

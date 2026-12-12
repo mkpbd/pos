@@ -23,13 +23,19 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class UserController
 {
+    /** Relations UserResource shows. */
+    private const ACCESS = ['roles', 'branchMemberships', 'branchRoles', 'permissionOverrides'];
+
     /**
      * List users
      *
      * Filters: `status`, `role_id`, `branch_id`; `search` matches name and email.
+     * A caller limited to some branches sees only the members of those branches, plus themself
+     * (User::scopeVisibleTo); the filters and the total stay inside that scope.
      */
     public function index(Request $request, ListExporter $exports): Response
     {
@@ -38,12 +44,22 @@ class UserController
             'role_id' => ['sometimes', 'uuid'],
             'branch_id' => ['sometimes', 'uuid'],
         ]);
+        $actor = $this->actor($request);
+        $scope = $actor->accessibleBranchIds();
 
         $query = User::query()
-            ->with(['roles', 'branchMemberships'])
+            ->visibleTo($actor)
+            ->with(self::ACCESS)
             ->when($request->query('status'), fn (Builder $q, string $status) => $q->where('status', $status))
-            ->when($request->query('role_id'), fn (Builder $q, string $roleId) => $q->whereHas('roles', fn (Builder $r) => $r->whereKey($roleId)))
-            ->when($request->query('branch_id'), fn (Builder $q, string $branchId) => $q->whereHas('branchMemberships', fn (Builder $b) => $b->where('branch_id', $branchId)));
+            ->when($request->query('role_id'), fn (Builder $q, string $roleId) => $q->where(fn (Builder $w) => $w
+                ->whereHas('roles', fn (Builder $r) => $r->whereKey($roleId))
+                // AC1: also users holding the role in a branch (one of the caller's branches).
+                ->orWhereHas('branchRoles', fn (Builder $r) => $r->whereKey($roleId)
+                    ->when($scope !== null, fn (Builder $r) => $r->whereIn('branch_role_user.branch_id', $scope)))))
+            // A branch outside the caller's scope matches nobody.
+            ->when($request->query('branch_id'), fn (Builder $q, string $branchId) => $q->whereHas('branchMemberships', fn (Builder $b) => $b
+                ->where('branch_user.branch_id', $branchId)
+                ->when($scope !== null, fn (Builder $b) => $b->whereIn('branch_user.branch_id', $scope))));
 
         ListQuery::apply($query, $request, sortable: ['name', 'email', 'created_at', 'last_login_at'], searchable: ['name', 'email'], defaultSort: 'name');
         if ($format = ListExporter::requested($request)) {
@@ -55,38 +71,37 @@ class UserController
 
     public function store(StoreUserRequest $request, CreateUser $createUser): JsonResponse
     {
-        /** @var User $actor */
-        $actor = $request->user();
-        $user = $createUser(UserData::fromArray($request->validated()), $actor);
+        $user = $createUser(UserData::fromArray($request->validated()), $this->actor($request));
 
-        return ApiResponse::created(new UserResource($user->load(['roles', 'branchMemberships'])));
+        return ApiResponse::created(new UserResource($user->load(self::ACCESS)));
     }
 
-    public function show(User $user): JsonResponse
+    public function show(Request $request, User $user): JsonResponse
     {
-        return ApiResponse::success(new UserResource($user->load(['roles', 'branchMemberships'])));
+        $this->assertVisible($request, $user);
+
+        return ApiResponse::success(new UserResource($user->load(self::ACCESS)));
     }
 
     public function update(UpdateUserRequest $request, User $user, UpdateUser $updateUser): JsonResponse
     {
-        /** @var User $actor */
-        $actor = $request->user();
+        $actor = $this->assertVisible($request, $user);
         $user = $updateUser($user, $request->validated(), $actor);
 
-        return ApiResponse::success(new UserResource($user->load(['roles', 'branchMemberships'])));
+        return ApiResponse::success(new UserResource($user->load(self::ACCESS)));
     }
 
     /**
      * Unlock a user
      *
-     * G1a: clears a sign-in lockout (after many failed sign-ins) and the failure count.
+     * G1a: clears a sign-in lockout (after many failed sign-ins) and the failure count. Not on
+     * more powerful users (`PRIVILEGE_ESCALATION`).
      */
     public function unlock(Request $request, User $user, AdministerSignIn $administer): JsonResponse
     {
-        /** @var User $actor */
-        $actor = $request->user();
+        $actor = $this->assertVisible($request, $user);
 
-        return ApiResponse::success(new UserResource($administer->unlock($user, $actor)->load(['roles', 'branchMemberships'])));
+        return ApiResponse::success(new UserResource($administer->unlock($user, $actor)->load(self::ACCESS)));
     }
 
     /**
@@ -98,23 +113,44 @@ class UserController
      */
     public function resetTwoFactor(Request $request, User $user, AdministerSignIn $administer): JsonResponse
     {
-        /** @var User $actor */
-        $actor = $request->user();
+        $actor = $this->assertVisible($request, $user);
 
-        return ApiResponse::success(new UserResource($administer->resetTwoFactor($user, $actor)->load(['roles', 'branchMemberships'])));
+        return ApiResponse::success(new UserResource($administer->resetTwoFactor($user, $actor)->load(self::ACCESS)));
     }
 
     /**
      * Clear a user's till PIN
      *
-     * POS1a: for a forgotten or shared PIN — the user sets a new one on their profile.
+     * POS1a: for a forgotten or shared PIN — the user sets a new one on their profile. Not on
+     * more powerful users (`PRIVILEGE_ESCALATION`).
      */
     public function clearPin(Request $request, User $user, ManagePin $pins): JsonResponse
     {
-        /** @var User $actor */
-        $actor = $request->user();
+        $actor = $this->assertVisible($request, $user);
         $pins->clearByAdministrator($user, $actor);
 
         return ApiResponse::noContent();
+    }
+
+    /**
+     * Users outside the caller's branches are reported as missing, like other branch-scoped
+     * records — before any other check (escalation guard, own-account rules).
+     */
+    private function assertVisible(Request $request, User $user): User
+    {
+        $actor = $this->actor($request);
+        if (! User::query()->visibleTo($actor)->whereKey($user->getKey())->exists()) {
+            throw new NotFoundHttpException;
+        }
+
+        return $actor;
+    }
+
+    private function actor(Request $request): User
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+
+        return $actor;
     }
 }

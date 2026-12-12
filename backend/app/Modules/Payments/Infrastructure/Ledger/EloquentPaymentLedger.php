@@ -8,12 +8,15 @@ use App\Modules\Payments\Application\Services\DrawerCash;
 use App\Modules\Payments\Domain\LedgerEntry;
 use App\Modules\Payments\Domain\PaymentSource;
 use App\Modules\Payments\Domain\SessionStatus;
+use App\Modules\Payments\Infrastructure\Models\CashRegister;
 use App\Modules\Payments\Infrastructure\Models\Payment;
 use App\Modules\Payments\Infrastructure\Models\RegisterSession;
 use App\Modules\Shared\Application\Contracts\TenantUser;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
 use App\Modules\Shared\Domain\ValueObjects\Decimal;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Gate;
 
 class EloquentPaymentLedger implements PaymentLedger
 {
@@ -153,6 +156,19 @@ class EloquentPaymentLedger implements PaymentLedger
             ])
             ->values()
             ->all();
+    }
+
+    public function hidesDrawerCash(TenantUser $viewer, ?string $branchId = null): bool
+    {
+        if (Gate::forUser($viewer)->allows('cash_registers.view')) {
+            return false;
+        }
+        $branches = $branchId !== null ? [$branchId] : $viewer->accessibleBranchIds();
+
+        return CashRegister::query()
+            ->where('blind_close', true)
+            ->when($branches !== null, fn (Builder $q) => $q->whereIn('branch_id', $branches))
+            ->exists();
     }
 
     /**

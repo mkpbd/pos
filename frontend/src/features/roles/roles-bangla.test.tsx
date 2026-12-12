@@ -67,4 +67,15 @@ describe('Roles & permissions in Bangla (BN3a)', () => {
     await user.click(within(confirm).getByRole('button', { name: 'মুছে ফেলুন' }))
     await waitFor(() => expect(toastError).toHaveBeenCalledWith(bn['errors.ROLE_IN_USE']))
   })
+
+  it('shows the permission matrix in Bangla (AC2)', async () => {
+    await setAdminLocale('bn')
+    mockApi({ 'GET /auth/me': ok(makeCurrentUser()), 'GET /roles': ok(roles), 'GET /permissions': ok(catalog) })
+    renderRoutes(routes, '/roles?view=matrix')
+
+    const table = await screen.findByRole('table', { name: 'রোল অনুযায়ী অনুমতি' })
+    expect(within(table).getByRole('checkbox', { name: 'ক্যাশিয়ার – কিট তৈরি ও কিট ভাঙা' })).toBeDisabled()
+    expect(within(table).getByRole('button', { name: 'স্টক' })).toBeInTheDocument()
+    expect(englishLeftovers(screenText(screen.getByRole('main')))).toEqual([])
+  })
 })

@@ -3,6 +3,14 @@ import { api, toPaginated } from '@/lib/api/client'
 
 export type UserStatus = 'active' | 'inactive'
 
+/** AC1: an org-wide extra (grant) or blocked (deny) permission. */
+export type OverrideEffect = 'grant' | 'deny'
+
+/** AC1: roles held in one branch only. */
+export type BranchRoles = { branch_id: string; role_ids: string[]; roles?: { id: string; name: string; system_key: string | null }[] }
+
+export type PermissionOverride = { permission: string; effect: OverrideEffect }
+
 export type ManagedUser = {
   id: string
   name: string
@@ -13,6 +21,10 @@ export type ManagedUser = {
   last_login_at: string | null
   roles: { id: string; name: string; system_key: string | null }[]
   branch_ids: string[]
+  /** AC1 (absent from servers before AC1). */
+  branch_roles?: BranchRoles[]
+  /** AC1 (absent from servers before AC1). */
+  permission_overrides?: PermissionOverride[]
   created_at: string
   /** G1a: two-factor sign-in is on for this user. */
   two_factor_enabled?: boolean
@@ -33,6 +45,10 @@ export type UserInput = {
   status: UserStatus
   role_ids: string[]
   branch_ids: string[]
+  /** AC1: absent = unchanged; present = replaces the user's branch roles. */
+  branch_roles?: { branch_id: string; role_ids: string[] }[]
+  /** AC1: absent = unchanged; present = replaces the user's overrides. */
+  permission_overrides?: PermissionOverride[]
 }
 
 export const userKeys = {

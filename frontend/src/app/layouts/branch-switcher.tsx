@@ -8,7 +8,8 @@ import { useT } from '@/i18n/use-i18n'
 
 /**
  * Active branch for branch-scoped work. Changing it refetches everything except the session,
- * because every request carries the branch in X-Branch-Id.
+ * because every request carries the branch in X-Branch-Id. AC1: permissions of roles held in one
+ * branch follow from the session's `branch_permissions` (useCan / navigation), so no session refetch.
  */
 export function BranchSwitcher() {
   const me = useAuth()

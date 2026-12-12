@@ -19,8 +19,27 @@ function storeCreditOf(customer: object): string | null {
 
 type Props = { value: CustomerRef | null; onChange: (customer: CustomerRef | null) => void; open: boolean; onOpenChange: (open: boolean) => void }
 
-/** Walk-in by default; search active customers by name, phone or code (F4), or add a new one (customers.create). */
-export const CustomerPicker = forwardRef<HTMLButtonElement, Props>(function CustomerPicker({ value, onChange, open, onOpenChange }, ref) {
+/**
+ * Walk-in by default; search active customers by name, phone or code (F4), or add a new one (customers.create).
+ * AC0: searching needs customers.view — without it the sale keeps its customer (walk-in) and nothing is looked up.
+ */
+export const CustomerPicker = forwardRef<HTMLButtonElement, Props>(function CustomerPicker(props, ref) {
+  const can = useCan()
+  if (!can('customers.view')) return <FixedCustomer ref={ref} value={props.value} />
+  return <CustomerSearch ref={ref} {...props} />
+})
+
+const FixedCustomer = forwardRef<HTMLButtonElement, { value: CustomerRef | null }>(function FixedCustomer({ value }, ref) {
+  const { t } = useI18n()
+  return (
+    <Button ref={ref} type="button" variant="outline" className="min-w-0 justify-start" aria-label={t('pos.customer.label')} title={t('customers.picker.noAccess')} disabled>
+      <UserIcon data-icon="inline-start" />
+      <span className="truncate">{value ? value.name : t('pos.customer.walkIn')}</span>
+    </Button>
+  )
+})
+
+const CustomerSearch = forwardRef<HTMLButtonElement, Props>(function CustomerSearch({ value, onChange, open, onOpenChange }, ref) {
   const { t, money } = useI18n()
   const [search, setSearch] = useState('')
   const term = useDebouncedValue(search, 250)

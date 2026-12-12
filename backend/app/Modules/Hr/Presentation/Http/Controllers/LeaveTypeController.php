@@ -14,6 +14,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 /**
@@ -30,10 +31,10 @@ class LeaveTypeController
         private readonly AuditTrail $audit,
     ) {}
 
+    /** hr.view, leave.request or leave.approve — or hr.manage, who keeps the list (AC0). */
     public function index(Request $request): JsonResponse
     {
-        $user = $request->user();
-        if (! $user->can('hr.view') && ! $user->can('leave.request') && ! $user->can('leave.approve')) {
+        if (! Gate::forUser($request->user())->any(['hr.view', 'leave.request', 'leave.approve', 'hr.manage'])) {
             throw new AuthorizationException('This action is unauthorized.');
         }
         $this->settings->get($this->tenant->requireOrganization());

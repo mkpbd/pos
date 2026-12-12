@@ -316,6 +316,21 @@ describe('pages list: planned publishes and approvals', () => {
     expect(screen.queryByRole('tab', { name: /Waiting for approval/ })).toBeNull()
   })
 
+  it('a publisher who may not edit gets no approval tab: the review API needs storefront.manage too (AC0)', async () => {
+    let asked = false
+    mockPages(['storefront.view', 'storefront.publish'], {
+      'GET /storefront/builder/reviews': () => {
+        asked = true
+        return ok([request])
+      },
+    })
+    renderRoutes(routes, '/storefront/pages?review=rev-1')
+    expect(await screen.findByTestId('page-row-home')).toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: /Waiting for approval/ })).toBeNull()
+    expect(screen.queryByTestId('review-screen')).toBeNull()
+    expect(asked).toBe(false)
+  })
+
   it('publishers see the requests with a count, send one back only with a comment', async () => {
     const user = userEvent.setup()
     let sentBack: unknown

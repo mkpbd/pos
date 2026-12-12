@@ -49,16 +49,24 @@ class ProcurementPresenter
     // ------------------------------------------------------------------ requisitions
 
     /**
+     * Estimated costs and totals are null for viewers without `products.view_cost` (AC0).
+     *
      * @param  Collection<int, PurchaseRequisition>  $requisitions
      * @return callable(PurchaseRequisition): array<string, mixed>
      */
-    public function requisitionHeaders(Collection $requisitions): callable
+    public function requisitionHeaders(Collection $requisitions, TenantUser $user): callable
     {
         $org = $this->tenant->requireOrganization();
         $stores = $this->branches->storeSummaries($org, $requisitions->pluck('store_id')->unique()->values()->all());
         $names = $this->users->names($org, $requisitions->flatMap(fn (PurchaseRequisition $r) => [$r->requested_by, $r->approved_by, $r->rejected_by, $r->cancelled_by])->filter()->unique()->values()->all());
+        $withCost = $this->seesCost($user);
 
-        return fn (PurchaseRequisition $r) => $this->requisitionHeader($r, $stores, $names);
+        return fn (PurchaseRequisition $r) => $this->requisitionHeader($r, $stores, $names, $withCost);
+    }
+
+    public function seesCost(TenantUser $user): bool
+    {
+        return $this->rules->has($user, 'products.view_cost');
     }
 
     /**
@@ -74,17 +82,18 @@ class ProcurementPresenter
         $orders = PurchaseOrder::query()->where('requisition_id', $requisition->id)->orderBy('number')->get();
         $rfqs = Rfq::query()->where('requisition_id', $requisition->id)->orderBy('number')->get();
 
-        $header = ($this->requisitionHeaders(collect([$requisition])))($requisition);
+        $header = ($this->requisitionHeaders(collect([$requisition]), $user))($requisition);
         $header['line_count'] = $lines->count();
+        $withCost = $this->seesCost($user);
 
         return $header + [
             'lines' => $lines->map(fn (PurchaseRequisitionLine $l) => [
                 'id' => $l->id,
                 'variant' => $this->variant($variants[$l->variant_id] ?? null),
                 'quantity' => $l->quantity,
-                'estimated_unit_cost' => $l->estimated_unit_cost,
+                'estimated_unit_cost' => $withCost ? $l->estimated_unit_cost : null,
                 'tax_rate' => $l->tax_rate,
-                'estimated_total' => $l->line_total,
+                'estimated_total' => $withCost ? $l->line_total : null,
                 'suggested_supplier' => $l->suggested_supplier_id === null ? null : ($suppliers[$l->suggested_supplier_id] ?? null),
                 'notes' => $l->notes,
                 'converted_quantity' => $l->converted_quantity,
@@ -101,7 +110,7 @@ class ProcurementPresenter
      * @param  array<string, string>  $names
      * @return array<string, mixed>
      */
-    private function requisitionHeader(PurchaseRequisition $r, array $stores, array $names): array
+    private function requisitionHeader(PurchaseRequisition $r, array $stores, array $names, bool $withCost): array
     {
         $store = $stores[$r->store_id] ?? null;
         $user = fn (?string $id) => $id === null ? null : ['id' => $id, 'name' => $names[$id] ?? null];
@@ -116,9 +125,9 @@ class ProcurementPresenter
             'needed_by' => $r->needed_by?->toDateString(),
             'notes' => $r->notes,
             'currency' => $r->currency,
-            'estimated_subtotal' => $r->estimated_subtotal,
-            'estimated_tax' => $r->estimated_tax,
-            'estimated_total' => $r->estimated_total,
+            'estimated_subtotal' => $withCost ? $r->estimated_subtotal : null,
+            'estimated_tax' => $withCost ? $r->estimated_tax : null,
+            'estimated_total' => $withCost ? $r->estimated_total : null,
             'approval_level' => $r->approval_level?->value,
             'approver_permission' => $r->approval_level?->requiredPermission(),
             'submitted_at' => $r->submitted_at?->toIso8601String(),

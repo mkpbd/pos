@@ -107,6 +107,11 @@ describe('normalizeApprovals', () => {
   it('reads a typed list as well', () => {
     expect(normalizeApprovals([{ type: 'purchase_order', id: 'po-1', number: 'PO-1', amount: '1.00' }])[0]?.kind).toBe('purchase_order')
   })
+
+  it('shows no amount for a requisition whose estimate the API withheld (AC0: no products.view_cost)', () => {
+    const items = normalizeApprovals({ requisitions: [{ id: 'pr-1', number: 'PR-000001', amount: null, estimated_total: null, approval_level: 'manager', requested_by: someoneElse }] })
+    expect(items[0]).toMatchObject({ kind: 'requisition', amount: '' })
+  })
 })
 
 describe('comparison and award', () => {

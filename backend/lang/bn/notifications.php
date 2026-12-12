@@ -95,10 +95,12 @@ return [
         'requisition_submitted' => [
             'title' => 'রিকুইজিশন :number অনুমোদনের অপেক্ষায়',
             'message' => ':name :amount :currency-এর পণ্যের জন্য রিকুইজিশন দিয়েছেন (:level অনুমোদন লাগবে)।',
+            'message_no_amount' => ':name পণ্যের জন্য রিকুইজিশন দিয়েছেন (:level অনুমোদন লাগবে)।',
         ],
         'requisition_approved' => [
             'title' => 'রিকুইজিশন :number অনুমোদিত',
             'message' => 'আপনার :amount :currency-এর রিকুইজিশন :number অনুমোদিত হয়েছে।',
+            'message_no_amount' => 'আপনার রিকুইজিশন :number অনুমোদিত হয়েছে।',
         ],
         'requisition_rejected' => [
             'title' => 'রিকুইজিশন :number বাতিল',

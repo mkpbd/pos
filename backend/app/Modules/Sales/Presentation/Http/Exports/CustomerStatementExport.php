@@ -13,13 +13,16 @@ class CustomerStatementExport extends SalesListExport
 {
     private string $customer = '';
 
+    private bool $branchLimited = false;
+
     /**
-     * @param  array{customer: array<string, mixed>, opening_balance: string, entries: list<array<string, mixed>>, closing_balance: string}  $statement
+     * @param  array{customer: array<string, mixed>, opening_balance: string, entries: list<array<string, mixed>>, closing_balance: string, branch_limited?: bool}  $statement
      * @return list<array<string, mixed>>
      */
     public function rows(array $statement, ?string $from, ?string $to): array
     {
         $this->customer = trim(($statement['customer']['name'] ?? '').' ('.($statement['customer']['code'] ?? '').')');
+        $this->branchLimited = (bool) ($statement['branch_limited'] ?? false);
 
         return [
             ['date' => $from, 'description' => 'Opening balance', 'balance' => $statement['opening_balance']],
@@ -52,6 +55,11 @@ class CustomerStatementExport extends SalesListExport
 
     public function filters(Request $request): array
     {
-        return $this->summary($request)->add('Customer', $this->customer)->dates()->all();
+        $summary = $this->summary($request)->add('Customer', $this->customer);
+        if ($this->branchLimited) {
+            $summary->add('Branches', 'Your branches only (balances of their documents)');
+        }
+
+        return $summary->dates()->all();
     }
 }

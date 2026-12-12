@@ -17,6 +17,8 @@ export const SUPPLY_PERMISSIONS = {
   /** Reorder rules and replenishment settings. */
   manageInventory: 'inventory.manage',
   transfer: 'inventory.transfer',
+  /** AC0: suggestion unit costs (null from the API without it). */
+  viewCost: 'products.view_cost',
 } as const
 
 export type CatalogVariant = {
@@ -128,6 +130,7 @@ export type ReorderSuggestion = {
   suggested_purchase: string
   suggested_transfer: string
   supplier: { id: string; name: string } | null
+  /** AC0: null without products.view_cost. */
   unit_cost: string | null
   lead_time_days: number
   reason: SuggestionReason
@@ -338,7 +341,8 @@ export function useReorderSuggestionsQuery(params: SuggestionQuery) {
   })
 }
 
-export type PurchaseFromSuggestionsInput = { store_id: string; lines: { variant_id: string; supplier_id: string; quantity: string; unit_cost: string }[] }
+/** `unit_cost` null (AC0: no cost shown without products.view_cost) = the server's estimate, as on the suggestion. */
+export type PurchaseFromSuggestionsInput = { store_id: string; lines: { variant_id: string; supplier_id: string; quantity: string; unit_cost: string | null }[] }
 export type TransferFromSuggestionsInput = { store_id: string; lines: { variant_id: string; quantity: string }[] }
 
 function useInvalidateAfterCreate() {

@@ -6,6 +6,7 @@ use App\Modules\Audit\Infrastructure\Models\AuditLog;
 use App\Modules\Hr\Tests\Concerns\InteractsWithHr;
 use App\Modules\Shared\Tests\Concerns\InteractsWithTenancy;
 use App\Modules\Users\Domain\Roles\SystemRole;
+use App\Modules\Users\Infrastructure\Models\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -97,6 +98,33 @@ class EmployeesTest extends TestCase
         $this->getJson("/api/v1/hr/employees/{$here['id']}")->assertNotFound();
         $this->assertSame(0, $this->getJson('/api/v1/hr/employees')->json('meta.pagination.total'));
         $this->patchJson("/api/v1/hr/employees/{$here['id']}", ['name' => 'Taken'])->assertNotFound();
+    }
+
+    /** AC0: a role that manages HR settings without hr.view can load the Settings page it may save. */
+    public function test_hr_settings_and_leave_types_are_readable_by_whoever_manages_them(): void
+    {
+        ['organization' => $org, 'branch' => $branch] = $this->provisionTenant();
+        $role = fn (string $name, array $permissions) => $this->inTenant($org, function () use ($name, $permissions) {
+            $role = Role::query()->create(['name' => $name]);
+            $role->permissions()->sync($permissions);
+
+            return $role;
+        });
+
+        $this->actingAsUser($this->createUserWithRole($org, $role('HR settings only', ['hr.manage']), [$branch->id]));
+        $this->getJson('/api/v1/hr/settings')->assertOk()
+            ->assertJsonStructure(['data' => ['late_after_minutes', 'branches']])
+            ->assertJsonMissingPath('data.absence_basis'); // payroll settings need payroll.view
+        $this->getJson('/api/v1/hr/leave-types')->assertOk();
+        $this->putJson('/api/v1/hr/settings', ['late_after_minutes' => 7])->assertOk()->assertJsonPath('data.late_after_minutes', 7);
+
+        $this->actingAsUser($this->createUserWithRole($org, $role('Payroll settings only', ['payroll.manage']), [$branch->id]));
+        $this->getJson('/api/v1/hr/settings')->assertOk()->assertJsonPath('data.late_after_minutes', 7);
+        $this->getJson('/api/v1/hr/leave-types')->assertForbidden();
+
+        $this->actingAsUser($this->createUserWithRole($org, $role('No HR', ['sales.view']), [$branch->id]));
+        $this->getJson('/api/v1/hr/settings')->assertForbidden();
+        $this->getJson('/api/v1/hr/leave-types')->assertForbidden();
     }
 
     public function test_a_user_links_to_one_employee_of_the_same_organization_and_employees_leave(): void

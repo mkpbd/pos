@@ -8,7 +8,6 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { useBranchesQuery } from '@/features/branches/api'
 import { ManagerApprovalDialog } from '@/features/pos/components/manager-approval'
 import { isRetryable } from '@/features/returns/api'
 import {
@@ -192,7 +191,7 @@ export function CashMovementDialog({ open, ...rest }: MovementProps & { open: bo
 
 type CloseProps = {
   onOpenChange: (open: boolean) => void
-  session: RegisterSession & { cash?: SessionReport['cash']; no_sale_count?: number; blind?: boolean }
+  session: RegisterSession & { cash?: SessionReport['cash']; no_sale_count?: number; blind?: boolean; approval_store_id?: string | null }
   onClosed?: (report: SessionReport) => void
 }
 
@@ -303,9 +302,9 @@ function CloseSessionForm({ onOpenChange, session, onClosed, close }: CloseProps
         {approvedBy && <p className="text-sm text-success">{t('registers.close.approvedBy', { name: approvedBy })}</p>}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       </form>
-      {asking && session.branch && (
+      {asking && (
         <VarianceApproval
-          branchId={session.branch.id}
+          storeId={session.approval_store_id ?? null}
           sessionId={session.id}
           description={t('registers.close.approvalNeeded', { variance: money(hold?.variance ?? preview, session.currency), limit: money(hold?.limit, session.currency) })}
           onDone={(approval) => {
@@ -330,14 +329,11 @@ function CloseSessionForm({ onOpenChange, session, onClosed, close }: CloseProps
 }
 
 /**
- * REG1: a manager approves the close by PIN. Approvals are store-bound, so the branch's first
- * active store stands for the register's branch.
+ * REG1: a manager approves the close by PIN. Approvals are store-bound; the session report names a
+ * store of the register's branch (AC0: so operators without access to the branch list can ask too).
  */
-function VarianceApproval({ branchId, sessionId, description, onDone }: { branchId: string; sessionId: string; description: string; onDone: (approval: { id: string; approver: { name: string } } | null) => void }) {
-  const branches = useBranchesQuery({ page: 1, per_page: 100 })
-  const store = branches.data?.items.find((b) => b.id === branchId)?.stores.find((s) => s.is_active && s.type !== 'warehouse') ?? null
-  if (branches.isPending) return null
-  return <ManagerApprovalDialog request={{ action: 'register_close', description, details: { session_id: sessionId } }} storeId={store?.id ?? null} onDone={onDone} />
+function VarianceApproval({ storeId, sessionId, description, onDone }: { storeId: string | null; sessionId: string; description: string; onDone: (approval: { id: string; approver: { name: string } } | null) => void }) {
+  return <ManagerApprovalDialog request={{ action: 'register_close', description, details: { session_id: sessionId } }} storeId={storeId} onDone={onDone} />
 }
 
 /** End of shift: the cashier counts the drawer; the server freezes expected cash and the variance (Z report). */

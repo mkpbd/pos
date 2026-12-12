@@ -52,6 +52,8 @@ export type Denomination = { value: string; count: number }
 export type SessionReport = RegisterSession & {
   /** REG1: a blind-close register hides every amount from the cashier until the drawer is counted (the fields below are null). */
   blind?: boolean
+  /** AC0: open sessions — a store of the register's branch to ask a manager's PIN approval at when closing (`register_close`). */
+  approval_store_id?: string | null
   cash: { opening_float: string; cash_in: string | null; cash_out: string | null; safe_drops?: string | null; expected: string | null; counted: string | null; variance: string | null }
   by_method: { method: MoneyMethod; label: string; in: string; out: string; net: string }[]
   /** WAL1: mobile banking per wallet (wallet null = none named); absent from older servers. */

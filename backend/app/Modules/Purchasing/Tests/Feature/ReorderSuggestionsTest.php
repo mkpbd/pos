@@ -7,8 +7,11 @@ use App\Modules\Organizations\Infrastructure\Models\Organization;
 use App\Modules\Purchasing\Tests\Concerns\BuildsSupplyChain;
 use App\Modules\Sales\Tests\Concerns\InteractsWithSales;
 use App\Modules\Shared\Tests\Concerns\InteractsWithTenancy;
+use App\Modules\Shared\Tests\Concerns\ReadsExports;
 use App\Modules\Users\Domain\Roles\SystemRole;
+use App\Modules\Users\Infrastructure\Models\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
@@ -18,7 +21,7 @@ use Tests\TestCase;
  */
 class ReorderSuggestionsTest extends TestCase
 {
-    use BuildsSupplyChain, InteractsWithSales, InteractsWithTenancy, RefreshDatabase;
+    use BuildsSupplyChain, InteractsWithSales, InteractsWithTenancy, ReadsExports, RefreshDatabase;
 
     private function suggestions(string $store, string $query = ''): array
     {
@@ -243,5 +246,42 @@ class ReorderSuggestionsTest extends TestCase
             ->assertStatus(422)->assertJsonPath('error.details.store_id.0', 'The selected store does not exist.');
         $this->actingAsUser($rival)->getJson("/api/v1/purchasing/reorder-suggestions?store_id={$store}")->assertStatus(422);
         $this->getJson("/api/v1/purchasing/reorder-suggestions?store_id={$store}&export=xlsx")->assertStatus(422);
+    }
+
+    /**
+     * AC0: the unit cost (catalog price, last receipt cost or the product's purchase price) is
+     * shown only with products.view_cost, in the list and its export; ordering from the
+     * suggestions without a cost gets the suggestion's cost from the server.
+     */
+    public function test_unit_costs_need_view_cost(): void
+    {
+        ['admin' => $admin, 'organization' => $org, 'branch' => $branch] = $this->provisionTenant();
+        $juice = $this->stockedVariant($org, 'Mango Juice', reorderLevel: '10');
+        $pran = $this->supplier($org, 'Pran');
+        $store = $this->mainStoreId($org);
+        $buyerRole = $this->inTenant($org, function () {
+            $role = Role::query()->create(['name' => 'Buyer without costs']);
+            $role->permissions()->sync(['purchases.view', 'purchases.manage']);
+
+            return $role;
+        });
+        $buyer = $this->createUserWithRole($org, $buyerRole, [$branch->id]);
+        $this->actingAsUser($admin);
+        $this->catalogRow($pran->id, $juice->id, ['unit_cost' => '18', 'is_preferred' => true]);
+        $export = fn () => $this->csvRows($this->get("/api/v1/purchasing/reorder-suggestions?store_id={$store}&export=csv")->assertOk());
+
+        $this->assertSame('18.0000', $this->suggestions($store)['Mango Juice']['unit_cost']);
+        $this->assertContains('Unit cost', $export()[0]);
+
+        $this->actingAsUser($buyer);
+        $row = $this->suggestions($store)['Mango Juice'];
+        $this->assertArrayHasKey('unit_cost', $row);
+        $this->assertNull($row['unit_cost']);
+        $this->assertSame('Pran', $row['supplier']['name']);
+        $this->assertNotContains('Unit cost', $export()[0]);
+
+        $this->postJson('/api/v1/purchasing/reorder-suggestions/purchase-orders', ['store_id' => $store, 'lines' => [
+            ['variant_id' => $juice->id, 'supplier_id' => $pran->id, 'quantity' => '10', 'unit_cost' => null],
+        ]], ['Idempotency-Key' => (string) Str::uuid()])->assertCreated()->assertJsonPath('data.purchase_orders.0.total', '180.00');
     }
 }

@@ -124,8 +124,9 @@ class UserManagementTest extends TestCase
         $hrRoleId = $this->actingAsUser($admin)
             ->postJson('/api/v1/roles', ['name' => 'HR', 'permissions' => ['users.view', 'users.manage']])
             ->assertCreated()->json('data.id');
-        $hr = $this->createUserWithRole($org, Role::query()->withoutGlobalScopes()->findOrFail($hrRoleId));
-        $cashier = $this->createUserWithRole($org, SystemRole::Cashier);
+        // All in the admin's branch: users outside the actor's branches would not be found at all.
+        $hr = $this->createUserWithRole($org, Role::query()->withoutGlobalScopes()->findOrFail($hrRoleId), [$branch->id]);
+        $cashier = $this->createUserWithRole($org, SystemRole::Cashier, [$branch->id]);
 
         $this->actingAsUser($hr);
 
@@ -143,8 +144,54 @@ class UserManagementTest extends TestCase
         // Peers and less powerful users remain manageable; roles within their own permissions are assignable.
         $this->patchJson("/api/v1/users/{$cashier->id}", ['role_ids' => [$hrRoleId]])
             ->assertStatus(422)->assertJsonPath('error.code', 'PRIVILEGE_ESCALATION'); // cashier has branches.view, HR does not
-        $peer = $this->createUserWithRole($org, Role::query()->withoutGlobalScopes()->findOrFail($hrRoleId));
+        $peer = $this->createUserWithRole($org, Role::query()->withoutGlobalScopes()->findOrFail($hrRoleId), [$branch->id]);
         $this->actingAsUser($hr)->patchJson("/api/v1/users/{$peer->id}", ['name' => 'Renamed peer'])->assertOk();
+    }
+
+    /**
+     * AC0: unlocking a sign-in and clearing a till PIN follow the rule of editing a user — only
+     * for users whose permissions are within the actor's.
+     */
+    public function test_unlock_and_pin_clear_are_refused_for_more_powerful_users(): void
+    {
+        ['admin' => $owner, 'organization' => $org, 'branch' => $branch] = $this->provisionTenant();
+        // A store manager: everything a Branch Manager has, plus managing users.
+        $managerPermissions = Role::query()->withoutGlobalScopes()->findOrFail($this->roleId(SystemRole::BranchManager))
+            ->permissions()->pluck('permissions.name')->all();
+        $managerRoleId = $this->actingAsUser($owner)
+            ->postJson('/api/v1/roles', ['name' => 'Store manager', 'permissions' => array_values(array_unique([...$managerPermissions, 'users.view', 'users.manage']))])
+            ->assertCreated()->json('data.id');
+        $manager = $this->createUserWithRole($org, Role::query()->withoutGlobalScopes()->findOrFail($managerRoleId), [$branch->id]);
+        $cashier = $this->createUserWithRole($org, SystemRole::Cashier, [$branch->id]);
+        $otherAdmin = $this->createUserWithRole($org, SystemRole::OrganizationAdmin, [$branch->id]);
+        foreach ([$owner, $cashier, $otherAdmin] as $user) {
+            $user->forceFill(['pin_hash' => Hash::make('2580'), 'pin_set_at' => now()])->save();
+        }
+        foreach ([$cashier, $otherAdmin] as $user) {
+            $user->forceFill(['locked_until' => now()->addMinutes(10), 'failed_login_count' => 2])->save();
+        }
+
+        $this->actingAsUser($manager);
+        $this->postJson("/api/v1/users/{$cashier->id}/unlock")->assertOk()->assertJsonPath('data.is_locked', false);
+        $this->deleteJson("/api/v1/users/{$cashier->id}/pin")->assertNoContent();
+        $this->assertFalse($cashier->fresh()->hasPin());
+
+        // The owner and another admin: refused with the code editing them gets.
+        foreach ([$owner, $otherAdmin] as $user) {
+            $this->patchJson("/api/v1/users/{$user->id}", ['name' => 'Renamed'])->assertStatus(422)->assertJsonPath('error.code', 'PRIVILEGE_ESCALATION');
+            $this->postJson("/api/v1/users/{$user->id}/unlock")->assertStatus(422)->assertJsonPath('error.code', 'PRIVILEGE_ESCALATION');
+            $this->deleteJson("/api/v1/users/{$user->id}/pin")->assertStatus(422)->assertJsonPath('error.code', 'PRIVILEGE_ESCALATION');
+            $this->assertTrue($user->fresh()->hasPin());
+        }
+        $this->assertTrue($otherAdmin->fresh()->isLocked());
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'user.unlocked', 'subject_id' => $otherAdmin->id]);
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'user.pin_cleared', 'subject_id' => $owner->id]);
+
+        // An Organization Admin may do both for another admin.
+        $this->actingAsUser($owner);
+        $this->postJson("/api/v1/users/{$otherAdmin->id}/unlock")->assertOk()->assertJsonPath('data.is_locked', false);
+        $this->deleteJson("/api/v1/users/{$otherAdmin->id}/pin")->assertNoContent();
+        $this->assertFalse($otherAdmin->fresh()->hasPin());
     }
 
     public function test_deactivation_and_password_reset_by_admin_revoke_credentials(): void

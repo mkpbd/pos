@@ -5,6 +5,7 @@ namespace App\Modules\Media\Tests\Feature;
 use App\Modules\Shared\Tests\Concerns\InteractsWithTenancy;
 use App\Modules\Storefront\Tests\Concerns\PublishesTheme;
 use App\Modules\Users\Domain\Roles\SystemRole;
+use App\Modules\Users\Infrastructure\Models\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -115,5 +116,31 @@ class MediaLibraryTest extends TestCase
 
         $this->actingAsUser($cashier);
         $this->getJson('/api/v1/media')->assertForbidden();
+    }
+
+    /** AC0: editors that embed the picture picker may browse the library, not change it. */
+    public function test_the_editors_that_embed_the_picker_may_browse_but_not_change_the_library(): void
+    {
+        ['admin' => $admin, 'organization' => $org] = $this->provisionTenant();
+        $this->actingAsUser($admin);
+        $id = $this->post('/api/v1/media', ['file' => UploadedFile::fake()->image('hero.png', 80, 80)], $this->spaHeaders())->json('data.id');
+
+        foreach (['cms.manage', 'storefront.manage', 'online_catalog.manage'] as $permission) {
+            $role = $this->inTenant($org, function () use ($permission) {
+                $role = Role::query()->create(['name' => "Editor {$permission}"]);
+                $role->permissions()->sync([$permission]);
+
+                return $role;
+            });
+            $this->actingAsUser($this->createUserWithRole($org, $role));
+            $this->getJson('/api/v1/media')->assertOk()->assertJsonPath('data.0.id', $id);
+            $this->getJson("/api/v1/media?ids={$id}")->assertOk()->assertJsonCount(1, 'data');
+            $this->post('/api/v1/media', ['file' => UploadedFile::fake()->image('new.png', 50, 50)], $this->spaHeaders())->assertForbidden();
+            $this->patchJson("/api/v1/media/{$id}", ['alt' => 'Changed'])->assertForbidden();
+            $this->postJson("/api/v1/media/{$id}/edit", ['rotate' => 90])->assertForbidden();
+            $this->getJson("/api/v1/media/{$id}/usage")->assertForbidden();
+            $this->deleteJson("/api/v1/media/{$id}")->assertForbidden();
+        }
+        $this->assertDatabaseHas('media', ['id' => $id, 'alt' => null]);
     }
 }

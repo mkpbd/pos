@@ -41,7 +41,7 @@ function StatementTab({ customer, currency }: { customer: Customer; currency?: s
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between rounded-md border p-3">
         <div>
-          <div className="text-xs text-muted-foreground">{t('customers.statement.balance')}</div>
+          <div className="text-xs text-muted-foreground">{t(data.branch_limited ? 'customers.statement.branchBalance' : 'customers.statement.balance')}</div>
           <div className="font-mono text-xl font-semibold" data-testid="statement-balance">{money(data.closing_balance, currency)}</div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -49,6 +49,7 @@ function StatementTab({ customer, currency }: { customer: Customer; currency?: s
           {can('payments.collect') && <Button size="sm" onClick={() => setReceiving(true)}>{t('customers.statement.receive')}</Button>}
         </div>
       </div>
+      {data.branch_limited && <p className="text-sm text-muted-foreground" data-testid="statement-branch-limited">{t('customers.statement.branchLimited')}</p>}
       <DueReminderActions customer={customer} balance={data.closing_balance} />
       <Table>
         <TableHeader>

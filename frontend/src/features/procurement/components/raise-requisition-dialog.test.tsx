@@ -20,12 +20,14 @@ const juice = {
 }
 
 function api(user = branchStaff(), extra: Parameters<typeof mockApi>[0] = {}) {
+  // AC0: the API leaves the unit cost out for users without products.view_cost.
+  const seesCost = user.permissions.includes('products.view_cost')
   return mockApi({
     'GET /auth/me': ok(user),
     'GET /branches': paged(branchesWithStores()),
     'GET /suppliers': paged([{ id: 'sup-2', code: 'SUP-2', name: 'Fresh Drinks Ltd', is_active: true }]),
     'GET /inventory/replenishment-settings': ok({ source_store_id: null, source_store: null, coverage_days: 14, velocity_days: 30, safety_days: 3 }),
-    'GET /purchasing/reorder-suggestions': paged([juice]),
+    'GET /purchasing/reorder-suggestions': paged([seesCost ? juice : { ...juice, unit_cost: null }]),
     ...extra,
   })
 }
@@ -41,7 +43,7 @@ describe('Reorder → Raise requisition', () => {
       'POST /purchasing/reorder-suggestions/requisitions': (init) => {
         body = JSON.parse(String(init.body))
         key = (init.headers as Record<string, string>)['Idempotency-Key']
-        return ok(requisition({ id: 'pr-12', number: 'PR-000012', status: 'submitted', estimated_total: '888.00' }))
+        return ok(requisition({ id: 'pr-12', number: 'PR-000012', status: 'submitted', estimated_total: null }))
       },
     })
     renderRoutes(routes, '/purchasing/reorder')
@@ -54,17 +56,41 @@ describe('Reorder → Raise requisition', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Select Mango Juice 1L' }))
     await user.click(raise)
     const dialog = await screen.findByRole('dialog', { name: 'Raise a purchase requisition' })
-    expect(within(dialog).getByText('BDT 888.00')).toBeInTheDocument()
+    // AC0: no products.view_cost, no estimates (the server fills the costs in).
+    expect(within(dialog).queryByRole('columnheader', { name: 'Estimate' })).not.toBeInTheDocument()
+    expect(within(dialog).queryByText('Estimated total (excl. tax)')).not.toBeInTheDocument()
     await user.type(within(dialog).getByLabelText('Notes'), 'Running out before Friday')
     await user.click(within(dialog).getByRole('button', { name: 'Raise requisition' }))
 
     expect(await within(dialog).findByRole('link', { name: 'PR-000012' })).toHaveAttribute('href', '/purchasing/requisitions/pr-12')
     expect(body).toEqual({
       store_id: 's-1', needed_by: null, notes: 'Running out before Friday', submit: true,
-      lines: [{ variant_id: 'v-1', quantity: '48', supplier_id: 'sup-2', unit_cost: '18.5000' }],
+      lines: [{ variant_id: 'v-1', quantity: '48', supplier_id: 'sup-2', unit_cost: null }],
     })
     expect(key).toBeTruthy()
     expect(qty).toBeInTheDocument()
+  })
+
+  it('shows the estimates to requesters who may see costs', async () => {
+    const user = userEvent.setup()
+    let body: Record<string, unknown> | undefined
+    api(makeCurrentUser({ permissions: [...branchStaff().permissions, 'products.view_cost'] }), {
+      'POST /purchasing/reorder-suggestions/requisitions': (init) => {
+        body = JSON.parse(String(init.body))
+        return ok(requisition({ id: 'pr-13', number: 'PR-000013', status: 'submitted', estimated_total: '888.00' }))
+      },
+    })
+    renderRoutes(routes, '/purchasing/reorder')
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Select Mango Juice 1L' }))
+    await user.click(screen.getByRole('button', { name: 'Raise requisition' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Raise a purchase requisition' })
+    expect(within(dialog).getByRole('columnheader', { name: 'Estimate' })).toBeInTheDocument()
+    expect(within(dialog).getByText('BDT 888.00')).toBeInTheDocument() // 48 × 18.50
+    await user.click(within(dialog).getByRole('button', { name: 'Raise requisition' }))
+
+    expect(await within(dialog).findByRole('link', { name: 'PR-000013' })).toBeInTheDocument()
+    expect(body?.lines).toEqual([{ variant_id: 'v-1', quantity: '48', supplier_id: 'sup-2', unit_cost: '18.5000' }])
   })
 
   it('is not offered to purchasing managers, who create orders directly', async () => {

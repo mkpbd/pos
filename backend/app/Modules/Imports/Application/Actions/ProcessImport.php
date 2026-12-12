@@ -70,7 +70,8 @@ final class ProcessImport
             $handler = $this->handlers->find($import->type)
                 ?? throw new BusinessRuleViolation('IMPORT_TYPE_UNKNOWN', 'This import type is no longer available.');
             $user = $this->user($import);
-            if (! Gate::forUser($user)->allows($handler->permission())) {
+            // AC1: checked in the import's branch, like the upload (roles held in that branch count).
+            if (! $this->tenant->runAs($import->organization_id, fn () => Gate::forUser($user)->allows($handler->permission()), $import->branch_id)) {
                 throw new BusinessRuleViolation('IMPORT_FORBIDDEN', 'The user who uploaded the file may no longer run this import.');
             }
 

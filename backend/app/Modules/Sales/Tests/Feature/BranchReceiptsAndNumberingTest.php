@@ -7,6 +7,7 @@ use App\Modules\Branches\Infrastructure\Models\Store;
 use App\Modules\Sales\Tests\Concerns\InteractsWithSales;
 use App\Modules\Shared\Tests\Concerns\InteractsWithTenancy;
 use App\Modules\Users\Domain\Roles\SystemRole;
+use App\Modules\Users\Infrastructure\Models\Role;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -94,7 +95,7 @@ class BranchReceiptsAndNumberingTest extends TestCase
 
     public function test_receipt_prints_are_counted_so_reprints_say_copy(): void
     {
-        ['admin' => $admin, 'organization' => $org] = $this->provisionTenant();
+        ['admin' => $admin, 'organization' => $org, 'branch' => $mainBranch] = $this->provisionTenant();
         $soap = $this->sellable($org, 'Soap', '10.00');
         $store = $this->mainStoreId($org);
         $this->actingAsUser($admin);
@@ -109,6 +110,16 @@ class BranchReceiptsAndNumberingTest extends TestCase
         $north = $this->createBranch($org, 'NORTH');
         $cashier = $this->createUserWithRole($org, SystemRole::Cashier, [$north->id]);
         $this->actingAsUser($cashier)->postJson("/api/v1/sales/{$sale['id']}/receipt-prints")->assertNotFound();
+
+        // AC0: in the sale's own branch, printing needs what opening the sale needs.
+        $role = $this->inTenant($org, function () {
+            $role = Role::query()->create(['name' => 'Stock only']);
+            $role->permissions()->sync(['inventory.view']);
+
+            return $role;
+        });
+        $stockClerk = $this->createUserWithRole($org, $role, [$mainBranch->id]);
+        $this->actingAsUser($stockClerk)->postJson("/api/v1/sales/{$sale['id']}/receipt-prints")->assertNotFound();
         $this->assertSame(2, (int) \DB::table('sales')->where('id', $sale['id'])->value('receipt_prints'));
     }
 

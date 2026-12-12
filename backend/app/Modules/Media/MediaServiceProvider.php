@@ -6,6 +6,8 @@ use App\Modules\Media\Application\Contracts\MediaLibrary;
 use App\Modules\Media\Infrastructure\Console\OptimizeMediaCommand;
 use App\Modules\Media\Infrastructure\EloquentMediaLibrary;
 use App\Modules\Shared\Infrastructure\Providers\ModuleServiceProvider;
+use Illuminate\Contracts\Auth\Access\Authorizable;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * The organization's image library for storefront content: uploads, alt text,
@@ -22,6 +24,11 @@ class MediaServiceProvider extends ModuleServiceProvider
     public function boot(): void
     {
         parent::boot();
+
+        // AC0: the editors that embed the picture picker (content pages, store builder, web catalog)
+        // may browse the library; uploading, editing and deleting pictures stay with media.manage.
+        Gate::define('media.read', fn (Authorizable $user) => $user->can('media.manage') || $user->can('cms.manage')
+            || $user->can('storefront.manage') || $user->can('online_catalog.manage'));
 
         if ($this->app->runningInConsole()) {
             $this->commands([OptimizeMediaCommand::class]);

@@ -172,11 +172,16 @@ class PaymentsPresenter
      * REG1: on a blind-close register an open session shows the cashier (anyone without
      * `cash_registers.view`) no amounts — only the opening float — until the drawer is counted;
      * `blind` says so. Safe drops are totalled on their own (`cash.safe_drops`).
+     * `approval_store_id` (open sessions): a store of the session's branch to ask a manager's
+     * PIN approval at (`POST /pos/approvals`, `register_close`) for a large variance.
      *
      * @return array<string, mixed>
      */
     public function sessionReport(RegisterSession $session): array
     {
+        $approvalStoreId = $session->status === SessionStatus::Open
+            ? (collect($this->branches->activeStores($this->tenant->requireOrganization()))->firstWhere('branch_id', $session->branch_id)['id'] ?? null)
+            : null;
         $viewer = Auth::user();
         $blind = $session->status === SessionStatus::Open
             && (bool) CashRegister::query()->whereKey($session->cash_register_id)->value('blind_close')
@@ -184,6 +189,7 @@ class PaymentsPresenter
         if ($blind) {
             return ($this->sessionHeaders(collect([$session])))($session) + [
                 'blind' => true,
+                'approval_store_id' => $approvalStoreId,
                 'cash' => ['opening_float' => $session->opening_float, 'cash_in' => null, 'cash_out' => null, 'safe_drops' => null, 'expected' => null, 'counted' => null, 'variance' => null],
                 'by_method' => [],
                 'by_wallet' => [],
@@ -231,6 +237,7 @@ class PaymentsPresenter
 
         return ($this->sessionHeaders(collect([$session])))($session) + [
             'blind' => false,
+            'approval_store_id' => $approvalStoreId,
             'cash' => [
                 'opening_float' => $session->opening_float,
                 'cash_in' => $cash['in'],

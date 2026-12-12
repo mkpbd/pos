@@ -694,7 +694,7 @@ class DemoThemesSeeder extends Seeder
             'payments' => [['method' => 'cash', 'amount' => $total]],
         ]);
 
-        app(CloseRegisterSession::class)($admin, $session->fresh(), $total, 'Demo counter sale');
+        app(CloseRegisterSession::class)($admin, $session->fresh(), ['counted_cash' => $total, 'notes' => 'Demo counter sale']);
     }
 
     /**

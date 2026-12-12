@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
+import { useCan } from '@/features/auth/use-auth'
 import { isRetryable, useIdempotencyKey } from '@/features/returns/api'
 import { variantDisplayName, variantUnit } from '@/features/supply-chain/api'
 import { lineEstimate, normalizeQuantity, sumAmounts } from '@/features/supply-chain/quantities'
@@ -27,9 +28,14 @@ type Props = {
   onCreated: (variantIds: string[]) => void
 }
 
-/** Reorder suggestions → one purchase requisition for approval (for staff who cannot order directly). */
+/**
+ * Reorder suggestions → one purchase requisition for approval (for staff who cannot order directly).
+ * AC0: estimates only for products.view_cost — without it the server fills the costs in.
+ */
 export function RaiseRequisitionDialog({ open, onOpenChange, storeId, storeName, rows, currency, onCreated }: Props) {
   const { t, money } = useI18n()
+  const can = useCan()
+  const showCost = can('products.view_cost')
   const lines = rows.filter((r) => wants(r.purchase))
   const [neededBy, setNeededBy] = useState('')
   const [notes, setNotes] = useState('')
@@ -78,7 +84,7 @@ export function RaiseRequisitionDialog({ open, onOpenChange, storeId, storeName,
             <CheckCircle2Icon className="size-4 text-success" aria-hidden />
             <Link to={`/purchasing/requisitions/${created.id}`} className="font-mono font-medium underline-offset-4 hover:underline">{created.number}</Link>
             {status && <span className="text-muted-foreground">{status.label}</span>}
-            <span className="ml-auto font-mono">{money(created.estimated_total, created.currency ?? currency)}</span>
+            {created.estimated_total !== null && <span className="ml-auto font-mono">{money(created.estimated_total, created.currency ?? currency)}</span>}
           </div>
         ) : (
           <div className="flex flex-col gap-4">
@@ -89,7 +95,7 @@ export function RaiseRequisitionDialog({ open, onOpenChange, storeId, storeName,
                     <TableHead>{t('procurement.col.product')}</TableHead>
                     <TableHead className="text-right">{t('procurement.col.qty')}</TableHead>
                     <TableHead className="hidden sm:table-cell">{t('procurement.col.supplier')}</TableHead>
-                    <TableHead className="text-right">{t('procurement.col.estimate')}</TableHead>
+                    {showCost && <TableHead className="text-right">{t('procurement.col.estimate')}</TableHead>}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -98,16 +104,18 @@ export function RaiseRequisitionDialog({ open, onOpenChange, storeId, storeName,
                       <TableCell className="font-medium">{variantDisplayName(r.row.variant)}</TableCell>
                       <TableCell className="text-right font-mono">{normalizeQuantity(r.purchase)} {variantUnit(r.row.variant)}</TableCell>
                       <TableCell className="hidden text-sm sm:table-cell">{r.supplier?.name ?? '—'}</TableCell>
-                      <TableCell className="text-right font-mono">{r.unitCost ? money(estimates[i]) : '—'}</TableCell>
+                      {showCost && <TableCell className="text-right font-mono">{r.unitCost ? money(estimates[i]) : '—'}</TableCell>}
                     </TableRow>
                   ))}
                 </TableBody>
-                <TableFooter>
-                  <TableRow>
-                    <TableCell colSpan={3} className="text-right">{t('procurement.raise.totalExclTax')}</TableCell>
-                    <TableCell className="text-right font-mono font-semibold">{money(sumAmounts(estimates), currency)}</TableCell>
-                  </TableRow>
-                </TableFooter>
+                {showCost && (
+                  <TableFooter>
+                    <TableRow>
+                      <TableCell colSpan={3} className="text-right">{t('procurement.raise.totalExclTax')}</TableCell>
+                      <TableCell className="text-right font-mono font-semibold">{money(sumAmounts(estimates), currency)}</TableCell>
+                    </TableRow>
+                  </TableFooter>
+                )}
               </Table>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">

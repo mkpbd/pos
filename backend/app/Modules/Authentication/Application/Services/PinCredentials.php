@@ -79,14 +79,14 @@ class PinCredentials implements TillPins
 
     public function candidates(string $organizationId, string $branchId, string $permission, ?string $exceptUserId = null): array
     {
-        return $this->eligible($organizationId, $permission)
+        return $this->eligible($organizationId, $permission, $branchId)
             ->whereNotNull('pin_hash')
             ->when($exceptUserId !== null, fn (Builder $q) => $q->whereKeyNot($exceptUserId))
             ->with('branchMemberships')
             ->orderBy('name')
             ->orderBy('id')
             ->get(['id', 'name', 'organization_id', 'is_platform_admin'])
-            ->filter(fn (User $user) => $user->canAccessBranch($branchId))
+            ->filter(fn (User $user) => $this->holdsIn($user, $branchId, $permission))
             ->map(fn (User $user) => ['id' => $user->id, 'name' => $user->name])
             ->values()
             ->all();
@@ -94,9 +94,18 @@ class PinCredentials implements TillPins
 
     public function mayAct(string $organizationId, string $userId, string $branchId, string $permission): bool
     {
-        $user = $this->eligible($organizationId, $permission)->whereKey($userId)->first();
+        $user = $this->eligible($organizationId, $permission, $branchId)->whereKey($userId)->first();
 
-        return $user !== null && $user->canAccessBranch($branchId);
+        return $user !== null && $this->holdsIn($user, $branchId, $permission);
+    }
+
+    /**
+     * AC1: the branch of the till / document, not the requester's active branch — permissions of
+     * roles held in that branch count, denies apply.
+     */
+    private function holdsIn(User $user, string $branchId, string $permission): bool
+    {
+        return $user->mayWorkInBranch($branchId) && $user->hasPermissionInBranch($permission, $branchId);
     }
 
     public function verify(string $organizationId, string $userId, string $pin): array
@@ -130,17 +139,18 @@ class PinCredentials implements TillPins
     }
 
     /**
-     * Active users of the organization holding the permission, not locked out of signing in.
+     * Active users of the organization who may hold the permission in the branch, not locked out
+     * of signing in (confirm with holdsIn()).
      *
      * @return Builder<User>
      */
-    private function eligible(string $organizationId, string $permission): Builder
+    private function eligible(string $organizationId, string $permission, string $branchId): Builder
     {
         return User::query()->withoutGlobalScope('organization')
             ->where('organization_id', $organizationId)
             ->where('status', UserStatus::Active->value)
             ->where(fn (Builder $q) => $q->whereNull('locked_until')->orWhere('locked_until', '<=', now()))
-            ->whereHas('roles.permissions', fn (Builder $q) => $q->where('name', $permission));
+            ->mayHoldPermission($permission, $branchId);
     }
 
     private function lockedNow(User $user, Carbon $until): never

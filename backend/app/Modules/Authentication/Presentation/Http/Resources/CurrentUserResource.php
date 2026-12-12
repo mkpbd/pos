@@ -30,6 +30,11 @@ class CurrentUserResource extends JsonResource
 
         $twoFactorRequired = app(TwoFactorPolicy::class)->requiredFor($this->resource);
 
+        // AC1: the switcher lists every branch the user may select (not narrowed to the active one).
+        $branches = $organization
+            ? app(BranchDirectory::class)->summaries($this->organization_id, $this->workableBranchIds())
+            : [];
+
         return [
             'user' => [
                 'id' => $this->id,
@@ -61,9 +66,31 @@ class CurrentUserResource extends JsonResource
             ],
             // Phase 8: whether AI summaries / the assistant are on for the organization (app + organization switch).
             'ai_enabled' => app(AiFeatures::class)->enabledFor($this->organization_id),
-            'branches' => $organization
-                ? app(BranchDirectory::class)->summaries($this->organization_id, $this->accessibleBranchIds())
-                : [],
+            'branches' => $branches,
+            // AC1: when the user holds roles in specific branches, the effective permissions per
+            // branch (every listed branch), so the SPA follows the branch switcher without a refetch.
+            // Empty object otherwise: `permissions` applies in every branch.
+            'branch_permissions' => (object) $this->branchPermissions($branches),
         ];
+    }
+
+    /**
+     * @param  list<array{id: string}>  $branches
+     * @return array<string, list<string>>
+     */
+    private function branchPermissions(array $branches): array
+    {
+        if ($this->isPlatformAdmin() || ! $this->hasBranchRoles()) {
+            return [];
+        }
+
+        $map = [];
+        foreach ($branches as $branch) {
+            $names = array_keys($this->permissionNamesFor($branch['id']));
+            sort($names);
+            $map[$branch['id']] = $names;
+        }
+
+        return $map;
     }
 }

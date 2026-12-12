@@ -179,9 +179,10 @@ class TwoFactorManagementTest extends TestCase
 
     public function test_administrator_cannot_reset_own_two_factor_nor_more_powerful_users(): void
     {
-        ['admin' => $admin, 'organization' => $org] = $this->provisionTenant();
+        ['admin' => $admin, 'organization' => $org, 'branch' => $branch] = $this->provisionTenant();
         $this->enableTwoFactor($admin);
-        $manager = $this->createUserWithRole($org, SystemRole::BranchManager);
+        // In the admin's branch: users outside the manager's branches would not be found at all.
+        $manager = $this->createUserWithRole($org, SystemRole::BranchManager, [$branch->id]);
         $manager->roles()->first()->permissions()->syncWithoutDetaching(['users.manage']);
         $this->actingAsUser($admin);
 

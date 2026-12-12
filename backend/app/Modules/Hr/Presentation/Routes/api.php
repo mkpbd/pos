@@ -14,8 +14,9 @@ use App\Modules\Hr\Presentation\Http\Controllers\SalaryController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth:sanctum', 'tenant'])->prefix('hr')->group(function () {
-    // HR2: hr.view / payroll.view to read (payroll settings only with payroll.view); hr.manage for the HR
-    // fields and payroll.manage for the payroll fields to change (HrSettingsController).
+    // HR2: hr.view / payroll.view (AC0: or hr.manage / payroll.manage, who change them) to read (payroll
+    // settings only with payroll.view); hr.manage for the HR fields and payroll.manage for the payroll
+    // fields to change (HrSettingsController).
     Route::get('settings', [HrSettingsController::class, 'show']);
     Route::put('settings', [HrSettingsController::class, 'update']);
     Route::put('settings/branches/{branchId}', [HrSettingsController::class, 'updateBranch'])->whereUuid('branchId')->middleware('can:hr.manage');
@@ -42,7 +43,7 @@ Route::middleware(['auth:sanctum', 'tenant'])->prefix('hr')->group(function () {
     Route::put('holidays/{holiday}', [HolidayController::class, 'update'])->whereUuid('holiday')->middleware('can:hr.manage');
     Route::delete('holidays/{holiday}', [HolidayController::class, 'destroy'])->whereUuid('holiday')->middleware('can:hr.manage');
 
-    // hr.view, leave.request or leave.approve (LeaveTypeController::index).
+    // hr.view, leave.request, leave.approve or (AC0) hr.manage, who edits them (LeaveTypeController::index).
     Route::get('leave-types', [LeaveTypeController::class, 'index']);
     Route::post('leave-types', [LeaveTypeController::class, 'store'])->middleware('can:hr.manage');
     Route::put('leave-types/{leaveType}', [LeaveTypeController::class, 'update'])->whereUuid('leaveType')->middleware('can:hr.manage');

@@ -39,7 +39,13 @@ export type CurrentUser = {
   }
   organization: OrganizationSummary | null
   roles: { id: string; name: string; system_key: string | null }[]
+  /** Effective permissions in the branch that was active when the session was read (org-wide without one). */
   permissions: string[]
+  /**
+   * AC1: for users holding roles in specific branches, the effective permissions per branch id
+   * (empty, or absent before AC1, otherwise: `permissions` applies everywhere). See effectivePermissions().
+   */
+  branch_permissions?: Record<string, string[]>
   branches: BranchSummary[]
   /** Phase 8: AI features switched on for the organization (app and organization settings). */
   ai_enabled?: boolean

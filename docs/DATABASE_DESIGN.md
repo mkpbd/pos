@@ -29,6 +29,7 @@ PostgreSQL 18 is the system of record. This document defines conventions (bindin
 - `stores` / `warehouses` (branch_id, code, type `store|warehouse`) — stock is held per location
 - `users` (uuid, organization_id nullable for Super Admin, name, email unique, password, status, last_login_at)
 - `roles`, `permissions`, `role_permission`, `user_role` (organization-scoped roles), `branch_user` (branch assignments)
+- AC (migration `2027_01_12_100000`): `branch_role_user` (user_id, branch_id, role_id — each FK cascade on delete; PK (user_id, branch_id, role_id); indexes branch_id, role_id) — roles a user holds in one branch only; `permission_user` (user_id FK cascade, permission_name varchar(100), effect varchar(5) CHECK `grant|deny`, created_by → users null on delete, timestamps; PK (user_id, permission_name)) — per-user overrides, deliberately no FK to `permissions` (joined to the catalog on read, so overrides of a removed permission are ignored). Organization consistency of role / branch / user is checked in the application.
 - `login_activities` (user_id, ip, user_agent, succeeded, created_at)
 - `audit_logs` (organization_id, branch_id, user_id, action, auditable_type, auditable_id, old_values jsonb, new_values jsonb, ip, request_id, created_at) — append-only
 - `personal_access_tokens` (Sanctum; `tokenable_id` as uuid)

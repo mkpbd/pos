@@ -11,7 +11,8 @@ use Illuminate\Database\Eloquent\Builder;
 /**
  * G1a: the organization's two-factor policy (`settings.two_factor_policy`):
  * - `optional` (default): nobody is forced;
- * - `admins`: users holding users.manage, roles.manage or organization.update through a role;
+ * - `admins`: users holding users.manage, roles.manage or organization.update through a role
+ *   (AC1: also a role held in one branch, or a grant);
  * - `everyone`: every staff user of the organization.
  * Platform administrators (no organization) are never forced by an organization; they may opt in.
  */
@@ -36,7 +37,8 @@ class TwoFactorPolicy implements TwoFactorOverview
 
         return match ($this->organizations->twoFactorPolicy($user->organization_id)) {
             self::EVERYONE => true,
-            self::ADMINS => array_intersect_key($user->permissionNames(), array_flip(self::ADMIN_PERMISSIONS)) !== [],
+            // AC1: anywhere — also through a role held in one branch or a grant.
+            self::ADMINS => array_intersect_key($user->maxPermissionNames(), array_flip(self::ADMIN_PERMISSIONS)) !== [],
             default => false,
         };
     }
@@ -59,7 +61,11 @@ class TwoFactorPolicy implements TwoFactorOverview
         $requiredMissing = match ($this->organizations->twoFactorPolicy($organizationId)) {
             self::EVERYONE => $users - $enabled,
             self::ADMINS => $active()->whereNull('two_factor_confirmed_at')
-                ->whereHas('roles.permissions', fn (Builder $q) => $q->whereIn('name', self::ADMIN_PERMISSIONS))
+                ->where(fn (Builder $q) => $q
+                    ->whereHas('roles.permissions', fn (Builder $p) => $p->whereIn('name', self::ADMIN_PERMISSIONS))
+                    // AC1: same reach as requiredFor() — roles held in a branch and grants count too.
+                    ->orWhereHas('branchRoles.permissions', fn (Builder $p) => $p->whereIn('name', self::ADMIN_PERMISSIONS))
+                    ->orWhereHas('permissionOverrides', fn (Builder $p) => $p->where('effect', 'grant')->whereIn('permission_name', self::ADMIN_PERMISSIONS)))
                 ->count(),
             default => 0,
         };

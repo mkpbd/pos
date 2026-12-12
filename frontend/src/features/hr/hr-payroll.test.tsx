@@ -60,13 +60,13 @@ describe('Payroll visibility (HR2)', () => {
     expect(await screen.findByRole('heading', { name: 'Access denied' })).toBeInTheDocument()
   })
 
-  it('gives the Accountant the HR entry with Payroll and Advances only', async () => {
+  it('gives the Accountant the HR entry with Payroll and Advances (and their own payslips) only', async () => {
     mockApi({ 'GET /auth/me': ok(accountant()), 'GET /branches': paged([]), 'GET /hr/payroll-runs': paged([]) })
     const { router } = renderRoutes(routes, '/hr')
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/hr/payroll'))
     const tabs = await screen.findByRole('navigation', { name: 'HR sections' })
-    expect(within(tabs).getAllByRole('link').map((l) => l.textContent)).toEqual(['Payroll', 'Advances'])
+    expect(within(tabs).getAllByRole('link').map((l) => l.textContent)).toEqual(['Payroll', 'Advances', 'My payslips'])
     expect(await screen.findByText('No payroll runs yet.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'New run' })).not.toBeInTheDocument()
   })
@@ -467,6 +467,20 @@ describe('My payslips (HR2)', () => {
 
     expect(await screen.findByRole('row', { name: /BDT 21,827\.00 BDT 21,827\.00 Paid/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Payslip (PDF)' })).toHaveAttribute('data-download', '/hr/me/payslips/l-1')
+  })
+
+  it('opens for a linked employee whose role has no HR permission, as the API does (AC0)', async () => {
+    mockApi({
+      'GET /auth/me': ok({ ...staffMember(), permissions: ['branches.view', 'sales.view'] }),
+      'GET /branches': paged([]),
+      'GET /hr/me': ok({ employee: { id: 'e-1', code: 'EMP-000001', name: 'Karim Mia', branch_id: 'b-1', status: 'active' }, date: '2026-12-01', today: null }),
+      'GET /hr/me/payslips': ok([{ line_id: 'l-1', run: { id: 'run-1', number: 'PAY-000001', kind: 'salary', period: '2026-11', festival_name: null, status: 'paid' }, net_pay: '21827.00', paid_amount: '21827.00', payslip_url: '/api/v1/hr/me/payslips/l-1' }]),
+    })
+    renderRoutes(routes, '/hr/payslips')
+
+    expect(await screen.findByRole('row', { name: /BDT 21,827\.00 BDT 21,827\.00 Paid/ })).toBeInTheDocument()
+    const tabs = screen.getByRole('navigation', { name: 'HR sections' })
+    expect(within(tabs).getAllByRole('link').map((l) => l.textContent)).toEqual(['My payslips'])
   })
 
   it('tells an unlinked user to ask HR', async () => {

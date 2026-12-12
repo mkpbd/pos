@@ -337,7 +337,8 @@ export const routes: RouteObject[] = [
               guarded('payroll.view', 'hr/payroll', pages.hrPayrollRuns),
               guarded('payroll.view', 'hr/payroll/:runId', pages.hrPayrollRun),
               guarded('payroll.view', 'hr/advances', pages.hrAdvances),
-              guarded('leave.request', 'hr/payslips', pages.hrMyPayslips),
+              // HR2 / AC0: the caller's own payslips — the API needs only a linked employee, so no permission here.
+              { path: 'hr/payslips', ...pages.hrMyPayslips },
               guarded('accounting.view', 'accounting', pages.chartOfAccounts),
               guarded('accounting.view', 'accounting/journals', pages.journals),
               guarded('accounting.manage', 'accounting/journals/new', pages.newJournal),

@@ -91,7 +91,9 @@ class CustomerPaymentController
      *
      * Invoices, till payments, cancellations, returns, refunds and payments with a running
      * balance (positive = owed by the customer). `from`/`to` limit the period. Needs
-     * `sales.view` or `payments.view`.
+     * `sales.view` or `payments.view`. AC0: a user limited to some branches sees only those
+     * branches' documents, with balances of just those (no customer opening balance) and
+     * `branch_limited: true`.
      */
     public function statement(Request $request, string $customerId, CustomerAccount $account, ListExporter $exports, CustomerStatementExport $export): Response
     {
@@ -100,7 +102,7 @@ class CustomerPaymentController
         }
         $data = $request->validate(['from' => ['sometimes', 'date_format:Y-m-d'], 'to' => ['sometimes', 'date_format:Y-m-d', 'after_or_equal:from']]);
 
-        $statement = $account->statement($customerId, $data['from'] ?? null, $data['to'] ?? null);
+        $statement = $account->statement($customerId, $data['from'] ?? null, $data['to'] ?? null, $this->user($request)->accessibleBranchIds());
         if ($format = ListExporter::requested($request)) {
             return $exports->download($request, $format, $export, RowSource::fromRows($export->rows($statement, $data['from'] ?? null, $data['to'] ?? null)));
         }

@@ -49,8 +49,9 @@ class RequisitionController
      * List purchase requisitions
      *
      * Filters: `status`, `approval_level`, `store_id`, `requested_by`, `mine=1`; `search` matches
-     * the number. Sort: `created_at` (default, newest first), `number`, `estimated_total`,
-     * `needed_by`, `submitted_at`.
+     * the number. Sort: `created_at` (default, newest first), `number`, `estimated_total` (only
+     * with `products.view_cost`), `needed_by`, `submitted_at`. Without `products.view_cost` the
+     * estimated amounts are null.
      */
     public function index(Request $request, ListExporter $exports): Response
     {
@@ -72,12 +73,15 @@ class RequisitionController
             ->when($request->boolean('mine') || ! $this->seesAll($user), fn (Builder $q) => $q->where('requested_by', (string) $user->getAuthIdentifier()));
         $this->purchasing->scopeBranches($query, $user);
 
-        ListQuery::apply($query, $request, sortable: ['created_at', 'number', 'estimated_total', 'needed_by', 'submitted_at'], searchable: ['number']);
+        $sortable = $this->presenter->seesCost($user)
+            ? ['created_at', 'number', 'estimated_total', 'needed_by', 'submitted_at']
+            : ['created_at', 'number', 'needed_by', 'submitted_at'];
+        ListQuery::apply($query, $request, sortable: $sortable, searchable: ['number']);
         if ($format = ListExporter::requested($request)) {
-            return $exports->download($request, $format, RequisitionsExport::class, RowSource::fromQuery($query, fn (Collection $rows) => $rows->map($this->presenter->requisitionHeaders($rows))));
+            return $exports->download($request, $format, RequisitionsExport::class, RowSource::fromQuery($query, fn (Collection $rows) => $rows->map($this->presenter->requisitionHeaders($rows, $user))));
         }
         $page = $query->paginate(ListQuery::perPage($request));
-        $header = $this->presenter->requisitionHeaders(collect($page->items()));
+        $header = $this->presenter->requisitionHeaders(collect($page->items()), $user);
 
         return ApiResponse::paginated($page, fn (PurchaseRequisition $r) => new JsonResource($header($r)));
     }
@@ -175,11 +179,13 @@ class RequisitionController
      *
      * `variant_ids[]` (max 100), optional `supplier_id`: per variant the prefilled estimated unit
      * cost, where it came from (`supplier_catalog`, `preferred_catalog`, `last_cost`,
-     * `variant_cost`), the tax rate and the preferred supplier.
+     * `variant_cost`), the tax rate and the preferred supplier. Without `products.view_cost`
+     * `estimated_unit_cost` and `source` are null (the server still fills the cost on save).
      */
     public function estimates(Request $request, CostEstimates $estimates): JsonResponse
     {
-        $this->rules->requireAny($this->user($request), self::READERS);
+        $user = $this->user($request);
+        $this->rules->requireAny($user, self::READERS);
         $data = $request->validate([
             'variant_ids' => ['required', 'array', 'min:1', 'max:100'],
             'variant_ids.*' => ['uuid'],
@@ -188,11 +194,16 @@ class RequisitionController
         $variantIds = array_values(array_unique($data['variant_ids']));
         $supplier = $data['supplier_id'] ?? null;
 
-        return ApiResponse::success(array_values($estimates->forVariants(
+        $rows = array_values($estimates->forVariants(
             $this->tenant->requireOrganization(),
             $variantIds,
             $supplier === null ? [] : array_fill_keys($variantIds, $supplier),
-        )));
+        ));
+        if (! $this->presenter->seesCost($user)) {
+            $rows = array_map(fn (array $row) => array_replace($row, ['estimated_unit_cost' => null, 'source' => null]), $rows);
+        }
+
+        return ApiResponse::success($rows);
     }
 
     private function seesAll(TenantUser $user): bool

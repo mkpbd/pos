@@ -59,4 +59,12 @@ interface PaymentLedger
      * @return list<array{id: string, direction: string, method: string, method_label: string, amount: string, reference: ?string, created_at: ?string, created_by: ?string}>
      */
     public function entriesOf(string $sourceType, string $sourceId): array;
+
+    /**
+     * REG1: whether money totals per payment method must be kept from this viewer — they lack
+     * `cash_registers.view` (so they get blind closes) and a register of the branch (null =
+     * every branch they can access) closes blind, so such totals would reveal the cash its
+     * drawer should hold.
+     */
+    public function hidesDrawerCash(TenantUser $viewer, ?string $branchId = null): bool;
 }

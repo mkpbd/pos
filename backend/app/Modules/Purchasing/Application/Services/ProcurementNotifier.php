@@ -6,6 +6,7 @@ use App\Modules\Purchasing\Domain\Procurement\ApprovalLevel;
 use App\Modules\Purchasing\Infrastructure\Models\PurchaseOrder;
 use App\Modules\Purchasing\Infrastructure\Models\PurchaseRequisition;
 use App\Modules\Purchasing\Infrastructure\Notifications\ProcurementNotification;
+use App\Modules\Shared\Application\Contracts\TenantUser;
 use App\Modules\Shared\Application\Localization\LocalizedText;
 use App\Modules\Users\Application\Contracts\UserDirectory;
 use Illuminate\Support\Collection;
@@ -24,39 +25,50 @@ class ProcurementNotifier
         private readonly UserDirectory $users,
     ) {}
 
+    /** The estimate (amount) is left out for approvers without `products.view_cost` (AC0). */
     public function requisitionSubmitted(PurchaseRequisition $requisition): void
     {
         $recipients = $this->rules->approvers($requisition->organization_id, $requisition->approval_level, $requisition->branch_id, [$requisition->requested_by]);
         $names = $this->users->names($requisition->organization_id, [$requisition->requested_by]);
-        $this->send($recipients, 'purchasing.requisition_submitted', [
-            'title' => new LocalizedText('notifications.procurement.requisition_submitted.title', ['number' => $requisition->number]),
-            'message' => new LocalizedText('notifications.procurement.requisition_submitted.message', [
-                'name' => $names[$requisition->requested_by] ?? new LocalizedText('notifications.fallback.colleague'),
-                'amount' => (string) $requisition->estimated_total, 'currency' => $requisition->currency,
-                'level' => self::level($requisition->approval_level),
-            ]),
-            'requisition_id' => $requisition->id,
-            'number' => $requisition->number,
-            'amount' => $requisition->estimated_total,
-            'approval_level' => $requisition->approval_level->value,
-            'link' => '/purchasing/requisitions/'.$requisition->id,
-        ]);
+        $name = $names[$requisition->requested_by] ?? new LocalizedText('notifications.fallback.colleague');
+        foreach ($this->byCostAccess($recipients) as $withCost => $group) {
+            $this->send($group, 'purchasing.requisition_submitted', [
+                'title' => new LocalizedText('notifications.procurement.requisition_submitted.title', ['number' => $requisition->number]),
+                'message' => $withCost
+                    ? new LocalizedText('notifications.procurement.requisition_submitted.message', [
+                        'name' => $name, 'amount' => (string) $requisition->estimated_total, 'currency' => $requisition->currency,
+                        'level' => self::level($requisition->approval_level),
+                    ])
+                    : new LocalizedText('notifications.procurement.requisition_submitted.message_no_amount', [
+                        'name' => $name, 'level' => self::level($requisition->approval_level),
+                    ]),
+                'requisition_id' => $requisition->id,
+                'number' => $requisition->number,
+                'amount' => $withCost ? $requisition->estimated_total : null,
+                'approval_level' => $requisition->approval_level->value,
+                'link' => '/purchasing/requisitions/'.$requisition->id,
+            ]);
+        }
     }
 
     public function requisitionDecided(PurchaseRequisition $requisition, bool $approved): void
     {
         $recipients = $this->users->active($requisition->organization_id, [$requisition->requested_by]);
-        $this->send($recipients, $approved ? 'purchasing.requisition_approved' : 'purchasing.requisition_rejected', [
-            'title' => new LocalizedText('notifications.procurement.requisition_'.($approved ? 'approved' : 'rejected').'.title', ['number' => $requisition->number]),
-            'message' => $approved
-                ? new LocalizedText('notifications.procurement.requisition_approved.message', [
-                    'number' => $requisition->number, 'amount' => (string) $requisition->estimated_total, 'currency' => $requisition->currency,
-                ])
-                : new LocalizedText('notifications.procurement.requisition_rejected.message', ['number' => $requisition->number, 'reason' => (string) $requisition->rejection_reason]),
-            'requisition_id' => $requisition->id,
-            'number' => $requisition->number,
-            'link' => '/purchasing/requisitions/'.$requisition->id,
-        ]);
+        foreach ($this->byCostAccess($recipients) as $withCost => $group) {
+            $this->send($group, $approved ? 'purchasing.requisition_approved' : 'purchasing.requisition_rejected', [
+                'title' => new LocalizedText('notifications.procurement.requisition_'.($approved ? 'approved' : 'rejected').'.title', ['number' => $requisition->number]),
+                'message' => match (true) {
+                    ! $approved => new LocalizedText('notifications.procurement.requisition_rejected.message', ['number' => $requisition->number, 'reason' => (string) $requisition->rejection_reason]),
+                    $withCost => new LocalizedText('notifications.procurement.requisition_approved.message', [
+                        'number' => $requisition->number, 'amount' => (string) $requisition->estimated_total, 'currency' => $requisition->currency,
+                    ]),
+                    default => new LocalizedText('notifications.procurement.requisition_approved.message_no_amount', ['number' => $requisition->number]),
+                },
+                'requisition_id' => $requisition->id,
+                'number' => $requisition->number,
+                'link' => '/purchasing/requisitions/'.$requisition->id,
+            ]);
+        }
     }
 
     public function orderPendingApproval(PurchaseOrder $order): void
@@ -93,6 +105,19 @@ class ProcurementNotifier
     private static function level(ApprovalLevel $level): LocalizedText
     {
         return LocalizedText::label('notifications.labels.approval_level.'.$level->value, $level->value);
+    }
+
+    /**
+     * Recipients split by whether they may see costs (a requisition's amount is a cost estimate).
+     *
+     * @param  Collection<int, mixed>  $recipients
+     * @return array<int, Collection<int, mixed>> 1 => may see costs, 0 => may not
+     */
+    private function byCostAccess(Collection $recipients): array
+    {
+        [$withCost, $without] = $recipients->partition(fn ($user) => $user instanceof TenantUser && $this->rules->has($user, 'products.view_cost'));
+
+        return [1 => $withCost->values(), 0 => $without->values()];
     }
 
     /**

@@ -79,7 +79,8 @@ export type Requisition = {
   needed_by: string | null
   notes: string | null
   currency?: string
-  estimated_total: string
+  /** AC0: null (like the lines' estimated costs) without products.view_cost. */
+  estimated_total: string | null
   approval_level: ApprovalLevel | null
   approved_by: UserRef | null
   approved_at: string | null
@@ -108,8 +109,8 @@ export type Requisition = {
 
 export type RequisitionLineInput = { variant_id: string; quantity: string; estimated_unit_cost: string | null; suggested_supplier_id: string | null; notes: string | null }
 export type CostSource = 'supplier_catalog' | 'preferred_catalog' | 'last_cost' | 'variant_cost'
-/** Server estimate of a line's unit cost (catalog → last cost → product cost) for requisitions. */
-export type CostEstimate = { variant_id: string; estimated_unit_cost: string; source: CostSource; tax_rate: string; preferred_supplier: SupplierSummary | null }
+/** Server estimate of a line's unit cost (catalog → last cost → product cost) for requisitions; AC0: cost and source null without products.view_cost. */
+export type CostEstimate = { variant_id: string; estimated_unit_cost: string | null; source: CostSource | null; tax_rate: string; preferred_supplier: SupplierSummary | null }
 
 export function fetchCostEstimates(variantIds: string[], supplierId: string | null, signal?: AbortSignal): Promise<CostEstimate[]> {
   const query = new URLSearchParams()
@@ -401,7 +402,7 @@ function toApprovalItem(raw: RawApprovalDoc, fallback: ApprovalKind): ApprovalIt
     kind,
     id: raw.id,
     number: raw.number,
-    // A write-off's value at cost is null without products.view_cost ('' = not shown).
+    // A write-off's value at cost and a requisition's estimate are null without products.view_cost ('' = not shown).
     amount: raw.amount === null ? '' : (raw.amount ?? raw.estimated_total ?? raw.total ?? '0.00'),
     currency: raw.currency,
     level: raw.level ?? raw.approval_level ?? null,

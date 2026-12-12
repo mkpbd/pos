@@ -26,7 +26,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * REG1: the count may come as notes and coins (`denominations`: the server adds them up and
  * they must equal `counted_cash`). When the register has a variance limit and the variance
  * passes it, a cashier needs a manager's `register_close` approval (PIN at the till, bound to
- * this session); someone with `cash_registers.manage` needs none.
+ * this session and given at a store of its branch); someone with `cash_registers.manage` needs
+ * none.
  */
 class CloseRegisterSession
 {
@@ -147,6 +148,10 @@ class CloseRegisterSession
             );
         }
 
-        return $this->approvals->check($approvalId, (string) $actor->getAuthIdentifier(), TillApprovals::REGISTER_CLOSE, ['session_id' => $session->id]);
+        // Bound to this session and given at a store of its branch (AC0), for this cashier.
+        return $this->approvals->check($approvalId, (string) $actor->getAuthIdentifier(), TillApprovals::REGISTER_CLOSE, [
+            'session_id' => $session->id,
+            'branch_id' => $session->branch_id,
+        ]);
     }
 }

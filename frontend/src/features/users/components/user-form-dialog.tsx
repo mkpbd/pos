@@ -14,7 +14,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { passwordRule } from '@/features/auth/schemas'
 import type { BranchSummary } from '@/features/auth/types'
 import type { Role } from '@/features/roles/api'
-import { useSaveUserMutation, type ManagedUser } from '@/features/users/api'
+import { useSaveUserMutation, type ManagedUser, type UserInput } from '@/features/users/api'
+import { BranchRolesSection, PermissionOverridesSection } from '@/features/users/components/user-access-sections'
 import { roleDescription, roleName } from '@/features/roles/labels'
 import { useI18n } from '@/i18n/use-i18n'
 import { handleFormError } from '@/lib/forms'
@@ -26,6 +27,9 @@ const baseSchema = z.object({
   status: z.enum(['active', 'inactive']),
   role_ids: z.array(z.string()).min(1, 'users.validation.roles'),
   branch_ids: z.array(z.string()),
+  // AC1: branch id => role ids held there; permission => grant | deny.
+  branch_roles: z.record(z.string(), z.array(z.string())),
+  permission_overrides: z.record(z.string(), z.enum(['grant', 'deny'])),
 })
 const createSchema = baseSchema.extend({ password: passwordRule })
 const editSchema = baseSchema.extend({ password: z.union([passwordRule, z.literal('')]) })
@@ -40,9 +44,27 @@ function toValues(user: ManagedUser | null): Values {
     status: user?.status ?? 'active',
     role_ids: user?.roles.map((r) => r.id) ?? [],
     branch_ids: user?.branch_ids ?? [],
+    branch_roles: Object.fromEntries((user?.branch_roles ?? []).map((b) => [b.branch_id, b.role_ids])),
+    permission_overrides: Object.fromEntries((user?.permission_overrides ?? []).map((o) => [o.permission, o.effect])),
     password: '',
   }
 }
+
+/** AC1: request shape — only branches the user stays a member of, without empty entries. */
+function branchRolesInput(map: Values['branch_roles'], branchIds: string[]): NonNullable<UserInput['branch_roles']> {
+  return Object.entries(map)
+    .filter(([branchId, roleIds]) => roleIds.length > 0 && branchIds.includes(branchId))
+    .map(([branchId, roleIds]) => ({ branch_id: branchId, role_ids: [...roleIds].sort() }))
+    .sort((a, b) => a.branch_id.localeCompare(b.branch_id))
+}
+
+function overridesInput(map: Values['permission_overrides']): NonNullable<UserInput['permission_overrides']> {
+  return Object.entries(map)
+    .map(([permission, effect]) => ({ permission, effect }))
+    .sort((a, b) => a.permission.localeCompare(b.permission))
+}
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 function toggle(list: string[], id: string, checked: boolean): string[] {
   return checked ? [...new Set([...list, id])] : list.filter((x) => x !== id)
@@ -64,21 +86,36 @@ export function UserFormDialog({ open, onOpenChange, user, roles, branches, isSe
   const save = useSaveUserMutation()
   const form = useForm<Values>({ resolver: zodResolver(user ? editSchema : createSchema), defaultValues: toValues(user) })
   const { errors } = form.formState
-  const [roleIds, branchIds, status] = useWatch({ control: form.control, name: ['role_ids', 'branch_ids', 'status'] })
+  const [roleIds, branchIds, status, branchRoles, overrides] = useWatch({
+    control: form.control,
+    name: ['role_ids', 'branch_ids', 'status', 'branch_roles', 'permission_overrides'],
+  })
 
   useEffect(() => {
     if (open) form.reset(toValues(user))
   }, [open, user, form])
 
-  const onSubmit = form.handleSubmit(({ password, phone, ...values }) => {
-    const input = {
+  const onSubmit = form.handleSubmit(({ password, phone, branch_roles, permission_overrides, ...values }) => {
+    const input: Partial<UserInput> = {
       ...values,
       phone: phone || null,
       ...(password ? { password } : {}),
     }
+    // AC1: sent only when set (new user) or changed (edit): absent keys leave the server's sets unchanged.
+    const initial = toValues(user)
+    const nextBranchRoles = branchRolesInput(branch_roles, values.branch_ids)
+    const nextOverrides = overridesInput(permission_overrides)
+    if (user ? !same(nextBranchRoles, branchRolesInput(initial.branch_roles, initial.branch_ids)) : nextBranchRoles.length > 0) {
+      input.branch_roles = nextBranchRoles
+    }
+    if (user ? !same(nextOverrides, overridesInput(initial.permission_overrides)) : nextOverrides.length > 0) {
+      input.permission_overrides = nextOverrides
+    }
     if (isSelf) {
-      delete (input as Partial<typeof input>).status
-      delete (input as Partial<typeof input>).role_ids
+      delete input.status
+      delete input.role_ids
+      delete input.branch_roles
+      delete input.permission_overrides
     }
     save.mutate(
       { id: user?.id, input },
@@ -165,6 +202,20 @@ export function UserFormDialog({ open, onOpenChange, user, roles, branches, isSe
             </div>
             {errors.branch_ids?.message && <p className="text-sm text-destructive">{message(errors.branch_ids.message)}</p>}
           </fieldset>
+
+          <BranchRolesSection
+            branches={branches.filter((b) => branchIds.includes(b.id))}
+            roles={roles}
+            value={branchRoles}
+            onChange={(next) => form.setValue('branch_roles', next)}
+            disabled={isSelf}
+          />
+
+          <PermissionOverridesSection
+            value={overrides}
+            onChange={(next) => form.setValue('permission_overrides', next)}
+            disabled={isSelf}
+          />
         </form>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>{t('common.cancel')}</Button>

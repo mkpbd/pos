@@ -204,6 +204,8 @@ export type CustomerStatement = {
   opening_balance: string
   entries: CustomerStatementEntry[]
   closing_balance: string
+  /** AC0: only the viewer's branches' documents; the balances add up just those (no customer opening balance). Absent from older servers. */
+  branch_limited?: boolean
 }
 
 export const accountKeys = {

@@ -15,7 +15,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * G1a: an administrator's (users.manage) help with another user's sign-in — unlock a locked
  * account, reset two-factor sign-in after a lost phone. The target is bound inside the tenant
  * (other organizations' users are 404); platform administrators are never touched from an
- * organization.
+ * organization. Like editing a user, both need the target's permissions to be within the
+ * actor's (PrivilegeEscalationGuard, `PRIVILEGE_ESCALATION`).
  */
 class AdministerSignIn
 {
@@ -28,6 +29,8 @@ class AdministerSignIn
     public function unlock(User $user, User $actor): User
     {
         $this->assertManageable($user, $actor);
+        // AC0: unlocking a more powerful account is refused, like editing it.
+        $this->guard->assertCanManageUser($actor, $user);
 
         $lockedUntil = $user->locked_until;
         $failed = (int) $user->failed_login_count;

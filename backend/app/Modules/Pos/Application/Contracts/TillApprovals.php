@@ -37,12 +37,13 @@ interface TillApprovals
      * Checks an approval for this requester and action. For `price_override` pass
      * `['variant_id' => …]`, for `return` pass `['sale_id' => …]` (the original invoice), for
      * `register_close` pass `['session_id' => …]`; an
-     * optional `store_id` must match the store it was given at.
+     * optional `store_id` must match the store it was given at, an optional `branch_id` (AC0) the
+     * branch of that store.
      *
      * @param  array<string, mixed>  $details
      * @return array{id: string, approver_id: string, approver_name: string}
      *
-     * @throws BusinessRuleViolation APPROVAL_INVALID — unknown, expired, used, another user's, action, variant or sale
+     * @throws BusinessRuleViolation APPROVAL_INVALID — unknown, expired, used, another user's, action, variant, sale, session, store or branch
      */
     public function check(string $approvalId, string $requesterId, string $action, array $details): array;
 

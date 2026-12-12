@@ -210,4 +210,48 @@ describe('ReorderPage', () => {
     expect(screen.queryByLabelText('Purchase quantity of Mango Juice 1L')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Export' })).toBeEnabled()
   })
+
+  it('shows no costs without products.view_cost and leaves them to the server when ordering', async () => {
+    const user = userEvent.setup()
+    let posted: { lines: unknown[] } | undefined
+    const buyer = makeCurrentUser({ permissions: [...STOCK_MANAGER_PERMISSIONS.filter((p) => p !== 'products.view_cost'), 'inventory.manage'] })
+    baseApi({
+      // AC0: the API sends no unit cost to this user.
+      'GET /purchasing/reorder-suggestions': paged([{ ...juice, unit_cost: null }, { ...rice, unit_cost: null }]),
+      'GET /purchasing/supplier-products': ok([
+        { id: 'sp-3', supplier: fresh, variant: riceVariant, supplier_sku: null, unit_cost: '59.5000', pack_size: '5.000', min_order_qty: null, lead_time_days: 2, is_preferred: false, last_purchase_cost: null, last_purchased_at: null, is_active: true },
+      ]),
+      'POST /purchasing/reorder-suggestions/purchase-orders': (init) => {
+        posted = JSON.parse(String(init.body))
+        return ok({ purchase_orders: [{ id: 'po-9', number: 'PO-000009', supplier: fresh, line_count: 1, total: '888.00' }, { id: 'po-10', number: 'PO-000010', supplier: mills, line_count: 1, total: '1250.50' }] })
+      },
+    }, buyer)
+    renderRoutes(routes, '/purchasing/reorder')
+
+    expect(await screen.findByText('Mango Juice 1L')).toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'Unit cost' })).not.toBeInTheDocument()
+    // Switching supplier lists the catalog's suppliers without their prices.
+    await user.click(screen.getByRole('combobox', { name: 'Supplier of Miniket Rice — 5 kg' }))
+    expect(await screen.findByRole('option', { name: 'Fresh Drinks Ltd' })).toBeInTheDocument()
+    expect(screen.queryByText(/59\.50/)).not.toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument())
+
+    await user.click(screen.getByRole('checkbox', { name: 'Select Mango Juice 1L' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Select Miniket Rice — 5 kg' }))
+    await user.click(screen.getByRole('button', { name: 'Create purchase orders' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByRole('region', { name: 'Order from Fresh Drinks Ltd' })).toBeInTheDocument()
+    expect(within(dialog).queryByRole('columnheader', { name: 'Unit cost' })).not.toBeInTheDocument()
+    expect(within(dialog).queryByRole('columnheader', { name: 'Estimate' })).not.toBeInTheDocument()
+    expect(within(dialog).queryByText('Estimated total')).not.toBeInTheDocument()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Create 2 draft orders' }))
+    expect(await within(dialog).findByRole('link', { name: 'PO-000009' })).toBeInTheDocument()
+    expect(within(dialog).queryByText(/888\.00/)).not.toBeInTheDocument()
+    expect(posted?.lines).toEqual([
+      { variant_id: 'v-1', supplier_id: 'sup-2', quantity: '48', unit_cost: null },
+      { variant_id: 'v-2', supplier_id: 'sup-1', quantity: '20.5', unit_cost: null },
+    ])
+  })
 })

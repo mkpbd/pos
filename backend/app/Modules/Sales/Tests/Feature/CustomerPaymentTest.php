@@ -74,6 +74,52 @@ class CustomerPaymentTest extends TestCase
         $this->getJson("/api/v1/customers/{$customer->id}/statement")->assertNotFound();
     }
 
+    /**
+     * AC0: a user limited to some branches sees only those branches' documents on a statement,
+     * with balances of just those; everyone else sees the whole account.
+     */
+    public function test_a_statement_shows_a_branch_user_only_their_branches(): void
+    {
+        ['admin' => $admin, 'organization' => $org, 'branch' => $main] = $this->provisionTenant();
+        $north = $this->createBranch($org, 'NORTH');
+        $tv = $this->sellable($org, 'TV', '1000.00');
+        $store = $this->mainStoreId($org);
+        $customer = $this->customer($org, 'Rina', creditLimit: '5000', openingBalance: '100');
+        $this->actingAsUser($admin);
+        $this->stockUp($store, $tv, '5');
+        $this->checkout($this->cart($store, [[$tv, '1']], [['cash', '300']], ['customer_id' => $customer->id]))->assertCreated();
+        $this->collect(['customer_id' => $customer->id, 'branch_id' => $north->id, 'amount' => '200', 'method' => 'card'])->assertCreated();
+
+        // The whole account: opening balance, both branches.
+        $this->getJson("/api/v1/customers/{$customer->id}/statement")->assertOk()
+            ->assertJsonPath('data.branch_limited', false)
+            ->assertJsonPath('data.opening_balance', '100.00')
+            ->assertJsonPath('data.entries.*.type', ['sale', 'sale_payment', 'payment'])
+            ->assertJsonPath('data.entries.*.balance', ['1100.00', '800.00', '600.00'])
+            ->assertJsonPath('data.closing_balance', '600.00');
+
+        // Main branch only: its invoice, no opening balance, no North payment.
+        $this->actingAsUser($this->createUserWithRole($org, SystemRole::BranchManager, [$main->id]));
+        $this->getJson("/api/v1/customers/{$customer->id}/statement")->assertOk()
+            ->assertJsonPath('data.branch_limited', true)
+            ->assertJsonPath('data.opening_balance', '0.00')
+            ->assertJsonPath('data.entries.*.type', ['sale', 'sale_payment'])
+            ->assertJsonPath('data.entries.*.balance', ['1000.00', '700.00'])
+            ->assertJsonPath('data.closing_balance', '700.00');
+        // Earlier documents carry into the opening balance — still only the branch's.
+        $this->getJson("/api/v1/customers/{$customer->id}/statement?from=".now()->addDays(2)->toDateString())->assertOk()
+            ->assertJsonPath('data.opening_balance', '700.00')
+            ->assertJsonPath('data.entries', [])
+            ->assertJsonPath('data.closing_balance', '700.00');
+
+        // North only: the payment taken there.
+        $this->actingAsUser($this->createUserWithRole($org, SystemRole::BranchManager, [$north->id]));
+        $this->getJson("/api/v1/customers/{$customer->id}/statement")->assertOk()
+            ->assertJsonPath('data.branch_limited', true)
+            ->assertJsonPath('data.entries.*.type', ['payment'])
+            ->assertJsonPath('data.closing_balance', '-200.00');
+    }
+
     public function test_every_checkout_needs_an_open_session_and_feeds_the_ledger(): void
     {
         ['admin' => $admin, 'organization' => $org, 'branch' => $branch] = $this->provisionTenant();

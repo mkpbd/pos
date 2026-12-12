@@ -9,6 +9,8 @@ use Illuminate\Validation\Rules\Password;
 
 class StoreUserRequest extends FormRequest
 {
+    use ValidatesBranchRolesAndOverrides;
+
     public function rules(): array
     {
         return [
@@ -21,6 +23,7 @@ class StoreUserRequest extends FormRequest
             'role_ids.*' => ['uuid', 'distinct'],
             'branch_ids' => ['present', 'array'],
             'branch_ids.*' => ['uuid', 'distinct'],
+            ...$this->branchRoleAndOverrideRules(),
         ];
     }
 

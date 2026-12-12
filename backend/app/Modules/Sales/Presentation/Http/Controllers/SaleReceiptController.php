@@ -6,6 +6,7 @@ use App\Modules\Sales\Application\Actions\SendSaleReceipt;
 use App\Modules\Sales\Application\Services\ReceiptLinks;
 use App\Modules\Sales\Infrastructure\Models\Sale;
 use App\Modules\Sales\Presentation\Http\Support\PublicReceiptPresenter;
+use App\Modules\Sales\Presentation\Http\Support\SalePresenter;
 use App\Modules\Shared\Application\Contracts\TenantUser;
 use App\Modules\Shared\Infrastructure\Http\Responses\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -57,11 +58,14 @@ class SaleReceiptController
      * Record a receipt print
      *
      * BR1: counts one more print of the sale's receipt; from the second print on, the receipt
-     * is marked "COPY". → `{receipt_prints}` (prints so far, this one included).
+     * is marked "COPY". → `{receipt_prints}` (prints so far, this one included). Whoever may
+     * open the sale may print it (AC0): `sales.view` in its branch, or `pos.sell` for one's own sale.
      */
-    public function recordPrint(Request $request, Sale $sale): JsonResponse
+    public function recordPrint(Request $request, Sale $sale, SalePresenter $sales): JsonResponse
     {
-        $this->assertBranch($request, $sale);
+        /** @var TenantUser $user */
+        $user = $request->user();
+        $sales->assertVisible($user, $sale);
         // Query builder, not the model: a posted sale's columns are frozen except its cancellation.
         Sale::query()->whereKey($sale->id)->increment('receipt_prints');
 

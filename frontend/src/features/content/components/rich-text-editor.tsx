@@ -30,7 +30,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { api, toPaginated } from '@/lib/api/client'
-import type { MediaItem } from '@/features/media/api'
+import { useCanBrowseMedia, type MediaItem } from '@/features/media/api'
 import { MediaPicker } from '@/features/media/components/media-picker'
 import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
@@ -149,6 +149,8 @@ function LinkButton({ editor, disabled }: { editor: Editor; disabled: boolean })
 function Toolbar({ editor, disabled }: { editor: Editor; disabled: boolean }) {
   const t = useT()
   const [picking, setPicking] = useState(false)
+  // AC0: pictures come from the library, which not every editor may browse.
+  const canBrowseMedia = useCanBrowseMedia()
   // Re-render the toolbar when the selection's formatting changes.
   const state = useEditorState({
     editor,
@@ -196,7 +198,7 @@ function Toolbar({ editor, disabled }: { editor: Editor; disabled: boolean }) {
       <ToolButton label={t('content.editor.quote')} active={state.quote} disabled={disabled} onClick={() => chain().toggleBlockquote().run()}><QuoteIcon /></ToolButton>
       <ToolButton label={t('content.editor.divider')} disabled={disabled} onClick={() => chain().setHorizontalRule().run()}><MinusIcon /></ToolButton>
       <LinkButton editor={editor} disabled={disabled} />
-      <ToolButton label={t('content.editor.image')} disabled={disabled} onClick={() => setPicking(true)}><ImageIcon /></ToolButton>
+      {canBrowseMedia && <ToolButton label={t('content.editor.image')} disabled={disabled} onClick={() => setPicking(true)}><ImageIcon /></ToolButton>}
       <ToolButton label={t('content.editor.table')} disabled={disabled || state.table} onClick={() => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}><TableIcon /></ToolButton>
       {state.table && (
         <div role="group" aria-label={t('content.editor.tableControls')} className="flex items-center gap-0.5 rounded-md bg-accent/50 px-0.5">
@@ -210,7 +212,7 @@ function Toolbar({ editor, disabled }: { editor: Editor; disabled: boolean }) {
       <span className="mx-1 h-5 w-px bg-border" aria-hidden />
       <ToolButton label={t('content.editor.undo')} disabled={disabled || !state.canUndo} onClick={() => chain().undo().run()}><Undo2Icon /></ToolButton>
       <ToolButton label={t('content.editor.redo')} disabled={disabled || !state.canRedo} onClick={() => chain().redo().run()}><Redo2Icon /></ToolButton>
-      <MediaPicker open={picking} onOpenChange={setPicking} title={t('content.editor.insertImage')} selected={[]} onConfirm={(ids) => void insertImage(ids)} />
+      {canBrowseMedia && <MediaPicker open={picking} onOpenChange={setPicking} title={t('content.editor.insertImage')} selected={[]} onConfirm={(ids) => void insertImage(ids)} />}
     </div>
   )
 }
