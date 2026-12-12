@@ -4,6 +4,12 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### R2 — Banner pictures never cropped on phones
+
+#### Changed
+- Online store hero slider (full and sale styles) and promo banner grid on phones: every banner shows its whole picture in the picture's own shape; a banner's text and buttons sit in a band below the picture instead of over it. Before, slides and tiles with text kept a minimum height and cropped wide pictures to about a third of their width. Tablets and computers are unchanged (fixed height, text over the picture).
+- The phone picture box no longer stops at 3:1: very wide pictures are shown at their own shape (still at most 4:5 tall).
+
 ### SR1b — Banglish ↔ Bangla search
 
 #### Added

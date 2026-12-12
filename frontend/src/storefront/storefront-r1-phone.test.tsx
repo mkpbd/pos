@@ -54,13 +54,15 @@ afterEach(() => {
 })
 
 describe('hero slider on phones', () => {
-  it('a picture-only slide: the box takes the phone picture’s shape and shows it whole; computers keep the fixed height', () => {
+  it('a picture-only slide: the picture box takes the phone picture’s shape and shows it whole; computers keep the fixed height', () => {
     const { container } = withStore(<HeroSlider section={hero([banner('b-1')])} />)
     const box = screen.getByTestId('hero-box')
-    expect(box).toHaveClass('max-md:aspect-(--sf-banner-ratio)', 'md:h-[28rem]')
-    expect(box.className).not.toMatch(/(^|\s)h-\[20rem\]/)
+    expect(box).toHaveClass('max-md:grid', 'md:h-[28rem]')
     expect(box.className).not.toContain('min-h')
-    expect(ratioOf(box)).toBe('0.8')
+    const picture = screen.getByTestId('hero-picture')
+    expect(picture).toHaveClass('max-md:aspect-(--sf-banner-ratio)', 'md:absolute', 'md:inset-0')
+    expect(ratioOf(picture)).toBe('0.8')
+    expect(screen.queryByTestId('hero-text')).toBeNull()
 
     const source = container.querySelector('source')!
     expect(source).toHaveAttribute('media', '(max-width: 767px)')
@@ -70,25 +72,40 @@ describe('hero slider on phones', () => {
     expect(container.querySelector('img')).toHaveClass('object-cover', 'max-md:object-contain')
   })
 
-  it('without a phone picture the desktop picture’s shape is used, clamped to 3:1 at most', () => {
+  it('without a phone picture the desktop picture’s shape is used, however wide', () => {
     withStore(<HeroSlider section={hero([banner('b-1', { mobile_image: null })])} />)
-    expect(ratioOf(screen.getByTestId('hero-box'))).toBe('2.6667')
+    expect(ratioOf(screen.getByTestId('hero-picture'))).toBe('2.6667')
     screen.getByTestId('hero-box').remove()
 
     withStore(<HeroSlider section={hero([banner('b-2', { mobile_image: media('strip', 4000, 800) })])} />)
-    expect(ratioOf(screen.getByTestId('hero-box'))).toBe('3')
+    expect(ratioOf(screen.getByTestId('hero-picture'))).toBe('5')
   })
 
-  it('a slide with overlay text keeps today’s phone height as a minimum and fills the box', () => {
-    const { container } = withStore(<HeroSlider section={hero([banner('b-1', { title: 'Eid sale' })], 'large')} />)
+  it('a slide with text: the whole picture with the text below it on phones (no min height, no phone scrim), over it from 768 px', () => {
+    withStore(<HeroSlider section={hero([banner('b-1', { title: 'Eid sale', mobile_image: null })], 'large')} />)
     const box = screen.getByTestId('hero-box')
-    expect(box).toHaveClass('max-md:min-h-[26rem]', 'md:h-[40rem]')
-    expect(container.querySelector('img')).not.toHaveClass('max-md:object-contain')
+    expect(box).toHaveClass('md:h-[40rem]')
+    expect(box.className).not.toContain('min-h')
+    expect(ratioOf(screen.getByTestId('hero-picture'))).toBe('2.6667')
+    const text = screen.getByTestId('hero-text')
+    expect(text).toHaveClass('md:absolute', 'md:inset-0')
+    expect(text).not.toHaveClass('absolute')
+    expect(within(text).getByRole('heading', { name: 'Eid sale' })).toBeInTheDocument()
+    expect(screen.getByTestId('banner-scrim')).toHaveClass('hidden', 'md:block')
+    expect(screen.queryByTestId('banner-scrim-mobile')).toBeNull()
   })
 
-  it('the sale style uses the same box; the controls sit under the picture on phones, over it on computers', () => {
+  it('slides share one grid cell on phones (box as tall as the tallest), stacked absolutely from 768 px', () => {
+    withStore(<HeroSlider section={hero([banner('b-1'), banner('b-2', { title: 'Two', mobile_image: null })])} />)
+    const slides = screen.getAllByRole('group', { hidden: true })
+    for (const slide of slides) expect(slide).toHaveClass('max-md:[grid-area:1/1]', 'md:absolute', 'md:inset-0')
+    expect(slides.map((s) => ratioOf(s.querySelector('[data-testid="hero-picture"]')!))).toEqual(['0.8', '2.6667'])
+  })
+
+  it('the sale style uses the same layout; the controls sit under the slides on phones, over them on computers', () => {
     withStore(<HeroSlider section={hero([banner('b-1'), banner('b-2', { title: 'Two' })])} />, { hero_style: 'sale' })
-    expect(screen.getByTestId('hero-box')).toHaveClass('max-md:aspect-(--sf-banner-ratio)', 'max-md:min-h-[20rem]')
+    expect(screen.getByTestId('hero-box')).toHaveClass('max-md:grid')
+    expect(within(screen.getByTestId('hero-text')).getByTestId('sale-banner-text')).toBeInTheDocument()
     expect(screen.getByTestId('hero-controls')).toHaveClass('md:absolute', 'md:bottom-4')
     expect(screen.getByTestId('hero-controls')).not.toHaveClass('absolute')
   })
@@ -107,24 +124,37 @@ describe('banner grid on phones', () => {
   const grid = (banners: StoreBanner[], layout: '2-col' | '3-col' | '3-col-split' = '3-col') =>
     ({ id: 's-grid', type: 'banner_grid', title: null, subtitle: null, config: { layout }, banners }) as Extract<StoreSection, { type: 'banner_grid' }>
 
-  it('a tile follows its phone picture below 640 px; 4:3 from 640 px; the phone picture is used', () => {
+  it('below 640 px every tile shows its whole picture in its own shape, text below it; 4:3 with text over it from 640 px', () => {
     const { container } = withStore(<BannerGrid section={grid([banner('b-1'), banner('b-2', { title: 'Shoes', mobile_image: null })])} />)
     const [first, second] = screen.getAllByRole('listitem')
-    expect(first).toHaveClass('max-sm:aspect-(--sf-banner-ratio)', 'sm:aspect-[4/3]', 'sm:min-h-56')
-    expect(first!.className).not.toMatch(/(^|\s)aspect-\[4\/3\]/)
-    expect(ratioOf(first!)).toBe('0.8')
+    expect(first).toHaveClass('sm:aspect-[4/3]', 'sm:min-h-56')
+    expect(first!.className).not.toMatch(/(^|\s)(aspect-\[4\/3\]|min-h-56)/)
+    const firstPicture = within(first!).getByTestId('tile-picture')
+    expect(firstPicture).toHaveClass('max-sm:aspect-(--sf-banner-ratio)', 'sm:absolute', 'sm:inset-0')
+    expect(ratioOf(firstPicture)).toBe('0.8')
     expect(first!.querySelector('img')).toHaveClass('max-sm:object-contain')
     expect(first!.querySelector('source')).toHaveAttribute('srcset', phone.srcset)
-    // With overlay text: the minimum height stays and the picture fills the tile.
-    expect(second).toHaveClass('min-h-56')
-    expect(ratioOf(second!)).toBe('2.6667')
-    expect(second!.querySelector('img')).not.toHaveClass('max-sm:object-contain')
+    expect(within(first!).queryByTestId('tile-text')).toBeNull()
+    // With text: no minimum height on phones, the picture keeps its shape, the text sits below it.
+    expect(second!.className).not.toMatch(/(^|\s)min-h-56/)
+    expect(ratioOf(within(second!).getByTestId('tile-picture'))).toBe('2.6667')
+    const text = within(second!).getByTestId('tile-text')
+    expect(text).toHaveClass('sm:absolute', 'sm:inset-0', 'sm:items-end')
+    expect(text).not.toHaveClass('absolute')
+    expect(within(second!).getByTestId('banner-scrim')).toHaveClass('max-sm:hidden')
     expect(container.querySelectorAll('source')).toHaveLength(1)
   })
 
   it('the split layout gets the phone shape too', () => {
     withStore(<BannerGrid section={grid([banner('b-1'), banner('b-2'), banner('b-3'), banner('b-4')], '3-col-split')} />)
-    for (const tile of screen.getAllByRole('listitem')) expect(tile).toHaveClass('max-sm:aspect-(--sf-banner-ratio)')
+    for (const tile of screen.getAllByRole('listitem')) expect(within(tile).getByTestId('tile-picture')).toHaveClass('max-sm:aspect-(--sf-banner-ratio)')
+  })
+
+  it('a tile linked as a whole keeps the link in the flow on phones and over the tile from 640 px', () => {
+    withStore(<BannerGrid section={grid([banner('b-1', { title: 'Shoes', link_url: '/shoes' })])} />)
+    const link = screen.getByRole('link', { name: 'Shoes' })
+    expect(link).toHaveClass('block', 'sm:absolute', 'sm:inset-0')
+    expect(link).not.toHaveClass('absolute')
   })
 })
 

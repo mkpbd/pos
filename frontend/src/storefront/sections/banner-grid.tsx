@@ -31,30 +31,31 @@ function Tile({ banner, className }: { banner: StoreBanner; className?: string }
   const text = bannerHasText(banner)
   const inner = (
     <>
-      <BannerPicture
-        banner={banner}
-        sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-        className={cn('absolute inset-0 transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none', !text && 'max-sm:object-contain')}
-      />
-      <BannerScrim banner={banner} from="bottom" />
-      <div className="absolute inset-0 flex items-end p-6">
-        <div className="w-full">
-          <BannerText banner={banner} size="tile" />
-        </div>
+      {/* Below 640 px (one tile per row): the whole picture in its own shape, never cropped. */}
+      <div data-testid="tile-picture" className="relative w-full overflow-hidden max-sm:aspect-(--sf-banner-ratio) sm:absolute sm:inset-0" style={phoneBannerRatio(banner, 4 / 3)}>
+        <BannerPicture
+          banner={banner}
+          sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+          className="absolute inset-0 transition-transform duration-500 group-hover:scale-105 max-sm:object-contain motion-reduce:transition-none"
+        />
       </div>
+      <BannerScrim banner={banner} from="bottom" below="sm" />
+      {/* Below 640 px the text sits under the picture; from 640 px over its bottom. */}
+      {text && (
+        <div data-testid="tile-text" className="p-6 sm:absolute sm:inset-0 sm:flex sm:items-end">
+          <div className="w-full">
+            <BannerText banner={banner} size="tile" />
+          </div>
+        </div>
+      )}
     </>
   )
 
   return (
     // data-b-banner: the store builder's canvas finds the banner under a drop or a double-click.
-    // R1: one tile per row below 640 px: the tile takes its picture's shape (picture-only tiles show it whole); tiles with text keep their minimum height.
-    <li
-      className={cn('group relative w-full overflow-hidden rounded-sf-card max-sm:aspect-(--sf-banner-ratio)', text ? 'min-h-56' : 'sm:min-h-56', bannerFallbackClass(banner), className)}
-      style={phoneBannerRatio(banner, 4 / 3)}
-      data-b-banner={banner.id}
-    >
+    <li className={cn('group relative w-full overflow-hidden rounded-sf-card sm:min-h-56', bannerFallbackClass(banner), className)} data-b-banner={banner.id}>
       {linkWhole ? (
-        <MenuLink url={banner.link_url!} aria-label={banner.title ?? banner.image.alt ?? t('content.section.openOffer')} className="absolute inset-0 block focus-visible:outline-4 focus-visible:-outline-offset-4">
+        <MenuLink url={banner.link_url!} aria-label={banner.title ?? banner.image.alt ?? t('content.section.openOffer')} className="block focus-visible:outline-4 focus-visible:-outline-offset-4 sm:absolute sm:inset-0">
           {inner}
         </MenuLink>
       ) : (

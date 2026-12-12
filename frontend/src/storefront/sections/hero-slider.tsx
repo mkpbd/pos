@@ -46,13 +46,12 @@ function HeroCarousel({ section, sale }: Props & { sale: boolean }) {
 
   const go = (next: number) => setIndex((next + count) % count)
   /*
-   * R1 phones (below 768 px): the box takes the shape of the first slide's phone picture (clamped
-   * 4:5 … 3:1) instead of a fixed height, so text baked into the picture isn't cropped away. Slides
-   * with overlay text keep at least today's phone height so their text fits; from 768 px the
-   * heights are as before.
+   * Phones (below 768 px): every slide shows its whole picture in the picture's own shape (never
+   * cropped), with the slide's text and buttons in a band below it instead of over it. The slides
+   * share one grid cell, so the box is as tall as the tallest slide. From 768 px: the fixed
+   * height with the text over the picture, as before.
    */
   const large = config.height === 'large'
-  const anyText = banners.some(bannerHasText)
 
   return (
     <section
@@ -68,22 +67,24 @@ function HeroCarousel({ section, sale }: Props & { sale: boolean }) {
       <div
         aria-live={playing ? 'off' : 'polite'}
         data-testid="hero-box"
-        // `w-full`: with an auto width, Chrome grows the box sideways to keep the ratio at the min-height (951px on a 412px phone).
-        className={cn('relative w-full max-md:aspect-(--sf-banner-ratio)', large ? 'md:h-[40rem]' : 'md:h-[28rem]', anyText && (large ? 'max-md:min-h-[26rem]' : 'max-md:min-h-[20rem]'))}
-        style={banners[0] ? phoneBannerRatio(banners[0], 16 / 9) : undefined}
+        className={cn('relative w-full max-md:grid', large ? 'md:h-[40rem]' : 'md:h-[28rem]')}
       >
         {banners.map((banner, i) => {
           const linkWhole = banner.link_url && !banner.button_label && !banner.secondary_button_label
           const content = (
             <>
-              {/* R1: a picture-only slide is shown whole on phones (its text is in the picture). */}
-              <BannerPicture banner={banner} sizes="100vw" priority={i === 0} className={cn('absolute inset-0', !bannerHasText(banner) && 'max-md:object-contain')} />
-              <BannerScrim banner={banner} from={sale ? 'left' : banner.text_position} />
-              <div className={cn('absolute inset-0 flex items-center', sale ? JUSTIFY.left : JUSTIFY[banner.text_position])}>
-                <div className="mx-auto w-full max-w-sf px-6 lg:px-4">
-                  {sale ? <SaleBannerText banner={banner} /> : <BannerText banner={banner} size="hero" />}
-                </div>
+              {/* `w-full`: with an auto width, Chrome can grow an aspect-ratio box sideways. */}
+              <div data-testid="hero-picture" className="relative w-full max-md:aspect-(--sf-banner-ratio) md:absolute md:inset-0" style={phoneBannerRatio(banner, 16 / 9)}>
+                <BannerPicture banner={banner} sizes="100vw" priority={i === 0} className="absolute inset-0 max-md:object-contain" />
               </div>
+              <BannerScrim banner={banner} from={sale ? 'left' : banner.text_position} below="md" />
+              {bannerHasText(banner) && (
+                <div data-testid="hero-text" className={cn('flex items-center md:absolute md:inset-0', sale ? JUSTIFY.left : JUSTIFY[banner.text_position])}>
+                  <div className="mx-auto w-full max-w-sf px-6 py-6 md:py-0 lg:px-4">
+                    {sale ? <SaleBannerText banner={banner} /> : <BannerText banner={banner} size="hero" />}
+                  </div>
+                </div>
+              )}
             </>
           )
 
@@ -96,7 +97,7 @@ function HeroCarousel({ section, sale }: Props & { sale: boolean }) {
               aria-hidden={i !== current}
               inert={i !== current}
               data-b-banner={banner.id}
-              className={cn('absolute inset-0 transition-opacity duration-700 motion-reduce:transition-none', bannerFallbackClass(banner), i === current ? 'opacity-100' : 'pointer-events-none opacity-0')}
+              className={cn('transition-opacity duration-700 max-md:[grid-area:1/1] motion-reduce:transition-none md:absolute md:inset-0', bannerFallbackClass(banner), i === current ? 'opacity-100' : 'pointer-events-none opacity-0')}
             >
               {linkWhole ? (
                 <MenuLink url={banner.link_url!} aria-label={banner.title ?? banner.image.alt ?? t('content.section.openOffer')} className="block size-full">

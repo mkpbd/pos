@@ -46,9 +46,10 @@ const SCRIM_DIRECTION = { left: 'to right', center: 'to right', right: 'to left'
 /**
  * A gradient behind banner text so it stays readable on any photo: dark under light text,
  * light under dark text, strongest on the text's side. Decorative (aria-hidden); rendered only
- * when the banner has text.
+ * when the banner has text. `below`: under that width the text sits below the picture (not on it),
+ * so there is no scrim there.
  */
-export function BannerScrim({ banner, from }: { banner: StoreBanner; from: keyof typeof SCRIM_DIRECTION }) {
+export function BannerScrim({ banner, from, below }: { banner: StoreBanner; from: keyof typeof SCRIM_DIRECTION; below?: 'sm' | 'md' }) {
   const hasText = banner.kicker || banner.title || banner.subtitle || banner.button_label || banner.secondary_button_label
   if (!hasText) return null
   const tone = isLightColor(banner.text_color) ? '0 0 0' : '255 255 255'
@@ -57,13 +58,15 @@ export function BannerScrim({ banner, from }: { banner: StoreBanner; from: keyof
       ? `radial-gradient(ellipse at center, rgb(${tone} / 0.55) 0%, rgb(${tone} / 0.25) 55%, rgb(${tone} / 0) 80%)`
       : `linear-gradient(${SCRIM_DIRECTION[from]}, rgb(${tone} / 0.7) 0%, rgb(${tone} / 0.45) 40%, rgb(${tone} / 0) 75%)`
 
-  if (from === 'bottom') return <div aria-hidden="true" data-testid="banner-scrim" className="pointer-events-none absolute inset-0" style={{ background }} />
+  if (from === 'bottom') {
+    return <div aria-hidden="true" data-testid="banner-scrim" className={cn('pointer-events-none absolute inset-0', below === 'sm' && 'max-sm:hidden', below === 'md' && 'max-md:hidden')} style={{ background }} />
+  }
 
   // Below md the text spans the whole slide, so the wash is even instead of one-sided.
   return (
     <>
       <div aria-hidden="true" data-testid="banner-scrim" className="pointer-events-none absolute inset-0 hidden md:block" style={{ background }} />
-      <div aria-hidden="true" data-testid="banner-scrim-mobile" className="pointer-events-none absolute inset-0 md:hidden" style={{ background: `rgb(${tone} / 0.55)` }} />
+      {!below && <div aria-hidden="true" data-testid="banner-scrim-mobile" className="pointer-events-none absolute inset-0 md:hidden" style={{ background: `rgb(${tone} / 0.55)` }} />}
     </>
   )
 }
