@@ -176,6 +176,7 @@ return [
         'festival_bonus' => 'Festival bonus',
         'prorated' => 'Prorated gross (:employed/:days days)',
         'overtime' => 'Overtime',
+        'commission' => 'Sales commission (:percent% of :sales)',
         'additions' => 'Additions',
         'absence' => 'Absence (:days unpaid days)',
         'tds' => 'Tax deducted at source',
@@ -200,6 +201,7 @@ return [
         'unpaid_days' => 'Unpaid days',
         'absence' => 'Absence',
         'overtime' => 'Overtime',
+        'commission' => 'Commission',
         'basic' => 'Basic',
         'bonus' => 'Bonus',
         'additions' => 'Additions',
@@ -261,5 +263,21 @@ return [
         'wrong_item' => 'Wrong item',
         'quality' => 'Quality',
         'other' => 'Other',
+    ],
+
+    // HR3a: the printed duty roster.
+    'roster' => [
+        'title' => 'Duty roster',
+        'employee' => 'Employee',
+        'shifts' => 'Shifts',
+        'hours' => 'Hours',
+        'off' => 'Off',
+        'day_off' => 'day off',
+        'holiday' => 'Holiday',
+        'weekly_off' => 'W/O',
+        'next_day' => 'ends next day',
+        'blank' => 'Blank = usual hours (from :start, :hours h)',
+        'prepared_by' => 'Prepared by',
+        'approved_by' => 'Approved by',
     ],
 ];

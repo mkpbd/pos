@@ -15,6 +15,7 @@ use App\Modules\Geography\GeographyServiceProvider;
 use App\Modules\Hr\HrServiceProvider;
 use App\Modules\Imports\ImportsServiceProvider;
 use App\Modules\Inventory\InventoryServiceProvider;
+use App\Modules\Layaways\LayawaysServiceProvider;
 use App\Modules\Loyalty\LoyaltyServiceProvider;
 use App\Modules\Marketing\MarketingServiceProvider;
 use App\Modules\Media\MediaServiceProvider;
@@ -62,6 +63,7 @@ return [
     ExpensesServiceProvider::class,
     SalesServiceProvider::class,
     LoyaltyServiceProvider::class,
+    LayawaysServiceProvider::class,
     PosServiceProvider::class,
     MediaServiceProvider::class,
     CmsServiceProvider::class,

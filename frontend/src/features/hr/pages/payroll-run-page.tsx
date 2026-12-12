@@ -382,6 +382,7 @@ export function PayrollRunPage() {
                     <TableHead className="text-right">{t('hr.payroll.grossEarned')}</TableHead>
                     <TableHead className="text-right">{t('hr.payroll.overtime')}</TableHead>
                     <TableHead className="text-right">{t('hr.payroll.bonus')}</TableHead>
+                    <TableHead className="text-right">{t('hr.payroll.commission')}</TableHead>
                     <TableHead className="text-right">{t('hr.payroll.deductions')}</TableHead>
                     <TableHead className="text-right">{t('hr.payroll.net')}</TableHead>
                     <TableHead className="text-right">{t('hr.payroll.paid')}</TableHead>
@@ -418,6 +419,10 @@ export function PayrollRunPage() {
                         </TableCell>
                         <TableCell className="text-right font-mono">{isZeroDecimal(l.overtime_pay) ? '—' : money(l.overtime_pay)}</TableCell>
                         <TableCell className="text-right font-mono">{isZeroDecimal(l.bonus) ? '—' : money(l.bonus)}</TableCell>
+                        <TableCell className="text-right font-mono">
+                          {isZeroDecimal(l.commission ?? '0') ? '—' : money(l.commission)}
+                          {!isZeroDecimal(l.commission ?? '0') && l.commission_percent && <div className="text-xs text-muted-foreground">{t('hr.payroll.commissionOn', { percent: l.commission_percent, sales: money(l.commission_sales) })}</div>}
+                        </TableCell>
                         <TableCell className="text-right font-mono">
                           {money(l.total_deductions)}
                           <div className="text-xs text-muted-foreground">{deductionParts(l, t, money)}</div>

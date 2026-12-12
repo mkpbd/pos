@@ -73,7 +73,9 @@ class CartPricer
         $organizationId = $this->context->organizationId();
         $currency = $this->context->currency();
         $taxMode = $this->context->taxMode();
-        $rules = new TillPriceRules($actor, $cart['discount_approval_id'] ?? null, $store['id']);
+        // LAY1: a layaway's pickup sale repeats its locked prices and discounts (never from a request).
+        $locked = (bool) ($cart['locked_prices'] ?? false);
+        $rules = new TillPriceRules($actor, $cart['discount_approval_id'] ?? null, $store['id'], $locked);
         $prices = [];
         $manual = [];
 
@@ -110,7 +112,7 @@ class CartPricer
             if ($discount !== null && ! $discount->isZero()) {
                 $subtotal = Money::ofProduct($quantity, $prices[$i]['unit_price'], $currency);
                 $rules->authorizeDiscount(['line' => $i]);
-                $max = $variant['max_discount_percent'];
+                $max = $locked ? null : $variant['max_discount_percent'];
                 if ($max !== null && Decimal::compare($discount->percentOf($subtotal), $max) > 0) {
                     throw new BusinessRuleViolation('DISCOUNT_NOT_ALLOWED', "{$variant['product_name']} can be discounted by at most {$max}%.", ['line' => $i, 'max_percent' => Decimal::round($max, 2)]);
                 }

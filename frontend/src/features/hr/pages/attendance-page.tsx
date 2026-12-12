@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { CheckCheckIcon, Loader2Icon } from 'lucide-react'
+import { CheckCheckIcon, Loader2Icon, UploadIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
@@ -10,7 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useAuth, useCan } from '@/features/auth/use-auth'
 import { BranchSelect, HrPage } from '@/features/hr/components/hr-shell'
-import { atTime, hhmm, todayIso } from '@/features/hr/helpers'
+import { ImportPunchesDialog } from '@/features/hr/components/import-punches-dialog'
+import { atTime, dutyText, hhmm, todayIso } from '@/features/hr/helpers'
 import { useAttendanceSheetQuery, useSaveSheetMutation, type AttendanceSheet, type AttendanceStatus, type SheetRow, type SheetRowInput } from '@/features/hr/api'
 import { ApiError } from '@/lib/api/client'
 import { errorMessage } from '@/i18n/api-errors'
@@ -66,6 +67,7 @@ function SheetEditor({ sheet, canMark }: { sheet: AttendanceSheet; canMark: bool
 
   const submit = () => {
     const rows: SheetRowInput[] = []
+    const missingReason: string[] = []
     for (const r of dirty) {
       const edit = edits[r.employee.id] as Edit
       const was = base[r.employee.id] as Edit
@@ -75,9 +77,14 @@ function SheetEditor({ sheet, canMark }: { sheet: AttendanceSheet; canMark: bool
       if (edit.in !== was.in) input.clock_in_at = edit.in ? atTime(sheet.date, edit.in) : null
       if (edit.out !== was.out) input.clock_out_at = edit.out ? atTime(sheet.date, edit.out) : null
       if (edit.overtime.trim() !== '') input.overtime_minutes = Math.max(0, Math.round(Number(edit.overtime)) || 0)
+      // HR3b: changing what the clock or a device recorded needs a reason (the server insists too).
+      if ((input.clock_in_at !== undefined || input.clock_out_at !== undefined) && (r.source === 'clock' || r.source === 'import') && !input.note) {
+        missingReason.push(t('hr.sheet.rowError', { name: r.employee.name, message: t('hr.sheet.reasonNeeded') }))
+      }
       rows.push(input)
     }
     if (rows.length === 0) return toast.message(t('hr.sheet.nothingChanged'))
+    if (missingReason.length > 0) return setRowErrors(missingReason)
     setRowErrors([])
     save.mutate({ branch_id: sheet.branch_id, date: sheet.date, rows }, {
       onSuccess: ({ changed }) => toast.success(t('hr.sheet.saved', { count: changed })),
@@ -126,6 +133,7 @@ function SheetEditor({ sheet, canMark }: { sheet: AttendanceSheet; canMark: bool
             <TableRow>
               <TableHead>{t('hr.col.employee')}</TableHead>
               <TableHead>{t('hr.col.status')}</TableHead>
+              <TableHead>{t('hr.sheet.duty')}</TableHead>
               <TableHead>{t('hr.sheet.in')}</TableHead>
               <TableHead>{t('hr.sheet.out')}</TableHead>
               <TableHead>{t('hr.sheet.overtime')}</TableHead>
@@ -168,11 +176,23 @@ function SheetEditor({ sheet, canMark }: { sheet: AttendanceSheet; canMark: bool
                       {!row.marked && row.default_status && <span className="text-xs text-muted-foreground">{t('hr.sheet.defaulted')}</span>}
                     </div>
                   </TableCell>
+                  <TableCell className="whitespace-nowrap text-sm">
+                    {row.duty.kind === 'shift' && row.duty.shift ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="rounded px-1.5 py-0.5 text-xs font-semibold" style={row.duty.shift.color ? { backgroundColor: `${row.duty.shift.color}22`, color: row.duty.shift.color } : undefined}>{row.duty.shift.code}</span>
+                        {row.duty.shift.starts_at}–{row.duty.shift.ends_at}{row.duty.shift.crosses_midnight ? <span className="text-xs text-muted-foreground"> ({t('hr.shifts.nextDay')})</span> : null}
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground">{dutyText(t, row.duty)}</span>
+                    )}
+                  </TableCell>
                   <TableCell>
                     <Input type="time" className="w-28" disabled={locked} aria-label={t('hr.sheet.inOf', { name })} value={edit.in} onChange={(e) => set(row.employee.id, { in: e.target.value })} />
+                    {row.late_minutes > 0 && <span className="mt-0.5 block text-xs text-amber-700 dark:text-amber-400">{t('hr.sheet.lateBy', { minutes: row.late_minutes })}</span>}
                   </TableCell>
                   <TableCell>
                     <Input type="time" className="w-28" disabled={locked} aria-label={t('hr.sheet.outOf', { name })} value={edit.out} onChange={(e) => set(row.employee.id, { out: e.target.value })} />
+                    {row.early_minutes > 0 && <span className="mt-0.5 block text-xs text-amber-700 dark:text-amber-400">{t('hr.sheet.earlyBy', { minutes: row.early_minutes })}</span>}
                   </TableCell>
                   <TableCell>
                     <Input type="number" min={0} max={1440} className="w-24" disabled={locked} aria-label={t('hr.sheet.overtimeOf', { name })} value={edit.overtime} onChange={(e) => set(row.employee.id, { overtime: e.target.value })} />
@@ -184,6 +204,7 @@ function SheetEditor({ sheet, canMark }: { sheet: AttendanceSheet; canMark: bool
                   </TableCell>
                   <TableCell>
                     <Input className="min-w-32" maxLength={255} disabled={!canMark} aria-label={t('hr.sheet.noteOf', { name })} value={edit.note} onChange={(e) => set(row.employee.id, { note: e.target.value })} />
+                    {row.corrected_at && <span className="mt-0.5 block text-xs text-muted-foreground">{t('hr.sheet.corrected')}</span>}
                   </TableCell>
                 </TableRow>
               )
@@ -203,11 +224,16 @@ export function AttendancePage() {
   const active = useSessionStore((s) => s.activeBranchId)
   const [branchId, setBranchId] = useState(active ?? me.branches[0]?.id ?? '')
   const [date, setDate] = useState(todayIso)
+  const [importing, setImporting] = useState(false)
   const sheet = useAttendanceSheetQuery(branchId, date)
   const canMark = can('attendance.manage')
 
   return (
-    <HrPage title={t('hr.sheet.title')} description={t('hr.sheet.description')}>
+    <HrPage
+      title={t('hr.sheet.title')}
+      description={t('hr.sheet.description')}
+      actions={canMark && branchId && <Button variant="outline" onClick={() => setImporting(true)}><UploadIcon data-icon="inline-start" /> {t('hr.import.button')}</Button>}
+    >
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1.5">
           <Label>{t('hr.field.branch')}</Label>
@@ -230,6 +256,7 @@ export function AttendancePage() {
       ) : (
         <SheetEditor key={`${sheet.data.branch_id}-${sheet.data.date}-${sheet.dataUpdatedAt}`} sheet={sheet.data} canMark={canMark} />
       )}
+      {importing && branchId && <ImportPunchesDialog branchId={branchId} onClose={() => setImporting(false)} />}
     </HrPage>
   )
 }

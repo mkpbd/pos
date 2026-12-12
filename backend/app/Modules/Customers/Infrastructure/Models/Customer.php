@@ -4,6 +4,7 @@ namespace App\Modules\Customers\Infrastructure\Models;
 
 use App\Modules\Shared\Infrastructure\Persistence\Concerns\BelongsToOrganization;
 use App\Modules\Shared\Infrastructure\Persistence\Concerns\TracksAuthor;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -25,10 +26,11 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property string $opening_balance
  * @property ?string $notes
  * @property bool $is_active
+ * @property ?CarbonImmutable $date_of_birth LOY2: for birthday points
  */
 #[Fillable([
     'organization_id', 'customer_group_id', 'code', 'name', 'phone', 'email', 'address', 'tax_number',
-    'credit_limit', 'opening_balance', 'notes', 'is_active',
+    'credit_limit', 'opening_balance', 'notes', 'is_active', 'date_of_birth',
 ])]
 class Customer extends Model
 {
@@ -46,6 +48,7 @@ class Customer extends Model
             'credit_limit' => 'decimal:2',
             'opening_balance' => 'decimal:2',
             'is_active' => 'boolean',
+            'date_of_birth' => 'immutable_date',
         ];
     }
 

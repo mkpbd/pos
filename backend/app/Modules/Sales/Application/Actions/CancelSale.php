@@ -70,6 +70,10 @@ class CancelSale
             if ($locked->payments()->where('method', PaymentMethod::Exchange->value)->exists()) {
                 throw new BusinessRuleViolation('EXCHANGE_SALE_NOT_CANCELLABLE', "{$locked->number} was made by an exchange and cannot be cancelled. Return its items instead.");
             }
+            // LAY1: the deposits were taken earlier (and may have been partly forfeited): return the items.
+            if ($locked->payments()->where('method', PaymentMethod::Layaway->value)->exists()) {
+                throw new BusinessRuleViolation('LAYAWAY_SALE_NOT_CANCELLABLE', "{$locked->number} was paid with layaway deposits and cannot be cancelled. Return its items instead.");
+            }
 
             $lines = $locked->lines()->with('stock')->get();
             $changes = [];

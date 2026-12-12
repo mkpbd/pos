@@ -17,6 +17,7 @@ use App\Modules\Shared\Application\Contracts\TenantUser;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Shared\Domain\ValueObjects\Decimal;
 use App\Modules\Shared\Infrastructure\Http\Responses\ApiResponse;
+use App\Modules\Users\Application\Contracts\UserDirectory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -32,7 +33,25 @@ class PosController
         private readonly ProductDirectory $products,
         private readonly StockLevels $stock,
         private readonly BranchDirectory $branches,
+        private readonly UserDirectory $users,
     ) {}
+
+    /**
+     * Salespeople
+     *
+     * HR3c: who the till can name as the salesperson of a sale — the active users who may sell
+     * (pos.sell) in the branch of `store_id`, `[{id, name}]` by name. The cashier is in the list too.
+     */
+    public function salespeople(Request $request): JsonResponse
+    {
+        $data = $request->validate(['store_id' => ['required', 'uuid']]);
+        $store = $this->storeAccess->require($this->user($request), $data['store_id']);
+        $people = $this->users->withPermissionInBranch($this->tenant->requireOrganization(), 'pos.sell', $store['branch_id'])
+            ->map(fn ($user) => ['id' => (string) $user->id, 'name' => (string) $user->name])
+            ->sortBy(fn (array $u) => mb_strtolower($u['name']))->values()->all();
+
+        return ApiResponse::success($people);
+    }
 
     /**
      * Stock in other stores

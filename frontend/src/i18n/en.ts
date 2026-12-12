@@ -35,6 +35,7 @@ import { reports } from './en/reports'
 import { accounting } from './en/accounting'
 import { payments } from './en/payments'
 import { loyalty } from './en/loyalty'
+import { layaways } from './en/layaways'
 import { promotions } from './en/promotions'
 import { ai } from './en/ai'
 import { sms } from './en/sms'
@@ -111,6 +112,7 @@ export const en = {
   ...accounting,
   ...payments,
   ...loyalty,
+  ...layaways,
   ...promotions,
   ...ai,
   ...sms,

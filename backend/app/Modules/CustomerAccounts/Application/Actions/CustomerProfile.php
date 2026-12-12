@@ -4,6 +4,7 @@ namespace App\Modules\CustomerAccounts\Application\Actions;
 
 use App\Modules\CustomerAccounts\Infrastructure\Models\CustomerAccount;
 use App\Modules\Customers\Application\Actions\OnlineCustomerProfiles;
+use App\Modules\Loyalty\Application\Contracts\LoyaltyBalances;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
 use App\Modules\Sms\Application\Contracts\PhoneVerification;
@@ -30,6 +31,7 @@ class CustomerProfile
         private readonly Request $request,
         private readonly TenantContext $tenant,
         private readonly PhoneVerification $phones,
+        private readonly LoyaltyBalances $loyalty,
     ) {}
 
     /**
@@ -47,6 +49,8 @@ class CustomerProfile
             'has_password' => $account->password !== null && $account->password !== '',
             // E12b: en | bn (null before the first sign-in since E12b).
             'preferred_locale' => $account->preferred_locale,
+            // LOY2: points balance, tier and expiring points (null while the program is off).
+            'loyalty' => $this->loyalty->summary($this->tenant->requireOrganization(), $account->customer_id),
         ];
     }
 

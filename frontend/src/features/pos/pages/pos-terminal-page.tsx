@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowLeftRightIcon, HistoryIcon, Loader2Icon, LockIcon, PauseIcon, ScanBarcodeIcon, ShoppingCartIcon, Trash2Icon } from 'lucide-react'
+import { ArrowLeftRightIcon, HistoryIcon, Loader2Icon, LockIcon, PackageCheckIcon, PauseIcon, ScanBarcodeIcon, ShoppingCartIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { StoreSelect } from '@/components/common/store-select'
@@ -15,6 +15,7 @@ import { cartOps, toCartInput, usePosCart, type LineInfo } from '@/features/pos/
 import { CartLines, CartTotals } from '@/features/pos/components/cart-panel'
 import { CouponField } from '@/features/pos/components/coupon-field'
 import { CustomerPicker } from '@/features/pos/components/customer-picker'
+import { SalespersonPicker } from '@/features/pos/components/salesperson-picker'
 import { ExchangeBanner, ExchangePayLabel } from '@/features/pos/components/exchange-banner'
 import { ExchangeCheckout } from '@/features/pos/components/exchange-checkout'
 import { ExchangeDialog } from '@/features/pos/components/exchange-dialog'
@@ -24,6 +25,8 @@ import { HeldSalesSheet } from '@/features/pos/components/held-sales-sheet'
 import { ManagerApprovalProvider } from '@/features/pos/components/manager-approval'
 import { PaymentDialog, type LoyaltyTender, type StoreCreditTender } from '@/features/pos/components/payment-dialog'
 import { StoredValueMenu } from '@/features/pos/components/stored-value-menu'
+import { LayawayDialog } from '@/features/pos/components/layaway-dialog'
+import { useLayawaySettingsQuery } from '@/features/layaways/api'
 import { codeFingerprint, storeCreditKey, tenderProblem, useStoreCreditQuery } from '@/features/pos/stored-value-api'
 import { PriceFlow, type PriceTarget } from '@/features/pos/components/price-flow'
 import { PricingProblem } from '@/features/pos/components/pricing-problem'
@@ -62,7 +65,7 @@ export function PosTerminalPage() {
 }
 
 function PosTerminal() {
-  const { t, money } = useI18n()
+  const { t, money, date } = useI18n()
   const branchId = useSessionStore((s) => s.activeBranchId) ?? ''
   const can = useCan()
   const me = useAuth()
@@ -80,6 +83,8 @@ function PosTerminal() {
   const [openingRegister, setOpeningRegister] = useState(false)
   // POS1c: the exchange dialog (find the invoice, choose what comes back).
   const [startingExchange, setStartingExchange] = useState(false)
+  // LAY1: put the cart on layaway (deposit now, goods set aside, rest by the due date).
+  const [layingAway, setLayingAway] = useState(false)
   const searchRef = useRef<HTMLInputElement>(null)
   const debouncedSearch = useDebouncedValue(search.trim(), 300)
 
@@ -118,6 +123,8 @@ function PosTerminal() {
 
   // Loyalty points as a payment method for the selected customer.
   const loyaltySettings = useLoyaltySettingsQuery()
+  const layawaySettings = useLayawaySettingsQuery()
+  const layawayOn = layawaySettings.data?.is_enabled === true
   const loyaltyOn = loyaltySettings.data?.is_enabled === true
   const customerId = priced?.customer?.id
   const points = useLoyaltyBalancesQuery(customerId ? [customerId] : [], loyaltyOn && paying)
@@ -166,6 +173,23 @@ function PosTerminal() {
     } finally {
       setScanning(false)
     }
+  }
+
+  const startLayaway = () => {
+    if (cart.exchange) {
+      toast.error(t('layaways.till.exchange'))
+      return
+    }
+    if (!cart.customer) {
+      toast.error(t('layaways.till.needCustomer'))
+      setCustomerOpen(true)
+      return
+    }
+    if (!cartInput || !priced || !pricingCurrent) {
+      toast.error(!cartInput ? (cart.lines.length === 0 ? t('pos.cart.empty') : t('pos.cart.fixQuantities')) : price.isError ? t('pos.pay.fixProblem') : t('pos.pay.stillPricing'))
+      return
+    }
+    setLayingAway(true)
   }
 
   const holdCart = () => {
@@ -303,6 +327,7 @@ function PosTerminal() {
             <StoreSelect value={cart.storeId} onChange={(storeId) => apply((c) => ({ ...c, storeId }))} branchIds={branchId ? [branchId] : null} aria-label={t('pos.sellingFrom')} />
           </div>
           <CustomerPicker value={cart.customer} onChange={(customer) => apply((c) => ({ ...c, customer, invoiceDiscount: undefined }))} open={customerOpen} onOpenChange={setCustomerOpen} />
+          <SalespersonPicker storeId={cart.storeId} value={cart.soldBy ?? null} onChange={(soldBy) => apply((c) => ({ ...c, soldBy }))} />
           <div className="ml-auto flex flex-wrap gap-2">
             <Button type="button" variant="outline" onClick={() => setHeldOpen(true)}>
               <PauseIcon data-icon="inline-start" /> {t('pos.heldSales')}
@@ -406,16 +431,37 @@ function PosTerminal() {
               {t('pos.total')} <span className="font-mono">{cartInput && price.isFetching ? <Loader2Icon className="size-4 animate-spin" aria-label={t('pos.pricing')} /> : '—'}</span>
             </div>
           )}
-          <div className="grid grid-cols-[auto_1fr] gap-2">
+          <div className={layawayOn ? 'grid grid-cols-[auto_auto_1fr] gap-2' : 'grid grid-cols-[auto_1fr] gap-2'}>
             <Button type="button" variant="outline" size="lg" disabled={itemCount === 0 || hold.isPending || !!cart.exchange} onClick={holdCart}>
               <PauseIcon data-icon="inline-start" /> {t('pos.holdButton')} <kbd className="ml-1 text-xs opacity-70">F8</kbd>
             </Button>
+            {layawayOn && (
+              <Button type="button" variant="outline" size="lg" disabled={itemCount === 0 || !!cart.exchange} title={cart.customer ? undefined : t('layaways.till.needCustomer')} onClick={startLayaway}>
+                <PackageCheckIcon data-icon="inline-start" /> {t('layaways.till.button')}
+              </Button>
+            )}
             <Button type="button" size="lg" disabled={itemCount === 0} onClick={openPayment}>
               {cart.exchange ? <ExchangePayLabel value={cart.exchange.value} priced={priced} /> : <>{priced ? t('pos.payButton', { amount: money(priced.total, priced.currency) }) : t('pos.payButtonShort')}</>} <kbd className="ml-1 text-xs opacity-70">F9</kbd>
             </Button>
           </div>
         </div>
       </aside>
+
+      {layingAway && cartInput && priced && cart.customer && layawaySettings.data && (
+        <LayawayDialog
+          cartInput={cartInput}
+          priced={priced}
+          customer={cart.customer}
+          settings={layawaySettings.data}
+          cashReady={sessionReady}
+          onClose={() => setLayingAway(false)}
+          onDone={(layaway) => {
+            setLayingAway(false)
+            toast.success(t('layaways.till.done', { number: layaway.number, balance: money(layaway.balance, priced.currency), date: date(layaway.due_date) }))
+            apply((c) => cartOps.empty(c.storeId))
+          }}
+        />
+      )}
 
       <ExchangeCheckout
         open={paying && !!cart.exchange}

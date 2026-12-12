@@ -1,4 +1,4 @@
-import type { AttendanceDay, EmployeeStatus, SummaryRow } from '@/features/hr/api'
+import type { AttendanceDay, Duty, EmployeeStatus, SummaryRow } from '@/features/hr/api'
 import type { AdminMessageKey, AdminTranslate } from '@/i18n/types'
 
 /** HR1 helpers shared by the HR screens (kept out of component files for fast refresh). */
@@ -50,6 +50,13 @@ export function todayText(t: AdminTranslate, today: AttendanceDay | null): strin
   return parts.join(' · ')
 }
 
+/** HR3b: "Night 22:00–06:00 (next day)", "Day off", or "Usual 09:00–17:00". */
+export function dutyText(t: AdminTranslate, duty: Duty): string {
+  if (duty.kind === 'shift' && duty.shift) return `${duty.shift.name} ${duty.shift.starts_at}–${duty.shift.ends_at}${duty.shift.crosses_midnight ? ` (${t('hr.shifts.nextDay')})` : ''}`
+  if (duty.kind === 'off') return t('hr.roster.off')
+  return t('hr.sheet.usualHours', { from: duty.starts_at ?? '', to: duty.ends_at ?? '' })
+}
+
 export const STATUS_VARIANT: Record<EmployeeStatus, 'success' | 'warning' | 'outline' | 'destructive'> = { active: 'success', on_leave: 'warning', resigned: 'outline', terminated: 'destructive' }
 
 /** The summary columns (keys of SummaryRow), in table / CSV order. */
@@ -65,6 +72,9 @@ export const SUMMARY_COLUMNS: [keyof SummaryRow, AdminMessageKey][] = [
   ['unmarked', 'hr.summary.unmarked'],
   ['worked_hours', 'hr.summary.workedHours'],
   ['overtime_hours', 'hr.summary.overtimeHours'],
+  // HR3b: judged against the duty roster.
+  ['late_minutes', 'hr.summary.lateMinutes'],
+  ['early_leave', 'hr.summary.earlyLeave'],
 ]
 
 const csvCell = (v: unknown) => {

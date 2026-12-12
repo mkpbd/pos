@@ -48,6 +48,7 @@ export const common = {
   'common.method.store_credit': 'Store credit',
   'common.method.gift_card': 'Gift card',
   'common.method.exchange': 'Exchange',
+  'common.method.layaway': 'Layaway deposit',
   'common.method.refund.gift_card': 'Gift card (credit note)',
   'common.receiptFormat.58mm': 'Thermal 58 mm',
   'common.receiptFormat.80mm': 'Thermal 80 mm',

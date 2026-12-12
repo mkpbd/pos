@@ -24,6 +24,8 @@ export type Customer = {
   email: string | null
   address: string | null
   tax_number: string | null
+  /** LOY2: YYYY-MM-DD, for birthday points (absent on older servers). */
+  date_of_birth?: string | null
   group: { id: string; name: string; discount_percent: string } | null
   credit_limit: string
   opening_balance: string
@@ -55,6 +57,7 @@ export type CustomerInput = {
   email: string | null
   address: string | null
   tax_number: string | null
+  date_of_birth?: string | null
   notes: string | null
   // Commercial terms: only accepted for users with customers.manage.
   customer_group_id?: string | null

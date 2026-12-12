@@ -217,13 +217,13 @@ describe('ST2c packs and prices in the grid', () => {
       price_tiers: [{ min_quantity: '12', price: '23.00' }],
       branch_prices: [{ branch_id: 'b-1', price: '24.00' }],
     })
-    expect(barcodesInput(withPacks.variants[0]!)).toEqual(['111', { barcode: '999', units: '24.000', pack_name: 'Carton' }])
+    expect(barcodesInput(withPacks.variants[0]!)).toEqual(['111', { barcode: '999', units: '24.000', pack_name: 'Carton', price: null }])
   })
 
   it('validates packs, breaks and branch prices', () => {
     const issues = (r: Partial<GridRow>) =>
       variantGridSchema.safeParse({ options: [], stock_store_id: '', variants: [row({ barcodes: '111', ...r })] }).error?.issues.map((i) => `${i.path.join('.')}: ${i.message}`) ?? []
-    expect(issues({ packs: [{ barcode: '111', units: '1', pack_name: '' }] })).toEqual([
+    expect(issues({ packs: [{ barcode: '111', units: '1', pack_name: '', price: '' }] })).toEqual([
       'variants.0.packs.0.units: More than 1 unit.',
       'variants.0.packs.0.pack_name: Name it, e.g. Carton.',
       'variants.0.packs.0.barcode: Already a barcode of this variant.',
@@ -236,7 +236,10 @@ describe('ST2c packs and prices in the grid', () => {
       'variants.0.branch_prices.1.price: Amount with up to 2 decimals.',
       'variants.0.branch_prices.1.branch_id: This branch already has a price.',
     ])
-    expect(issues({ packs: [{ barcode: '999', units: '24', pack_name: 'Carton' }], price_tiers: [{ min_quantity: '12', price: '23' }] })).toEqual([])
+    expect(issues({ packs: [{ barcode: '999', units: '24', pack_name: 'Carton', price: '570' }], price_tiers: [{ min_quantity: '12', price: '23' }] })).toEqual([])
+    expect(issues({ packs: [{ barcode: '999', units: '24', pack_name: 'Carton', price: '5.701' }] })).toEqual([
+      'variants.0.packs.0.price: Amount with up to 2 decimals.',
+    ])
   })
 
   it('puts server barcode errors on the unit barcodes or the pack row', () => {

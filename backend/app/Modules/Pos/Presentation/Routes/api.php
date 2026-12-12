@@ -12,6 +12,7 @@ Route::prefix('pos')->middleware(['auth:sanctum', 'tenant', 'can:pos.sell'])->gr
     Route::get('catalog', [PosController::class, 'catalog']);
     Route::get('lookup', [PosController::class, 'lookup']);
     Route::get('stock', [PosController::class, 'stock']);
+    Route::get('salespeople', [PosController::class, 'salespeople']);
     Route::post('price', [PosController::class, 'price']);
     Route::post('checkout', [PosController::class, 'checkout'])->middleware('idempotent');
     // POS1c: exchanges at the till.

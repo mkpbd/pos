@@ -29,12 +29,16 @@ export const BATCH_RECALL_EVENT = 'batch_recall'
 /** Its placeholders ({shop} {product} {batch} {shop_phone}) and example values for previews. */
 export const BATCH_RECALL_PLACEHOLDERS = ['shop', 'product', 'batch', 'shop_phone']
 export const BATCH_RECALL_EXAMPLES: Record<string, string> = { product: 'Mango Juice 1L', batch: 'L-7', shop_phone: '01711-000000' }
-const EXTRA_EVENTS = [SALE_RECEIPT_EVENT, DUE_REMINDER_EVENT, CART_REMINDER_EVENT, BATCH_RECALL_EVENT] as const
+/** LOY2: birthday points credited to a customer (sent by the daily loyalty job). */
+export const BIRTHDAY_POINTS_EVENT = 'birthday_points'
+/** LAY1: a layaway's balance is due (sent by the hourly layaway reminder job). */
+export const LAYAWAY_DUE_EVENT = 'layaway_due'
+const EXTRA_EVENTS = [SALE_RECEIPT_EVENT, DUE_REMINDER_EVENT, CART_REMINDER_EVENT, BATCH_RECALL_EVENT, BIRTHDAY_POINTS_EVENT, LAYAWAY_DUE_EVENT] as const
 export type TemplateEvent = OrderEvent | (typeof EXTRA_EVENTS)[number]
 
 export type SmsTemplate = { enabled: boolean; en: string; bn: string }
 /** `sale_receipt` (POS1d), `due_reminder` (R1) and `cart_reminder` (BD2b) are present when the server has them. */
-export type SmsTemplates = Record<OrderEvent, SmsTemplate> & { sale_receipt?: SmsTemplate; due_reminder?: SmsTemplate; cart_reminder?: SmsTemplate; batch_recall?: SmsTemplate }
+export type SmsTemplates = Record<OrderEvent, SmsTemplate> & { sale_receipt?: SmsTemplate; due_reminder?: SmsTemplate; cart_reminder?: SmsTemplate; batch_recall?: SmsTemplate; birthday_points?: SmsTemplate; layaway_due?: SmsTemplate }
 
 /** The events the templates have, in display order: the order events, then the sale receipt and the reminders when the server lists them. */
 export function templateEvents(templates: SmsTemplates): TemplateEvent[] {
@@ -243,6 +247,8 @@ export const PURPOSE_LABELS: Record<SmsPurpose, string> = {
   due_reminder: 'Due reminder',
   cart_reminder: 'Cart reminder',
   batch_recall: 'Batch recall',
+  birthday_points: 'Birthday points',
+  layaway_due: 'Layaway due',
   test: 'Test message',
 }
 

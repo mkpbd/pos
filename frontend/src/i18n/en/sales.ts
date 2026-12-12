@@ -44,6 +44,7 @@ export const sales = {
   'sales.detail.sold': 'Sold',
   'sales.detail.customer': 'Customer',
   'sales.detail.cashier': 'Cashier',
+  'sales.detail.soldBy': 'Sold by',
   'sales.detail.store': 'Store',
   'sales.detail.cancelled': 'Cancelled',
   'sales.detail.cancelledBy': '{when} by {name}: {reason}',

@@ -123,6 +123,10 @@ export const account = {
   'account.overview.title': 'My account',
   'account.overview.hello': 'Hello, {name}!',
   'account.overview.signedInAs': 'Signed in as {email}',
+  'account.points.balance': '{points} loyalty points',
+  'account.points.hint': 'Earned on what you buy in the shop and online; spend them at the counter.',
+  'account.points.nextTier': '{points} more points to {tier}.',
+  'account.points.expiring': '{points} points expire by {date}.',
 
   'account.profile.title': 'Profile',
   'account.profile.loading': 'Loading your profile',

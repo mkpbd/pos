@@ -26,6 +26,7 @@ export function LinePriceInfo({ line, priced }: { line: CartLine; priced: Priced
       {open && <Badge variant="outline" className="ml-1">{t('pos.price.open')}</Badge>}
       {priced?.price_source === 'wholesale' && <Badge variant="info" className="ml-1">{t('pos.price.wholesale')}</Badge>}
       {priced?.price_source === 'tier' && <Badge variant="info" className="ml-1">{t('pos.price.tier')}</Badge>}
+      {priced?.price_source === 'pack' && <Badge variant="info" className="ml-1">{t('pos.price.pack')}</Badge>}
     </>
   )
 }

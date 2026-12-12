@@ -177,6 +177,7 @@ return [
         'festival_bonus' => 'উৎসব বোনাস',
         'prorated' => 'আনুপাতিক মোট বেতন (:employed/:days দিন)',
         'overtime' => 'ওভারটাইম',
+        'commission' => 'বিক্রয় কমিশন (:sales-এর :percent%)',
         'additions' => 'সংযোজন',
         'absence' => 'অনুপস্থিতি (:days দিন বিনা বেতনে)',
         'tds' => 'উৎসে কর কর্তন',
@@ -201,6 +202,7 @@ return [
         'unpaid_days' => 'বিনা বেতনের দিন',
         'absence' => 'অনুপস্থিতি',
         'overtime' => 'ওভারটাইম',
+        'commission' => 'কমিশন',
         'basic' => 'মূল বেতন',
         'bonus' => 'বোনাস',
         'additions' => 'সংযোজন',
@@ -261,5 +263,21 @@ return [
         'wrong_item' => 'ভুল পণ্য',
         'quality' => 'মানে সমস্যা',
         'other' => 'অন্যান্য',
+    ],
+
+    // HR3a: ছাপা ডিউটি রোস্টার।
+    'roster' => [
+        'title' => 'ডিউটি রোস্টার',
+        'employee' => 'কর্মী',
+        'shifts' => 'শিফট',
+        'hours' => 'ঘণ্টা',
+        'off' => 'ছুটি',
+        'day_off' => 'ছুটির দিন',
+        'holiday' => 'সরকারি ছুটি',
+        'weekly_off' => 'সা. ছুটি',
+        'next_day' => 'পরদিন শেষ',
+        'blank' => 'খালি = সাধারণ সময় (:start থেকে, :hours ঘণ্টা)',
+        'prepared_by' => 'প্রস্তুতকারী',
+        'approved_by' => 'অনুমোদনকারী',
     ],
 ];

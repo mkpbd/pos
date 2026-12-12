@@ -5,9 +5,12 @@ namespace App\Modules\Loyalty\Application\Services;
 use App\Modules\Loyalty\Application\Contracts\LoyaltyBalances;
 use App\Modules\Loyalty\Infrastructure\Models\LoyaltyAccount;
 use App\Modules\Loyalty\Infrastructure\Models\LoyaltySettings;
+use App\Modules\Shared\Application\Tenancy\TenantContext;
 
 class EloquentLoyaltyBalances implements LoyaltyBalances
 {
+    public function __construct(private readonly TenantContext $tenant, private readonly LoyaltyProfile $profile) {}
+
     public function program(string $organizationId): array
     {
         $settings = LoyaltySettings::query()->withoutGlobalScope('organization')->where('organization_id', $organizationId)->first();
@@ -31,5 +34,10 @@ class EloquentLoyaltyBalances implements LoyaltyBalances
         }
 
         return $balances;
+    }
+
+    public function summary(string $organizationId, string $customerId): ?array
+    {
+        return $this->tenant->runAs($organizationId, fn () => $this->profile->summary($customerId));
     }
 }

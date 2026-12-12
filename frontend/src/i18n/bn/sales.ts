@@ -44,6 +44,7 @@ export const sales: Translations<typeof en> = {
   'sales.detail.sold': 'বিক্রির সময়',
   'sales.detail.customer': 'কাস্টমার',
   'sales.detail.cashier': 'ক্যাশিয়ার',
+  'sales.detail.soldBy': 'বিক্রি করেছেন',
   'sales.detail.store': 'স্টোর',
   'sales.detail.cancelled': 'বাতিল হয়েছে',
   'sales.detail.cancelledBy': '{when}, {name} বাতিল করেছেন: {reason}',

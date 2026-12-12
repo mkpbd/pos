@@ -18,13 +18,13 @@ class PointsLedger
     public function __construct(private readonly TenantContext $tenant) {}
 
     /**
-     * @param  array{type: string, source_type: string, source_id?: ?string, source_number?: ?string, sale_id?: ?string, value?: ?string, notes?: ?string}  $entry
+     * @param  array{type: string, source_type: string, source_id?: ?string, source_number?: ?string, sale_id?: ?string, order_id?: ?string, value?: ?string, notes?: ?string}  $entry
      */
     public function post(string $customerId, int $points, array $entry): LoyaltyTransaction
     {
         $account = $this->lockedAccount($customerId);
         $account->balance += $points;
-        if ($entry['type'] === 'earn') {
+        if ($entry['type'] === 'earn' || $entry['type'] === 'birthday') {
             $account->lifetime_earned += $points;
         } elseif ($entry['type'] === 'redeem') {
             $account->lifetime_redeemed += -$points;
@@ -39,6 +39,7 @@ class PointsLedger
             'balance_after' => $account->balance,
             'value' => $entry['value'] ?? null,
             'sale_id' => $entry['sale_id'] ?? null,
+            'order_id' => $entry['order_id'] ?? null,
             'source_type' => $entry['source_type'],
             'source_id' => $entry['source_id'] ?? null,
             'source_number' => $entry['source_number'] ?? null,

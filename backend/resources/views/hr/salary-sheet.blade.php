@@ -25,6 +25,7 @@ table { font-size: 8px; }
                 <th class="right">{{ __('documents.sheet.unpaid_days') }}</th>
                 <th class="right">{{ __('documents.sheet.absence') }}</th>
                 <th class="right">{{ __('documents.sheet.overtime') }}</th>
+                <th class="right">{{ __('documents.sheet.commission') }}</th>
             @else
                 <th class="right">{{ __('documents.sheet.basic') }}</th>
                 <th class="right">{{ __('documents.sheet.bonus') }}</th>
@@ -54,6 +55,7 @@ table { font-size: 8px; }
                     <td class="right">{{ $line->unpaid_days }}</td>
                     <td class="right">{{ $money($line->absence_deduction) }}</td>
                     <td class="right">{{ $money($line->overtime_pay) }}</td>
+                    <td class="right">{{ $money($line->commission) }}</td>
                 @else
                     <td class="right">{{ $money($line->basic) }}</td>
                     <td class="right">{{ $money($line->bonus) }}</td>
@@ -81,6 +83,7 @@ table { font-size: 8px; }
                 <td></td>
                 <td class="right">{{ $money($totals['absence_deduction']) }}</td>
                 <td class="right">{{ $money($totals['overtime_pay']) }}</td>
+                <td class="right">{{ $money($totals['commission']) }}</td>
             @else
                 <td class="right">{{ $money($totals['basic']) }}</td>
                 <td class="right">{{ $money($totals['bonus']) }}</td>

@@ -10,9 +10,19 @@ export type LoyaltySettings = {
   /** Money value of one point when redeemed. */
   point_value: string
   min_redeem_points: number
+  /** LOY2: points expire this many months after they were earned (null / absent = never). */
+  expiry_months?: number | null
+  /** LOY2: points credited on the customer's birthday (0 = off). */
+  birthday_points?: number
+  /** LOY2: tiers, lowest first (absent on older servers). */
+  tiers?: LoyaltyTier[]
 }
 
-export type LoyaltyTransactionType = 'earn' | 'redeem' | 'earn_reversal' | 'redeem_reversal' | 'refund' | 'adjustment'
+/** LOY2: reached at `min_points` lifetime earned points; adds `bonus_percent` to every earn. */
+export type LoyaltyTier = { name: string; min_points: number; bonus_percent: number }
+export const MAX_TIERS = 5
+
+export type LoyaltyTransactionType = 'earn' | 'redeem' | 'earn_reversal' | 'redeem_reversal' | 'refund' | 'adjustment' | 'expiry' | 'birthday'
 
 export type LoyaltyTransaction = {
   id: string
@@ -32,6 +42,10 @@ export type LoyaltyAccount = {
   balance: number
   lifetime_earned: number
   lifetime_redeemed: number
+  /** LOY2 (null while the program is off / absent on older servers). */
+  tier?: { name: string; bonus_percent: number } | null
+  next_tier?: { name: string; points_needed: number } | null
+  expiring?: { points: number; by: string } | null
   transactions: LoyaltyTransaction[]
 }
 
@@ -42,6 +56,8 @@ export const LOYALTY_TRANSACTION_LABELS: Record<LoyaltyTransactionType, string> 
   redeem_reversal: 'Redemption reversed',
   refund: 'Refunded as points',
   adjustment: 'Manual adjustment',
+  expiry: 'Expired',
+  birthday: 'Birthday points',
 }
 
 export const loyaltyKeys = {

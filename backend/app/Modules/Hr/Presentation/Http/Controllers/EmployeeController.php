@@ -16,6 +16,7 @@ use App\Modules\Organizations\Application\Support\OrganizationDate;
 use App\Modules\Shared\Application\Contracts\TenantUser;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Shared\Domain\BangladeshMobile;
+use App\Modules\Shared\Domain\ValueObjects\Decimal;
 use App\Modules\Shared\Infrastructure\Http\Exports\ListExporter;
 use App\Modules\Shared\Infrastructure\Http\Exports\RowSource;
 use App\Modules\Shared\Infrastructure\Http\Queries\ListQuery;
@@ -199,8 +200,13 @@ class EmployeeController
             'bank_name' => ['sometimes', 'nullable', 'string', 'max:100'],
             'bank_account' => ['sometimes', 'nullable', 'string', 'regex:/^[0-9A-Za-z\-]{4,40}$/'],
             'mobile_wallet' => ['sometimes', 'nullable', 'regex:'.BangladeshMobile::PATTERN],
+            // HR3c: percent of net till sales paid as commission (payroll.manage, PayrollSettings aside).
+            'commission_percent' => ['sometimes', 'nullable', 'regex:/^(100(\.0{1,2})?|\d{1,2}(\.\d{1,2})?)$/'],
             'notes' => ['sometimes', 'nullable', 'string', 'max:2000'],
         ]);
+        if (array_key_exists('commission_percent', $data) && ! $request->user()?->can('payroll.manage')) {
+            unset($data['commission_percent']);
+        }
         if ($employee !== null && ! $employee->isEmployed() && isset($data['status'])) {
             unset($data['status']);
         }
@@ -251,6 +257,8 @@ class EmployeeController
             ];
             if ($salaries !== null) {
                 $row['gross_salary'] = $salaries[$e->id] ?? null;
+                // HR3c: the commission percent, pay data like the salary.
+                $row['commission_percent'] = $e->commission_percent === null ? null : Decimal::round((string) $e->commission_percent, 2);
             }
             if (! $detail) {
                 return $row;

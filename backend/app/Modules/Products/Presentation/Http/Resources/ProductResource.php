@@ -92,7 +92,7 @@ class ProductResource extends JsonResource
             'barcodes' => $variant->barcodes->pluck('barcode')->values(),
             // ST2c: the pack barcodes among them (units > 1), e.g. a carton of 24; SC8: `id` = a purchase line's pack_barcode_id.
             'packs' => $variant->barcodes->filter(fn (ProductBarcode $b) => Decimal::compare($b->units, '1') > 0)
-                ->map(fn (ProductBarcode $b) => ['id' => $b->id, 'barcode' => $b->barcode, 'units' => $b->units, 'pack_name' => $b->pack_name])->values(),
+                ->map(fn (ProductBarcode $b) => ['id' => $b->id, 'barcode' => $b->barcode, 'units' => $b->units, 'pack_name' => $b->pack_name, 'price' => $b->price])->values(),
             'is_active' => $variant->is_active,
             // SC9: has a bill of materials / how many kits use it as a component (withCount, no N+1).
             'is_kit' => (int) ($variant->components_count ?? 0) > 0,

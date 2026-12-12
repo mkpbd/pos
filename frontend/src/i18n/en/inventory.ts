@@ -70,6 +70,8 @@ export const inventory = {
   'inventory.movement.landed_cost': 'Landed cost (value only)',
   'inventory.movement.assembly_in': 'Kit assembly in',
   'inventory.movement.assembly_out': 'Kit assembly out',
+  'inventory.movement.layaway': 'Layaway (set aside)',
+  'inventory.movement.layaway_release': 'Layaway released',
   'inventory.reason.opening': 'Opening stock',
   'inventory.reason.count': 'Stock count',
   'inventory.reason.damage': 'Damage',

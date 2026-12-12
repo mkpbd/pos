@@ -40,7 +40,7 @@ describe('HR navigation and permissions (HR1)', () => {
     const nav = screen.getByRole('navigation', { name: 'Main' })
     expect(within(nav).getByRole('link', { name: 'HR' })).toBeInTheDocument()
     const tabs = await screen.findByRole('navigation', { name: 'HR sections' })
-    expect(within(tabs).getAllByRole('link').map((l) => l.textContent)).toEqual(['My leave', 'My payslips'])
+    expect(within(tabs).getAllByRole('link').map((l) => l.textContent)).toEqual(['My leave', 'My payslips', 'My roster'])
     expect(await screen.findByText(/not linked to an employee/)).toBeInTheDocument()
   })
 

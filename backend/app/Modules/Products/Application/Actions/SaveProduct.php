@@ -135,6 +135,13 @@ class SaveProduct
                 if (! $allowDecimal && ! Decimal::isWhole($units)) {
                     $errors["variants.{$i}.barcodes.{$j}.units"] = 'This product is sold in whole units; a pack holds a whole number of them.';
                 }
+                // SC10: a pack price is charged per unit on the line, so it must divide into whole paisa.
+                $price = $variant->packs[$barcode]['price'] ?? null;
+                if ($price !== null && Decimal::compare(Decimal::mul(Decimal::round(Decimal::div($price, $units, 6), 2), $units, 2), $price) !== 0) {
+                    $errors["variants.{$i}.barcodes.{$j}.price"] = __('A pack price must come to a whole price per unit: :price ÷ :units is not. Try :suggestion.', [
+                        'price' => $price, 'units' => Decimal::round($units, 3), 'suggestion' => Decimal::mul(Decimal::round(Decimal::div($price, $units, 6), 2), $units, 2),
+                    ]);
+                }
             }
             array_push($branchIds, ...array_column($variant->branchPrices ?? [], 'branch_id'));
         }
@@ -318,7 +325,7 @@ class SaveProduct
             'barcodes' => $v->barcodes->pluck('barcode')->sort()->values()->all(),
             // ST2c: pack barcodes, quantity breaks and branch prices are audited like prices.
             'packs' => $v->barcodes->filter(fn (ProductBarcode $b) => Decimal::compare($b->units, '1') !== 0)
-                ->mapWithKeys(fn (ProductBarcode $b) => [$b->barcode => trim($b->units.' '.$b->pack_name)])->sortKeys()->all(),
+                ->mapWithKeys(fn (ProductBarcode $b) => [$b->barcode => trim($b->units.' '.$b->pack_name.($b->price === null ? '' : ' @ '.$b->price))])->sortKeys()->all(),
             'price_tiers' => $v->priceTiers->map(fn (ProductPriceTier $t) => "{$t->min_quantity}: {$t->price}")->values()->all(),
             'branch_prices' => $v->branchPrices->mapWithKeys(fn (ProductBranchPrice $b) => [$b->branch_id => $b->price])->sortKeys()->all(),
         ]])->sortKeys()->all();

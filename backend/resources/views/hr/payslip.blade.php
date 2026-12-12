@@ -51,6 +51,7 @@
             $earnings[] = [__('documents.payslip.prorated', ['employed' => $line->employment_days, 'days' => $line->days_in_month]), $line->prorated_gross];
         }
         if ($nonZero($line->overtime_pay)) { $earnings[] = [__('documents.payslip.overtime'), $line->overtime_pay]; }
+        if ($nonZero($line->commission)) { $earnings[] = [__('documents.payslip.commission', ['percent' => $line->commission_percent, 'sales' => $money($line->commission_sales)]), $line->commission]; }
         if ($nonZero($line->additions)) { $earnings[] = [__('documents.payslip.additions').($line->additions_note ? ': '.$line->additions_note : ''), $line->additions]; }
         $deductions = array_values(array_filter([
             [__('documents.payslip.absence', ['days' => $line->unpaid_days]), $line->absence_deduction],

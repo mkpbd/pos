@@ -4,6 +4,7 @@ namespace App\Modules\Products\Presentation\Http\Controllers;
 
 use App\Modules\Catalog\Application\Contracts\CatalogDirectory;
 use App\Modules\Products\Application\Actions\ArchiveProduct;
+use App\Modules\Products\Application\Actions\BulkUpdateProducts;
 use App\Modules\Products\Application\Actions\FindSellableVariant;
 use App\Modules\Products\Application\Actions\GenerateBarcodes;
 use App\Modules\Products\Application\Actions\ManageProductImages;
@@ -18,6 +19,7 @@ use App\Modules\Products\Domain\ProductType;
 use App\Modules\Products\Infrastructure\Models\Product;
 use App\Modules\Products\Infrastructure\Models\ProductImage;
 use App\Modules\Products\Presentation\Http\Exports\ProductsExport;
+use App\Modules\Products\Presentation\Http\Requests\BulkUpdateProductsRequest;
 use App\Modules\Products\Presentation\Http\Requests\SaveOptionImagesRequest;
 use App\Modules\Products\Presentation\Http\Requests\SaveProductRequest;
 use App\Modules\Products\Presentation\Http\Requests\SaveVariantGridRequest;
@@ -107,6 +109,20 @@ class ProductController
         $product = $save($product, ProductData::fromArray($request->validated()));
 
         return ApiResponse::success($this->present($request, $product));
+    }
+
+    /**
+     * Edit many products at once
+     *
+     * SC10: `{product_ids: [...≤500], changes: {category_id?, brand_id?, tax_rate_id?, is_active?,
+     * max_discount_percent?, reorder_level?, price?: {field, mode: set|percent|amount, value, round?}}}`
+     * → `{products, variants}` changed. Prices that would drop to zero or below refuse the whole run (422).
+     */
+    public function bulkUpdate(BulkUpdateProductsRequest $request, BulkUpdateProducts $bulk): JsonResponse
+    {
+        $data = $request->validated();
+
+        return ApiResponse::success($bulk(array_values($data['product_ids']), $data['changes']));
     }
 
     /**

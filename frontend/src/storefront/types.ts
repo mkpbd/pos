@@ -641,6 +641,18 @@ export type Customer = {
   phone_verified?: boolean
   /** BD1a: false for a phone-only account that never chose a password. Absent (older payloads) = true. */
   has_password?: boolean
+  /** LOY2: loyalty points on the account; null while the shop's program is off (absent on older payloads). */
+  loyalty?: CustomerLoyalty | null
+}
+
+export type CustomerLoyalty = {
+  balance: number
+  lifetime_earned: number
+  point_value: string
+  tier: { name: string; bonus_percent: number } | null
+  next_tier: { name: string; points_needed: number } | null
+  expiring: { points: number; by: string } | null
+  expiry_months: number | null
 }
 
 /** How the guest cart was folded into the customer's cart on sign-in. */

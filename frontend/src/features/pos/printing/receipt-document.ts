@@ -5,7 +5,7 @@ import { addDecimal, compareDecimal, formatMoney, isZeroDecimal, subtractDecimal
 import type { SlipData } from '@/features/pos/components/stored-value-slip'
 import type { PrinterSettings } from '@/features/pos/printing/printer-settings'
 import { lineLabel, type Sale, type SaleExchange } from '@/features/sales/api'
-import { receiptLanguage, receiptText, type ReceiptText } from '@/features/sales/receipt-text'
+import { receiptLanguage, receiptText, type ReceiptText, pointsBalanceText, showPoints } from '@/features/sales/receipt-text'
 
 const rule: PrintBlock = { kind: 'rule' }
 const row = (left: string, right: string, bold = false): PrintBlock => ({ kind: 'columns', left, right, bold })
@@ -111,6 +111,12 @@ export function saleDocument(sale: Sale, link: string | null = null, copy = fals
   if (sale.savings_total && compareDecimal(sale.savings_total, '0') > 0) blocks.push(row(t('youSaved'), formatMoney(sale.savings_total, c), true))
   const credit = r.customer_store_credit_balance
   if (sale.customer && credit != null && (!isZeroDecimal(credit) || payments.some((p) => p.method === 'store_credit'))) blocks.push(row(t('storeCreditLeft'), formatMoney(credit, c)))
+  // LOY2: points earned and the balance (with the tier).
+  if (sale.customer && showPoints(r.loyalty, payments)) {
+    blocks.push(row(t('pointsEarned'), String(r.loyalty.earned)))
+    blocks.push(row(t('pointsBalance'), pointsBalanceText(r.loyalty)))
+    if (r.loyalty.expiring) blocks.push(row(t('pointsExpiring', { date: r.loyalty.expiring.by }), String(r.loyalty.expiring.points)))
+  }
   blocks.push(rule)
 
   blocks.push(text(r.footer || t('thanks'), { align: 'center' }))

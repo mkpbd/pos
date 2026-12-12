@@ -70,6 +70,8 @@ export const inventory: Translations<typeof en> = {
   'inventory.movement.landed_cost': 'আনুষঙ্গিক খরচ (শুধু মূল্য)',
   'inventory.movement.assembly_in': 'কিট তৈরি (যোগ)',
   'inventory.movement.assembly_out': 'কিট তৈরি (বাদ)',
+  'inventory.movement.layaway': 'লে-অ্যাওয়ে (আলাদা রাখা)',
+  'inventory.movement.layaway_release': 'লে-অ্যাওয়ে ফেরত',
   'inventory.reason.opening': 'শুরুর স্টক',
   'inventory.reason.count': 'স্টক গণনা',
   'inventory.reason.damage': 'নষ্ট',

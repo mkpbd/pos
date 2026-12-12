@@ -20,4 +20,9 @@ class NoLoyaltyProgram implements LoyaltyProgram
     public function reverseSale(string $customerId, string $saleId, string $saleNumber): void {}
 
     public function reverseReturn(string $customerId, string $saleId, string $returnId, string $returnNumber, string $returnedShare, string $refundedAmount): void {}
+
+    public function summary(string $customerId, string $saleId): ?array
+    {
+        return null;
+    }
 }

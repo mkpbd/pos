@@ -54,6 +54,11 @@ final class ReportRegistry
         Reports\TrialBalanceReport::class,
         Reports\BalanceSheetReport::class,
         Reports\LedgerProfitAndLossReport::class,
+        // R2: hourly sales, transfers, loyalty liability, register sessions.
+        Reports\SalesHourlyReport::class,
+        Reports\StockTransfersReport::class,
+        Reports\LoyaltyLiabilityReport::class,
+        Reports\RegisterSessionsReport::class,
     ];
 
     /** @var array<string, Report>|null */

@@ -27,6 +27,10 @@ enum MovementType: string
     case AssemblyOut = 'assembly_out';
     /** SC9: kits made by an assembly, or components put back when a kit is broken down. */
     case AssemblyIn = 'assembly_in';
+    /** LAY1: goods set aside for a layaway (they leave the shelf until it is picked up or cancelled). */
+    case Layaway = 'layaway';
+    /** LAY1: set-aside goods coming back (to the batches they left): the layaway was cancelled, or is sold at pickup. */
+    case LayawayRelease = 'layaway_release';
 
     public function isValueOnly(): bool
     {
@@ -39,15 +43,16 @@ enum MovementType: string
      */
     public function isInbound(): bool
     {
-        return in_array($this, [self::Opening, self::AdjustmentIn, self::TransferIn, self::PurchaseReceipt, self::SaleCancellation, self::SaleReturn, self::OnlineOrderCancel, self::OnlineReturn, self::AssemblyIn], true);
+        return in_array($this, [self::Opening, self::AdjustmentIn, self::TransferIn, self::PurchaseReceipt, self::SaleCancellation, self::SaleReturn, self::OnlineOrderCancel, self::OnlineReturn, self::AssemblyIn, self::LayawayRelease], true);
     }
 
     /**
-     * Web orders never oversell (ADR-004), and kits are never built from (or broken out of)
-     * stock that is not there (SC9): the branch's allow_negative_stock does not apply.
+     * Web orders never oversell (ADR-004), kits are never built from (or broken out of)
+     * stock that is not there (SC9), and a layaway only sets aside goods that are there (LAY1):
+     * the branch's allow_negative_stock does not apply.
      */
     public function forbidsNegativeStock(): bool
     {
-        return $this === self::OnlineOrder || $this === self::AssemblyOut;
+        return $this === self::OnlineOrder || $this === self::AssemblyOut || $this === self::Layaway;
     }
 }

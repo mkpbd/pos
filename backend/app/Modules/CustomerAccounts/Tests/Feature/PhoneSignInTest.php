@@ -110,7 +110,7 @@ class PhoneSignInTest extends TestCase
         $account = CustomerAccount::query()->withoutGlobalScopes()->sole();
         $this->assertSame([
             'id' => $account->id, 'name' => 'Rina Akter', 'email' => 'rina@example.test', 'phone' => self::PHONE,
-            'email_verified' => false, 'phone_verified' => true, 'has_password' => false, 'preferred_locale' => 'en',
+            'email_verified' => false, 'phone_verified' => true, 'has_password' => false, 'preferred_locale' => 'en', 'loyalty' => null,
         ], $profile);
         $this->assertNull($account->password);
         $this->assertNotNull($account->phone_verified_at);

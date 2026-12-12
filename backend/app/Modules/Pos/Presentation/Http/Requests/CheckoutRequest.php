@@ -21,7 +21,7 @@ class CheckoutRequest extends CartRequest
             'lines.*.serials.*' => ['string', 'max:100'],
             'payments' => ['present', 'array', 'max:10'],
             // POS1c: `exchange` is set by the server for an exchange's returned value only.
-            'payments.*.method' => ['required', Rule::enum(PaymentMethod::class)->except(PaymentMethod::Exchange)],
+            'payments.*.method' => ['required', Rule::enum(PaymentMethod::class)->except([PaymentMethod::Exchange, PaymentMethod::Layaway])],
             'payments.*.amount' => ['required', 'decimal:0,2', 'gt:0', 'max:9999999999999'],
             // TM1: a bank transfer / cheque is nothing without its reference.
             'payments.*.reference' => ['nullable', 'string', 'max:100', 'required_if:payments.*.method,bank_transfer,cheque'],

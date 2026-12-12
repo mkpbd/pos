@@ -108,6 +108,7 @@ class SaveEmployee
             'bank_name' => $employee->bank_name,
             'bank_account' => SensitiveNumbers::lastFour($employee->bank_account),
             'mobile_wallet' => SensitiveNumbers::phone($employee->mobile_wallet),
+            'commission_percent' => $employee->commission_percent,
         ];
     }
 

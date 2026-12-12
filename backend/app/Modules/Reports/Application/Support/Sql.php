@@ -62,6 +62,14 @@ final class Sql
             : "strftime('%Y-%m', {$column}, '{$this->modifier()}')";
     }
 
+    /** Organization-local hour of day (00–23) of a timestamptz column. */
+    public function localHour(string $column): string
+    {
+        return $this->isPostgres()
+            ? "to_char(({$column} AT TIME ZONE '{$this->timezone}'), 'HH24')"
+            : "strftime('%H', {$column}, '{$this->modifier()}')";
+    }
+
     /** Day (YYYY-MM-DD) of a business-date column. */
     public function date(string $column): string
     {

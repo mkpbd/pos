@@ -7,6 +7,7 @@ use App\Modules\Inventory\Application\Contracts\StockLedger;
 use App\Modules\Inventory\Domain\MovementType;
 use App\Modules\Inventory\Domain\StockChange;
 use App\Modules\Inventory\Domain\StockReference;
+use App\Modules\Orders\Application\Contracts\OrderLoyalty;
 use App\Modules\Orders\Application\Events\OrderReturnRequested;
 use App\Modules\Orders\Application\Events\OrderReturnUpdated;
 use App\Modules\Orders\Application\Services\RefundPayout;
@@ -69,6 +70,7 @@ class OrderReturnWorkflow
         private readonly SequenceGenerator $sequences,
         private readonly AuditTrail $audit,
         private readonly JournalPoster $journals,
+        private readonly OrderLoyalty $loyalty,
     ) {}
 
     /**
@@ -397,6 +399,7 @@ class OrderReturnWorkflow
             $paymentTo = $refundedTotal->equals($paid) ? PaymentStatus::Refunded : PaymentStatus::PartiallyRefunded;
             $order->update(['refunded_total' => $refundedTotal->amount(), 'payment_status' => $paymentTo]);
             $this->journals->queue('web_order_return', $r->id);
+            $this->reversePoints($order, $r);
 
             $this->history($r, $from, ReturnStatus::Refunded, $reference, $actorId, 'staff');
             $this->audit->record('web_order_return.refunded', $r, ['status' => $from->value], [
@@ -555,5 +558,23 @@ class OrderReturnWorkflow
         $value = Decimal::round($quantity, 3);
 
         return str_contains($value, '.') ? rtrim(rtrim($value, '0'), '.') : $value;
+    }
+
+    /**
+     * LOY2: the share of the goods refunded so far (every refunded return of the order) is taken
+     * back from the points the order earned.
+     */
+    private function reversePoints(Order $order, OrderReturn $return): void
+    {
+        if ($order->customer_id === null) {
+            return;
+        }
+        $goods = Decimal::sub(Decimal::sub(Decimal::add($order->total, $order->shipping_discount, 2), $order->shipping_total, 2), $order->cod_fee, 2);
+        if (Decimal::compare($goods, '0') <= 0) {
+            return;
+        }
+        $refunded = OrderReturn::query()->where('order_id', $order->id)->where('status', ReturnStatus::Refunded)
+            ->get()->reduce(fn (string $sum, OrderReturn $r) => Decimal::add($sum, (string) $r->items_amount, 2), '0.00');
+        $this->loyalty->reverse($order->customer_id, $order->id, $return->id, $return->number, Decimal::div($refunded, $goods, 6));
     }
 }

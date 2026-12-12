@@ -34,4 +34,13 @@ interface LoyaltyProgram
      * $refundedAmount is the value refunded as points (given back to the customer).
      */
     public function reverseReturn(string $customerId, string $saleId, string $returnId, string $returnNumber, string $returnedShare, string $refundedAmount): void;
+
+    /**
+     * LOY2: what the receipt says about the customer's points — net points earned on the sale,
+     * points redeemed on it, the balance now, the money value of a point, the tier and points
+     * about to expire. Null when the program is off.
+     *
+     * @return array{earned: int, redeemed: int, balance: int, point_value: string, tier: ?string, expiring: ?array{points: int, by: string}}|null
+     */
+    public function summary(string $customerId, string $saleId): ?array;
 }

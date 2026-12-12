@@ -37,7 +37,7 @@ use Illuminate\Support\Facades\DB;
  *                 refunded web returns ("Delivery income", kept out of net sales).
  *   orders      = POS sales + delivered web orders (distinct documents).
  *
- * Dimensions: day, month (organization-local), branch, store, product, category, brand,
+ * Dimensions: hour (organization-local hour of day, '00'–'23'), day, month (organization-local), branch, store, product, category, brand,
  * cashier (POS `created_by`; web orders have none → NULL, shown as "Online"; returns count
  * against the original sale's cashier), channel, tax_rate (the line's rate; returns use the
  * rate of the line they return), customer (Phase 8: the sale's / web order's customer; walk-in
@@ -45,9 +45,9 @@ use Illuminate\Support\Facades\DB;
  */
 final class SalesFacts
 {
-    public const DIMENSIONS = ['day', 'month', 'branch', 'store', 'product', 'category', 'brand', 'cashier', 'channel', 'tax_rate', 'customer'];
+    public const DIMENSIONS = ['hour', 'day', 'month', 'branch', 'store', 'product', 'category', 'brand', 'cashier', 'channel', 'tax_rate', 'customer'];
 
-    private const DELIVERY_DIMENSIONS = ['day', 'month', 'branch', 'store', 'channel'];
+    private const DELIVERY_DIMENSIONS = ['hour', 'day', 'month', 'branch', 'store', 'channel'];
 
     /**
      * @param  list<string>  $dims
@@ -208,6 +208,7 @@ final class SalesFacts
         $product = $this->joinVariant($query, $ctx, $dims, 'sl.variant_id');
 
         return $this->select($query, $dims, [
+            'hour' => $ctx->sql->localHour('s.sold_at'),
             'day' => $ctx->sql->localDate('s.sold_at'),
             'month' => $ctx->sql->localMonth('s.sold_at'),
             'branch' => 's.branch_id',
@@ -247,6 +248,7 @@ final class SalesFacts
         }
 
         return $this->select($query, $dims, [
+            'hour' => $ctx->sql->localHour('r.decided_at'),
             'day' => $ctx->sql->localDate('r.decided_at'),
             'month' => $ctx->sql->localMonth('r.decided_at'),
             'branch' => 'r.branch_id',
@@ -284,6 +286,7 @@ final class SalesFacts
         $this->productFilters($query, $ctx, 'ol.product_id');
 
         return $this->select($query, $dims, [
+            'hour' => $ctx->sql->localHour('o.delivered_at'),
             'day' => $ctx->sql->localDate('o.delivered_at'),
             'month' => $ctx->sql->localMonth('o.delivered_at'),
             'branch' => 'o.branch_id',
@@ -324,6 +327,7 @@ final class SalesFacts
         $this->productFilters($query, $ctx, 'ol.product_id');
 
         return $this->select($query, $dims, [
+            'hour' => $ctx->sql->localHour('r.refunded_at'),
             'day' => $ctx->sql->localDate('r.refunded_at'),
             'month' => $ctx->sql->localMonth('r.refunded_at'),
             'branch' => 'o.branch_id',
@@ -356,6 +360,7 @@ final class SalesFacts
         $this->onlineScope($query, $ctx);
 
         return $this->select($query, $dims, [
+            'hour' => $ctx->sql->localHour('o.delivered_at'),
             'day' => $ctx->sql->localDate('o.delivered_at'),
             'month' => $ctx->sql->localMonth('o.delivered_at'),
             'branch' => 'o.branch_id',
@@ -377,6 +382,7 @@ final class SalesFacts
         $this->onlineScope($query, $ctx);
 
         return $this->select($query, $dims, [
+            'hour' => $ctx->sql->localHour('r.refunded_at'),
             'day' => $ctx->sql->localDate('r.refunded_at'),
             'month' => $ctx->sql->localMonth('r.refunded_at'),
             'branch' => 'o.branch_id',

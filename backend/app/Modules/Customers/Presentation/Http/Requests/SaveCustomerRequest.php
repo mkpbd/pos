@@ -26,6 +26,8 @@ class SaveCustomerRequest extends FormRequest
             'email' => ['sometimes', 'nullable', 'email:rfc', 'max:255'],
             'address' => ['sometimes', 'nullable', 'string', 'max:1000'],
             'tax_number' => ['sometimes', 'nullable', 'string', 'max:64'],
+            // LOY2: for birthday points.
+            'date_of_birth' => ['sometimes', 'nullable', 'date_format:Y-m-d', 'before:today', 'after:1900-01-01'],
             'notes' => ['sometimes', 'nullable', 'string', 'max:5000'],
             'customer_group_id' => [$managed, 'nullable', 'uuid', Rule::exists('customer_groups', 'id')->where('organization_id', app(TenantContext::class)->organizationId())],
             'credit_limit' => [$managed, 'decimal:0,2', 'min:0', 'max:9999999999999999'],

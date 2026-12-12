@@ -66,7 +66,7 @@ describe('Payroll visibility (HR2)', () => {
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/hr/payroll'))
     const tabs = await screen.findByRole('navigation', { name: 'HR sections' })
-    expect(within(tabs).getAllByRole('link').map((l) => l.textContent)).toEqual(['Payroll', 'Advances', 'My payslips'])
+    expect(within(tabs).getAllByRole('link').map((l) => l.textContent)).toEqual(['Payroll', 'Advances', 'Commission', 'My payslips', 'My roster'])
     expect(await screen.findByText('No payroll runs yet.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'New run' })).not.toBeInTheDocument()
   })
@@ -480,7 +480,7 @@ describe('My payslips (HR2)', () => {
 
     expect(await screen.findByRole('row', { name: /BDT 21,827\.00 BDT 21,827\.00 Paid/ })).toBeInTheDocument()
     const tabs = screen.getByRole('navigation', { name: 'HR sections' })
-    expect(within(tabs).getAllByRole('link').map((l) => l.textContent)).toEqual(['My payslips'])
+    expect(within(tabs).getAllByRole('link').map((l) => l.textContent)).toEqual(['My payslips', 'My roster'])
   })
 
   it('tells an unlinked user to ask HR', async () => {

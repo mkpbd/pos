@@ -5,6 +5,7 @@ namespace App\Modules\Sales\Presentation\Http\Support;
 use App\Modules\Branches\Application\Contracts\BranchDirectory;
 use App\Modules\Customers\Application\Contracts\CustomerDirectory;
 use App\Modules\Inventory\Application\Contracts\BatchDirectory;
+use App\Modules\Sales\Application\Contracts\LoyaltyProgram;
 use App\Modules\Sales\Application\Contracts\StoreCredit;
 use App\Modules\Sales\Application\Services\SalesContext;
 use App\Modules\Sales\Application\Services\StoredValueTenders;
@@ -41,6 +42,7 @@ class SalePresenter
         private readonly UserDirectory $users,
         private readonly BatchDirectory $batches,
         private readonly StoreCredit $storeCredit,
+        private readonly LoyaltyProgram $loyalty,
     ) {}
 
     /**
@@ -85,7 +87,7 @@ class SalePresenter
         $org = $this->context->organizationId();
         $stores = $this->branches->storeSummaries($org, $sales->pluck('store_id')->unique()->values()->all());
         $customers = $this->customers->summaries($org, $sales->pluck('customer_id')->filter()->unique()->values()->all());
-        $users = $this->users->names($org, $sales->flatMap(fn (Sale $s) => [$s->created_by, $s->cancelled_by])->filter()->unique()->values()->all());
+        $users = $this->users->names($org, $sales->flatMap(fn (Sale $s) => [$s->created_by, $s->sold_by_user_id, $s->cancelled_by])->filter()->unique()->values()->all());
         // POS1c: sales made by an exchange at the till (their return points at them).
         $exchanges = array_flip(SaleReturn::query()->whereIn('exchange_sale_id', $sales->pluck('id')->all())->pluck('exchange_sale_id')->all());
 
@@ -107,7 +109,7 @@ class SalePresenter
         $payments = $sale->payments()->get();
         $batches = $this->batches->summaries($org, $lines->flatMap(fn (SaleLine $l) => $l->stock->pluck('batch_id'))->filter()->values()->all());
         $users = $this->users->names($org, array_values(array_unique(array_filter([
-            $sale->created_by, $sale->cancelled_by, ...$payments->pluck('created_by')->all(),
+            $sale->created_by, $sale->sold_by_user_id, $sale->cancelled_by, ...$payments->pluck('created_by')->all(),
             // POS1a: the managers who approved changed prices and manual discounts.
             $sale->discount_approved_by, ...$lines->pluck('price_approved_by')->all(),
         ]))));
@@ -210,6 +212,8 @@ class SalePresenter
                 'timezone' => $organization['timezone'] ?? null,
                 // POS1b: what the customer has left in store credit (now).
                 'customer_store_credit_balance' => $sale->customer_id === null ? null : $this->storeCredit->balance($sale->customer_id),
+                // LOY2: points earned on this sale, the balance now and the tier (null: walk-in or program off).
+                'loyalty' => $sale->customer_id === null ? null : $this->loyalty->summary($sale->customer_id, $sale->id),
             ],
             // VAT1: the Mushak-6.3 tax invoice (null without the seller's BIN).
             'mushak' => $taxNumber === null ? null : $this->mushak($sale, $lines, $organization, $taxNumber, $branch['address'] ?? null),
@@ -305,6 +309,8 @@ class SalePresenter
             'branch' => $store === null ? null : ['id' => $store['branch_id'], 'name' => $store['branch_name']],
             'customer' => $sale->customer_id === null ? null : ($customers[$sale->customer_id] ?? null),
             'cashier' => $sale->created_by === null ? null : ['id' => $sale->created_by, 'name' => $users[$sale->created_by] ?? null],
+            // HR3c: the salesperson when not the cashier.
+            'sold_by' => $sale->sold_by_user_id === null ? null : ['id' => $sale->sold_by_user_id, 'name' => $users[$sale->sold_by_user_id] ?? null],
             'tax_mode' => $sale->tax_mode->value,
             'currency' => $sale->currency,
             'subtotal' => $sale->subtotal,

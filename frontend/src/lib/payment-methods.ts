@@ -46,16 +46,20 @@ export const REFUND_METHODS: Record<RefundMethod, string> = {
  */
 export type ExchangeMethod = 'exchange'
 
+/** LAY1: the deposits that paid a layaway's pickup sale — recorded on the sale, never sent by a client. */
+export type LayawayMethod = 'layaway'
+
 /** A refund row as recorded on a return: any refund method, or the exchange that paid a new sale. */
 export type RecordedRefundMethod = RefundMethod | ExchangeMethod
 
 /** Labels of every method a sale payment / return refund row can carry (the API sends its own `method_label`). */
-export const PAYMENT_METHOD_LABELS: Record<MoneyMethod | RecordedRefundMethod, string> = {
+export const PAYMENT_METHOD_LABELS: Record<MoneyMethod | RecordedRefundMethod | LayawayMethod, string> = {
   ...MONEY_METHODS,
   loyalty_points: 'Loyalty points',
   store_credit: 'Store credit',
   gift_card: 'Gift card',
   exchange: 'Exchange',
+  layaway: 'Layaway deposit',
 }
 
 /** Label of a recorded method; unknown methods read as their words ("bank_transfer" → "bank transfer"). */

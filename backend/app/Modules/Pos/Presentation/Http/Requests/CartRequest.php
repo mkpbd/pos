@@ -23,6 +23,8 @@ class CartRequest extends FormRequest
         return [
             'store_id' => ['required', 'uuid'],
             'customer_id' => ['nullable', 'uuid'],
+            // HR3c: the salesperson when not the cashier (sales commission).
+            'sold_by_user_id' => ['sometimes', 'nullable', 'uuid'],
             'lines' => ['required', 'array', 'min:1', 'max:200'],
             'lines.*.variant_id' => ['required', 'uuid'],
             'lines.*.quantity' => ['required', 'regex:/^\d{1,12}(\.\d{1,3})?$/', 'not_regex:/^0+(\.0+)?$/'],

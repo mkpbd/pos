@@ -32,7 +32,7 @@ describe('CustomersPage', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Create customer' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(posted).toEqual({ name: 'Rina Akter', phone: '01711-000000', email: null, address: null, tax_number: null, notes: null })
+    expect(posted).toEqual({ name: 'Rina Akter', phone: '01711-000000', email: null, address: null, tax_number: null, date_of_birth: null, notes: null })
   })
 
   it('lets a manager set group and credit limit', async () => {

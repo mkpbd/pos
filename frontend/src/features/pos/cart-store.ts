@@ -7,6 +7,9 @@ import { addDecimal, subtractDecimal, trimDecimal } from '@/lib/money'
 
 export type CustomerRef = { id: string; code: string; name: string; phone: string | null }
 
+/** HR3c: the salesperson named at the till (name null when restored from a held cart). */
+export type SalespersonRef = { id: string; name: string | null }
+
 export type CartLine = {
   key: string
   variant_id: string
@@ -33,6 +36,8 @@ export type LineInfo = Pick<CartLine, 'label' | 'sku' | 'unit_code' | 'allow_dec
 export type Cart = {
   storeId: string | null
   customer: CustomerRef | null
+  /** HR3c: the salesperson when not the cashier (absent on carts saved before HR3c). */
+  soldBy?: SalespersonRef | null
   lines: CartLine[]
   /** undefined = automatic (customer group discount), null = none. */
   invoiceDiscount?: DiscountInput | null
@@ -51,6 +56,7 @@ export type Cart = {
 const emptyCart = (storeId: string | null = null): Cart => ({
   storeId,
   customer: null,
+  soldBy: null,
   lines: [],
   notes: '',
   heldSaleId: null,
@@ -159,6 +165,7 @@ export const cartOps = {
       }
     })
     const cart: Cart = { ...emptyCart(storeId), customer: held.customer, lines, notes: held.cart?.notes ?? '', heldSaleId: held.id }
+    if (held.cart?.sold_by_user_id) cart.soldBy = { id: held.cart.sold_by_user_id, name: null }
     if (held.cart && 'invoice_discount' in held.cart) cart.invoiceDiscount = held.cart.invoice_discount ?? null
     if (held.cart?.discount_approval_id) cart.discountApprovalId = held.cart.discount_approval_id
     if (held.cart?.coupon_code) cart.couponCode = held.cart.coupon_code
@@ -191,6 +198,7 @@ export function toCartInput(cart: Cart): CartInput | null {
   if (cart.invoiceDiscount !== undefined) input.invoice_discount = cart.invoiceDiscount
   if (cart.discountApprovalId) input.discount_approval_id = cart.discountApprovalId
   if (cart.couponCode) input.coupon_code = cart.couponCode
+  if (cart.soldBy) input.sold_by_user_id = cart.soldBy.id
   return input
 }
 

@@ -39,10 +39,13 @@ export const employeeDetail = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 })
 
+/** HR3b: the usual hours (no roster entry). */
+export const usualDuty = { kind: 'usual', shift: null, starts_at: '09:00', ends_at: '17:00', work_minutes: 480 }
+
 const sheetRow = (id: string, code: string, name: string, extra: Record<string, unknown> = {}) => ({
   employee: { id, code, name, name_bn: null, designation: 'Salesman', linked: true },
-  marked: false, status: null, default_status: null, clock_in_at: null, clock_out_at: null, worked_minutes: null,
-  suggested_overtime_minutes: 0, overtime_minutes: 0, source: null, note: null, leave_request_id: null,
+  marked: false, status: null, default_status: null, duty: usualDuty, clock_in_at: null, clock_out_at: null, worked_minutes: null,
+  late_minutes: 0, early_minutes: 0, suggested_overtime_minutes: 0, overtime_minutes: 0, source: null, note: null, corrected_at: null, leave_request_id: null,
   ...extra,
 })
 
@@ -80,5 +83,6 @@ export const leaveRequest = (overrides: Record<string, unknown> = {}) => ({
 export const myClock = (today: Record<string, unknown> | null = null) => ({
   employee: { id: 'e-1', code: 'EMP-000001', name: 'Karim Mia', branch_id: 'b-1', status: 'active' },
   date: '2026-12-01',
+  duty: usualDuty,
   today,
 })

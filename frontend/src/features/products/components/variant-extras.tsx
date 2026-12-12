@@ -40,7 +40,7 @@ export function VariantExtras({ index, label, control, register, errors, branche
         <h4 className="text-xs font-semibold">{t('products.extras.packs')}</h4>
         <p className="text-xs text-muted-foreground">{t('products.extras.packsHint')}</p>
         {packs.fields.map((f, j) => (
-          <div key={f.id} className="grid grid-cols-[minmax(0,1.4fr)_4rem_minmax(0,1fr)_auto] items-start gap-1">
+          <div key={f.id} className="grid grid-cols-[minmax(0,1.4fr)_4rem_minmax(0,1fr)_5rem_auto] items-start gap-1">
             <div>
               <Input aria-label={t('products.extras.packBarcode', { n: j + 1 })} placeholder={t('products.extras.barcode')} className="h-8 font-mono text-xs" aria-invalid={err('packs', j, 'barcode') ? true : undefined} {...register(`variants.${index}.packs.${j}.barcode`)} />
               <FieldError message={err('packs', j, 'barcode')} />
@@ -53,10 +53,15 @@ export function VariantExtras({ index, label, control, register, errors, branche
               <Input aria-label={t('products.extras.packName', { n: j + 1 })} placeholder={t('products.extras.packNamePlaceholder')} className="h-8" aria-invalid={err('packs', j, 'pack_name') ? true : undefined} {...register(`variants.${index}.packs.${j}.pack_name`)} />
               <FieldError message={err('packs', j, 'pack_name')} />
             </div>
+            <div>
+              {/* SC10: the whole pack's selling price; empty = units at the unit price. */}
+              <Input aria-label={t('products.extras.packPrice', { n: j + 1 })} placeholder={t('products.extras.packPricePlaceholder')} inputMode="decimal" className="h-8 text-right" aria-invalid={err('packs', j, 'price') ? true : undefined} {...register(`variants.${index}.packs.${j}.price`)} />
+              <FieldError message={err('packs', j, 'price')} />
+            </div>
             <Button type="button" variant="ghost" size="icon-sm" aria-label={t('products.extras.removePack', { n: j + 1 })} onClick={() => packs.remove(j)}><Trash2Icon /></Button>
           </div>
         ))}
-        <Button type="button" variant="outline" size="xs" className="self-start" disabled={packs.fields.length >= 10} onClick={() => packs.append({ barcode: '', units: '', pack_name: '' })}>
+        <Button type="button" variant="outline" size="xs" className="self-start" disabled={packs.fields.length >= 10} onClick={() => packs.append({ barcode: '', units: '', pack_name: '', price: '' })}>
           <PlusIcon data-icon="inline-start" /> {t('products.extras.addPack')}
         </Button>
       </section>

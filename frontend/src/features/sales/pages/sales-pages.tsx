@@ -243,6 +243,7 @@ export function SalePage() {
           <div><span className="text-muted-foreground">{t('sales.detail.sold')}</span><div className="font-medium">{dateTime(sale.sold_at)}</div></div>
           <div><span className="text-muted-foreground">{t('sales.detail.customer')}</span><div className="font-medium">{sale.customer?.name ?? t('sales.walkIn')}</div></div>
           <div><span className="text-muted-foreground">{t('sales.detail.cashier')}</span><div className="font-medium">{sale.cashier?.name ?? '—'}</div></div>
+          {sale.sold_by && <div><span className="text-muted-foreground">{t('sales.detail.soldBy')}</span><div className="font-medium">{sale.sold_by.name ?? '—'}</div></div>}
           <div><span className="text-muted-foreground">{t('sales.detail.store')}</span><div className="font-medium">{sale.store?.name} · {sale.branch?.name}</div></div>
           {sale.status === 'cancelled' && (
             <div className="sm:col-span-4"><span className="text-muted-foreground">{t('sales.detail.cancelled')}</span><div className="font-medium">{t('sales.detail.cancelledBy', { when: sale.cancelled_at ? dateTime(sale.cancelled_at) : '', name: sale.cancelled_by ?? '—', reason: sale.cancellation_reason ?? '' })}</div></div>

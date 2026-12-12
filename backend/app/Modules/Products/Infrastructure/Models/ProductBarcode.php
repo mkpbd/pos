@@ -14,8 +14,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $barcode
  * @property string $units ST2c: base units one scan adds ('1.000' for a unit barcode)
  * @property ?string $pack_name ST2c: e.g. "Carton" when units > 1
+ * @property ?string $price SC10: selling price of the whole pack (null = units × unit price)
  */
-#[Fillable(['organization_id', 'variant_id', 'barcode', 'units', 'pack_name'])]
+#[Fillable(['organization_id', 'variant_id', 'barcode', 'units', 'pack_name', 'price'])]
 class ProductBarcode extends Model
 {
     use BelongsToOrganization, HasUuids;
@@ -24,7 +25,7 @@ class ProductBarcode extends Model
 
     protected function casts(): array
     {
-        return ['units' => 'decimal:3'];
+        return ['units' => 'decimal:3', 'price' => 'decimal:2'];
     }
 
     /**

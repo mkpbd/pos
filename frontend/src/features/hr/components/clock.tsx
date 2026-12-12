@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { DropdownMenuItem, DropdownMenuLabel } from '@/components/ui/dropdown-menu'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useCan } from '@/features/auth/use-auth'
-import { CLOCK_PERMISSIONS, hhmm, todayText } from '@/features/hr/helpers'
+import { CLOCK_PERMISSIONS, dutyText, hhmm, todayText } from '@/features/hr/helpers'
 import { useAttendanceSheetQuery, useClockMutation, useMyClockQuery, type MyClock } from '@/features/hr/api'
 import { PinPad } from '@/features/pos/components/pin-pad'
 import { errorMessage } from '@/i18n/api-errors'
@@ -92,6 +92,7 @@ export function ClockDialog({ onClose }: { onClose: () => void }) {
             {me ? (
               <section className="flex flex-col gap-2" aria-label={t('hr.clock.me')}>
                 <p className="text-sm"><span className="font-medium">{me.name}</span> · {todayText(t, today)}</p>
+                {mine.data?.duty && <p className="text-xs text-muted-foreground">{t('hr.sheet.duty')}: {dutyText(t, mine.data.duty)}</p>}
                 <div className="flex gap-2">
                   <Button disabled={pending || !!today?.clock_in_at} onClick={() => run({ action: 'in' }, me.name, onClose)}><LogInIcon data-icon="inline-start" /> {t('hr.clock.in')}</Button>
                   <Button variant="outline" disabled={pending || !today?.clock_in_at || !!today.clock_out_at} onClick={() => run({ action: 'out' }, me.name, onClose)}><LogOutIcon data-icon="inline-start" /> {t('hr.clock.out')}</Button>

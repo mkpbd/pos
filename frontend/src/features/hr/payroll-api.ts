@@ -63,6 +63,10 @@ export type PayrollLine = {
   absence_deduction: string
   overtime_pay: string
   bonus: string
+  /** HR3c: sales commission — the net sales it was figured on and the percent at the time (null = none). */
+  commission_sales: string
+  commission_percent: string | null
+  commission: string
   additions: string
   additions_note: string | null
   tds: string

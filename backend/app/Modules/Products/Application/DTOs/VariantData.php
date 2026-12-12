@@ -9,7 +9,7 @@ final readonly class VariantData
     /**
      * @param  array<string, string>  $optionValues  option name => value, e.g. ["Size" => "L"]
      * @param  list<string>  $barcodes  every code of the variant (unit and pack barcodes)
-     * @param  array<string, array{units: string, pack_name: ?string}>  $packs  ST2c: barcodes sent as objects, by code
+     * @param  array<string, array{units: string, pack_name: ?string, price?: ?string}>  $packs  ST2c: barcodes sent as objects, by code (SC10: `price` per pack when the key was sent)
      * @param  list<array{min_quantity: string, price: string}>|null  $priceTiers  ST2c: null keeps the stored list
      * @param  list<array{branch_id: string, price: string}>|null  $branchPrices  ST2c: null keeps the stored list
      * @param  bool  $setsWeight  BD2a: false (weight_grams left out) keeps the stored weight
@@ -53,6 +53,11 @@ final readonly class VariantData
             $name = isset($entry['pack_name']) ? trim((string) $entry['pack_name']) : '';
             $barcodes[] = $code;
             $packs[$code] = ['units' => $units, 'pack_name' => Decimal::compare($units, '1') > 0 && $name !== '' ? $name : null];
+            // SC10: the pack price, when sent ('' / null clears it; packs of one unit have none).
+            if (array_key_exists('price', $entry)) {
+                $price = $entry['price'] === null || trim((string) $entry['price']) === '' ? null : Decimal::round((string) $entry['price'], 2);
+                $packs[$code]['price'] = Decimal::compare($units, '1') > 0 ? $price : null;
+            }
         }
 
         return new self(

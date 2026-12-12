@@ -4,15 +4,18 @@ namespace App\Modules\Hr\Presentation\Http\Controllers;
 
 use App\Modules\Branches\Application\Contracts\BranchDirectory;
 use App\Modules\Hr\Application\Actions\ClockAttendance;
+use App\Modules\Hr\Application\Actions\ImportAttendancePunches;
 use App\Modules\Hr\Application\Actions\SaveAttendanceSheet;
 use App\Modules\Hr\Application\Queries\AttendanceSheet;
 use App\Modules\Hr\Application\Queries\AttendanceSummary;
+use App\Modules\Hr\Application\Services\DutyExpectation;
 use App\Modules\Hr\Infrastructure\Models\AttendanceDay;
 use App\Modules\Hr\Infrastructure\Models\Employee;
 use App\Modules\Organizations\Application\Support\OrganizationDate;
 use App\Modules\Shared\Application\Contracts\TenantUser;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Shared\Infrastructure\Http\Responses\ApiResponse;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -20,7 +23,9 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Attendance: the daily sheet of a branch, saving it, clock in / out, the month summary and the
- * month sheet (employees × days), and the signed-in user's own clock status.
+ * month sheet (employees × days), and the signed-in user's own clock status. HR3b: a fingerprint
+ * device's punch CSV import and the late / absence report; every day is judged against the duty
+ * roster.
  */
 class AttendanceController
 {
@@ -33,8 +38,9 @@ class AttendanceController
      * Daily sheet
      *
      * `branch_id`, `date` (default today). Each row: the employee, the day's status (or the
-     * default: leave / holiday / weekly_off; NULL = unmarked), clock times, worked minutes,
-     * suggested and approved overtime.
+     * default: leave / holiday / weekly_off; NULL = unmarked), the day's `duty` (rostered shift /
+     * day off / usual hours), clock times, worked, late and early-leave minutes, suggested and
+     * approved overtime, and `corrected_at` when the clock times were changed by hand.
      */
     public function index(Request $request, AttendanceSheet $sheet, OrganizationDate $today): JsonResponse
     {
@@ -48,7 +54,9 @@ class AttendanceController
      * Save the daily sheet
      *
      * `{branch_id, date, rows: [{employee_id, status, clock_in_at?, clock_out_at?, overtime_minutes?, note?}]}`.
-     * Not for future dates; past days may be corrected. Returns the sheet and `meta.changed`.
+     * Not for future dates; past days may be corrected. Changing the clock times of a row the clock
+     * or a device wrote needs a `note` (the reason; 422 on `rows.N.note`) and marks the row as
+     * corrected. Returns the sheet and `meta.changed`.
      */
     public function save(Request $request, SaveAttendanceSheet $save, AttendanceSheet $sheet): JsonResponse
     {
@@ -91,19 +99,68 @@ class AttendanceController
     /**
      * My clock status
      *
-     * The signed-in user's linked employee (NULL when not linked) and today's attendance row.
+     * The signed-in user's linked employee (NULL when not linked), today's duty (HR3b: the rostered
+     * shift or the usual hours) and today's attendance row — or yesterday's, while yesterday's
+     * night shift is still open (clocked in, not yet out).
      */
-    public function me(Request $request, OrganizationDate $today): JsonResponse
+    public function me(Request $request, OrganizationDate $today, DutyExpectation $duty): JsonResponse
     {
         $employee = Employee::query()->where('user_id', (string) $request->user()->getAuthIdentifier())->first();
         $date = $today->today();
-        $day = $employee === null ? null : AttendanceDay::query()->where('employee_id', $employee->id)->where('date', $date)->first();
+        $day = null;
+        $todayDuty = null;
+        if ($employee !== null) {
+            $yesterday = CarbonImmutable::parse($date)->subDay()->toDateString();
+            $rows = AttendanceDay::query()->with('shift')->where('employee_id', $employee->id)->whereBetween('date', [$yesterday, $date])->get()->keyBy(fn (AttendanceDay $d) => $d->date->toDateString())->all();
+            $open = $rows[$yesterday] ?? null;
+            $day = $rows[$date] ?? ($open?->clock_in_at !== null && $open->clock_out_at === null && $open->shift?->crossesMidnight() ? $open : null);
+            $todayDuty = $duty->on($employee, $date)->present();
+        }
 
         return ApiResponse::success([
             'employee' => $employee === null ? null : ['id' => $employee->id, 'code' => $employee->code, 'name' => $employee->name, 'branch_id' => $employee->branch_id, 'status' => $employee->status],
             'date' => $date,
+            'duty' => $todayDuty,
             'today' => $day === null ? null : $this->presentDay($day),
         ]);
+    }
+
+    /**
+     * Import device punches (HR3b)
+     *
+     * Multipart `branch_id`, `file` (CSV ≤ 5 MB, ≤ 20 000 punches: an employee column — the
+     * employee code or the device user number — a time column, optionally an in/out column),
+     * `dry_run` (default false: check only). Punches are grouped per employee and duty day (night
+     * shifts span midnight); the first clocks in, the last clocks out; the day is judged against
+     * the roster. Rows on leave or corrected by hand are skipped. Returns the counts, the unknown
+     * ids, unreadable lines and a preview (≤ 200 days). Errors (422): `IMPORT_BAD_HEADERS`,
+     * `IMPORT_EMPTY`, `IMPORT_TOO_MANY_ROWS`, `IMPORT_INVALID` (over 62 days), `IMPORT_BAD_FILE`.
+     */
+    public function import(Request $request, ImportAttendancePunches $import): JsonResponse
+    {
+        $data = $request->validate([
+            'branch_id' => ['required', 'uuid'],
+            'file' => ['required', 'file', 'max:5120', 'extensions:csv,txt'],
+            'dry_run' => ['sometimes', 'boolean'],
+        ]);
+        $this->assertBranch($request, $data['branch_id']);
+
+        return ApiResponse::success($import($request->user(), $data['branch_id'], $request->file('file'), (bool) ($data['dry_run'] ?? false)));
+    }
+
+    /**
+     * Late / absence report (HR3b)
+     *
+     * `branch_id`, `month`: per employee the lates (and minutes), early leaves, half days,
+     * absences and unmarked days, with the days behind them; employees with nothing to report
+     * are left out.
+     */
+    public function lateAbsence(Request $request, AttendanceSummary $summary): JsonResponse
+    {
+        $data = $request->validate(['branch_id' => ['required', 'uuid'], 'month' => ['required', 'date_format:Y-m']]);
+        $this->assertBranch($request, $data['branch_id']);
+
+        return ApiResponse::success($summary->lateAbsence($this->tenant->requireOrganization(), $data['branch_id'], $data['month']));
     }
 
     /**
@@ -153,9 +210,12 @@ class AttendanceController
             'branch_id' => $day->branch_id,
             'date' => $day->date->toDateString(),
             'status' => $day->status,
+            'shift_id' => $day->shift_id,
             'clock_in_at' => $day->clock_in_at?->toIso8601String(),
             'clock_out_at' => $day->clock_out_at?->toIso8601String(),
             'worked_minutes' => $day->worked_minutes,
+            'late_minutes' => (int) $day->late_minutes,
+            'early_minutes' => (int) $day->early_minutes,
             'suggested_overtime_minutes' => (int) $day->suggested_overtime_minutes,
             'overtime_minutes' => (int) $day->overtime_minutes,
             'source' => $day->source,

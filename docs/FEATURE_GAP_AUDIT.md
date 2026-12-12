@@ -57,12 +57,12 @@ returns with approval, register X/Z reports, expenses, basic loyalty, per-branch
 | **Cashier PIN login / quick switch / screen lock** | **Done (POS1a)** | tills, PIN sign-in, switch cashier, lock (auto after 5 min) |
 | **Restaurant mode** (tables, kitchen tickets, modifiers, service charge, tips, split bill) | P1 if restaurants are a target | — |
 | Customer display, weighing scale & weight barcodes, barcode/shelf labels | P2 | Labels are P0 under stock (§4) |
-| Cash rounding to the taka; till payments by bank transfer / cheque; bKash / Nagad as separate methods with transaction check | P2 | — |
-| Register close by note/coin count, blind close, variance approval, safe drops | P2 | — |
-| Loyalty: point expiry, tiers, birthday, points on web orders, balance on receipt | P2 | — |
-| Layaway / deposits (held carts reserve no stock and never expire) | P2 | — |
-| Salesperson & commission on a sale, clock-in / attendance | P2 | — |
-| Per-branch receipt header and prices, other branches' stock visible at the till, invoice numbers per fiscal year, "COPY" on reprints | P2 | — |
+| Cash rounding to the taka; till payments by bank transfer / cheque; bKash / Nagad as separate methods with transaction check | **Done (WAL1, TM1)** | — |
+| Register close by note/coin count, blind close, variance approval, safe drops | **Done (REG1)** | — |
+| Loyalty: point expiry, tiers, birthday, points on web orders, balance on receipt | **Done (LOY2)** | — |
+| Layaway / deposits | **Done (LAY1)** | Deposit at the till, stock set aside, pickup sale at agreed prices, forfeit / refund, SMS reminders |
+| Salesperson & commission on a sale, clock-in / attendance | **Done (HR3c, HR1/HR3b)** | *Sold by* at the till, commission paid by payroll; clock + device punches |
+| Per-branch receipt header and prices, other branches' stock visible at the till, invoice numbers per fiscal year, "COPY" on reprints | **Done (BR1)** — branch prices since ST2c | — |
 | End-to-end tests: only a cash sale and a cash refund run against the real backend | — | split / credit / points / register close have backend + mocked tests only |
 
 ## 4. Products, stock, purchasing
@@ -76,7 +76,7 @@ batches, weighted-average cost, transfers, adjustments, CSV/Excel/PDF export of 
 | **Barcode generation & label printing** (product / shelf labels) | **Done (ST1)** | in-store EAN-13, *Print labels* (A4 + thermal + shelf) |
 | **Stocktake / cycle count** (count session, counted vs system, variance report, freeze) | **Done (ST1)** | stocktake sessions with scan, blind mode, variance, snapshot posting |
 | **Supplier payments outside the cash register & payments ledger; no supplier refunds** | **Done (ST1)** | ledger + drawer, refunds, voids |
-| Box / carton units usable in buying & selling (unit conversions exist but no line uses them) | **Done (ST2c)** — pack barcodes; no per-pack price | — |
+| Box / carton units usable in buying & selling (unit conversions exist but no line uses them) | **Done (ST2c, SC10)** — pack barcodes with a per-pack selling price | — |
 | Wholesale price used anywhere (stored, never used); price lists, quantity tiers, branch prices | **Done (ST2c)** at the till — wholesale groups, quantity breaks, branch prices; no named price lists; online store unchanged | — |
 | Purchase discounts and **bonus / free quantity** (10+1) on PO / receipt | **Done (ST2a)** — line discount %; whole-bill discount not yet | Standard in BD FMCG & pharma — costs come out wrong without it |
 | Short-close a partly received PO; purchase return without a goods receipt (expired stock back to the rep) | **Done (ST2a)** | — |
@@ -86,7 +86,7 @@ batches, weighted-average cost, transfers, adjustments, CSV/Excel/PDF export of 
 | Stock valuation as of a past date (month-end) | **Done (ST2d)** | Only "as of now"; FIFO option P2 |
 | Recipes / BOM / kits & combos | **Kits / BOM done (SC9)** — pre-built kits with assembly and break-down; recipes and sale-time combos not built | — |
 | Seasonal / festival demand forecast, per-branch approval limits, supplier price history, ordering in cartons | **Done (SC8)** | — |
-| Bin / shelf locations, bulk product edits, near-expiry alerts, write-off approval, wastage & dead-stock reports, supplier invoice allocation & advances | P2 — *supplier bill allocation & advances done (SC4a)*; quality check at receiving and late deliveries done (SC5); recall, near-expiry, write-off approval, wastage done (SC6); bin / shelf locations, put-away and pick lists done (SC7) | — |
+| Bin / shelf locations, bulk product edits, near-expiry alerts, write-off approval, wastage & dead-stock reports, supplier invoice allocation & advances | **Done** — supplier bill allocation & advances (SC4a); quality check at receiving and late deliveries (SC5); recall, near-expiry, write-off approval, wastage (SC6); bin / shelf locations, put-away and pick lists (SC7); bulk product edits (SC10) | — |
 
 ## 5. Online store & orders (Facebook-driven, cash-on-delivery-heavy shops)
 
@@ -107,7 +107,7 @@ storefront, the page builder (B1–B21), shop assistant (AI2b).
 | Abandoned-cart recovery; shipped / out-for-delivery / delivered notifications to shoppers; guest "track my order" page | **Done (BD2b)** — signed-in carts only; track page BD1a | — |
 | Messenger inbox / comment-to-order; e-mail campaigns & web push (newsletter sign-up exists, nothing sends) | **E-mail campaigns done (BD2b)**; Messenger needs a Meta app, web push open | — |
 | Delivery areas below district (upazila / thana), weight-based fees | **Done (BD2a)** — the shop's own areas per district (no national upazila list) | — |
-| Bangla order e-mails, gift cards, click & collect, loyalty on web orders, review photos, change e-mail, link POS & online customer by phone | P2 | — |
+| Bangla order e-mails, gift cards, click & collect, loyalty on web orders (**done, LOY2**), review photos, change e-mail, link POS & online customer by phone | P2 | — |
 | Better search (typo tolerance, Banglish → Bangla; trigram index exists but unused) | P2 | — |
 | Meta live posting tested only against a fake Graph API; checkout load test; Lighthouse | Unverified | — |
 
@@ -119,10 +119,10 @@ storefront, the page builder (B1–B21), shop assistant (AI2b).
 |---|---|---|
 | **Accounting core**: chart of accounts, journals, ledger, trial balance, balance sheet, bank accounts & reconciliation, period lock, Tally/QuickBooks export | **Done (ACC1, ACC1b)**: chart of accounts, journals posted from every document (till, web orders, COD, purchasing, stored value, till cash), ledger, trial balance, balance sheet; bank accounts, transfers, reconciliation, period lock, Tally/QuickBooks export (ACC2) |
 | **Admin in Bangla** (the back office and e-mails are English only; the staff manual is Bangla) | P1 — **done** (the page-builder editor since BN3c; B24a opens it in the shop's language): BN1 done (language per user, menu, sign-in, profile, till, registers); BN2 done (sales side BN2a; products, stock, purchasing, suppliers, requisitions, reorder BN2b); BN3a done (dashboard, reports, accounting, payments, loyalty, promotions, settings, users, roles, system, AI, SMS); BN3b done (online-store admin: settings, theme, festivals, assistant, catalog, payments, shipping, reviews, marketing, content, media); BN4 done (server messages, staff notifications and e-mails, printed documents, receipt language, Bangla amount in words; shopper and supplier e-mails stay English); the page-builder editor is translated too (BN3c, `i18n/{en,bn}/builder-*.ts`) | Owner decided 2026-12-01 to make the back office bilingual |
-| **Reports missing**: dead stock / stock aging, voids & discounts & cancelled sales (loss prevention), returns | **Done (R1)** | Balance sheet, cash flow, hourly sales, transfers, purchases by supplier, loyalty liability, Z-report as a report — P2 |
+| **Reports missing**: dead stock / stock aging, voids & discounts & cancelled sales (loss prevention), returns | **Done (R1)** | **Done**: balance sheet and cash flow (ACC3), hourly sales, transfers, loyalty liability, register sessions / Z-report list (R2); purchases by supplier = `purchases` grouped by supplier (Phase 7) |
 | Scheduled jobs promised in ARCHITECTURE: daily summaries to owners, batch-expiry alerts, unclosed-register reminders | **Done (R1)** | in-app + summary e-mail |
 | SaaS: plans, billing, usage limits, tenant usage view, support impersonation, tenant export / deletion, CAPTCHA + e-mail verification on sign-up | P0 only if sold as SaaS | — |
-| Payroll / HR (**done:** HR1 staff, attendance, leave; HR2 payroll, Eid bonus, advances, payslips; commission and rosters not built), per-user notification preferences, approval chains, staging & rollback runbook, automated accessibility tests (axe), row-level security evaluation, deadlock retry | P2 | — |
+| Payroll / HR (**done:** HR1 staff, attendance, leave; HR2 payroll, Eid bonus, advances, payslips; HR3 shifts & duty roster, roster-judged attendance, device punch import, sales commission), per-user notification preferences, approval chains, staging & rollback runbook, automated accessibility tests (axe), row-level security evaluation, deadlock retry | P2 | — |
 
 ## 7. Wiring and clean-up (no broken connections found)
 

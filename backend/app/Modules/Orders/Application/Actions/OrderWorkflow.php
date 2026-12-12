@@ -3,6 +3,7 @@
 namespace App\Modules\Orders\Application\Actions;
 
 use App\Modules\Accounting\Application\Contracts\JournalPoster;
+use App\Modules\Orders\Application\Contracts\OrderLoyalty;
 use App\Modules\Orders\Application\Events\OrderStatusChanged;
 use App\Modules\Orders\Domain\OrderPaymentMethod;
 use App\Modules\Orders\Domain\OrderStatus;
@@ -20,6 +21,7 @@ use App\Modules\Payments\Domain\PaymentMethod as LedgerMethod;
 use App\Modules\Payments\Domain\PaymentSource;
 use App\Modules\Shared\Application\Contracts\AuditTrail;
 use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
+use App\Modules\Shared\Domain\ValueObjects\Decimal;
 use App\Modules\Shared\Domain\ValueObjects\Money;
 use App\Modules\Shipping\Application\Contracts\CourierDirectory;
 use Carbon\CarbonImmutable;
@@ -58,6 +60,7 @@ class OrderWorkflow
         private readonly AuditTrail $audit,
         private readonly CourierDirectory $couriers,
         private readonly JournalPoster $journals,
+        private readonly OrderLoyalty $loyalty,
     ) {}
 
     /**
@@ -238,6 +241,9 @@ class OrderWorkflow
         $paymentFrom = $o->payment_status;
         $entryId = $this->recordPayment($o, LedgerMethod::CashOnDelivery, $amount, $reference, $actorId);
         $o->update(['payment_status' => PaymentStatus::Paid, 'paid_total' => $o->total]);
+        if ($o->status === OrderStatus::Delivered) {
+            $this->awardPoints($o);
+        }
         $this->audit->record('web_order.cod_payment_recorded', $o, ['payment_status' => $paymentFrom->value], [
             'payment_status' => PaymentStatus::Paid->value, 'amount' => $amount, 'reference' => $reference,
         ]);
@@ -258,6 +264,21 @@ class OrderWorkflow
             $this->event($shipment, ShipmentStatus::Delivered, $note, $at, $actorId);
         }
         $this->journals->queue('web_order', $o->id);
+        if ($o->payment_status === PaymentStatus::Paid) {
+            $this->awardPoints($o);
+        }
+    }
+
+    /**
+     * LOY2: a delivered and paid order earns points on the goods (total less delivery and the COD fee).
+     */
+    public function awardPoints(Order $o): void
+    {
+        if ($o->customer_id === null) {
+            return;
+        }
+        $goods = Decimal::sub(Decimal::sub(Decimal::add($o->total, $o->shipping_discount, 2), $o->shipping_total, 2), $o->cod_fee, 2);
+        $this->loyalty->award($o->customer_id, Decimal::isNegative($goods) ? '0.00' : $goods, $o->id, $o->number);
     }
 
     /**

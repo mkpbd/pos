@@ -35,6 +35,12 @@ final readonly class PaymentSource
     /** REG1: cash dropped from the drawer into the safe mid-shift (a cash out of its own kind). */
     public const SAFE_DROP = 'safe_drop';
 
+    /** LAY1: a deposit taken on a layaway (money in; Layaways). */
+    public const LAYAWAY_DEPOSIT = 'layaway_deposit';
+
+    /** LAY1: deposits paid back when a layaway is cancelled (money out; Layaways). */
+    public const LAYAWAY_REFUND = 'layaway_refund';
+
     public function __construct(
         public string $type,
         public ?string $id = null,

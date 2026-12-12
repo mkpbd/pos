@@ -48,6 +48,7 @@ export const common: Translations<typeof en> = {
   'common.method.store_credit': 'স্টোর ক্রেডিট',
   'common.method.gift_card': 'গিফট কার্ড',
   'common.method.exchange': 'এক্সচেঞ্জ',
+  'common.method.layaway': 'লে-অ্যাওয়ে জমা',
   'common.method.refund.gift_card': 'গিফট কার্ড (ক্রেডিট নোট)',
   'common.receiptFormat.58mm': 'থার্মাল 58 মিমি',
   'common.receiptFormat.80mm': 'থার্মাল 80 মিমি',

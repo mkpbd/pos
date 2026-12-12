@@ -63,7 +63,7 @@ class PayrollLine extends Model
 
     public const MONEY = [
         'basic', 'house_rent', 'medical', 'conveyance', 'other_allowance', 'structure_gross', 'tds_monthly',
-        'prorated_gross', 'absence_deduction', 'overtime_pay', 'bonus', 'additions', 'tds', 'pf_employee', 'pf_employer',
+        'prorated_gross', 'absence_deduction', 'overtime_pay', 'bonus', 'commission_sales', 'commission', 'additions', 'tds', 'pf_employee', 'pf_employer',
         'advance_recovery', 'other_deductions', 'gross_earned', 'total_deductions', 'rounding', 'net_pay', 'paid_amount',
     ];
 

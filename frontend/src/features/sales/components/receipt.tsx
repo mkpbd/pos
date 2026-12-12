@@ -4,7 +4,7 @@ import { addDecimal, compareDecimal, formatMoney, isZeroDecimal, subtractDecimal
 import { cn } from '@/lib/utils'
 import { lineLabel, type Mushak, type Sale, type SaleExchange, type SaleLine } from '@/features/sales/api'
 import type { ReceiptFormat } from '@/features/sales/receipt-formats'
-import { receiptLanguage, receiptText, type ReceiptLanguage, type ReceiptText } from '@/features/sales/receipt-text'
+import { receiptLanguage, receiptText, type ReceiptLanguage, type ReceiptText, pointsBalanceText, showPoints } from '@/features/sales/receipt-text'
 
 /** POS1a: the line was sold below or above its list price (changed at the till). */
 const priceChanged = (l: SaleLine): l is SaleLine & { list_price: string } =>
@@ -159,6 +159,14 @@ export function Receipt({ sale, format, copy = false }: { sale: Sale; format: Re
         {/* POS1b: what the customer still has to spend after this sale. */}
         {sale.customer && sale.receipt.customer_store_credit_balance != null
           && (!isZeroDecimal(sale.receipt.customer_store_credit_balance) || payments.some((p) => p.method === 'store_credit')) && <Row label={t('storeCreditLeft')} value={formatMoney(sale.receipt.customer_store_credit_balance, c)} />}
+        {/* LOY2: points earned on this sale and the balance (with the tier), when there is anything to say. */}
+        {sale.customer && showPoints(sale.receipt.loyalty, payments) && (
+          <>
+            <Row label={t('pointsEarned')} value={String(sale.receipt.loyalty!.earned)} />
+            <Row label={t('pointsBalance')} value={pointsBalanceText(sale.receipt.loyalty!)} />
+            {sale.receipt.loyalty!.expiring && <Row label={t('pointsExpiring', { date: sale.receipt.loyalty!.expiring.by })} value={String(sale.receipt.loyalty!.expiring.points)} />}
+          </>
+        )}
       </div>
       <Rule thermal={thermal} />
       <div className="text-center">

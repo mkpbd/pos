@@ -260,6 +260,7 @@ class CompleteSaleReturn
                 $errors["refunds.{$i}.method"] = [match ($method) {
                     PaymentMethod::StoreCredit => 'Only a sale with a customer can be refunded to store credit.',
                     PaymentMethod::Exchange => 'Exchanges are made at the till; refund in cash or the way it was paid.',
+                    PaymentMethod::Layaway => 'Layaway deposits are not a refund method; refund in cash or the way it was paid.',
                     default => 'Nothing was paid this way on the invoice; refund in cash or the way it was paid.',
                 }];
 

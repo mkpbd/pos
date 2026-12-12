@@ -34,7 +34,7 @@ export const line = (overrides: Record<string, unknown> = {}) => ({
   structure: { basic: '15000.00', house_rent: '7500.00', medical: '1500.00', conveyance: '1000.00', other_allowance: '0.00', gross: '25000.00', tds_monthly: '0.00', pf_enabled: true },
   days_in_month: 30, employment_days: 30, unpaid_days: '1.5', overtime_hours: '4.00',
   unpaid_breakdown: { absent: 1, unpaid_leave: '0.0', half_days: 1, half_day_counts: '0.5', late_days: 2, lates_converted: 0, unmarked: 2, unmarked_as_absent: 0 },
-  prorated_gross: '25000.00', absence_deduction: '1250.00', overtime_pay: '576.92', bonus: '0.00', additions: '0.00', additions_note: null,
+  prorated_gross: '25000.00', absence_deduction: '1250.00', overtime_pay: '576.92', bonus: '0.00', commission_sales: '0.00', commission_percent: null, commission: '0.00', additions: '0.00', additions_note: null,
   tds: '0.00', tds_manual: false, pf_employee: '1500.00', pf_employer: '1500.00', advance_recovery: '1000.00', advance_recovery_manual: false, other_deductions: '0.00', other_deductions_note: null,
   gross_earned: '24326.92', total_deductions: '2500.00', rounding: '0.08', net_pay: '21827.00', paid_amount: '0.00', remaining: '21827.00',
   warnings: [{ code: 'unmarked_days', blocking: false, days: 2, counted_as: 'present' }],

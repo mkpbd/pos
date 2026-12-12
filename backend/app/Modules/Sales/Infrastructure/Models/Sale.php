@@ -47,7 +47,7 @@ use LogicException;
  * @property ?string $discount_approved_by POS1a: the manager who approved the manual discounts
  */
 #[Fillable([
-    'id', 'organization_id', 'branch_id', 'store_id', 'number', 'customer_id', 'status', 'tax_mode', 'currency',
+    'id', 'organization_id', 'branch_id', 'store_id', 'number', 'customer_id', 'sold_by_user_id', 'status', 'tax_mode', 'currency',
     'subtotal', 'item_discount_total', 'invoice_discount_type', 'invoice_discount_value', 'invoice_discount_source',
     'invoice_discount_total', 'tax_total', 'total', 'rounding_total', 'paid_total', 'change_total', 'due_total', 'cost_total',
     'notes', 'sold_at', 'created_by', 'cancelled_at', 'cancelled_by', 'cancellation_reason',

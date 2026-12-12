@@ -40,6 +40,8 @@ export type MovementType =
   | 'online_order' | 'online_order_cancel' | 'online_return' | 'landed_cost'
   /** SC9: kit assembly / break-down (reference type `stock_assembly`). */
   | 'assembly_in' | 'assembly_out'
+  /** LAY1: goods set aside for a layaway and released on pickup / cancellation. */
+  | 'layaway' | 'layaway_release'
 
 export type Movement = {
   id: string
@@ -406,6 +408,8 @@ export const MOVEMENT_LABELS: Record<MovementType, string> = {
   landed_cost: 'Landed cost (value only)',
   assembly_in: 'Kit assembly in',
   assembly_out: 'Kit assembly out',
+  layaway: 'Layaway (set aside)',
+  layaway_release: 'Layaway released',
 }
 
 export const REASON_LABELS: Record<AdjustmentReason, string> = {

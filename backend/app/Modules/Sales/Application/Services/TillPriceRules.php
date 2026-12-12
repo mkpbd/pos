@@ -33,9 +33,15 @@ class TillPriceRules
 
     public const SOURCE_TIER = 'tier';
 
+    /** SC10: from one full pack on, the units cost the pack price ÷ units. */
+    public const SOURCE_PACK = 'pack';
+
     public const SOURCE_OVERRIDE = 'override';
 
     public const SOURCE_OPEN = 'open';
+
+    /** LAY1: the price locked when the layaway was made (the sale at pickup charges it as it was). */
+    public const SOURCE_LAYAWAY = 'layaway';
 
     private readonly bool $canDiscount;
 
@@ -50,12 +56,14 @@ class TillPriceRules
 
     /**
      * @param  ?string  $storeId  the till's store: approvals given at another store do not count
+     * @param  bool  $locked  LAY1: the cart repeats a layaway's locked prices and discounts (set by the
+     *                        server only): every typed price and discount stands, no approval needed
      */
-    public function __construct(TenantUser $actor, private readonly ?string $discountApprovalId, private readonly ?string $storeId = null)
+    public function __construct(TenantUser $actor, private readonly ?string $discountApprovalId, private readonly ?string $storeId = null, private readonly bool $locked = false)
     {
         $gate = Gate::forUser($actor);
-        $this->canDiscount = $gate->allows('sales.discount');
-        $this->canOverride = $gate->allows('sales.price_override');
+        $this->canDiscount = $locked || $gate->allows('sales.discount');
+        $this->canOverride = $locked || $gate->allows('sales.price_override');
         $this->requesterId = (string) $actor->getAuthIdentifier();
     }
 
@@ -87,6 +95,9 @@ class TillPriceRules
         }
 
         [$list, $source] = self::listPrice($variant, $quantity, $branchPrice, $wholesale);
+        if ($this->locked && $typed !== null) {
+            return ['unit_price' => $typed, 'list_price' => $list, 'source' => self::SOURCE_LAYAWAY, 'approval' => null];
+        }
         if ($typed === null || Decimal::compare($typed, $list) === 0) {
             return ['unit_price' => $list, 'list_price' => $list, 'source' => $source, 'approval' => null];
         }
@@ -130,6 +141,22 @@ class TillPriceRules
         }
         if ($reached !== null && Decimal::compare($reached, $price) < 0) {
             [$price, $source] = [$reached, self::SOURCE_TIER];
+        }
+
+        // SC10: a priced pack works like a quantity break at its units (the biggest pack reached wins).
+        $pack = null;
+        $packUnits = '0';
+        foreach ($variant['packs'] ?? [] as $candidate) {
+            if (($candidate['price'] ?? null) === null) {
+                continue;
+            }
+            $units = (string) $candidate['units'];
+            if (Decimal::compare($quantity, $units) >= 0 && Decimal::compare($units, $packUnits) > 0) {
+                [$pack, $packUnits] = [Decimal::round(Decimal::div((string) $candidate['price'], $units, 6), 2), $units];
+            }
+        }
+        if ($pack !== null && Decimal::compare($pack, $price) < 0) {
+            [$price, $source] = [$pack, self::SOURCE_PACK];
         }
 
         return [$price, $source];

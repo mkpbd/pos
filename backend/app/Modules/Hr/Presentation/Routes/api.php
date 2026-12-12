@@ -2,6 +2,7 @@
 
 use App\Modules\Hr\Presentation\Http\Controllers\AdvanceController;
 use App\Modules\Hr\Presentation\Http\Controllers\AttendanceController;
+use App\Modules\Hr\Presentation\Http\Controllers\CommissionController;
 use App\Modules\Hr\Presentation\Http\Controllers\EmployeeController;
 use App\Modules\Hr\Presentation\Http\Controllers\HolidayController;
 use App\Modules\Hr\Presentation\Http\Controllers\HrSettingsController;
@@ -10,6 +11,7 @@ use App\Modules\Hr\Presentation\Http\Controllers\LeaveTypeController;
 use App\Modules\Hr\Presentation\Http\Controllers\MyPayslipController;
 use App\Modules\Hr\Presentation\Http\Controllers\OrgUnitController;
 use App\Modules\Hr\Presentation\Http\Controllers\PayrollRunController;
+use App\Modules\Hr\Presentation\Http\Controllers\RosterController;
 use App\Modules\Hr\Presentation\Http\Controllers\SalaryController;
 use Illuminate\Support\Facades\Route;
 
@@ -43,6 +45,18 @@ Route::middleware(['auth:sanctum', 'tenant'])->prefix('hr')->group(function () {
     Route::put('holidays/{holiday}', [HolidayController::class, 'update'])->whereUuid('holiday')->middleware('can:hr.manage');
     Route::delete('holidays/{holiday}', [HolidayController::class, 'destroy'])->whereUuid('holiday')->middleware('can:hr.manage');
 
+    // HR3a duty roster: shifts (hr.view or attendance.view to read — RosterController::shifts), roster (attendance.*).
+    Route::get('shifts', [RosterController::class, 'shifts']);
+    Route::post('shifts', [RosterController::class, 'storeShift'])->middleware('can:hr.manage');
+    Route::put('shifts/{shift}', [RosterController::class, 'updateShift'])->whereUuid('shift')->middleware('can:hr.manage');
+    Route::delete('shifts/{shift}', [RosterController::class, 'destroyShift'])->whereUuid('shift')->middleware('can:hr.manage');
+    Route::get('roster', [RosterController::class, 'index'])->middleware('can:attendance.view');
+    Route::put('roster', [RosterController::class, 'save'])->middleware('can:attendance.manage');
+    Route::post('roster/copy', [RosterController::class, 'copy'])->middleware('can:attendance.manage');
+    Route::get('roster/print', [RosterController::class, 'print'])->middleware('can:attendance.view');
+    // The signed-in user's own roster (their linked employee).
+    Route::get('me/roster', [RosterController::class, 'mine']);
+
     // hr.view, leave.request, leave.approve or (AC0) hr.manage, who edits them (LeaveTypeController::index).
     Route::get('leave-types', [LeaveTypeController::class, 'index']);
     Route::post('leave-types', [LeaveTypeController::class, 'store'])->middleware('can:hr.manage');
@@ -59,6 +73,9 @@ Route::middleware(['auth:sanctum', 'tenant'])->prefix('hr')->group(function () {
     Route::get('attendance', [AttendanceController::class, 'index'])->middleware('can:attendance.view');
     Route::put('attendance', [AttendanceController::class, 'save'])->middleware('can:attendance.manage');
     Route::get('attendance/summary', [AttendanceController::class, 'summary'])->middleware('can:attendance.view');
+    // HR3b: fingerprint device punches and the late / absence report.
+    Route::post('attendance/import', [AttendanceController::class, 'import'])->middleware('can:attendance.manage');
+    Route::get('reports/late-absence', [AttendanceController::class, 'lateAbsence'])->middleware('can:attendance.view');
     // The signed-in user's own linked employee; another employee needs attendance.manage + their PIN (ClockAttendance).
     Route::post('attendance/clock', [AttendanceController::class, 'clock'])->middleware('throttle:till-pin');
     Route::get('me', [AttendanceController::class, 'me']);
@@ -82,6 +99,9 @@ Route::middleware(['auth:sanctum', 'tenant'])->prefix('hr')->group(function () {
     Route::get('payroll-runs/{payrollRun}/advice', [PayrollRunController::class, 'advice'])->whereUuid('payrollRun')->middleware('can:payroll.pay');
     Route::get('payroll-runs/{payrollRun}/salary-sheet', [PayrollRunController::class, 'salarySheet'])->whereUuid('payrollRun')->middleware('can:payroll.view');
     Route::get('payroll-runs/{payrollRun}/lines/{lineId}/payslip', [PayrollRunController::class, 'payslip'])->whereUuid(['payrollRun', 'lineId'])->middleware('can:payroll.view');
+
+    // HR3c: the month's sales commission of the branch (what a salary run pays).
+    Route::get('commission', [CommissionController::class, 'index'])->middleware('can:payroll.view');
 
     // Giving money for a recovery schedule: payroll.manage and payroll.pay together.
     Route::get('advances', [AdvanceController::class, 'index'])->middleware('can:payroll.view');

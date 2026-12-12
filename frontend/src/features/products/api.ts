@@ -38,7 +38,8 @@ export type ProductVariant = {
 }
 
 /** `id` (reads only) is the product_barcodes row a purchase line's `pack_barcode_id` names (SC8). */
-export type VariantPack = { id?: string; barcode: string; units: string; pack_name: string | null }
+/** SC10: `price` = selling price of the whole pack (null = units at the unit price). */
+export type VariantPack = { id?: string; barcode: string; units: string; pack_name: string | null; price?: string | null }
 export type PriceTier = { min_quantity: string; price: string }
 export type BranchPrice = { branch_id: string; price: string }
 
@@ -165,6 +166,19 @@ export type ProductListParams = {
   archived?: boolean
 }
 
+/** SC10: one change for many products; a key left out is untouched, null clears a reference. */
+export type BulkProductChanges = {
+  category_id?: string | null
+  brand_id?: string | null
+  tax_rate_id?: string | null
+  is_active?: boolean
+  max_discount_percent?: string | null
+  reorder_level?: string
+  price?: { field: 'selling_price' | 'purchase_price' | 'wholesale_price'; mode: 'set' | 'percent' | 'amount'; value: string; round?: string | null }
+}
+export const BULK_PRICE_ROUNDINGS = ['0.01', '0.50', '1.00', '5.00', '10.00'] as const
+export const BULK_MAX_PRODUCTS = 500
+
 export const productKeys = {
   all: ['products'] as const,
   list: (params: ProductListParams) => ['products', 'list', params] as const,
@@ -186,6 +200,18 @@ export function useProductsQuery(params: ProductListParams) {
     queryKey: productKeys.list(params),
     queryFn: ({ signal }) => api.get<Product[]>('/products', { signal, query: productListQuery(params) }).then(toPaginated),
     placeholderData: (previous) => previous,
+  })
+}
+
+/** SC10: `POST /products/bulk` → how many products and variants changed. */
+export function useBulkUpdateProductsMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: { product_ids: string[]; changes: BulkProductChanges }) =>
+      api.post<{ products: number; variants: number }>('/products/bulk', input).then((r) => r.data),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: productKeys.all })
+    },
   })
 }
 

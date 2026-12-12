@@ -41,6 +41,8 @@ export type Employee = {
   mobile_wallet: string | null
   /** HR2: the current gross salary, sent only to payroll.view (absent otherwise). */
   gross_salary?: string | null
+  /** HR3c: percent of net till sales paid as commission, sent only to payroll.view (absent otherwise). */
+  commission_percent?: string | null
 }
 
 /** The profile: the numbers in full only for hr.manage (`numbers_masked` false). */
@@ -81,13 +83,40 @@ export type EmployeeInput = {
   bank_name: string | null
   bank_account: string | null
   mobile_wallet: string | null
+  /** HR3c: only payroll.manage may set it (ignored otherwise). */
+  commission_percent?: string | null
   notes: string | null
 }
+
+/** HR3c: an employee's sales commission for a month. */
+export type CommissionRow = {
+  employee_id: string
+  code: string
+  name: string
+  user_id: string
+  percent: string
+  sale_count: number
+  sales: string
+  returns: string
+  net: string
+  commission: string
+}
+
+export type CommissionTotals = { sales: string; returns: string; net: string; commission: string }
 
 export type EmployeesParams = { page: number; per_page?: number; branch_id?: string; department_id?: string; designation_id?: string; status?: EmployeeStatus; search?: string }
 
 export type OrgUnitKind = 'departments' | 'designations'
 export type OrgUnit = { id: string; name: string; employees?: number }
+
+/** HR3b: what the day expects — the rostered shift, a rostered day off, or the usual hours of the HR settings. */
+export type Duty = {
+  kind: 'shift' | 'off' | 'usual'
+  shift: { id: string; code: string; name: string; starts_at: string; ends_at: string; crosses_midnight: boolean; color: string | null } | null
+  starts_at: string | null
+  ends_at: string | null
+  work_minutes: number
+}
 
 export type SheetRow = {
   employee: { id: string; code: string; name: string; name_bn: string | null; designation: string | null; linked: boolean }
@@ -95,13 +124,18 @@ export type SheetRow = {
   /** The saved status, or the default (leave / holiday / weekly_off); NULL = unmarked. */
   status: AttendanceStatus | null
   default_status: AttendanceStatus | null
+  duty: Duty
   clock_in_at: string | null
   clock_out_at: string | null
   worked_minutes: number | null
+  late_minutes: number
+  early_minutes: number
   suggested_overtime_minutes: number
   overtime_minutes: number
-  source: 'sheet' | 'clock' | 'leave' | 'system' | null
+  source: 'sheet' | 'clock' | 'leave' | 'system' | 'import' | null
   note: string | null
+  /** HR3b: set once a manager changed the clock times by hand (a device import then leaves the row alone). */
+  corrected_at: string | null
   leave_request_id: string | null
 }
 
@@ -135,6 +169,49 @@ export type SummaryRow = {
   worked_hours: string
   overtime_minutes: number
   overtime_hours: string
+  late_minutes: number
+  early_leave: number
+  early_minutes: number
+}
+
+/** HR3b: the result of a device punch import (or its dry run). */
+export type ImportPunchesResult = {
+  dry_run: boolean
+  rows: number
+  employees: number
+  days: number
+  created: number
+  updated: number
+  unchanged: number
+  skipped: { future: number; not_employed: number; corrected: number; leave: number }
+  unknown_ids: string[]
+  bad_rows: { line: number; reason: string }[]
+  preview: {
+    employee: { id: string; code: string; name: string }
+    date: string
+    clock_in_at: string
+    clock_out_at: string | null
+    status: string | null
+    late_minutes: number
+    early_minutes: number
+    action: 'created' | 'updated' | 'unchanged' | 'skipped'
+    reason: 'future' | 'not_employed' | 'corrected' | 'leave' | null
+  }[]
+}
+
+/** HR3b: one employee of the late / absence report with the days behind the counts. */
+export type LateAbsenceRow = {
+  employee_id: string
+  code: string
+  name: string
+  late: number
+  late_minutes: number
+  early_leave: number
+  early_minutes: number
+  half_day: number
+  absent: number
+  unmarked: number
+  days: { date: string; status: string; shift: string | null; clock_in_at: string | null; clock_out_at: string | null; late_minutes: number; early_minutes: number }[]
 }
 
 export type MonthSheet = { month: string; dates: string[]; legend: Record<string, string>; employees: { id: string; code: string; name: string; days: Record<string, string | null> }[] }
@@ -145,9 +222,12 @@ export type AttendanceDay = {
   branch_id: string
   date: string
   status: AttendanceStatus
+  shift_id: string | null
   clock_in_at: string | null
   clock_out_at: string | null
   worked_minutes: number | null
+  late_minutes: number
+  early_minutes: number
   suggested_overtime_minutes: number
   overtime_minutes: number
   source: string
@@ -156,6 +236,9 @@ export type AttendanceDay = {
 export type MyClock = {
   employee: { id: string; code: string; name: string; branch_id: string; status: EmployeeStatus } | null
   date: string
+  /** HR3b: today's duty (NULL when not linked). */
+  duty: Duty | null
+  /** Today's row — or yesterday's night shift while it is still open. */
   today: AttendanceDay | null
 }
 
@@ -242,6 +325,8 @@ export const hrKeys = {
   sheet: (branchId: string, date: string) => ['hr', 'sheet', branchId, date] as const,
   summary: (branchId: string, month: string) => ['hr', 'summary', branchId, month] as const,
   monthSheet: (branchId: string, month: string) => ['hr', 'month-sheet', branchId, month] as const,
+  lateAbsence: (branchId: string, month: string) => ['hr', 'late-absence', branchId, month] as const,
+  commission: (branchId: string, month: string) => ['hr', 'commission', branchId, month] as const,
   me: ['hr', 'me'] as const,
   leaveTypes: ['hr', 'leave-types'] as const,
   leaveRequests: (params: LeaveRequestsParams) => ['hr', 'leave-requests', params] as const,
@@ -346,6 +431,39 @@ export function useMonthSheetQuery(branchId: string | null, month: string, enabl
     queryKey: hrKeys.monthSheet(branchId ?? '', month),
     queryFn: ({ signal }) => api.get<MonthSheet>('/hr/reports/attendance-sheet', { signal, query: { branch_id: branchId, month } }).then((r) => r.data),
     enabled: enabled && !!branchId,
+  })
+}
+
+/** HR3b: the late / absence report of a branch and month. */
+/** HR3c: the month's sales commission of the branch (payroll.view). */
+export function useCommissionQuery(branchId: string | null, month: string) {
+  return useQuery({
+    queryKey: hrKeys.commission(branchId ?? '', month),
+    queryFn: ({ signal }) => api.get<CommissionRow[]>('/hr/commission', { signal, query: { branch_id: branchId, month } }).then((r) => ({ rows: r.data, totals: (r.meta as { totals?: CommissionTotals }).totals ?? null })),
+    enabled: !!branchId,
+  })
+}
+
+export function useLateAbsenceQuery(branchId: string | null, month: string, enabled = true) {
+  return useQuery({
+    queryKey: hrKeys.lateAbsence(branchId ?? '', month),
+    queryFn: ({ signal }) => api.get<LateAbsenceRow[]>('/hr/reports/late-absence', { signal, query: { branch_id: branchId, month } }).then((r) => r.data),
+    enabled: enabled && !!branchId,
+  })
+}
+
+/** HR3b: a fingerprint device's punch CSV; `dryRun` checks without writing. */
+export function useImportPunchesMutation() {
+  const invalidate = useInvalidateHr()
+  return useMutation({
+    mutationFn: ({ branchId, file, dryRun }: { branchId: string; file: File; dryRun: boolean }) => {
+      const body = new FormData()
+      body.append('branch_id', branchId)
+      body.append('file', file)
+      body.append('dry_run', dryRun ? '1' : '0')
+      return api.post<ImportPunchesResult>('/hr/attendance/import', body).then((r) => r.data)
+    },
+    onSuccess: (result) => { if (!result.dry_run) invalidate() },
   })
 }
 

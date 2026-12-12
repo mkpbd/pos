@@ -68,6 +68,7 @@ class CustomerResource extends JsonResource
             'email' => $this->email,
             'address' => $this->address,
             'tax_number' => $this->tax_number,
+            'date_of_birth' => $this->date_of_birth?->toDateString(),
             'group' => $this->whenLoaded('group', fn () => $this->group ? [
                 'id' => $this->group->id,
                 'name' => $this->group->name,

@@ -3,6 +3,7 @@
 namespace App\Modules\Loyalty\Application\Services;
 
 use App\Modules\Loyalty\Domain\PointsRule;
+use App\Modules\Loyalty\Infrastructure\Models\LoyaltyAccount;
 use App\Modules\Loyalty\Infrastructure\Models\LoyaltySettings;
 use App\Modules\Loyalty\Infrastructure\Models\LoyaltyTransaction;
 use App\Modules\Sales\Application\Contracts\LoyaltyProgram;
@@ -16,7 +17,7 @@ use App\Modules\Shared\Domain\ValueObjects\Decimal;
  */
 class EloquentLoyaltyProgram implements LoyaltyProgram
 {
-    public function __construct(private readonly PointsLedger $ledger) {}
+    public function __construct(private readonly PointsLedger $ledger, private readonly LoyaltyProfile $profile) {}
 
     public function redeem(string $customerId, string $amount, string $saleId, string $saleNumber): void
     {
@@ -47,10 +48,30 @@ class EloquentLoyaltyProgram implements LoyaltyProgram
         if ($settings === null || ! $settings->is_enabled) {
             return;
         }
-        $points = PointsRule::earned($basis, $settings->spend_amount, $settings->points_per_spend);
+        // LOY2: the customer's tier adds its bonus.
+        $earned = (int) (LoyaltyAccount::query()->where('customer_id', $customerId)->value('lifetime_earned') ?? 0);
+        $points = $this->profile->withBonus(PointsRule::earned($basis, $settings->spend_amount, $settings->points_per_spend), $earned);
         if ($points > 0) {
             $this->ledger->post($customerId, $points, ['type' => 'earn', 'source_type' => 'sale', 'source_id' => $saleId, 'source_number' => $saleNumber, 'sale_id' => $saleId]);
         }
+    }
+
+    public function summary(string $customerId, string $saleId): ?array
+    {
+        $summary = $this->profile->summary($customerId);
+        if ($summary === null) {
+            return null;
+        }
+        $totals = $this->totals($saleId);
+
+        return [
+            'earned' => $totals['earn'] + $totals['earn_reversal'],
+            'redeemed' => -$totals['redeem'],
+            'balance' => $summary['balance'],
+            'point_value' => $summary['point_value'],
+            'tier' => $summary['tier']['name'] ?? null,
+            'expiring' => $summary['expiring'],
+        ];
     }
 
     public function reverseSale(string $customerId, string $saleId, string $saleNumber): void

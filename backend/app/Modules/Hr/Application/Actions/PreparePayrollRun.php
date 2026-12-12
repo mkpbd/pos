@@ -4,6 +4,7 @@ namespace App\Modules\Hr\Application\Actions;
 
 use App\Modules\Branches\Application\Contracts\BranchDirectory;
 use App\Modules\Hr\Application\Queries\AttendanceSummary;
+use App\Modules\Hr\Application\Queries\SalesCommission;
 use App\Modules\Hr\Application\Services\AdvanceBook;
 use App\Modules\Hr\Application\Services\HrSettings;
 use App\Modules\Hr\Domain\PayrollCalculator;
@@ -42,6 +43,8 @@ class PreparePayrollRun
         private readonly SequenceGenerator $sequences,
         private readonly AuditTrail $audit,
         private readonly OrganizationDate $today,
+        // HR3c: the month's sales commission goes into a salary run.
+        private readonly SalesCommission $commission,
     ) {}
 
     /**
@@ -192,6 +195,7 @@ class PreparePayrollRun
         $designations = Designation::query()->whereKey($employees->pluck('designation_id')->filter()->unique()->values())->pluck('name', 'id');
         $structures = SalaryStructure::inForce($ids, $periodEnd);
         $due = $run->kind === 'salary' ? $this->advances->due($ids, $run->period) : [];
+        $commission = $run->kind === 'salary' ? $this->commission->forMonth($organizationId, $run->branch_id, $run->period, $ids) : [];
         $existing = $run->lines()->get()->keyBy('employee_id');
 
         $skipped = [];
@@ -224,7 +228,7 @@ class PreparePayrollRun
             } else {
                 $figures = PayrollCalculator::salary(
                     ['basic' => (string) $structure->basic, 'gross' => $structure->gross(), 'tds_monthly' => (string) $structure->tds_monthly, 'pf_enabled' => $structure->pf_enabled],
-                    $attendance, $settings, $manual, $due[$id] ?? '0',
+                    $attendance, $settings, $manual, $due[$id] ?? '0', $commission[$id] ?? null,
                 );
             }
 
@@ -272,7 +276,7 @@ class PreparePayrollRun
     private function figureColumns(array $figures): array
     {
         return array_intersect_key($figures, array_flip([
-            'unpaid_days', 'unpaid_breakdown', 'overtime_hours', 'prorated_gross', 'absence_deduction', 'overtime_pay', 'bonus', 'additions',
+            'unpaid_days', 'unpaid_breakdown', 'overtime_hours', 'prorated_gross', 'absence_deduction', 'overtime_pay', 'bonus', 'commission_sales', 'commission_percent', 'commission', 'additions',
             'tds', 'pf_employee', 'pf_employer', 'advance_recovery', 'other_deductions', 'gross_earned', 'total_deductions', 'rounding', 'net_pay', 'warnings',
         ]));
     }

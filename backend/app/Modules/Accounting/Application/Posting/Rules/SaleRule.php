@@ -87,6 +87,7 @@ final class SaleRule implements PostingRule
             'gift_card' => 'Gift card',
             'loyalty_points' => 'Loyalty points',
             'exchange' => 'Exchange',
+            'layaway' => 'Layaway deposit',
             default => ucfirst(str_replace('_', ' ', $method)),
         };
     }

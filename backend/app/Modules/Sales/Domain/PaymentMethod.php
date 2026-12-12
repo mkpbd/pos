@@ -9,6 +9,8 @@ namespace App\Modules\Sales\Domain;
  * module — like points, they are not money and never go through the payments ledger.
  * POS1c: `exchange` is the value of goods returned at the till paying for the new sale (a
  * payment of the new sale and a refund of its return); it is set by the server only.
+ * LAY1: `layaway` is the deposits a layaway collected earlier (money already in the ledger)
+ * paying the sale made when it is picked up; set by the server only (CompleteLayaway).
  */
 enum PaymentMethod: string
 {
@@ -22,6 +24,7 @@ enum PaymentMethod: string
     case StoreCredit = 'store_credit';
     case GiftCard = 'gift_card';
     case Exchange = 'exchange';
+    case Layaway = 'layaway';
 
     public function label(): string
     {
@@ -35,6 +38,7 @@ enum PaymentMethod: string
             self::StoreCredit => 'Store credit',
             self::GiftCard => 'Gift card',
             self::Exchange => 'Exchange',
+            self::Layaway => 'Layaway deposit',
         };
     }
 
@@ -55,6 +59,12 @@ enum PaymentMethod: string
         return in_array($this, [self::Cash, self::Card, self::MobileBanking, self::BankTransfer, self::Cheque], true);
     }
 
+    /** POS1c / LAY1: set by the server only, never accepted from a client. */
+    public function isInternal(): bool
+    {
+        return in_array($this, [self::Exchange, self::Layaway], true);
+    }
+
     /** TM1: a tender that is nothing without its reference (transfer id, cheque number). */
     public function requiresReference(): bool
     {
@@ -62,12 +72,12 @@ enum PaymentMethod: string
     }
 
     /**
-     * Methods a client may tender at checkout or refund a return with (`exchange` is internal).
+     * Methods a client may tender at checkout or refund a return with (`exchange` and `layaway` are internal).
      *
      * @return list<self>
      */
     public static function tenderable(): array
     {
-        return array_values(array_filter(self::cases(), fn (self $m) => $m !== self::Exchange));
+        return array_values(array_filter(self::cases(), fn (self $m) => ! $m->isInternal()));
     }
 }

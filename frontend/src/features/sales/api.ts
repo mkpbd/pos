@@ -15,6 +15,8 @@ export type SaleHeader = {
   /** `email` (POS1d) fills the "Send receipt" recipient when the document carries it. */
   customer: { id: string; code: string; name: string; phone: string | null; email?: string | null } | null
   cashier: { id: string; name: string | null } | null
+  /** HR3c: the salesperson named at the till when not the cashier; absent from older servers. */
+  sold_by?: { id: string; name: string | null } | null
   tax_mode: 'inclusive' | 'exclusive'
   currency: string
   subtotal: string
@@ -167,7 +169,18 @@ export type Sale = SaleHeader & {
     customer_store_credit_balance?: string | null
     /** BR1: receipt prints so far; the next print is a "COPY" when > 0 (absent on older servers). */
     prints?: number
+    /** LOY2: points earned / redeemed on this sale, the balance now, tier and expiring points (null: walk-in or program off). */
+    loyalty?: ReceiptLoyalty | null
   }
+}
+
+export type ReceiptLoyalty = {
+  earned: number
+  redeemed: number
+  balance: number
+  point_value: string
+  tier: string | null
+  expiring: { points: number; by: string } | null
 }
 
 /**

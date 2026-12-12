@@ -122,6 +122,14 @@ function LoyaltyTab({ customer, currency }: { customer: Customer; currency?: str
         <div><div className="text-xs text-muted-foreground">{tr('customers.loyalty.earned')}</div><div className="font-mono">{data.lifetime_earned}</div></div>
         <div><div className="text-xs text-muted-foreground">{tr('customers.loyalty.redeemed')}</div><div className="font-mono">{data.lifetime_redeemed}</div></div>
       </div>
+      {/* LOY2: tier, the next tier and points about to expire. */}
+      {(data.tier || data.next_tier || data.expiring) && (
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm" data-testid="loyalty-standing">
+          {data.tier && <span>{tr('customers.loyalty.tier', { name: data.tier.name, bonus: String(data.tier.bonus_percent) })}</span>}
+          {data.next_tier && <span className="text-muted-foreground">{tr('customers.loyalty.nextTier', { points: String(data.next_tier.points_needed), name: data.next_tier.name })}</span>}
+          {data.expiring && <span className="text-amber-700 dark:text-amber-400">{tr('customers.loyalty.expiring', { points: String(data.expiring.points), date: date(data.expiring.by) })}</span>}
+        </div>
+      )}
 
       {can('loyalty.manage') && (
         <form onSubmit={submit} noValidate className="grid gap-2 rounded-md border p-3 sm:grid-cols-[7rem_1fr_auto] sm:items-end">

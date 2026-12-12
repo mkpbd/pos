@@ -19,6 +19,8 @@ const packSchema = z.object({
   barcode: z.string().trim().min(1, say('products.validation.barcode')).max(64, say('products.validation.maxChars', { max: 64 })),
   units: z.string().trim().refine(isMoreThanOne, say('products.validation.moreThanOneUnit')),
   pack_name: z.string().trim().min(1, say('products.validation.packName')).max(40, say('products.validation.maxChars', { max: 40 })),
+  /** SC10: the whole pack's selling price ("" = units at the unit price). */
+  price: optionalMoney,
 })
 /** ST2c: from `min_quantity` units on, the unit price is `price`. */
 const tierSchema = z.object({
@@ -137,7 +139,7 @@ export function unitBarcodes(v: Pick<ProductVariant, 'barcodes' | 'packs'>): str
 
 /** ST2c: a saved variant's barcodes sent back unchanged: unit codes, then its packs. */
 export function barcodesInput(v: Pick<ProductVariant, 'barcodes' | 'packs'>): (string | VariantPack)[] {
-  return [...unitBarcodes(v), ...(v.packs ?? []).map((p) => ({ barcode: p.barcode, units: p.units, pack_name: p.pack_name }))]
+  return [...unitBarcodes(v), ...(v.packs ?? []).map((p) => ({ barcode: p.barcode, units: p.units, pack_name: p.pack_name, price: p.price ?? null }))]
 }
 
 /**
@@ -179,7 +181,7 @@ export function toGridValues(product: Product): VariantGridValues {
     weight_grams: v.weight_grams != null ? String(v.weight_grams) : '',
     is_active: v.is_active,
     opening_stock: '',
-    packs: (v.packs ?? []).map((p) => ({ barcode: p.barcode, units: trimDecimal(p.units), pack_name: p.pack_name ?? '' })),
+    packs: (v.packs ?? []).map((p) => ({ barcode: p.barcode, units: trimDecimal(p.units), pack_name: p.pack_name ?? '', price: p.price ?? '' })),
     price_tiers: (v.price_tiers ?? []).map((t) => ({ min_quantity: trimDecimal(t.min_quantity), price: t.price })),
     branch_prices: (v.branch_prices ?? []).map((b) => ({ branch_id: b.branch_id, price: b.price })),
     // A saved variant whose combination is not part of the options any more.
@@ -383,7 +385,7 @@ export function toGridInput(form: VariantGridValues): { input: VariantGridInput;
       ...(v.id ? { id: v.id } : {}),
       option_values: options.length ? v.option_values : {},
       sku: v.sku.trim() || null,
-      barcodes: [...splitBarcodes(v.barcodes), ...v.packs.map((p) => ({ barcode: p.barcode.trim(), units: p.units.trim(), pack_name: p.pack_name.trim() }))],
+      barcodes: [...splitBarcodes(v.barcodes), ...v.packs.map((p) => ({ barcode: p.barcode.trim(), units: p.units.trim(), pack_name: p.pack_name.trim(), price: p.price.trim() || null }))],
       price_tiers: v.price_tiers.map((t) => ({ min_quantity: t.min_quantity.trim(), price: t.price.trim() })),
       branch_prices: v.branch_prices.map((b) => ({ branch_id: b.branch_id, price: b.price.trim() })),
       purchase_price: v.purchase_price.trim(),

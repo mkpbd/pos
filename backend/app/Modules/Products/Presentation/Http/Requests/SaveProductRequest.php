@@ -77,6 +77,8 @@ class SaveProductRequest extends FormRequest
             }],
             'variants.*.barcodes.*.units' => ['sometimes', 'decimal:0,3', 'min:1', 'max:999999'],
             'variants.*.barcodes.*.pack_name' => ['sometimes', 'nullable', 'string', 'max:40'],
+            // SC10: selling price of the whole pack.
+            'variants.*.barcodes.*.price' => ['sometimes', 'nullable', 'decimal:0,2', 'min:0.01', 'max:9999999999999999'],
             'variants.*.price_tiers' => ['sometimes', 'nullable', 'array', 'max:20'],
             'variants.*.price_tiers.*.min_quantity' => ['required', 'decimal:0,3', 'gt:1', 'max:999999999999999'],
             'variants.*.price_tiers.*.price' => $money,

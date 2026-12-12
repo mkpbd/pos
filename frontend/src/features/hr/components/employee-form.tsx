@@ -61,6 +61,8 @@ type Draft = {
   bank_name: string
   bank_account: string
   mobile_wallet: string
+  /** HR3c: '' = none; undefined = not shown to this user (payroll.view), so never sent. */
+  commission_percent: string | undefined
   notes: string
 }
 
@@ -88,6 +90,7 @@ function draftOf(e: EmployeeDetail | undefined, branchId: string): Draft {
     bank_name: e?.bank_name ?? '',
     bank_account: e?.bank_account ?? '',
     mobile_wallet: e?.mobile_wallet ?? '',
+    commission_percent: e === undefined ? '' : e.commission_percent === undefined ? undefined : (e.commission_percent ?? ''),
     notes: e?.notes ?? '',
   }
 }
@@ -197,6 +200,7 @@ function EmployeeForm({ employee, onDone }: { employee?: EmployeeDetail; onDone:
       mobile_wallet: orNull(draft.mobile_wallet),
       notes: orNull(draft.notes),
     }
+    if (draft.commission_percent !== undefined && can('payroll.manage')) input.commission_percent = orNull(draft.commission_percent)
     if (employed) input.status = draft.status
     // Unchanged link: leave it out (the picker needs users.view to change it).
     if (!employee || (draft.user?.id ?? null) !== (employee.user?.id ?? null)) input.user_id = draft.user?.id ?? null
@@ -291,6 +295,11 @@ function EmployeeForm({ employee, onDone }: { employee?: EmployeeDetail; onDone:
         {text('mobile_wallet', t('hr.field.mobileWallet'), { inputMode: 'tel', maxLength: 20 })}
         {text('bank_name', t('hr.field.bankName'), { maxLength: 100 })}
         {text('bank_account', t('hr.field.bankAccount'), { maxLength: 40 })}
+        {draft.commission_percent !== undefined && can('payroll.manage') && (
+          <FormField label={t('hr.field.commissionPercent')} error={errors.commission_percent} hint={t('hr.field.commissionPercent.hint')}>
+            <Input inputMode="decimal" maxLength={6} value={draft.commission_percent} onChange={(e) => set({ commission_percent: e.target.value })} />
+          </FormField>
+        )}
         <FormField label={t('hr.field.notes')} error={errors.notes} className="sm:col-span-2">
           <Textarea rows={2} maxLength={2000} value={draft.notes} onChange={(e) => set({ notes: e.target.value })} />
         </FormField>

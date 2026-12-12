@@ -116,9 +116,16 @@ Expenses module:
 - `expenses` — type, number `EXP-000001` / `INC-000001`, branch, category, amount, method, reference, party, occurred_on, notes, void fields (SC3: `on_account`). Expenses and other income share one table (the planned `incomes` table became `type = income`).
 
 Loyalty module:
-- `loyalty_settings` — one row per organization: is_enabled, spend_amount, points_per_spend, point_value, min_redeem_points.
+- `loyalty_settings` — one row per organization: is_enabled, spend_amount, points_per_spend, point_value, min_redeem_points; LOY2: `expiry_months` (null = never, CHECK 1..120), `birthday_points`.
+- `loyalty_tiers` (LOY2) — organization, name, min_points (lifetime earned threshold), bonus_percent (CHECK 0..500); unique (organization, name) and (organization, min_points).
 - `loyalty_accounts` — balance (may go negative), lifetime_earned, lifetime_redeemed per customer; locked `FOR UPDATE` for every change.
-- `loyalty_transactions` — **points ledger**: type (`earn`, `redeem`, `earn_reversal`, `redeem_reversal`, `refund`, `adjustment`), signed points, balance_after, money value, sale, source document. Append-only (trigger `prevent_loyalty_mutation()`).
+- `loyalty_transactions` — **points ledger**: type (`earn`, `redeem`, `earn_reversal`, `redeem_reversal`, `refund`, `adjustment`, LOY2 `expiry`, `birthday`), signed points, balance_after, money value, sale, LOY2 `order_id` (web order, indexed with type: one earn per order), source document. Append-only (trigger `prevent_loyalty_mutation()`).
+
+Layaways module (LAY1):
+- `layaway_settings` — one row per organization: is_enabled, min_deposit_percent, max_days, forfeit_percent, reminder_days (CHECKed ranges).
+- `layaways` — organization, branch, store, `number` (`LAY-{branch}-000001`, unique per organization), status (`open` / `completed` / `cancelled`), customer (required), currency, tax_mode, subtotal, item / invoice discount totals, tax_total, total, deposit_total, refund_total, forfeit_total, due_date, notes, created_by, completed_sale_id (FK sales), completed_at, cancelled_at / by / reason.
+- `layaway_lines` — the priced cart lines frozen at opening: variant, names, sku, unit, quantity, unit_price, price_source, line_subtotal, discount_amount, tax_rate / amount, line_total, track_stock, unit_cost and the batch `stock_allocations` (jsonb) the set-aside took, so release and the pickup sale carry the same cost.
+- `layaway_payments` — kind (`deposit` / `refund` / `forfeit`), method, wallet, amount, reference, created_by / at; **append-only** (trigger `layaway_payments_append_only`). Deposits and refunds are also payment-ledger entries (sources `layaway_deposit` / `layaway_refund`).
 
 Deviations from the original sketch, by design: no `payment_methods` table (methods are a fixed list; organization-defined methods are added when a concrete need appears); no `cash_movements` table (they are ledger rows).
 
@@ -472,6 +479,31 @@ Unique `ai_insights_scope_unique (organization_id, scope_key, period, period_dat
 
 `json` columns (not `jsonb`): the payloads are written and read whole, never queried. No other module's table changes. The CHECKs and the migration ran with the full suite on PostgreSQL 18 (2026-11-11).
 
+### Sales commission HR3c (implemented)
+
+- **`employees`** adds `commission_percent` numeric(5,2) NULL (CHECK 0–100): the percent of net till sales paid as commission.
+- **`sales`** adds `sold_by_user_id` (FK `users`, set null on delete; NULL = the cashier `created_by` sold it) with index `(organization_id, sold_by_user_id, sold_at)`; commission reads `COALESCE(sold_by_user_id, created_by)`.
+- **`payroll_lines`** adds `commission_sales` numeric(18,2) (the month's net sales the commission was figured on), `commission_percent` numeric(5,2) NULL (at the time), `commission` numeric(14,2) — part of `gross_earned`.
+- Migrations `2027_01_17_100000_add_sold_by_to_sales` (Sales), `2027_01_17_100100_add_sales_commission` (Hr).
+
+### Attendance against the roster HR3b (implemented)
+
+- **`attendance_days`** adds: `shift_id` (FK `hr_shifts`, set null on delete — the shift the day was judged by, NULL = the usual hours), `late_minutes`, `early_minutes` (CHECK ≥ 0), `corrected_at` / `corrected_by` (a manager changed the clock times by hand; a device import then leaves the row alone); `source` CHECK gains `import`.
+- Migration `2027_01_16_100000_add_duty_to_attendance_days`.
+
+### Duty roster HR3a (implemented)
+
+- **`hr_shifts`:**
+  - columns: organization, optional branch, `name`, `code` (upper case; unique per organization), `starts_at` / `ends_at` (`time`), `break_minutes`, `color`, `is_active`, author columns;
+  - CHECK `hr_shifts_values_check`: start ≠ end, break 0–719, colour `#rrggbb`;
+  - an end at or before the start is a night shift ending the next day.
+- **`duty_roster_entries`:**
+  - columns: organization, branch, employee, `date`, `kind` CHECK `shift|off`, `shift_id` (FK restrict), `note`, author columns;
+  - unique (employee, date); index (organization, branch, date);
+  - CHECK `duty_roster_entries_kind_check`: `shift` needs a shift, `off` has none.
+  - A day with no row follows `hr_settings`. Writes lock the existing rows; a unique clash becomes 409 `ROSTER_CHANGED`.
+- Migration `2027_01_15_100000_create_duty_roster_tables`.
+
 ### Payroll HR2 (implemented)
 
 - **`hr_settings`** adds the payroll settings: absence basis, half-day weight, lates per absence, unmarked as, overtime multiplier and hours basis, provident fund percents, net rounding, festival bonus percent / minimum service / pro-rata, `payroll_second_approver`.
@@ -593,6 +625,28 @@ Unique `ai_insights_scope_unique (organization_id, scope_key, period, period_dat
 ### Phone preview links B22c (implemented)
 
 - `builder_preview_links`: organization, builder document, `token_hash` (sha256, unique — the token itself is never stored), `expires_at` (24 h), created by / at, `revoked_at`. At most 5 live links per document, enforced under a lock on the document row.
+
+### Layaways LAY1 (implemented)
+
+Migration `2027_01_18_100000_create_layaways` (Layaways): the four tables above; `sale_payments.method` and `sale_lines.price_source` CHECKs gain `layaway`; `alert_runs.kind` gains `layaway_due`; `sms_messages.purpose` gains `layaway_due`. Stock movement types `layaway` (out, batches allocated, forbids negative stock) and `layaway_release` (in, at the allocated cost). `down` restores the previous CHECK lists `NOT VALID`.
+
+### Loyalty upgrades LOY2 (implemented)
+
+Migrations `2027_01_16_100000_add_loyalty_tiers_expiry_and_birthday` (Loyalty), `2027_01_16_100100_add_customer_date_of_birth` (Customers), `2027_01_16_100200_add_birthday_points_sms_purpose` (Sms).
+
+- `loyalty_settings` + `expiry_months smallint null` (CHECK `loyalty_settings_expiry_months_check`: null or 1..120), `birthday_points integer default 0`.
+- `loyalty_tiers` — id, organization_id (FK), name (40), min_points bigint, bonus_percent smallint default 0 (CHECK `loyalty_tiers_bonus_percent_check` 0..500), timestamps; unique (organization_id, name), unique (organization_id, min_points). Replaced whole on every settings save.
+- `loyalty_transactions` + `order_id uuid null` (FK `orders`), index (order_id, type). Expiry rows: type `expiry`, source_type `expiry`, source_number = the cutoff date. Birthday rows: type `birthday`, source_type `birthday`, source_number = the year (one per customer per year; counted in `lifetime_earned`).
+- `customers` + `date_of_birth date null`.
+- `alert_runs_kind_check` re-created with `loyalty_expiry`, `loyalty_birthday` (one `loyalty:daily` run per organization per local day each).
+- `sms_messages_purpose_check` adds `birthday_points`.
+- Expirable points per customer = max(0, min(balance, sum of credits before the cutoff − sum of all debits ever)): FIFO without per-lot bookkeeping, computed from the ledger at run time.
+
+### Bulk product edits & pack prices SC10 (implemented)
+
+- `product_barcodes.price numeric(18,2) null` — the selling price of the whole pack (only on rows with `units > 1`); must divide into a whole per-unit price. Migration `2027_01_14_100000`.
+- `sale_lines.price_source` CHECK adds `pack` (`2027_01_14_100100`, rebuilt as `sale_lines_price_source_check`).
+- Bulk edits write through the existing `products` / `product_variants` columns inside one transaction with the products locked (`FOR UPDATE`); each product gets an `audit_logs` row `product.bulk_updated`. No new table.
 
 ### Branch receipts & numbering BR1 (implemented)
 

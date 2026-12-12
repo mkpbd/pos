@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { ActivityIcon, SparklesIcon, ChartColumnIcon, LayoutDashboardIcon, BadgePercentIcon, MegaphoneIcon, MessageSquareTextIcon, MonitorSmartphoneIcon, BanknoteIcon, BoxesIcon, BuildingIcon, Building2Icon, ClipboardListIcon, ContactIcon, ContactRoundIcon, FileTextIcon, GiftIcon, GlobeIcon, HandCoinsIcon, ImagesIcon, LandmarkIcon, PackageIcon, PackageXIcon, PhoneOffIcon, ReceiptIcon, ReceiptTextIcon, ScanBarcodeIcon, ScrollTextIcon, ShieldCheckIcon, ShoppingBagIcon, ShoppingCartIcon, StarIcon, StoreIcon, TagsIcon, TicketIcon, TruckIcon, Undo2Icon, UsersIcon, WalletIcon } from 'lucide-react'
+import { ActivityIcon, SparklesIcon, ChartColumnIcon, LayoutDashboardIcon, BadgePercentIcon, MegaphoneIcon, MessageSquareTextIcon, MonitorSmartphoneIcon, BanknoteIcon, BoxesIcon, BuildingIcon, Building2Icon, ClipboardListIcon, ContactIcon, ContactRoundIcon, FileTextIcon, GiftIcon, GlobeIcon, HandCoinsIcon, ImagesIcon, LandmarkIcon, PackageCheckIcon, PackageIcon, PackageXIcon, PhoneOffIcon, ReceiptIcon, ReceiptTextIcon, ScanBarcodeIcon, ScrollTextIcon, ShieldCheckIcon, ShoppingBagIcon, ShoppingCartIcon, StarIcon, StoreIcon, TagsIcon, TicketIcon, TruckIcon, Undo2Icon, UsersIcon, WalletIcon } from 'lucide-react'
 import { effectivePermissions } from '@/features/auth/permissions'
 import type { CurrentUser } from '@/features/auth/types'
 import type { AdminMessageKey } from '@/i18n/types'
@@ -35,6 +35,8 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/marketing', label: 'nav.marketing', icon: MegaphoneIcon, permission: ['marketing.view', 'social.view'] },
   { to: '/reviews', label: 'nav.reviews', icon: StarIcon, permission: 'reviews.view' },
   { to: '/returns', label: 'nav.returns', icon: Undo2Icon, permission: 'returns.view' },
+  // LAY1: layaways (deposits, goods set aside); the till opens them, sales viewers see them.
+  { to: '/layaways', label: 'nav.layaways', icon: PackageCheckIcon, permission: ['pos.sell', 'sales.view'] },
   { to: '/cash-registers', label: 'nav.cashRegisters', icon: WalletIcon, permission: ['cash_registers.view', 'cash_registers.operate', 'cash_registers.manage'] },
   { to: '/payments', label: 'nav.payments', icon: HandCoinsIcon, permission: 'payments.view' },
   { to: '/expenses', label: 'nav.expenses', icon: ReceiptIcon, permission: 'expenses.view' },

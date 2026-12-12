@@ -117,6 +117,11 @@ class RouteGuardsTest extends TestCase
             'POST api/v1/hr/leave-requests', 'POST api/v1/hr/leave-requests/{leaveRequest}/cancel', 'GET api/v1/hr/employees/{employee}/leave-balances',
             // HR2: only the payslips of the caller's own linked employee (MyPayslipController).
             'GET api/v1/hr/me/payslips', 'GET api/v1/hr/me/payslips/{lineId}',
+            // HR3a: the caller's own roster (RosterController::mine).
+            'GET api/v1/hr/me/roster',
+        ],
+        'HR3a: shifts are read with hr.view or attendance.view (RosterController::shifts)' => [
+            'GET api/v1/hr/shifts',
         ],
         'HR2: either of two permissions — HR settings (hr.view / payroll.view / hr.manage / payroll.manage to read; hr.manage for HR fields, payroll.manage for payroll fields) and the employee list (hr.view or payroll.manage)' => [
             'GET api/v1/hr/settings', 'PUT api/v1/hr/settings', 'GET api/v1/hr/employees',

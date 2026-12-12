@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
  */
 class SaveCustomer
 {
-    private const AUDITED = ['code', 'name', 'phone', 'email', 'customer_group_id', 'credit_limit', 'opening_balance', 'tax_number', 'is_active'];
+    private const AUDITED = ['code', 'name', 'phone', 'email', 'customer_group_id', 'credit_limit', 'opening_balance', 'tax_number', 'is_active', 'date_of_birth'];
 
     public function __construct(
         private readonly TenantContext $tenant,
@@ -33,7 +33,7 @@ class SaveCustomer
         return DB::transaction(function () use ($customer, $attributes, $organizationId) {
             $creating = $customer === null;
             $customer ??= new Customer(['organization_id' => $organizationId]);
-            $before = $creating ? [] : $customer->only(self::AUDITED);
+            $before = $creating ? [] : $this->snapshot($customer);
 
             if ($creating && blank($attributes['code'] ?? null)) {
                 $attributes['code'] = $this->sequences->next($organizationId, 'customer', 'CUS-');
@@ -41,12 +41,22 @@ class SaveCustomer
 
             $customer->fill($attributes)->save();
 
-            [$old, $new] = Changes::between($before, $customer->only(self::AUDITED));
+            [$old, $new] = Changes::between($before, $this->snapshot($customer));
             if ($creating || $new !== []) {
                 $this->audit->record($creating ? 'customer.created' : 'customer.updated', $customer, $old, $new);
             }
 
             return $customer;
         });
+    }
+
+    /**
+     * The audited fields as scalars (LOY2: the date of birth as Y-m-d, so Changes compares values).
+     *
+     * @return array<string, mixed>
+     */
+    private function snapshot(Customer $customer): array
+    {
+        return array_map(fn ($value) => $value instanceof \DateTimeInterface ? $value->format('Y-m-d') : $value, $customer->only(self::AUDITED));
     }
 }

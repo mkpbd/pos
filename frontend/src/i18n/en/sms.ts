@@ -141,6 +141,8 @@ export const sms = {
   'sms.eventHint.due_reminder': 'When a customer who owes money is reminded — on the schedule in Organization → Alerts & reminders, or from the customer’s account.',
   'sms.eventHint.cart_reminder': 'When a signed-in shopper with no e-mail address left items in the cart — switch cart reminders on in Online store settings.',
   'sms.eventHint.batch_recall': 'When a batch is recalled with “Text customers” — to every customer who bought from it. The recall can replace the text.',
+  'sms.eventHint.birthday_points': 'When birthday points are credited to a customer — Loyalty program → Birthday points, to customers with a date of birth and a Bangladeshi mobile number, at 9:00 on the day.',
+  'sms.eventHint.layaway_due': 'When a layaway is due — the days before set in Layaways → Settings, on the due date, and weekly while overdue, to customers with a Bangladeshi mobile number, from 10:00.',
 
   'sms.purpose.otp': 'Sign-in / checkout code',
   'sms.purpose.order_placed': 'Order placed',
@@ -152,6 +154,8 @@ export const sms = {
   'sms.purpose.due_reminder': 'Due reminder',
   'sms.purpose.cart_reminder': 'Cart reminder',
   'sms.purpose.batch_recall': 'Batch recall',
+  'sms.purpose.birthday_points': 'Birthday points',
+  'sms.purpose.layaway_due': 'Layaway due',
   'sms.purpose.test': 'Test message',
   'sms.status.queued': 'Queued',
   'sms.status.sent': 'Sent',

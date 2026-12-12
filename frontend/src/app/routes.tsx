@@ -170,6 +170,8 @@ const pages = {
   reconciliations: page(() => import('@/features/accounting/pages/reconcile-pages'), 'ReconciliationsPage'),
   reconcile: page(() => import('@/features/accounting/pages/reconcile-pages'), 'ReconcilePage'),
   loyalty: page(() => import('@/features/loyalty/pages/loyalty-page'), 'LoyaltyPage'),
+  // LAY1: layaways (deposits, set-aside goods, pickup sale).
+  layaways: page(() => import('@/features/layaways/pages/layaways-page'), 'LayawaysPage'),
   // POS1b: gift cards, vouchers and credit notes; issuing and voiding need gift_cards.manage (page and API).
   giftCards: page(() => import('@/features/gift-cards/pages/gift-cards-page'), 'GiftCardsPage'),
   webOrders: page(() => import('@/features/web-orders/pages/web-order-pages'), 'WebOrdersPage'),
@@ -219,6 +221,13 @@ const pages = {
   hrPayrollRun: page(() => import('@/features/hr/pages/payroll-run-page'), 'PayrollRunPage'),
   hrAdvances: page(() => import('@/features/hr/pages/advances-page'), 'AdvancesPage'),
   hrMyPayslips: page(() => import('@/features/hr/pages/my-payslips-page'), 'MyPayslipsPage'),
+  // HR3a: duty roster, shifts and the caller's own roster.
+  hrRoster: page(() => import('@/features/hr/pages/roster-page'), 'RosterPage'),
+  hrShifts: page(() => import('@/features/hr/pages/shifts-page'), 'ShiftsPage'),
+  hrMyRoster: page(() => import('@/features/hr/pages/my-roster-page'), 'MyRosterPage'),
+  // HR3b: the late / absence report.
+  hrLateReport: page(() => import('@/features/hr/pages/late-absence-page'), 'LateAbsencePage'),
+  hrCommission: page(() => import('@/features/hr/pages/commission-page'), 'CommissionPage'),
 }
 
 /** Landed cost vouchers (SC3): creating, editing and posting. Mirrors LANDED_COST_PERMISSIONS.manage. */
@@ -330,6 +339,7 @@ export const routes: RouteObject[] = [
               guarded('hr.view', 'hr/employees/:employeeId', pages.hrEmployee),
               guarded('attendance.view', 'hr/attendance', pages.hrAttendance),
               guarded('attendance.view', 'hr/attendance/summary', pages.hrAttendanceSummary),
+              guarded('attendance.view', 'hr/attendance/late', pages.hrLateReport),
               guarded('leave.request', 'hr/leave', pages.hrMyLeave),
               guarded(['leave.approve', 'hr.view'], 'hr/leave/requests', pages.hrLeaveRequests),
               guarded('hr.view', 'hr/holidays', pages.hrHolidays),
@@ -337,8 +347,13 @@ export const routes: RouteObject[] = [
               guarded('payroll.view', 'hr/payroll', pages.hrPayrollRuns),
               guarded('payroll.view', 'hr/payroll/:runId', pages.hrPayrollRun),
               guarded('payroll.view', 'hr/advances', pages.hrAdvances),
+              guarded('payroll.view', 'hr/commission', pages.hrCommission),
               // HR2 / AC0: the caller's own payslips — the API needs only a linked employee, so no permission here.
               { path: 'hr/payslips', ...pages.hrMyPayslips },
+              guarded('attendance.view', 'hr/roster', pages.hrRoster),
+              guarded(['hr.view', 'attendance.view'], 'hr/shifts', pages.hrShifts),
+              // HR3a: own roster — the API needs only a linked employee, like payslips.
+              { path: 'hr/my-roster', ...pages.hrMyRoster },
               guarded('accounting.view', 'accounting', pages.chartOfAccounts),
               guarded('accounting.view', 'accounting/journals', pages.journals),
               guarded('accounting.manage', 'accounting/journals/new', pages.newJournal),
@@ -351,6 +366,7 @@ export const routes: RouteObject[] = [
               guarded('accounting.view', 'accounting/reconciliations', pages.reconciliations),
               guarded('accounting.view', 'accounting/reconciliations/:reconciliationId', pages.reconcile),
               guarded(['loyalty.view', 'loyalty.manage'], 'loyalty', pages.loyalty),
+              guarded(['pos.sell', 'sales.view'], 'layaways', pages.layaways),
               guarded('gift_cards.view', 'gift-cards', pages.giftCards),
               guarded('products.view', 'products', pages.products),
               // ST1: barcode / price / shelf labels (static segment wins over products/:productId).

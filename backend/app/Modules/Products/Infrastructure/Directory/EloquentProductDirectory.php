@@ -225,9 +225,10 @@ class EloquentProductDirectory implements ProductDirectory
             ->map(fn (Collection $rows) => $rows->map(fn ($t) => ['min_quantity' => (string) $t->min_quantity, 'price' => (string) $t->price])->values()->all());
         // ST2c: pack barcodes (units > 1) a till or purchase line can scan or pick.
         $packs = WhereInChunks::get(DB::table('product_barcodes')->where('organization_id', $organizationId)->where('units', '>', 1)->orderBy('units'),
-            'variant_id', $variants->pluck('id')->all(), ['id', 'variant_id', 'barcode', 'units', 'pack_name'])
+            'variant_id', $variants->pluck('id')->all(), ['id', 'variant_id', 'barcode', 'units', 'pack_name', 'price'])
             ->groupBy('variant_id')
-            ->map(fn (Collection $rows) => $rows->map(fn ($b) => ['id' => (string) $b->id, 'barcode' => (string) $b->barcode, 'units' => (string) $b->units, 'pack_name' => $b->pack_name])->values()->all());
+            // SC10: `price` = the whole pack's selling price (null = units at the unit price).
+            ->map(fn (Collection $rows) => $rows->map(fn ($b) => ['id' => (string) $b->id, 'barcode' => (string) $b->barcode, 'units' => (string) $b->units, 'pack_name' => $b->pack_name, 'price' => $b->price === null ? null : (string) $b->price])->values()->all());
 
         return $variants->mapWithKeys(function (ProductVariant $v) use ($refs, $tiers, $packs) {
             /** @var Product $p */

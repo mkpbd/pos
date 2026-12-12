@@ -48,7 +48,7 @@ class PacksAndPriceListsTest extends TestCase
 
         $product = $this->postJson('/api/v1/products', $this->payload($catalog))->assertCreated()
             ->assertJsonPath('data.variants.0.barcodes', ['UNIT-001', 'CTN-024'])
-            ->assertJsonPath('data.variants.0.packs', fn (array $packs) => self::withoutIds($packs) === [['barcode' => 'CTN-024', 'units' => '24.000', 'pack_name' => 'Carton']])
+            ->assertJsonPath('data.variants.0.packs', fn (array $packs) => self::withoutIds($packs) === [['barcode' => 'CTN-024', 'units' => '24.000', 'pack_name' => 'Carton', 'price' => null]])
             ->json('data');
         $variantId = $product['variants'][0]['id'];
         $this->assertDatabaseHas('product_barcodes', ['barcode' => 'UNIT-001', 'units' => '1.000', 'pack_name' => null]);
@@ -59,7 +59,7 @@ class PacksAndPriceListsTest extends TestCase
             ->assertJsonPath('data.scan_units', '24.000')
             ->assertJsonPath('data.pack_name', 'Carton')
             ->assertJsonPath('data.price', '25.00')
-            ->assertJsonPath('data.packs', fn (array $packs) => self::withoutIds($packs) === [['barcode' => 'CTN-024', 'units' => '24.000', 'pack_name' => 'Carton']]);
+            ->assertJsonPath('data.packs', fn (array $packs) => self::withoutIds($packs) === [['barcode' => 'CTN-024', 'units' => '24.000', 'pack_name' => 'Carton', 'price' => null]]);
         $this->getJson("/api/v1/pos/lookup?store_id={$store}&code=UNIT-001")->assertOk()
             ->assertJsonPath('data.scan_units', '1.000')
             ->assertJsonPath('data.pack_name', null);
@@ -71,13 +71,13 @@ class PacksAndPriceListsTest extends TestCase
         $update = $this->payload($catalog, ['id' => $variantId, 'barcodes' => ['UNIT-001', 'CTN-024', ['barcode' => 'BOX-006', 'units' => '6', 'pack_name' => 'Box']]]);
         $this->putJson("/api/v1/products/{$product['id']}", $update)->assertOk()
             ->assertJsonPath('data.variants.0.packs', fn (array $packs) => self::withoutIds($packs) === [
-                ['barcode' => 'CTN-024', 'units' => '24.000', 'pack_name' => 'Carton'],
-                ['barcode' => 'BOX-006', 'units' => '6.000', 'pack_name' => 'Box'],
+                ['barcode' => 'CTN-024', 'units' => '24.000', 'pack_name' => 'Carton', 'price' => null],
+                ['barcode' => 'BOX-006', 'units' => '6.000', 'pack_name' => 'Box', 'price' => null],
             ]);
         // … an object sets them (here: the carton becomes a unit barcode); changes are audited.
         $update['variants'][0]['barcodes'] = ['UNIT-001', ['barcode' => 'CTN-024', 'units' => '1'], 'BOX-006'];
         $this->putJson("/api/v1/products/{$product['id']}", $update)->assertOk()
-            ->assertJsonPath('data.variants.0.packs', fn (array $packs) => self::withoutIds($packs) === [['barcode' => 'BOX-006', 'units' => '6.000', 'pack_name' => 'Box']]);
+            ->assertJsonPath('data.variants.0.packs', fn (array $packs) => self::withoutIds($packs) === [['barcode' => 'BOX-006', 'units' => '6.000', 'pack_name' => 'Box', 'price' => null]]);
         $audit = collect($this->getJson('/api/v1/audit-logs?action=product.updated')->assertOk()->json('data'))
             ->firstOrFail(fn (array $a) => ($a['new_values']['variants']['MANGO']['packs'] ?? null) === ['BOX-006' => '6.000 Box']);
         $this->assertSame(['BOX-006' => '6.000 Box', 'CTN-024' => '24.000 Carton'], $audit['old_values']['variants']['MANGO']['packs']);
@@ -206,7 +206,7 @@ class PacksAndPriceListsTest extends TestCase
         $variants = $directory->variants($org->id, [$variantId, $plainId]);
         $this->assertSame('22.00', $variants[$variantId]['wholesale_price']);
         $this->assertSame([['min_quantity' => '6.000', 'price' => '23.50'], ['min_quantity' => '12.000', 'price' => '21.00']], $variants[$variantId]['price_tiers']);
-        $this->assertSame([['barcode' => 'CTN-024', 'units' => '24.000', 'pack_name' => 'Carton']], self::withoutIds($variants[$variantId]['packs']));
+        $this->assertSame([['barcode' => 'CTN-024', 'units' => '24.000', 'pack_name' => 'Carton', 'price' => null]], self::withoutIds($variants[$variantId]['packs']));
         // SC8: each pack carries its barcode row id (a purchase line's pack_barcode_id).
         $this->assertTrue(Str::isUuid($variants[$variantId]['packs'][0]['id']));
         $this->assertNull($variants[$plainId]['wholesale_price']);

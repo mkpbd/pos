@@ -50,6 +50,8 @@ export type CartLineInput = {
 export type CartInput = {
   store_id: string
   customer_id: string | null
+  /** HR3c: the salesperson when not the cashier (sales commission); omitted / null = the cashier. */
+  sold_by_user_id?: string | null
   lines: CartLineInput[]
   /** Omitted = the customer's group discount applies automatically; null = none. */
   invoice_discount?: DiscountInput | null
@@ -96,7 +98,7 @@ export type PricedLine = {
  * POS1a: `catalog` list price (or the branch price), `override` changed at the till, `open` typed at the till.
  * ST2c: `wholesale` a wholesale customer's price, `tier` a quantity break.
  */
-export type PriceSource = 'catalog' | 'wholesale' | 'tier' | 'override' | 'open'
+export type PriceSource = 'catalog' | 'wholesale' | 'tier' | 'pack' | 'override' | 'open'
 
 /** POS1a: the coupon's state in the preview. */
 export type PricedCoupon = { code: string; status: 'applied' | 'invalid' | 'not_applicable'; reason?: string | null; message: string | null }
@@ -176,6 +178,17 @@ export const posKeys = {
   stock: (storeId: string, variantId: string) => ['pos', 'stock', storeId, variantId] as const,
   price: (cart: CartInput) => ['pos', 'price', cart] as const,
   held: ['pos', 'held'] as const,
+  salespeople: (storeId: string) => ['pos', 'salespeople', storeId] as const,
+}
+
+/** HR3c: who the till may name as the salesperson in the store's branch. */
+export function useSalespeopleQuery(storeId: string | null, enabled = true) {
+  return useQuery({
+    queryKey: posKeys.salespeople(storeId ?? ''),
+    queryFn: ({ signal }) => api.get<{ id: string; name: string }[]>('/pos/salespeople', { signal, query: { store_id: storeId } }).then((r) => r.data),
+    enabled: enabled && !!storeId,
+    staleTime: 5 * 60_000,
+  })
 }
 
 export function usePosCatalogQuery(params: { store_id: string | null; category_id?: string; search?: string; page: number }) {

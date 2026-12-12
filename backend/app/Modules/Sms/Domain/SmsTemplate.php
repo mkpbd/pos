@@ -18,12 +18,12 @@ namespace App\Modules\Sms\Domain;
  */
 final class SmsTemplate
 {
-    public const PLACEHOLDERS = ['shop', 'name', 'order', 'total', 'link', 'courier', 'tracking', 'tracking_link', 'invoice', 'due', 'product', 'batch', 'shop_phone'];
+    public const PLACEHOLDERS = ['shop', 'name', 'order', 'total', 'link', 'courier', 'tracking', 'tracking_link', 'invoice', 'due', 'product', 'batch', 'shop_phone', 'points', 'date'];
 
     public const MAX_LENGTH = 480;
 
     /** Events switched on until the merchant changes them (payment confirmations are off). */
-    public const ENABLED_BY_DEFAULT = ['order_placed' => true, 'order_confirmed' => false, 'order_shipped' => true, 'order_delivered' => true, 'order_cancelled' => true, 'sale_receipt' => true, 'due_reminder' => true, 'cart_reminder' => true, 'batch_recall' => true];
+    public const ENABLED_BY_DEFAULT = ['order_placed' => true, 'order_confirmed' => false, 'order_shipped' => true, 'order_delivered' => true, 'order_cancelled' => true, 'sale_receipt' => true, 'due_reminder' => true, 'cart_reminder' => true, 'batch_recall' => true, 'birthday_points' => true, 'layaway_due' => true];
 
     /**
      * @param  array<string, string|int|float|null>  $vars
@@ -81,6 +81,14 @@ final class SmsTemplate
             'cart_reminder' => [
                 'en' => '{shop}: Hi {name}, you left something in your cart. Complete your order: {link}',
                 'bn' => '{shop}: প্রিয় {name}, আপনার কার্টে কিছু পণ্য রয়ে গেছে। অর্ডার সম্পন্ন করুন: {link}',
+            ],
+            'birthday_points' => [
+                'en' => '{shop}: Happy birthday, {name}! We have added {points} points to your account. Enjoy them on your next visit.',
+                'bn' => '{shop}: শুভ জন্মদিন, {name}! আপনার অ্যাকাউন্টে {points} পয়েন্ট যোগ করা হয়েছে। পরের কেনাকাটায় ব্যবহার করুন।',
+            ],
+            'layaway_due' => [
+                'en' => '{shop}: Dear {name}, Tk {due} is left to pay on layaway {order} by {date}. Please visit us to collect your items.',
+                'bn' => '{shop}: প্রিয় {name}, লে-অ্যাওয়ে {order}-এ {date}-এর মধ্যে ৳{due} পরিশোধ বাকি। পণ্য নিতে আমাদের দোকানে আসুন।',
             ],
             'batch_recall' => [
                 'en' => '{shop}: Important - {product}, batch {batch}, has been recalled. Please stop using it and bring it back for a refund or replacement. Call {shop_phone}',

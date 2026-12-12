@@ -35,6 +35,8 @@ class PaymentsLedgerCoverageTest extends TestCase
         'cash_in' => 'cash_in',
         'cash_out' => 'cash_out',
         'safe_drop' => 'safe_drop',
+        'layaway_deposit' => 'layaway_deposit',
+        'layaway_refund' => 'layaway_refund',
         'online_order' => 'web_order_payment',
         'online_order_refund' => 'web_order_refund',
     ];

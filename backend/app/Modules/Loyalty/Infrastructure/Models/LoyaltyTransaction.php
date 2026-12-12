@@ -11,7 +11,8 @@ use Illuminate\Support\Carbon;
 use LogicException;
 
 /**
- * One points movement. Append-only (mirrors the PostgreSQL trigger).
+ * One points movement. Append-only (mirrors the PostgreSQL trigger). Types: earn, redeem,
+ * earn_reversal, redeem_reversal, refund, adjustment, and LOY2 expiry (negative), birthday.
  *
  * @property string $id
  * @property string $customer_id
@@ -20,6 +21,7 @@ use LogicException;
  * @property int $balance_after
  * @property ?string $value
  * @property ?string $sale_id
+ * @property ?string $order_id LOY2: the delivered web order the points were earned on
  * @property string $source_type
  * @property ?string $source_id
  * @property ?string $source_number
@@ -29,7 +31,7 @@ use LogicException;
  */
 #[Table(timestamps: false)]
 #[Fillable([
-    'organization_id', 'customer_id', 'type', 'points', 'balance_after', 'value', 'sale_id',
+    'organization_id', 'customer_id', 'type', 'points', 'balance_after', 'value', 'sale_id', 'order_id',
     'source_type', 'source_id', 'source_number', 'notes', 'created_by', 'created_at',
 ])]
 class LoyaltyTransaction extends Model

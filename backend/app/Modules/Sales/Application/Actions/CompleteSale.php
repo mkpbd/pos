@@ -21,6 +21,7 @@ use App\Modules\Sales\Application\Services\SalesContext;
 use App\Modules\Sales\Application\Services\StoredValueTenders;
 use App\Modules\Sales\Application\Services\TillCheckout;
 use App\Modules\Sales\Domain\ExchangeTender;
+use App\Modules\Sales\Domain\LayawayTender;
 use App\Modules\Sales\Domain\PaymentMethod;
 use App\Modules\Sales\Domain\PaymentSettlement;
 use App\Modules\Sales\Domain\SaleStatus;
@@ -35,6 +36,7 @@ use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
 use App\Modules\Shared\Domain\MobileWallet;
 use App\Modules\Shared\Domain\ValueObjects\Decimal;
 use App\Modules\Shared\Domain\ValueObjects\Money;
+use App\Modules\Users\Application\Contracts\UserDirectory;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -71,28 +73,32 @@ class CompleteSale
         private readonly SerialRegister $serialRegister,
         // ACC1: the sale's journal is posted after commit.
         private readonly JournalPoster $journals,
+        // HR3c: the salesperson must be able to sell in the store's branch.
+        private readonly UserDirectory $users,
     ) {}
 
     /**
      * @param  array{store_id: string, customer_id?: ?string, lines: list<array{variant_id: string, quantity: string, discount?: ?array{type: string, value: string}, serials?: ?list<string>}>, invoice_discount?: ?array{type: string, value: string}, notes?: ?string, payments: list<array{method: string, amount: string, reference?: ?string, wallet?: ?string}>}  $data
      * @param  ?ExchangeTender  $exchange  POS1c (ExchangeItems only): the returned value paying part of the sale
+     * @param  ?LayawayTender  $layaway  LAY1 (CompleteLayaway only): the deposits paying part of the pickup sale
      *
      * @throws ValidationException|BusinessRuleViolation
      */
-    public function __invoke(TenantUser $actor, array $data, ?ExchangeTender $exchange = null): Sale
+    public function __invoke(TenantUser $actor, array $data, ?ExchangeTender $exchange = null, ?LayawayTender $layaway = null): Sale
     {
         // POS1a: priced inside the transaction, so promotion usage limits count under their locks.
-        return DB::transaction(fn () => $this->complete($actor, $data, $exchange));
+        return DB::transaction(fn () => $this->complete($actor, $data, $exchange, $layaway));
     }
 
     /**
      * @param  array<string, mixed>  $data
      */
-    private function complete(TenantUser $actor, array $data, ?ExchangeTender $exchange): Sale
+    private function complete(TenantUser $actor, array $data, ?ExchangeTender $exchange, ?LayawayTender $layaway): Sale
     {
         $organizationId = $this->context->organizationId();
         $store = $this->storeAccess->require($actor, $data['store_id']);
         [$priced, $variants, $customer, $till] = $this->tillCheckout->price($actor, $store, $data);
+        $soldBy = $this->salesperson($actor, $store['branch_id'], $data['sold_by_user_id'] ?? null);
         if (($priced['coupon']['status'] ?? null) === 'invalid') {
             throw new BusinessRuleViolation('COUPON_INVALID', $priced['coupon']['message'] ?? 'This coupon code is not valid.', [
                 'code' => $priced['coupon']['code'],
@@ -118,6 +124,13 @@ class CompleteSale
             }
             array_unshift($tenders, ['method' => PaymentMethod::Exchange, 'amount' => $exchange->amount, 'reference' => $exchange->returnNumber]);
         }
+        // LAY1: the layaway's deposits come first too (money taken earlier; never change).
+        if ($layaway !== null && ! Decimal::isZero($layaway->amount)) {
+            if (Money::of($layaway->amount, $currency)->greaterThan(Money::of($priced['total'], $currency))) {
+                throw new LogicException("The layaway deposits {$layaway->amount} exceed the sale total {$priced['total']}.");
+            }
+            array_unshift($tenders, ['method' => PaymentMethod::Layaway, 'amount' => $layaway->amount, 'reference' => $layaway->layawayNumber]);
+        }
         $settlement = PaymentSettlement::settle(Money::of($priced['total'], $currency), $tenders, $priced['cash_rounding'] ?? null);
 
         $hasDue = Decimal::compare($settlement['due'], '0') > 0;
@@ -136,7 +149,7 @@ class CompleteSale
             throw new BusinessRuleViolation('CUSTOMER_REQUIRED', 'Choose the customer whose loyalty points are redeemed.');
         }
 
-        return DB::transaction(function () use ($actor, $organizationId, $store, $priced, $variants, $customer, $serials, $settlement, $hasDue, $redeemed, $data, $till, $exchange) {
+        return DB::transaction(function () use ($actor, $organizationId, $store, $priced, $variants, $customer, $serials, $settlement, $hasDue, $redeemed, $data, $till, $exchange, $soldBy) {
             $this->payments->requireSession($actor, $store['branch_id']);
             if ($hasDue) {
                 $this->assertCredit($customer, $settlement['due']);
@@ -170,6 +183,7 @@ class CompleteSale
                 'store_id' => $store['id'],
                 'number' => $number,
                 'customer_id' => $customer['id'] ?? null,
+                'sold_by_user_id' => $soldBy,
                 'status' => SaleStatus::Completed,
                 'tax_mode' => $priced['tax_mode'],
                 'currency' => $priced['currency'],
@@ -369,6 +383,23 @@ class CompleteSale
         }
 
         return $result;
+    }
+
+    /**
+     * HR3c: the salesperson of the sale — null when the cashier sold it themselves. Must be an
+     * active user who may sell in the store's branch.
+     */
+    private function salesperson(TenantUser $actor, string $branchId, ?string $userId): ?string
+    {
+        if ($userId === null || $userId === (string) $actor->getAuthIdentifier()) {
+            return null;
+        }
+        $organizationId = $this->context->organizationId();
+        if (! $this->users->withPermissionInBranch($organizationId, 'pos.sell', $branchId)->contains('id', $userId)) {
+            throw ValidationException::withMessages(['sold_by_user_id' => ['The selected salesperson cannot sell in this store.']]);
+        }
+
+        return $userId;
     }
 
     /**

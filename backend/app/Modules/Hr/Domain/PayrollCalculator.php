@@ -18,7 +18,7 @@ use App\Modules\Shared\Domain\ValueObjects\Decimal;
  *  - advance recovery = the due installments.
  * Bonus line: the bonus only (TDS 0 unless edited; no attendance deductions, PF or recovery).
  *
- * gross earned = prorated gross − absence deduction + overtime + bonus + additions. Deductions are
+ * gross earned = prorated gross − absence deduction + overtime + bonus + commission (HR3c) + additions. Deductions are
  * taken in the order TDS, PF, other deductions, advance recovery, each at most what is left, so the
  * net is never negative (warnings `net_capped` / `advance_capped`). net = gross earned − deductions,
  * rounded per round_net_to (the difference is `rounding`, booked to the salaries expense).
@@ -31,9 +31,10 @@ final class PayrollCalculator
      * @param  array<string, mixed>  $settings  HrSettings::get()
      * @param  array{additions: string, other_deductions: string, tds: ?string, advance_recovery: ?string}  $manual  NULL tds / advance_recovery = automatic
      * @param  string  $advanceDue  the employee's due installments this period
+     * @param  ?array{net: string, percent: string, commission: string}  $commission  HR3c: the month's sales commission (SalesCommission row: net sales, percent, amount), null = none
      * @return array<string, mixed>
      */
-    public static function salary(array $structure, array $attendance, array $settings, array $manual, string $advanceDue): array
+    public static function salary(array $structure, array $attendance, array $settings, array $manual, string $advanceDue, ?array $commission = null): array
     {
         $days = (string) $attendance['days_in_month'];
         $employed = (string) $attendance['employment_days'];
@@ -75,6 +76,9 @@ final class PayrollCalculator
             'absence_deduction' => $absence,
             'overtime_pay' => $overtime,
             'bonus' => '0.00',
+            'commission_sales' => $commission === null ? '0.00' : Decimal::round($commission['net'], 2),
+            'commission_percent' => $commission === null ? null : Decimal::round($commission['percent'], 2),
+            'commission' => $commission === null ? '0.00' : Decimal::round($commission['commission'], 2),
             'additions' => Decimal::round($manual['additions'], 2),
             'pf_employer' => Decimal::div(Decimal::mul($pfBasic, $settings['pf_employer_percent'], 4), '100', 2),
         ];
@@ -102,6 +106,9 @@ final class PayrollCalculator
             'absence_deduction' => '0.00',
             'overtime_pay' => '0.00',
             'bonus' => Decimal::round($bonus, 2),
+            'commission_sales' => '0.00',
+            'commission_percent' => null,
+            'commission' => '0.00',
             'additions' => Decimal::round($manual['additions'], 2),
             'pf_employer' => '0.00',
         ];
@@ -137,6 +144,7 @@ final class PayrollCalculator
     private static function totals(array $figures, array $deductions, array $settings, array $warnings): array
     {
         $gross = Decimal::add(Decimal::add(Decimal::sub($figures['prorated_gross'], $figures['absence_deduction'], 2), $figures['overtime_pay'], 2), Decimal::add($figures['bonus'], $figures['additions'], 2), 2);
+        $gross = Decimal::add($gross, $figures['commission'], 2);
         $left = $gross;
         $total = '0.00';
         foreach ($deductions as $key => $wanted) {

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { Link, useNavigate } from 'react-router'
-import { ImageIcon, PlusIcon, SearchIcon, SparklesIcon, TagIcon } from 'lucide-react'
+import { ImageIcon, PencilIcon, PlusIcon, SearchIcon, SparklesIcon, TagIcon } from 'lucide-react'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageHeader } from '@/components/common/page-header'
 import { PaginationBar } from '@/components/common/pagination-bar'
@@ -18,7 +18,8 @@ import { useAuth, useCan } from '@/features/auth/use-auth'
 import { flattenCategoryTree, useCatalogList } from '@/features/catalog/api'
 import { ImportButton } from '@/features/imports/components/import-button'
 import { AI_HELP_PATH, aiSwitchedOn, MAX_BATCH_SUBJECTS } from '@/features/online-catalog/ai-help/model'
-import { productListQuery, useProductsQuery, useRestoreProductMutation } from '@/features/products/api'
+import { BULK_MAX_PRODUCTS, productListQuery, useProductsQuery, useRestoreProductMutation } from '@/features/products/api'
+import { BulkEditDialog } from '@/features/products/components/bulk-edit-dialog'
 import { errorMessage } from '@/i18n/api-errors'
 import { useI18n, type I18n } from '@/i18n/use-i18n'
 import { compareDecimal } from '@/lib/money'
@@ -46,6 +47,9 @@ export function ProductsPage() {
   const canWriteDrafts = aiSwitchedOn(me) && can('online_catalog.manage')
   const navigate = useNavigate()
   const [chosen, setChosen] = useState<{ id: string; name: string }[]>([])
+  // SC10: "Edit selected" for product editors; the AI draft cap still applies to that button.
+  const [bulkEditing, setBulkEditing] = useState(false)
+  const selectionCap = canEdit ? BULK_MAX_PRODUCTS : MAX_BATCH_SUBJECTS
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [categoryId, setCategoryId] = useState(ALL)
@@ -58,16 +62,16 @@ export function ProductsPage() {
 
   const filters = { search: debouncedSearch || undefined, category_id: categoryId === ALL ? undefined : categoryId, archived }
   const { data, error, isPending, refetch } = useProductsQuery({ page, ...filters })
-  const selectable = canWriteDrafts && !archived ? (data?.items ?? []) : []
+  const selectable = (canWriteDrafts || canEdit) && !archived ? (data?.items ?? []) : []
   const showSelect = selectable.length > 0
   const pageAllChosen = showSelect && selectable.every((p) => chosen.some((c) => c.id === p.id))
   const pageSomeChosen = selectable.some((p) => chosen.some((c) => c.id === p.id))
   const toggle = (product: { id: string; name: string }, on: boolean) =>
-    setChosen((list) => (on ? (list.length >= MAX_BATCH_SUBJECTS || list.some((c) => c.id === product.id) ? list : [...list, { id: product.id, name: product.name }]) : list.filter((c) => c.id !== product.id)))
+    setChosen((list) => (on ? (list.length >= selectionCap || list.some((c) => c.id === product.id) ? list : [...list, { id: product.id, name: product.name }]) : list.filter((c) => c.id !== product.id)))
   const togglePage = (on: boolean) =>
     setChosen((list) =>
       on
-        ? [...list, ...selectable.filter((p) => !list.some((c) => c.id === p.id)).map((p) => ({ id: p.id, name: p.name }))].slice(0, MAX_BATCH_SUBJECTS)
+        ? [...list, ...selectable.filter((p) => !list.some((c) => c.id === p.id)).map((p) => ({ id: p.id, name: p.name }))].slice(0, selectionCap)
         : list.filter((c) => !selectable.some((p) => p.id === c.id)),
     )
 
@@ -109,13 +113,21 @@ export function ProductsPage() {
         </div>
       </div>
 
-      {canWriteDrafts && chosen.length > 0 && (
+      {(canWriteDrafts || canEdit) && chosen.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/40 p-2" role="region" aria-label={t('products.bulk.label')}>
-          <span className="px-1 text-sm font-medium" aria-live="polite">{t(chosen.length >= MAX_BATCH_SUBJECTS ? 'products.bulk.selectedMax' : 'products.bulk.selected', { count: chosen.length })}</span>
-          <Button size="sm" onClick={() => navigate(`${AI_HELP_PATH}?tab=drafts`, { state: { aiDraftProducts: chosen } })}>
-            <SparklesIcon data-icon="inline-start" /> {t('products.bulk.aiDrafts')}
-          </Button>
+          <span className="px-1 text-sm font-medium" aria-live="polite">{t(chosen.length >= selectionCap ? 'products.bulk.selectedMax' : 'products.bulk.selected', { count: chosen.length })}</span>
+          {canEdit && (
+            <Button size="sm" onClick={() => setBulkEditing(true)}>
+              <PencilIcon data-icon="inline-start" /> {t('products.bulk.edit')}
+            </Button>
+          )}
+          {canWriteDrafts && (
+            <Button size="sm" variant={canEdit ? 'outline' : 'default'} disabled={chosen.length > MAX_BATCH_SUBJECTS} onClick={() => navigate(`${AI_HELP_PATH}?tab=drafts`, { state: { aiDraftProducts: chosen } })}>
+              <SparklesIcon data-icon="inline-start" /> {t('products.bulk.aiDrafts')}
+            </Button>
+          )}
           <Button size="sm" variant="ghost" onClick={() => setChosen([])}>{t('products.bulk.clear')}</Button>
+          {canEdit && <BulkEditDialog open={bulkEditing} onOpenChange={setBulkEditing} products={chosen} onDone={() => setChosen([])} />}
         </div>
       )}
 
@@ -159,7 +171,7 @@ export function ProductsPage() {
                           <Checkbox
                             aria-label={t('products.select', { name: product.name })}
                             checked={chosen.some((c) => c.id === product.id)}
-                            disabled={chosen.length >= MAX_BATCH_SUBJECTS && !chosen.some((c) => c.id === product.id)}
+                            disabled={chosen.length >= selectionCap && !chosen.some((c) => c.id === product.id)}
                             onCheckedChange={(v) => toggle(product, v === true)}
                           />
                         </TableCell>

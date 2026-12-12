@@ -10,6 +10,7 @@ use App\Modules\Marketing\Application\Contracts\ConversionOrders;
 use App\Modules\Orders\Application\Contracts\CustomerOrderStatus;
 use App\Modules\Orders\Application\Contracts\OrderBaskets;
 use App\Modules\Orders\Application\Contracts\OrderLineReviews;
+use App\Modules\Orders\Application\Contracts\OrderLoyalty;
 use App\Modules\Orders\Application\Contracts\OrderPreviews;
 use App\Modules\Orders\Application\Contracts\PurchaseVerifier;
 use App\Modules\Orders\Application\Events\OrderCancelledByCustomer;
@@ -19,6 +20,7 @@ use App\Modules\Orders\Application\Events\OrderReturnRequested;
 use App\Modules\Orders\Application\Events\OrderReturnUpdated;
 use App\Modules\Orders\Application\Events\OrderStatusChanged;
 use App\Modules\Orders\Application\Services\NoOrderLineReviews;
+use App\Modules\Orders\Application\Services\NoOrderLoyalty;
 use App\Modules\Orders\Infrastructure\Console\ExpirePendingOrdersCommand;
 use App\Modules\Orders\Infrastructure\EloquentAttributedOrders;
 use App\Modules\Orders\Infrastructure\EloquentConversionOrders;
@@ -63,6 +65,8 @@ class OrdersServiceProvider extends ModuleServiceProvider
         $this->app->bind(CustomerWebOrders::class, EloquentCustomerWebOrders::class);
         // Replaced by the Reviews module when it is installed.
         $this->app->bindIf(OrderLineReviews::class, NoOrderLineReviews::class);
+        // LOY2: replaced by the Loyalty module (points on delivered web orders).
+        $this->app->bindIf(OrderLoyalty::class, NoOrderLoyalty::class);
         // P1b: web orders as baskets for "frequently bought together" (OnlineCatalog).
         $this->app->bind(OrderBaskets::class, EloquentOrderBaskets::class);
         // P2a: web orders by campaign attribution (declared by Marketing).

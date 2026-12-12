@@ -36,6 +36,7 @@ import { reports } from './bn/reports'
 import { accounting } from './bn/accounting'
 import { payments } from './bn/payments'
 import { loyalty } from './bn/loyalty'
+import { layaways } from './bn/layaways'
 import { promotions } from './bn/promotions'
 import { ai } from './bn/ai'
 import { sms } from './bn/sms'
@@ -109,6 +110,7 @@ export const bn: Translations<typeof en> = {
   ...accounting,
   ...payments,
   ...loyalty,
+  ...layaways,
   ...promotions,
   ...ai,
   ...sms,

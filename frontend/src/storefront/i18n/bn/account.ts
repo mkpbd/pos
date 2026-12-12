@@ -123,6 +123,10 @@ export const account: Translations<typeof en> = {
   'account.overview.title': 'আমার অ্যাকাউন্ট',
   'account.overview.hello': 'হ্যালো, {name}!',
   'account.overview.signedInAs': '{email} হিসেবে সাইন ইন করা আছে',
+  'account.points.balance': '{points} লয়্যালটি পয়েন্ট',
+  'account.points.hint': 'দোকানে ও অনলাইনে কেনাকাটায় অর্জিত; কাউন্টারে খরচ করুন।',
+  'account.points.nextTier': '{tier} হতে আর {points} পয়েন্ট।',
+  'account.points.expiring': '{points} পয়েন্টের মেয়াদ {date}-এর মধ্যে শেষ হবে।',
 
   'account.profile.title': 'প্রোফাইল',
   'account.profile.loading': 'আপনার প্রোফাইল লোড হচ্ছে',

@@ -124,6 +124,7 @@ describe('Month summary (HR1)', () => {
   const row = {
     employee_id: 'e-1', code: 'EMP-000001', name: 'Karim Mia', days_in_month: 30, employment_days: 30, present: 20, late: 2, half_day: 1, absent: 1,
     leave_paid: '1.5', leave_unpaid: '0.0', holidays: 1, weekly_off: 4, unmarked: 0, worked_minutes: 12000, worked_hours: '200.00', overtime_minutes: 90, overtime_hours: '1.50',
+    late_minutes: 35, early_leave: 1, early_minutes: 20,
   }
 
   it('shows the counts per employee for the chosen month', async () => {
@@ -146,9 +147,9 @@ describe('Month summary (HR1)', () => {
   })
 
   it('builds the CSV with a BOM and quoted cells', () => {
-    const csv = summaryCsv([{ ...row, name: 'Mia, Karim' }], ['Code', 'Employee', ...Array.from({ length: 11 }, (_, i) => `c${i}`)])
+    const csv = summaryCsv([{ ...row, name: 'Mia, Karim' }], ['Code', 'Employee', ...Array.from({ length: 13 }, (_, i) => `c${i}`)])
     expect(csv.startsWith('﻿Code,Employee,c0')).toBe(true)
-    expect(csv).toContain('EMP-000001,"Mia, Karim",20,2,1,1,1.5,0.0,1,4,0,200.00,1.50')
+    expect(csv).toContain('EMP-000001,"Mia, Karim",20,2,1,1,1.5,0.0,1,4,0,200.00,1.50,35,1')
   })
 })
 

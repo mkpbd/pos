@@ -225,11 +225,11 @@ class PayrollRunController
         $data = $request->validate(['format' => ['sometimes', Rule::in(['pdf', 'csv'])]]);
         if (($data['format'] ?? 'pdf') === 'csv') {
             $rows = [['Code', 'Name', 'Designation', 'Gross', 'Days in month', 'Employment days', 'Unpaid days', 'Prorated gross', 'Absence deduction',
-                'Overtime hours', 'Overtime pay', 'Bonus', 'Additions', 'Gross earned', 'TDS', 'PF (employee)', 'PF (employer)', 'Advance recovery',
+                'Overtime hours', 'Overtime pay', 'Bonus', 'Commission sales', 'Commission', 'Additions', 'Gross earned', 'TDS', 'PF (employee)', 'PF (employer)', 'Advance recovery',
                 'Other deductions', 'Total deductions', 'Rounding', 'Net pay', 'Paid', 'Paid by', 'Account']];
             foreach ($payrollRun->lines()->orderBy('employee_name')->orderBy('employee_code')->get() as $l) {
                 $rows[] = [$l->employee_code, $l->employee_name, $l->designation, $l->structure_gross, $l->days_in_month, $l->employment_days, $l->unpaid_days,
-                    $l->prorated_gross, $l->absence_deduction, $l->overtime_hours, $l->overtime_pay, $l->bonus, $l->additions, $l->gross_earned, $l->tds,
+                    $l->prorated_gross, $l->absence_deduction, $l->overtime_hours, $l->overtime_pay, $l->bonus, $l->commission_sales, $l->commission, $l->additions, $l->gross_earned, $l->tds,
                     $l->pf_employee, $l->pf_employer, $l->advance_recovery, $l->other_deductions, $l->total_deductions, $l->rounding, $l->net_pay,
                     $l->paid_amount, $l->payment_method, $l->account_masked];
             }

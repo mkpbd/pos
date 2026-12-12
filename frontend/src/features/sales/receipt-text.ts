@@ -5,6 +5,7 @@
  * English is exactly what the receipts printed before; Bangla keeps Latin digits and the shared
  * money formatter. Product, customer, offer and shop names print as entered.
  */
+import type { ReceiptLoyalty } from '@/features/sales/api'
 import { paymentRowLabel } from '@/features/sales/payment-label'
 
 export type ReceiptLanguage = 'en' | 'bn'
@@ -51,6 +52,9 @@ const EN = {
   balanceDue: 'Balance due',
   youSaved: 'You saved',
   storeCreditLeft: 'Store credit left',
+  pointsEarned: 'Points earned',
+  pointsBalance: 'Points balance',
+  pointsExpiring: 'Points expiring by {date}',
   thanks: 'Thank you for shopping with us!',
   online: 'Your receipt online:',
   exchangeFor: 'Exchange for {sale} ({return})',
@@ -120,6 +124,9 @@ const BN: Record<ReceiptTextKey, string> = {
   balanceDue: 'বাকি',
   youSaved: 'আপনার সাশ্রয়',
   storeCreditLeft: 'অবশিষ্ট স্টোর ক্রেডিট',
+  pointsEarned: 'অর্জিত পয়েন্ট',
+  pointsBalance: 'পয়েন্ট ব্যালান্স',
+  pointsExpiring: '{date}-এর মধ্যে মেয়াদ শেষ',
   thanks: 'কেনাকাটার জন্য ধন্যবাদ!',
   online: 'অনলাইনে আপনার রসিদ:',
   exchangeFor: '{sale} ({return})-এর এক্সচেঞ্জ',
@@ -190,4 +197,14 @@ export function receiptText(language: ReceiptLanguage): ReceiptText {
       ? { ...p, method_label: BN_METHODS[p.method] ?? null, wallet_label: p.wallet ? BN_WALLETS[p.wallet] ?? p.wallet_label : null }
       : p),
   }
+}
+
+/** LOY2: the points rows print when the sale earned or spent points or the customer has some. */
+export function showPoints(loyalty: ReceiptLoyalty | null | undefined, payments: { method: string }[]): loyalty is ReceiptLoyalty {
+  return !!loyalty && (loyalty.earned !== 0 || loyalty.balance > 0 || payments.some((p) => p.method === 'loyalty_points'))
+}
+
+/** "42 (Gold)" — the balance with the tier when the customer has one. */
+export function pointsBalanceText(loyalty: ReceiptLoyalty): string {
+  return loyalty.tier ? `${loyalty.balance} (${loyalty.tier})` : String(loyalty.balance)
 }

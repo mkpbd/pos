@@ -157,6 +157,8 @@ class AttendanceTest extends TestCase
             'employee_id' => $karim['id'], 'code' => $karim['code'], 'name' => 'Karim Uddin', 'days_in_month' => 30, 'employment_days' => 30,
             'present' => 1, 'late' => 1, 'half_day' => 1, 'absent' => 1, 'leave_paid' => '2.0', 'leave_unpaid' => '0.5', 'holidays' => 1, 'weekly_off' => 4,
             'unmarked' => 18, 'worked_minutes' => 1020, 'worked_hours' => '17.00', 'overtime_minutes' => 60, 'overtime_hours' => '1.00',
+            // HR3b: 09:30 against the usual 09:00 start; nobody left early.
+            'late_minutes' => 30, 'early_leave' => 0, 'early_minutes' => 0,
         ], $rows[$karim['id']]);
         $this->assertSame(11, $rows[$late['id']]['employment_days']);
         $this->assertSame(2, $rows[$late['id']]['weekly_off']);

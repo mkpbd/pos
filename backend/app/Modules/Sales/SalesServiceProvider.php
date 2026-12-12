@@ -5,10 +5,12 @@ namespace App\Modules\Sales;
 use App\Modules\Customers\Application\Contracts\CustomerDues;
 use App\Modules\Sales\Application\Contracts\LoyaltyProgram;
 use App\Modules\Sales\Application\Contracts\SaleBaskets;
+use App\Modules\Sales\Application\Contracts\StaffSales;
 use App\Modules\Sales\Application\Services\CustomerCredit;
 use App\Modules\Sales\Application\Services\IssuedCreditNotes;
 use App\Modules\Sales\Application\Services\NoLoyaltyProgram;
 use App\Modules\Sales\Infrastructure\EloquentSaleBaskets;
+use App\Modules\Sales\Infrastructure\EloquentStaffSales;
 use App\Modules\Sales\Infrastructure\Models\ReturnReason;
 use App\Modules\Sales\Infrastructure\Models\Sale;
 use App\Modules\Sales\Infrastructure\Models\SaleReturn;
@@ -31,6 +33,8 @@ class SalesServiceProvider extends ModuleServiceProvider
         $this->app->bindIf(LoyaltyProgram::class, NoLoyaltyProgram::class);
         // P1b: POS sales as baskets for "frequently bought together" (OnlineCatalog).
         $this->app->bind(SaleBaskets::class, EloquentSaleBaskets::class);
+        // HR3c: staff sales for commission.
+        $this->app->bind(StaffSales::class, EloquentStaffSales::class);
         // POS1b: credit notes issued in this request (their code is shown once). StoreCredit and
         // GiftCards are bound by the StoredValue module.
         $this->app->scoped(IssuedCreditNotes::class);

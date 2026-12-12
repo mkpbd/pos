@@ -46,7 +46,7 @@ use Illuminate\Support\Carbon;
 #[Fillable([
     'organization_id', 'branch_id', 'code', 'user_id', 'name', 'name_bn', 'phone', 'email', 'nid', 'date_of_birth', 'gender', 'address',
     'emergency_contact_name', 'emergency_contact_phone', 'department_id', 'designation_id', 'employment_type', 'joined_on', 'confirmed_on',
-    'left_on', 'leaving_reason', 'status', 'payment_method', 'bank_name', 'bank_account', 'mobile_wallet', 'notes',
+    'left_on', 'leaving_reason', 'status', 'payment_method', 'bank_name', 'bank_account', 'mobile_wallet', 'commission_percent', 'notes',
 ])]
 class Employee extends Model
 {

@@ -4,6 +4,15 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### R2 — Hourly sales, transfers, loyalty liability and register-session reports
+
+#### Added
+- Reports → Sales: *Sales by hour* (`sales_hourly`) — every hour of the day in shop time with orders, quantity, gross, discounts, returns, net sales, tax, average ticket and each hour's share of net sales; branch, store and channel filters.
+- Reports → Inventory: *Stock transfers* (`stock_transfers`) — one row per transfer in the period: from, to, status, lines, quantity sent / received / damaged / short, value at cost and loss; status filter; rows link to the transfer.
+- Reports → Customers: *Loyalty liability* (`loyalty_liability`) — every customer holding points, the tier reached, the points and their value at the point value, lifetime earned / redeemed and last activity; totals say what the shop owes.
+- Reports → Finance: *Register sessions* (`register_sessions`) — the Z reports as a list: register, branch, who opened, opened / closed, sales, takings, opening float, cash in / out, safe drops, expected, counted and variance; status and cashier filters; rows link to the session.
+- `SalesFacts` aggregates by `hour` (organization-local).
+
 ### AC — Access control: roles per branch, per-user permissions, permission matrix, permission audit fixes
 
 #### Added
@@ -35,6 +44,76 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 - `PurchaseReturnDocumentTest` expected the UTC date on the debit note, failing between 00:00 and 06:00 Dhaka time.
 - Same role in two branches was refused by validation (AC1 internal).
 - Tests: `BranchRolesAndOverridesTest`, `UserBranchScopeTest` (new); `UserManagementTest`, `TwoFactorManagementTest`, `RegisterCloseControlsTest`, `RequisitionWorkflowTest`, `ReorderSuggestionsTest`, `MediaLibraryTest`, `EmployeesTest`, `CustomerPaymentTest`, `BranchReceiptsAndNumberingTest`, `RouteGuardsTest` extended; frontend `permission-matrix.test.tsx`, `users-access.test.tsx`, `media-picker.test.tsx` (new) and the roles, users, auth, procurement, supply-chain, registers, HR, store-builder and till tests updated. Backend full run on PostgreSQL: 2564 tests, 2562 passed, 1 skipped, 1 failure (the receipt-print route guard — fixed, its suites re-run green), frontend 537 files / 4190 tests, typecheck, lint, build and builder bundle budgets green.
+
+### LAY1 — Layaways
+
+#### Added
+- Layaways: the customer pays a deposit at the till (*Layaway* beside *Hold*: due date within the program's limit, deposit of at least the program's share, drawer methods only), the goods leave stock at today's prices (`layaway` movement, batch costs kept) under a `LAY-{branch}-000001` number, and the customer pays the rest by the due date and collects — a normal sale (receipt, loyalty, salesperson, SMS receipt) at the agreed prices with the deposits as a `layaway` tender; such a sale can be returned but not cancelled.
+- Layaways page (`/layaways`; `pos.sell` or `sales.view`): open / overdue / completed / cancelled, search by number, customer or phone; detail with items, totals, deposits and refunds; *Take a deposit*, *Pay & collect* (links to the sale) and *Cancel layaway* (`sales.cancel`: reason, the program's forfeit or a typed amount — `0` waives — and the refund of the rest); *Settings* (`organization.update`): on / off, least deposit %, longest layaway, forfeit %, reminder days.
+- Accounting: deposits post Dr money / Cr store credit (per customer), the pickup sale Dr store credit, refunds Dr store credit / Cr money, forfeits Dr store credit / Cr other income.
+- `layaways:reminders` (hourly; once per organization per day from 10:00) texts the customer the SMS template *Layaway due* (`{shop} {name} {order} {due} {date}`) `reminder_days` before the due date, on the day and weekly while overdue.
+- API: `GET/PUT /layaways/settings`, `GET /layaways`, `GET /layaways/{id}`, `POST /layaways`, `POST /layaways/{id}/deposits`, `POST /layaways/{id}/complete`, `POST /layaways/{id}/cancel` (idempotent). Error codes `LAYAWAY_OFF`, `LAYAWAY_CUSTOMER_REQUIRED`, `LAYAWAY_SERIALS_UNSUPPORTED`, `LAYAWAY_DUE_DATE`, `LAYAWAY_DEPOSIT_TOO_SMALL`, `LAYAWAY_DEPOSIT_EXCEEDS_TOTAL`, `LAYAWAY_NOT_OPEN`, `LAYAWAY_BALANCE_DUE`, `LAYAWAY_SALE_NOT_CANCELLABLE`.
+- Migration `2027_01_18_100000_create_layaways`; tests `LayawayTest` (backend), `lay1-layaways.test.tsx` (frontend); `SalesManagementTest` (summary lists the `layaway` tender) and `PaymentsLedgerCoverageTest` updated.
+
+#### Known limitations
+- Promotions used when a layaway is opened are not recorded as redemptions, and a manager's price approval is not consumed; serial-tracked items cannot be put on layaway.
+
+### LOY2 — Loyalty upgrades
+
+#### Added
+- Loyalty program: *Points expire after (months)* — unspent points older than that are written off daily (ledger entry *Expired*); the customer's loyalty tab, the receipt and the shopper's account page show the points expiring within 30 days.
+- Loyalty program → *Tiers* (up to 5): a customer reaches a tier with their lifetime earned points and every earn gets the tier's bonus (12 points at +50 % = 18). The customer's tab shows the tier and how many points to the next one; the receipt prints the balance with the tier.
+- Loyalty program: *Birthday points* — credited once a year on the birthday of every customer with a date of birth (new customer field), with the new SMS template *Birthday points* (`{shop} {name} {points}`, on by default).
+- Online orders earn points once delivered and paid (prepaid at delivery, cash on delivery when the payment is recorded), on the goods amount with the tier bonus; a refunded return takes back the matching share. Shoppers see their points, tier and expiring points on *My account*.
+- Receipts (browser and till printer) print *Points earned*, *Points balance* and *Points expiring* for customers with points.
+- Hourly `loyalty:daily` command (expiry any hour, birthdays from 09:00 local), once per organization per day.
+
+#### Changed
+- `PUT /loyalty/settings` accepts `expiry_months`, `birthday_points`, `tiers`; `GET /loyalty/customers/{id}` and `GET /store/account/me` add tier / next tier / expiring; sale documents add `receipt.loyalty`.
+- Customers: `date_of_birth` in the form, API and audit.
+
+### SC10 — Bulk product edits and pack prices
+
+#### Added
+- Products list: tick products (up to 500) and *Edit selected* changes them at once — category, brand, tax rate, status, maximum discount, reorder level, and a price change (selling, purchase or wholesale: set to, change by % or by amount, rounded to 0.50 / 1.00 / 5.00 / 10.00). Only the switched-on fields change; a move that would take a selling price to zero refuses the whole run; each product is audited (`product.bulk_updated`). `POST /products/bulk`.
+- Pack barcodes carry a *Price of pack*: the price of the whole carton (570.00 for 24 = 23.75 each). It must come to a whole price per unit (the refusal suggests the nearest one). At the till it applies from one full pack on — scanned as a carton or rung as 24 units — when it is lower than the catalog, branch, wholesale or tier price; the line badge says *Pack price* (`price_source: pack`).
+
+#### Changed
+- Product and lookup responses: `packs[].price` (nullable). Variant grid pack rows get a price column.
+
+### HR3c — Sales commission
+
+#### Added
+- Employees → Edit: *Sales commission %* (payroll managers only, shown to payroll viewers) — the percent of the net till sales (after tax, discounts and returns) sold by the employee's sign-in user that is paid with the salary.
+- Till: *Sold by* — names the salesperson of a sale (anyone who may sell in the store's branch; nobody = the cashier); kept on held carts; shown on the sale as *Sold by* beside the cashier. `GET /pos/salespeople`.
+- HR → *Commission* tab (payroll.view): what each staff member of the branch sold this month, net of returns, and the commission it earns, with totals. `GET /hr/commission?branch_id&month`.
+- Payroll: a salary run pays the month's commission on top of the gross (line columns `commission_sales`, `commission_percent`, `commission`; run `totals.commission`); shown on the run page, the payslip, the PDF salary sheet and the CSV. Bonus runs pay none.
+- Migrations `2027_01_17_100000_add_sold_by_to_sales`, `2027_01_17_100100_add_sales_commission`.
+
+### HR3b — Attendance judged against the roster
+
+#### Added
+- Clock in / out, the daily sheet and the month summary now follow the duty roster: late after the shift's start, overtime beyond the shift's working time, minutes left early before the shift's end; a night shift is one day (clock in after midnight or out the next morning lands on the day the shift started). A shift on a weekly off is a working day; a rostered day off counts as weekly off. Without a roster entry the HR settings apply as before.
+- HR → Attendance: a *Duty* column (shift, day off or the usual hours), "late N min" / "left N min early" under the times, and *Import device punches*: a fingerprint device's CSV is checked first (preview, unknown ids, unreadable lines) and then imported; days on leave or corrected by hand are kept.
+- Changing the clock times the clock or a device recorded needs a reason in the note; the row is marked as corrected by hand.
+- HR → Month summary: *Minutes late* and *Left early* columns (also in the CSV). HR → *Late & absence*: who came late, left early, took half days or was absent / not marked this month, with the days behind the counts.
+- The clock dialog shows today's duty.
+- Migration `2027_01_16_100000` (`attendance_days`: shift, late / early minutes, correction). API: `POST /hr/attendance/import`, `GET /hr/reports/late-absence`, `duty` on `GET /hr/me` and the sheet rows (see API docs, HR3b).
+- Tests: `AttendanceRosterTest` (night shift clock across midnight, late / early by shift, roster off and Friday shift defaults, correction reason and audit, device CSV dry run / import / unchanged / corrected rows kept, the report, permissions); frontend `hr-attendance-roster.test.tsx` (duty column, reason prompt, import check and import, the report page).
+
+#### Fixed
+- Clock times given with a non-UTC offset (as the API tests do) are stored as the right instant: a datetime cast writes the wall-clock of the instance's own zone, so the sheet and the import normalise to UTC first.
+
+### HR3a — Shifts and duty roster
+
+#### Added
+- HR → *Shifts*: named working hours with a short code, colour and break, for every branch or one. An end at or before the start is a night shift that runs into the next morning. A shift already on a roster cannot be deleted; switch it off instead.
+- HR → *Duty roster*: a branch's week (Saturday – Friday) as an employees × days grid. Each cell is a shift, a day off, or empty (empty = the usual hours from the HR settings). Holidays and weekly offs are marked, with totals per person. Only the changed cells are saved, and each change is audited.
+- *Copy last week*: repeats last week for 1–8 weeks. Days already planned are kept unless replace is chosen; people who are not employed on a day are skipped.
+- *Print roster*: a landscape PDF with a shift legend and signature lines (English and Bangla).
+- HR → *My roster*: every staff member linked to an employee sees their own duty for two weeks.
+- Migration `2027_01_15_100000` (`hr_shifts`, `duty_roster_entries`). API: `/hr/shifts`, `/hr/roster`, `/hr/roster/copy`, `/hr/roster/print`, `/hr/me/roster` (see API docs, HR3a). New error codes `SHIFT_IN_USE`, `ROSTER_CHANGED`.
+- Tests: `RosterTest` (shifts with night and in-use rules and tenant isolation, grid save/clear/validation/audit and branch access, copy forward with skip and overwrite, own roster and print); frontend `hr-roster.test.tsx` (week grid save of changed cells, copy dialog, read-only view, My roster, not linked).
 
 ### BR1 — Branch receipts & numbering
 

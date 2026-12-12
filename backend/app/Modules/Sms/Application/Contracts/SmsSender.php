@@ -24,6 +24,12 @@ interface SmsSender
     /** SC6: a batch recall notice to a customer who bought from the batch (template event and `sms_messages.purpose`). */
     public const BATCH_RECALL = 'batch_recall';
 
+    /** LOY2: birthday points credited to a customer (template event and `sms_messages.purpose`). */
+    public const BIRTHDAY_POINTS = 'birthday_points';
+
+    /** LAY1: a layaway's balance is due soon / overdue (template event and `sms_messages.purpose`). */
+    public const LAYAWAY_DUE = 'layaway_due';
+
     /** SMS is switched on and the gateway is configured (driver `log`, or `http` with a URL). */
     public function ready(string $orgId): bool;
 

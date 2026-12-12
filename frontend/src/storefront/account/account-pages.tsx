@@ -10,6 +10,7 @@ import type { MessageKey } from '../i18n/en'
 import { useLocale } from '../i18n/locale'
 import { rich } from '../i18n/rich'
 import type { Customer } from '../types'
+import { formatDate, formatNumber } from '../i18n/format'
 import { privatePage, useDocumentMeta } from '../use-document-meta'
 import { RecentOrders } from '../orders/recent-orders'
 import {
@@ -134,6 +135,7 @@ export function AccountPage() {
       <VerificationBanner customer={customer} />
       <p className="text-lg">{rich(t('account.overview.hello'), { name: <strong className="text-sf-heading">{customer.name}</strong> })}</p>
       <p className="mt-1 text-sm">{t('account.overview.signedInAs', { email: customer.email ?? customer.phone ?? '' })}</p>
+      {customer.loyalty && <LoyaltyPoints loyalty={customer.loyalty} />}
       <RecentOrders />
       <ul className="mt-6 grid gap-4 sm:grid-cols-2">
         {TILES.map(({ to, label, text, icon: Icon }) => (
@@ -149,6 +151,23 @@ export function AccountPage() {
         ))}
       </ul>
     </AccountShell>
+  )
+}
+
+/** LOY2: the shopper's points, tier and points about to expire. */
+function LoyaltyPoints({ loyalty }: { loyalty: NonNullable<Customer['loyalty']> }) {
+  const { t } = useLocale()
+  return (
+    <div className="mt-4 rounded-sf-card bg-sf-surface p-4 text-sm" data-testid="account-points">
+      <div className="flex items-center gap-2">
+        <StarIcon aria-hidden className="size-5 shrink-0 text-sf-accent" />
+        <span className="font-heading text-lg font-bold text-sf-heading">{t('account.points.balance', { points: formatNumber(loyalty.balance) })}</span>
+        {loyalty.tier && <span className="rounded-full bg-sf-accent/10 px-2 py-0.5 text-xs font-semibold text-sf-accent">{loyalty.tier.name}</span>}
+      </div>
+      <p className="mt-1">{t('account.points.hint')}</p>
+      {loyalty.next_tier && <p className="mt-1">{t('account.points.nextTier', { points: formatNumber(loyalty.next_tier.points_needed), tier: loyalty.next_tier.name })}</p>}
+      {loyalty.expiring && <p className="mt-1">{t('account.points.expiring', { points: formatNumber(loyalty.expiring.points), date: formatDate(loyalty.expiring.by) })}</p>}
+    </div>
   )
 }
 

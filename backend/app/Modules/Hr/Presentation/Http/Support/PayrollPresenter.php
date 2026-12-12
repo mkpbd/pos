@@ -81,7 +81,7 @@ class PayrollPresenter
         $lines = $run->lines()->orderBy('employee_name')->orderBy('employee_code')->get();
         $sum = fn (Collection $rows, string $key) => $rows->reduce(fn (string $s, PayrollLine $l) => Decimal::add($s, (string) $l->{$key}, 2), '0.00');
         $row = ($this->runs(collect([$run])))($run);
-        foreach (['tds', 'pf_employee', 'pf_employer', 'advance_recovery', 'other_deductions', 'additions', 'overtime_pay', 'absence_deduction', 'bonus', 'rounding'] as $key) {
+        foreach (['tds', 'pf_employee', 'pf_employer', 'advance_recovery', 'other_deductions', 'additions', 'overtime_pay', 'absence_deduction', 'bonus', 'commission', 'rounding'] as $key) {
             $row['totals'][$key] = $sum($lines, $key);
         }
         $row['totals_by_method'] = $lines->groupBy('payment_method')->map(fn (Collection $rows, string $method) => [
@@ -126,6 +126,10 @@ class PayrollPresenter
             'absence_deduction' => $line->absence_deduction,
             'overtime_pay' => $line->overtime_pay,
             'bonus' => $line->bonus,
+            // HR3c: sales commission — the net sales it was figured on and the percent at the time.
+            'commission_sales' => $line->commission_sales,
+            'commission_percent' => $line->commission_percent === null ? null : (string) $line->commission_percent,
+            'commission' => $line->commission,
             'additions' => $line->additions,
             'additions_note' => $line->additions_note,
             'tds' => $line->tds,

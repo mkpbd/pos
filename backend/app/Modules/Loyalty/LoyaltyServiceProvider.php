@@ -5,6 +5,9 @@ namespace App\Modules\Loyalty;
 use App\Modules\Loyalty\Application\Contracts\LoyaltyBalances;
 use App\Modules\Loyalty\Application\Services\EloquentLoyaltyBalances;
 use App\Modules\Loyalty\Application\Services\EloquentLoyaltyProgram;
+use App\Modules\Loyalty\Application\Services\EloquentOrderLoyalty;
+use App\Modules\Loyalty\Infrastructure\Console\LoyaltyDailyCommand;
+use App\Modules\Orders\Application\Contracts\OrderLoyalty;
 use App\Modules\Sales\Application\Contracts\LoyaltyProgram;
 use App\Modules\Shared\Infrastructure\Providers\ModuleServiceProvider;
 
@@ -19,6 +22,17 @@ class LoyaltyServiceProvider extends ModuleServiceProvider
         $this->app->bind(LoyaltyProgram::class, EloquentLoyaltyProgram::class);
         // Phase 8: balances for the AI customer insights.
         $this->app->bind(LoyaltyBalances::class, EloquentLoyaltyBalances::class);
+        // LOY2: points on delivered web orders.
+        $this->app->bind(OrderLoyalty::class, EloquentOrderLoyalty::class);
+    }
+
+    public function boot(): void
+    {
+        parent::boot();
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([LoyaltyDailyCommand::class]);
+        }
     }
 
     protected function permissions(): array

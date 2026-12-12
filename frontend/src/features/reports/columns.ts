@@ -29,6 +29,7 @@ const DOCUMENT_PAGES: Record<string, { path: string; permission: string }> = {
   web_order: { path: '/web-orders/', permission: 'web_orders.view' },
   register_session: { path: '/cash-registers/sessions/', permission: 'cash_registers.view' },
   goods_receipt: { path: '/purchasing/receipts/', permission: 'purchases.view' },
+  stock_transfer: { path: '/inventory/transfers/', permission: 'inventory.view' },
 }
 
 export function documentLink(row: ReportRow, key: string): { to: string; permission: string } | null {

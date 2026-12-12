@@ -25,6 +25,7 @@ const schema = z.object({
   email: z.union([z.email('customers.validation.email'), z.literal('')]),
   address: z.string().trim().max(1000),
   tax_number: z.string().trim().max(64),
+  date_of_birth: z.union([z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'customers.validation.date'), z.literal('')]),
   notes: z.string().max(5000),
   customer_group_id: z.string().nullable(),
   credit_limit: z.string().trim().regex(MONEY_PATTERN, 'customers.validation.amount'),
@@ -32,10 +33,10 @@ const schema = z.object({
   is_active: z.boolean(),
 })
 type Values = z.infer<typeof schema>
-const FIELDS = ['name', 'phone', 'email', 'address', 'tax_number', 'notes', 'customer_group_id', 'credit_limit', 'opening_balance', 'is_active'] as const
+const FIELDS = ['name', 'phone', 'email', 'address', 'tax_number', 'date_of_birth', 'notes', 'customer_group_id', 'credit_limit', 'opening_balance', 'is_active'] as const
 
 const toValues = (c: Customer | null): Values => ({
-  name: c?.name ?? '', phone: c?.phone ?? '', email: c?.email ?? '', address: c?.address ?? '', tax_number: c?.tax_number ?? '',
+  name: c?.name ?? '', phone: c?.phone ?? '', email: c?.email ?? '', address: c?.address ?? '', tax_number: c?.tax_number ?? '', date_of_birth: c?.date_of_birth ?? '',
   notes: c?.notes ?? '', customer_group_id: c?.group?.id ?? null, credit_limit: c?.credit_limit ?? '0',
   opening_balance: c?.opening_balance ?? '0', is_active: c?.is_active ?? true,
 })
@@ -63,7 +64,7 @@ export function CustomerDialog({ open, onOpenChange, customer, groups, canSetTer
   const onSubmit = form.handleSubmit((v) => {
     const blank = (x: string) => x.trim() || null
     const input = {
-      name: v.name, phone: blank(v.phone), email: blank(v.email), address: blank(v.address), tax_number: blank(v.tax_number), notes: blank(v.notes),
+      name: v.name, phone: blank(v.phone), email: blank(v.email), address: blank(v.address), tax_number: blank(v.tax_number), date_of_birth: blank(v.date_of_birth), notes: blank(v.notes),
       ...(canSetTerms ? { customer_group_id: v.customer_group_id, credit_limit: v.credit_limit, opening_balance: v.opening_balance, is_active: v.is_active } : {}),
     }
     save.mutate(
@@ -90,6 +91,7 @@ export function CustomerDialog({ open, onOpenChange, customer, groups, canSetTer
           <FormField label={t('customers.form.phone')} error={errors.phone?.message}><Input type="tel" {...form.register('phone')} /></FormField>
           <FormField label={t('customers.form.email')} error={errors.email?.message}><Input type="email" {...form.register('email')} /></FormField>
           <FormField label={t('customers.form.bin')} error={errors.tax_number?.message}><Input {...form.register('tax_number')} /></FormField>
+          <FormField label={t('customers.form.dateOfBirth')} error={errors.date_of_birth?.message}><Input type="date" {...form.register('date_of_birth')} /></FormField>
           <FormField label={t('customers.form.address')} error={errors.address?.message} className="sm:col-span-2"><Textarea rows={2} {...form.register('address')} /></FormField>
 
           {canSetTerms && (
