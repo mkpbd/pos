@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { useDraggable } from '@dnd-kit/core'
-import { ArrowDownIcon, ArrowUpIcon, ArrowUpLeftIcon, BookmarkPlusIcon, ChartGanttIcon, ClipboardCopyIcon, CopyIcon, EllipsisIcon, EyeIcon, EyeOffIcon, GlobeIcon, GripVerticalIcon, ImageUpIcon, LayoutDashboardIcon, PaintbrushIcon, PaintBucketIcon, PencilIcon, RowsIcon, SquareDashedIcon, TypeIcon, Trash2Icon, XIcon } from 'lucide-react'
+import { BUILDER_LIMITS } from '@/storefront/builder/registry'
+import { ArrowDownIcon, ArrowUpIcon, ArrowUpLeftIcon, BookmarkPlusIcon, ChartGanttIcon, ClipboardCopyIcon, CopyIcon, EllipsisIcon, EyeIcon, EyeOffIcon, GlobeIcon, GripVerticalIcon, ImageUpIcon, LayoutDashboardIcon, PaintbrushIcon, PaintBucketIcon, PencilIcon, PlusIcon, RowsIcon, SquareDashedIcon, TypeIcon, Trash2Icon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
@@ -86,6 +87,8 @@ function SingleToolbar({ theme, onEditText, onReplacePicture }: { theme?: QuickT
   const layouts = info.kind === 'section' && !ref && hasLayoutVariants(info.node as Section) ? layoutUi : null
   const saveTemplate = info.kind === 'section' ? commands.requestSaveTemplate : undefined
   const shown = info.kind !== 'column' ? (info.node as Section | Element) : null
+  // A column: add one after it or delete it (with everything in it) right from the bar.
+  const columnRow = info.kind === 'column' && info.parentId ? ((findNode(content, info.parentId)?.node ?? null) as { id: string; columns: unknown[] } | null) : null
   const changeShown = (next: Section | Element, coalesceKey?: string) => store.getState().apply((c) => setNode(c, next), { coalesceKey })
 
   // B23b: at most six inline actions (drag, edit / replace, up, down, duplicate, delete); the rest are under ⋯.
@@ -121,6 +124,24 @@ function SingleToolbar({ theme, onEditText, onReplacePicture }: { theme?: QuickT
         <ToolButton label={t('builderEditor.clip.editGlobal')} onClick={() => commands.openGlobal?.(ref.ref)}>
           <PencilIcon aria-hidden />
         </ToolButton>
+      )}
+      {columnRow && (
+        <>
+          <ToolButton
+            label={t('builderEditor.mini.addColumn')}
+            reason={columnRow.columns.length >= BUILDER_LIMITS.columnsPerRow ? t('builderEditor.mini.columnsFull', { max: BUILDER_LIMITS.columnsPerRow }) : null}
+            onClick={() => commands.addColumn(columnRow.id, id)}
+          >
+            <PlusIcon aria-hidden />
+          </ToolButton>
+          <ToolButton
+            label={t('builderEditor.mini.deleteColumn')}
+            reason={columnRow.columns.length <= 1 ? t('builderEditor.mini.lastColumn') : null}
+            onClick={() => commands.requestDelete(id)}
+          >
+            <Trash2Icon aria-hidden />
+          </ToolButton>
+        </>
       )}
       {info.kind !== 'column' && (
         <>

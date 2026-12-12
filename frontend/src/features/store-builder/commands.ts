@@ -14,7 +14,7 @@ import { editEach, selectedNodes, siblingGroup } from './selection'
 import { globalRefOf, isGlobalRef, type GlobalEntry } from './global-sections'
 import { createElement } from './inspector'
 import { useEditorStoreApi } from './store'
-import { collectIds, deleteNode, duplicateNode, findNode, insertElement, moveBy, moveNode, selectionAfterDelete, setHidden, type DropTarget } from './tree'
+import { collectIds, deleteNode, duplicateNode, findNode, insertColumn, insertElement, moveBy, moveNode, selectionAfterDelete, setHidden, type DropTarget } from './tree'
 
 /*
  * The editor's actions on the draft, shared by the Add panel, Layers, the canvas mini toolbar and
@@ -283,6 +283,17 @@ export function useCommands() {
     [store],
   )
 
+  /** Adds an empty column to a row (section or inner row) after `afterId` (null: at the end) and selects it. */
+  const addColumn = useCallback(
+    (rowId: string, afterId: string | null = null) => {
+      const state = store.getState()
+      const { content, id } = insertColumn(state.content, rowId, afterId)
+      if (!id) return false
+      return state.apply(() => content, { select: id })
+    },
+    [store],
+  )
+
   const selectParent = useCallback(
     (id: string) => {
       const state = store.getState()
@@ -540,12 +551,12 @@ export function useCommands() {
 
   return useMemo(
     () => ({
-      insert, move, step, duplicate, toggleHidden, remove, requestDelete, selectParent, reveal, requestSaveTemplate,
+      insert, move, step, duplicate, toggleHidden, remove, requestDelete, addColumn, selectParent, reveal, requestSaveTemplate,
       copy, paste, copyStyleOf, canPasteStyle, pasteStyleTo, requestMakeGlobal, requestDetach, openGlobal,
       stepMany, duplicateMany, requestDeleteMany, removeMany, toggleHiddenMany, copyMany, pasteStyleToMany, canPasteStyleToMany, wrapInInnerRow, wrapInSection,
     }),
     [
-      insert, move, step, duplicate, toggleHidden, remove, requestDelete, selectParent, reveal, requestSaveTemplate,
+      insert, move, step, duplicate, toggleHidden, remove, requestDelete, addColumn, selectParent, reveal, requestSaveTemplate,
       copy, paste, copyStyleOf, canPasteStyle, pasteStyleTo, requestMakeGlobal, requestDetach, openGlobal,
       stepMany, duplicateMany, requestDeleteMany, removeMany, toggleHiddenMany, copyMany, pasteStyleToMany, canPasteStyleToMany, wrapInInnerRow, wrapInSection,
     ],

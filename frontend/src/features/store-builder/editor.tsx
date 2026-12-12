@@ -376,7 +376,9 @@ function DeleteConfirm({ ids, onClose }: { ids: string[]; onClose: () => void })
           ? t('builderEditor.delete.globalBody')
           : info?.kind === 'section'
             ? t('builderEditor.delete.sectionBody')
-            : t('builderEditor.delete.elementBody')
+            : info?.kind === 'column'
+              ? t('builderEditor.delete.columnBody')
+              : t('builderEditor.delete.elementBody')
       }
       confirmLabel={globalRefOf(info?.node) ? t('builderEditor.delete.remove') : t('builderEditor.delete.delete')}
       onConfirm={() => {
@@ -1040,8 +1042,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
         return true
       }
       if ((k === 'delete' || k === 'backspace') && state.selection) {
-        const info = findNode(state.content, state.selection)
-        if (info && info.kind !== 'column') commands.requestDelete(state.selection)
+        if (findNode(state.content, state.selection)) commands.requestDelete(state.selection)
         return true
       }
       // B10: Enter edits the selected element's text on the canvas.
@@ -2139,6 +2140,10 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
                       return state.select(command.nodeId)
                     case 'set-column-preset':
                       return void state.apply((c) => setColumnPreset(c, command.nodeId, command.preset))
+                    case 'add-column':
+                      return void commands.addColumn(command.rowId, command.afterId ?? null)
+                    case 'delete-column':
+                      return commands.requestDelete(command.columnId)
                     case 'set-device':
                       return state.setDevice(command.device)
                     case 'set-column-width': {

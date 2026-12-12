@@ -4,6 +4,13 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Store builder — add and delete single columns (header, footer and pages)
+
+#### Fixed
+- A column can now be added next to another or deleted on its own: the column's canvas bar (*Add a column after this one*, *Delete column*), the column inspector (*Add column after*, *Delete column*), the section / inner row inspector (*Add column*, at the end) and the Delete key on a selected column. Before, the column count changed only through the 1–4 column layouts, so a five-column header or footer could not get or lose a column.
+- Deleting a column removes what is in it (after a confirmation; undo brings it back) and gives its width to the column beside it; a new column takes half the width of the column before it. The other columns keep their widths. A row holds 1–6 columns.
+- Dragging elements from the Add panel into header and footer columns is covered by a new test (it already worked).
+
 ### R2 — Banner pictures never cropped on phones
 
 #### Changed

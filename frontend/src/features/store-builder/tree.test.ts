@@ -6,10 +6,12 @@ import {
   cloneWithFreshIds,
   collectIds,
   countNodes,
+  deleteColumn,
   deleteNode,
   detectPreset,
   duplicateNode,
   findNode,
+  insertColumn,
   insertElement,
   moveBy,
   moveNode,
@@ -251,5 +253,63 @@ describe('builder tree operations', () => {
     expect(elementIds(doc, 'c_story_text')).toHaveLength(40)
     expect(insertElement(doc, heading('e_over'), { kind: 'column', columnId: 'c_story_text', index: 0 })).toBe(doc)
     valid(doc)
+  })
+})
+
+describe('adding and deleting single columns (header / footer rows)', () => {
+  /** A header row: logo, search, account, wishlist and cart, with their own widths. */
+  const headerRow = (): BuilderContent => {
+    const column = (id: string, base: number, element: string): Column => ({ id, type: 'column', width: { base, tablet: 100, mobile: 100 }, style: {}, elements: [heading(element)] })
+    const section = {
+      id: 's_head',
+      type: 'section',
+      props: { layout: 'boxed', anchor: null },
+      style: {},
+      visibility: { desktop: true, tablet: true, mobile: true },
+      hidden: false,
+      schedule: null,
+      translations: {},
+      columns: [column('c_logo', 20, 'e_logo'), column('c_search', 40, 'e_search'), column('c_account', 15, 'e_account'), column('c_wish', 10, 'e_wish'), column('c_cart', 15, 'e_cart')],
+    } as unknown as Section
+    return { schema_version: 1, sections: [section] } as BuilderContent
+  }
+  const widths = (content: BuilderContent) => (findNode(content, 's_head')!.node as Section).columns.map((c) => [c.id, c.width.base])
+
+  it('adds an empty column after a column, which shares its width; the others keep theirs', () => {
+    const doc = headerRow()
+    const { content, id } = insertColumn(doc, 's_head', 'c_search')
+    valid(content)
+    expect(id).toMatch(/^c/)
+    expect(widths(content)).toEqual([['c_logo', 20], ['c_search', 20], [id, 20], ['c_account', 15], ['c_wish', 10], ['c_cart', 15]])
+    expect(findNode(content, id)!.node).toMatchObject({ width: { base: 20, tablet: 100, mobile: 100 }, elements: [] })
+    // At the end by default; a full row (six columns) takes no more.
+    expect(insertColumn(content, 's_head', null).id).toBeNull()
+    const end = insertColumn(doc, 's_head', null)
+    expect(widths(end.content).at(-1)).toEqual([end.id, 7.5])
+  })
+
+  it('takes the width from the widest column when the column before is too narrow to share', () => {
+    let doc = headerRow()
+    doc = setNode(doc, { ...(findNode(doc, 'c_wish')!.node as Column), width: { base: 5, tablet: 100, mobile: 100 } } as Column)
+    doc = setNode(doc, { ...(findNode(doc, 'c_search')!.node as Column), width: { base: 45, tablet: 100, mobile: 100 } } as Column)
+    const { content, id } = insertColumn(doc, 's_head', 'c_wish')
+    valid(content)
+    expect(widths(content)).toEqual([['c_logo', 20], ['c_search', 22.5], ['c_account', 15], ['c_wish', 5], [id, 22.5], ['c_cart', 15]])
+  })
+
+  it('deletes a column with its elements; its width goes to the column before it', () => {
+    const doc = headerRow()
+    const next = deleteColumn(doc, 'c_wish')
+    valid(next)
+    expect(widths(next)).toEqual([['c_logo', 20], ['c_search', 40], ['c_account', 25], ['c_cart', 15]])
+    expect(findNode(next, 'e_wish')).toBeNull()
+    // The first column gives its width to the next one; deleteNode deletes columns the same way.
+    expect(widths(deleteNode(doc, 'c_logo'))).toEqual([['c_search', 60], ['c_account', 15], ['c_wish', 10], ['c_cart', 15]])
+    // Down to one column, which then fills the row; the last column stays.
+    let one = doc
+    for (const id of ['c_cart', 'c_wish', 'c_account', 'c_search']) one = deleteColumn(one, id)
+    valid(one)
+    expect((findNode(one, 's_head')!.node as Section).columns.map((c) => [c.id, c.width])).toEqual([['c_logo', { base: 100 }]])
+    expect(deleteColumn(one, 'c_logo')).toBe(one)
   })
 })

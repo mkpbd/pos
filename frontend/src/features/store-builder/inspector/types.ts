@@ -32,6 +32,10 @@ export type ColumnPreset = '1' | '1-1' | '1-2' | '2-1' | '1-1-1' | '1-1-1-1' | '
 
 export type InspectorCommand =
   | { type: 'set-column-preset'; nodeId: string; preset: ColumnPreset }
+  /** An empty column in a row (section or inner row) after `afterId` (absent / null: at the end). */
+  | { type: 'add-column'; rowId: string; afterId?: string | null }
+  /** Deletes a column with everything in it (asks first). */
+  | { type: 'delete-column'; columnId: string }
   | { type: 'select'; nodeId: string | null }
   /** B3: the device being styled (the toolbar's device toggle). */
   | { type: 'set-device'; device: Device }

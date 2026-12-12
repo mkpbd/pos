@@ -3,7 +3,8 @@
  * spacer, section, column and inner row. Wrapped homepage sections use WrappedSectionForm.
  */
 
-import { ArrowUpLeftIcon } from 'lucide-react'
+import { ArrowUpLeftIcon, PlusIcon, Trash2Icon } from 'lucide-react'
+import { BUILDER_LIMITS } from '@/storefront/builder/registry'
 import { FormField } from '@/components/common/form-field'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -388,6 +389,17 @@ export function ColumnPresetPicker({ nodeId, columns, onCommand, label }: { node
       <p className="text-xs text-muted-foreground">
         {t(current ? 'builderInspector.form.columnCount' : 'builderInspector.form.customLayout', { count: columns.length })}{t('builderInspector.form.columnsNote')}
       </p>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="self-start"
+        disabled={columns.length >= BUILDER_LIMITS.columnsPerRow}
+        title={columns.length >= BUILDER_LIMITS.columnsPerRow ? t('builderInspector.form.columnsFull', { max: BUILDER_LIMITS.columnsPerRow }) : undefined}
+        onClick={() => onCommand({ type: 'add-column', rowId: nodeId })}
+      >
+        <PlusIcon data-icon="inline-start" /> {t('builderInspector.form.addColumn')}
+      </Button>
     </fieldset>
   )
 }
@@ -484,6 +496,31 @@ export function ColumnInfo({ node, parent, onCommand }: { node: Column; parent: 
         <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => onCommand({ type: 'select', nodeId: parent.id })}>
           <ArrowUpLeftIcon data-icon="inline-start" /> {t(parent.type === 'section' ? 'builderInspector.selectParent.section' : 'builderInspector.selectParent.innerRow')}
         </Button>
+      )}
+      {parent && 'columns' in parent && (
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={parent.columns.length >= BUILDER_LIMITS.columnsPerRow}
+            title={parent.columns.length >= BUILDER_LIMITS.columnsPerRow ? t('builderInspector.form.columnsFull', { max: BUILDER_LIMITS.columnsPerRow }) : undefined}
+            onClick={() => onCommand({ type: 'add-column', rowId: parent.id, afterId: node.id })}
+          >
+            <PlusIcon data-icon="inline-start" /> {t('builderInspector.form.addColumnAfter')}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="text-destructive"
+            disabled={parent.columns.length <= 1}
+            title={parent.columns.length <= 1 ? t('builderInspector.form.lastColumn') : undefined}
+            onClick={() => onCommand({ type: 'delete-column', columnId: node.id })}
+          >
+            <Trash2Icon data-icon="inline-start" /> {t('builderInspector.form.deleteColumn')}
+          </Button>
+        </div>
       )}
     </div>
   )

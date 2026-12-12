@@ -350,12 +350,12 @@ export function insertSection(content: BuilderContent, section: Section, index: 
   return withinLimits(next) ? next : content
 }
 
-/** Removes a section or an element (a column is removed with removeColumn). */
+/** Removes a section, an element or a column with everything in it (see deleteColumn). */
 export function deleteNode(content: BuilderContent, id: string): BuilderContent {
   const info = findNode(content, id)
   if (!info) return content
   if (info.kind === 'section') return { ...content, sections: content.sections.filter((section) => section.id !== id) }
-  if (info.kind === 'column') return removeColumn(content, id)
+  if (info.kind === 'column') return deleteColumn(content, id)
   return updateColumns(content, (column) => (column.id === info.parentId ? { ...column, elements: column.elements.filter((element) => element.id !== id) } : column))
 }
 
@@ -493,6 +493,80 @@ export function addColumn(content: BuilderContent, rowId: string, existing: Set<
   const columns = [...(row.columns as Column[]), newColumn({ base: 100 }, existing)]
   const result = replaceById(content, rowId, (node) => ({ ...node, columns: equalWidths(columns) }) as BuilderNode)
   return withinLimits(result) ? result : content
+}
+
+const round2 = (value: number) => Math.round(value * 100) / 100
+
+/** A column's width on a device as written (tablet and phone fall back to the wider device). */
+function widthOn(width: Width, key: keyof Width): number {
+  if (key === 'base') return width.base
+  if (key === 'tablet') return width.tablet ?? width.base
+  return width.mobile ?? width.tablet ?? width.base
+}
+
+/**
+ * Adds an empty column to a row after the column `afterId` (null: at the end). The others keep
+ * their widths: the new column takes half of the column before it on each device where the columns
+ * sit side by side (or of the widest column when that one is too narrow to share); where they
+ * stack (100 %) it stacks too. Returns the new column's id, null when the row is full.
+ */
+export function insertColumn(content: BuilderContent, rowId: string, afterId: string | null, existing: Set<string> = collectIds(content)): { content: BuilderContent; id: string | null } {
+  const row = rowOf(content, rowId)
+  if (!row || row.columns.length >= BUILDER_LIMITS.columnsPerRow) return { content, id: null }
+  const columns = [...(row.columns as Column[])]
+  const found = afterId === null ? -1 : columns.findIndex((column) => column.id === afterId)
+  const at = found === -1 ? columns.length - 1 : found
+  const width: Width = { base: 100 }
+  for (const key of ['base', 'tablet', 'mobile'] as const) {
+    if (key !== 'base' && columns.every((column) => column.width[key] === undefined)) continue
+    const own = widthOn(columns[at]!.width, key)
+    if (own >= 100 && key !== 'base') {
+      width[key] = 100
+      continue
+    }
+    // Share the column before the new one, else the widest column that can give half and keep 5 %.
+    let donor = own >= 10 ? at : -1
+    if (donor === -1) {
+      const widest = columns.reduce((best, column, i) => (widthOn(column.width, key) > widthOn(columns[best]!.width, key) ? i : best), 0)
+      if (widthOn(columns[widest]!.width, key) >= 10) donor = widest
+    }
+    if (donor === -1) return { content, id: null }
+    const total = widthOn(columns[donor]!.width, key)
+    const half = round2(total / 2)
+    columns[donor] = { ...columns[donor]!, width: { ...columns[donor]!.width, [key]: round2(total - half) } }
+    width[key] = half
+  }
+  const column = newColumn(width, existing)
+  columns.splice(at + 1, 0, column)
+  const result = replaceById(content, rowId, (node) => ({ ...node, columns }) as BuilderNode)
+  return withinLimits(result) ? { content: result, id: column.id } : { content, id: null }
+}
+
+/**
+ * Deletes a column with everything in it (undo brings it back). Its width goes to the column
+ * before it (after it, for the first) on each device where the columns sit side by side, so the
+ * other columns keep their widths. The last column of a row cannot go.
+ */
+export function deleteColumn(content: BuilderContent, columnId: string): BuilderContent {
+  const info = findNode(content, columnId)
+  if (!info || info.kind !== 'column' || !info.parentId) return content
+  const row = rowOf(content, info.parentId)
+  if (!row || row.columns.length <= 1) return content
+  const columns = [...(row.columns as Column[])]
+  const [gone] = columns.splice(info.index, 1)
+  const receiver = Math.max(0, info.index - 1)
+  const target = columns[receiver]!
+  const width: Width = { ...target.width }
+  for (const key of ['base', 'tablet', 'mobile'] as const) {
+    if (key !== 'base' && gone!.width[key] === undefined && target.width[key] === undefined) continue
+    const lost = widthOn(gone!.width, key)
+    const own = widthOn(target.width, key)
+    if (lost >= 100 || own >= 100) continue
+    width[key] = Math.min(100, round2(own + lost))
+  }
+  // A single column fills its row.
+  columns[receiver] = { ...target, width: columns.length === 1 ? { base: 100 } : width }
+  return replaceById(content, row.id, (node) => ({ ...node, columns }) as BuilderNode)
 }
 
 /** Removes a column; its elements move into the column before it (or after it, for the first). The last column cannot go. */
