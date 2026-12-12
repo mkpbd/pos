@@ -61,8 +61,12 @@ class BrowseCatalog
         ], fn ($v) => $v !== null));
         // SR1: nothing matched the words as typed — show close spellings, and say so.
         $match = $q === null ? null : 'exact';
+        $spelling = false;
         if ($q !== null && $records === [] && $categoryIds !== []) {
             $records = $this->catalog->products(array_filter(['q' => $q, 'fuzzy' => true, 'category_ids' => $categoryIds], fn ($v) => $v !== null));
+            $spelling = $records !== [];
+            // SR1b: then Banglish ↔ Bangla by sound ("panjabi" → পাঞ্জাবি).
+            $records = $spelling ? $records : $this->catalog->soundsLike($q, $categoryIds);
             $match = $records === [] ? 'exact' : 'close';
         }
 
@@ -104,7 +108,7 @@ class BrowseCatalog
 
         $sort = CatalogSort::tryFrom((string) ($params['sort'] ?? '')) ?? CatalogSort::Featured;
         $matching = $sort->sort(FacetCalculator::apply($items, $filter));
-        if ($match === 'close' && ($params['sort'] ?? null) === null) {
+        if ($match === 'close' && $spelling && ($params['sort'] ?? null) === null) {
             // SR1: close matches best first (fewest letters off), unless the shopper chose an order.
             $words = CatalogReadModel::searchWords((string) $q);
             $distance = [];

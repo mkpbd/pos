@@ -108,7 +108,7 @@ storefront, the page builder (B1–B21), shop assistant (AI2b).
 | Messenger inbox / comment-to-order; e-mail campaigns & web push (newsletter sign-up exists, nothing sends) | **E-mail campaigns done (BD2b)**; Messenger needs a Meta app, web push open | — |
 | Delivery areas below district (upazila / thana), weight-based fees | **Done (BD2a)** — the shop's own areas per district (no national upazila list) | — |
 | Bangla order e-mails, gift cards, click & collect (**done, BD3**), loyalty on web orders (**done, LOY2**), review photos, change e-mail, link POS & online customer by phone (self-service linking ruled out by ADR-018; a staff merge is open) | P2 | — |
-| Better search (typo tolerance, Banglish → Bangla; trigram index exists but unused) | **Typo tolerance done (SR1)**: every word in any order, close spellings when nothing matches; Banglish → Bangla still open | — |
+| Better search (typo tolerance, Banglish → Bangla; trigram index exists but unused) | **Done (SR1, SR1b)**: every word in any order, close spellings when nothing matches, then Banglish ↔ Bangla by sound | — |
 | Meta live posting tested only against a fake Graph API; checkout load test; Lighthouse | Unverified | — |
 
 *Out of scope by decision (ADR-017):* multi-currency, subscriptions, product bundles (pre-built kits are in, SC9 / ADR-019), digital products, offline PWA checkout.

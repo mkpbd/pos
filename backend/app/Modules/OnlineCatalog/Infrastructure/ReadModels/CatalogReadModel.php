@@ -8,6 +8,7 @@ use App\Modules\OnlineCatalog\Application\Contracts\ProductRatings;
 use App\Modules\OnlineCatalog\Domain\CatalogItem;
 use App\Modules\OnlineCatalog\Domain\CategoryTree;
 use App\Modules\OnlineCatalog\Domain\ListingState;
+use App\Modules\OnlineCatalog\Domain\PhoneticSearch;
 use App\Modules\OnlineCatalog\Domain\Pricing;
 use App\Modules\OnlineCatalog\Infrastructure\Models\BrandListing;
 use App\Modules\OnlineCatalog\Infrastructure\Models\CategoryListing;
@@ -775,6 +776,36 @@ class CatalogReadModel
     public function state(ProductListing $listing): ListingState
     {
         return $listing->state();
+    }
+
+    /**
+     * SR1b: live products whose base or Bangla name sounds like every word of the query
+     * (Banglish ↔ Bangla, see PhoneticSearch), from the cached live set — the last fallback when
+     * nothing matched as typed or by spelling. Featured order.
+     *
+     * @param  list<string>|null  $categoryIds
+     * @return list<ProductRecord>
+     */
+    public function soundsLike(string $q, ?array $categoryIds = null): array
+    {
+        $queryKeys = array_values(array_filter(array_map(PhoneticSearch::key(...), self::searchWords($q)), fn (string $k) => strlen($k) >= 2));
+        if ($queryKeys === []) {
+            return [];
+        }
+
+        return array_values(array_filter(
+            $this->products($categoryIds === null ? [] : ['category_ids' => $categoryIds]),
+            function (array $record) use ($queryKeys) {
+                $nameKeys = PhoneticSearch::keys(($record['base_name'] ?? $record['name']).' '.Translations::value($record['listing']->translations, 'name', LocaleContext::BN, ''));
+                foreach ($queryKeys as $key) {
+                    if (! PhoneticSearch::matches($key, $nameKeys)) {
+                        return false;
+                    }
+                }
+
+                return true;
+            },
+        ));
     }
 
     /**

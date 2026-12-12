@@ -139,6 +139,26 @@ class CatalogTranslationsTest extends TestCase
         $this->assertSame('clothes', $this->getJson('http://berry.test/api/v1/store/search/suggest?q=clo&lang=bn')->json('data.categories.0.slug'));
     }
 
+    public function test_banglish_and_bangla_queries_find_each_other_by_sound(): void
+    {
+        [$t] = $this->shop();
+        $kurta = $this->makeProduct($t['unit']->id, 'Eid Kurta', [['KURTA', '900.00']]);
+        $this->publish($kurta['id'], ['slug' => 'eid-kurta', 'translations' => ['bn' => ['name' => 'ঈদের পাঞ্জাবি']]]);
+        $this->asVisitor();
+        $search = fn (string $q) => $this->getJson('http://berry.test/api/v1/store/products?q='.urlencode($q))->assertOk()->json();
+
+        // SR1b: Banglish finds the Bangla name, by sound and a letter off on longer words.
+        foreach (['panjabi', 'punjabi', 'Panjabee', 'eider panjabi', 'kurta panjabi'] as $q) {
+            $found = $search($q);
+            $this->assertSame(['eid-kurta'], array_column($found['data'], 'slug'), $q);
+            $this->assertSame('close', $found['context']['match'], $q);
+        }
+        // A Bangla query finds the English name the same way.
+        $this->assertSame(['eid-kurta'], array_column($search('কুর্তা')['data'], 'slug'));
+        $this->assertSame([], $search('lungi')['data']);
+        $this->assertSame(['Eid Kurta'], array_column($this->getJson('http://berry.test/api/v1/store/search/suggest?q=panj')->assertOk()->json('data.products'), 'name'));
+    }
+
     public function test_cached_reads_and_etags_never_cross_languages(): void
     {
         $this->shop();

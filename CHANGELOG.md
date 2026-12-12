@@ -4,6 +4,11 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### SR1b — Banglish ↔ Bangla search
+
+#### Added
+- When nothing matches as typed or by spelling, shop search and suggestions match by sound: Bangla names are romanized (পাঞ্জাবি → panjabi, শাড়ি → shari) and both sides reduced to a loose key (sh → s, ee → i, o → a, doubled letters once), so "panjabi", "punjabi", "Panjabee", "saree" find Bangla names and "কুর্তা" finds "Kurta"; a letter off is allowed from 5 letters (two from 8), a word start from 3. Shown with the close-matches note (`context.match = close`). Pure PHP over the cached live product set (`PhoneticSearch`, `CatalogReadModel::soundsLike`); no migration.
+
 ### Storefront & variant grid fixes (HD1, SC10b, SR1)
 
 #### Added

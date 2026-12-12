@@ -155,8 +155,8 @@ class CatalogNavigation
         $needle = mb_strtolower($q);
         $rank = fn (string $name) => [str_starts_with(mb_strtolower($name), $needle) ? 0 : 1, mb_strtolower($name)];
 
-        // SR1: close spellings when nothing matches as typed.
-        $records = $this->catalog->products(['q' => $q]) ?: $this->catalog->products(['q' => $q, 'fuzzy' => true]);
+        // SR1: close spellings when nothing matches as typed, then Banglish ↔ Bangla by sound.
+        $records = $this->catalog->products(['q' => $q]) ?: $this->catalog->products(['q' => $q, 'fuzzy' => true]) ?: $this->catalog->soundsLike($q);
         usort($records, fn (array $a, array $b) => min($rank($a['name']), $rank($a['base_name'] ?? $a['name'])) <=> min($rank($b['name']), $rank($b['base_name'] ?? $b['name'])));
         $products = array_map(function (array $record) {
             $card = $this->catalog->card($record);

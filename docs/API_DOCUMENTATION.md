@@ -636,7 +636,7 @@ Public endpoints (`/api/v1/store/*`, organization from the host, `throttle:store
 
 | Parameter | Meaning |
 |-----------|---------|
-| `q` | ≤ 100 characters, split into words (first 6 used). Every word must be a case-insensitive substring of the product name (base or Bangla), an active variant's SKU or the brand name, in any order. SR1: when nothing matches, words of 3+ letters match close spellings of names and brands (pg_trgm `word_similarity` ≥ 0.4) and `context.match` is `close` (results best first unless `sort` is given); otherwise `exact`, and `null` without `q`. |
+| `q` | ≤ 100 characters, split into words (first 6 used). Every word must be a case-insensitive substring of the product name (base or Bangla), an active variant's SKU or the brand name, in any order. SR1: when nothing matches, words of 3+ letters match close spellings of names and brands (pg_trgm `word_similarity` ≥ 0.4) and `context.match` is `close` (results best first unless `sort` is given); still nothing: SR1b sound match — Banglish ↔ Bangla ("panjabi", "punjabi" → পাঞ্জাবি; "কুর্তা" → Kurta) on base and Bangla names, also `close`. Otherwise `exact`, and `null` without `q`. |
 | `category` | Category slug; scopes the listing to the category and its subcategories. Unknown or hidden → 404 `NOT_FOUND`. |
 | `brand[]` (or `brand=a,b`) | Brand slugs, OR-ed; unknown slugs are ignored. |
 | `price_min`, `price_max` | Decimals (`100`, `99.50`) compared with the card price (cheapest active variant). |
