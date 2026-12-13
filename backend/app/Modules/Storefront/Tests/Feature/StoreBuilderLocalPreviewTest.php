@@ -38,11 +38,24 @@ class StoreBuilderLocalPreviewTest extends TestCase
         $this->assertStringStartsWith("{$scheme}://shop.localhost/", $this->headerPreview(['X-Forwarded-Port' => '51x0']));
     }
 
+    public function test_staff_on_the_local_admin_preview_on_that_same_origin_with_their_session(): void
+    {
+        $this->openStore('Demo Mart', 'vegan.shop.localhost');
+        $scheme = parse_url((string) config('app.url'), PHP_URL_SCHEME) ?: 'https';
+
+        // The admin at localhost:5180 (local hosts show staff their own store): the same origin.
+        $this->assertStringStartsWith("{$scheme}://localhost:5180/", $this->headerPreview(['X-Forwarded-Host' => 'localhost:5180', 'X-Forwarded-Port' => '5180']));
+        $this->assertStringStartsWith("{$scheme}://127.0.0.1:5180/", $this->headerPreview(['X-Forwarded-Host' => '127.0.0.1:5180', 'X-Forwarded-Port' => '5180']));
+        // The admin opened on the store's own host: that host.
+        $this->assertStringStartsWith("{$scheme}://vegan.shop.localhost:5180/", $this->headerPreview(['X-Forwarded-Host' => 'vegan.shop.localhost:5180', 'X-Forwarded-Port' => '5180']));
+    }
+
     public function test_a_real_domain_never_gets_a_port(): void
     {
         $this->openStore('Berry Kids', 'berry.test');
         $scheme = parse_url((string) config('app.url'), PHP_URL_SCHEME) ?: 'https';
 
         $this->assertStringStartsWith("{$scheme}://berry.test/", $this->headerPreview(['X-Forwarded-Port' => '5180']));
+        $this->assertStringStartsWith("{$scheme}://berry.test/", $this->headerPreview(['X-Forwarded-Host' => 'localhost:5180', 'X-Forwarded-Port' => '5180']));
     }
 }

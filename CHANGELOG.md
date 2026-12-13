@@ -4,6 +4,11 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Store builder — Preview shows the draft locally
+
+#### Fixed
+- Locally, *Preview* opened the store on its own host (`shop.localhost:5180`), where the staff session of the admin (`localhost:5180`) is not sent, so the store showed the published header instead of the draft. When the admin runs on a local host (`localhost`, `127.0.0.1`), a local store's links now use that same origin (`http://localhost:5180/?preview=draft`): local hosts show signed-in staff their own organization's store, so the draft header, footer, pages and theme appear. An admin opened on the store's own host keeps that host; real domains are unchanged.
+
 ### Store builder — Preview works on a local store
 
 #### Fixed

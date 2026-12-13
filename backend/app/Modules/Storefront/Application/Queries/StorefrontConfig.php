@@ -33,8 +33,10 @@ class StorefrontConfig
     /**
      * Scheme and host of the organization's primary storefront domain (for links in e-mails
      * sent from staff actions), or null without a domain. The scheme follows `app.url`.
-     * A local store (`localhost`, `*.localhost`) gets the port of the dev server the request
-     * came through, so "Preview" opens the store on that server.
+     * A local store (`localhost`, `*.localhost`) is linked on the development server the
+     * request came through: on its own host with the dev port, or — when staff use the admin
+     * on `localhost` — on that same origin, where they see their own organization's store with
+     * their session (so "Preview" shows the draft).
      */
     public function primaryUrl(): ?string
     {
@@ -43,24 +45,31 @@ class StorefrontConfig
             return null;
         }
         $scheme = parse_url((string) config('app.url'), PHP_URL_SCHEME) ?: 'https';
-        $port = self::devPort($host);
 
-        return "{$scheme}://{$host}".($port === null ? '' : ":{$port}");
+        return self::localOrigin($scheme, $host) ?? "{$scheme}://{$host}";
     }
 
     /**
-     * The development server's port for a local store host: the Vite proxy forwards it
-     * (`X-Forwarded-Port`). Never for a real domain, so production links are unchanged.
+     * The dev-server origin for a local store host, from what the Vite proxy forwards
+     * (`X-Forwarded-Host`, `X-Forwarded-Port`). Null for a real domain, so production links
+     * never change.
      */
-    private static function devPort(string $host): ?int
+    private static function localOrigin(string $scheme, string $host): ?string
     {
-        if ($host !== 'localhost' && ! str_ends_with($host, '.localhost')) {
+        if (($host !== 'localhost' && ! str_ends_with($host, '.localhost')) || ! app()->bound('request')) {
             return null;
         }
-        $forwarded = app()->bound('request') ? request()->headers->get('X-Forwarded-Port') : null;
+        $headers = request()->headers;
+        $forwarded = $headers->get('X-Forwarded-Port');
         $port = is_string($forwarded) && ctype_digit($forwarded) ? (int) $forwarded : 0;
+        $port = $port > 0 && $port <= 65535 && ! in_array($port, [80, 443], true) ? $port : null;
+        $via = mb_strtolower((string) parse_url('http://'.(string) $headers->get('X-Forwarded-Host'), PHP_URL_HOST));
+        $admin = in_array($via, (array) config('storefront.local_hosts'), true) ? $via : null;
+        if ($port === null && $admin === null) {
+            return null;
+        }
 
-        return $port > 0 && $port <= 65535 && ! in_array($port, [80, 443], true) ? $port : null;
+        return "{$scheme}://".($admin ?? $host).($port === null ? '' : ":{$port}");
     }
 
     public function theme(): ThemeSettings
