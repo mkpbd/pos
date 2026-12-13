@@ -127,6 +127,8 @@ export type Style = {
     align?: 'start' | 'center' | 'end' | 'stretch'
     justify?: 'start' | 'center' | 'end' | 'between' | 'around'
     wrap?: boolean
+    /** A column's elements: one under another (default) or side by side (`row`, they wrap). */
+    direction?: 'column' | 'row'
   }
   border?: {
     width?: Length

@@ -17,7 +17,7 @@ import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import type { ButtonElement, Column, DividerElement, DocumentContext, HeadingElement, ImageElement, InnerRowElement, Section, SpacerElement, Style, TextElement } from '@/storefront/builder/types'
 import type { MediaRef } from '@/storefront/types'
-import { ColorControl, type PaletteColor } from '../controls'
+import { ColorControl, Segmented, type PaletteColor } from '../controls'
 import { usePhoneStacks } from '../phone-stacks'
 import { SectionShapeControl } from './b6-style'
 import { TextEffectForm } from './b18-text-effect-form'
@@ -473,7 +473,18 @@ export function InnerRowForm({ node, errors, onCommand }: FormProps<InnerRowElem
 
 const pct = (n: number | undefined) => (n === undefined ? undefined : `${Number.isInteger(n) ? n : n.toFixed(2).replace(/0+$/, '')} %`)
 
-export function ColumnInfo({ node, parent, onCommand }: { node: Column; parent: BuilderNode | null; onCommand: (cmd: InspectorCommand) => void }) {
+/** A column's elements one under another or side by side (desktop's choice, which tablets and phones follow unless set there). */
+export function withColumnDirection(node: Column, direction: 'column' | 'row'): Column {
+  const layout: NonNullable<Style['layout']> = { ...node.style.base?.layout }
+  delete layout.direction
+  if (direction === 'row') layout.direction = 'row'
+  const base: Style = { ...node.style.base }
+  if (Object.keys(layout).length > 0) base.layout = layout
+  else delete base.layout
+  return { ...node, style: { ...node.style, base } }
+}
+
+export function ColumnInfo({ node, parent, onCommand, onChange }: { node: Column; parent: BuilderNode | null; onCommand: (cmd: InspectorCommand) => void; onChange?: (next: BuilderNode) => void }) {
   const t = useT()
   const desktop = pct(node.width.base) ?? '100 %'
   const tablet = pct(node.width.tablet) ?? t('builderInspector.form.asDesktop', { width: desktop })
@@ -492,6 +503,18 @@ export function ColumnInfo({ node, parent, onCommand }: { node: Column; parent: 
         <dd>{mobile}</dd>
       </dl>
       <p className="text-sm text-muted-foreground">{node.elements.length === 0 ? t('builderInspector.form.columnEmpty') : t('builderInspector.form.elementCount', { count: node.elements.length })}</p>
+      {onChange && (
+        <Segmented
+          label={t('builderInspector.layout.direction')}
+          tooltip={t('builderInspector.layout.directionTip')}
+          value={node.style.base?.layout?.direction ?? 'column'}
+          options={[
+            { value: 'column', label: t('builderInspector.layout.stacked') },
+            { value: 'row', label: t('builderInspector.layout.sideBySide') },
+          ]}
+          onChange={(direction) => onChange(withColumnDirection(node, direction))}
+        />
+      )}
       {parent && (
         <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => onCommand({ type: 'select', nodeId: parent.id })}>
           <ArrowUpLeftIcon data-icon="inline-start" /> {t(parent.type === 'section' ? 'builderInspector.selectParent.section' : 'builderInspector.selectParent.innerRow')}

@@ -42,6 +42,9 @@ final class StyleSchema
 
     public const LAYOUT_JUSTIFY = ['start', 'center', 'end', 'between', 'around'];
 
+    /** A column's elements: one under another or side by side. */
+    public const LAYOUT_DIRECTIONS = ['column', 'row'];
+
     public const BORDER_STYLES = ['none', 'solid', 'dashed', 'dotted'];
 
     public const HOVER_TRANSFORMS = ['none', 'lift', 'grow'];
@@ -539,6 +542,7 @@ final class StyleSchema
             'align' => self::enum($value['align'] ?? null, self::LAYOUT_ALIGNS),
             'justify' => self::enum($value['justify'] ?? null, self::LAYOUT_JUSTIFY),
             'wrap' => is_bool($value['wrap'] ?? null) ? $value['wrap'] : null,
+            'direction' => self::enum($value['direction'] ?? null, self::LAYOUT_DIRECTIONS),
         ]);
     }
 

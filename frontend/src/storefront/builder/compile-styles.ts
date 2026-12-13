@@ -191,8 +191,11 @@ function layoutDeclarations(layout: NonNullable<Style['layout']>, kind: Kind): s
   const align = layout.align ? FLEX_ALIGN[layout.align] : undefined
   const justify = layout.justify ? FLEX_JUSTIFY[layout.justify] : undefined
   if (kind === 'column') {
-    // A column stacks its elements: gap between them, align across, justify along.
-    return [...declaration('gap', layout.gap), ...declaration('align-items', align), ...declaration('--b-align', align), ...declaration('justify-content', justify)]
+    // A column stacks its elements (or sets them side by side): gap between them, align across, justify along.
+    const row = layout.direction === 'row'
+    const direction = layout.direction ? [...declaration('flex-direction', layout.direction), ...declaration('flex-wrap', row ? 'wrap' : 'nowrap')] : []
+    const across = align ?? (row ? 'center' : undefined)
+    return [...direction, ...declaration('gap', layout.gap), ...declaration('align-items', across), ...declaration('--b-align', across), ...declaration('justify-content', justify)]
   }
   // A row of columns: --b-gap also feeds the columns' flex basis (see columnWidth).
   return [

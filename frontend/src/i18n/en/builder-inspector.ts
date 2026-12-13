@@ -301,6 +301,10 @@ export const builderInspector = {
   'builderInspector.layout.around': 'Space around',
   'builderInspector.layout.wrap': 'Let columns wrap onto a new line',
   'builderInspector.layout.wrapShort': 'Wrap columns',
+  'builderInspector.layout.direction': 'Elements',
+  'builderInspector.layout.directionTip': 'One under another, or side by side in a line (icons in a header). Side by side, drag an element left or right to change its place.',
+  'builderInspector.layout.stacked': 'One under another',
+  'builderInspector.layout.sideBySide': 'Side by side',
   // Several items selected (common-style-form.tsx, arrange.ts)
   'builderInspector.multi.seeThrough': 'See-through',
   'builderInspector.multi.pickTwo': 'Pick two or more items.',

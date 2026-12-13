@@ -43,13 +43,13 @@ const headerContent = (): BuilderContent =>
     ],
   }) as unknown as BuilderContent
 
-async function openHeader() {
+async function openHeader(content: BuilderContent = headerContent()) {
   seedFullMode()
   const headerDetail = (content: BuilderContent, revision: number) => ({ ...detail(content, revision), kind: 'header', key: 'header', title: 'Header', path: null })
   const puts: BuilderContent[] = []
   mockApi({
     'GET /auth/me': ok(makeCurrentUser({ permissions: ['storefront.view', 'storefront.manage', 'storefront.publish'] })),
-    'GET /storefront/builder/documents/doc-1': ok(headerDetail(headerContent(), 3)),
+    'GET /storefront/builder/documents/doc-1': ok(headerDetail(content, 3)),
     'GET /storefront/builder/elements': ok({ types: ELEMENT_REGISTRY, limits: {}, enums: {} }),
     'GET /storefront/builder/canvas-context': ok({ bootstrap: bootstrapFixture(), store_url: 'https://shop.test', locales: ['en'] }),
     'POST /storefront/builder/resolve': ok({ data: {}, media: {}, errors: {} }),
@@ -211,5 +211,48 @@ describe('header columns', () => {
     })
     expect(columnCount()).toBe(5)
   })
-})
 
+  it('sets a column\'s icons side by side and reorders them by dragging left or right', { timeout: 60_000 }, async () => {
+    const user = userEvent.setup()
+    // Logo, search and one column holding account, wishlist and cart.
+    const content = headerContent()
+    const [logo, search, account, wish, cart] = content.sections[0]!.columns!
+    content.sections[0]!.columns = [logo!, search!, { ...account!, id: 'c_icons', width: { base: 40 }, elements: [...account!.elements, ...wish!.elements, ...cart!.elements] }]
+    const { fromCanvas, frame, puts } = await openHeader(content)
+    await showLayers(user)
+
+    // The column's Content tab: "Elements: Side by side".
+    await pickColumn(user, 3)
+    const inspector = await screen.findByRole('complementary', { name: 'Inspector' })
+    await user.click(within(inspector).getByRole('radio', { name: 'Side by side' }))
+    await waitFor(() => expect(puts.at(-1)?.sections[0]!.columns![2]!.style).toEqual({ base: { layout: { direction: 'row' } } }), { timeout: 5_000 })
+
+    // The canvas now shows them in a line: account 620–680, wishlist 700–760, cart 780–840.
+    const nodes: Record<string, Rect> = {
+      s_head: { x: 0, y: 0, w: 1000, h: 100 },
+      c_logo: { x: 0, y: 0, w: 200, h: 100 }, e_logo: { x: 0, y: 30, w: 200, h: 40 },
+      c_search: { x: 200, y: 0, w: 400, h: 100 }, e_search: { x: 200, y: 30, w: 400, h: 40 },
+      c_icons: { x: 600, y: 0, w: 400, h: 100 }, e_account: { x: 620, y: 30, w: 60, h: 40 }, e_wish: { x: 700, y: 30, w: 60, h: 40 }, e_cart: { x: 780, y: 30, w: 60, h: 40 },
+    }
+    fromCanvas({ type: 'rects', nodes, scrollY: 0, height: 100, viewport: { w: 1000, h: 800 } } as never)
+    vi.spyOn(frame, 'getBoundingClientRect').mockReturnValue({ left: 300, top: 50, right: 1300, bottom: 850, width: 1000, height: 800, x: 300, y: 50, toJSON: () => ({}) } as DOMRect)
+    fromCanvas({ type: 'click', id: 'e_wish', ctrl: false, shift: false, meta: false })
+    const grip = within(await screen.findByTestId('mini-toolbar')).getByRole('button', { name: /^Drag/ })
+
+    // Dragged right of the cart's middle (canvas x 830): wishlist goes last.
+    fireEvent.pointerDown(grip, { clientX: 1030, clientY: 100, isPrimary: true, button: 0, pointerId: 1 })
+    for (const [cx, cy] of [[1080, 100], [1120, 100], [1130, 100]]) {
+      await act(async () => {
+        fireEvent.pointerMove(document, { clientX: cx, clientY: cy, isPrimary: true, pointerId: 1 })
+        await new Promise((resolve) => setTimeout(resolve, 20))
+      })
+    }
+    expect(screen.getByTestId('drop-indicator').className).toMatch(/w-1/)
+    fireEvent.pointerUp(document, { clientX: 1130, clientY: 100, isPrimary: true, pointerId: 1 })
+    await waitFor(() => {
+      const labels = within(layerTree()).getAllByRole('treeitem').map((row) => row.getAttribute('aria-label'))
+      expect(labels.filter((l) => l?.startsWith('Heading'))).toEqual(['Heading: Logo', 'Heading: Search', 'Heading: Account', 'Heading: Cart', 'Heading: Wishlist'])
+    })
+    expect(columnCount()).toBe(3)
+  })
+})

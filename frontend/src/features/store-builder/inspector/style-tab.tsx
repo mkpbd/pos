@@ -612,8 +612,24 @@ function ColumnWidthField({ column, bp, device, onCommand }: { column: Column; b
 function LayoutGroup({ node, get, set, status, easy = false }: { node: BuilderNode; get: Getter; set: Setter; status: StatusFn; easy?: boolean }) {
   const t = useT()
   const isColumn = node.type === 'column'
+  // A column with its elements side by side lines them up like a row of columns.
+  const direction = get<'column' | 'row'>(['layout', 'direction']).value
+  const stacked = isColumn && direction !== 'row'
   return (
     <>
+      {isColumn && (
+        <Segmented
+          label={t('builderInspector.layout.direction')}
+          tooltip={t('builderInspector.layout.directionTip')}
+          value={direction ?? 'column'}
+          options={[
+            { value: 'column', label: t('builderInspector.layout.stacked') },
+            { value: 'row', label: t('builderInspector.layout.sideBySide') },
+          ]}
+          onChange={(v) => set(['layout', 'direction'], v === 'column' ? undefined : v)}
+          status={status(['layout', 'direction'], t('builderInspector.layout.direction'))}
+        />
+      )}
       {/* B21: Easy mode keeps the line-up choices, not the gap numbers. */}
       {!easy && <LengthControl
         label={t(isColumn ? 'builderInspector.layout.gapElements' : 'builderInspector.layout.gapColumns')}
@@ -637,19 +653,19 @@ function LayoutGroup({ node, get, set, status, easy = false }: { node: BuilderNo
       )}
       <Segmented
         label={t(isColumn ? 'builderInspector.layout.alignElements' : 'builderInspector.layout.alignColumns')}
-        tooltip={t(isColumn ? 'builderInspector.layout.alignElementsTip' : 'builderInspector.layout.alignColumnsTip')}
+        tooltip={t(stacked ? 'builderInspector.layout.alignElementsTip' : 'builderInspector.layout.alignColumnsTip')}
         value={get<'start' | 'center' | 'end' | 'stretch'>(['layout', 'align']).value}
-        options={alignOptions(t, isColumn)}
+        options={alignOptions(t, stacked)}
         onChange={(v) => set(['layout', 'align'], v)}
         status={status(['layout', 'align'], t(isColumn ? 'builderInspector.layout.alignElements' : 'builderInspector.layout.alignColumns'))}
       />
       <Segmented
-        label={t(isColumn ? 'builderInspector.layout.spreadVertical' : 'builderInspector.layout.spreadAcross')}
-        tooltip={t(isColumn ? 'builderInspector.layout.spreadVerticalTip' : 'builderInspector.layout.spreadAcrossTip')}
+        label={t(stacked ? 'builderInspector.layout.spreadVertical' : 'builderInspector.layout.spreadAcross')}
+        tooltip={t(stacked ? 'builderInspector.layout.spreadVerticalTip' : 'builderInspector.layout.spreadAcrossTip')}
         value={get<'start' | 'center' | 'end' | 'between' | 'around'>(['layout', 'justify']).value}
-        options={justifyOptions(t, isColumn)}
+        options={justifyOptions(t, stacked)}
         onChange={(v) => set(['layout', 'justify'], v)}
-        status={status(['layout', 'justify'], t(isColumn ? 'builderInspector.layout.spreadVertical' : 'builderInspector.layout.spreadAcross'))}
+        status={status(['layout', 'justify'], t(stacked ? 'builderInspector.layout.spreadVertical' : 'builderInspector.layout.spreadAcross'))}
       />
       {!easy && !isColumn && (
         <div className="flex items-center gap-2">

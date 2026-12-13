@@ -134,6 +134,31 @@ describe('beside a column (header rows)', () => {
     expect(computeDropTarget(full, at, { x: 995, y: 50 }, heading, 1000)?.target).toEqual({ kind: 'column', columnId: 'c_cart', index: 1 })
   })
 
+  it('orders elements left to right in a column that sets them side by side', () => {
+    // Logo, search, and one icons column (account, wishlist, cart in a line) at 700–1000.
+    const icons = () =>
+      ({
+        schema_version: 1,
+        sections: [{ id: 's_head', type: 'section', props: { layout: 'boxed', anchor: null }, style: {}, ...common, columns: [col('c_logo', 20, [el('e_logo')]), col('c_search', 50, [el('e_search')]), col('c_icons', 30, [el('e_account'), el('e_wish'), el('e_cart')])] }],
+      }) as unknown as Parameters<typeof computeDropTarget>[0]
+    const rects: Record<string, Rect> = {
+      s_head: r(0, 0, 1000, 100),
+      c_logo: r(0, 0, 200, 100), e_logo: r(0, 30, 200, 40),
+      c_search: r(200, 0, 500, 100), e_search: r(200, 30, 500, 40),
+      c_icons: r(700, 0, 300, 100), e_account: r(720, 30, 60, 40), e_wish: r(800, 30, 60, 40), e_cart: r(880, 30, 60, 40),
+    }
+    const wish = { kind: 'node', id: 'e_wish', type: 'heading' } as const
+    // Right of the cart's middle: last, with an upright line after it.
+    expect(computeDropTarget(icons(), rects, { x: 930, y: 50 }, wish, 1000)).toEqual({ target: { kind: 'column', columnId: 'c_icons', index: 3 }, indicator: { kind: 'vline', rect: r(940, 30, 0, 40) } })
+    // Left of the account's middle, even right at the column's edge: first (never split off into a new column).
+    expect(computeDropTarget(icons(), rects, { x: 705, y: 50 }, wish, 1000)).toEqual({ target: { kind: 'column', columnId: 'c_icons', index: 0 }, indicator: { kind: 'vline', rect: r(720, 30, 0, 40) } })
+    // The logo dragged near the icons column's edge still gets a column beside it.
+    const logo = { kind: 'node', id: 'e_logo', type: 'heading' } as const
+    expect(computeDropTarget(icons(), rects, { x: 990, y: 50 }, logo, 1000)?.target).toEqual({ kind: 'beside', rowId: 's_head', index: 3 })
+    // ...and between the icons when dropped in the middle.
+    expect(computeDropTarget(icons(), rects, { x: 850, y: 50 }, logo, 1000)?.target).toEqual({ kind: 'column', columnId: 'c_icons', index: 2 })
+  })
+
   it('is not offered where the columns stack (tablet, phone)', () => {
     const stacked: Record<string, Rect> = { s_head: r(0, 0, 1000, 500) }
     ;['c_logo', 'c_search', 'c_account', 'c_wish', 'c_cart'].forEach((id, i) => {

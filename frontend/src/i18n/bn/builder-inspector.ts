@@ -296,6 +296,10 @@ export const builderInspector: Translations<typeof en> = {
   'builderInspector.layout.around': 'চারপাশে সমান ফাঁক',
   'builderInspector.layout.wrap': 'কলামগুলো নতুন লাইনে নামতে পারবে',
   'builderInspector.layout.wrapShort': 'কলাম নতুন লাইনে',
+  'builderInspector.layout.direction': 'এলিমেন্ট',
+  'builderInspector.layout.directionTip': 'একটির নিচে আরেকটি, অথবা এক লাইনে পাশাপাশি (হেডারের আইকন)। পাশাপাশি থাকলে এলিমেন্ট বাঁয়ে বা ডানে টেনে জায়গা বদলান।',
+  'builderInspector.layout.stacked': 'একটির নিচে আরেকটি',
+  'builderInspector.layout.sideBySide': 'পাশাপাশি',
   // Several items selected (common-style-form.tsx, arrange.ts)
   'builderInspector.multi.seeThrough': 'স্বচ্ছতা',
   'builderInspector.multi.pickTwo': 'দুই বা তার বেশি আইটেম বেছে নিন।',

@@ -84,6 +84,7 @@ export const ENUMS = {
   textTransform: ['none', 'uppercase', 'lowercase', 'capitalize'],
   align: ['start', 'center', 'end', 'stretch'],
   justify: ['start', 'center', 'end', 'between', 'around'],
+  direction: ['column', 'row'],
   borderStyle: ['none', 'solid', 'dashed', 'dotted'],
   hoverTransform: ['none', 'lift', 'grow'],
   imageAspect: ['auto', '1:1', '4:3', '3:2', '16:9', '3:4'],
@@ -309,6 +310,7 @@ export function normalizeStyleValue(value: unknown): Style | undefined {
         align: oneOf(value.layout.align, ENUMS.align),
         justify: oneOf(value.layout.justify, ENUMS.justify),
         wrap: typeof value.layout.wrap === 'boolean' ? value.layout.wrap : undefined,
+        direction: oneOf(value.layout.direction, ENUMS.direction),
       })
     : undefined
   let border: Style['border']

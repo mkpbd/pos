@@ -275,3 +275,24 @@ describe('compileStyles scope (B4)', () => {
     expect(compileStyles(sampleDocument.sections, { scope: 'x"]{}*{color:red' })).toBe(compileStyles(sampleDocument.sections))
   })
 })
+
+describe('a column with its elements side by side', () => {
+  const doc = (style: unknown) => [{ id: 's_one', type: 'section', style: {}, visibility: { desktop: true, tablet: true, mobile: true }, columns: [{ id: 'c_one', type: 'column', width: { base: 100 }, style, elements: [] }] }]
+
+  it('lays them out in a wrapping line, centred up and down unless lined up otherwise', () => {
+    const css = compileStyles(doc({ base: { layout: { direction: 'row' } } }) as never)
+    expect(css).toContain('flex-direction:row')
+    expect(css).toContain('flex-wrap:wrap')
+    expect(css).toContain('align-items:center')
+    expect(compileStyles(doc({ base: { layout: { direction: 'row', align: 'end' } } }) as never)).toContain('align-items:flex-end')
+    // A phone can stack them again.
+    expect(compileStyles(doc({ base: { layout: { direction: 'row' } }, mobile: { layout: { direction: 'column' } } }) as never)).toContain('flex-direction:column')
+    expect(compileStyles(doc({ base: { layout: { gap: '8px' } } }) as never)).not.toContain('flex-direction')
+  })
+
+  it('keeps the choice through the TS mirror of the backend validator', () => {
+    expect(normalizeStyle({ base: { layout: { direction: 'row' } } })).toEqual({ base: { layout: { direction: 'row' } } })
+    expect(normalizeStyle({ base: { layout: { direction: 'diagonal' } } })).toEqual({})
+  })
+})
+

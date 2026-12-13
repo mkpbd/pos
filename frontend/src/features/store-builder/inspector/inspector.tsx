@@ -123,7 +123,7 @@ function ContentForm({ node, onChange, onCommand, errors, bangla, content, b4, d
         />
       )
     case 'column':
-      return <ColumnInfo node={node} parent={findParent(content, node.id)} onCommand={onCommand} />
+      return <ColumnInfo node={node} parent={findParent(content, node.id)} onCommand={onCommand} onChange={onChange} />
     case 'heading':
       return <HeadingForm node={node as HeadingElement} {...common} />
     case 'text':

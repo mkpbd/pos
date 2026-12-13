@@ -156,6 +156,13 @@ class BuilderDocumentSchemaTest extends TestCase
         ], 'mobile' => ['background' => ['type' => 'image']]]), $this->canonical($style));
     }
 
+    public function test_a_column_can_set_its_elements_side_by_side(): void
+    {
+        $this->assertSame(['base' => ['layout' => ['direction' => 'row']]], StyleSchema::normalize(['base' => ['layout' => ['direction' => 'row']]]));
+        $this->assertSame(['mobile' => ['layout' => ['direction' => 'column']]], StyleSchema::normalize(['mobile' => ['layout' => ['direction' => 'column']]]));
+        $this->assertSame([], StyleSchema::normalize(['base' => ['layout' => ['direction' => 'diagonal']]]));
+    }
+
     public function test_empty_groups_are_dropped_but_an_explicit_empty_shadow_list_is_kept(): void
     {
         $this->assertSame([], StyleSchema::normalize(['base' => ['typography' => ['font' => 'comic-sans']], 'tablet' => [], 'mobile' => ['spacing' => ['padding' => []]]]));

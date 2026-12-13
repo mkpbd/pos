@@ -84,9 +84,12 @@ function besideColumn(content: BuilderContent, row: { id: string; columns: Colum
   if (!sideBySide) return null
   const draggedRef = dragged.kind === 'node' ? { type: dragged.type, id: dragged.id } : { type: dragged.type }
   if (!canDropInto(content, draggedRef, column.id)) return null
+  // Reordering inside a column (its elements side by side) never splits the dragged one off.
+  if (dragged.kind === 'node' && column.elements.length > 1 && column.elements.some((e) => e.id === dragged.id)) return null
   const own = dragged.kind === 'node' ? row.columns.findIndex((c) => c.elements.length === 1 && c.elements[0]!.id === dragged.id) : -1
-  // Moving a column: its left or right third (the middle third still drops into the column).
-  const edge = own !== -1 ? rect.w / 3 : Math.min(24, rect.w / 4)
+  // Moving a column (a lone element over a column with at most one element): its left or right third,
+  // the middle third still drops into the column. Anything else: only near the edges.
+  const edge = own !== -1 && column.elements.length <= 1 ? rect.w / 3 : Math.min(24, rect.w / 4)
   const side = x <= rect.x + edge ? 0 : x >= rect.x + rect.w - edge ? 1 : null
   if (side === null || (own === -1 && row.columns.length >= BUILDER_LIMITS.columnsPerRow)) return null
   const index = row.columns.indexOf(column) + side
@@ -111,6 +114,15 @@ function inColumn(content: BuilderContent, column: Column, rects: Record<string,
   const shown = column.elements.map((element, index) => ({ index, rect: rects[element.id] })).filter((entry): entry is { index: number; rect: Rect } => visible(entry.rect))
   if (shown.length === 0) {
     return { target: { kind: 'column', columnId: column.id, index: column.elements.length }, indicator: { kind: 'box', rect: columnRect } }
+  }
+  // Elements side by side (a header's icons): reading order, left to right on each line.
+  const sideBySide = shown.some((entry, i) => i > 0 && Math.abs(entry.rect.y - shown[i - 1]!.rect.y) < Math.min(entry.rect.h, shown[i - 1]!.rect.h) / 2)
+  if (sideBySide) {
+    const next = shown.find((entry) => y < entry.rect.y || (y <= entry.rect.y + entry.rect.h && x < entry.rect.x + entry.rect.w / 2))
+    const upright = (r: Rect, atX: number): DropIndicator => ({ kind: 'vline', rect: { x: atX, y: r.y, w: 0, h: r.h } })
+    if (next) return { target: { kind: 'column', columnId: column.id, index: next.index }, indicator: upright(next.rect, next.rect.x) }
+    const end = shown[shown.length - 1]!
+    return { target: { kind: 'column', columnId: column.id, index: end.index + 1 }, indicator: upright(end.rect, end.rect.x + end.rect.w) }
   }
   const before = shown.find((entry) => entry.rect.y + entry.rect.h / 2 > y)
   const line = (lineY: number): DropIndicator => ({ kind: 'line', rect: { x: columnRect.x, y: lineY, w: columnRect.w, h: 0 } })

@@ -4,6 +4,12 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Store builder — icons side by side in one column
+
+#### Added
+- A column can set its elements **side by side** instead of one under another: *Elements: Side by side* on the column's Content tab (desktop, which tablets and phones follow) and in its Style tab → Layout (per device). The elements sit in a line, centred up and down, and wrap when the column is too narrow; *Line up* and *Spread* work across the line. Saved as the column style `layout.direction` (`column` | `row`), checked by the server's style schema.
+- In a side-by-side column, dragging an element shows an upright line and drops it left or right of the others, so the header's account, wishlist, theme and cart icons can share one column and be reordered by drag and drop. Reordering inside such a column never splits the element off into a new column; something dragged in from elsewhere still gets a new column near the column's outer edge.
+
 ### Store builder — drag header and footer icons into a new order
 
 #### Fixed
