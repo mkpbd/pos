@@ -1,0 +1,150 @@
+{
+    "schema_version": 1,
+    "sections": [
+        {
+            "id": "s_1",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "layout": {
+                        "align": "center"
+                    },
+                    "spacing": {
+                        "padding": {
+                            "top": "18px",
+                            "bottom": "18px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_1",
+                    "type": "column",
+                    "width": {
+                        "base": 18
+                    },
+                    "elements": [
+                        {
+                            "id": "e_1",
+                            "type": "logo",
+                            "props": {
+                                "height": 48,
+                                "link": {
+                                    "url": "/"
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "c_2",
+                    "type": "column",
+                    "width": {
+                        "base": 57
+                    },
+                    "elements": [
+                        {
+                            "id": "e_2",
+                            "type": "search_box",
+                            "props": {
+                                "placeholder": "Search rice, oil, fruits, snacks…",
+                                "button_label": "Search"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "placeholder": "চাল, তেল, ফল, স্ন্যাকস খুঁজুন…",
+                                    "button_label": "খুঁজুন"
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "c_3",
+                    "type": "column",
+                    "width": {
+                        "base": 25
+                    },
+                    "elements": [
+                        {
+                            "id": "e_3",
+                            "type": "account_link",
+                            "props": {
+                                "show_label": true
+                            }
+                        },
+                        {
+                            "id": "e_4",
+                            "type": "cart_icon",
+                            "props": {
+                                "show_count": true,
+                                "show_total": true
+                            }
+                        }
+                    ],
+                    "style": {
+                        "base": {
+                            "layout": {
+                                "direction": "row",
+                                "justify": "end",
+                                "align": "center",
+                                "gap": "12px"
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": "s_2",
+            "type": "section",
+            "props": {
+                "layout": "full"
+            },
+            "style": {
+                "base": {
+                    "layout": {
+                        "align": "center"
+                    },
+                    "spacing": {
+                        "padding": {
+                            "top": "6px",
+                            "bottom": "6px"
+                        }
+                    },
+                    "background": {
+                        "type": "color",
+                        "color": "theme:accent"
+                    },
+                    "color": "theme:accent_foreground"
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_4",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_5",
+                            "type": "menu",
+                            "props": {
+                                "menu_ref": "main",
+                                "layout": "horizontal",
+                                "show_children": "dropdown"
+                            },
+                            "when_menu": "main"
+                        }
+                    ]
+                }
+            ],
+            "when_menu": "main"
+        }
+    ]
+}

@@ -163,7 +163,7 @@ class BuilderTemplatesApiTest extends TestCase
         $this->assertContains('page-sale-landing', $landing);
         $header = $this->getJson(self::API.'/templates?context=header')->assertOk()->json('data');
         // The demo looks (their headers) and the ready-made headers.
-        $this->assertEqualsCanonicalizing([...$siteIds, 'header-search-bar', 'header-centred-logo', 'header-one-line', 'header-announcement', 'header-bd-cod'], array_column($header, 'id'));
+        $this->assertEqualsCanonicalizing([...$siteIds, 'header-search-bar', 'header-centred-logo', 'header-one-line', 'header-announcement', 'header-bd-cod', 'header-boutique', 'header-promo-top-bar', 'header-soft-labels', 'header-brand-colour', 'header-floating-card', 'header-big-search'], array_column($header, 'id'));
         foreach ($header as $template) {
             $this->assertContains('header', $template['allowed_in']);
         }

@@ -1,0 +1,190 @@
+{
+    "schema_version": 1,
+    "sections": [
+        {
+            "id": "s_1",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "layout": {
+                        "align": "center"
+                    },
+                    "spacing": {
+                        "padding": {
+                            "top": "6px",
+                            "bottom": "6px"
+                        }
+                    },
+                    "background": {
+                        "type": "color",
+                        "color": "theme:surface"
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_1",
+                    "type": "column",
+                    "width": {
+                        "base": 75
+                    },
+                    "elements": [
+                        {
+                            "id": "e_1",
+                            "type": "text",
+                            "props": {
+                                "html": "<p>Free delivery over ৳1,500 · Easy 7-day returns</p>"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "html": "<p>৳১,৫০০-এর বেশি অর্ডারে ফ্রি ডেলিভারি · ৭ দিনে সহজ রিটার্ন</p>"
+                                }
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "size": "13px"
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "c_2",
+                    "type": "column",
+                    "width": {
+                        "base": 25
+                    },
+                    "elements": [
+                        {
+                            "id": "e_2",
+                            "type": "language_switch",
+                            "props": {
+                                "style": "links"
+                            }
+                        }
+                    ],
+                    "style": {
+                        "base": {
+                            "layout": {
+                                "align": "end"
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": "s_2",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "layout": {
+                        "align": "center"
+                    },
+                    "spacing": {
+                        "padding": {
+                            "top": "14px",
+                            "bottom": "14px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_3",
+                    "type": "column",
+                    "width": {
+                        "base": 20
+                    },
+                    "elements": [
+                        {
+                            "id": "e_3",
+                            "type": "logo",
+                            "props": {
+                                "height": 44,
+                                "link": {
+                                    "url": "/"
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "c_4",
+                    "type": "column",
+                    "width": {
+                        "base": 55
+                    },
+                    "elements": [
+                        {
+                            "id": "e_4",
+                            "type": "menu",
+                            "props": {
+                                "menu_ref": "main",
+                                "layout": "horizontal",
+                                "show_children": "dropdown"
+                            },
+                            "when_menu": "main"
+                        }
+                    ],
+                    "style": {
+                        "base": {
+                            "layout": {
+                                "align": "center"
+                            }
+                        }
+                    }
+                },
+                {
+                    "id": "c_5",
+                    "type": "column",
+                    "width": {
+                        "base": 25
+                    },
+                    "elements": [
+                        {
+                            "id": "e_5",
+                            "type": "account_link",
+                            "props": {
+                                "show_label": false
+                            }
+                        },
+                        {
+                            "id": "e_6",
+                            "type": "wishlist_link",
+                            "props": {
+                                "show_label": false
+                            }
+                        },
+                        {
+                            "id": "e_7",
+                            "type": "cart_icon",
+                            "props": {
+                                "show_count": true,
+                                "show_total": false
+                            }
+                        }
+                    ],
+                    "style": {
+                        "base": {
+                            "layout": {
+                                "direction": "row",
+                                "justify": "end",
+                                "align": "center",
+                                "gap": "12px"
+                            }
+                        }
+                    }
+                }
+            ]
+        }
+    ]
+}

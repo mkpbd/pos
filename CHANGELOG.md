@@ -4,6 +4,17 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Store builder — six more header templates
+
+#### Added
+- Six more header templates in the header editor's Templates tab (category *Header*, English and Bangla names), eleven in all:
+  - *Boutique, logo centred above the menu* — small search left, large logo in the middle, icons right; the menu centred below.
+  - *Promise line and language on top* — a soft top line (free delivery over ৳1,500, easy 7-day returns) with the language switch, then logo, menu and icons.
+  - *Soft background, icons with words* — logo, search box with a button, account and cart with words and the cart total; the menu below.
+  - *All in the brand colour* — one line on the theme's main colour: logo, menu, wishlist and cart.
+  - *Floating rounded bar* — logo, menu and icons in a rounded, outlined bar a little below the top.
+  - *Big search, cart total, accent menu bar* — for shops with many products (grocery): a big search box, account and cart total; the menu on an accent bar.
+
 ### Store builder — ready-made headers
 
 #### Added

@@ -1,0 +1,132 @@
+{
+    "schema_version": 1,
+    "sections": [
+        {
+            "id": "s_1",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "layout": {
+                        "align": "center"
+                    },
+                    "spacing": {
+                        "margin": {
+                            "top": "12px",
+                            "bottom": "4px"
+                        },
+                        "padding": {
+                            "top": "10px",
+                            "bottom": "10px"
+                        }
+                    },
+                    "background": {
+                        "type": "color",
+                        "color": "theme:surface"
+                    },
+                    "border": {
+                        "width": "1px",
+                        "style": "solid",
+                        "color": "theme:border",
+                        "radius": {
+                            "tl": "16px",
+                            "tr": "16px",
+                            "br": "16px",
+                            "bl": "16px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_1",
+                    "type": "column",
+                    "width": {
+                        "base": 20
+                    },
+                    "elements": [
+                        {
+                            "id": "e_1",
+                            "type": "logo",
+                            "props": {
+                                "height": 40,
+                                "link": {
+                                    "url": "/"
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "c_2",
+                    "type": "column",
+                    "width": {
+                        "base": 55
+                    },
+                    "elements": [
+                        {
+                            "id": "e_2",
+                            "type": "menu",
+                            "props": {
+                                "menu_ref": "main",
+                                "layout": "horizontal",
+                                "show_children": "dropdown"
+                            },
+                            "when_menu": "main"
+                        }
+                    ],
+                    "style": {
+                        "base": {
+                            "layout": {
+                                "align": "center"
+                            }
+                        }
+                    }
+                },
+                {
+                    "id": "c_3",
+                    "type": "column",
+                    "width": {
+                        "base": 25
+                    },
+                    "elements": [
+                        {
+                            "id": "e_3",
+                            "type": "account_link",
+                            "props": {
+                                "show_label": false
+                            }
+                        },
+                        {
+                            "id": "e_4",
+                            "type": "wishlist_link",
+                            "props": {
+                                "show_label": false
+                            }
+                        },
+                        {
+                            "id": "e_5",
+                            "type": "cart_icon",
+                            "props": {
+                                "show_count": true,
+                                "show_total": false
+                            }
+                        }
+                    ],
+                    "style": {
+                        "base": {
+                            "layout": {
+                                "direction": "row",
+                                "justify": "end",
+                                "align": "center",
+                                "gap": "12px"
+                            }
+                        }
+                    }
+                }
+            ]
+        }
+    ]
+}

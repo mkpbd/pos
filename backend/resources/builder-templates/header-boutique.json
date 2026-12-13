@@ -1,0 +1,165 @@
+{
+    "schema_version": 1,
+    "sections": [
+        {
+            "id": "s_1",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "layout": {
+                        "align": "center"
+                    },
+                    "spacing": {
+                        "padding": {
+                            "top": "20px",
+                            "bottom": "8px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_1",
+                    "type": "column",
+                    "width": {
+                        "base": 30
+                    },
+                    "elements": [
+                        {
+                            "id": "e_1",
+                            "type": "search_box",
+                            "props": {
+                                "placeholder": "Search…",
+                                "button_label": ""
+                            },
+                            "translations": {
+                                "bn": {
+                                    "placeholder": "খুঁজুন…"
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "c_2",
+                    "type": "column",
+                    "width": {
+                        "base": 40
+                    },
+                    "elements": [
+                        {
+                            "id": "e_2",
+                            "type": "logo",
+                            "props": {
+                                "height": 56,
+                                "link": {
+                                    "url": "/"
+                                }
+                            }
+                        }
+                    ],
+                    "style": {
+                        "base": {
+                            "layout": {
+                                "align": "center"
+                            }
+                        }
+                    }
+                },
+                {
+                    "id": "c_3",
+                    "type": "column",
+                    "width": {
+                        "base": 30
+                    },
+                    "elements": [
+                        {
+                            "id": "e_3",
+                            "type": "account_link",
+                            "props": {
+                                "show_label": false
+                            }
+                        },
+                        {
+                            "id": "e_4",
+                            "type": "wishlist_link",
+                            "props": {
+                                "show_label": false
+                            }
+                        },
+                        {
+                            "id": "e_5",
+                            "type": "cart_icon",
+                            "props": {
+                                "show_count": true,
+                                "show_total": false
+                            }
+                        }
+                    ],
+                    "style": {
+                        "base": {
+                            "layout": {
+                                "direction": "row",
+                                "justify": "end",
+                                "align": "center",
+                                "gap": "12px"
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": "s_2",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "layout": {
+                        "align": "center"
+                    },
+                    "spacing": {
+                        "padding": {
+                            "top": "4px",
+                            "bottom": "14px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_4",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_6",
+                            "type": "menu",
+                            "props": {
+                                "menu_ref": "main",
+                                "layout": "horizontal",
+                                "show_children": "dropdown"
+                            },
+                            "when_menu": "main"
+                        }
+                    ],
+                    "style": {
+                        "base": {
+                            "layout": {
+                                "align": "center"
+                            }
+                        }
+                    }
+                }
+            ],
+            "when_menu": "main"
+        }
+    ]
+}

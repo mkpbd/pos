@@ -3017,6 +3017,84 @@
         "header"
       ],
       "requires": []
+    },
+    {
+      "id": "header-boutique",
+      "scope": "section",
+      "preset": null,
+      "category": "header",
+      "name": "Boutique, logo centred above the menu",
+      "description": "A small search on the left, the logo large in the middle and the icons on the right; the main menu centred on its own line underneath.",
+      "thumbnail": null,
+      "allowed_in": [
+        "header"
+      ],
+      "requires": []
+    },
+    {
+      "id": "header-promo-top-bar",
+      "scope": "section",
+      "preset": null,
+      "category": "header",
+      "name": "Promise line and language on top",
+      "description": "A thin top line with free delivery and easy returns on the left and the language switch on the right, then the logo, main menu and icons.",
+      "thumbnail": null,
+      "allowed_in": [
+        "header"
+      ],
+      "requires": []
+    },
+    {
+      "id": "header-soft-labels",
+      "scope": "section",
+      "preset": null,
+      "category": "header",
+      "name": "Soft background, icons with words",
+      "description": "A soft-coloured header: logo, search box with a button, and the account and cart with their words and the cart total; the menu below.",
+      "thumbnail": null,
+      "allowed_in": [
+        "header"
+      ],
+      "requires": []
+    },
+    {
+      "id": "header-brand-colour",
+      "scope": "section",
+      "preset": null,
+      "category": "header",
+      "name": "All in the brand colour",
+      "description": "One line on the store's main colour: logo, the main menu in the middle and the wishlist and cart icons.",
+      "thumbnail": null,
+      "allowed_in": [
+        "header"
+      ],
+      "requires": []
+    },
+    {
+      "id": "header-floating-card",
+      "scope": "section",
+      "preset": null,
+      "category": "header",
+      "name": "Floating rounded bar",
+      "description": "The logo, main menu and icons in a rounded, outlined bar that floats a little below the top of the page.",
+      "thumbnail": null,
+      "allowed_in": [
+        "header"
+      ],
+      "requires": []
+    },
+    {
+      "id": "header-big-search",
+      "scope": "section",
+      "preset": null,
+      "category": "header",
+      "name": "Big search, cart total, accent menu bar",
+      "description": "For shops with many products: the logo, a big search box with a button, the account and the cart with its total; the main menu on an accent bar below.",
+      "thumbnail": null,
+      "allowed_in": [
+        "header"
+      ],
+      "requires": []
     }
   ]
 }
