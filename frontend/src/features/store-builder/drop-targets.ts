@@ -1,4 +1,5 @@
 import type { Rect } from '@/storefront/builder/canvas/protocol'
+import { BUILDER_LIMITS } from '@/storefront/builder/registry'
 import type { BuilderContent, Column, Element } from '@/storefront/builder/types'
 import { GLOBAL_SECTION } from './global-sections'
 import { ancestors, canDropInto, findNode, type DropTarget } from './tree'
@@ -13,7 +14,8 @@ import { ancestors, canDropInto, findNode, type DropTarget } from './tree'
 /** B5: a template from the Templates tab drops like a section (between sections only). */
 export type Dragged = { kind: 'new'; type: string } | { kind: 'node'; id: string; type: string } | { kind: 'template'; id: string; type: 'section'; name: string }
 
-export type DropIndicator = { kind: 'line' | 'box'; rect: Rect }
+/** `line`: a horizontal line (before / after an element); `vline`: a vertical one (beside a column); `box`: into an empty column. */
+export type DropIndicator = { kind: 'line' | 'vline' | 'box'; rect: Rect }
 
 export type DropResult = { target: DropTarget; indicator: DropIndicator }
 
@@ -23,7 +25,9 @@ const sameRect = (a: Rect, b: Rect) => a.x === b.x && a.y === b.y && a.w === b.w
 
 /** B23a: the same drop place. */
 export function sameTarget(a: DropTarget, b: DropTarget): boolean {
-  return a.kind === 'column' ? b.kind === 'column' && a.columnId === b.columnId && a.index === b.index : b.kind === 'new-section' && a.index === b.index
+  if (a.kind === 'column') return b.kind === 'column' && a.columnId === b.columnId && a.index === b.index
+  if (a.kind === 'beside') return b.kind === 'beside' && a.rowId === b.rowId && a.index === b.index
+  return b.kind === 'new-section' && a.index === b.index
 }
 
 /** B23a: the same place and indicator — the editor keeps the old result (no redraw while the pointer stays in one slot). */
@@ -65,6 +69,30 @@ function pickColumn(columns: Column[], rects: Record<string, Rect>, x: number, y
   return best?.column ?? null
 }
 
+/**
+ * Beside a column of a row whose columns sit side by side: a new place among the columns. An
+ * element alone in its column of this row moves its column when dropped on the left or right third
+ * of a column; anything else goes beside only near a column's left or right edge (24 px), and only
+ * while the row has room for one more column. Elsewhere it goes into the column.
+ */
+function besideColumn(content: BuilderContent, row: { id: string; columns: Column[] }, column: Column, rects: Record<string, Rect>, x: number, dragged: Dragged): DropResult | null {
+  if (row.columns.length < 2 || dragged.kind === 'template') return null
+  const rect = rects[column.id]
+  if (!visible(rect)) return null
+  // On a tablet or phone the columns may stack: one above the other is not "beside".
+  const sideBySide = row.columns.some((other) => other.id !== column.id && visible(rects[other.id]) && Math.abs(rects[other.id]!.y - rect.y) < rect.h / 2)
+  if (!sideBySide) return null
+  const draggedRef = dragged.kind === 'node' ? { type: dragged.type, id: dragged.id } : { type: dragged.type }
+  if (!canDropInto(content, draggedRef, column.id)) return null
+  const own = dragged.kind === 'node' ? row.columns.findIndex((c) => c.elements.length === 1 && c.elements[0]!.id === dragged.id) : -1
+  // Moving a column: its left or right third (the middle third still drops into the column).
+  const edge = own !== -1 ? rect.w / 3 : Math.min(24, rect.w / 4)
+  const side = x <= rect.x + edge ? 0 : x >= rect.x + rect.w - edge ? 1 : null
+  if (side === null || (own === -1 && row.columns.length >= BUILDER_LIMITS.columnsPerRow)) return null
+  const index = row.columns.indexOf(column) + side
+  return { target: { kind: 'beside', rowId: row.id, index }, indicator: { kind: 'vline', rect: { x: side === 0 ? rect.x : rect.x + rect.w, y: rect.y, w: 0, h: rect.h } } }
+}
+
 function inColumn(content: BuilderContent, column: Column, rects: Record<string, Rect>, x: number, y: number, dragged: Dragged): DropResult | null {
   // Into an inner row under the pointer (one level; never an inner row into an inner row or itself).
   if (dragged.type !== 'inner_row') {
@@ -72,8 +100,9 @@ function inColumn(content: BuilderContent, column: Column, rects: Record<string,
       if (element.type !== 'inner_row' || (dragged.kind === 'node' && dragged.id === element.id)) continue
       const rect = rects[element.id]
       if (!visible(rect) || !contains(rect, x, y)) continue
-      const inner = pickColumn((element as Extract<Element, { type: 'inner_row' }>).columns as Column[], rects, x, y)
-      if (inner) return inColumn(content, inner, rects, x, y, dragged)
+      const row = element as Extract<Element, { type: 'inner_row' }>
+      const inner = pickColumn(row.columns as Column[], rects, x, y)
+      if (inner) return besideColumn(content, { id: row.id, columns: row.columns as Column[] }, inner, rects, x, dragged) ?? inColumn(content, inner, rects, x, y, dragged)
     }
   }
   const columnRect = rects[column.id]!
@@ -106,7 +135,7 @@ export function computeDropTarget(content: BuilderContent, rects: Record<string,
   if (!Array.isArray(section.columns)) return betweenSections(content, rects, y, width)
   const column = pickColumn(section.columns, rects, x, y)
   if (!column) return betweenSections(content, rects, y, width)
-  return inColumn(content, column, rects, x, y, dragged)
+  return besideColumn(content, section, column, rects, x, dragged) ?? inColumn(content, column, rects, x, y, dragged)
 }
 
 /* ----------------------------------------------------------------------------------------------

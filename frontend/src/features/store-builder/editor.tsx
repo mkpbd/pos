@@ -1442,6 +1442,8 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   const [canvasDrop, setCanvasDrop] = useState<DropResult | null>(null)
   const [layerDrop, setLayerDrop] = useState<{ target: DropTarget; indicator: LayerIndicator } | null>(null)
   const start = useRef<{ x: number; y: number } | null>(null)
+  /** What is being dragged: the canvas bar's grip unmounts once a drag starts, taking its draggable data with it. */
+  const draggedNow = useRef<Dragged | null>(null)
   const edge = useRef(0)
   /*
    * B23a: smooth on long pages. The canvas's place on screen is read once per drag; pointer moves
@@ -1465,6 +1467,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   }, [dragged, canvas])
 
   const resetDrag = () => {
+    draggedNow.current = null
     setDragged(null)
     setPointerDrag(false)
     setCanvasDrop(null)
@@ -1482,6 +1485,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   const onDragStart = (event: DragStartEvent) => {
     const data = event.active.data.current as { dragged?: Dragged } | undefined
     if (!data?.dragged) return
+    draggedNow.current = data.dragged
     setDragged(data.dragged)
     const activator = event.activatorEvent
     start.current = activator && 'clientX' in activator ? { x: (activator as PointerEvent).clientX, y: (activator as PointerEvent).clientY } : null
@@ -1509,7 +1513,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   const applyMove = () => {
     const event = pendingMove.current
     pendingMove.current = null
-    const item = (event?.active.data.current as { dragged?: Dragged } | undefined)?.dragged
+    const item = (event?.active.data.current as { dragged?: Dragged } | undefined)?.dragged ?? draggedNow.current
     if (!event || !item) return
     if (start.current) {
       const x = start.current.x + event.delta.x
@@ -1541,7 +1545,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   }
 
   const onDragEnd = (event: DragEndEvent) => {
-    const item = (event.active.data.current as { dragged?: Dragged } | undefined)?.dragged
+    const item = (event.active.data.current as { dragged?: Dragged } | undefined)?.dragged ?? draggedNow.current
     // A move still waiting for its frame is where the pointer is now.
     applyMove()
     const dropped = drop.current.canvas?.target ?? drop.current.layer?.target ?? null

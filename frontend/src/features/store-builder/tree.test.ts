@@ -13,6 +13,7 @@ import {
   findNode,
   insertColumn,
   insertElement,
+  moveColumn,
   moveBy,
   moveNode,
   newId,
@@ -312,4 +313,27 @@ describe('adding and deleting single columns (header / footer rows)', () => {
     expect((findNode(one, 's_head')!.node as Section).columns.map((c) => [c.id, c.width])).toEqual([['c_logo', { base: 100 }]])
     expect(deleteColumn(one, 'c_logo')).toBe(one)
   })
+
+  it('drops beside a column: a lone element moves its column, anything else gets a new column', () => {
+    const doc = headerRow()
+    const order = (content: BuilderContent) => (findNode(content, 's_head')!.node as Section).columns.map((c) => c.id)
+    // The account icon after the cart: its column (and width) moves.
+    const moved = moveNode(doc, 'e_account', { kind: 'beside', rowId: 's_head', index: 5 })
+    valid(moved)
+    expect(widths(moved)).toEqual([['c_logo', 20], ['c_search', 40], ['c_wish', 10], ['c_cart', 15], ['c_account', 15]])
+    expect(moveColumn(doc, 'c_account', 2)).toBe(doc)
+    expect(moveColumn(doc, 'c_account', 3)).toBe(doc)
+    expect(order(moveColumn(doc, 'c_cart', 0))).toEqual(['c_cart', 'c_logo', 'c_search', 'c_account', 'c_wish'])
+    // An element sharing its column gets a column of its own; a new element too.
+    const shared = insertElement(doc, heading('e_extra'), { kind: 'column', columnId: 'c_logo', index: 1 })
+    const own = moveNode(shared, 'e_extra', { kind: 'beside', rowId: 's_head', index: 0 })
+    valid(own)
+    expect(order(own)).toHaveLength(6)
+    expect(elementIds(own, order(own)[0]!)).toEqual(['e_extra'])
+    expect(elementIds(own, 'c_logo')).toEqual(['e_logo'])
+    const added = insertElement(doc, heading('e_new'), { kind: 'beside', rowId: 's_head', index: 2 })
+    valid(added)
+    expect(elementIds(added, order(added)[2]!)).toEqual(['e_new'])
+  })
 })
+

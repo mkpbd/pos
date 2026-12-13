@@ -4,6 +4,13 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Store builder — drag header and footer icons into a new order
+
+#### Fixed
+- An element alone in its column (the header's account, wishlist and cart icons, the logo, the search box) can be dragged to another place in its row: drop it on the left or right third of another column and its whole column moves there, with its width (a blue upright line shows where). Before, a drag only stacked the element inside another column, so the icons could not change order.
+- Anything else dragged near the left or right edge of a side-by-side column gets a new column of its own there, while the row has room (6 columns). Where the columns stack (tablet, phone) drops work as before.
+- Dragging with the grip on the canvas bar did nothing: the bar hides when a drag starts, and the drag lost what it was moving. The editor now keeps it until the drop.
+
 ### Store builder — add and delete single columns (header, footer and pages)
 
 #### Fixed

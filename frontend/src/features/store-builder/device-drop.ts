@@ -57,6 +57,8 @@ function toBaseTarget(content: BuilderContent, view: BuilderContent, target: Dro
     const index = before ? content.sections.findIndex((s) => s.id === before.id) : content.sections.length
     return { kind: 'new-section', index: index < 0 ? content.sections.length : index }
   }
+  // Columns keep one order on every device.
+  if (target.kind === 'beside') return target
   const viewColumn = findNode(view, target.columnId)?.node as Column | undefined
   const baseColumn = findNode(content, target.columnId)?.node as Column | undefined
   if (!viewColumn || !baseColumn) return target

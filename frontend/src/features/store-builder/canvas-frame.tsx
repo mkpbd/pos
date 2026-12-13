@@ -553,8 +553,14 @@ export function CanvasFrame(props: CanvasFrameProps) {
           {dragging && indicator && (
             <div
               data-testid="drop-indicator"
-              className={indicator.kind === 'line' ? 'absolute h-1 -translate-y-1/2 rounded-full bg-builder-accent shadow' : 'absolute rounded border-2 border-dashed border-builder-accent bg-builder-accent/10'}
-              style={indicator.kind === 'line' ? { ...scaled(indicator.rect), height: 4 } : scaled(indicator.rect)}
+              className={
+                indicator.kind === 'line'
+                  ? 'absolute h-1 -translate-y-1/2 rounded-full bg-builder-accent shadow'
+                  : indicator.kind === 'vline'
+                    ? 'absolute w-1 -translate-x-1/2 rounded-full bg-builder-accent shadow'
+                    : 'absolute rounded border-2 border-dashed border-builder-accent bg-builder-accent/10'
+              }
+              style={indicator.kind === 'line' ? { ...scaled(indicator.rect), height: 4 } : indicator.kind === 'vline' ? { ...scaled(indicator.rect), width: 4 } : scaled(indicator.rect)}
             />
           )}
         </div>

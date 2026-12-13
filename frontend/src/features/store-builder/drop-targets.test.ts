@@ -99,3 +99,47 @@ describe('drop targets in the layers tree', () => {
     expect(layerDropTarget(doc, 'e_spacer', 'top', row)).toBeNull()
   })
 })
+
+describe('beside a column (header rows)', () => {
+  const common = { visibility: { desktop: true, tablet: true, mobile: true }, hidden: false, schedule: null, translations: {} }
+  const el = (id: string) => ({ id, type: 'heading', props: { text: id, level: 2, link: null }, style: {}, ...common })
+  const col = (id: string, base: number, elements: ReturnType<typeof el>[]) => ({ id, type: 'column', width: { base }, style: {}, elements })
+  /** Logo, search, account, wishlist, cart; 100 px high, side by side on a 1000 px canvas. */
+  const header = (extra: ReturnType<typeof col>[] = []) =>
+    ({
+      schema_version: 1,
+      sections: [{ id: 's_head', type: 'section', props: { layout: 'boxed', anchor: null }, style: {}, ...common, columns: [col('c_logo', 20, [el('e_logo')]), col('c_search', 50, [el('e_search')]), col('c_account', 10, [el('e_account')]), col('c_wish', 10, [el('e_wish')]), col('c_cart', 10, [el('e_cart')]), ...extra] }],
+    }) as unknown as Parameters<typeof computeDropTarget>[0]
+  const at: Record<string, Rect> = {
+    s_head: r(0, 0, 1000, 100),
+    c_logo: r(0, 0, 200, 100), e_logo: r(0, 30, 200, 40),
+    c_search: r(200, 0, 500, 100), e_search: r(200, 30, 500, 40),
+    c_account: r(700, 0, 100, 100), e_account: r(700, 30, 100, 40),
+    c_wish: r(800, 0, 100, 100), e_wish: r(800, 30, 100, 40),
+    c_cart: r(900, 0, 100, 100), e_cart: r(900, 30, 100, 40),
+  }
+  const account = { kind: 'node', id: 'e_account', type: 'heading' } as const
+
+  it('moves a lone element\'s column to the left or right third of another column', () => {
+    expect(computeDropTarget(header(), at, { x: 980, y: 50 }, account, 1000)).toEqual({ target: { kind: 'beside', rowId: 's_head', index: 5 }, indicator: { kind: 'vline', rect: r(1000, 0, 0, 100) } })
+    expect(computeDropTarget(header(), at, { x: 205, y: 50 }, account, 1000)?.target).toEqual({ kind: 'beside', rowId: 's_head', index: 1 })
+    // The middle third drops into the column, under its element.
+    expect(computeDropTarget(header(), at, { x: 950, y: 75 }, account, 1000)?.target).toEqual({ kind: 'column', columnId: 'c_cart', index: 1 })
+  })
+
+  it('puts anything else beside a column only near its edges, while the row has room', () => {
+    expect(computeDropTarget(header(), at, { x: 995, y: 50 }, heading, 1000)?.target).toEqual({ kind: 'beside', rowId: 's_head', index: 5 })
+    expect(computeDropTarget(header(), at, { x: 930, y: 50 }, heading, 1000)?.target).toEqual({ kind: 'column', columnId: 'c_cart', index: 1 })
+    const full = header([col('c_more', 0.01, [el('e_more')])])
+    expect(computeDropTarget(full, at, { x: 995, y: 50 }, heading, 1000)?.target).toEqual({ kind: 'column', columnId: 'c_cart', index: 1 })
+  })
+
+  it('is not offered where the columns stack (tablet, phone)', () => {
+    const stacked: Record<string, Rect> = { s_head: r(0, 0, 1000, 500) }
+    ;['c_logo', 'c_search', 'c_account', 'c_wish', 'c_cart'].forEach((id, i) => {
+      stacked[id] = r(0, i * 100, 1000, 100)
+      stacked[id.replace('c_', 'e_')] = r(0, i * 100 + 30, 1000, 40)
+    })
+    expect(computeDropTarget(header(), stacked, { x: 990, y: 450 }, account, 1000)?.target).toEqual({ kind: 'column', columnId: 'c_cart', index: 1 })
+  })
+})

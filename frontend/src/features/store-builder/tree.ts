@@ -12,7 +12,12 @@ import type { BuilderContent, BuilderNode, Column, Device, Element, InnerRowElem
 export type NodeKind = 'section' | 'column' | 'element'
 
 /** Where something lands: a position in a column, or a new section at a position in the page. */
-export type DropTarget = { kind: 'column'; columnId: string; index: number } | { kind: 'new-section'; index: number }
+/**
+ * Where something dropped goes: into a column at an index, a new section at an index, or (`beside`)
+ * a new place among a row's columns — an element alone in its column of that row moves its column
+ * there; anything else gets a new column of its own there.
+ */
+export type DropTarget = { kind: 'column'; columnId: string; index: number } | { kind: 'new-section'; index: number } | { kind: 'beside'; rowId: string; index: number }
 
 export const COLUMN_PRESETS = ['1', '1-1', '1-2', '2-1', '1-1-1', '1-1-1-1', '1-2-1'] as const
 export type ColumnPreset = (typeof COLUMN_PRESETS)[number]
@@ -326,6 +331,11 @@ export function insertElement(content: BuilderContent, element: Element, target:
     const section = newSectionFor(element, existing)
     return insertSection(content, section, target.index)
   }
+  if (target.kind === 'beside') {
+    const row = rowOf(content, target.rowId)
+    if (!row || !canDropInto(content, element, row.columns[0]!.id)) return content
+    return insertColumnAt(content, target.rowId, target.index, existing, [element]).content
+  }
   if (!canDropInto(content, element, target.columnId)) return content
   let refused = false
   const next = updateColumns(content, (column) => {
@@ -391,6 +401,16 @@ export function moveNode(content: BuilderContent, id: string, target: DropTarget
   }
 
   const element = info.node as Element
+  if (target.kind === 'beside') {
+    const row = rowOf(content, target.rowId)
+    if (!row || !canDropInto(content, element, row.columns[0]!.id)) return content
+    // Alone in a column of that row: the column moves (with its width and style).
+    const own = (row.columns as Column[]).findIndex((column) => column.id === info.parentId)
+    if (own !== -1 && (row.columns[own] as Column).elements.length === 1) return moveColumn(content, info.parentId!, target.index)
+    const removed = deleteNode(content, id)
+    const placed = insertColumnAt(removed, target.rowId, target.index, existing, [element])
+    return placed.id ? placed.content : content
+  }
   if (target.kind === 'column') {
     if (!canDropInto(content, element, target.columnId)) return content
     if (target.columnId === info.parentId && (target.index === info.index || target.index === info.index + 1)) return content
@@ -512,10 +532,21 @@ function widthOn(width: Width, key: keyof Width): number {
  */
 export function insertColumn(content: BuilderContent, rowId: string, afterId: string | null, existing: Set<string> = collectIds(content)): { content: BuilderContent; id: string | null } {
   const row = rowOf(content, rowId)
+  if (!row) return { content, id: null }
+  const found = afterId === null ? -1 : row.columns.findIndex((column) => column.id === afterId)
+  return insertColumnAt(content, rowId, found === -1 ? row.columns.length : found + 1, existing)
+}
+
+/**
+ * A new column at `index` of a row (0 = first), holding `elements` (default: empty). It shares the
+ * width of the column before it (of the first column, at index 0) — see insertColumn.
+ */
+export function insertColumnAt(content: BuilderContent, rowId: string, index: number, existing: Set<string> = collectIds(content), elements: Element[] = []): { content: BuilderContent; id: string | null } {
+  const row = rowOf(content, rowId)
   if (!row || row.columns.length >= BUILDER_LIMITS.columnsPerRow) return { content, id: null }
   const columns = [...(row.columns as Column[])]
-  const found = afterId === null ? -1 : columns.findIndex((column) => column.id === afterId)
-  const at = found === -1 ? columns.length - 1 : found
+  const place = clamp(index, 0, columns.length)
+  const at = Math.max(0, place - 1)
   const width: Width = { base: 100 }
   for (const key of ['base', 'tablet', 'mobile'] as const) {
     if (key !== 'base' && columns.every((column) => column.width[key] === undefined)) continue
@@ -536,10 +567,24 @@ export function insertColumn(content: BuilderContent, rowId: string, afterId: st
     columns[donor] = { ...columns[donor]!, width: { ...columns[donor]!.width, [key]: round2(total - half) } }
     width[key] = half
   }
-  const column = newColumn(width, existing)
-  columns.splice(at + 1, 0, column)
+  const column = newColumn(width, existing, elements)
+  columns.splice(place, 0, column)
   const result = replaceById(content, rowId, (node) => ({ ...node, columns }) as BuilderNode)
   return withinLimits(result) ? { content: result, id: column.id } : { content, id: null }
+}
+
+/** Moves a column to `index` of its row (counted before it is taken out; its own place or the next: no change). */
+export function moveColumn(content: BuilderContent, columnId: string, index: number): BuilderContent {
+  const info = findNode(content, columnId)
+  if (!info || info.kind !== 'column' || !info.parentId) return content
+  const row = rowOf(content, info.parentId)
+  if (!row) return content
+  const place = clamp(index, 0, row.columns.length)
+  if (place === info.index || place === info.index + 1) return content
+  const columns = [...(row.columns as Column[])]
+  const [column] = columns.splice(info.index, 1)
+  columns.splice(place > info.index ? place - 1 : place, 0, column!)
+  return replaceById(content, row.id, (node) => ({ ...node, columns }) as BuilderNode)
 }
 
 /**

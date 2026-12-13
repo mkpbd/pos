@@ -178,4 +178,38 @@ describe('header columns', () => {
     const cart = rows.indexOf('Column 5 of 5')
     expect(rows.slice(cart + 1)).toEqual(['Heading: Cart', expect.stringMatching(/^Heading/)])
   })
+
+  it('moves an icon to another place in the row by dragging it (its column moves)', { timeout: 60_000 }, async () => {
+    const user = userEvent.setup()
+    const { fromCanvas, frame } = await openHeader()
+    // Logo 0–200, search 200–600, account 600–750, wishlist 750–850, cart 850–1000; 100 px high.
+    const cols = [['c_logo', 'e_logo', 0, 200], ['c_search', 'e_search', 200, 400], ['c_account', 'e_account', 600, 150], ['c_wish', 'e_wish', 750, 100], ['c_cart', 'e_cart', 850, 150]] as const
+    const nodes: Record<string, Rect> = { s_head: { x: 0, y: 0, w: 1000, h: 100 } }
+    for (const [col, el, x, w] of cols) {
+      nodes[col] = { x, y: 0, w, h: 100 }
+      nodes[el] = { x, y: 30, w, h: 40 }
+    }
+    fromCanvas({ type: 'rects', nodes, scrollY: 0, height: 100, viewport: { w: 1000, h: 800 } } as never)
+    vi.spyOn(frame, 'getBoundingClientRect').mockReturnValue({ left: 300, top: 50, right: 1300, bottom: 850, width: 1000, height: 800, x: 300, y: 50, toJSON: () => ({}) } as DOMRect)
+    await showLayers(user)
+    fromCanvas({ type: 'click', id: 'e_account', ctrl: false, shift: false, meta: false })
+    const grip = within(await screen.findByTestId('mini-toolbar')).getByRole('button', { name: /^Drag/ })
+
+    // Onto the right third of the cart (canvas x 980): the account column goes last.
+    fireEvent.pointerDown(grip, { clientX: 960, clientY: 60, isPrimary: true, button: 0, pointerId: 1 })
+    for (const [cx, cy] of [[1100, 90], [1270, 100], [1280, 100]]) {
+      await act(async () => {
+        fireEvent.pointerMove(document, { clientX: cx, clientY: cy, isPrimary: true, pointerId: 1 })
+        await new Promise((resolve) => setTimeout(resolve, 20))
+      })
+    }
+    expect(screen.getByTestId('drop-indicator').className).toMatch(/w-1/)
+    fireEvent.pointerUp(document, { clientX: 1280, clientY: 100, isPrimary: true, pointerId: 1 })
+    await waitFor(() => {
+      const labels = within(layerTree()).getAllByRole('treeitem').map((row) => row.getAttribute('aria-label'))
+      expect(labels.filter((l) => l?.startsWith('Heading'))).toEqual(['Heading: Logo', 'Heading: Search', 'Heading: Wishlist', 'Heading: Cart', 'Heading: Account'])
+    })
+    expect(columnCount()).toBe(5)
+  })
 })
+
