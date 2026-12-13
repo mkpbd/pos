@@ -61,9 +61,9 @@ const themeDraft = (preset: string) => ({
 
 type Calls = { instantiate: { id: string; body: unknown }[]; saved: unknown[]; deleted: string[]; puts: unknown[] }
 
-function mockEditor(options: { kind?: 'page' | 'header'; preset?: string; templates?: () => ReturnType<typeof ok>; extra?: Parameters<typeof mockApi>[0] } = {}) {
+function mockEditor(options: { kind?: 'page' | 'header'; preset?: string; templates?: () => ReturnType<typeof ok>; extra?: Parameters<typeof mockApi>[0]; headerSections?: Section[] } = {}) {
   const calls: Calls = { instantiate: [], saved: [], deleted: [], puts: [] }
-  const doc = options.kind === 'header' ? { ...detail({ schema_version: 1, sections: [] }, 1), kind: 'header' as const, key: 'header', title: 'Header', path: null, preview_url: null } : detail(cloneSample(), 3)
+  const doc = options.kind === 'header' ? { ...detail({ schema_version: 1, sections: options.headerSections ?? [] } as never, 1), kind: 'header' as const, key: 'header', title: 'Header', path: null, preview_url: null } : detail(cloneSample(), 3)
   mockApi({
     'GET /auth/me': ok(makeCurrentUser({ permissions: ['storefront.view', 'storefront.manage', 'storefront.publish'] })),
     'GET /storefront/builder/documents/doc-1': ok(doc),
@@ -76,6 +76,10 @@ function mockEditor(options: { kind?: 'page' | 'header'; preset?: string; templa
     'POST /storefront/builder/templates/vegan-hero/instantiate': (init) => {
       calls.instantiate.push({ id: 'vegan-hero', body: JSON.parse(String(init.body)) })
       return ok({ template: { id: 'vegan-hero', name: 'Fresh hero', scope: 'section', source: 'builtin' }, context: 'page', nodes: instantiated(), imported: { media: 2, banners: 0, banners_reused: 0 } })
+    },
+    'POST /storefront/builder/templates/header-bar/instantiate': (init) => {
+      calls.instantiate.push({ id: 'header-bar', body: JSON.parse(String(init.body)) })
+      return ok({ template: { id: 'header-bar', name: 'Logo and menu', scope: 'section', source: 'builtin' }, context: 'header', nodes: instantiated(), imported: { media: 0, banners: 0, banners_reused: 0 } })
     },
     'POST /storefront/builder/templates': (init) => {
       const body = JSON.parse(String(init.body)) as { name: string }
@@ -153,6 +157,24 @@ describe('store builder: Templates tab (B5)', () => {
     const panel = await openTemplates(user)
     await waitFor(() => expect(cardNames(panel)).toEqual(['Logo and menu']))
     expect(within(panel).queryByRole('button', { name: /look$/ })).toBeNull()
+  })
+
+  it('a header template replaces the whole header with "Use this header" (one undo step brings the old one back)', async () => {
+    const user = userEvent.setup()
+    const old = { ...instantiated()[1]!, id: 's_old', columns: [{ id: 'c_old', type: 'column', width: { base: 100 }, style: {}, elements: [{ id: 'e_old', type: 'heading', props: { text: 'Old header', level: 2, link: null }, ...common } as never] }] } as Section
+    const calls = mockEditor({ preset: 'default', kind: 'header', headerSections: [old] })
+    const panel = await openTemplates(user)
+    // "Use this header" first; Insert (adds below) stays as an icon.
+    await user.click(await within(panel).findByRole('button', { name: 'Use this header' }))
+    expect(within(panel).getByRole('button', { name: 'Insert Logo and menu' })).toHaveAttribute('title', 'Add its sections to the current one instead')
+    await waitFor(() => expect(calls.instantiate).toEqual([{ id: 'header-bar', body: { context: 'header' } }]))
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('Logo and menu is in place. Undo (Ctrl+Z) brings the old one back.'))
+
+    await user.click(screen.getByRole('button', { name: 'Layers' }))
+    const sections = () => within(screen.getByRole('tree')).getAllByRole('treeitem').filter((row) => row.getAttribute('aria-level') === '1').map((row) => row.getAttribute('aria-label'))
+    await waitFor(() => expect(sections()).toEqual(['Section · Heading: Fresh from the farm', 'Section · Heading: Order by noon']))
+    await user.click(within(screen.getByRole('banner', { name: 'Editor toolbar' })).getByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(sections()).toEqual(['Section · Heading: Old header']))
   })
 
   it('inserts a template after the selected section in one undo step and selects it', async () => {

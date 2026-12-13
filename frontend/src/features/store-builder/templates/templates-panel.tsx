@@ -1,7 +1,7 @@
 import { useContext, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useDraggable } from '@dnd-kit/core'
-import { BookmarkPlusIcon, CopyIcon, DownloadIcon, EllipsisIcon, EyeIcon, Loader2Icon, PencilIcon, PlusIcon, RefreshCwIcon, SearchIcon, Trash2Icon, UploadIcon } from 'lucide-react'
+import { BookmarkPlusIcon, CheckIcon, CopyIcon, DownloadIcon, EllipsisIcon, EyeIcon, Loader2Icon, PencilIcon, PlusIcon, RefreshCwIcon, SearchIcon, Trash2Icon, UploadIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
@@ -107,9 +107,9 @@ function PreviewButton({ name, shown, disabled, onPreview, compact = false }: { 
   )
 }
 
-type CardProps = { template: BuilderTemplate; pending: boolean; disabled: boolean; onInsert: () => void; preview?: { shown: boolean; onPreview: () => void } }
+type CardProps = { template: BuilderTemplate; pending: boolean; disabled: boolean; onInsert: () => void; preview?: { shown: boolean; onPreview: () => void }; onReplace?: { label: string; run: () => void } }
 
-function TemplateCard({ template, pending, disabled, onInsert, preview, actions }: CardProps & { actions?: ReactNode }) {
+function TemplateCard({ template, pending, disabled, onInsert, preview, onReplace, actions }: CardProps & { actions?: ReactNode }) {
   const t = useT()
   const name = templateName(template)
   const description = templateText(template)
@@ -131,9 +131,25 @@ function TemplateCard({ template, pending, disabled, onInsert, preview, actions 
         )}
       </div>
       <div className="flex items-center gap-1">
-        <Button type="button" size="sm" variant="outline" className="flex-1" disabled={disabled} aria-label={t('builderChecks.templates.insertAria', { name })} onClick={onInsert}>
-          {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : <PlusIcon aria-hidden />}
-          {pending ? t('builderChecks.templates.adding') : t('builderChecks.templates.insert')}
+        {/* A header or footer template: "Use" replaces the whole part; Insert (icon) adds its sections. */}
+        {onReplace && (
+          <Button type="button" size="sm" className="flex-1" disabled={disabled} onClick={onReplace.run}>
+            {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : <CheckIcon aria-hidden />}
+            {pending ? t('builderChecks.templates.adding') : onReplace.label}
+          </Button>
+        )}
+        <Button
+          type="button"
+          size={onReplace ? 'icon-sm' : 'sm'}
+          variant="outline"
+          className={cn(!onReplace && 'flex-1')}
+          disabled={disabled}
+          aria-label={t('builderChecks.templates.insertAria', { name })}
+          title={onReplace ? t('builderChecks.templates.insertBelow') : undefined}
+          onClick={onInsert}
+        >
+          {pending && !onReplace ? <Loader2Icon className="animate-spin" aria-hidden /> : <PlusIcon aria-hidden />}
+          {!onReplace && (pending ? t('builderChecks.templates.adding') : t('builderChecks.templates.insert'))}
         </Button>
         {preview && <PreviewButton name={name} shown={preview.shown} disabled={disabled} onPreview={preview.onPreview} />}
         {actions}
@@ -263,6 +279,10 @@ export function TemplatesPanel({ context, currentPreset, inserter, enabled = tru
           pending: inserter.pendingId === template.id,
           disabled: inserter.pendingId !== null,
           onInsert: () => insertTemplate(template),
+          // The header and footer: one click makes the template the whole part.
+          ...(inserter.replace && (context === 'header' || context === 'footer') && template.scope === 'section'
+            ? { onReplace: { label: t(context === 'header' ? 'builderChecks.templates.useHeader' : 'builderChecks.templates.useFooter'), run: () => void inserter.replace?.({ id: template.id, name: templateName(template) }) } }
+            : {}),
           // B24c: a second press ends the preview.
           ...(showPreview ? { preview: { shown, onPreview: () => (shown ? inserter.cancelPreview?.() : void showPreview({ id: template.id, name: templateName(template) })) } } : {}),
         }

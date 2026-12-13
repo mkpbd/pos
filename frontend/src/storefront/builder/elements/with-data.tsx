@@ -15,6 +15,7 @@ export function WithData<T extends BuilderData>({
   children,
   fallback,
   shownWhen,
+  compact = false,
 }: {
   element: RenderElement
   is: (data: BuilderData) => data is T
@@ -23,11 +24,13 @@ export function WithData<T extends BuilderData>({
   fallback?: T | null
   /** A state visitors still see (an ended countdown that shows its "after" text). */
   shownWhen?: (state: string) => boolean
+  /** A header part: its placeholder is one slim line (see DraftPlaceholder). */
+  compact?: boolean
 }) {
   const { draft } = usePage()
   const entry = useElementData(element.id)
   const data = entry && is(entry) ? entry : (fallback ?? undefined)
-  if (!data) return <DraftPlaceholder element={element} />
+  if (!data) return <DraftPlaceholder element={element} compact={compact} />
   const raw = 'state' in data && isMarkState(data.state) ? data.state : null
   const state = raw && shownWhen?.(raw) ? null : raw
   if (state && !draft) return null

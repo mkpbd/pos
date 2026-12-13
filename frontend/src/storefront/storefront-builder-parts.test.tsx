@@ -274,6 +274,14 @@ describe('B4 element renderers', () => {
     expect(screen.getByText('Nothing to show — visitors do not see this')).toBeInTheDocument()
   })
 
+  it('marks an empty header part with one slim line that fits a narrow column (no tall box, the words cut with a tooltip)', async () => {
+    renderCmsPage([elementNode('menu', 'e_menu', { menu_id: null, layout: 'horizontal', show_children: 'none' })], { source: 'draft' })
+    const mark = (await screen.findByText('Nothing to show — visitors do not see this')).closest('[data-b="e_menu"]')!
+    expect(mark).toHaveAttribute('title', 'Nothing to show — visitors do not see this')
+    expect(mark.className).toMatch(/\bh-9\b/)
+    expect(mark.firstElementChild!.className).toMatch(/truncate/)
+  })
+
   it('renders a call to action with its buttons', async () => {
     renderCmsPage([
       elementNode('cta', 'e_cta', {

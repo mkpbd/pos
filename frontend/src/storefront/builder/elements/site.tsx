@@ -62,7 +62,7 @@ function menuItems(items: MenuNode[], children: 'none' | 'dropdown' | 'mega' | '
 
 /** A store menu: a horizontal bar with dropdowns (the header navigation), or a list (footer, vertical). */
 export function MenuElement({ element }: { element: El<'menu'> }) {
-  return <WithData element={element} is={isMenuData}>{(menu) => <MenuBody element={element} menu={menu} />}</WithData>
+  return <WithData element={element} is={isMenuData} compact>{(menu) => <MenuBody element={element} menu={menu} />}</WithData>
 }
 
 function MenuBody({ element, menu }: { element: El<'menu'>; menu: MenuData }) {
@@ -74,7 +74,7 @@ function MenuBody({ element, menu }: { element: El<'menu'>; menu: MenuData }) {
   const children = oneOf(p.show_children, [...B4_ENUMS.menuChildrenHeader, 'list'] as const) ?? 'none'
   const items = menuItems(Array.isArray(menu.items) ? menu.items : [], children)
   const label = menu.name || t('content.builder.menu')
-  if (items.length === 0) return <DraftPlaceholder element={element} />
+  if (items.length === 0) return <DraftPlaceholder element={element} compact />
 
   // B22a: the header on phones — a menu button opening a drawer (nested items expand).
   if (phone) {
@@ -178,7 +178,7 @@ export function LanguageSwitchElement({ element }: { element: El<'language_switc
         <SchemeToggle />
       </div>
     ) : (
-      <DraftPlaceholder element={element} />
+      <DraftPlaceholder element={element} compact />
     )
   }
   if (oneOf(element.props?.style, B4_ENUMS.languageStyle) !== 'select') {
@@ -214,7 +214,7 @@ export function LanguageSwitchElement({ element }: { element: El<'language_switc
 /** The theme's announcement (text, link, colours; the server applies its schedule). */
 export function AnnouncementElement({ element }: { element: El<'announcement'> }) {
   const { theme } = useStorefront()
-  if (!theme.announcement) return <DraftPlaceholder element={element} />
+  if (!theme.announcement) return <DraftPlaceholder element={element} compact />
   return (
     <div data-b={element.id} className="b-announcement">
       <AnnouncementBar announcement={theme.announcement} />

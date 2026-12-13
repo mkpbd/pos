@@ -19,11 +19,21 @@ export function PreviewMark({ state, children }: { state: MarkState | null; chil
  * An element with nothing to draw: visitors see nothing; a draft preview keeps its place, marked
  * (or the canvas's own placeholder, e.g. a skeleton while its data loads).
  */
-export function DraftPlaceholder({ element, state = 'empty', hint }: { element: RenderElement; state?: MarkState; hint?: string }) {
+export function DraftPlaceholder({ element, state = 'empty', hint, compact = false }: { element: RenderElement; state?: MarkState; hint?: string; compact?: boolean }) {
   const { draft, placeholder } = usePage()
+  const { t } = useLocale()
   if (!draft) return null
   const custom = placeholder ? placeholder(element) : null
   if (custom) return <>{custom}</>
+  // A header part (menu, language switch, announcement): one slim line that fits a narrow column.
+  if (compact) {
+    const label = t(MARK_LABELS[state])
+    return (
+      <div data-b={element.id} data-node-state={state} title={label} className="flex h-9 max-w-full min-w-0 items-center rounded border-2 border-dashed border-sf-sale px-2 text-sf-text opacity-60">
+        <span className="truncate text-xs font-semibold">{label}</span>
+      </div>
+    )
+  }
   return (
     <PreviewMark state={state}>
       <div data-b={element.id} className="flex min-h-24 items-end p-3 text-xs text-sf-text">

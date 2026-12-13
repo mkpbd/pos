@@ -8,6 +8,7 @@ import { useEditorStoreApi } from '../store'
 import { errorMessage } from '@/i18n/api-errors'
 import { ct } from '../builder-text'
 import { instantiateTemplate, type BuilderTemplate, type InstantiateResult } from './api'
+import { deleteNode } from '../tree'
 import { insertionIndex, insertSections, prepareSections } from './model'
 
 /*
@@ -50,6 +51,8 @@ export type TemplatePreview = { template: Pick<BuilderTemplate, 'id' | 'name'>; 
 export type TemplateInserter = {
   /** `index`: the section position (a drop); omitted = after the selection's section, else the end. B24c: the previewed template goes where it was shown. */
   insert: (template: Pick<BuilderTemplate, 'id' | 'name'>, index?: number) => Promise<boolean>
+  /** The header or footer becomes the template: its sections replace all of the document's (one undo step). */
+  replace?: (template: Pick<BuilderTemplate, 'id' | 'name'>) => Promise<boolean>
   /** The template being instantiated. */
   pendingId: string | null
   /** B24c: the template previewed on the canvas (null = none). */
@@ -129,6 +132,28 @@ export function useTemplateInserter(instantiate: Instantiate = instantiateTempla
     [canvas, preview, run, sectionsOf, store],
   )
 
+  const replace = useCallback(
+    (template: Pick<BuilderTemplate, 'id' | 'name'>) =>
+      run(template, async () => {
+        const shown = preview?.template.id === template.id ? preview : null
+        setPreview(null)
+        const made = shown ? { result: shown.result, nodes: shown.result.nodes.filter((node): node is Section => node?.type === 'section') } : await sectionsOf(template)
+        if (!made) return false
+        const state = store.getState()
+        const sections = prepareSections(made.nodes, state.content)
+        const ok = state.apply((content) => insertSections(content.sections.reduce((rest, section) => deleteNode(rest, section.id), content), sections, 0), { select: sections[0]!.id })
+        if (!ok) {
+          toast.error(ct('templates.pageFull'))
+          return false
+        }
+        const first = sections[0]!.id
+        setTimeout(() => canvas.current?.scrollTo(first), 50)
+        toast.success(ct('templates.partReplaced', { name: template.name }))
+        return true
+      }),
+    [canvas, preview, run, sectionsOf, store],
+  )
+
   const showPreview = useCallback(
     (template: Pick<BuilderTemplate, 'id' | 'name'>) =>
       run(template, async () => {
@@ -146,5 +171,5 @@ export function useTemplateInserter(instantiate: Instantiate = instantiateTempla
 
   const cancelPreview = useCallback(() => setPreview(null), [])
 
-  return { insert, pendingId, preview, showPreview, cancelPreview }
+  return { insert, replace, pendingId, preview, showPreview, cancelPreview }
 }

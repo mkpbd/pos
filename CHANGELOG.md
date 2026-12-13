@@ -4,6 +4,15 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Store builder — easier header and footer templates, header design fixes
+
+#### Added
+- Header and footer templates have a **Use this header** / **Use this footer** button: the template replaces the whole header or footer in one step (one undo brings the old one back). Before, *Insert* only added its sections under the old ones, which then had to be deleted by hand. The small *+* button still adds the sections instead.
+
+#### Fixed
+- An empty header part in a draft (a menu without items, a language switch on a one-language store, no announcement) drew a 96 px box whose label "Nothing to show — visitors do not see this" wrapped into a tall strip over the menu in a narrow column. It is now one slim line that fits the column, the words cut with the full text as a tooltip.
+- Header links keep their words on one line: *Sign in* no longer breaks into two lines in a narrow column, and the account, wishlist, cart and language parts no longer shrink beside a search box (live store and builder).
+
 ### Store builder — Preview shows the draft locally
 
 #### Fixed

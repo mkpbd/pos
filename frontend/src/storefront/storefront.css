@@ -379,6 +379,8 @@ html:lang(bn) body {
  */
 :where(.b-col) { overflow-wrap: break-word; }
 .b-button { align-self: var(--b-align); }
+/* Header links keep their words on one line ("Sign in" never breaks) and don't shrink beside a search box. */
+:where(.b-account, .b-wishlist, .b-cart, .b-language) { white-space: nowrap; flex-shrink: 0; }
 .b-button.b-full-width { align-self: stretch; }
 .b-spacer { height: 1.5rem; }
 
