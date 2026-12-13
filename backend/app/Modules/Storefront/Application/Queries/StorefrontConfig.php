@@ -33,6 +33,8 @@ class StorefrontConfig
     /**
      * Scheme and host of the organization's primary storefront domain (for links in e-mails
      * sent from staff actions), or null without a domain. The scheme follows `app.url`.
+     * A local store (`localhost`, `*.localhost`) gets the port of the dev server the request
+     * came through, so "Preview" opens the store on that server.
      */
     public function primaryUrl(): ?string
     {
@@ -41,8 +43,24 @@ class StorefrontConfig
             return null;
         }
         $scheme = parse_url((string) config('app.url'), PHP_URL_SCHEME) ?: 'https';
+        $port = self::devPort($host);
 
-        return "{$scheme}://{$host}";
+        return "{$scheme}://{$host}".($port === null ? '' : ":{$port}");
+    }
+
+    /**
+     * The development server's port for a local store host: the Vite proxy forwards it
+     * (`X-Forwarded-Port`). Never for a real domain, so production links are unchanged.
+     */
+    private static function devPort(string $host): ?int
+    {
+        if ($host !== 'localhost' && ! str_ends_with($host, '.localhost')) {
+            return null;
+        }
+        $forwarded = app()->bound('request') ? request()->headers->get('X-Forwarded-Port') : null;
+        $port = is_string($forwarded) && ctype_digit($forwarded) ? (int) $forwarded : 0;
+
+        return $port > 0 && $port <= 65535 && ! in_array($port, [80, 443], true) ? $port : null;
     }
 
     public function theme(): ThemeSettings

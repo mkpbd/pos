@@ -4,6 +4,11 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Store builder — Preview works on a local store
+
+#### Fixed
+- *Preview* in the builder opened `http://shop.localhost/` without the dev server's port, so the browser showed whatever runs on port 80 (an IIS page) instead of the store. A local store (`localhost`, `*.localhost`) now gets the port of the dev server the admin came through (the Vite proxy forwards it as `X-Forwarded-Port`), e.g. `http://shop.localhost:5180/?preview=draft`. Applies to every store link built from the primary domain (preview, live links, the canvas). A real domain never gets a port, so production links are unchanged.
+
 ### Store builder — six more header templates
 
 #### Added
