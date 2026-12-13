@@ -4,6 +4,12 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Store builder — columns in the Layers panel
+
+#### Fixed
+- A column's row in Layers now has a drag handle: drag it above or below another column of the same row (or over the canvas, left or right half of a column) to move the column with its width, style and elements. On tablets and phones columns keep the computer's order, so the handle is shown in the computer view only.
+- A column row's ⋯ menu: *Move column earlier / later*, *Add column after* (up to 6 in a row) and *Delete column* (with what is in it, after a confirmation; not the row's last column). Alt+↑ / Alt+↓ and the Delete key work on a focused column row too. Before, column rows had no handle and no menu.
+
 ### Store builder — icons side by side in one column
 
 #### Added

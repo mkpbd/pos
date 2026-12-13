@@ -388,7 +388,9 @@ export function duplicateNode(content: BuilderContent, id: string, existing: Set
  */
 export function moveNode(content: BuilderContent, id: string, target: DropTarget, existing: Set<string> = collectIds(content)): BuilderContent {
   const info = findNode(content, id)
-  if (!info || info.kind === 'column') return content
+  if (!info) return content
+  // A column moves within its own row only (with its width, style and elements).
+  if (info.kind === 'column') return target.kind === 'beside' && target.rowId === info.parentId ? moveColumn(content, id, target.index) : content
 
   if (info.kind === 'section') {
     if (target.kind !== 'new-section') return content
@@ -425,7 +427,11 @@ export function moveNode(content: BuilderContent, id: string, target: DropTarget
 /** Moves a section or an element one step up (-1) or down (+1) among its siblings. */
 export function moveBy(content: BuilderContent, id: string, direction: -1 | 1): BuilderContent {
   const info = findNode(content, id)
-  if (!info || info.kind === 'column') return content
+  if (!info) return content
+  if (info.kind === 'column') {
+    const index = info.index + (direction === 1 ? 2 : -1)
+    return index < 0 ? content : moveColumn(content, id, index)
+  }
   if (info.kind === 'section') {
     const index = info.index + (direction === 1 ? 2 : -1)
     if (index < 0 || index > content.sections.length) return content

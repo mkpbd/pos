@@ -131,9 +131,22 @@ function inColumn(content: BuilderContent, column: Column, rects: Record<string,
   return { target: { kind: 'column', columnId: column.id, index: last.index + 1 }, indicator: line(last.rect.y + last.rect.h) }
 }
 
+/** A column (dragged from Layers) over the canvas: before or after a column of its own row. */
+function columnPlace(content: BuilderContent, rects: Record<string, Rect>, x: number, y: number, columnId: string): DropResult | null {
+  const info = findNode(content, columnId)
+  const row = info?.parentId ? (findNode(content, info.parentId)?.node as { id: string; columns?: Column[] } | undefined) : undefined
+  if (!row?.columns) return null
+  const over = row.columns.find((column) => visible(rects[column.id]) && contains(rects[column.id]!, x, y))
+  if (!over) return null
+  const rect = rects[over.id]!
+  const after = x >= rect.x + rect.w / 2
+  return { target: { kind: 'beside', rowId: row.id, index: row.columns.indexOf(over) + (after ? 1 : 0) }, indicator: { kind: 'vline', rect: { x: after ? rect.x + rect.w : rect.x, y: rect.y, w: 0, h: rect.h } } }
+}
+
 export function computeDropTarget(content: BuilderContent, rects: Record<string, Rect>, point: { x: number; y: number }, dragged: Dragged, width: number): DropResult | null {
   const { x, y } = point
   if (dragged.type === 'section' || dragged.type === GLOBAL_SECTION) return betweenSections(content, rects, y, width)
+  if (dragged.type === 'column') return dragged.kind === 'node' ? columnPlace(content, rects, x, y, dragged.id) : null
 
   const section = content.sections.find((s) => visible(rects[s.id]) && y >= rects[s.id]!.y && y <= rects[s.id]!.y + rects[s.id]!.h)
   if (!section) return betweenSections(content, rects, y, width)
@@ -165,6 +178,12 @@ export function layerDropTarget(content: BuilderContent, overId: string, half: '
   const info = findNode(content, overId)
   if (!info) return null
   if (dragged.kind === 'node' && dragged.id === overId) return null
+  // A column: above or below another column of the same row (Layers lists a row's columns top to bottom).
+  if (dragged.type === 'column') {
+    const own = dragged.kind === 'node' ? findNode(content, dragged.id) : null
+    if (!own || info.kind !== 'column' || info.parentId !== own.parentId) return null
+    return { target: { kind: 'beside', rowId: info.parentId!, index: half === 'top' ? info.index : info.index + 1 }, position: half === 'top' ? 'before' : 'after', rowId: overId }
+  }
   if (dragged.type === 'section' || dragged.type === GLOBAL_SECTION) {
     const index = content.sections.findIndex((section) => section.id === info.sectionId)
     if (info.kind === 'section') return { target: { kind: 'new-section', index: half === 'top' ? index : index + 1 }, position: half === 'top' ? 'before' : 'after', rowId: overId }

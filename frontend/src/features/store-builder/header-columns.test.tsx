@@ -255,4 +255,36 @@ describe('header columns', () => {
     })
     expect(columnCount()).toBe(3)
   })
+
+  it('the Layers rows of columns move, add and delete columns (⋯ menu, Alt+arrows) and have a drag handle', { timeout: 60_000 }, async () => {
+    const user = userEvent.setup()
+    await openHeader()
+    await showLayers(user)
+    const order = () => within(layerTree()).getAllByRole('treeitem').map((row) => row.getAttribute('aria-label')).filter((l) => l?.startsWith('Heading'))
+    const menuOf = async (n: number) => {
+      await user.click(within(columnRows()[n - 1]!).getByRole('button', { name: /^More actions for Column/ }))
+      return screen.findByRole('menu')
+    }
+    expect(within(columnRows()[0]!).getByRole('button', { name: /^Drag Column 1 of 5/ })).toBeInTheDocument()
+
+    // Cart's column one place earlier, then the first column's "earlier" is off.
+    await user.click(within(await menuOf(5)).getByRole('menuitem', { name: 'Move column earlier' }))
+    await waitFor(() => expect(order()).toEqual(['Heading: Logo', 'Heading: Search', 'Heading: Account', 'Heading: Cart', 'Heading: Wishlist']))
+    expect(within(await menuOf(1)).getByRole('menuitem', { name: 'Move column earlier' })).toHaveAttribute('aria-disabled', 'true')
+    await user.keyboard('{Escape}')
+
+    // Alt+↓ on the logo's column row.
+    within(layerTree()).getByRole('button', { name: /^Column 1 of 5/ }).focus()
+    await user.keyboard('{Alt>}{ArrowDown}{/Alt}')
+    await waitFor(() => expect(order()).toEqual(['Heading: Search', 'Heading: Logo', 'Heading: Account', 'Heading: Cart', 'Heading: Wishlist']))
+
+    // Add one after column 2, then delete it from its own menu.
+    await user.click(within(await menuOf(2)).getByRole('menuitem', { name: 'Add column after' }))
+    await waitFor(() => expect(columnCount()).toBe(6))
+    await user.click(within(await menuOf(3)).getByRole('menuitem', { name: 'Delete column' }))
+    await user.click(within(await screen.findByRole('alertdialog', { name: 'Delete this column?' })).getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(columnCount()).toBe(5))
+    expect(order()).toHaveLength(5)
+  })
 })
+

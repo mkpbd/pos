@@ -1,6 +1,6 @@
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { DndContext, PointerSensor, pointerWithin, useDndMonitor, useDraggable, useDroppable, useSensor, useSensors, type Active, type DragEndEvent, type DragMoveEvent } from '@dnd-kit/core'
-import { ArrowDownIcon, ArrowUpIcon, BookmarkPlusIcon, ChevronRightIcon, CircleAlertIcon, CopyIcon, EllipsisIcon, EyeIcon, EyeOffIcon, GripVerticalIcon, RotateCcwIcon, SearchIcon, SmartphoneIcon, TabletIcon, Trash2Icon } from 'lucide-react'
+import { ArrowDownIcon, ArrowUpIcon, BookmarkPlusIcon, ChevronRightIcon, CircleAlertIcon, CopyIcon, EllipsisIcon, EyeIcon, EyeOffIcon, GripVerticalIcon, PlusIcon, RotateCcwIcon, SearchIcon, SmartphoneIcon, TabletIcon, Trash2Icon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/common/state-views'
@@ -26,6 +26,7 @@ import type { Audience } from '@/storefront/builder/audience/types'
 import { flattenLayers, LAYER_ROW_HEIGHT, layerDropSpot, layerOffsets, layerRange, layerWindow, visibleLayers, type LayerRow, type LayerTreeInfo } from './layers'
 import { searchLayers } from './layers-search'
 import { IS_MAC } from './format'
+import { BUILDER_LIMITS } from '@/storefront/builder/registry'
 
 /*
  * The Layers tree (section → column → element). Select a row, drag its handle to reorder or move
@@ -151,8 +152,8 @@ const LayerItem = memo(function LayerItem({ row, selected, group, tabbable, hasE
   const summary = nodeSummary(node, registry, globals)
   const name = row.kind === 'column' ? label : nodeName(node, registry, globals)
   const hidden = kind !== 'column' && (node as { hidden?: boolean }).hidden === true
-  // On tablets and phones only sections and the elements of a column change order (not columns).
-  const dragged: Dragged | null = kind === 'column' || (ordering && !row.containerId) ? null : { kind: 'node', id: node.id, type: node.type }
+  // On tablets and phones only sections and the elements of a column change order (columns keep one order: dragged on the computer).
+  const dragged: Dragged | null = ordering && (kind === 'column' || !row.containerId) ? null : { kind: 'node', id: node.id, type: node.type }
   const { attributes, listeners, setNodeRef: setDragRef, isDragging } = useDraggable({ id: `layer-drag:${node.id}`, data: { dragged }, disabled: dragged === null })
   const { setNodeRef: setDropRef } = useDroppable({ id: `layer:${node.id}`, data: { nodeId: node.id, kind } })
   const ownColumnOrder = ordering && kind === 'column' && ownDeviceOrder(order, ordering, node.id) !== null
@@ -260,6 +261,7 @@ const LayerItem = memo(function LayerItem({ row, selected, group, tabbable, hasE
             {hidden ? <EyeOffIcon /> : <EyeIcon />}
           </Button>
         )}
+        {kind === 'column' && row.parentId && <ColumnMenu id={node.id} rowId={row.parentId} name={name} index={row.index} count={row.count} selected={selected} />}
         {kind !== 'column' && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -291,6 +293,36 @@ const LayerItem = memo(function LayerItem({ row, selected, group, tabbable, hasE
     </li>
   )
 }, sameLayerItem)
+
+/** A column's ⋯ menu: move it within its row, add one after it, delete it (with what is in it). */
+function ColumnMenu({ id, rowId, name, index, count, selected }: { id: string; rowId: string; name: string; index: number; count: number; selected: boolean }) {
+  const commands = useCommands()
+  const t = useT()
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button type="button" variant="ghost" size="icon-xs" aria-label={t('builderEditor.layers.moreFor', { name })} title={t('builderEditor.layers.more')} className={cn(!selected && 'opacity-40 group-focus-within:opacity-100 group-hover:opacity-100 aria-expanded:opacity-100')}>
+          <EllipsisIcon />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem disabled={index === 0} onSelect={() => commands.step(id, -1)}>
+          <ArrowUpIcon /> {t('builderEditor.layers.columnEarlier')}
+        </DropdownMenuItem>
+        <DropdownMenuItem disabled={index === count - 1} onSelect={() => commands.step(id, 1)}>
+          <ArrowDownIcon /> {t('builderEditor.layers.columnLater')}
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem disabled={count >= BUILDER_LIMITS.columnsPerRow} onSelect={() => commands.addColumn(rowId, id)}>
+          <PlusIcon /> {t('builderEditor.layers.addColumnAfter')}
+        </DropdownMenuItem>
+        <DropdownMenuItem variant="destructive" disabled={count <= 1} onSelect={() => commands.requestDelete(id)}>
+          <Trash2Icon /> {t('builderEditor.layers.deleteColumn')}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
 
 /** The ⋯ menu's Move up / down: the same words and checks as the canvas mini toolbar (group-ops), read when the menu opens. */
 function LayerMoveItems({ id, group, device, first, last }: { id: string; group: string[] | null; device: Device; first: boolean; last: boolean }) {
@@ -513,7 +545,11 @@ export const LayersPanel = memo(function LayersPanel({ indicator }: { indicator:
       event.preventDefault()
       event.stopPropagation()
       const row = rows.find((r) => r.node.id === focused)
-      if (!row || row.kind === 'column' || (ordering && !row.containerId)) return
+      if (!row || (ordering && (row.kind === 'column' || !row.containerId))) return
+      if (row.kind === 'column') {
+        commands.step(focused, direction)
+        return focusRow(focused)
+      }
       const ids = state.selectedIds.includes(focused) && state.selectedIds.length > 1 ? state.selectedIds : [focused]
       if (ids.length > 1) commands.stepMany(ids, direction)
       else commands.step(focused, direction)
@@ -543,7 +579,7 @@ export const LayersPanel = memo(function LayersPanel({ indicator }: { indicator:
       event.stopPropagation()
       if (state.selectedIds.length > 1) return commands.requestDeleteMany(state.selectedIds)
       const row = rows[index]
-      if (row && row.kind !== 'column') commands.requestDelete(state.selection)
+      if (row) commands.requestDelete(state.selection)
     }
   }
 

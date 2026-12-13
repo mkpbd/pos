@@ -159,6 +159,19 @@ describe('beside a column (header rows)', () => {
     expect(computeDropTarget(icons(), rects, { x: 850, y: 50 }, logo, 1000)?.target).toEqual({ kind: 'column', columnId: 'c_icons', index: 2 })
   })
 
+  it('places a column dragged from Layers before or after a column of its own row', () => {
+    const cart = { kind: 'node', id: 'c_cart', type: 'column' } as const
+    // Layers rows: above or below a sibling column; nowhere else.
+    expect(layerDropTarget(header(), 'c_logo', 'top', cart)).toEqual({ target: { kind: 'beside', rowId: 's_head', index: 0 }, position: 'before', rowId: 'c_logo' })
+    expect(layerDropTarget(header(), 'c_search', 'bottom', cart)?.target).toEqual({ kind: 'beside', rowId: 's_head', index: 2 })
+    expect(layerDropTarget(header(), 'e_logo', 'top', cart)).toBeNull()
+    expect(layerDropTarget(header(), 's_head', 'top', cart)).toBeNull()
+    // Over the canvas: the left or right half of a column of the row.
+    expect(computeDropTarget(header(), at, { x: 50, y: 50 }, cart, 1000)).toEqual({ target: { kind: 'beside', rowId: 's_head', index: 0 }, indicator: { kind: 'vline', rect: r(0, 0, 0, 100) } })
+    expect(computeDropTarget(header(), at, { x: 650, y: 50 }, cart, 1000)?.target).toEqual({ kind: 'beside', rowId: 's_head', index: 2 })
+    expect(computeDropTarget(header(), at, { x: 500, y: 500 }, cart, 1000)).toBeNull()
+  })
+
   it('is not offered where the columns stack (tablet, phone)', () => {
     const stacked: Record<string, Rect> = { s_head: r(0, 0, 1000, 500) }
     ;['c_logo', 'c_search', 'c_account', 'c_wish', 'c_cart'].forEach((id, i) => {

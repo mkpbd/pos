@@ -314,6 +314,20 @@ describe('adding and deleting single columns (header / footer rows)', () => {
     expect(deleteColumn(one, 'c_logo')).toBe(one)
   })
 
+  it('moves a column within its row (Layers drag, menu and Alt+arrows), never into another row', () => {
+    const doc = headerRow()
+    const order = (content: BuilderContent) => widths(content).map(([id]) => id)
+    expect(order(moveNode(doc, 'c_cart', { kind: 'beside', rowId: 's_head', index: 0 }))).toEqual(['c_cart', 'c_logo', 'c_search', 'c_account', 'c_wish'])
+    expect(widths(moveNode(doc, 'c_logo', { kind: 'beside', rowId: 's_head', index: 5 })).at(-1)).toEqual(['c_logo', 20])
+    expect(moveNode(doc, 'c_logo', { kind: 'beside', rowId: 's_other', index: 0 })).toBe(doc)
+    expect(moveNode(doc, 'c_logo', { kind: 'column', columnId: 'c_cart', index: 0 })).toBe(doc)
+    expect(order(moveBy(doc, 'c_wish', -1))).toEqual(['c_logo', 'c_search', 'c_wish', 'c_account', 'c_cart'])
+    expect(order(moveBy(doc, 'c_wish', 1))).toEqual(['c_logo', 'c_search', 'c_account', 'c_cart', 'c_wish'])
+    expect(moveBy(doc, 'c_logo', -1)).toBe(doc)
+    expect(moveBy(doc, 'c_cart', 1)).toBe(doc)
+    valid(moveBy(doc, 'c_wish', -1))
+  })
+
   it('drops beside a column: a lone element moves its column, anything else gets a new column', () => {
     const doc = headerRow()
     const order = (content: BuilderContent) => (findNode(content, 's_head')!.node as Section).columns.map((c) => c.id)
