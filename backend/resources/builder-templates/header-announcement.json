@@ -1,0 +1,198 @@
+{
+    "schema_version": 1,
+    "sections": [
+        {
+            "id": "s_1",
+            "type": "section",
+            "props": {
+                "layout": "full"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "0px",
+                            "bottom": "0px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_1",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_1",
+                            "type": "announcement",
+                            "props": {}
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "s_2",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "layout": {
+                        "align": "center"
+                    },
+                    "spacing": {
+                        "padding": {
+                            "top": "14px",
+                            "bottom": "14px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_2",
+                    "type": "column",
+                    "width": {
+                        "base": 18
+                    },
+                    "elements": [
+                        {
+                            "id": "e_2",
+                            "type": "logo",
+                            "props": {
+                                "height": 44,
+                                "link": {
+                                    "url": "/"
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "c_3",
+                    "type": "column",
+                    "width": {
+                        "base": 47
+                    },
+                    "elements": [
+                        {
+                            "id": "e_3",
+                            "type": "search_box",
+                            "props": {
+                                "placeholder": "Search products…",
+                                "button_label": ""
+                            },
+                            "translations": {
+                                "bn": {
+                                    "placeholder": "পণ্য খুঁজুন…"
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "c_4",
+                    "type": "column",
+                    "width": {
+                        "base": 35
+                    },
+                    "elements": [
+                        {
+                            "id": "e_4",
+                            "type": "language_switch",
+                            "props": {
+                                "style": "links"
+                            }
+                        },
+                        {
+                            "id": "e_5",
+                            "type": "account_link",
+                            "props": {
+                                "show_label": false
+                            }
+                        },
+                        {
+                            "id": "e_6",
+                            "type": "wishlist_link",
+                            "props": {
+                                "show_label": false
+                            }
+                        },
+                        {
+                            "id": "e_7",
+                            "type": "cart_icon",
+                            "props": {
+                                "show_count": true,
+                                "show_total": false
+                            }
+                        }
+                    ],
+                    "style": {
+                        "base": {
+                            "layout": {
+                                "direction": "row",
+                                "justify": "end",
+                                "align": "center",
+                                "gap": "12px"
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": "s_3",
+            "type": "section",
+            "props": {
+                "layout": "boxed"
+            },
+            "style": {
+                "base": {
+                    "layout": {
+                        "align": "center"
+                    },
+                    "spacing": {
+                        "padding": {
+                            "top": "4px",
+                            "bottom": "10px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_5",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_8",
+                            "type": "menu",
+                            "props": {
+                                "menu_ref": "main",
+                                "layout": "horizontal",
+                                "show_children": "dropdown"
+                            },
+                            "when_menu": "main"
+                        }
+                    ],
+                    "style": {
+                        "base": {
+                            "layout": {
+                                "align": "center"
+                            }
+                        }
+                    }
+                }
+            ],
+            "when_menu": "main"
+        }
+    ]
+}

@@ -4,6 +4,17 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Store builder — ready-made headers
+
+#### Added
+- Five header templates in the header editor's **Templates** tab (category *Header*, English and Bangla names). Before, that tab had nothing for the header (only whole demo looks carry a header):
+  - *Logo, search and icons, menu bar below* — the account, wishlist and cart icons side by side in one column; the main menu on a coloured bar with the language switch.
+  - *Logo in the middle* — menu left, logo centred, account and cart right.
+  - *One slim line* — logo, menu in the middle, icons right.
+  - *Announcement strip on top* — the store's announcement, then logo, search, language switch and icons, and the menu.
+  - *Cash on delivery line and dark header* — a coloured COD line (Bangla text included), then a dark header with logo, menu, search and cart.
+- They use the store's main menu (left out when the store has none) and theme colours, and the icons sit in side-by-side columns, so they can be reordered by dragging. *Insert* adds the template's sections to the header; delete the old ones to replace it.
+
 ### Store builder — columns in the Layers panel
 
 #### Fixed

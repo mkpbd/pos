@@ -162,7 +162,11 @@ class BuilderTemplatesApiTest extends TestCase
         $this->assertNotContains('page-contact', $landing);
         $this->assertContains('page-sale-landing', $landing);
         $header = $this->getJson(self::API.'/templates?context=header')->assertOk()->json('data');
-        $this->assertSame($siteIds, array_column($header, 'id'));
+        // The demo looks (their headers) and the ready-made headers.
+        $this->assertEqualsCanonicalizing([...$siteIds, 'header-search-bar', 'header-centred-logo', 'header-one-line', 'header-announcement', 'header-bd-cod'], array_column($header, 'id'));
+        foreach ($header as $template) {
+            $this->assertContains('header', $template['allowed_in']);
+        }
         // K1: the kids look's templates.
         $kids = $this->getJson(self::API.'/templates?preset=kids')->assertOk()->json('data');
         $this->assertSame(['kids'], array_values(array_unique(array_column($kids, 'preset'))));

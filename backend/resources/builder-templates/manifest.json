@@ -2952,6 +2952,71 @@
         "cms"
       ],
       "requires": []
+    },
+    {
+      "id": "header-search-bar",
+      "scope": "section",
+      "preset": null,
+      "category": "header",
+      "name": "Logo, search and icons, menu bar below",
+      "description": "Logo, a wide search box and the account, wishlist and cart icons in one line; the main menu on a coloured bar underneath.",
+      "thumbnail": null,
+      "allowed_in": [
+        "header"
+      ],
+      "requires": []
+    },
+    {
+      "id": "header-centred-logo",
+      "scope": "section",
+      "preset": null,
+      "category": "header",
+      "name": "Logo in the middle",
+      "description": "The main menu on the left, the logo centred and the search, account and cart icons on the right, in one line.",
+      "thumbnail": null,
+      "allowed_in": [
+        "header"
+      ],
+      "requires": []
+    },
+    {
+      "id": "header-one-line",
+      "scope": "section",
+      "preset": null,
+      "category": "header",
+      "name": "One slim line",
+      "description": "Logo, the main menu in the middle and the account, wishlist and cart icons, all in one slim line.",
+      "thumbnail": null,
+      "allowed_in": [
+        "header"
+      ],
+      "requires": []
+    },
+    {
+      "id": "header-announcement",
+      "scope": "section",
+      "preset": null,
+      "category": "header",
+      "name": "Announcement strip on top",
+      "description": "A thin strip for the store's announcement, then the logo, search box, language switch and icons, and the main menu.",
+      "thumbnail": null,
+      "allowed_in": [
+        "header"
+      ],
+      "requires": []
+    },
+    {
+      "id": "header-bd-cod",
+      "scope": "section",
+      "preset": null,
+      "category": "header",
+      "name": "Cash on delivery line and dark header",
+      "description": "A coloured line saying cash on delivery all over Bangladesh, then a dark header with the logo, menu, search and cart.",
+      "thumbnail": null,
+      "allowed_in": [
+        "header"
+      ],
+      "requires": []
     }
   ]
 }
