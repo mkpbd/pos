@@ -2964,7 +2964,7 @@
       "allowed_in": [
         "header"
       ],
-      "requires": []
+      "requires": ["menus"]
     },
     {
       "id": "header-centred-logo",
@@ -2977,7 +2977,7 @@
       "allowed_in": [
         "header"
       ],
-      "requires": []
+      "requires": ["menus"]
     },
     {
       "id": "header-one-line",
@@ -2990,7 +2990,7 @@
       "allowed_in": [
         "header"
       ],
-      "requires": []
+      "requires": ["menus"]
     },
     {
       "id": "header-announcement",
@@ -3003,7 +3003,7 @@
       "allowed_in": [
         "header"
       ],
-      "requires": []
+      "requires": ["menus"]
     },
     {
       "id": "header-bd-cod",
@@ -3016,7 +3016,7 @@
       "allowed_in": [
         "header"
       ],
-      "requires": []
+      "requires": ["menus"]
     },
     {
       "id": "header-boutique",
@@ -3029,7 +3029,7 @@
       "allowed_in": [
         "header"
       ],
-      "requires": []
+      "requires": ["menus"]
     },
     {
       "id": "header-promo-top-bar",
@@ -3042,7 +3042,7 @@
       "allowed_in": [
         "header"
       ],
-      "requires": []
+      "requires": ["menus"]
     },
     {
       "id": "header-soft-labels",
@@ -3055,7 +3055,7 @@
       "allowed_in": [
         "header"
       ],
-      "requires": []
+      "requires": ["menus"]
     },
     {
       "id": "header-brand-colour",
@@ -3068,7 +3068,7 @@
       "allowed_in": [
         "header"
       ],
-      "requires": []
+      "requires": ["menus"]
     },
     {
       "id": "header-floating-card",
@@ -3081,7 +3081,7 @@
       "allowed_in": [
         "header"
       ],
-      "requires": []
+      "requires": ["menus"]
     },
     {
       "id": "header-big-search",
@@ -3094,7 +3094,7 @@
       "allowed_in": [
         "header"
       ],
-      "requires": []
+      "requires": ["menus"]
     }
   ]
 }

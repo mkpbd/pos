@@ -41,6 +41,8 @@ export type TranslationField = {
   /** Same limit as the base field. */
   max?: number
   rows?: number
+  /** CE2: a rich field offering the editor's design blocks (like its English field). */
+  blocks?: boolean
 }
 
 /** The values for the Bangla inputs from a record's `translations`. */

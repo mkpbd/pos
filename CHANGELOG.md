@@ -4,6 +4,28 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### CE2 — Design blocks in page text (phase 2 of 3)
+
+- The page and blog text editors have **Add block**:
+  - **Button**: text, link, filled or outline style.
+  - **Info box**: blue, green or amber.
+  - **Two columns**: side by side on a computer, stacked on a phone.
+  - **Picture with text**: a picture from the media library next to a title and text.
+  - **FAQ item**: opens on click in the store.
+  - Inside a block, the toolbar shows its controls: box colour, **Edit button**, **Delete block**.
+  - The Bangla text of a page or post offers the same blocks.
+- The store draws the blocks in the theme's colours and button shape.
+- Ready-made pages use the blocks:
+  - FAQ answers open on click.
+  - About us ends with a "Shop now" button.
+  - Contact us has a note box and a "Track your order" button.
+- Server (ADR-009 as built, CE2):
+  - The HTML sanitizer keeps `p`, `a` and `div` with `class`, plus `details` and `summary`.
+  - Classes are limited to the fixed `cms-*` list; every other class, style, id and `open` is dropped.
+  - A `<div>` without an allowed class is unwrapped, so pasted markup reads as before.
+  - Other editors (product texts, builder text) keep blocks they receive but do not offer them.
+- Fix: the 11 ready-made header templates now declare that they use a menu (`requires: ["menus"]`), as the template check expects.
+
 ### CE1 — Easier content pages (phase 1 of 3)
 
 - **Content → Pages → New** shows **Start from a ready-made page** with seven pages: About us, Contact us, FAQ, Return policy, Delivery information, Privacy policy, Terms and conditions.

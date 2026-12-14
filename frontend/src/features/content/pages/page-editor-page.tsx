@@ -233,7 +233,7 @@ function Editor({ page }: { page?: CmsPage }) {
                   <p id="page-body-hint" className="text-sm text-muted-foreground">{codeLocked ? t('content.pages.code.locked') : t('content.pages.code.hint')}</p>
                 </>
               ) : (
-                <RichTextEditor id="page-body" tall label={t('content.pages.bodyLabel')} value={draft.body} onChange={(body) => set({ body })} invalid={!!errors.body_html} />
+                <RichTextEditor id="page-body" tall blocks label={t('content.pages.bodyLabel')} value={draft.body} onChange={(body) => set({ body })} invalid={!!errors.body_html} />
               )}
               {stats.words > 0 && (
                 <p className="text-xs text-muted-foreground" data-testid="page-text-stats">{t('content.pages.textStats', { words: stats.words, minutes: stats.minutes })}</p>
@@ -246,7 +246,7 @@ function Editor({ page }: { page?: CmsPage }) {
                 // HTML code: a plain code box; left out while the code is locked (it is sent back unchanged).
                 ...(codeLocked
                   ? []
-                  : [draft.htmlMode ? { name: 'body_html', label: t('content.pages.bodyLabel'), base: draft.body, kind: 'textarea' as const, rows: 12 } : { name: 'body_html', label: t('content.pages.bodyLabel'), base: draft.body, kind: 'rich' as const }]),
+                  : [draft.htmlMode ? { name: 'body_html', label: t('content.pages.bodyLabel'), base: draft.body, kind: 'textarea' as const, rows: 12 } : { name: 'body_html', label: t('content.pages.bodyLabel'), base: draft.body, kind: 'rich' as const, blocks: true }]),
                 { name: 'seo_title', label: t('content.seoTitle'), base: draft.seoTitle, max: 160 },
                 { name: 'seo_description', label: t('content.metaDescription'), base: draft.seoDescription, kind: 'textarea', rows: 3, max: 300 },
               ]}

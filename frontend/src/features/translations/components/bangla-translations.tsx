@@ -102,7 +102,7 @@ export function BanglaTranslations({ fields, value, onChange, errors = {}, disab
                 <div key={field.name} className="flex flex-col gap-1.5">
                   <Label htmlFor={id}>{label}</Label>
                   <Suspense fallback={<div className="min-h-48 animate-pulse rounded-md border bg-muted/40" aria-hidden />}>
-                    <RichTextEditor id={id} lang="bn" label={label} value={text} onChange={(html) => set(field.name, html)} invalid={!!error} disabled={disabled} />
+                    <RichTextEditor id={id} lang="bn" label={label} value={text} onChange={(html) => set(field.name, html)} invalid={!!error} disabled={disabled} blocks={field.blocks} />
                   </Suspense>
                   {error ? (
                     <p id={hintId} className="text-sm text-destructive">{error}</p>

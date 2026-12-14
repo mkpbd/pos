@@ -28,7 +28,7 @@ describe('ready-made pages (CE1)', () => {
       const s = fillStarter(key, 'Corner Shop')
       for (const html of [s.body, s.bn.body_html]) {
         const tags = [...html.matchAll(/<\/?([a-z0-9]+)/g)].map((m) => m[1])
-        expect(tags.every((tag) => ['p', 'h2', 'h3', 'h4', 'strong', 'em', 'a', 'ul', 'ol', 'li', 'table', 'tbody', 'tr', 'th', 'td', 'hr'].includes(tag!))).toBe(true)
+        expect(tags.every((tag) => ['p', 'h2', 'h3', 'h4', 'strong', 'em', 'a', 'ul', 'ol', 'li', 'table', 'tbody', 'tr', 'th', 'td', 'hr', 'div', 'details', 'summary'].includes(tag!))).toBe(true)
         expect(html).not.toContain('{shop}')
       }
       expect(`${s.title}${s.seoTitle}${s.seoDescription}${s.bn.title}${s.bn.seo_title}${s.bn.seo_description}`).not.toContain('{shop}')

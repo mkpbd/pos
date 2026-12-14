@@ -16,8 +16,19 @@ class PurifierHtmlSanitizer implements HtmlSanitizer
 {
     // Tables: cells may span rows/columns (the editor writes colspan/rowspan); column widths,
     // <colgroup>/<col> and inline styles are dropped, the store styles tables itself.
-    private const ALLOWED = 'p,h2,h3,h4,strong,em,u,s,a[href|title|target],ul,ol,li,blockquote,'
-        .'img[src|alt|width|height],table,thead,tbody,tr,th[colspan|rowspan],td[colspan|rowspan],figure,figcaption,hr,br';
+    // CE2: the editor's design blocks (button, info box, columns, FAQ item) are plain elements with
+    // classes from CLASSES only; any other class is dropped, and the store styles the blocks itself.
+    private const ALLOWED = 'p[class],h2,h3,h4,strong,em,u,s,a[href|title|target|class],ul,ol,li,blockquote,'
+        .'img[src|alt|width|height],table,thead,tbody,tr,th[colspan|rowspan],td[colspan|rowspan],figure,figcaption,hr,br,'
+        .'div[class],details[class],summary';
+
+    /** CE2: the only classes kept (the editor's blocks, mirrored in the storefront and admin CSS). */
+    public const CLASSES = [
+        'cms-buttons', 'cms-btn', 'cms-btn-outline',
+        'cms-box', 'cms-box-info', 'cms-box-success', 'cms-box-warning',
+        'cms-cols', 'cms-col',
+        'cms-faq',
+    ];
 
     private ?HTMLPurifier $purifier = null;
 
@@ -28,7 +39,35 @@ class PurifierHtmlSanitizer implements HtmlSanitizer
 
     public function clean(string $html): string
     {
-        return trim(($this->purifier ??= $this->build())->purify($html));
+        return trim(self::unwrapPlainDivs(($this->purifier ??= $this->build())->purify($html)));
+    }
+
+    /**
+     * CE2: a <div> is only a block holder (`cms-box`, `cms-cols`, `cms-col`); one left without a class
+     * (pasted markup, a dropped class) is unwrapped and its content kept, as before divs were allowed.
+     * The purified HTML is well formed, so opening and closing div tags pair up.
+     */
+    private static function unwrapPlainDivs(string $html): string
+    {
+        if (! str_contains($html, '<div>')) {
+            return $html;
+        }
+        $parts = preg_split('~(<div\b[^>]*>|</div>)~', $html, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [$html];
+        $open = [];
+        $out = '';
+        foreach ($parts as $part) {
+            if (str_starts_with($part, '<div')) {
+                $plain = $part === '<div>';
+                $open[] = $plain;
+                $out .= $plain ? '' : $part;
+            } elseif ($part === '</div>') {
+                $out .= array_pop($open) ? '' : $part;
+            } else {
+                $out .= $part;
+            }
+        }
+
+        return $out;
     }
 
     private function build(): HTMLPurifier
@@ -45,9 +84,10 @@ class PurifierHtmlSanitizer implements HtmlSanitizer
         $config->set('Attr.AllowedFrameTargets', ['_blank']);
         $config->set('HTML.TargetNoopener', true);
         $config->set('HTML.TargetNoreferrer', true);
+        $config->set('Attr.AllowedClasses', self::CLASSES);
         // Bump the revisions whenever the definitions below change (they are cached).
         $config->set('HTML.DefinitionID', 'pos-rich-text');
-        $config->set('HTML.DefinitionRev', 2);
+        $config->set('HTML.DefinitionRev', 3);
         $config->set('URI.DefinitionID', 'pos-rich-text-uri');
         $config->set('URI.DefinitionRev', 1);
 
@@ -55,6 +95,9 @@ class PurifierHtmlSanitizer implements HtmlSanitizer
         if ($html instanceof HTMLPurifier_HTMLDefinition) {
             $html->addElement('figure', 'Block', 'Optional: (figcaption, Flow) | (Flow, figcaption) | Flow', 'Common');
             $html->addElement('figcaption', 'Inline', 'Flow', 'Common');
+            // CE2: a FAQ item that opens on click (no `open` attribute: it starts closed).
+            $html->addElement('details', 'Block', 'Flow', 'Common');
+            $html->addElement('summary', 'Block', 'Inline', 'Common');
         }
 
         $uri = $config->maybeGetRawURIDefinition();

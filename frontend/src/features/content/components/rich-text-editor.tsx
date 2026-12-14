@@ -34,6 +34,8 @@ import { useCanBrowseMedia, type MediaItem } from '@/features/media/api'
 import { MediaPicker } from '@/features/media/components/media-picker'
 import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
+import { RICH_BLOCKS } from './rich-blocks'
+import { BlocksMenu } from './rich-blocks-menu'
 
 type Props = {
   value: string
@@ -48,6 +50,8 @@ type Props = {
   lang?: string
   /** CE1: a taller editing area for long texts (pages); it still grows with the text. */
   tall?: boolean
+  /** CE2: offer "Add block" (button, info box, columns, picture with text, FAQ item). Blocks in the text are kept either way. */
+  blocks?: boolean
 }
 
 /** Mirrors the server whitelist (ADR-009): site paths, http(s) and mailto links. */
@@ -148,7 +152,7 @@ function LinkButton({ editor, disabled }: { editor: Editor; disabled: boolean })
   )
 }
 
-function Toolbar({ editor, disabled }: { editor: Editor; disabled: boolean }) {
+function Toolbar({ editor, disabled, blocks }: { editor: Editor; disabled: boolean; blocks: boolean }) {
   const t = useT()
   const [picking, setPicking] = useState(false)
   // AC0: pictures come from the library, which not every editor may browse.
@@ -211,6 +215,12 @@ function Toolbar({ editor, disabled }: { editor: Editor; disabled: boolean }) {
           <ToolButton label={t('content.editor.deleteTable')} disabled={disabled} onClick={() => chain().deleteTable().run()}><Grid2x2XIcon /></ToolButton>
         </div>
       )}
+      {blocks && (
+        <>
+          <span className="mx-1 h-5 w-px bg-border" aria-hidden />
+          <BlocksMenu editor={editor} disabled={disabled} />
+        </>
+      )}
       <span className="mx-1 h-5 w-px bg-border" aria-hidden />
       <ToolButton label={t('content.editor.undo')} disabled={disabled || !state.canUndo} onClick={() => chain().undo().run()}><Undo2Icon /></ToolButton>
       <ToolButton label={t('content.editor.redo')} disabled={disabled || !state.canRedo} onClick={() => chain().redo().run()}><Redo2Icon /></ToolButton>
@@ -224,7 +234,7 @@ function Toolbar({ editor, disabled }: { editor: Editor; disabled: boolean }) {
  * links, images from the media library, tables). The server sanitizes again on save; this editor
  * only offers what survives. Emits "" for an empty document.
  */
-export function RichTextEditor({ value, onChange, label, id, invalid, disabled = false, className, lang, tall = false }: Props) {
+export function RichTextEditor({ value, onChange, label, id, invalid, disabled = false, className, lang, tall = false, blocks = false }: Props) {
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
@@ -239,6 +249,7 @@ export function RichTextEditor({ value, onChange, label, id, invalid, disabled =
       TableRow,
       TableHeader,
       TableCell,
+      ...RICH_BLOCKS,
     ],
     content: value,
     editable: !disabled,
@@ -269,7 +280,7 @@ export function RichTextEditor({ value, onChange, label, id, invalid, disabled =
 
   return (
     <div className={cn('overflow-hidden rounded-md border bg-background focus-within:ring-2 focus-within:ring-ring/50', invalid && 'border-destructive', className)}>
-      {editor && !disabled && <Toolbar editor={editor} disabled={disabled} />}
+      {editor && !disabled && <Toolbar editor={editor} disabled={disabled} blocks={blocks} />}
       <EditorContent editor={editor} />
     </div>
   )

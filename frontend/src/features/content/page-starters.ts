@@ -1,7 +1,8 @@
 /**
  * CE1: ready-made pages for Content → Pages → New. One click fills the title, address, text and
  * search texts in English with their Bangla translation; the owner then edits the parts in
- * [brackets]. Only formatting the server keeps (ADR-009): h2–h4, p, strong, lists, links, hr.
+ * [brackets]. Only formatting the server keeps (ADR-009): h2–h4, p, strong, lists, links, tables, and
+ * the editor's design blocks (CE2: FAQ items, info box, button).
  * `{shop}` becomes the organization's name.
  */
 
@@ -23,7 +24,8 @@ const STARTERS: Record<PageStarterKey, Starter> = {
 <h2>What we offer</h2>
 <ul><li><p>[Your main products or categories]</p></li><li><p>Genuine products, checked before they are sent</p></li><li><p>Cash on delivery all over Bangladesh</p></li></ul>
 <h2>Why customers choose us</h2>
-<p>We answer every call and message, deliver on time and make returns simple. <strong>Thank you for shopping with us.</strong></p>`,
+<p>We answer every call and message, deliver on time and make returns simple. <strong>Thank you for shopping with us.</strong></p>
+<p class="cms-buttons"><a class="cms-btn" href="/shop">Shop now</a></p>`,
     },
     bn: {
       title: 'আমাদের সম্পর্কে',
@@ -34,7 +36,8 @@ const STARTERS: Record<PageStarterKey, Starter> = {
 <h2>আমরা যা দিই</h2>
 <ul><li><p>[আপনার প্রধান পণ্য বা ক্যাটাগরি]</p></li><li><p>আসল পণ্য, পাঠানোর আগে যাচাই করা</p></li><li><p>সারা বাংলাদেশে ক্যাশ অন ডেলিভারি</p></li></ul>
 <h2>ক্রেতারা কেন আমাদের বেছে নেন</h2>
-<p>আমরা প্রতিটি কল ও মেসেজের উত্তর দিই, সময়মতো ডেলিভারি করি এবং রিটার্ন সহজ রাখি। <strong>আমাদের সাথে কেনাকাটার জন্য ধন্যবাদ।</strong></p>`,
+<p>আমরা প্রতিটি কল ও মেসেজের উত্তর দিই, সময়মতো ডেলিভারি করি এবং রিটার্ন সহজ রাখি। <strong>আমাদের সাথে কেনাকাটার জন্য ধন্যবাদ।</strong></p>
+<p class="cms-buttons"><a class="cms-btn" href="/shop">এখনই কিনুন</a></p>`,
     },
   },
   contact: {
@@ -46,7 +49,8 @@ const STARTERS: Record<PageStarterKey, Starter> = {
       body: `<h2>We are happy to help</h2>
 <p>Questions about a product or an order? Reach us any way you like.</p>
 <ul><li><p><strong>Phone / WhatsApp:</strong> [01XXXXXXXXX]</p></li><li><p><strong>Email:</strong> [you@example.com]</p></li><li><p><strong>Address:</strong> [house, road, area, city]</p></li><li><p><strong>Open:</strong> [Saturday–Thursday, 10 am – 8 pm]</p></li></ul>
-<p>For an order, please keep your order number ready.</p>`,
+<div class="cms-box cms-box-info"><p>For an order, please keep your order number ready.</p></div>
+<p class="cms-buttons"><a class="cms-btn" href="/track-order">Track your order</a></p>`,
     },
     bn: {
       title: 'যোগাযোগ',
@@ -55,7 +59,8 @@ const STARTERS: Record<PageStarterKey, Starter> = {
       body: `<h2>আমরা সাহায্য করতে প্রস্তুত</h2>
 <p>কোনো পণ্য বা অর্ডার নিয়ে প্রশ্ন? যেভাবে সুবিধা, আমাদের জানান।</p>
 <ul><li><p><strong>ফোন / হোয়াটসঅ্যাপ:</strong> [01XXXXXXXXX]</p></li><li><p><strong>ইমেইল:</strong> [you@example.com]</p></li><li><p><strong>ঠিকানা:</strong> [বাড়ি, রোড, এলাকা, শহর]</p></li><li><p><strong>খোলা থাকে:</strong> [শনিবার–বৃহস্পতিবার, সকাল 10টা – রাত 8টা]</p></li></ul>
-<p>অর্ডারের বিষয়ে জানতে অর্ডার নম্বরটি হাতে রাখুন।</p>`,
+<div class="cms-box cms-box-info"><p>অর্ডারের বিষয়ে জানতে অর্ডার নম্বরটি হাতে রাখুন।</p></div>
+<p class="cms-buttons"><a class="cms-btn" href="/track-order">অর্ডার ট্র্যাক করুন</a></p>`,
     },
   },
   faq: {
@@ -64,31 +69,21 @@ const STARTERS: Record<PageStarterKey, Starter> = {
       title: 'Frequently asked questions',
       seoTitle: 'FAQ – {shop}',
       seoDescription: 'Answers about ordering, delivery, payment and returns at {shop}.',
-      body: `<h3>How do I place an order?</h3>
-<p>Add the products to your cart, open the cart and press Checkout. Give your name, phone and address. We call to confirm before sending.</p>
-<h3>How long does delivery take?</h3>
-<p>Inside Dhaka [1–2] days, outside Dhaka [2–4] days.</p>
-<h3>How can I pay?</h3>
-<p>Cash on delivery, or [bKash / Nagad / card] before delivery.</p>
-<h3>Can I return a product?</h3>
-<p>Yes, within [7] days if it is unused and in its original packing. See our return policy for details.</p>
-<h3>How do I track my order?</h3>
-<p>Use Track order in the menu with your order number and phone.</p>`,
+      body: `<details class="cms-faq"><summary>How do I place an order?</summary><p>Add the products to your cart, open the cart and press Checkout. Give your name, phone and address. We call to confirm before sending.</p></details>
+<details class="cms-faq"><summary>How long does delivery take?</summary><p>Inside Dhaka [1–2] days, outside Dhaka [2–4] days.</p></details>
+<details class="cms-faq"><summary>How can I pay?</summary><p>Cash on delivery, or [bKash / Nagad / card] before delivery.</p></details>
+<details class="cms-faq"><summary>Can I return a product?</summary><p>Yes, within [7] days if it is unused and in its original packing. See our return policy for details.</p></details>
+<details class="cms-faq"><summary>How do I track my order?</summary><p>Use Track order in the menu with your order number and phone.</p></details>`,
     },
     bn: {
       title: 'সাধারণ প্রশ্নোত্তর',
       seoTitle: 'প্রশ্নোত্তর – {shop}',
       seoDescription: '{shop}-এ অর্ডার, ডেলিভারি, পেমেন্ট ও রিটার্ন নিয়ে উত্তর।',
-      body: `<h3>কীভাবে অর্ডার করব?</h3>
-<p>পণ্য কার্টে যোগ করুন, কার্ট খুলে চেকআউট চাপুন। নাম, ফোন ও ঠিকানা দিন। পাঠানোর আগে আমরা ফোন করে নিশ্চিত করি।</p>
-<h3>ডেলিভারিতে কত দিন লাগে?</h3>
-<p>ঢাকার ভেতরে [1–2] দিন, ঢাকার বাইরে [2–4] দিন।</p>
-<h3>কীভাবে পেমেন্ট করব?</h3>
-<p>ক্যাশ অন ডেলিভারি, অথবা ডেলিভারির আগে [বিকাশ / নগদ / কার্ড]।</p>
-<h3>পণ্য ফেরত দেওয়া যায়?</h3>
-<p>হ্যাঁ, [7] দিনের মধ্যে, পণ্য অব্যবহৃত ও মূল প্যাকেটে থাকলে। বিস্তারিত রিটার্ন নীতিতে দেখুন।</p>
-<h3>অর্ডার কীভাবে ট্র্যাক করব?</h3>
-<p>মেনুর অর্ডার ট্র্যাক থেকে অর্ডার নম্বর ও ফোন দিয়ে দেখুন।</p>`,
+      body: `<details class="cms-faq"><summary>কীভাবে অর্ডার করব?</summary><p>পণ্য কার্টে যোগ করুন, কার্ট খুলে চেকআউট চাপুন। নাম, ফোন ও ঠিকানা দিন। পাঠানোর আগে আমরা ফোন করে নিশ্চিত করি।</p></details>
+<details class="cms-faq"><summary>ডেলিভারিতে কত দিন লাগে?</summary><p>ঢাকার ভেতরে [1–2] দিন, ঢাকার বাইরে [2–4] দিন।</p></details>
+<details class="cms-faq"><summary>কীভাবে পেমেন্ট করব?</summary><p>ক্যাশ অন ডেলিভারি, অথবা ডেলিভারির আগে [বিকাশ / নগদ / কার্ড]।</p></details>
+<details class="cms-faq"><summary>পণ্য ফেরত দেওয়া যায়?</summary><p>হ্যাঁ, [7] দিনের মধ্যে, পণ্য অব্যবহৃত ও মূল প্যাকেটে থাকলে। বিস্তারিত রিটার্ন নীতিতে দেখুন।</p></details>
+<details class="cms-faq"><summary>অর্ডার কীভাবে ট্র্যাক করব?</summary><p>মেনুর অর্ডার ট্র্যাক থেকে অর্ডার নম্বর ও ফোন দিয়ে দেখুন।</p></details>`,
     },
   },
   returns: {

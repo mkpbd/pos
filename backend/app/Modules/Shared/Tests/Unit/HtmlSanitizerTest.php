@@ -54,6 +54,32 @@ class HtmlSanitizerTest extends TestCase
         $this->assertSame('<a href="https://shop.test">x</a>', $this->clean('<a href="https://shop.test" target="_top">x</a>'));
     }
 
+    public function test_editor_design_blocks_survive_with_their_classes_only(): void
+    {
+        // What the editor writes for each block (CE2).
+        $blocks = '<p class="cms-buttons"><a class="cms-btn" href="/shop">Shop now</a></p>'
+            .'<p class="cms-buttons"><a class="cms-btn cms-btn-outline" href="/pages/contact">Call us</a></p>'
+            .'<div class="cms-box cms-box-warning"><p>Closed on Friday</p></div>'
+            .'<div class="cms-cols"><div class="cms-col"><h3>One</h3><p>A</p></div><div class="cms-col"><p>B</p></div></div>'
+            .'<details class="cms-faq"><summary>When do you deliver?</summary><p>In 2 days.</p></details>';
+        $this->assertSame($blocks, $this->clean($blocks));
+
+        // Other classes, styles, ids, handlers and `open` go; a block loses only what is not allowed.
+        $this->assertSame(
+            '<div class="cms-box"><p>Hi</p></div>',
+            $this->clean('<div class="cms-box evil-class" style="position:fixed" id="x" onclick="x()"><p>Hi</p></div>'),
+        );
+        $this->assertSame('<p>Text</p>', $this->clean('<p class="text-red-500 hidden">Text</p>'));
+        // A div without an allowed class is unwrapped, its content kept (also nested in a block).
+        $this->assertSame('<p>A</p><p>B</p>', $this->clean('<div class="wrapper"><p>A</p><div><p>B</p></div></div>'));
+        $this->assertSame('<div class="cms-col"><p>A</p></div>', $this->clean('<div class="cms-col"><div style="x"><p>A</p></div></div>'));
+        $this->assertSame('<details class="cms-faq"><summary>Q</summary><p>A</p></details>', $this->clean('<details class="cms-faq" open ontoggle="x()"><summary>Q</summary><p>A</p></details>'));
+        // A button keeps the link rules.
+        $this->assertSame('<p class="cms-buttons"><a class="cms-btn">x</a></p>', $this->clean('<p class="cms-buttons"><a class="cms-btn" href="javascript:alert(1)">x</a></p>'));
+        // Active content inside a block still goes.
+        $this->assertSame('<div class="cms-col"><p>ok</p></div>', $this->clean('<div class="cms-col"><p>ok</p><script>alert(1)</script><iframe src="https://evil.test"></iframe></div>'));
+    }
+
     public function test_images_only_from_own_media_storage(): void
     {
         $this->assertSame('<img src="/storage/media/a.webp" alt="A" />', $this->clean('<img src="/storage/media/a.webp" alt="A" onerror="x()">'));

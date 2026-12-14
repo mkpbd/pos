@@ -328,6 +328,30 @@
   & figcaption { font-size: 0.875rem; text-align: center; margin-top: 0.5em; }
   /* A heading that opens the text sits at the top of its box, not 1.5em below it. */
   & > :first-child { margin-top: 0; }
+  /* CE2: the editor's design blocks (classes whitelisted by the server: PurifierHtmlSanitizer::CLASSES). */
+  & .cms-buttons { display: flex; flex-wrap: wrap; gap: 0.75em; }
+  & .cms-btn {
+    display: inline-block; padding: 0.65em 1.5em; border-radius: var(--sf-radius-button, 0.5rem);
+    background: var(--sf-button, var(--sf-accent)); color: var(--sf-button-foreground, var(--sf-accent-foreground));
+    font-weight: 600; text-decoration: none; transition: background-color 0.15s;
+  }
+  & .cms-btn:hover { background: var(--sf-button-hover, var(--sf-button, var(--sf-accent))); }
+  & .cms-btn-outline, & .cms-btn-outline:hover { background: transparent; color: var(--sf-button, var(--sf-accent)); box-shadow: inset 0 0 0 2px currentColor; }
+  & .cms-box { --tone: #2563eb; padding: 1em 1.25em; border-left: 4px solid var(--tone); border-radius: var(--sf-radius-card, 0.5rem); background: color-mix(in srgb, var(--tone) 10%, transparent); }
+  & .cms-box-success { --tone: #16a34a; }
+  & .cms-box-warning { --tone: #d97706; }
+  & .cms-box > :first-child, & .cms-col > :first-child, & .cms-faq > :nth-child(2) { margin-top: 0; }
+  & :is(.cms-box, .cms-col, .cms-faq) > * + * { margin-top: 0.75em; }
+  & .cms-cols { display: grid; gap: 1.5em; align-items: start; }
+  & .cms-col { min-width: 0; }
+  & .cms-col img { width: 100%; }
+  & .cms-faq { border: 1px solid var(--sf-border); border-radius: var(--sf-radius-card, 0.5rem); padding: 0.85em 1.1em; }
+  & .cms-faq > summary { cursor: pointer; font-weight: 600; color: var(--sf-heading); list-style-position: outside; }
+  & .cms-faq[open] > summary { margin-bottom: 0.75em; }
+  & .cms-faq + .cms-faq { margin-top: 0.5em; }
+}
+@media (min-width: 768px) {
+  .sf-rich-text .cms-cols { grid-template-columns: 1fr 1fr; }
 }
 
 /*
