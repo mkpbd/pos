@@ -11,6 +11,8 @@ export const translations: Translations<typeof en> = {
   'translations.inBangla': '{label} (বাংলায়)',
   'translations.english': 'ইংরেজি:',
   'translations.noEnglish': 'এখনো ইংরেজি লেখা নেই।',
+  'translations.copyEnglish': 'ইংরেজি থেকে শুরু করুন',
+  'translations.copyEnglishHint': 'ইংরেজি লেখা খালি বাংলা ঘরগুলোতে কপি হবে, শুধু শব্দগুলো অনুবাদ করবেন।',
   'translations.maxChars': 'সর্বোচ্চ {max} অক্ষর।',
   'translations.fixFields': 'চিহ্নিত বাংলা ঘরগুলো ঠিক করুন।',
 }

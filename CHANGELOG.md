@@ -4,6 +4,17 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### CE1 — Easier content pages (phase 1 of 3)
+
+- **Content → Pages → New** shows **Start from a ready-made page** with seven pages: About us, Contact us, FAQ, Return policy, Delivery information, Privacy policy, Terms and conditions.
+  - One click fills the title, address, page text and search texts in English, plus their Bangla translations, with the shop's name.
+  - The owner then changes the parts in [brackets].
+  - If something is written already, it asks before replacing it.
+  - The texts use only formatting the server keeps; all of them pass the HTML sanitizer unchanged.
+- The page text editor is taller and shows the word count and reading time.
+- The Bangla section of the page editor has **Start from English**: it copies the English texts into the empty Bangla fields, so the owner only translates the words. Bangla already written is kept. The shared Bangla section only shows this button where an editor turns it on.
+- Frontend only; no API or database change.
+
 ### SC10c — Same stock quantity for every selected variant
 
 - Variant grid bulk bar: new action **Add stock (each)**. **Set stock (counted)** now also takes a quantity in the bar. Type, for example, `2` and click **Apply to N**: the Adjust-stock dialog opens with 2 filled in on every selected variant. You only pick the store and confirm.

@@ -46,6 +46,8 @@ type Props = {
   className?: string
   /** Language of the text (e.g. "bn" for Bangla translations), for fonts, spelling and screen readers. */
   lang?: string
+  /** CE1: a taller editing area for long texts (pages); it still grows with the text. */
+  tall?: boolean
 }
 
 /** Mirrors the server whitelist (ADR-009): site paths, http(s) and mailto links. */
@@ -222,7 +224,7 @@ function Toolbar({ editor, disabled }: { editor: Editor; disabled: boolean }) {
  * links, images from the media library, tables). The server sanitizes again on save; this editor
  * only offers what survives. Emits "" for an empty document.
  */
-export function RichTextEditor({ value, onChange, label, id, invalid, disabled = false, className, lang }: Props) {
+export function RichTextEditor({ value, onChange, label, id, invalid, disabled = false, className, lang, tall = false }: Props) {
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
@@ -248,7 +250,7 @@ export function RichTextEditor({ value, onChange, label, id, invalid, disabled =
         ...(id ? { id } : {}),
         ...(invalid ? { 'aria-invalid': 'true' } : {}),
         ...(lang ? { lang } : {}),
-        class: 'rich-text min-h-48 px-3 py-2 outline-none',
+        class: cn('rich-text px-3 py-2 outline-none', tall ? 'min-h-96' : 'min-h-48'),
       },
     },
     onUpdate: ({ editor: e }) => onChange(e.isEmpty ? '' : e.getHTML()),

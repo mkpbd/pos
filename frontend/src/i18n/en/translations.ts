@@ -11,6 +11,8 @@ export const translations = {
   'translations.inBangla': '{label} in Bangla',
   'translations.english': 'English:',
   'translations.noEnglish': 'No English text yet.',
+  'translations.copyEnglish': 'Start from English',
+  'translations.copyEnglishHint': 'Copies the English text into the empty Bangla fields, so you only translate the words.',
   'translations.maxChars': 'At most {max} characters.',
   'translations.fixFields': 'Please correct the highlighted Bangla fields.',
 } as const satisfies Messages

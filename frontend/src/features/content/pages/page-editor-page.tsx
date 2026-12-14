@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { ArrowLeftIcon, CodeIcon, ExternalLinkIcon, Loader2Icon, PenLineIcon, Trash2Icon } from 'lucide-react'
+import { ArrowLeftIcon, CodeIcon, ExternalLinkIcon, LayoutTemplateIcon, Loader2Icon, PenLineIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
@@ -27,12 +27,13 @@ import { RichTextEditor } from '@/features/content/components/rich-text-editor'
 import { DesignedBadge, PageDesignAction } from '@/features/content/components/page-design'
 import { usePageDesigns } from '@/features/content/page-designs'
 import { PageStatusBadge } from '@/features/content/components/page-status-badge'
-import { useCan } from '@/features/auth/use-auth'
+import { useAuth, useCan } from '@/features/auth/use-auth'
+import { fillStarter, PAGE_STARTERS, type PageStarterKey } from '@/features/content/page-starters'
 import { useStartDocument } from '@/features/store-builder/pages/use-start-document'
 import { slugify, SLUG_PATTERN } from '@/features/content/slug'
 import { fromLocalInput, toLocalInput } from '@/features/storefront/schedule'
 import { BanglaTranslations } from '@/features/translations/components/bangla-translations'
-import { bnErrors, readBn, toTranslationsInput, validateBn, type BnValues } from '@/features/translations/translations'
+import { bnErrors, plainText, readBn, toTranslationsInput, validateBn, type BnValues } from '@/features/translations/translations'
 import { errorMessage } from '@/i18n/api-errors'
 import { useT } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
@@ -48,6 +49,13 @@ const PAGE_TRANSLATIONS = [
 const PAGE_TRANSLATION_NAMES = PAGE_TRANSLATIONS.map((f) => f.name)
 
 type Draft = { title: string; slug: string; template: PageTemplate; status: PageStatus; publishAt: string; body: string; htmlMode: boolean; css: string; seoTitle: string; seoDescription: string; bn: BnValues }
+
+/** CE1: words and minutes to read (about 200 words a minute) of the page text. */
+function textStats(html: string): { words: number; minutes: number } {
+  const text = plainText(html, Number.MAX_SAFE_INTEGER).trim()
+  const words = text ? text.split(/\s+/).length : 0
+  return { words, minutes: Math.max(1, Math.ceil(words / 200)) }
+}
 
 const toDraft = (p?: CmsPage): Draft => ({
   title: p?.title ?? '',
@@ -73,7 +81,20 @@ function Editor({ page }: { page?: CmsPage }) {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [deleting, setDeleting] = useState(false)
   const [toVisual, setToVisual] = useState(false)
+  const [starting, setStarting] = useState<PageStarterKey | null>(null)
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }))
+  const shopName = useAuth().organization?.name
+  const stats = textStats(draft.body)
+  /** CE1: fill the page from a ready-made one (asks first when something is written already). */
+  const applyStarter = (key: PageStarterKey) => {
+    const s = fillStarter(key, shopName)
+    setSlugTouched(true)
+    setErrors({})
+    set({ title: s.title, slug: s.slug, body: s.body, htmlMode: false, seoTitle: s.seoTitle, seoDescription: s.seoDescription, bn: { ...draft.bn, ...s.bn } })
+    setStarting(null)
+    toast.success(t('content.pages.starter.filled'))
+  }
+  const hasText = !!(draft.title.trim() || draft.body || Object.values(draft.bn).some((v) => v.trim()))
   const can = useCan()
   // RP CP1 / CP2: HTML code needs storefront.custom_html, the page CSS storefront.custom_css (the server checks too).
   const canCode = can('storefront.custom_html')
@@ -145,6 +166,22 @@ function Editor({ page }: { page?: CmsPage }) {
         }
       />
 
+      {!page && (
+        <Card data-testid="page-starters">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2"><LayoutTemplateIcon className="size-4" aria-hidden /> {t('content.pages.starter.title')}</CardTitle>
+            <CardDescription>{t('content.pages.starter.hint')}</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap gap-2">
+            {PAGE_STARTERS.map((key) => (
+              <Button key={key} type="button" variant="outline" size="sm" onClick={() => (hasText ? setStarting(key) : applyStarter(key))}>
+                {t(`content.pages.starter.${key}`)}
+              </Button>
+            ))}
+          </CardContent>
+        </Card>
+      )}
+
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <Card>
           <CardContent className="flex flex-col gap-4">
@@ -196,7 +233,10 @@ function Editor({ page }: { page?: CmsPage }) {
                   <p id="page-body-hint" className="text-sm text-muted-foreground">{codeLocked ? t('content.pages.code.locked') : t('content.pages.code.hint')}</p>
                 </>
               ) : (
-                <RichTextEditor id="page-body" label={t('content.pages.bodyLabel')} value={draft.body} onChange={(body) => set({ body })} invalid={!!errors.body_html} />
+                <RichTextEditor id="page-body" tall label={t('content.pages.bodyLabel')} value={draft.body} onChange={(body) => set({ body })} invalid={!!errors.body_html} />
+              )}
+              {stats.words > 0 && (
+                <p className="text-xs text-muted-foreground" data-testid="page-text-stats">{t('content.pages.textStats', { words: stats.words, minutes: stats.minutes })}</p>
               )}
               {errors.body_html && <p className="text-sm text-destructive">{errors.body_html}</p>}
             </div>
@@ -213,6 +253,7 @@ function Editor({ page }: { page?: CmsPage }) {
               value={draft.bn}
               onChange={(bn) => set({ bn })}
               errors={bnErrors(errors)}
+              copyFromEnglish
             />
           </CardContent>
         </Card>
@@ -286,6 +327,16 @@ function Editor({ page }: { page?: CmsPage }) {
           )}
         </div>
       </div>
+
+      <ConfirmDialog
+        open={starting !== null}
+        onOpenChange={(open) => !open && setStarting(null)}
+        title={t('content.pages.starter.replaceTitle')}
+        description={t('content.pages.starter.replaceDescription')}
+        confirmLabel={t('content.pages.starter.replace')}
+        destructive={false}
+        onConfirm={() => starting && applyStarter(starting)}
+      />
 
       <ConfirmDialog
         open={toVisual}

@@ -1,7 +1,8 @@
 import { lazy, Suspense, useId, useState } from 'react'
-import { ChevronDownIcon, LanguagesIcon } from 'lucide-react'
+import { ChevronDownIcon, CopyIcon, LanguagesIcon } from 'lucide-react'
 import { FormField } from '@/components/common/form-field'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -23,6 +24,8 @@ type Props = {
   disabled?: boolean
   /** Starts expanded; by default only when something is translated already. */
   defaultOpen?: boolean
+  /** CE1: offer "Start from English": the English text goes into every empty Bangla field, to translate in place. */
+  copyFromEnglish?: boolean
   className?: string
 }
 
@@ -36,7 +39,7 @@ function counter(value: string, max: number | undefined): string | undefined {
  * and `lang="bn"` so browsers pick Bangla fonts, keyboards and spelling. Collapsed until opened,
  * unless something is translated already; opens by itself when a Bangla field has an error.
  */
-export function BanglaTranslations({ fields, value, onChange, errors = {}, disabled = false, defaultOpen, className }: Props) {
+export function BanglaTranslations({ fields, value, onChange, errors = {}, disabled = false, defaultOpen, copyFromEnglish = false, className }: Props) {
   const ids = useId()
   const t = useT()
   const names = fields.map((f) => f.name)
@@ -49,6 +52,8 @@ export function BanglaTranslations({ fields, value, onChange, errors = {}, disab
     if (errorSignature) setOpen(true)
   }
   const set = (name: string, text: string) => onChange({ ...value, [name]: text })
+  const copyable = copyFromEnglish ? fields.filter((f) => f.base?.trim() && !(value[f.name] ?? '').trim()) : []
+  const copyEnglish = () => onChange({ ...value, ...Object.fromEntries(copyable.map((f) => [f.name, f.base ?? ''])) })
   const panelId = `${ids}-panel`
   const status = translated === 0 ? t('translations.status.none') : translated === fields.length ? t('translations.status.all') : t('translations.status.some', { count: translated, total: fields.length })
 
@@ -75,6 +80,14 @@ export function BanglaTranslations({ fields, value, onChange, errors = {}, disab
           <p className="text-sm text-muted-foreground">
             {rich(t('translations.shownTo'), { bangla: <span lang="bn">বাংলা</span> })} {banglaHelp()}
           </p>
+          {copyable.length > 0 && !disabled && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="button" size="sm" variant="outline" onClick={copyEnglish}>
+                <CopyIcon data-icon="inline-start" /> {t('translations.copyEnglish')}
+              </Button>
+              <span className="text-xs text-muted-foreground">{t('translations.copyEnglishHint')}</span>
+            </div>
+          )}
           {fields.map((field) => {
             const id = `${ids}-${field.name}`
             const text = value[field.name] ?? ''
