@@ -4,6 +4,13 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### SC10c — Same stock quantity for every selected variant
+
+- Variant grid bulk bar: new action **Add stock (each)**. **Set stock (counted)** now also takes a quantity in the bar. Type, for example, `2` and click **Apply to N**: the Adjust-stock dialog opens with 2 filled in on every selected variant. You only pick the store and confirm.
+- The dialog shows the total being added (for example "Total: 54").
+- Stock still changes only through one audited Inventory adjustment (note "Variant grid"). Nothing changes on the server side.
+- The bar checks the quantity before the dialog opens: above zero for Add, zero allowed for Set (counted), whole numbers unless the unit allows decimals.
+
 ### Store builder — easier header and footer templates, header design fixes
 
 #### Added

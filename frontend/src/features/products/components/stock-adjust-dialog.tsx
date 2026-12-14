@@ -11,7 +11,7 @@ import { useGridStockAdjustmentMutation, type VariantStock } from '@/features/pr
 import { errorMessage } from '@/i18n/api-errors'
 import { useT } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
-import { isZeroDecimal, subtractDecimal, trimDecimal } from '@/lib/money'
+import { isZeroDecimal, subtractDecimal, sumDecimals, trimDecimal } from '@/lib/money'
 
 export type StockTarget = { variant_id: string; label: string; stock: VariantStock | null | undefined }
 
@@ -50,6 +50,8 @@ type Props = {
   allowDecimal: boolean
   /** SC10b: the bulk action "Set stock (counted)" opens on "Set to counted". */
   initialMode?: Mode
+  /** SC10c: a quantity from the grid's bulk bar, filled in on every line. */
+  initialQuantity?: string
   onClose: () => void
 }
 
@@ -58,17 +60,19 @@ type Props = {
  * with the note "Variant grid" (audited, in a transaction on the server). Not idempotent, so the
  * button is disabled while it posts and the product is fetched again afterwards.
  */
-export function StockAdjustDialog({ productId, targets, allowDecimal, initialMode = 'add', onClose }: Props) {
+export function StockAdjustDialog({ productId, targets, allowDecimal, initialMode = 'add', initialQuantity, onClose }: Props) {
   const ids = useId()
   const t = useT()
   const post = useGridStockAdjustmentMutation(productId)
   const [storeId, setStoreId] = useState<string | null>(null)
   const [mode, setMode] = useState<Mode>(initialMode)
   const [reason, setReason] = useState<GridReason>('correction')
-  const [quantities, setQuantities] = useState<Record<string, string>>({})
-  const [sameForAll, setSameForAll] = useState('')
+  const [quantities, setQuantities] = useState<Record<string, string>>(() => (initialQuantity ? Object.fromEntries(targets.map((x) => [x.variant_id, initialQuantity])) : {}))
+  const [sameForAll, setSameForAll] = useState(initialQuantity ?? '')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const counting = mode === 'count'
+  const typedLines = targets.map((x) => (quantities[x.variant_id] ?? '').trim()).filter((q) => q !== '')
+  const lineTotal = typedLines.length > 0 && typedLines.every((q) => QUANTITY.test(q)) ? trimDecimal(sumDecimals(typedLines, 3)) : null
 
   const submit = () => {
     const next: Record<string, string> = {}
@@ -216,6 +220,10 @@ export function StockAdjustDialog({ productId, targets, allowDecimal, initialMod
               )
             })}
           </div>
+          {/* SC10c: what the adjustment adds or removes in all (exact decimals), next to the lines. */}
+          {!counting && targets.length > 1 && lineTotal !== null && (
+            <p className="text-sm font-medium" data-testid="adjust-total">{t('products.adjust.total', { quantity: lineTotal })}</p>
+          )}
           {errors.form && <p role="alert" className="text-sm text-destructive">{errors.form}</p>}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={post.isPending}>{t('common.cancel')}</Button>

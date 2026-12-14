@@ -164,6 +164,73 @@ describe('Variant grid bulk stock (ST3)', () => {
     })
   })
 
+  it('adds the same quantity to every selected variant from the bulk bar, with a total (SC10c)', async () => {
+    const user = userEvent.setup()
+    const sent = mockProduct(polo())
+    renderRoutes(routes, '/products/p-1')
+    await screen.findByRole('table', { name: 'Variant grid' })
+
+    await user.click(screen.getByRole('checkbox', { name: 'Select all variants' }))
+    const bulk = screen.getByRole('region', { name: 'Bulk edit' })
+    await user.click(within(bulk).getByRole('combobox', { name: 'Bulk action' }))
+    await user.click(await screen.findByRole('option', { name: 'Add stock (each)' }))
+
+    // Zero is no change: refused in the bar.
+    await user.type(within(bulk).getByLabelText('Quantity for each selected variant'), '0')
+    await user.click(within(bulk).getByRole('button', { name: 'Apply to 3' }))
+    expect(within(bulk).getByText('A quantity above zero.')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    await user.clear(within(bulk).getByLabelText('Quantity for each selected variant'))
+    await user.type(within(bulk).getByLabelText('Quantity for each selected variant'), '2')
+    await user.click(within(bulk).getByRole('button', { name: 'Apply to 3' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Adjust stock' })
+    expect(within(dialog).getByRole('radio', { name: 'Add stock' })).toBeChecked()
+    expect(within(dialog).getByLabelText(/^Add to S/)).toHaveValue('2')
+    expect(within(dialog).getByLabelText(/^Add to M/)).toHaveValue('2')
+    expect(within(dialog).getByLabelText(/^Add to L/)).toHaveValue('2')
+    expect(within(dialog).getByTestId('adjust-total')).toHaveTextContent('Total: 6')
+    await user.click(within(dialog).getByRole('combobox', { name: 'Store for the stock change' }))
+    await user.click(await screen.findByRole('option', { name: 'Shop floor (FLOOR)' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Add stock' }))
+
+    await waitFor(() => expect(sent).toHaveLength(1))
+    expect(sent[0]).toEqual({
+      store_id: 's-1', reason: 'correction', note: 'Variant grid',
+      lines: [{ variant_id: 'v-s', quantity: '2' }, { variant_id: 'v-m', quantity: '2' }, { variant_id: 'v-l', quantity: '2' }],
+    })
+  })
+
+  it('sets every selected variant to the counted quantity typed in the bulk bar (SC10c)', async () => {
+    const user = userEvent.setup()
+    const sent = mockProduct(polo())
+    renderRoutes(routes, '/products/p-1')
+    await screen.findByRole('table', { name: 'Variant grid' })
+
+    await user.click(screen.getByRole('checkbox', { name: 'Select S' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Select M' }))
+    const bulk = screen.getByRole('region', { name: 'Bulk edit' })
+    await user.click(within(bulk).getByRole('combobox', { name: 'Bulk action' }))
+    await user.click(await screen.findByRole('option', { name: 'Set stock (counted)' }))
+    await user.type(within(bulk).getByLabelText('Quantity for each selected variant'), '2')
+    await user.click(within(bulk).getByRole('button', { name: 'Apply to 2' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Adjust stock' })
+    expect(within(dialog).getByRole('radio', { name: 'Set to counted' })).toBeChecked()
+    expect(within(dialog).getByLabelText(/^Counted S/)).toHaveValue('2')
+    expect(within(dialog).getByLabelText(/^Counted M/)).toHaveValue('2')
+    await user.click(within(dialog).getByRole('combobox', { name: 'Store for the stock change' }))
+    await user.click(await screen.findByRole('option', { name: 'Shop floor (FLOOR)' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Set to counted' }))
+
+    await waitFor(() => expect(sent).toHaveLength(1))
+    expect(sent[0]).toEqual({
+      store_id: 's-1', reason: 'count', note: 'Variant grid',
+      lines: [{ variant_id: 'v-s', counted_quantity: '2' }, { variant_id: 'v-m', counted_quantity: '2' }],
+    })
+  })
+
   it('leaves "Set stock (counted)" out without inventory.adjust', async () => {
     const user = userEvent.setup()
     mockProduct(polo(), false)
