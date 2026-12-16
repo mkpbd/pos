@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compareDecimal, formatMoney, formatRange, MONEY_PATTERN, splitDecimal, subtractDecimal, sumDecimals, trimDecimal } from '@/lib/money'
+import { addPercent, compareDecimal, formatMoney, formatRange, MONEY_PATTERN, percentAbove, splitDecimal, subtractDecimal, sumDecimals, trimDecimal } from '@/lib/money'
 
 describe('money', () => {
   it('splits a total in equal shares that add up to it exactly', () => {
@@ -58,6 +58,17 @@ describe('money', () => {
     expect(trimDecimal('0.000')).toBe('0')
     expect(trimDecimal('-2.250')).toBe('-2.25')
     expect(trimDecimal('12.000000')).toBe('12')
+  })
+
+  it('adds a percentage and says how much one amount is above another', () => {
+    expect(addPercent('40', '25')).toBe('50.00')
+    expect(addPercent('33.33', '25')).toBe('41.66') // 41.6625
+    expect(addPercent('0.10', '5')).toBe('0.11') // 0.105, half up
+    expect(addPercent('18.50', '0')).toBe('18.50')
+    expect(percentAbove('40', '50')).toBe('25.00')
+    expect(percentAbove('33.33', '41.66')).toBe('24.99')
+    expect(percentAbove('20', '18')).toBe('-10.00')
+    expect(percentAbove('0', '5')).toBeNull()
   })
 
   it('subtracts decimals exactly', () => {

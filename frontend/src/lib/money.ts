@@ -90,6 +90,19 @@ export function addDecimal(a: string, b: string, scale = 3): string {
   return fromScaled(toScaled(a, scale) + toScaled(b, scale), scale)
 }
 
+/** `amount` plus `percent` %, rounded half up to 2 decimals: "40" + "25" → "50.00". Non-negative input. */
+export function addPercent(amount: string, percent: string): string {
+  return fromScaled((toScaled(amount, 2) * (10_000n + toScaled(percent, 2)) + 5_000n) / 10_000n, 2)
+}
+
+/** How much `amount` is above `base`, in % with 2 decimals ("-10.00" when below); null when `base` is zero. */
+export function percentAbove(base: string, amount: string): string | null {
+  const from = toScaled(base, 2)
+  if (from === 0n) return null
+  const scaled = (toScaled(amount, 2) - from) * 10_000n
+  return fromScaled((scaled + (scaled < 0n ? -from : from) / 2n) / from, 2)
+}
+
 /** Exact sum of decimal strings; empty or invalid entries count as zero. */
 export function sumDecimals(values: string[], scale = 2): string {
   return values.reduce((sum, v) => addDecimal(sum, /^-?\d+(\.\d+)?$/.test(v.trim()) ? v.trim() : '0', scale), fromScaled(0n, scale))

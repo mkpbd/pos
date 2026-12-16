@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { decimalPattern, MONEY_PATTERN } from '@/lib/money'
+import { decimalPattern, isZeroDecimal, MONEY_PATTERN, trimDecimal } from '@/lib/money'
 import type { Product, ProductInput } from '@/features/products/api'
 import { barcodesInput, weightGrams } from '@/features/products/variant-grid'
 import { translate } from '@/i18n/use-i18n'
@@ -47,15 +47,32 @@ export const productFormSchema = z
      * variant grid (P1a), so this is empty and the saved variants are sent unchanged.
      */
     variants: z.array(variantSchema).max(1),
+    /** UX3, new products only: put in stock at this store once the product exists ("" = none). */
+    opening_stock: z.string().trim(),
+    stock_store_id: z.string(),
+    /** UX3, new products only: an in-store barcode when none was typed. */
+    generate_barcode: z.boolean(),
   })
   .superRefine((form, ctx) => {
     if ((form.track_batches || form.track_serials) && !form.track_stock && form.type === 'standard') {
       ctx.addIssue({ code: 'custom', path: ['track_stock'], message: translate('products.validation.trackStock') })
     }
+    if (form.opening_stock && takesOpeningStock(form)) {
+      if (!decimalPattern(3).test(form.opening_stock)) {
+        ctx.addIssue({ code: 'custom', path: ['opening_stock'], message: translate('products.validation.decimals3') })
+      } else if (!isZeroDecimal(form.opening_stock) && !form.stock_store_id) {
+        ctx.addIssue({ code: 'custom', path: ['stock_store_id'], message: translate('products.adjust.chooseStore') })
+      }
+    }
   })
 
 export type ProductFormValues = z.infer<typeof productFormSchema>
 export type VariantFormValues = ProductFormValues['variants'][number]
+
+/** Batches and serial numbers need more than a quantity: those products are stocked on their own page. */
+export function takesOpeningStock(form: Pick<ProductFormValues, 'type' | 'track_stock' | 'track_batches' | 'track_serials'>): boolean {
+  return form.type === 'standard' && form.track_stock && !form.track_batches && !form.track_serials
+}
 
 export function splitList(value: string, separators = /[,\n]+/): string[] {
   return [...new Set(value.split(separators).map((v) => v.trim()).filter(Boolean))]
@@ -65,11 +82,37 @@ export function emptyVariant(optionValues: Record<string, string> = {}): Variant
   return { sku: '', name: '', option_values: optionValues, purchase_price: '', selling_price: '', wholesale_price: '', reorder_level: '', barcodes: '', weight_grams: '', is_active: true }
 }
 
+const NEW_ONLY = { opening_stock: '', stock_store_id: '', generate_barcode: false }
+
+/**
+ * A new product that starts as a copy: everything but SKU, barcodes, pictures and stock. With
+ * options, `toProductInput` copies the variants and the form has no price row.
+ */
+export function copyFormValues(source: Product): ProductFormValues {
+  const [variant] = source.variants
+  return {
+    ...toFormValues(source),
+    variants: source.options?.length || !variant ? [] : [{
+      ...emptyVariant(),
+      purchase_price: variant.purchase_price ?? '',
+      selling_price: variant.selling_price,
+      wholesale_price: variant.wholesale_price ?? '',
+      reorder_level: isZeroDecimal(variant.reorder_level) ? '' : trimDecimal(variant.reorder_level),
+      weight_grams: variant.weight_grams ? String(variant.weight_grams) : '',
+    }],
+  }
+}
+
+/** The next product of the same kind ("Create & add another"): the last one's details without its name, prices and codes. */
+export function nextFormValues(last: ProductFormValues, copyOf?: Product): ProductFormValues {
+  return { ...last, name: '', description: '', opening_stock: '', variants: copyOf ? copyFormValues(copyOf).variants : [emptyVariant()] }
+}
+
 export function toFormValues(product?: Product): ProductFormValues {
   if (!product) {
     return {
       name: '', description: '', type: 'standard', category_id: null, extra_category_ids: [], brand_id: null, unit_id: '', tax_rate_id: null,
-      track_stock: true, track_batches: false, track_serials: false, max_discount_percent: '', is_active: true, open_price: false, variants: [emptyVariant()],
+      track_stock: true, track_batches: false, track_serials: false, max_discount_percent: '', is_active: true, open_price: false, variants: [emptyVariant()], ...NEW_ONLY,
     }
   }
 
@@ -89,14 +132,16 @@ export function toFormValues(product?: Product): ProductFormValues {
     is_active: product.is_active,
     open_price: product.open_price ?? false,
     variants: [],
+    ...NEW_ONLY,
   }
 }
 
 /**
  * The POST/PUT /products body. `current` (editing): the product as last loaded — its options and
  * variants are sent unchanged, since the variant grid saves those (PUT /products/{id}/variants).
+ * `copyOf` (new): a product with options whose variants are created too, with new SKUs and no barcodes.
  */
-export function toProductInput(form: ProductFormValues, current?: Product): ProductInput {
+export function toProductInput(form: ProductFormValues, current?: Product, copyOf?: Product): ProductInput {
   const details = {
     name: form.name.trim(),
     description: form.description.trim() || null,
@@ -132,6 +177,25 @@ export function toProductInput(form: ProductFormValues, current?: Product): Prod
         ...(v.price_tiers ? { price_tiers: v.price_tiers } : {}),
         ...(v.branch_prices ? { branch_prices: v.branch_prices } : {}),
         // BD2a: the weight goes back unchanged too.
+        weight_grams: v.weight_grams ?? null,
+        is_active: v.is_active,
+      })),
+    }
+  }
+
+  if (copyOf?.options?.length) {
+    return {
+      ...details,
+      options: copyOf.options,
+      variants: copyOf.variants.map((v) => ({
+        sku: null,
+        name: v.name,
+        option_values: v.option_values,
+        purchase_price: v.purchase_price ?? '0',
+        selling_price: v.selling_price,
+        wholesale_price: v.wholesale_price,
+        reorder_level: v.reorder_level,
+        barcodes: [],
         weight_grams: v.weight_grams ?? null,
         is_active: v.is_active,
       })),

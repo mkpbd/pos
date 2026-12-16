@@ -1,15 +1,19 @@
-import { useWatch, type Control, type FieldErrors, type UseFormRegister } from 'react-hook-form'
+import { useState, type KeyboardEvent } from 'react'
+import { useWatch, type Control, type FieldErrors, type UseFormRegister, type UseFormSetValue } from 'react-hook-form'
 import { FormField } from '@/components/common/form-field'
 import { Input } from '@/components/ui/input'
 import { useAuth } from '@/features/auth/use-auth'
-import type { ProductFormValues } from '@/features/products/product-form'
+import { ExistingProductHint } from '@/features/products/components/existing-product-hint'
+import { hasBarcode, hasSku, useExistingMatches } from '@/features/products/existing-products'
+import { splitList, type ProductFormValues } from '@/features/products/product-form'
 import { useI18n } from '@/i18n/use-i18n'
-import { compareDecimal, MONEY_PATTERN, subtractDecimal } from '@/lib/money'
+import { addPercent, compareDecimal, MONEY_PATTERN, percentAbove, subtractDecimal, trimDecimal } from '@/lib/money'
 
 type Props = {
   index: number
   register: UseFormRegister<ProductFormValues>
   control: Control<ProductFormValues>
+  setValue: UseFormSetValue<ProductFormValues>
   errors: FieldErrors<ProductFormValues>
 }
 
@@ -29,40 +33,80 @@ function ProfitHint({ index, control }: Pick<Props, 'index' | 'control'>) {
   const [cost = '', selling = ''] = useWatch({ control, name: [`variants.${index}.purchase_price`, `variants.${index}.selling_price`] }).map((v) => v?.trim())
   if (!MONEY_PATTERN.test(cost) || !MONEY_PATTERN.test(selling) || compareDecimal(selling, '0') === 0) return null
   return compareDecimal(selling, cost) < 0 ? (
-    <p role="status" className="text-sm col-span-full text-warning-soft-foreground sm:order-1">{t('products.price.belowCost', { amount: money(subtractDecimal(cost, selling, 2), currency) })}</p>
+    <p role="status" className="text-sm col-span-full text-warning-soft-foreground">{t('products.price.belowCost', { amount: money(subtractDecimal(cost, selling, 2), currency) })}</p>
   ) : (
-    <p role="status" className="text-sm col-span-full text-muted-foreground sm:order-1">{t('products.price.profit', { amount: money(subtractDecimal(selling, cost, 2), currency) })}</p>
+    <p role="status" className="text-sm col-span-full text-muted-foreground">{t('products.price.profit', { amount: money(subtractDecimal(selling, cost, 2), currency) })}</p>
+  )
+}
+
+/**
+ * UX3: profit in % of the cost. Typing one sets the selling price; otherwise it follows the two
+ * prices. Nothing is stored: the selling price is.
+ */
+function ProfitPercentInput({ index, control, setValue, ...field }: Pick<Props, 'index' | 'control' | 'setValue'> & { id?: string; 'aria-describedby'?: string }) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const [cost = '', selling = ''] = useWatch({ control, name: [`variants.${index}.purchase_price`, `variants.${index}.selling_price`] }).map((v) => v?.trim())
+  const hasCost = MONEY_PATTERN.test(cost) && compareDecimal(cost, '0') > 0
+  const current = hasCost && MONEY_PATTERN.test(selling) ? trimDecimal(percentAbove(cost, selling)) : ''
+
+  return (
+    <Input
+      {...field}
+      inputMode="decimal"
+      placeholder="0"
+      disabled={!hasCost}
+      value={draft ?? current}
+      onChange={(e) => {
+        setDraft(e.target.value)
+        const percent = e.target.value.trim()
+        if (MONEY_PATTERN.test(percent)) setValue(`variants.${index}.selling_price`, addPercent(cost, percent), { shouldDirty: true, shouldValidate: true })
+      }}
+      onBlur={() => setDraft(null)}
+    />
   )
 }
 
 /** Prices, SKU, barcodes, reorder level and weight of a new product's single variant. */
-export function VariantFields({ index, register, control, errors }: Props) {
+export function VariantFields({ index, register, control, setValue, errors }: Props) {
   const p = `variants.${index}` as const
   const { t } = useI18n()
+  const [sku = '', barcodes = ''] = useWatch({ control, name: [`${p}.sku`, `${p}.barcodes`] })
+  const takenSku = useExistingMatches(splitList(sku), hasSku)
+  const takenBarcodes = useExistingMatches(splitList(barcodes, /[\s,]+/), hasBarcode)
+
+  /** A scanner ends every code with Enter: that starts the next code instead of creating the product. */
+  const nextBarcode = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+    e.preventDefault()
+    const codes = splitList(e.currentTarget.value, /[\s,]+/)
+    setValue(`${p}.barcodes`, codes.length ? `${codes.join(', ')}, ` : '', { shouldDirty: true })
+  }
 
   return (
-    <div className="grid grid-cols-2 items-start gap-4 sm:grid-cols-3">
+    <div className="grid grid-cols-2 items-start gap-4 sm:grid-cols-4">
       <FormField label={t('products.grid.col.purchase_price')} error={err(errors, index, 'purchase_price')}>
         <Input inputMode="decimal" placeholder="0.00" {...register(`${p}.purchase_price`)} />
+      </FormField>
+      <FormField label={t('products.price.percent')}>
+        <ProfitPercentInput index={index} control={control} setValue={setValue} />
       </FormField>
       <FormField label={t('products.grid.col.selling_price')} error={err(errors, index, 'selling_price')}>
         <Input inputMode="decimal" placeholder="0.00" {...register(`${p}.selling_price`)} />
       </FormField>
-      {/* Phones: right under the two prices; wider: below the row of prices. */}
-      <ProfitHint index={index} control={control} />
       <FormField label={t('products.grid.col.wholesale_price')} error={err(errors, index, 'wholesale_price')}>
         <Input inputMode="decimal" placeholder={t('products.variant.optional')} {...register(`${p}.wholesale_price`)} />
       </FormField>
-      <FormField label={t('products.grid.col.sku')} error={err(errors, index, 'sku')} className="sm:order-2">
+      <ProfitHint index={index} control={control} />
+      <FormField label={t('products.grid.col.sku')} error={err(errors, index, 'sku')} hint={takenSku.length ? <ExistingProductHint matches={takenSku} text="products.form.codeExists" /> : undefined} className="col-span-2">
         <Input placeholder={t('products.grid.auto')} className="font-mono" {...register(`${p}.sku`)} />
       </FormField>
-      <FormField label={t('products.grid.col.barcodes')} error={err(errors, index, 'barcodes')} className="col-span-2 sm:order-2">
-        <Input placeholder={t('products.variant.barcodesPlaceholder')} className="font-mono" {...register(`${p}.barcodes`)} />
+      <FormField label={t('products.grid.col.barcodes')} error={err(errors, index, 'barcodes')} hint={<ExistingProductHint matches={takenBarcodes} text="products.form.codeExists">{t('products.price.barcodesHint')}</ExistingProductHint>} className="col-span-2">
+        <Input placeholder={t('products.variant.barcodesPlaceholder')} className="font-mono" {...register(`${p}.barcodes`)} onKeyDown={nextBarcode} />
       </FormField>
-      <FormField label={t('products.grid.col.reorder_level')} hint={t('products.price.reorderHint')} error={err(errors, index, 'reorder_level')} className="sm:order-2">
+      <FormField label={t('products.grid.col.reorder_level')} hint={t('products.price.reorderHint')} error={err(errors, index, 'reorder_level')} className="sm:col-span-2">
         <Input inputMode="decimal" placeholder="0" {...register(`${p}.reorder_level`)} />
       </FormField>
-      <FormField label={t('products.grid.col.weight_grams')} hint={t('products.price.weightHint')} error={err(errors, index, 'weight_grams')} className="sm:order-2">
+      <FormField label={t('products.grid.col.weight_grams')} hint={t('products.price.weightHint')} error={err(errors, index, 'weight_grams')} className="sm:col-span-2">
         <Input inputMode="numeric" placeholder={t('products.variant.optional')} {...register(`${p}.weight_grams`)} />
       </FormField>
     </div>

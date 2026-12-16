@@ -1,16 +1,18 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ComponentProps, type FormEvent, type ReactNode, type Ref } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ComponentProps, type DragEvent, type FormEvent, type ReactNode, type Ref } from 'react'
 import { DndContext, KeyboardSensor, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, arrayMove, rectSortingStrategy, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
-import { Controller, useForm, useWatch } from 'react-hook-form'
+import { useQueryClient } from '@tanstack/react-query'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
+import { Controller, useForm, useWatch, type UseFormReturn } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ArchiveIcon, ArrowLeftIcon, ImagePlusIcon, Loader2Icon, StarIcon, TagIcon, XIcon } from 'lucide-react'
+import { ArchiveIcon, ArrowLeftIcon, CopyIcon, ImagePlusIcon, Loader2Icon, PlusIcon, StarIcon, TagIcon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
 import { JumpNav } from '@/components/common/jump-nav'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
+import { StoreSelect } from '@/components/common/store-select'
 import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -21,10 +23,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { useCan } from '@/features/auth/use-auth'
+import { useBranchesQuery } from '@/features/branches/api'
 import { flattenCategoryTree, useCatalogList } from '@/features/catalog/api'
 import { OnlineListingSection } from '@/features/online-catalog/components/online-listing-section'
 import {
+  productKeys,
   useArchiveProductMutation,
+  useOpeningStockMutation,
   useProductQuery,
   useRemoveProductImageMutation,
   useReorderProductImagesMutation,
@@ -34,18 +39,22 @@ import {
 } from '@/features/products/api'
 import { BackInStockCard } from '@/features/products/components/back-in-stock-card'
 import { CategoryField } from '@/features/products/components/category-field'
+import { ExistingProductHint } from '@/features/products/components/existing-product-hint'
+import { hasName, useExistingMatches } from '@/features/products/existing-products'
 import { KitComponentsCard } from '@/features/products/components/kit-components-card'
 import { OptionPhotosCard } from '@/features/products/components/option-photos-card'
+import { QuickAddDialog, type QuickAdd } from '@/features/products/components/quick-add-dialog'
 import { VariantFields } from '@/features/products/components/variant-fields'
 import { VariantGrid } from '@/features/products/components/variant-grid'
+import { useGenerateBarcodesMutation } from '@/features/labels/api'
 import { SUPPLY_PERMISSIONS } from '@/features/supply-chain/api'
 import { VariantSupplySection } from '@/features/supply-chain/components/variant-supply-section'
 import { VariantLocationsSection } from '@/features/inventory/components/variant-locations-section'
-import { productFormSchema, toFormValues, toProductInput, type ProductFormValues } from '@/features/products/product-form'
+import { copyFormValues, nextFormValues, productFormSchema, takesOpeningStock, toFormValues, toProductInput, type ProductFormValues } from '@/features/products/product-form'
 import { errorMessage } from '@/i18n/api-errors'
-import { useT } from '@/i18n/use-i18n'
+import { translate, useT } from '@/i18n/use-i18n'
 import { handleFormError } from '@/lib/forms'
-import { trimDecimal } from '@/lib/money'
+import { isZeroDecimal, trimDecimal } from '@/lib/money'
 import { cn } from '@/lib/utils'
 
 const NONE = '__none__'
@@ -58,6 +67,16 @@ const FIELDS = [
 function firstMessage(error: { message?: string } | ({ message?: string } | undefined)[] | undefined): string | undefined {
   if (!error) return undefined
   return Array.isArray(error) ? error.find((e) => e?.message)?.message : error.message
+}
+
+function deepMessage(error: unknown): string | undefined {
+  if (typeof error !== 'object' || error === null) return undefined
+  if ('message' in error && typeof error.message === 'string') return error.message
+  for (const value of Object.values(error)) {
+    const message = deepMessage(value)
+    if (message) return message
+  }
+  return undefined
 }
 
 function NullableSelect({ value, onChange, placeholder, options, ariaLabel }: {
@@ -75,6 +94,17 @@ function NullableSelect({ value, onChange, placeholder, options, ariaLabel }: {
         {options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
       </SelectContent>
     </Select>
+  )
+}
+
+/** UX3: a choice with a button beside it that adds what is missing from the list. */
+function WithAdd({ label, onAdd, children }: { label: string; onAdd?: () => void; children: ReactNode }) {
+  if (!onAdd) return children
+  return (
+    <div className="flex gap-2">
+      <div className="min-w-0 flex-1">{children}</div>
+      <Button type="button" variant="outline" size="icon" aria-label={label} title={label} onClick={onAdd}><PlusIcon /></Button>
+    </div>
   )
 }
 
@@ -99,7 +129,9 @@ const IMAGE_TYPES = 'image/jpeg,image/png,image/webp'
 function takeImages(list: FileList | null, room: number, t: ReturnType<typeof useT>): File[] {
   const files: File[] = []
   for (const file of Array.from(list ?? [])) {
-    if (file.size > MAX_IMAGE_BYTES) toast.error(t('products.images.tooBig', { name: file.name }))
+    // Dropped files skip the file picker's own filter.
+    if (!IMAGE_TYPES.split(',').includes(file.type)) toast.error(t('products.images.wrongType', { name: file.name }))
+    else if (file.size > MAX_IMAGE_BYTES) toast.error(t('products.images.tooBig', { name: file.name }))
     else files.push(file)
   }
   if (files.length > room) toast.error(t('products.images.tooMany', { max: MAX_IMAGES }))
@@ -192,6 +224,31 @@ function AddImagesButton({ busy, disabled, onPick }: { busy: boolean; disabled: 
   )
 }
 
+/** UX3: the pictures of a card; picture files dropped on it are added. */
+function DropArea({ disabled, onDrop, children }: { disabled: boolean; onDrop: (files: FileList) => void; children: ReactNode }) {
+  const [over, setOver] = useState(false)
+  const hasFiles = (e: DragEvent) => e.dataTransfer.types.includes('Files')
+  return (
+    <CardContent
+      className={cn('flex flex-wrap gap-3', over && !disabled && 'rounded-md outline-2 outline-offset-4 outline-ring outline-dashed')}
+      onDragOver={(e) => {
+        if (!hasFiles(e)) return
+        e.preventDefault() // also while busy: the browser must not open the file and lose the form
+        setOver(true)
+      }}
+      onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setOver(false)}
+      onDrop={(e) => {
+        if (!hasFiles(e)) return
+        e.preventDefault()
+        setOver(false)
+        if (!disabled) onDrop(e.dataTransfer.files)
+      }}
+    >
+      {children}
+    </CardContent>
+  )
+}
+
 function ImagesCard({ product }: { product: Product }) {
   const upload = useUploadProductImagesMutation()
   const remove = useRemoveProductImageMutation(product.id)
@@ -205,6 +262,14 @@ function ImagesCard({ product }: { product: Product }) {
   )
   const ids = product.images.map((i) => i.id)
   const saveOrder = (next: string[]) => reorder.mutate(next, { onError: (e) => toast.error(errorMessage(e)) })
+  const add = (list: FileList | null) => {
+    const files = takeImages(list, MAX_IMAGES - product.images.length, t)
+    if (!files.length) return
+    upload.mutate(
+      { productId: product.id, files },
+      { onSuccess: () => toast.success(t('products.images.added')), onError: (err) => toast.error(errorMessage(err)) },
+    )
+  }
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return
     saveOrder(arrayMove(ids, ids.indexOf(String(active.id)), ids.indexOf(String(over.id))))
@@ -216,7 +281,7 @@ function ImagesCard({ product }: { product: Product }) {
         <CardTitle>{t('products.images.title')}</CardTitle>
         <CardDescription>{t('products.images.description')} {product.images.length > 1 && t('products.images.orderHint')}</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-wrap gap-3">
+      <DropArea disabled={upload.isPending} onDrop={add}>
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd} accessibility={{ screenReaderInstructions: { draggable: t('products.images.dragHelp') } }}>
           <SortableContext items={ids} strategy={rectSortingStrategy}>
             {product.images.map((image, index) => (
@@ -236,17 +301,9 @@ function ImagesCard({ product }: { product: Product }) {
         <AddImagesButton
           busy={upload.isPending}
           disabled={product.images.length >= MAX_IMAGES}
-          onPick={(list) => {
-            const files = takeImages(list, MAX_IMAGES - product.images.length, t)
-            if (files.length) {
-              upload.mutate(
-                { productId: product.id, files },
-                { onSuccess: () => toast.success(t('products.images.added')), onError: (err) => toast.error(errorMessage(err)) },
-              )
-            }
-          }}
+          onPick={add}
         />
-      </CardContent>
+      </DropArea>
     </Card>
   )
 }
@@ -254,13 +311,14 @@ function ImagesCard({ product }: { product: Product }) {
 /** Pictures picked while creating a product; they upload right after the product is created. */
 function NewImagesCard({ files, onChange, disabled }: { files: File[]; onChange: (files: File[]) => void; disabled: boolean }) {
   const t = useT()
+  const add = (list: FileList | null) => onChange([...files, ...takeImages(list, MAX_IMAGES - files.length, t)])
   return (
     <Card>
       <CardHeader>
         <CardTitle>{t('products.images.title')}</CardTitle>
         <CardDescription>{t('products.images.description')} {t('products.images.uploadOnCreate')}</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-wrap gap-3">
+      <DropArea disabled={disabled} onDrop={add}>
         {files.map((file, i) => (
           <PendingImageTile
             key={`${i}-${file.name}-${file.lastModified}`}
@@ -274,9 +332,49 @@ function NewImagesCard({ files, onChange, disabled }: { files: File[]; onChange:
         <AddImagesButton
           busy={false}
           disabled={disabled || files.length >= MAX_IMAGES}
-          onPick={(list) => onChange([...files, ...takeImages(list, MAX_IMAGES - files.length, t)])}
+          onPick={add}
         />
-      </CardContent>
+      </DropArea>
+    </Card>
+  )
+}
+
+/**
+ * UX3: what is on the shelf already, posted as opening stock once the product exists. Products
+ * with batches or serial numbers need more than a quantity; a note says where that is entered.
+ */
+function OpeningStockCard({ form, allowDecimal }: { form: UseFormReturn<ProductFormValues>; allowDecimal: boolean }) {
+  const t = useT()
+  const { errors } = form.formState
+  const [type, track_stock, track_batches, track_serials] = useWatch({ control: form.control, name: ['type', 'track_stock', 'track_batches', 'track_serials'] })
+  const branches = useBranchesQuery({ page: 1, per_page: 100, is_active: true })
+  const stores = (branches.data?.items ?? []).flatMap((b) => b.stores.filter((s) => s.is_active))
+  const only = stores.length === 1 ? stores[0]?.id : undefined
+  const { resetField, getValues } = form
+  useEffect(() => {
+    if (only && !getValues('stock_store_id')) resetField('stock_store_id', { defaultValue: only })
+  }, [only, getValues, resetField])
+
+  if (type !== 'standard' || !track_stock) return null
+  const simple = takesOpeningStock({ type, track_stock, track_batches, track_serials })
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t('products.opening.title')}</CardTitle>
+        <CardDescription>{t(simple ? 'products.opening.description' : 'products.opening.tracked')}</CardDescription>
+      </CardHeader>
+      {simple && (
+        <CardContent className="grid items-start gap-4 sm:grid-cols-2">
+          <FormField label={t('products.opening.quantity')} error={errors.opening_stock?.message}>
+            <Input inputMode={allowDecimal ? 'decimal' : 'numeric'} placeholder="0" {...form.register('opening_stock')} />
+          </FormField>
+          <FormField label={t('products.opening.store')} error={errors.stock_store_id?.message}>
+            <Controller control={form.control} name="stock_store_id" render={({ field }) => (
+              <StoreSelect value={field.value || null} onChange={field.onChange} aria-label={t('products.opening.store')} invalid={!!errors.stock_store_id} />
+            )} />
+          </FormField>
+        </CardContent>
+      )}
     </Card>
   )
 }
@@ -292,8 +390,9 @@ function PageSection({ id, children }: { id: string; children: ReactNode }) {
  * The product's own fields under a bar that stays in view: name, status, Save and, on a saved
  * product, the menu of the page's sections (`children`, which save by themselves).
  * `othersUnsaved`: one of those has unsaved edits, so leaving the page asks first.
+ * `copyOf`: a new product that starts with this one's details, prices and options.
  */
-function ProductForm({ product, sections = [], othersUnsaved = false, children }: { product?: Product; sections?: Section[]; othersUnsaved?: boolean; children?: ReactNode }) {
+function ProductForm({ product, copyOf, sections = [], othersUnsaved = false, children }: { product?: Product; copyOf?: Product; sections?: Section[]; othersUnsaved?: boolean; children?: ReactNode }) {
   const navigate = useNavigate()
   const location = useLocation()
   const formId = useId()
@@ -304,7 +403,13 @@ function ProductForm({ product, sections = [], othersUnsaved = false, children }
   const save = useSaveProductMutation()
   const archive = useArchiveProductMutation()
   const uploadImages = useUploadProductImagesMutation()
+  const openingStock = useOpeningStockMutation()
+  const makeBarcodes = useGenerateBarcodesMutation()
+  const queryClient = useQueryClient()
   const [newImages, setNewImages] = useState<File[]>([])
+  /** The product exists; its barcode, stock and pictures are on their way. */
+  const [finishing, setFinishing] = useState(false)
+  const [quickAdd, setQuickAdd] = useState<QuickAdd | null>(null)
   const [confirmArchive, setConfirmArchive] = useState(false)
   const categories = useCatalogList('categories')
   const brands = useCatalogList('brands')
@@ -312,9 +417,17 @@ function ProductForm({ product, sections = [], othersUnsaved = false, children }
   const taxRates = useCatalogList('taxRates')
   const tree = useMemo(() => flattenCategoryTree(categories.data ?? []), [categories.data])
 
-  const form = useForm<ProductFormValues>({ resolver: zodResolver(productFormSchema), defaultValues: toFormValues(product) })
+  const form = useForm<ProductFormValues>({ resolver: zodResolver(productFormSchema), defaultValues: copyOf ? copyFormValues(copyOf) : toFormValues(product) })
   const { errors, isDirty } = form.formState
   const [type, trackStock] = useWatch({ control: form.control, name: ['type', 'track_stock'] })
+  const [name, unitId] = useWatch({ control: form.control, name: ['name', 'unit_id'] })
+  const sameName = useExistingMatches(product || !name.trim() ? [] : [name.trim()], hasName)
+  const allowDecimal = units.data?.find((u) => u.id === unitId)?.allow_decimal ?? true
+  /** What the form starts from; its category, brand… stay listed when since deactivated. */
+  const base = product ?? copyOf
+  const copiesVariants = !!copyOf?.options?.length
+  /** Copied variants have no fields on this form: what the server says about them is shown as it is. */
+  const firstVariantError = copiesVariants ? deepMessage(errors.variants) : undefined
 
   // Active records, plus whatever the product already references (even if since deactivated).
   const activeOr = <T extends { id: string; is_active: boolean }>(rows: T[] | undefined, current: string | null | undefined) =>
@@ -333,35 +446,70 @@ function ProductForm({ product, sections = [], othersUnsaved = false, children }
   const showFirstError = () => requestAnimationFrame(() => document.getElementById(formId)?.querySelector('[aria-invalid="true"], .text-destructive')?.scrollIntoView?.({ block: 'center' }))
   // Where the list was: its filters and page came along in the link.
   const listPath = `/products${(location.state as { productList?: string } | null)?.productList ?? ''}`
-  const busy = save.isPending || uploadImages.isPending
+  const busy = save.isPending || finishing
 
-  const onSubmit = (event: FormEvent) => form.handleSubmit((values) =>
+  /** After POST /products: each step is its own request, so one that fails leaves the product and says what is missing. */
+  const finish = async (saved: Product, values: ProductFormValues) => {
+    const attempt = async (step: () => Promise<unknown>, failed: 'products.editor.barcodeFailed' | 'products.editor.stockFailed' | 'products.editor.imagesFailed') => {
+      try {
+        await step()
+      } catch (e) {
+        toast.error(t(failed, { name: saved.name, reason: errorMessage(e) }))
+      }
+    }
+    const unnumbered = values.generate_barcode ? saved.variants.filter((v) => !v.barcodes.length).map((v) => v.id) : []
+    const [variant] = saved.variants
+    const stocked = variant && can('inventory.adjust') && !copiesVariants && takesOpeningStock(values) && values.opening_stock !== '' && !isZeroDecimal(values.opening_stock)
+    if (unnumbered.length) await attempt(() => makeBarcodes.mutateAsync(unnumbered), 'products.editor.barcodeFailed')
+    if (stocked) await attempt(() => openingStock.mutateAsync({ variantId: variant.id, storeId: values.stock_store_id, quantity: values.opening_stock }), 'products.editor.stockFailed')
+    if (newImages.length) await attempt(() => uploadImages.mutateAsync({ productId: saved.id, files: newImages }), 'products.editor.imagesFailed')
+    // Its page must start from the product as it is now, not as it was created.
+    if (unnumbered.length || stocked) queryClient.removeQueries({ queryKey: productKeys.detail(saved.id) })
+  }
+
+  /** `another`: create it and start the next one of the same kind. */
+  const submit = (another: boolean, event?: FormEvent) => form.handleSubmit((values) => {
+    if (busy) return
+    if (!product && !allowDecimal && takesOpeningStock(values) && /\.\d*[1-9]/.test(values.opening_stock)) {
+      form.setError('opening_stock', { message: translate('inventory.validation.wholeUnits') })
+      showFirstError()
+      return
+    }
     save.mutate(
-      { id: product?.id, input: toProductInput(values, product) },
+      { id: product?.id, input: toProductInput(values, product, copyOf) },
       {
-        onSuccess: (saved) => {
-          toast.success(t(product ? 'products.editor.saved' : 'products.editor.created', { name: saved.name }))
-          // Server-assigned SKUs and canonical spellings become the new baseline.
-          form.reset(toFormValues(saved))
-          if (product) return
+        onSuccess: async (saved) => {
+          if (product) {
+            toast.success(t('products.editor.saved', { name: saved.name }))
+            // Canonical spellings become the new baseline.
+            form.reset(toFormValues(saved))
+            return
+          }
+          setFinishing(true)
+          await finish(saved, values)
+          setFinishing(false)
+          const path = `/products/${saved.id}#variants`
+          if (another) {
+            toast.success(t('products.editor.created', { name: saved.name }), { action: { label: t('products.editor.open'), onClick: () => void navigate(path) } })
+            form.reset(nextFormValues(values, copyOf))
+            setNewImages([])
+            document.getElementById('details')?.scrollIntoView?.({ block: 'start' })
+            // After the render: reset() forgets the inputs until they register again.
+            requestAnimationFrame(() => form.setFocus('name'))
+            return
+          }
+          toast.success(t('products.editor.created', { name: saved.name }))
           leavingRef.current = true
-          // Options, sizes, colours and stock come next: open the product there.
-          const open = () => navigate(`/products/${saved.id}#variants`, { replace: true, state: location.state })
-          if (!newImages.length) return open()
-          // The product exists now; a picture that fails can be added again on its page.
-          uploadImages.mutate(
-            { productId: saved.id, files: newImages },
-            { onError: (err) => toast.error(errorMessage(err)), onSettled: open },
-          )
+          // Options, sizes and colours come next: open the product there.
+          void navigate(path, { replace: true, state: location.state })
         },
         onError: (error) => {
           handleFormError(error, form.setError, FIELDS, { nested: true })
           showFirstError()
         },
       },
-    ),
-    showFirstError,
-  )(event)
+    )
+  }, showFirstError)(event)
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
@@ -385,6 +533,16 @@ function ProductForm({ product, sections = [], othersUnsaved = false, children }
                 <ArchiveIcon data-icon="inline-start" /> <span className="max-lg:sr-only">{t('products.editor.archive')}</span>
               </Button>
             )}
+            {product && (
+              <Button asChild variant="outline">
+                <Link to={`/products/new?copy=${product.id}`} state={location.state}><CopyIcon data-icon="inline-start" /> <span className="max-lg:sr-only">{t('products.editor.copy')}</span></Link>
+              </Button>
+            )}
+            {!product && (
+              <Button type="button" variant="outline" disabled={busy} title={t('products.editor.createAnother')} onClick={() => void submit(true)}>
+                <PlusIcon data-icon="inline-start" /> <span className="max-sm:sr-only">{t('products.editor.createAnother')}</span>
+              </Button>
+            )}
             <Button type="submit" form={formId} disabled={busy || (!!product && !isDirty)}>
               {busy && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
               {product ? t('products.editor.saveDetails') : t('products.editor.create')}
@@ -394,13 +552,19 @@ function ProductForm({ product, sections = [], othersUnsaved = false, children }
         {sections.length > 0 && <JumpNav label={t('products.editor.sections')} sections={sections} />}
       </div>
 
-      <form id={formId} onSubmit={onSubmit} noValidate>
+      <form id={formId} onSubmit={(e) => void submit(false, e)} noValidate>
         <PageSection id="details">
+          {copyOf && (
+            <p className="rounded-md border bg-muted/40 p-3 text-sm" role="note">
+              {t(copiesVariants ? 'products.copy.noteVariants' : 'products.copy.note', { name: copyOf.name, count: copyOf.variants.length })}
+            </p>
+          )}
           <Card>
             <CardHeader><CardTitle>{t('products.editor.details')}</CardTitle></CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
-              <FormField label={t('products.form.name')} error={errors.name?.message} className="sm:col-span-2">
-                <Input autoFocus={!product} {...form.register('name')} />
+              <FormField label={t('products.form.name')} error={errors.name?.message} hint={sameName.length ? <ExistingProductHint matches={sameName} text="products.form.nameExists" /> : undefined} className="sm:col-span-2">
+                {/* A copy's name is there to be replaced. */}
+                <Input autoFocus={!product} onFocus={(e) => { if (copyOf && !form.formState.dirtyFields.name) e.currentTarget.select() }} {...form.register('name')} />
               </FormField>
               <FormField label={t('products.form.description')} error={errors.description?.message} className="sm:col-span-2">
                 <Textarea rows={2} {...form.register('description')} />
@@ -418,12 +582,14 @@ function ProductForm({ product, sections = [], othersUnsaved = false, children }
               </FormField>
               <FormField label={t('products.form.unit')} error={errors.unit_id?.message}>
                 <Controller control={form.control} name="unit_id" render={({ field }) => (
-                  <Select value={field.value || undefined} onValueChange={field.onChange}>
-                    <SelectTrigger className="w-full" aria-label={t('products.form.unit')} aria-invalid={errors.unit_id ? true : undefined}><SelectValue placeholder={t('products.form.unitPlaceholder')} /></SelectTrigger>
-                    <SelectContent>
-                      {activeOr(units.data, product?.unit?.id).map((u) => <SelectItem key={u.id} value={u.id}>{u.name} ({u.code})</SelectItem>)}
-                    </SelectContent>
-                  </Select>
+                  <WithAdd label={t('catalog.units.new')} onAdd={can('units.manage') ? () => setQuickAdd({ kind: 'units', name: '' }) : undefined}>
+                    <Select value={field.value || undefined} onValueChange={field.onChange}>
+                      <SelectTrigger className="w-full" aria-label={t('products.form.unit')} aria-invalid={errors.unit_id ? true : undefined}><SelectValue placeholder={t('products.form.unitPlaceholder')} /></SelectTrigger>
+                      <SelectContent>
+                        {activeOr(units.data, base?.unit?.id).map((u) => <SelectItem key={u.id} value={u.id}>{u.name} ({u.code})</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </WithAdd>
                 )} />
               </FormField>
               <Controller control={form.control} name="category_id" render={({ field: main }) => (
@@ -435,21 +601,24 @@ function ProductForm({ product, sections = [], othersUnsaved = false, children }
                         main.onChange(first)
                         extra.onChange(rest)
                       }}
-                      options={tree.filter((c) => c.is_active || c.id === product?.category?.id || product?.extra_categories?.some((e) => e.id === c.id))}
+                      options={tree.filter((c) => c.is_active || c.id === base?.category?.id || base?.extra_categories?.some((e) => e.id === c.id))}
+                      onCreate={can('categories.manage') ? (typed) => setQuickAdd({ kind: 'categories', name: typed }) : undefined}
                     />
                   </FormField>
                 )} />
               )} />
               <FormField label={t('products.form.brand')} error={errors.brand_id?.message}>
                 <Controller control={form.control} name="brand_id" render={({ field }) => (
-                  <NullableSelect value={field.value} onChange={field.onChange} placeholder={t('products.form.noBrand')} ariaLabel={t('products.form.brand')}
-                    options={activeOr(brands.data, product?.brand?.id).map((b) => ({ value: b.id, label: b.name }))} />
+                  <WithAdd label={t('catalog.brands.new')} onAdd={can('brands.manage') ? () => setQuickAdd({ kind: 'brands', name: '' }) : undefined}>
+                    <NullableSelect value={field.value} onChange={field.onChange} placeholder={t('products.form.noBrand')} ariaLabel={t('products.form.brand')}
+                      options={activeOr(brands.data, base?.brand?.id).map((b) => ({ value: b.id, label: b.name }))} />
+                  </WithAdd>
                 )} />
               </FormField>
               <FormField label={t('products.form.tax')} error={errors.tax_rate_id?.message}>
                 <Controller control={form.control} name="tax_rate_id" render={({ field }) => (
                   <NullableSelect value={field.value} onChange={field.onChange} placeholder={t('products.form.taxExempt')} ariaLabel={t('products.form.tax')}
-                    options={activeOr(taxRates.data, product?.tax_rate?.id).map((r) => ({ value: r.id, label: `${r.name} (${trimDecimal(r.rate)} %)` }))} />
+                    options={activeOr(taxRates.data, base?.tax_rate?.id).map((r) => ({ value: r.id, label: `${r.name} (${trimDecimal(r.rate)} %)` }))} />
                 )} />
               </FormField>
               <FormField label={t('products.form.maxDiscount')} error={errors.max_discount_percent?.message} hint={t('products.form.maxDiscountHint')}>
@@ -474,16 +643,28 @@ function ProductForm({ product, sections = [], othersUnsaved = false, children }
           {!product && (
             <Card>
               <CardHeader>
-                <CardTitle>{t('products.price.title')}</CardTitle>
-                <CardDescription>{t('products.price.description')}</CardDescription>
+                <CardTitle>{t(copiesVariants ? 'products.copy.variantsTitle' : 'products.price.title')}</CardTitle>
+                <CardDescription>{t(copiesVariants ? 'products.copy.variantsText' : 'products.price.description')}</CardDescription>
               </CardHeader>
-              <CardContent>
-                <VariantFields index={0} register={form.register} control={form.control} errors={errors} />
+              <CardContent className="flex flex-col gap-4">
+                {copiesVariants ? (
+                  <ul className="flex flex-col gap-1 text-sm">
+                    {copyOf.options?.map((o) => <li key={o.name}><span className="font-medium">{o.name}:</span> {o.values.join(', ')}</li>)}
+                  </ul>
+                ) : (
+                  <VariantFields index={0} register={form.register} control={form.control} setValue={form.setValue} errors={errors} />
+                )}
+                {firstVariantError && <p className="text-sm text-destructive">{firstVariantError}</p>}
+                <Controller control={form.control} name="generate_barcode" render={({ field }) => (
+                  <SwitchRow id="generate-barcode" label={t('products.form.generateBarcode')} hint={t('products.form.generateBarcodeHint')} checked={field.value} onChange={field.onChange} />
+                )} />
               </CardContent>
             </Card>
           )}
 
-          {!product && <NewImagesCard files={newImages} onChange={setNewImages} disabled={save.isPending || uploadImages.isPending} />}
+          {!product && !copiesVariants && can('inventory.adjust') && <OpeningStockCard form={form} allowDecimal={allowDecimal} />}
+
+          {!product && <NewImagesCard files={newImages} onChange={setNewImages} disabled={busy} />}
 
           {type === 'standard' && (
             <Card>
@@ -509,6 +690,20 @@ function ProductForm({ product, sections = [], othersUnsaved = false, children }
       </form>
 
       {children}
+
+      {quickAdd && (
+        <QuickAddDialog
+          {...quickAdd}
+          onClose={() => setQuickAdd(null)}
+          onCreated={(id) => {
+            const set = { shouldDirty: true, shouldValidate: true }
+            if (quickAdd.kind === 'brands') form.setValue('brand_id', id, set)
+            else if (quickAdd.kind === 'units') form.setValue('unit_id', id, set)
+            else if (getValues('category_id') === null) form.setValue('category_id', id, set)
+            else form.setValue('extra_category_ids', [...getValues('extra_category_ids'), id], set)
+          }}
+        />
+      )}
 
       {product && (
         <ConfirmDialog
@@ -536,13 +731,17 @@ function ProductForm({ product, sections = [], othersUnsaved = false, children }
 
 export function ProductEditorPage() {
   const { productId } = useParams()
+  const [params] = useSearchParams()
+  const copyId = productId ? null : params.get('copy')
   const t = useT()
-  const { data, error, isPending, refetch } = useProductQuery(productId)
+  const { data, error, isPending, refetch } = useProductQuery(productId ?? copyId ?? undefined)
 
-  if (!productId) return <ProductForm key="new" />
+  if (!productId && !copyId) return <ProductForm key="new" />
   if (isPending) return <LoadingState rows={8} label={t('products.loadingOne')} />
   // Only without data: a failed background refetch keeps the open form (and what was typed).
   if (!data) return <ErrorState error={error} onRetry={() => refetch()} />
+
+  if (copyId) return <ProductForm key={`copy-${data.id}`} copyOf={data} />
 
   // Remount per product so the form's defaults always belong to the product shown.
   return <SavedProduct key={data.id} product={data} />

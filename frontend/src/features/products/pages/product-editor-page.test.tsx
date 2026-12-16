@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { routes } from '@/app/routes'
@@ -7,12 +7,16 @@ import { branchesWithStores, CATALOG_MANAGER_PERMISSIONS, catalogManager, counte
 import { fail, mockApi, ok, renderRoutes } from '@/test/utils'
 
 const toastSuccess = vi.hoisted(() => vi.fn())
+const toastError = vi.hoisted(() => vi.fn())
 vi.mock('sonner', async (importOriginal) => {
   const original = await importOriginal<typeof import('sonner')>()
-  return { ...original, toast: Object.assign(vi.fn(), { ...original.toast, success: toastSuccess, error: vi.fn(), message: vi.fn() }) }
+  return { ...original, toast: Object.assign(vi.fn(), { ...original.toast, success: toastSuccess, error: toastError, message: vi.fn() }) }
 })
 
-beforeEach(() => toastSuccess.mockReset())
+beforeEach(() => {
+  toastSuccess.mockReset()
+  toastError.mockReset()
+})
 
 const units = [{ id: 'u-pcs', name: 'Piece', code: 'pcs', allow_decimal: false, base_unit_id: null, conversion_factor: null, is_active: true }]
 const catalog = {
@@ -392,6 +396,288 @@ describe('ProductEditorPage', () => {
     await user.clear(screen.getByLabelText('Selling price'))
     await user.type(screen.getByLabelText('Selling price'), '18')
     expect(screen.getByText('The selling price is BDT 0.50 below the cost price.')).toBeInTheDocument()
+  })
+
+  /** A list page of GET /products. */
+  const found = (...items: Product[]) => ok(items, { pagination: { current_page: 1, per_page: 25, total: items.length, last_page: 1 } })
+
+  it('creates a product with its opening stock and an in-store barcode', async () => {
+    const user = userEvent.setup()
+    const calls: [string, unknown][] = []
+    const stored = saved({ variants: [{ ...saved().variants[0]!, barcodes: [] }] })
+    let barcodes: string[] = []
+    mockApi({
+      'GET /auth/me': ok(shopOwner()),
+      ...catalog,
+      'GET /products': found(),
+      'POST /products': (init) => {
+        calls.push(['product', JSON.parse(String(init.body))])
+        return ok(stored)
+      },
+      'POST /products/barcodes/generate': (init) => {
+        calls.push(['barcode', JSON.parse(String(init.body))])
+        barcodes = ['2000000000015']
+        return ok([{ variant_id: 'v-1', barcode: barcodes[0], generated: true }])
+      },
+      'POST /inventory/adjustments': (init) => {
+        calls.push(['stock', JSON.parse(String(init.body))])
+        return ok({ id: 'adj-1', number: 'ADJ-000001' })
+      },
+      'GET /products/p-1': () => ok({ ...stored, variants: [{ ...stored.variants[0]!, barcodes }] }),
+    })
+    const { router } = renderRoutes(routes, '/products/new')
+
+    await user.type(await screen.findByLabelText('Name'), 'Mango Juice')
+    await user.type(screen.getByLabelText('Cost price'), '18.50')
+    await user.type(screen.getByLabelText('Selling price'), '25')
+    await user.click(screen.getByRole('switch', { name: 'Make a barcode' }))
+    await user.type(screen.getByLabelText('Quantity in stock'), '12.5')
+    await user.click(screen.getByRole('button', { name: 'Create product' }))
+    // Two stores: one has to be chosen. Pieces are whole.
+    expect(await screen.findByText('Choose a store.')).toBeInTheDocument()
+    await user.click(screen.getByRole('combobox', { name: 'In store' }))
+    await user.click(await screen.findByRole('option', { name: /Warehouse/ }))
+    await user.click(screen.getByRole('button', { name: 'Create product' }))
+    expect(await screen.findByText('Whole units only.')).toBeInTheDocument()
+    expect(calls).toEqual([])
+
+    await user.clear(screen.getByLabelText('Quantity in stock'))
+    await user.type(screen.getByLabelText('Quantity in stock'), '12')
+    await user.click(screen.getByRole('button', { name: 'Create product' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/products/p-1'))
+    expect(calls.map(([name]) => name)).toEqual(['product', 'barcode', 'stock'])
+    expect(calls[0]![1]).not.toHaveProperty('opening_stock')
+    expect(calls[1]![1]).toEqual({ variant_ids: ['v-1'] })
+    expect(calls[2]![1]).toEqual({ store_id: 's-2', reason: 'opening', note: 'New product', lines: [{ variant_id: 'v-1', quantity: '12' }] })
+    // The page starts from the product with its new barcode.
+    expect(await screen.findByLabelText('Barcodes for Default')).toHaveValue('2000000000015')
+  })
+
+  it('keeps the product when its opening stock is refused, and says so', async () => {
+    const user = userEvent.setup()
+    mockApi({
+      'GET /auth/me': ok(shopOwner()),
+      ...catalog,
+      'GET /products': found(),
+      'POST /products': ok(saved()),
+      'POST /inventory/adjustments': fail(409, 'STORE_INACTIVE', 'The store is inactive.'),
+      'GET /products/p-1': ok(saved()),
+    })
+    const { router } = renderRoutes(routes, '/products/new')
+
+    await user.type(await screen.findByLabelText('Name'), 'Mango Juice')
+    await user.type(screen.getByLabelText('Cost price'), '18.50')
+    await user.type(screen.getByLabelText('Selling price'), '25')
+    await user.type(screen.getByLabelText('Quantity in stock'), '3')
+    await user.click(screen.getByRole('combobox', { name: 'In store' }))
+    await user.click(await screen.findByRole('option', { name: /Shop floor/ }))
+    await user.click(screen.getByRole('button', { name: 'Create product' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/products/p-1'))
+    expect(toastError).toHaveBeenCalledWith(expect.stringMatching(/^Mango Juice is created, but its stock was not saved: /))
+  })
+
+  it('asks for no opening stock without the permission, for services or with batches', async () => {
+    const user = userEvent.setup()
+    mockApi({ 'GET /auth/me': ok(shopOwner()), ...catalog })
+    const { unmount } = renderRoutes(routes, '/products/new')
+    expect(await screen.findByLabelText('Quantity in stock')).toBeInTheDocument()
+    await user.click(screen.getByRole('switch', { name: 'Batches & expiry' }))
+    expect(screen.queryByLabelText('Quantity in stock')).not.toBeInTheDocument()
+    expect(screen.getByText(/With batches or serial numbers, add the stock under/)).toBeInTheDocument()
+    await user.click(screen.getByRole('combobox', { name: 'Type' }))
+    await user.click(await screen.findByRole('option', { name: 'Service (not stocked)' }))
+    expect(screen.queryByText('Opening stock')).not.toBeInTheDocument()
+    unmount()
+
+    mockApi({ 'GET /auth/me': ok(catalogManager()), ...catalog })
+    renderRoutes(routes, '/products/new')
+    expect(await screen.findByLabelText('Cost price')).toBeInTheDocument()
+    expect(screen.queryByText('Opening stock')).not.toBeInTheDocument()
+  })
+
+  it('creates one product after another with the same category', async () => {
+    const user = userEvent.setup()
+    const posted: Record<string, unknown>[] = []
+    mockApi({
+      'GET /auth/me': ok(catalogManager()),
+      ...catalog,
+      'GET /products': found(),
+      'POST /products': (init) => {
+        posted.push(JSON.parse(String(init.body)))
+        return ok(saved({ id: `p-${posted.length}`, name: String(posted.at(-1)!.name) }))
+      },
+    })
+    const { router } = renderRoutes(routes, '/products/new')
+
+    const name = await screen.findByLabelText('Name')
+    await user.type(name, 'Mango Juice')
+    await user.click(screen.getByRole('combobox', { name: 'Category' }))
+    await user.click(await screen.findByRole('option', { name: 'Beverages' }))
+    await user.keyboard('{Escape}')
+    await user.type(screen.getByLabelText('Cost price'), '18.50')
+    await user.type(screen.getByLabelText('Selling price'), '25')
+    await user.type(screen.getByLabelText('Barcodes'), '96385074')
+    await user.click(screen.getByRole('button', { name: 'Create & add another' }))
+
+    await waitFor(() => expect(name).toHaveValue(''))
+    await waitFor(() => expect(name).toHaveFocus())
+    expect(router.state.location.pathname).toBe('/products/new')
+    for (const label of ['Cost price', 'Selling price', 'Barcodes']) expect(screen.getByLabelText(label)).toHaveValue('')
+    await user.type(name, 'Lemon Juice')
+    await user.type(screen.getByLabelText('Cost price'), '15')
+    await user.type(screen.getByLabelText('Selling price'), '20')
+    await user.click(screen.getByRole('button', { name: 'Create & add another' }))
+    await waitFor(() => expect(posted).toHaveLength(2))
+    expect(posted[1]).toMatchObject({ name: 'Lemon Juice', category_id: 'c-1', unit_id: 'u-pcs', variants: [{ selling_price: '20', barcodes: [] }] })
+  })
+
+  it('starts a new product as a copy, with the variants of one that has options', async () => {
+    const user = userEvent.setup()
+    let posted: Record<string, unknown> | undefined
+    const variant = saved().variants[0]!
+    const shirt = saved({
+      name: 'Polo Shirt', category: { id: 'c-1', name: 'Beverages' }, options: [{ name: 'Size', values: ['M', 'L'] }],
+      variants: [
+        { ...variant, id: 'v-1', sku: 'POLO-M', option_values: { Size: 'M' }, barcodes: ['96385074'] },
+        { ...variant, id: 'v-2', sku: 'POLO-L', option_values: { Size: 'L' }, selling_price: '27.00', barcodes: [] },
+      ],
+    })
+    mockApi({
+      'GET /auth/me': ok(shopOwner()),
+      ...catalog,
+      'GET /products': found(),
+      'GET /products/p-1': ok(shirt),
+      'GET /products/p-2': ok({ ...shirt, id: 'p-2', name: 'Polo Shirt Blue' }),
+      'POST /products': (init) => {
+        posted = JSON.parse(String(init.body))
+        return ok({ ...shirt, id: 'p-2', name: 'Polo Shirt Blue' })
+      },
+    })
+    const { router } = renderRoutes(routes, '/products/p-1')
+
+    await user.click(await screen.findByRole('link', { name: 'Copy' }))
+    expect(await screen.findByText(/^Copied from Polo Shirt with its 2 variants\./)).toBeInTheDocument()
+    expect(screen.getByLabelText('Name')).toHaveValue('Polo Shirt')
+    // The variants bring their prices; stock goes in the grid.
+    expect(screen.queryByLabelText('Cost price')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Quantity in stock')).not.toBeInTheDocument()
+    await user.type(screen.getByLabelText('Name'), ' Blue', { initialSelectionStart: 10 })
+    await user.click(screen.getByRole('button', { name: 'Create product' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/products/p-2'))
+    expect(posted).toMatchObject({
+      name: 'Polo Shirt Blue', category_id: 'c-1', options: [{ name: 'Size', values: ['M', 'L'] }],
+      variants: [
+        { sku: null, option_values: { Size: 'M' }, purchase_price: '18.50', selling_price: '25.00', barcodes: [] },
+        { sku: null, option_values: { Size: 'L' }, selling_price: '27.00', barcodes: [] },
+      ],
+    })
+    expect(JSON.stringify(posted)).not.toContain('v-1')
+  })
+
+  it('adds a category and a brand without leaving the form', async () => {
+    const user = userEvent.setup()
+    const categories = [{ id: 'c-1', parent_id: null as string | null, name: 'Beverages', description: null, sort_order: 0, is_active: true }]
+    const brands: unknown[] = []
+    let products = 0
+    mockApi({
+      'GET /auth/me': ok(catalogManager()),
+      ...catalog,
+      'GET /products': found(),
+      'GET /categories': () => ok(categories),
+      'POST /categories': (init) => {
+        const body = JSON.parse(String(init.body))
+        expect(body).toEqual({ name: 'Juice', parent_id: 'c-1', is_active: true })
+        categories.push({ ...categories[0]!, ...body, id: 'c-2' })
+        return ok(categories[1])
+      },
+      'GET /brands': () => ok(brands),
+      'POST /brands': (init) => {
+        brands.push({ id: 'br-1', description: null, ...JSON.parse(String(init.body)) })
+        return ok(brands[0])
+      },
+      'POST /products': () => {
+        products++
+        return ok(saved())
+      },
+    })
+    renderRoutes(routes, '/products/new')
+
+    await user.type(await screen.findByLabelText('Name'), 'Mango Juice')
+    await user.type(screen.getByLabelText('Cost price'), '18.50')
+    await user.type(screen.getByLabelText('Selling price'), '25')
+    await user.click(screen.getByRole('combobox', { name: 'Category' }))
+    await user.type(screen.getByPlaceholderText('Search categories…'), 'Juice')
+    await user.click(await screen.findByRole('button', { name: 'Create “Juice”' }))
+    const dialog = await screen.findByRole('dialog', { name: 'New category' })
+    expect(within(dialog).getByLabelText('Name')).toHaveValue('Juice')
+    await user.click(within(dialog).getByRole('combobox', { name: 'Parent category' }))
+    await user.click(await screen.findByRole('option', { name: 'Beverages' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Create category' }))
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Category' })).toHaveTextContent('Beverages › Juice'))
+
+    await user.click(screen.getByRole('button', { name: 'New brand' }))
+    await user.type(within(await screen.findByRole('dialog', { name: 'New brand' })).getByLabelText('Name'), 'Pran{Enter}')
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Brand' })).toHaveTextContent('Pran'))
+    // The dialogs' own submit never creates the product.
+    expect(products).toBe(0)
+  })
+
+  it('takes scanned barcodes one after another and names the product that has one', async () => {
+    const user = userEvent.setup()
+    let products = 0
+    mockApi({
+      'GET /auth/me': ok(catalogManager()),
+      ...catalog,
+      'GET /products': (_init, url) => (['96385074', 'mango juice'].includes(url.searchParams.get('search') ?? '') ? found(saved()) : found()),
+      'POST /products': () => {
+        products++
+        return ok(saved())
+      },
+    })
+    renderRoutes(routes, '/products/new')
+
+    await user.type(await screen.findByLabelText('Barcodes'), '4006381333931{Enter}96385074{Enter}96385074{Enter}')
+    expect(screen.getByLabelText('Barcodes')).toHaveValue('4006381333931, 96385074, ')
+    expect(products).toBe(0)
+    expect(await screen.findByText(/^96385074 is already used by Mango Juice\./)).toBeInTheDocument()
+    expect(screen.queryByText(/^4006381333931 is already/)).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open it' })).toHaveAttribute('href', '/products/p-1')
+
+    await user.type(screen.getByLabelText('Name'), 'mango juice')
+    expect(await screen.findByText(/^A product named Mango Juice already exists\./)).toBeInTheDocument()
+  })
+
+  it('works the selling price out from a profit percentage', async () => {
+    const user = userEvent.setup()
+    mockApi({ 'GET /auth/me': ok(catalogManager()), ...catalog })
+    renderRoutes(routes, '/products/new')
+
+    const percent = await screen.findByLabelText('Profit %')
+    expect(percent).toBeDisabled()
+    await user.type(screen.getByLabelText('Cost price'), '33.33')
+    await user.type(percent, '25')
+    expect(screen.getByLabelText('Selling price')).toHaveValue('41.66')
+    await user.clear(screen.getByLabelText('Selling price'))
+    await user.type(screen.getByLabelText('Selling price'), '50')
+    expect(percent).toHaveValue('50.02')
+  })
+
+  it('adds pictures dropped on the card and refuses other files', async () => {
+    const { createObjectURL, revokeObjectURL } = URL
+    URL.createObjectURL = vi.fn(() => 'blob:preview')
+    URL.revokeObjectURL = vi.fn()
+    onTestFinished(() => {
+      Object.assign(URL, { createObjectURL, revokeObjectURL })
+    })
+    mockApi({ 'GET /auth/me': ok(catalogManager()), ...catalog })
+    renderRoutes(routes, '/products/new')
+
+    const add = await screen.findByRole('button', { name: 'Add image' })
+    const files = [new File(['x'], 'front.png', { type: 'image/png' }), new File(['x'], 'list.pdf', { type: 'application/pdf' })]
+    fireEvent.drop(add, { dataTransfer: { types: ['Files'], files } })
+    expect(await screen.findByRole('button', { name: 'Remove front.png' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Remove list.pdf' })).not.toBeInTheDocument()
+    expect(toastError).toHaveBeenCalledWith('list.pdf is not a JPEG, PNG or WebP picture.')
   })
 
   it('lists only the sections the page shows and goes back to the list as it was', async () => {

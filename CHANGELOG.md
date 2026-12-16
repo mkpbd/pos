@@ -4,6 +4,19 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### UX3 — Admin: faster product entry
+
+- **Opening stock** on the new product form: quantity and store, posted as an "opening" stock adjustment at the cost price once the product is created. Needs `inventory.adjust`; not offered for services or products with batches or serial numbers (stock them on the product's page).
+- **Create & add another**: creates the product and starts the next one with the same category, brand, unit, tax and tracking.
+- **Copy** on a saved product: a new product with the same details and prices, and the same variants when it has options. SKUs, barcodes, pictures and stock are not copied; neither are pack barcodes, quantity breaks, branch prices and compare-at prices.
+- A **+** beside Category, Brand and Unit adds a new one without leaving the form (for users who may manage them).
+- Barcodes: a scanner's Enter starts the next code instead of creating the product. **Make a barcode** gives goods without one an in-store EAN-13.
+- The form says when the name, SKU or barcode is already used by another product, with a link to it.
+- **Profit %** beside the cost price works out the selling price, and follows it when that is typed.
+- Pictures can be dropped on the Images card.
+- When the barcode, stock or a picture fails after creating, the product is kept and a message says what is missing.
+- No API or database change.
+
 ### UX2 — Admin: Theme and Page builder fold on phones
 
 - Theme on phones: every card is only its title until it is tapped, so the page is about 2 screens long instead of 15. The page's menu opens the card it goes to. Opened cards stay open until the admin is reloaded.

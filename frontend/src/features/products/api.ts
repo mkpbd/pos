@@ -219,6 +219,21 @@ export function useProductsQuery(params: ProductListParams) {
   })
 }
 
+/** UX3: for each term, the products whose name, SKU or barcode match it (the list's own search). */
+export function useExistingProducts(terms: string[]): Map<string, Product[]> {
+  return useQueries({
+    queries: terms.map((search) => {
+      const params: ProductListParams = { page: 1, search }
+      return {
+        queryKey: productKeys.list(params),
+        queryFn: ({ signal }: { signal: AbortSignal }) => api.get<Product[]>('/products', { signal, query: productListQuery(params) }).then(toPaginated),
+        retry: false,
+      }
+    }),
+    combine: (results) => new Map(results.map((r, i) => [terms[i] as string, r.data?.items ?? []])),
+  })
+}
+
 /** SC10: `POST /products/bulk` → how many products and variants changed. */
 export function useBulkUpdateProductsMutation() {
   const queryClient = useQueryClient()
@@ -394,6 +409,20 @@ export function useGridStockAdjustmentMutation(productId: string) {
       api.post<{ id: string; number: string }>('/inventory/adjustments', { ...input, note: 'Variant grid' }).then((r) => r.data),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: productKeys.detail(productId) })
+      void queryClient.invalidateQueries({ queryKey: inventoryKeys.all })
+    },
+  })
+}
+
+/** UX3: a new product's opening stock (reason "opening"), valued at its cost price. */
+export function useOpeningStockMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ variantId, storeId, quantity }: { variantId: string; storeId: string; quantity: string }) =>
+      api.post<{ id: string; number: string }>('/inventory/adjustments', { store_id: storeId, reason: 'opening', note: 'New product', lines: [{ variant_id: variantId, quantity }] }).then((r) => r.data),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: productKeys.all })
       void queryClient.invalidateQueries({ queryKey: inventoryKeys.all })
     },
   })
