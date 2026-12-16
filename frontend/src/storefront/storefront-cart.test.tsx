@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import { fail, mockApi, ok, renderRoutes } from '@/test/utils'
+import { RECENTLY_VIEWED_KEY } from './catalog/recently-viewed'
 import { storefrontRoutes } from './routes'
 import { bootstrapFixture, cartFixture, cartLine, customerFixture, listingBody, productCard, productDetail } from './test-fixtures'
 import type { Cart, Customer, Wishlist } from './types'
@@ -271,6 +272,30 @@ describe('cart page', () => {
     renderRoutes(storefrontRoutes, '/cart')
     expect(await screen.findByText('Your cart is empty.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Start shopping' })).toHaveAttribute('href', '/shop')
+  })
+
+  it('says how far free delivery is and what the cart saves', async () => {
+    serve({ cart: cartFixture([cartLine('l-1')], { savings_total: '150.00', free_delivery: { zones: ['Dhaka', 'Sylhet', 'Khulna'], free_over: '2000.00', remaining: '1100.00', percent: 45 } }) })
+    const { unmount } = renderRoutes(storefrontRoutes, '/cart')
+    expect(await screen.findByTestId('free-delivery-progress')).toHaveTextContent('Add ৳1,100.00 more for free delivery (Dhaka, Sylhet…).')
+    expect(screen.getByRole('progressbar', { name: 'Progress to free delivery' })).toHaveAttribute('aria-valuenow', '45')
+    expect(screen.getByTestId('cart-savings')).toHaveTextContent('You save ৳150.00')
+    expect(within(screen.getByRole('navigation', { name: 'Order steps' })).getByText('Cart').closest('li')).toHaveAttribute('aria-current', 'step')
+    unmount()
+
+    serve({ cart: cartFixture([cartLine('l-1')], { savings_total: '0.00', free_delivery: { zones: [], free_over: '500.00', remaining: '0.00', percent: 100 } }) })
+    renderRoutes(storefrontRoutes, '/cart')
+    expect(await screen.findByText('Your order qualifies for free delivery.')).toBeInTheDocument()
+    expect(screen.queryByTestId('cart-savings')).not.toBeInTheDocument()
+  })
+
+  it('offers the recently viewed products on an empty cart', async () => {
+    localStorage.setItem(RECENTLY_VIEWED_KEY, JSON.stringify(['kids-cap']))
+    serve({ routes: { 'GET /store/products': { body: listingBody([productCard('kids-cap')], { facets: null }) } } })
+    renderRoutes(storefrontRoutes, '/cart')
+    expect(await screen.findByText('Your cart is empty.')).toBeInTheDocument()
+    expect(within(await screen.findByRole('region', { name: 'Recently viewed' })).getByRole('link', { name: 'Kids Cap' })).toHaveAttribute('href', '/product/kids-cap')
+    expect(screen.queryByTestId('checkout-steps')).not.toBeInTheDocument()
   })
 
   it('keeps a typed quantity that is not allowed from being sent', async () => {

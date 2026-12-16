@@ -34,6 +34,11 @@ export const checkout = {
   'checkout.page.updatingTotal': 'Updating the total…',
   'checkout.page.verifyPhoneFirst': 'Confirm your mobile number with the SMS code to place the order.',
 
+  'checkout.steps.label': 'Order steps',
+  'checkout.steps.cart': 'Cart',
+  'checkout.steps.checkout': 'Checkout',
+  'checkout.steps.done': 'Order placed',
+
   'checkout.contact.heading': 'Contact',
   'checkout.contact.fullName': 'Full name',
   'checkout.contact.email': 'E-mail',
@@ -49,6 +54,7 @@ export const checkout = {
   'checkout.address.default': 'Default',
   'checkout.address.useNew': 'Use a new address',
   'checkout.address.divisionsFailed': 'The list of divisions could not be loaded. Please reload the page.',
+  'checkout.address.otherRecipient': 'Someone else will receive this order',
   'checkout.address.recipientName': 'Recipient name',
   'checkout.address.recipientMobile': 'Recipient mobile number',
   'checkout.address.division': 'Division',

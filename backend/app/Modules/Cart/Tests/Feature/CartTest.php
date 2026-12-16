@@ -103,7 +103,7 @@ class CartTest extends TestCase
         $this->assertSame([
             'id' => null, 'items' => [], 'item_count' => '0', 'subtotal' => '0.00', 'discount_total' => '0.00', 'tax_total' => '0.00', 'total' => '0.00',
             'promotions' => [], 'free_shipping' => null, 'coupon' => null,
-            'prices_include_tax' => false, 'currency' => 'BDT', 'issues' => [],
+            'prices_include_tax' => false, 'currency' => 'BDT', 'issues' => [], 'savings_total' => '0.00', 'free_delivery' => null,
         ], $empty);
 
         $added = $this->add('SHIRT-M', 2)->assertOk();

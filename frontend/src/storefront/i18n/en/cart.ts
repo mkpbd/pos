@@ -86,6 +86,13 @@ export const cart = {
   'cart.totals.pricesIncludeVat': 'Prices include VAT.',
   'cart.totals.pricesIncludeVatAmount': 'Prices include VAT ({amount}).',
   'cart.totals.subtotalExcludesVat': 'Subtotal excludes VAT.',
+  'cart.totals.youSave': 'You save {amount}',
+
+  'cart.freeDelivery.label': 'Progress to free delivery',
+  'cart.freeDelivery.remaining': 'Add {amount} more for free delivery.',
+  'cart.freeDelivery.remainingIn': 'Add {amount} more for free delivery ({zones}).',
+  'cart.freeDelivery.reached': 'Your order qualifies for free delivery.',
+  'cart.freeDelivery.reachedIn': 'Your order qualifies for free delivery ({zones}).',
 
   'cart.page.title': 'Cart',
   'cart.page.heading': 'Your cart',

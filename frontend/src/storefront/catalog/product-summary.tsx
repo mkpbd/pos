@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { CheckCircle2Icon, CircleAlertIcon, TagIcon, XCircleIcon } from 'lucide-react'
-import { compareDecimal } from '@/lib/money'
+import { compareDecimal, subtractDecimal } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { useStorefront } from '../api'
 import { Countdown } from '../promotions/countdown-timer'
 import { useLocale } from '../i18n/locale'
+import { formatPrice } from '../money'
 import { usePromotionPricing } from '../promotions/display'
 import type { ProductDetail, ProductVariant } from '../types'
 import { DeliveryNote } from './delivery-note'
@@ -62,6 +63,10 @@ export function SummaryPrice({ product, variant, showSavings = true }: { product
   const inStock = variant ? variant.in_stock : product.in_stock
   const promo = usePromotionPricing(product, variant)
   const range = compareDecimal(product.price, product.price_max) !== 0
+  // UX1: the saving in money, for one exact price only ("From ৳…" has several).
+  const before = !showSavings ? null : promo ? (variant || !range ? promo.base : null) : variant?.on_sale ? variant.compare_at_price : null
+  const now = promo ? promo.price : variant?.price
+  const saved = before && now && compareDecimal(before, now) > 0 ? subtractDecimal(before, now, 2) : null
 
   return (
     <>
@@ -84,6 +89,11 @@ export function SummaryPrice({ product, variant, showSavings = true }: { product
           ) : variant?.on_sale && variant.discount_percent ? (
             <span className="rounded-full bg-sf-sale px-2.5 py-0.5 text-sm font-bold text-white sf-dark:text-sf-canvas">{t('catalog.badges.discount', { percent: variant.discount_percent })}</span>
           ) : null}
+          {saved && (
+            <span className="text-sm font-semibold text-sf-sale" data-testid="you-save">
+              {t('catalog.price.youSave', { amount: formatPrice(saved, store.currency) })}
+            </span>
+          )}
           {store.prices_include_tax === false && <span className="text-sm">{t('catalog.summary.exclVat')}</span>}
         </div>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-1">

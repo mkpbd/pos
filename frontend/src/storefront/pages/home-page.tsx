@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button'
 import { useHomepageQuery, useStorefront } from '../api'
 import { useDraftPreview } from '../builder/api'
 import { BuilderHomePage, EntryLandingPage } from '../builder/builder-page'
+import { HomeSkeleton } from '../components/page-skeletons'
 import { useLocale } from '../i18n/locale'
 import { entryPathOf, landingSlugOf } from '../landing/entry-path'
 import { SectionList } from '../sections/section-renderer'
@@ -45,14 +46,7 @@ function SectionsHomePage() {
   const homepage = useHomepageQuery(previewParam)
   useDocumentMeta({ canonical: '/', noindex: previewParam })
 
-  if (homepage.isPending) {
-    return (
-      <div role="status" className="grid min-h-[50vh] place-items-center">
-        <span className="size-10 animate-spin rounded-full border-4 border-sf-border border-t-sf-accent" aria-hidden />
-        <span className="sr-only">{t('content.loading')}</span>
-      </div>
-    )
-  }
+  if (homepage.isPending) return <HomeSkeleton label={t('content.loading')} />
 
   if (homepage.error) {
     return (

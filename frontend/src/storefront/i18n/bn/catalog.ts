@@ -63,6 +63,7 @@ export const catalog: Translations<typeof en> = {
   'catalog.price.salePrice': 'ছাড়ের দাম: ',
   'catalog.price.originalPrice': 'আগের দাম: ',
   'catalog.price.from': 'শুরু ',
+  'catalog.price.youSave': 'আপনার সাশ্রয় {amount}',
 
   'catalog.badges.label': 'পণ্যের লেবেল',
   'catalog.badges.offer': 'অফার: ',

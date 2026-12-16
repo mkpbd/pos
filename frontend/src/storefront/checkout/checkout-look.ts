@@ -41,7 +41,7 @@ export const optionClass = (style: CheckoutOptionStyle): string =>
   )
 
 const CHECKOUT_BOXES: Record<CheckoutSectionStyle, string> = {
-  filled: 'rounded-sf-card bg-sf-surface p-5 md:p-6',
+  filled: 'rounded-sf-card border bg-sf-surface p-5 md:p-6',
   outlined: 'rounded-sf-card border-2 border-sf-border bg-sf-surface p-5 md:p-6',
   plain: 'border-b border-sf-border pb-6',
 }

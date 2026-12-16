@@ -348,7 +348,7 @@ class BrowseCatalog
 
     /**
      * Facetable attributes with their values in dictionary order (values the dictionary
-     * does not know follow alphabetically).
+     * does not know follow alphabetically); numbers (shoe and waist sizes) go up among themselves.
      *
      * @param  list<array<string, mixed>>  $attributes
      * @param  array<string, array<string, array{value: string, count: int}>>  $counts
@@ -384,7 +384,7 @@ class BrowseCatalog
                 $extra[] = ['value' => $missing, 'swatch_hex' => null, 'count' => 0, 'selected' => true];
             }
             usort($extra, fn (array $a, array $b) => strnatcasecmp($a['value'], $b['value']));
-            $values = [...$values, ...$extra];
+            $values = FacetCalculator::numbersAscending([...$values, ...$extra]);
 
             if ($values !== []) {
                 $result[] = ['slug' => $slug, 'name' => $attribute['name'], 'display' => $attribute['display'], 'values' => $values];

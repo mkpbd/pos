@@ -3,21 +3,27 @@ import { ChevronDownIcon, MenuIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
+import { useStorefront } from '../api'
 import { useLocale } from '../i18n/locale'
+import { darkModeOf } from '../theme'
 import type { MenuNode } from '../types'
+import { SchemeToggle } from './header-actions'
 import { LanguageSwitcher } from './language-switcher'
 import { MenuLink } from './menu-link'
 
 /**
  * Below the desktop breakpoint: a drawer from the left with the menu as an accordion.
- * Choosing a link closes the drawer.
+ * Choosing a link closes the drawer. `scheme` (the standard header) also puts the light / dark
+ * switch here on phones, where the header row has no room for it.
  */
-export function MobileMenu({ storeName, items }: { storeName: string; items: MenuNode[] }) {
+export function MobileMenu({ storeName, items, scheme = false }: { storeName: string; items: MenuNode[]; scheme?: boolean }) {
   const [open, setOpen] = useState(false)
   const { t, locales } = useLocale()
 
-  // The drawer also carries the language switcher, so a bilingual store keeps it without menu items.
-  if (items.length === 0 && locales.length < 2) return null
+  const switcher = darkModeOf(useStorefront().theme) === 'toggle' && scheme
+
+  // The drawer also carries the language and light / dark switches, so a store that has one keeps it without menu items.
+  if (items.length === 0 && locales.length < 2 && !switcher) return null
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -37,6 +43,12 @@ export function MobileMenu({ storeName, items }: { storeName: string; items: Men
           </nav>
         )}
         <LanguageSwitcher className="border-t px-4 py-3" />
+        {switcher && (
+          <div className="flex items-center justify-between border-t px-4 py-2 text-sm font-semibold text-sf-heading sm:hidden">
+            <span aria-hidden>{t('theme.header.appearance')}</span>
+            <SchemeToggle />
+          </div>
+        )}
       </SheetContent>
     </Sheet>
   )

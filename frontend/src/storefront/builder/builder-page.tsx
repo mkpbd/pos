@@ -3,6 +3,7 @@ import { Navigate, useLocation, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { ApiError } from '@/lib/api/client'
 import { useStorefront } from '../api'
+import { HomeSkeleton } from '../components/page-skeletons'
 import { useLocale } from '../i18n/locale'
 import { NotFoundPage } from '../pages/not-found-page'
 import { useDocumentMeta, type DocumentMeta } from '../use-document-meta'
@@ -36,14 +37,7 @@ export function BuilderPageView({ pageKey, notFound, meta, children, shareUrl }:
   // B9: the page's own SEO (title, description, image, noindex) over the page's defaults.
   useDocumentMeta(page.data ? withPageSeo(meta(page.data, draft), page.data) : null)
 
-  if (page.isPending) {
-    return (
-      <div role="status" className="grid min-h-[50vh] place-items-center">
-        <span className="size-10 animate-spin rounded-full border-4 border-sf-border border-t-sf-accent" aria-hidden />
-        <span className="sr-only">{t('content.loading')}</span>
-      </div>
-    )
-  }
+  if (page.isPending) return <HomeSkeleton label={t('content.loading')} />
 
   if (page.error instanceof ApiError && page.error.status === 404) return <>{notFound}</>
 

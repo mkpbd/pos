@@ -9,6 +9,7 @@ import { CartDrawerContext } from './cart-drawer-context'
 import { CartLines, CartTotals } from './cart-lines'
 import { CheckoutButton } from './checkout-button'
 import { CouponBox } from './coupon-box'
+import { FreeDeliveryProgress } from './free-delivery-progress'
 import { displayQuantity } from './quantity'
 
 /**
@@ -75,7 +76,10 @@ function MiniCartBody({ onClose }: { onClose: () => void }) {
               </button>
             </div>
           ) : (
-            <CartLines cart={data} compact onNavigate={onClose} />
+            <>
+              <FreeDeliveryProgress cart={data} className="border-b py-4" />
+              <CartLines cart={data} compact onNavigate={onClose} />
+            </>
           )
         ) : cart.error ? (
           <div className="py-16 text-center">

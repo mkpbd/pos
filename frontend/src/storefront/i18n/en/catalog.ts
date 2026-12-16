@@ -63,6 +63,7 @@ export const catalog = {
   'catalog.price.salePrice': 'Sale price: ',
   'catalog.price.originalPrice': 'Original price: ',
   'catalog.price.from': 'From ',
+  'catalog.price.youSave': 'You save {amount}',
 
   'catalog.badges.label': 'Product labels',
   'catalog.badges.offer': 'Offer: ',

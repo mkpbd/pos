@@ -52,7 +52,7 @@ export function Tabs({
 
   return (
     <div className={className}>
-      <div role="tablist" aria-label={label} className={cn('flex flex-wrap gap-2', tabListClassName)}>
+      <div role="tablist" aria-label={label} className={cn('flex flex-wrap gap-2 max-sm:-mx-1 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-1 max-sm:py-1', tabListClassName)}>
         {tabs.map((tab, i) => (
           <button
             key={tab.id}
@@ -68,7 +68,7 @@ export function Tabs({
             onClick={() => setSelected(i)}
             onKeyDown={(e) => onKeyDown(e, i)}
             className={cn(
-              'rounded-sf-button px-5 py-2 text-sm font-bold tracking-wide uppercase transition',
+              'shrink-0 rounded-sf-button px-5 py-2 whitespace-nowrap text-sm font-bold tracking-wide uppercase transition',
               i === current ? 'bg-sf-accent text-sf-accent-foreground' : 'bg-sf-canvas text-sf-heading hover:bg-sf-border',
             )}
           >

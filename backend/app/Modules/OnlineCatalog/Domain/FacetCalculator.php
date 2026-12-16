@@ -23,6 +23,27 @@ final class FacetCalculator
     }
 
     /**
+     * The values in their own order, but with the numeric ones ascending in the places numbers
+     * had: "S, M, 40, 39, 32" → "S, M, 32, 39, 40".
+     *
+     * @template T of array{value: string, ...}
+     *
+     * @param  list<T>  $values
+     * @return list<T>
+     */
+    public static function numbersAscending(array $values): array
+    {
+        $numbers = array_filter($values, fn (array $v) => preg_match('/^\d{1,9}(\.\d{1,4})?$/', $v['value']) === 1);
+        $places = array_keys($numbers);
+        usort($numbers, fn (array $a, array $b) => Decimal::compare($a['value'], $b['value']));
+        foreach ($places as $i => $place) {
+            $values[$place] = $numbers[$i];
+        }
+
+        return $values;
+    }
+
+    /**
      * @param  list<CatalogItem>  $items  the candidate set (scope and search already applied)
      * @param  list<string>  $attributeSlugs  facetable attributes
      * @return array{

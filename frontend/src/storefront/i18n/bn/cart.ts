@@ -86,6 +86,13 @@ export const cart: Translations<typeof en> = {
   'cart.totals.pricesIncludeVat': 'দামে ভ্যাট অন্তর্ভুক্ত।',
   'cart.totals.pricesIncludeVatAmount': 'দামে ভ্যাট অন্তর্ভুক্ত ({amount})।',
   'cart.totals.subtotalExcludesVat': 'সাবটোটালে ভ্যাট অন্তর্ভুক্ত নয়।',
+  'cart.totals.youSave': 'আপনার সাশ্রয় {amount}',
+
+  'cart.freeDelivery.label': 'ফ্রি ডেলিভারির অগ্রগতি',
+  'cart.freeDelivery.remaining': 'আর {amount}-এর পণ্য যোগ করলেই ফ্রি ডেলিভারি।',
+  'cart.freeDelivery.remainingIn': 'আর {amount}-এর পণ্য যোগ করলেই ফ্রি ডেলিভারি ({zones})।',
+  'cart.freeDelivery.reached': 'আপনার অর্ডারে ফ্রি ডেলিভারি প্রযোজ্য।',
+  'cart.freeDelivery.reachedIn': 'আপনার অর্ডারে ফ্রি ডেলিভারি প্রযোজ্য ({zones})।',
 
   'cart.page.title': 'কার্ট',
   'cart.page.heading': 'আপনার কার্ট',

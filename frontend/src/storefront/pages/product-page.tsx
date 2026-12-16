@@ -30,6 +30,8 @@ import { BootstrapContext } from '../api'
 import { productData } from '../tracking/payloads'
 import { track } from '../tracking/track'
 import { useTrackOnce } from '../tracking/use-track-once'
+import { ProductSkeleton } from '../components/page-skeletons'
+import { useFlatCanvas } from '../theme'
 import { NotFoundPage } from './not-found-page'
 import { ProductPageProvider } from './product-page-context'
 import { useProductPage } from './product-page-state'
@@ -89,14 +91,7 @@ function ProductPageContent({ slug }: { slug: string }) {
       </section>
     )
   }
-  if (!data) {
-    return (
-      <div role="status" className="grid min-h-[50vh] place-items-center">
-        <span className="size-10 animate-spin rounded-full border-4 border-sf-border border-t-sf-accent" aria-hidden />
-        <span className="sr-only">{t('catalog.product.loading')}</span>
-      </div>
-    )
-  }
+  if (!data) return <ProductSkeleton label={t('catalog.product.loading')} />
 
   return <ProductView product={data} />
 }
@@ -137,6 +132,8 @@ function ClassicProductView() {
   const layout = useProductLayout()
   const { t } = useLocale()
   const stickyTop = useStickySummaryTop(summaryRef, layout.sticky_summary)
+  // UX1: on a theme without a card colour the panels would only be empty padding (a dark scheme has the colour).
+  const flat = useFlatCanvas() && 'p-0 md:p-0 sf-dark:p-4 sf-dark:md:p-8'
 
   return (
     <article ref={pageRef} data-testid="product-page" data-gallery={layout.gallery} data-details={layout.details}>
@@ -148,7 +145,7 @@ function ClassicProductView() {
       </div>
 
       <div className="mx-auto max-w-sf px-4 pt-8">
-        <div className={cn('grid gap-8 rounded-sf-card bg-sf-surface p-4 md:grid-cols-2 md:p-8 lg:gap-12', layout.sticky_summary && 'md:items-start')}>
+        <div className={cn('grid gap-8 rounded-sf-card bg-sf-surface p-4 md:grid-cols-2 md:p-8 lg:gap-12', flat, layout.sticky_summary && 'md:items-start')}>
           <div className={cn('relative min-w-0', layout.gallery === 'right' && 'md:order-last')}>
             <ProductGallery
               images={gallery.images}
@@ -219,7 +216,7 @@ function ClassicProductView() {
         </div>
 
         {sections.length > 0 && (
-          <section id={REVIEWS_SECTION_ID} aria-label={t('catalog.product.information')} className="mt-8 scroll-mt-24 rounded-sf-card bg-sf-surface p-4 md:p-8">
+          <section id={REVIEWS_SECTION_ID} aria-label={t('catalog.product.information')} className={cn('mt-8 scroll-mt-24 rounded-sf-card bg-sf-surface p-4 md:p-8', flat)}>
             <ProductDetails
               sections={sections}
               mode={layout.details}

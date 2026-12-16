@@ -766,6 +766,10 @@ export type Cart = {
   /** The free-shipping promotion the cart qualifies for (delivery fee waived at checkout). */
   free_shipping: { id: string; name: string } | null
   coupon: CartCoupon | null
+  /** UX1: the saving against the crossed-out prices plus the discounts. Absent from an older API. */
+  savings_total?: string
+  /** UX1: the nearest free-delivery threshold (`zones` [] = every zone, `remaining` "0.00" = reached); information, the checkout decides the fee. */
+  free_delivery?: { zones: string[]; free_over: string; remaining: string; percent: number } | null
 }
 
 export type WishlistItem = { id: string; product: ProductCard; variant_id: string | null }

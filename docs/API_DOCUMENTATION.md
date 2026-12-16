@@ -773,11 +773,15 @@ Cookie: cart_token=…; XSRF-TOKEN=…; …session cookie…
     "total": "163.00",
     "prices_include_tax": false,
     "currency": "BDT",
-    "issues": ["exceeds_stock"]
+    "issues": ["exceeds_stock"],
+    "savings_total": "15.00",
+    "free_delivery": { "zones": ["Inside Dhaka"], "free_over": "2000.00", "remaining": "1837.00", "percent": 8 }
   },
   "meta": { "request_id": "0193…" }
 }
 ```
+
+`savings_total` is the saving against the crossed-out prices plus `discount_total`. `free_delivery` is the nearest free-delivery threshold of the delivery zones, compared with `total` as the checkout does: `zones` names where it holds (`[]` = every zone), `remaining` is `"0.00"` once reached. It is `null` for an empty cart, when no zone has one threshold for all its methods, and when a promotion already makes delivery free. Both are information: the checkout decides the fee.
 
 Example — sign-in (`POST /store/account/login`, with `X-XSRF-TOKEN`):
 

@@ -9,13 +9,16 @@ import { useTemplateEnabled } from '../builder/templates/enabled'
 import type { StorePageRuntime } from '../builder/templates/runtime'
 import { StoreTemplateView } from '../builder/templates/template-view'
 import type { SummaryPosition } from '../builder/templates/types'
+import { CheckoutSteps } from '../checkout/checkout-steps'
 import { useLocale } from '../i18n/locale'
+import { RecentlyViewed } from '../pages/product-page-parts'
 import type { Cart } from '../types'
 import { privatePage, useDocumentMeta } from '../use-document-meta'
 import { useCartQuery } from './api'
 import { CartLines, CartTotals } from './cart-lines'
 import { CheckoutButton } from './checkout-button'
 import { CouponBox } from './coupon-box'
+import { FreeDeliveryProgress } from './free-delivery-progress'
 import { displayQuantity } from './quantity'
 
 /** B23c: how the cart's content is laid out (the store builder's cart template sets it; the standard page uses STANDARD_CART_LAYOUT). */
@@ -45,8 +48,10 @@ function CartTemplate() {
 
 function StandardCartPage() {
   const { t } = useLocale()
+  const cart = useCartQuery()
   return (
     <section className="mx-auto max-w-sf px-4 py-8 lg:py-12" data-testid="cart-page">
+      {(cart.data?.items.length ?? 0) > 0 && <CheckoutSteps current="cart" />}
       <h1 className="text-3xl font-extrabold lg:text-4xl">{t('cart.page.heading')}</h1>
       <CartBody layout={STANDARD_CART_LAYOUT} />
     </section>
@@ -61,7 +66,7 @@ export function CartBody({ layout }: { layout: CartLayout }) {
 
   if (cart.error && !data) {
     return (
-      <div className="mt-6 rounded-sf-card bg-sf-surface p-8 text-center">
+      <div className="mt-6 rounded-sf-card border bg-sf-surface p-8 text-center">
         <p role="alert">{t('cart.page.loadFailed')}</p>
         <button type="button" className={`${primaryButtonClass} mt-4`} disabled={cart.isFetching} onClick={() => void cart.refetch()}>
           {t('common.tryAgain')}
@@ -72,13 +77,17 @@ export function CartBody({ layout }: { layout: CartLayout }) {
   if (!data) return <Spinner label={t('cart.page.loading')} />
   if (data.items.length === 0) {
     return (
-      <div className="mt-6 flex flex-col items-center gap-4 rounded-sf-card bg-sf-surface p-10 text-center">
-        <ShoppingBagIcon aria-hidden className="size-14 text-sf-border" />
-        <p className="text-lg font-semibold text-sf-heading">{t('cart.page.empty')}</p>
-        <Link to="/shop" className={primaryButtonClass}>
-          {t('cart.page.startShopping')}
-        </Link>
-      </div>
+      <>
+        <div className="mt-6 flex flex-col items-center gap-4 rounded-sf-card border bg-sf-surface p-10 text-center">
+          <ShoppingBagIcon aria-hidden className="size-14 text-sf-border" />
+          <p className="text-lg font-semibold text-sf-heading">{t('cart.page.empty')}</p>
+          <Link to="/shop" className={primaryButtonClass}>
+            {t('cart.page.startShopping')}
+          </Link>
+        </div>
+        {/* UX1: a way back to what the shopper looked at (nothing on a first visit). */}
+        <RecentlyViewed currentSlug="" />
+      </>
     )
   }
   return <CartContent cart={data} layout={layout} />
@@ -100,11 +109,12 @@ export function CartContent({ cart, layout }: { cart: Cart; layout: CartLayout }
         <CartLines cart={cart} />
         <aside
           aria-labelledby="cart-summary-heading"
-          className={cn('flex flex-col gap-4 rounded-sf-card bg-sf-surface p-6', layout.sticky && 'lg:sticky lg:top-40', layout.summary === 'left' && 'lg:order-first')}
+          className={cn('flex flex-col gap-4 rounded-sf-card border bg-sf-surface p-6', layout.sticky && 'lg:sticky lg:top-40', layout.summary === 'left' && 'lg:order-first')}
         >
           <h2 id="cart-summary-heading" className="text-xl font-bold">
             {t('cart.page.totalsHeading')}
           </h2>
+          <FreeDeliveryProgress cart={cart} />
           {/* Hidden by the design only while no coupon is on the cart (one on it stays visible and removable). */}
           {(layout.coupon || cart.coupon) && <CouponBox cart={cart} />}
           <CartTotals cart={cart} />

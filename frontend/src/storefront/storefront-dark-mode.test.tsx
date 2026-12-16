@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { act, screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { mockApi, ok, renderRoutes } from '@/test/utils'
@@ -192,6 +192,23 @@ describe('dark mode on the page', () => {
     act(() => void applyDarkMode(root, 'off'))
     expect(root).not.toHaveAttribute('data-sf-dark')
     expect(root).not.toHaveAttribute('data-sf-scheme')
+  })
+
+  it('is in the menu drawer for phones, also in a store without menu items', async () => {
+    const bootstrap = bootstrapFixture()
+    mockApi({
+      'GET /store/bootstrap': ok({ ...bootstrap, menus: {}, theme: { ...bootstrap.theme, dark_mode: 'toggle' } }),
+      'GET /store/homepage': ok({ sections: [], preview: false }),
+      'GET /store/account/me': ok(null),
+      'GET /store/cart': ok(cartFixture([])),
+      'GET /store/wishlist': ok({ items: [] }),
+    })
+    renderRoutes(storefrontRoutes)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Open menu' }))
+    const drawer = await screen.findByRole('dialog')
+    await user.click(within(drawer).getByRole('button', { name: 'Switch to dark mode' }))
+    expect(within(drawer).getByRole('button', { name: 'Switch to light mode' })).toBeInTheDocument()
   })
 
   it('Bangla: the switch speaks Bangla', async () => {

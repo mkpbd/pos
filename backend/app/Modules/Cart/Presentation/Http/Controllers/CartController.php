@@ -36,6 +36,10 @@ class CartController
      * `tax_total` (after discounts), `total`; `promotions` `[{id, name, kind: product|order,
      * amount}]`, `free_shipping` (`{id, name}` or null) and `coupon` (`{code, applied, reason,
      * message, promotion_name}` or null).
+     *
+     * `savings_total`: the saving against the crossed-out prices plus the discounts.
+     * `free_delivery`: `{zones, free_over, remaining, percent}` of the nearest free-delivery
+     * threshold (`zones` [] = every delivery zone), or null.
      */
     public function show(Request $request): JsonResponse
     {

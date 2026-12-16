@@ -49,7 +49,7 @@ function CartLineRow({ line, currency, compact, onNavigate }: { line: CartLine; 
 
   return (
     <li
-      className={cn('flex gap-3', compact ? 'py-4' : 'rounded-sf-card bg-sf-surface p-4 sm:gap-5', excluded && 'bg-sf-canvas/50')}
+      className={cn('flex gap-3', compact ? 'py-4' : 'rounded-sf-card border bg-sf-surface p-4 sm:gap-5', excluded && 'bg-sf-canvas/50')}
       data-testid="cart-line"
       aria-busy={busy || undefined}
     >
@@ -169,6 +169,7 @@ export function CartTotals({ cart, compact = false }: { cart: Cart; compact?: bo
   const discount = cart.discount_total ?? '0'
   const promotions = cart.promotions ?? []
   const freeShipping = cart.free_shipping ?? null
+  const savings = cart.savings_total ?? '0'
 
   return (
     <dl className="flex flex-col gap-2 text-sm" data-testid="cart-totals">
@@ -208,6 +209,12 @@ export function CartTotals({ cart, compact = false }: { cart: Cart; compact?: bo
           <dt className="font-bold text-sf-heading">{t('cart.totals.total')}</dt>
           <dd className="font-heading text-xl font-extrabold text-sf-heading" data-testid="cart-total">{price(cart.total)}</dd>
         </div>
+      )}
+      {!isZeroDecimal(savings) && (
+        <p className="flex items-center gap-1.5 self-start rounded-full bg-sf-sale/10 px-3 py-1 text-xs font-bold text-sf-sale" data-testid="cart-savings">
+          <TagIcon aria-hidden className="size-3.5 shrink-0" />
+          {t('cart.totals.youSave', { amount: price(savings) })}
+        </p>
       )}
       {freeShipping && (
         <p className="flex items-start gap-1.5 text-xs font-semibold text-sf-highlight" data-testid="free-shipping-note">

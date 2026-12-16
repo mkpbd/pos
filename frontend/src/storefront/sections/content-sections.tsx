@@ -73,6 +73,8 @@ function Stars({ rating }: { rating: number }) {
   )
 }
 
+const QUOTE_COLUMNS: Record<number, string> = { 1: 'mx-auto max-w-2xl', 2: 'md:grid-cols-2', 3: 'md:grid-cols-3', 4: 'md:grid-cols-2' }
+
 export function Testimonials({ section }: { section: Extract<StoreSection, { type: 'testimonials' }> }) {
   const { config } = section
   const { t } = useLocale()
@@ -81,8 +83,8 @@ export function Testimonials({ section }: { section: Extract<StoreSection, { typ
     <section style={config.background ? { backgroundColor: config.background } : undefined} aria-label={section.title ?? t('content.section.customerReviews')}>
       <div className="mx-auto max-w-sf px-4 py-12">
         <SectionHeading section={section} />
-        {/* Three quotes sit in one row from md, never two plus an orphan. */}
-        <ul className={cn('grid gap-6', config.items.length === 3 ? 'md:grid-cols-3' : 'md:grid-cols-2 lg:grid-cols-3')}>
+        {/* Full rows: one centred, two side by side, three in a row, four as two rows. */}
+        <ul className={cn('grid gap-6', QUOTE_COLUMNS[config.items.length] ?? 'md:grid-cols-2 lg:grid-cols-3')}>
           {config.items.map((item, i) => (
             <li key={i}>
               <figure className="flex h-full flex-col gap-4 rounded-sf-card bg-sf-surface p-6 shadow-sm">

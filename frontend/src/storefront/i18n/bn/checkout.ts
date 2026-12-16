@@ -34,6 +34,11 @@ export const checkout: Translations<typeof en> = {
   'checkout.page.updatingTotal': 'মোট হিসাব হালনাগাদ হচ্ছে…',
   'checkout.page.verifyPhoneFirst': 'অর্ডার করতে এসএমএস কোড দিয়ে আপনার মোবাইল নম্বর নিশ্চিত করুন।',
 
+  'checkout.steps.label': 'অর্ডারের ধাপ',
+  'checkout.steps.cart': 'কার্ট',
+  'checkout.steps.checkout': 'চেকআউট',
+  'checkout.steps.done': 'অর্ডার সম্পন্ন',
+
   'checkout.contact.heading': 'যোগাযোগ',
   'checkout.contact.fullName': 'পূর্ণ নাম',
   'checkout.contact.email': 'ই-মেইল',
@@ -49,6 +54,7 @@ export const checkout: Translations<typeof en> = {
   'checkout.address.default': 'ডিফল্ট',
   'checkout.address.useNew': 'নতুন ঠিকানা ব্যবহার করুন',
   'checkout.address.divisionsFailed': 'বিভাগের তালিকা লোড করা যায়নি। অনুগ্রহ করে পেজটি রিলোড করুন।',
+  'checkout.address.otherRecipient': 'অন্য কেউ অর্ডারটি গ্রহণ করবেন',
   'checkout.address.recipientName': 'প্রাপকের নাম',
   'checkout.address.recipientMobile': 'প্রাপকের মোবাইল নম্বর',
   'checkout.address.division': 'বিভাগ',

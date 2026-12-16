@@ -15,6 +15,14 @@ const GRID_COLUMNS: Record<3 | 4 | 5, string> = {
   5: 'md:grid-cols-3 lg:grid-cols-5',
 }
 
+/** A card as wide as in the grid above: fewer products than columns are centred at that width. */
+const FEW_ITEM = 'w-[calc((100%-0.75rem)/2)] sm:w-[calc((100%-1.25rem)/2)] md:w-[calc((100%-2.5rem)/3)]'
+const FEW_ITEM_COLUMNS: Record<3 | 4 | 5, string> = {
+  3: '',
+  4: 'lg:w-[calc((100%-3.75rem)/4)]',
+  5: 'lg:w-[calc((100%-5rem)/5)]',
+}
+
 function ViewAll({ url }: { url: string | null | undefined }) {
   const { t } = useLocale()
   if (!url) return null
@@ -34,7 +42,7 @@ function ViewAll({ url }: { url: string | null | undefined }) {
 
 function ProductRail({ label, products }: { label: string; products: Card[] }) {
   return (
-    <Rail label={label} count={products.length} itemClassName={PRODUCT_RAIL_ITEM}>
+    <Rail label={label} count={products.length} itemClassName={PRODUCT_RAIL_ITEM} centerWhenFits>
       {products.map((p) => (
         <ProductCard key={p.id} product={p} />
       ))}
@@ -56,12 +64,14 @@ export function ProductCarouselSection({ section }: { section: Extract<StoreSect
 
 export function ProductGridSection({ section }: { section: Extract<StoreSection, { type: 'product_grid' }> }) {
   const { t } = useLocale()
+  const columns = section.config.columns in GRID_COLUMNS ? section.config.columns : 4
+  const few = section.products.length < columns
   return (
     <section className="mx-auto w-full max-w-sf px-4 py-10" aria-label={section.title ?? t('content.section.products')}>
       <SectionHeading section={section} />
-      <ul className={cn('grid grid-cols-2 gap-3 sm:gap-5', GRID_COLUMNS[section.config.columns] ?? GRID_COLUMNS[4])}>
+      <ul className={few ? 'flex flex-wrap justify-center gap-3 sm:gap-5' : cn('grid grid-cols-2 gap-3 sm:gap-5', GRID_COLUMNS[columns])} data-centered={few || undefined}>
         {section.products.map((p) => (
-          <li key={p.id}>
+          <li key={p.id} className={few ? cn(FEW_ITEM, FEW_ITEM_COLUMNS[columns]) : undefined}>
             <ProductCard product={p} />
           </li>
         ))}
@@ -81,7 +91,7 @@ export function ProductTabsSection({ section }: { section: Extract<StoreSection,
       <SectionHeading section={section} />
       <Tabs
         label={section.title ?? t('content.section.productCollections')}
-        tabListClassName="justify-center"
+        tabListClassName="justify-center-safe"
         tabs={tabs.map((tab, i) => ({ id: `${i}-${tab.label}`, label: tab.label, content: <ProductRail label={tab.label} products={tab.products} /> }))}
       />
     </section>

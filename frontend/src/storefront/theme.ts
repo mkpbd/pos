@@ -53,6 +53,12 @@ export function useStoreLayout(): LayoutVariants & { container_width: number; st
   return { ...resolveLayout(layout), container_width: layout.container_width, sticky_header: layout.sticky_header }
 }
 
+/** UX1: the theme paints cards and the page the same colour, so a card shows only by its border. */
+export function useFlatCanvas(): boolean {
+  const { canvas, surface } = useStorefront().theme.colors
+  return canvas.toLowerCase() === surface.toLowerCase()
+}
+
 /**
  * `data-sf-*` attributes for the document root, so custom CSS (and tests) can target a preset
  * or variant: `[data-sf-card="minimal"] …`.

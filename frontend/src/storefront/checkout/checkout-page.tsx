@@ -24,6 +24,7 @@ import type { Cart, CartCoupon, CheckoutEmailMode, CodAdvance, CheckoutOptions, 
 import { privatePage, useDocumentMeta } from '../use-document-meta'
 import { checkoutPhoneCode, useCheckoutOptionsQuery, useCheckoutPreviewQuery, useDeliveryAreasQuery, usePlaceOrderMutation } from './api'
 import { checkoutBoxClass, optionClass, optionGroupClass, paymentIcon, STANDARD_CHECKOUT_LOOK, type CheckoutLook } from './checkout-look'
+import { CheckoutSteps } from './checkout-steps'
 import { etaLabel, feeNote, goodsTotal, methodFee } from './delivery'
 import { codUnavailable, withCheckoutPhones } from './cod-availability'
 import { PlacementAttempts } from './placement-attempt'
@@ -189,7 +190,7 @@ function CheckoutMessage({ layout, title, icon = false, children }: { layout: Ch
   return (
     <section className={pageClass(layout)} data-testid="checkout-page">
       {layout.heading && <h1 className="text-3xl font-extrabold lg:text-4xl">{t('checkout.page.title')}</h1>}
-      <div className="mt-6 flex flex-col items-center rounded-sf-card bg-sf-surface p-8 text-center sm:p-10">
+      <div className="mt-6 flex flex-col items-center rounded-sf-card border bg-sf-surface p-8 text-center sm:p-10">
         {icon && <ShoppingBagIcon aria-hidden className="mb-4 size-14 text-sf-border" />}
         <h2 className="text-xl font-bold">{title}</h2>
         <div className="mt-2 flex flex-col items-center">{children}</div>
@@ -243,6 +244,7 @@ function CheckoutForm({ layout, customer, addresses, options, cart }: { layout: 
   const areaId = useWatch({ control, name: 'area_id' })
   const shippingMethodId = useWatch({ control, name: 'shipping_method_id' })
   const paymentMethod = useWatch({ control, name: 'payment_method' })
+  const [otherRecipient, setOtherRecipient] = useState(false)
   const contactName = useWatch({ control, name: 'name' })
   const contactPhone = useWatch({ control, name: 'phone' })
   const addressPhone = useWatch({ control, name: 'address_phone' })
@@ -311,11 +313,21 @@ function CheckoutForm({ layout, customer, addresses, options, cart }: { layout: 
     if (paymentMethod === 'cod' && ((selectedMethod && !selectedMethod.cod_allowed) || codUnavailable(current))) form.setValue('payment_method', '')
   }, [paymentMethod, selectedMethod, current, form])
 
-  // The recipient is the contact person until the shopper types another one.
+  // UX1: the recipient is the contact person (not asked twice) unless the shopper says someone else receives the order.
   useEffect(() => {
-    if (!form.getFieldState('recipient_name').isDirty) form.setValue('recipient_name', contactName)
-    if (!form.getFieldState('address_phone').isDirty) form.setValue('address_phone', contactPhone)
-  }, [contactName, contactPhone, form])
+    if (otherRecipient) return
+    form.setValue('recipient_name', contactName)
+    // As the contact number is read (Bengali digits, +88), so the hidden field is valid whenever the visible one is.
+    form.setValue('address_phone', phoneValid ? phoneNumber : contactPhone)
+    form.clearErrors(['recipient_name', 'address_phone'])
+  }, [otherRecipient, contactName, contactPhone, phoneValid, phoneNumber, form])
+  const changeRecipient = (other: boolean) => {
+    if (other) {
+      form.setValue('recipient_name', '')
+      form.setValue('address_phone', '')
+    }
+    setOtherRecipient(other)
+  }
 
   // After a failed attempt: the first field with an error (or the message) gets the focus.
   useEffect(() => {
@@ -409,6 +421,7 @@ function CheckoutForm({ layout, customer, addresses, options, cart }: { layout: 
           const field = formFieldFor(key)
           if (field && messages[0]) {
             form.setError(field, { type: 'server', message: messages[0] })
+            if (field === 'recipient_name' || field === 'address_phone') setOtherRecipient(true)
             mapped = true
           }
         }
@@ -433,6 +446,7 @@ function CheckoutForm({ layout, customer, addresses, options, cart }: { layout: 
 
   return (
     <section className={pageClass(layout)} data-testid="checkout-page">
+      {layout.heading && <CheckoutSteps current="checkout" />}
       {layout.heading && <h1 className="text-3xl font-extrabold lg:text-4xl">{t('checkout.page.title')}</h1>}
       {!customer && (
         <p className="mt-2 text-sm">
@@ -486,7 +500,7 @@ function CheckoutForm({ layout, customer, addresses, options, cart }: { layout: 
             <PickupSection form={form} points={pickupPoints} />
           ) : (
             <>
-              <AddressSection form={form} customer={customer} addresses={addresses} divisions={divisions} districts={districts} areas={areaList} />
+              <AddressSection form={form} recipient={{ other: otherRecipient, onChange: changeRecipient }} customer={customer} addresses={addresses} divisions={divisions} districts={districts} areas={areaList} />
               <DeliverySection
                 form={form}
                 methods={methods}
@@ -660,7 +674,10 @@ function PickupSection({ form, points }: { form: Form; points: PickupPoint[] }) 
   )
 }
 
-function AddressSection({ form, customer, addresses, divisions, districts, areas }: { form: Form; customer: Customer | null; addresses: CustomerAddress[]; divisions: GeoQuery; districts: GeoQuery; areas: DeliveryArea[] }) {
+/** UX1: whether someone other than the contact person receives the order. */
+type Recipient = { other: boolean; onChange: (other: boolean) => void }
+
+function AddressSection({ form, recipient, customer, addresses, divisions, districts, areas }: { form: Form; recipient: Recipient; customer: Customer | null; addresses: CustomerAddress[]; divisions: GeoQuery; districts: GeoQuery; areas: DeliveryArea[] }) {
   const sectionClass = useSectionClass()
   const choice = useWatch({ control: form.control, name: 'address_choice' })
   const errors = form.formState.errors
@@ -675,7 +692,7 @@ function AddressSection({ form, customer, addresses, divisions, districts, areas
         <h2 id="checkout-address" className={headingClass}>
           {t('checkout.address.heading')}
         </h2>
-        <NewAddressFields form={form} divisions={divisions} districts={districts} areas={areas} canSave={customer !== null} bookFull={false} />
+        <NewAddressFields form={form} recipient={recipient} divisions={divisions} districts={districts} areas={areas} canSave={customer !== null} bookFull={false} />
       </section>
     )
   }
@@ -708,14 +725,14 @@ function AddressSection({ form, customer, addresses, divisions, districts, areas
           {errorText(errors.address_choice.message)}
         </p>
       )}
-      {choice === NEW_ADDRESS && <NewAddressFields form={form} divisions={divisions} districts={districts} areas={areas} canSave bookFull={addresses.length >= MAX_ADDRESSES} />}
+      {choice === NEW_ADDRESS && <NewAddressFields form={form} recipient={recipient} divisions={divisions} districts={districts} areas={areas} canSave bookFull={addresses.length >= MAX_ADDRESSES} />}
     </fieldset>
   )
 }
 
 const selectClass = cn(inputClass, 'appearance-auto')
 
-function NewAddressFields({ form, divisions, districts, areas, canSave, bookFull }: { form: Form; divisions: GeoQuery; districts: GeoQuery; areas: DeliveryArea[]; canSave: boolean; bookFull: boolean }) {
+function NewAddressFields({ form, recipient, divisions, districts, areas, canSave, bookFull }: { form: Form; recipient: Recipient; divisions: GeoQuery; districts: GeoQuery; areas: DeliveryArea[]; canSave: boolean; bookFull: boolean }) {
   const { errors } = form.formState
   const { t } = useLocale()
   const errorText = useErrorText()
@@ -765,17 +782,25 @@ function NewAddressFields({ form, divisions, districts, areas, canSave, bookFull
   return (
     <div className="flex flex-col gap-4" data-testid="new-address">
       {divisions.isError && <FormAlert message={t('checkout.address.divisionsFailed')} />}
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" className="size-4 accent-sf-accent" checked={recipient.other} onChange={(event) => recipient.onChange(event.target.checked)} />
+        {t('checkout.address.otherRecipient')}
+      </label>
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField label={t('checkout.address.recipientName')} autoComplete="shipping name" maxLength={120} error={errorText(errors.recipient_name?.message)} {...form.register('recipient_name')} />
-        <TextField
-          label={t('checkout.address.recipientMobile')}
-          type="tel"
-          autoComplete="shipping tel"
-          placeholder={t('checkout.phonePlaceholder')}
-          maxLength={20}
-          error={errorText(errors.address_phone?.message)}
-          {...form.register('address_phone')}
-        />
+        {recipient.other && (
+          <>
+            <TextField label={t('checkout.address.recipientName')} autoComplete="shipping name" maxLength={120} error={errorText(errors.recipient_name?.message)} {...form.register('recipient_name')} />
+            <TextField
+              label={t('checkout.address.recipientMobile')}
+              type="tel"
+              autoComplete="shipping tel"
+              placeholder={t('checkout.phonePlaceholder')}
+              maxLength={20}
+              error={errorText(errors.address_phone?.message)}
+              {...form.register('address_phone')}
+            />
+          </>
+        )}
         {select(
           'division_id',
           t('checkout.address.division'),

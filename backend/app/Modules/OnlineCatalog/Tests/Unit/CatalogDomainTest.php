@@ -146,4 +146,13 @@ class CatalogDomainTest extends TestCase
         $this->assertLessThanOrEqual(120, strlen($long));
         $this->assertStringEndsWith('-2', $long);
     }
+
+    public function test_numeric_filter_values_go_up_and_the_others_keep_their_places(): void
+    {
+        $order = fn (string ...$values) => array_column(FacetCalculator::numbersAscending(array_map(fn (string $v) => ['value' => $v], $values)), 'value');
+
+        $this->assertSame(['S', 'M', 'XL', '32', '34', '39', '40', '42.5'], $order('S', 'M', 'XL', '40', '42.5', '39', '32', '34'));
+        $this->assertSame(['M', 'L', 'S'], $order('M', 'L', 'S'));
+        $this->assertSame([], $order());
+    }
 }

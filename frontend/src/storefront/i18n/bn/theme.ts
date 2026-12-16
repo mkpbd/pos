@@ -12,6 +12,7 @@ export const theme: Translations<typeof en> = {
   'theme.header.cartWithTotal': 'কার্ট, {items}, {total}',
   'theme.header.darkOn': 'ডার্ক মোড চালু করুন',
   'theme.header.darkOff': 'লাইট মোড চালু করুন',
+  'theme.header.appearance': 'লাইট / ডার্ক মোড',
 
   'theme.footer.about': 'আমাদের সম্পর্কে',
   'theme.footer.follow': 'আমাদের অনুসরণ করুন',

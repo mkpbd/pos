@@ -2,6 +2,7 @@
 
 namespace App\Modules\Cart\Application\Services;
 
+use App\Modules\Cart\Domain\CartExtras;
 use App\Modules\Cart\Domain\CartRules;
 use App\Modules\Cart\Infrastructure\Models\Cart;
 use App\Modules\Cart\Infrastructure\Models\CartItem;
@@ -12,9 +13,11 @@ use App\Modules\Promotions\Application\DTOs\PromotionQuote;
 use App\Modules\Sales\Domain\Discount;
 use App\Modules\Sales\Domain\SaleCalculator;
 use App\Modules\Sales\Domain\TaxMode;
+use App\Modules\Shared\Application\Contracts\StorefrontContentVersion;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Shared\Domain\ValueObjects\Decimal;
 use App\Modules\Shared\Domain\ValueObjects\Money;
+use App\Modules\Shipping\Application\Contracts\ShippingRates;
 
 /**
  * The one pricing path of the online cart (ADR-005): live catalog data (listing, price,
@@ -39,14 +42,40 @@ class CartPricer
         private readonly OrganizationDirectory $organizations,
         private readonly TenantContext $tenant,
         private readonly PromotionPricing $promotions,
+        private readonly ShippingRates $shipping,
+        private readonly StorefrontContentVersion $version,
     ) {}
 
     /**
-     * @return array<string, mixed> the cart as the storefront shows it
+     * The cart as the storefront shows it, with `savings_total` and `free_delivery` (CartExtras):
+     * information only, the delivery fee itself is decided at checkout.
+     *
+     * @return array<string, mixed>
      */
     public function price(?Cart $cart): array
     {
-        return $this->quote($cart)['cart'];
+        $quote = $this->quote($cart);
+        $view = $quote['cart'];
+
+        return [
+            ...$view,
+            'savings_total' => CartExtras::savings($quote['lines'], $view['discount_total'], $view['currency']),
+            // Nothing to aim for in an empty cart, nor when a promotion already waives the delivery fee.
+            'free_delivery' => $quote['lines'] === [] || $view['free_shipping'] !== null ? null : CartExtras::freeDelivery($this->deliveryZones(), $view['total']),
+        ];
+    }
+
+    /**
+     * The zones' free-delivery thresholds, cached until the store's shipping settings change.
+     *
+     * @return list<array{zone: string, free_over: ?string}>
+     */
+    private function deliveryZones(): array
+    {
+        return $this->version->remember($this->tenant->requireOrganization(), 'cart-delivery-zones', fn () => array_map(
+            fn (array $zone) => ['zone' => $zone['zone'], 'free_over' => $zone['free_over']],
+            $this->shipping->zoneOverview(),
+        ));
     }
 
     /**

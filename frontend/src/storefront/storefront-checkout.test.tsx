@@ -122,8 +122,10 @@ describe('checkout as a guest', () => {
     expect(screen.getByText('Choose a delivery address to see the delivery options.')).toBeInTheDocument()
 
     await fillGuestForm(user)
-    // The recipient follows the contact details until edited.
-    expect(screen.getByLabelText('Recipient name')).toHaveValue('Karim Uddin')
+    // UX1: the contact person receives the order; the name and number are not asked twice.
+    expect(screen.getByRole('checkbox', { name: 'Someone else will receive this order' })).not.toBeChecked()
+    expect(screen.queryByLabelText('Recipient name')).not.toBeInTheDocument()
+    expect(within(screen.getByRole('navigation', { name: 'Order steps' })).getByText('Checkout').closest('li')).toHaveAttribute('aria-current', 'step')
     expect(screen.queryByLabelText('Save this address to my account')).not.toBeInTheDocument()
 
     // The delivery methods of Dhaka; the first (server's choice) is selected and priced.
@@ -173,6 +175,46 @@ describe('checkout as a guest', () => {
     expect(screen.getByText('Please choose a district.')).toBeInTheDocument()
     expect(screen.getByText('Please choose a payment method.')).toBeInTheDocument()
     expect(screen.getByText('Please choose a delivery method.')).toBeInTheDocument()
+  })
+
+  it('asks for the recipient only when someone else receives the order, and goes back to the contact person', async () => {
+    const places: Body[] = []
+    serve({
+      routes: {
+        'POST /store/checkout': (init) => {
+          places.push(bodyOf(init))
+          return fail(422, 'VALIDATION_FAILED', 'Invalid', { 'address.recipient_name': ['This name is not allowed.'] })
+        },
+      },
+    })
+    renderRoutes(storefrontRoutes, '/checkout')
+    const user = userEvent.setup()
+    await fillGuestForm(user)
+    await user.click(await screen.findByRole('radio', { name: /Cash on delivery/ }))
+    const other = screen.getByRole('checkbox', { name: 'Someone else will receive this order' })
+    await user.click(other)
+    expect(screen.getByLabelText('Recipient name')).toHaveValue('')
+    await waitForReady()
+    await user.click(placeButton())
+    expect(await screen.findByText('Please enter the recipient’s name.')).toBeInTheDocument()
+    expect(places).toHaveLength(0)
+
+    await user.type(screen.getByLabelText('Recipient name'), 'Rina Akter')
+    await user.type(screen.getByLabelText('Recipient mobile number'), '01711000333')
+    await waitForReady()
+    await user.click(placeButton())
+    await waitFor(() => expect(places).toHaveLength(1))
+    expect(places[0]).toMatchObject({ contact: { name: 'Karim Uddin' }, address: { recipient_name: 'Rina Akter', phone: '01711000333' } })
+
+    // Unticked: the contact person again, and an error on the hidden name brings the fields back.
+    await user.click(other)
+    expect(screen.queryByLabelText('Recipient name')).not.toBeInTheDocument()
+    await waitForReady()
+    await user.click(placeButton())
+    await waitFor(() => expect(places).toHaveLength(2))
+    expect(places[1]).toMatchObject({ address: { recipient_name: 'Karim Uddin', phone: '01811223344' } })
+    expect(await screen.findByText('This name is not allowed.')).toBeInTheDocument()
+    expect(other).toBeChecked()
   })
 
   it('puts the server’s field errors on the fields and focuses the first', async () => {

@@ -34,7 +34,8 @@ function CountBadge({ count, testId }: { count: string; testId: string }) {
 export function HeaderActions({ cartTotal = false, className }: { cartTotal?: boolean; className?: string }) {
   return (
     <div className={cn('flex items-center gap-0.5 sm:gap-1', className)}>
-      <SchemeToggle />
+      {/* UX1: on phones the switch is in the menu drawer, so the store's name has room. */}
+      <SchemeToggle className="hidden sm:grid" />
       <AccountMenu />
       <WishlistLink />
       {cartTotal ? <CartTotalButton /> : <CartButton />}
@@ -46,14 +47,14 @@ export function HeaderActions({ cartTotal = false, className }: { cartTotal?: bo
  * D1: the sun / moon switch of a store that lets shoppers choose (theme dark mode `toggle`); nothing
  * otherwise. Shows the scheme the store isn't in; the choice is remembered in this browser.
  */
-export function SchemeToggle() {
+export function SchemeToggle({ className }: { className?: string }) {
   const toggle = darkModeOf(useStorefront().theme) === 'toggle'
   const scheme = useColorScheme()
   const { t } = useLocale()
   if (!toggle) return null
   const dark = scheme === 'dark'
   return (
-    <button type="button" className={iconButton} aria-label={t(dark ? 'theme.header.darkOff' : 'theme.header.darkOn')} onClick={() => chooseScheme(dark ? 'light' : 'dark')} data-testid="scheme-toggle">
+    <button type="button" className={cn(iconButton, className)} aria-label={t(dark ? 'theme.header.darkOff' : 'theme.header.darkOn')} onClick={() => chooseScheme(dark ? 'light' : 'dark')} data-testid="scheme-toggle">
       {dark ? <SunIcon aria-hidden className="size-6" /> : <MoonIcon aria-hidden className="size-6" />}
     </button>
   )

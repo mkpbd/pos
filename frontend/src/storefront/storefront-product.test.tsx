@@ -41,6 +41,7 @@ describe('product page', () => {
     // The summary's struck price (P1b: "Frequently bought together" repeats it for this item).
     expect(within(screen.getByTestId('product-summary')).getByText('৳500.00', { exact: false }).tagName).toBe('S')
     expect(within(page).getByText('−10 %')).toBeInTheDocument()
+    expect(screen.getByTestId('you-save')).toHaveTextContent('You save ৳50.00')
     expect(screen.getByTestId('availability')).toHaveTextContent('In stock')
     expect(screen.getByTestId('sku')).toHaveTextContent('TEE-RM')
     expect(screen.queryByText('Excl. VAT')).not.toBeInTheDocument()
@@ -214,6 +215,17 @@ const productSections: StoreSection[] = [
 ]
 
 describe('homepage product sections', () => {
+  it('keeps the grid columns when the products fill a row', async () => {
+    const products = ['a-juice', 'b-juice', 'c-juice'].map((slug) => productCard(slug))
+    mockApi({
+      'GET /store/bootstrap': ok(bootstrapFixture()),
+      'GET /store/homepage': ok({ sections: [{ id: 's-1', type: 'product_grid', title: 'Hot products', subtitle: null, config: { source: 'best_sellers', limit: 8, columns: 3 }, products }], preview: false }),
+    })
+    renderRoutes(storefrontRoutes)
+    const section = await screen.findByTestId('homepage-section')
+    expect(within(section).getByRole('list')).toHaveClass('grid', 'md:grid-cols-3')
+  })
+
   it('renders carousels, grids, tabs and category and brand strips', async () => {
     mockApi({ 'GET /store/bootstrap': ok(bootstrapFixture()), 'GET /store/homepage': ok({ sections: productSections, preview: false }) })
     renderRoutes(storefrontRoutes)
@@ -225,7 +237,9 @@ describe('homepage product sections', () => {
     const carousel = screen.getByRole('region', { name: 'Featured' })
     expect(within(carousel).getAllByTestId('product-card')).toHaveLength(2)
     expect(within(rendered[0]!).getByRole('link', { name: 'View all' })).toHaveAttribute('href', '/shop')
-    expect(within(rendered[1]!).getByRole('list').className).toContain('lg:grid-cols-5')
+    // UX1: fewer products than columns are centred at the width of a column.
+    expect(within(rendered[1]!).getByRole('list')).toHaveClass('justify-center')
+    expect(within(rendered[1]!).getByRole('listitem').className).toContain('lg:w-[calc((100%-5rem)/5)]')
 
     const tabs = within(rendered[2]!).getByRole('tablist', { name: 'New collection' })
     expect(within(tabs).getAllByRole('tab').map((t) => t.textContent)).toEqual(['New arrivals', 'On sale'])
@@ -238,11 +252,11 @@ describe('homepage product sections', () => {
     expect(within(rendered[3]!).getByText('12 products')).toBeInTheDocument()
     expect(within(rendered[4]!).getByRole('link', { name: 'Sunny' })).toHaveAttribute('href', '/brand/sunny')
 
-    // Strips that need no scrolling sit centred under their centred heading; product rails stay left-aligned.
+    // Rows that need no scrolling sit centred under their centred heading (UX1: product rails too).
     expect(within(rendered[3]!).getByRole('list')).toHaveAttribute('data-centered', 'true')
     expect(within(rendered[3]!).getByRole('list')).toHaveClass('justify-center')
     expect(within(rendered[4]!).getByRole('list')).toHaveAttribute('data-centered', 'true')
-    expect(within(carousel).getAllByRole('list')[0]!).not.toHaveAttribute('data-centered')
+    expect(within(carousel).getAllByRole('list')[0]!).toHaveAttribute('data-centered', 'true')
     // The first slide snaps flush with the content edge (scroll padding = the track's padding).
     expect(within(carousel).getAllByRole('list')[0]!).toHaveClass('scroll-px-1')
   })

@@ -455,4 +455,26 @@ class CheckoutTest extends TestCase
         $this->get('http://'.self::HOST.'/order/a/b')->assertNotFound();
         @unlink($shell);
     }
+
+    public function test_the_cart_says_how_far_free_delivery_is_and_what_it_saves(): void
+    {
+        $cart = $this->addToCart('SHIRT', 2)->json('data');
+        $this->assertSame(['0.00', ['zones' => ['Inside Dhaka'], 'free_over' => '2000.00', 'remaining' => '1100.00', 'percent' => 45]], [$cart['savings_total'], $cart['free_delivery']]);
+
+        // Compared with the same amount as the checkout (after VAT), so both agree on "free".
+        $this->addToCart('SHIRT', 2);
+        $cart = $this->addToCart('JUICE', 2)->json('data');
+        $this->assertSame(['2076.00', '0.00', 100], [$cart['total'], $cart['free_delivery']['remaining'], $cart['free_delivery']['percent']]);
+        $this->previewCheckout(['address' => ['district_id' => self::DHAKA], 'shipping_method_id' => $this->methods['inside']])->assertOk()->assertJsonPath('data.shipping_total', '0.00');
+
+        // A new threshold shows at once; without one there is nothing to aim for.
+        $this->actingAsUser($this->tenant['admin']);
+        $this->patchJson("/api/v1/shipping/methods/{$this->methods['inside']}", ['free_over' => '4152'])->assertOk();
+        $this->asVisitor();
+        $this->assertSame(['2076.00', 50], array_values(array_intersect_key($this->browse('GET', $this->storeUrl('cart'))->json('data.free_delivery'), ['remaining' => 1, 'percent' => 1])));
+        $this->actingAsUser($this->tenant['admin']);
+        $this->patchJson("/api/v1/shipping/methods/{$this->methods['inside']}", ['free_over' => null])->assertOk();
+        $this->asVisitor();
+        $this->assertNull($this->browse('GET', $this->storeUrl('cart'))->json('data.free_delivery'));
+    }
 }

@@ -4,6 +4,20 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### UX1 — Shop: clearer home, product, cart and checkout pages
+
+- Checkout: the name and mobile number are asked once. **Someone else will receive this order** shows the recipient's name and number; without it the contact person is the recipient. The order and the API are unchanged.
+- Cart and checkout show the steps **Cart → Checkout → Order placed** (standard pages; a page designed in the store builder keeps its own heading).
+- Cart and mini-cart: how much more to add for free delivery, with a progress bar, from the store's own delivery zones. Cart totals show **You save**.
+- An empty cart shows the products looked at recently.
+- Product page: **You save ৳…** next to the price. On phones the tabs scroll sideways instead of wrapping.
+- Themes whose cards and page have the same colour: cart and checkout boxes have a thin border, and the product page has no empty padding around it.
+- Home: a row with few products or reviews is centred instead of leaving a gap on the right.
+- Phones: the light / dark switch moved from the header into the menu, so the store's name is no longer cut.
+- Home and product pages show the shape of the page while loading.
+- Shop filters list numeric sizes in order (38, 39, 40).
+- API: the cart has `savings_total` and `free_delivery` (information only; the checkout decides the fee). No database change.
+
 ### Products — Type variant quantities in the grid, Enter saves
 
 - Products → Variants, prices & stock: an **Add qty** column on every variant. Type the quantities and press **Enter** (or **Save quantities**): they are added to the stock of the store in **Quantity goes to**, as one inventory adjustment. With a single store it is already chosen.

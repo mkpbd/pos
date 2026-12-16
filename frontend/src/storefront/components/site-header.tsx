@@ -119,7 +119,7 @@ function StandardHeader({ nameClassName = MOBILE_NAME.standard }: { nameClassNam
             {searchOpen ? <XIcon aria-hidden className="size-6" /> : <SearchIcon aria-hidden className="size-6" />}
           </button>
           <HeaderActions />
-          <MobileMenu storeName={store.name} items={mobileItems} />
+          <MobileMenu storeName={store.name} items={mobileItems} scheme />
         </div>
       </div>
       <div id="mobile-search" hidden={!searchOpen} className="border-t px-4 py-3 lg:hidden">
