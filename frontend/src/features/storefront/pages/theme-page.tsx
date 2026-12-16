@@ -445,21 +445,29 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="xl:col-span-2">
             <CardHeader>
               <CardTitle>{t('storeTheme.width.title')}</CardTitle>
               <CardDescription>{t('storeTheme.width.description')}</CardDescription>
             </CardHeader>
-            <CardContent className="grid gap-4 sm:grid-cols-2">
-              <Controller control={control} name="layout.full_width" render={({ field }) => (
-                <div className="flex items-start gap-2 sm:col-span-2">
-                  <Switch id="full-width" checked={field.value} onCheckedChange={field.onChange} disabled={!canManage} aria-describedby="full-width-hint" />
-                  <div className="flex flex-col gap-1">
-                    <Label htmlFor="full-width">{t('storeTheme.width.full')}</Label>
-                    <p id="full-width-hint" className="text-sm text-muted-foreground">{t('storeTheme.width.fullHint')}</p>
+            <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="flex flex-col gap-4 sm:col-span-2 lg:col-span-1">
+                <Controller control={control} name="layout.full_width" render={({ field }) => (
+                  <div className="flex items-start gap-2">
+                    <Switch id="full-width" checked={field.value} onCheckedChange={field.onChange} disabled={!canManage} aria-describedby="full-width-hint" />
+                    <div className="flex flex-col gap-1">
+                      <Label htmlFor="full-width">{t('storeTheme.width.full')}</Label>
+                      <p id="full-width-hint" className="text-sm text-muted-foreground">{t('storeTheme.width.fullHint')}</p>
+                    </div>
                   </div>
-                </div>
-              )} />
+                )} />
+                <Controller control={control} name="layout.sticky_header" render={({ field }) => (
+                  <div className="flex items-center gap-2">
+                    <Switch id="sticky-header" checked={field.value} onCheckedChange={field.onChange} disabled={!canManage} />
+                    <Label htmlFor="sticky-header">{t('storeTheme.width.sticky')}</Label>
+                  </div>
+                )} />
+              </div>
               <FormField label={t('storeTheme.width.content')} error={errors.layout?.container_width?.message} hint={fullWidth ? t('storeTheme.width.contentOff') : '960–1440'}>
                 {/* FW: readOnly (not disabled) so the value is still saved for when Full width is turned off. */}
                 <Input
@@ -473,17 +481,11 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
                   {...register('layout.container_width', { valueAsNumber: true })}
                 />
               </FormField>
-              <Controller control={control} name="layout.sticky_header" render={({ field }) => (
-                <div className="flex items-center gap-2 self-end pb-2">
-                  <Switch id="sticky-header" checked={field.value} onCheckedChange={field.onChange} disabled={!canManage} />
-                  <Label htmlFor="sticky-header">{t('storeTheme.width.sticky')}</Label>
-                </div>
-              )} />
               <Controller control={control} name="layout.size_guide_width" render={({ field }) => (
-                <div className="flex flex-col gap-1.5 sm:col-span-2">
+                <div className="flex flex-col gap-1.5">
                   <Label htmlFor="size-guide-width">{t('storeTheme.width.sizeGuide')}</Label>
                   <Select value={field.value} onValueChange={field.onChange} disabled={!canManage}>
-                    <SelectTrigger id="size-guide-width" className="w-full sm:w-72" aria-describedby="size-guide-width-hint"><SelectValue /></SelectTrigger>
+                    <SelectTrigger id="size-guide-width" className="w-full" aria-describedby="size-guide-width-hint"><SelectValue /></SelectTrigger>
                     <SelectContent>{SIZE_GUIDE_WIDTHS.map((o) => <SelectItem key={o} value={o}>{t(`storeTheme.width.sizeGuide.${o}`)}</SelectItem>)}</SelectContent>
                   </Select>
                   <p id="size-guide-width-hint" className="text-sm text-muted-foreground">{t('storeTheme.width.sizeGuideHint')}</p>

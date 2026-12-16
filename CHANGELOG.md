@@ -4,6 +4,10 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Store theme page — Page width card uses the full width
+
+- Online store → Theme: the **Page width** card is as wide as the **Layout** card below it, with its settings side by side in the same three columns. On a phone they stack. The settings themselves are unchanged.
+
 ### SC10d — Split one stock quantity over the variants
 
 - Variant grid, bulk bar: **Add stock (split total)**. Type the total and every selected variant gets an equal share: 20 over 5 variants is 4 each. The share is shown before applying.
