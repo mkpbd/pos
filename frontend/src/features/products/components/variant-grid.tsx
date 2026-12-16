@@ -20,6 +20,7 @@ import { StockAdjustDialog, type StockTarget } from '@/features/products/compone
 import { VariantExtras } from '@/features/products/components/variant-extras'
 import {
   applyBulk,
+  shareStock,
   barcodeErrorKey,
   bulkValueError,
   combinationCount,
@@ -68,8 +69,10 @@ type BulkId =
 /**
  * SC10b: "Set stock (counted)" opens the Adjust-stock dialog on "Set to counted" (an Inventory adjustment, not a grid edit).
  * SC10c: "Add stock (each)" opens it on "Add stock"; a quantity typed in the bulk bar fills every selected line.
+ * SC10d: "Add stock (split total)" shares one total equally over the selected variants. On new, unsaved rows both
+ * "Add stock" choices fill the opening-stock cells instead.
  */
-type StockChoice = 'stock:add' | 'stock:count'
+type StockChoice = 'stock:add' | 'stock:split' | 'stock:count'
 type BulkChoice = BulkId | StockChoice
 const STOCK_QUANTITY = /^\d{1,15}(\.\d{1,3})?$/
 const STOCK_WHOLE = /^\d{1,15}(\.0{1,3})?$/
@@ -118,7 +121,7 @@ export function VariantGrid({ product }: Props) {
   const canCompare = can('online_catalog.manage')
   const stockable = product.type === 'standard' && product.track_stock
   const simpleStock = stockable && !product.track_batches && !product.track_serials
-  const showStock = stockable && (product.variants.some((v) => v.stock) || (simpleStock && canAdjust))
+  const showStock = stockable && (product.variants.some((v) => v.stock) || canAdjust)
 
   const form = useForm<VariantGridValues>({ resolver: zodResolver(variantGridSchema), defaultValues: toGridValues(product) })
   const { errors, isDirty } = form.formState
@@ -131,7 +134,7 @@ export function VariantGrid({ product }: Props) {
   const [bulkValue, setBulkValue] = useState('')
   const [bulkError, setBulkError] = useState<string | null>(null)
   const [stockStore, setStockStore] = useState('')
-  const [adjusting, setAdjusting] = useState<{ targets: StockTarget[]; mode?: 'add' | 'count'; quantity?: string } | null>(null)
+  const [adjusting, setAdjusting] = useState<{ targets: StockTarget[]; mode?: 'add' | 'count'; quantity?: string; split?: boolean } | null>(null)
   const [generateError, setGenerateError] = useState<string | null>(null)
   /** ST2c: rows whose packs, quantity breaks and branch prices are open. */
   const [expanded, setExpanded] = useState<Set<number>>(new Set())
@@ -180,27 +183,52 @@ export function VariantGrid({ product }: Props) {
   }
 
   /** Saved, live rows are selected and the user may adjust stock: the bulk bar offers stock buttons. */
-  const canAdjustSelected = simpleStock && canAdjust && [...selected].some((i) => rows[i]?.id && !rows[i]?.removed)
-  const bulkId: BulkChoice = bulkChoice.startsWith('stock:') && !canAdjustSelected ? 'selling_price:set' : bulkChoice
-  const stockChoice = bulkId === 'stock:add' || bulkId === 'stock:count' ? bulkId : null
+  const selectedLive = [...selected].filter((i) => rows[i] && !rows[i].removed).sort((a, b) => a - b)
+  const canAdjustSelected = stockable && canAdjust && selectedLive.some((i) => rows[i]?.id)
+  /** Only new rows are selected: their stock is the opening stock, typed in the grid and saved with it. */
+  const openingSelected = simpleStock && canAdjust && selectedLive.length > 0 && selectedLive.every((i) => !rows[i]?.id)
+  const canAddSelected = canAdjustSelected || openingSelected
+  const bulkId: BulkChoice = bulkChoice.startsWith('stock:') && !(bulkChoice === 'stock:count' ? canAdjustSelected : canAddSelected) ? 'selling_price:set' : bulkChoice
+  const stockChoice = bulkId === 'stock:add' || bulkId === 'stock:split' || bulkId === 'stock:count' ? bulkId : null
+  const splittingStock = stockChoice === 'stock:split'
   const countingStock = stockChoice === 'stock:count'
   const bulk = BULK_ACTIONS.find((b) => b.id === bulkId) ?? BULK_ACTIONS[0]!
   const allowDecimal = product.unit?.allow_decimal ?? false
+  /** "Each variant gets 4", or who gets what when the total does not divide evenly. */
+  const splitShares = splittingStock && STOCK_QUANTITY.test(bulkValue.trim()) && (allowDecimal || STOCK_WHOLE.test(bulkValue.trim())) ? shareStock(bulkValue.trim(), selectedLive.length, allowDecimal) : null
+  const splitHigh = splitShares?.[0]
+  const splitLow = splitShares?.at(-1)
+  const splitPreview =
+    !splitShares || !splitHigh || !splitLow
+      ? null
+      : splitHigh === splitLow
+        ? t('products.grid.splitEven', { each: splitHigh })
+        : t('products.grid.splitUneven', { more: String(splitShares.filter((s) => s === splitHigh).length), high: splitHigh, less: String(splitShares.filter((s) => s === splitLow).length), low: splitLow })
   const applyBulkEdit = () => {
     if (stockChoice) {
       // SC10c: the bar's quantity (optional) goes on every selected line; the dialog still asks for the store.
       const quantity = bulkValue.trim()
       const error =
-        quantity === ''
+        quantity === '' && !splittingStock && !openingSelected
           ? null
           : !STOCK_QUANTITY.test(quantity) || (!countingStock && /^0+(\.0+)?$/.test(quantity))
             ? t(countingStock ? 'products.adjust.countedInvalid' : 'products.adjust.quantityInvalid')
             : !allowDecimal && !STOCK_WHOLE.test(quantity)
               ? t('products.adjust.wholeOnly')
-              : null
+              : splittingStock && selectedLive.some((i) => !rows[i]?.id) && !openingSelected
+                ? t('products.grid.splitMixed')
+                : splittingStock && !shareStock(quantity, selectedLive.length, allowDecimal)
+                  ? t('products.adjust.splitTooSmall', { count: selectedLive.length })
+                  : null
       setBulkError(error)
       if (error) return
-      setAdjusting({ targets: stockTargets(selected), mode: countingStock ? 'count' : 'add', quantity: quantity || undefined })
+      if (openingSelected) {
+        const shares = splittingStock ? shareStock(quantity, selectedLive.length, allowDecimal) : null
+        selectedLive.forEach((i, n) => form.setValue(`variants.${i}.opening_stock`, shares?.[n] ?? quantity, { shouldDirty: true }))
+        toast.success(t('products.grid.openingFilled', { count: selectedLive.length }))
+        return
+      }
+      setAdjusting({ targets: stockTargets(selected), mode: countingStock ? 'count' : 'add', quantity: quantity || undefined, split: splittingStock })
       return
     }
     const targets = [...selected].filter((i) => !rows[i]?.removed)
@@ -237,7 +265,7 @@ export function VariantGrid({ product }: Props) {
       .filter((i) => rows[i]?.id && !rows[i]?.removed)
       .sort((a, b) => a - b)
       .map((i) => ({ variant_id: rows[i]!.id!, label: rowLabel(rows[i]!, optionList), stock: product.variants.find((v) => v.id === rows[i]!.id)?.stock }))
-  const canAdjustStock = simpleStock && canAdjust && liveRows.some((i) => rows[i]?.id)
+  const canAdjustStock = stockable && canAdjust && liveRows.some((i) => rows[i]?.id)
 
   // Spreadsheet keys: arrows and Enter move between cells of the same column / row.
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -447,17 +475,18 @@ export function VariantGrid({ product }: Props) {
                 <SelectTrigger size="sm" aria-label={t('products.grid.bulkAction')} className="w-56"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {BULK_ACTIONS.filter((b) => !b.compare || canCompare).map((b) => <SelectItem key={b.id} value={b.id}>{t(`products.grid.bulk.${b.id}`)}</SelectItem>)}
-                  {canAdjustSelected && <SelectItem value="stock:add">{t('products.grid.bulk.stock:add')}</SelectItem>}
-                  {canAdjustSelected && <SelectItem value="stock:count">{t('products.grid.bulk.stock:count')}</SelectItem>}
+                  {canAddSelected && <SelectItem value="stock:add">{t('products.grid.bulk.stock:add')}</SelectItem>}
+                  {canAddSelected && <SelectItem value="stock:split">{t('products.grid.bulk.stock:split')}</SelectItem>}
+                  {canAdjustSelected && simpleStock && <SelectItem value="stock:count">{t('products.grid.bulk.stock:count')}</SelectItem>}
                 </SelectContent>
               </Select>
               {(stockChoice || bulk.action.kind !== 'active') && (
                 <div className="flex flex-col gap-1">
                   <Input
-                    aria-label={stockChoice ? t('products.grid.stockEach') : t('products.grid.bulkValue')}
+                    aria-label={splittingStock ? t('products.grid.stockTotal') : stockChoice ? t('products.grid.stockEach') : t('products.grid.bulkValue')}
                     className="h-7 w-28"
                     inputMode={stockChoice && !allowDecimal ? 'numeric' : 'decimal'}
-                    placeholder={stockChoice ? t('products.grid.stockEachPlaceholder') : bulk.action.kind === 'percent' ? t('products.grid.percentPlaceholder') : bulk.action.field === 'compare_at_price' || bulk.action.field === 'wholesale_price' ? t('products.grid.emptyClears') : '0.00'}
+                    placeholder={splittingStock ? t('products.grid.stockTotalPlaceholder') : stockChoice ? t('products.grid.stockEachPlaceholder') : bulk.action.kind === 'percent' ? t('products.grid.percentPlaceholder') : bulk.action.field === 'compare_at_price' || bulk.action.field === 'wholesale_price' ? t('products.grid.emptyClears') : '0.00'}
                     value={bulkValue}
                     aria-invalid={bulkError ? true : undefined}
                     onChange={(e) => setBulkValue(e.target.value)}
@@ -469,6 +498,7 @@ export function VariantGrid({ product }: Props) {
                     }}
                   />
                   {bulkError && <p className="text-xs text-destructive">{bulkError}</p>}
+                  {!bulkError && splitPreview && <p className="text-xs text-muted-foreground" aria-live="polite" data-testid="split-preview">{splitPreview}</p>}
                 </div>
               )}
               <Button type="button" size="sm" onClick={applyBulkEdit}>{countingStock && bulkValue.trim() === '' ? t('products.grid.countStock') : t('products.grid.applyTo', { count: selected.size })}</Button>
@@ -553,7 +583,7 @@ export function VariantGrid({ product }: Props) {
                             <span className="inline-flex items-center gap-1">
                               <span className={cn('tabular-nums', low && 'font-semibold text-warning-soft-foreground')}>{stock ?? '—'}</span>
                               {low && <span className="sr-only">{t('products.grid.low')}</span>}
-                              {simpleStock && canAdjust && (
+                              {canAdjust && (
                                 <Button
                                   type="button"
                                   variant="ghost"
@@ -645,7 +675,7 @@ export function VariantGrid({ product }: Props) {
             </Button>
           </div>
         </form>
-        {adjusting && <StockAdjustDialog productId={product.id} targets={adjusting.targets} initialMode={adjusting.mode} initialQuantity={adjusting.quantity} allowDecimal={allowDecimal} onClose={() => setAdjusting(null)} />}
+        {adjusting && <StockAdjustDialog productId={product.id} targets={adjusting.targets} initialMode={adjusting.mode} initialQuantity={adjusting.quantity} initialSplit={adjusting.split} trackBatches={product.track_batches} trackSerials={product.track_serials} allowDecimal={allowDecimal} onClose={() => setAdjusting(null)} />}
       </CardContent>
     </Card>
   )

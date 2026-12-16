@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { decimalPattern, MONEY_PATTERN, compareDecimal, trimDecimal } from '@/lib/money'
+import { MONEY_PATTERN, compareDecimal, decimalPattern, isZeroDecimal, splitDecimal, trimDecimal } from '@/lib/money'
 import type { Product, ProductVariant, VariantGridInput, VariantPack } from '@/features/products/api'
 import { translate } from '@/i18n/use-i18n'
 import { say } from '@/i18n/zod-messages'
@@ -414,4 +414,10 @@ export function gridErrorKey(key: string, rowOf: number[]): string {
 export function parseClipboard(text: string): string[][] {
   const lines = text.replace(/\r\n?/g, '\n').replace(/\n$/, '').split('\n')
   return lines.map((line) => line.split('\t').map((c) => c.trim()))
+}
+
+/** SC10d: `total` in equal shares, one per variant; null when there is not enough for every variant to get some. */
+export function shareStock(total: string, variants: number, allowDecimal: boolean): string[] | null {
+  const shares = splitDecimal(total, variants, allowDecimal ? 3 : 0)
+  return shares.some((s) => isZeroDecimal(s)) ? null : shares
 }

@@ -95,6 +95,18 @@ export function sumDecimals(values: string[], scale = 2): string {
   return values.reduce((sum, v) => addDecimal(sum, /^-?\d+(\.\d+)?$/.test(v.trim()) ? v.trim() : '0', scale), fromScaled(0n, scale))
 }
 
+/**
+ * A total in `parts` equal shares that add up to it exactly: "20" in 5 → five "4"; "20" in 3 whole
+ * units (scale 0) → "7", "7", "6" (what is left over goes to the first ones). Non-negative totals.
+ */
+export function splitDecimal(total: string, parts: number, scale = 3): string[] {
+  if (parts < 1) return []
+  const all = toScaled(total, scale)
+  const share = all / BigInt(parts)
+  const extra = Number(all % BigInt(parts))
+  return Array.from({ length: parts }, (_, i) => trimDecimal(fromScaled(i < extra ? share + 1n : share, scale)))
+}
+
 /** True for "0", "0.00", "-0.000"… (no float parsing). */
 export function isZeroDecimal(value: string | null | undefined): boolean {
   return /^-?0*(\.0*)?$/.test((value ?? '').trim())

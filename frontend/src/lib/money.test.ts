@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { compareDecimal, formatMoney, formatRange, MONEY_PATTERN, subtractDecimal, trimDecimal } from '@/lib/money'
+import { compareDecimal, formatMoney, formatRange, MONEY_PATTERN, splitDecimal, subtractDecimal, sumDecimals, trimDecimal } from '@/lib/money'
 
 describe('money', () => {
+  it('splits a total in equal shares that add up to it exactly', () => {
+    expect(splitDecimal('20', 5, 0)).toEqual(['4', '4', '4', '4', '4'])
+    expect(splitDecimal('20', 3, 0)).toEqual(['7', '7', '6'])
+    expect(splitDecimal('2', 3, 0)).toEqual(['1', '1', '0'])
+    expect(splitDecimal('1', 3)).toEqual(['0.334', '0.333', '0.333'])
+    expect(sumDecimals(splitDecimal('10.5', 7), 3)).toBe('10.500')
+    expect(splitDecimal('5', 0)).toEqual([])
+  })
+
   it('formats decimal strings exactly, without float rounding', () => {
     expect(formatMoney('1234.5')).toBe('1,234.50')
     expect(formatMoney('0.1')).toBe('0.10')

@@ -4,6 +4,18 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### SC10d — Split one stock quantity over the variants
+
+- Variant grid, bulk bar: **Add stock (split total)**. Type the total and every selected variant gets an equal share: 20 over 5 variants is 4 each. The share is shown before applying.
+- When a whole-unit total does not divide evenly, the first variants get one more (20 over 3: 7, 7, 6), so the shares always add up to the total. A total too small to give every variant some is refused.
+- **Adjust stock** has both choices next to the quantity: **Same for each** and **Split equally**.
+- For new variants that are not saved yet, both "Add stock" choices fill the opening-stock column.
+- Products that track batches or serial numbers can now get stock from the grid too:
+  - batches: one batch number (and optional expiry date) for the whole addition;
+  - serial numbers: one serial per unit, entered per variant;
+  - removing and counting their stock stays under Inventory → Adjustments.
+- No API change: the grid posts the same inventory adjustment as before.
+
 ### Products list — Edit button
 
 - Every row of the Products list has an **Edit** button for staff who may edit products. Before, only the product name opened the editor, which was easy to miss.
