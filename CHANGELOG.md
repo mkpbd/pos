@@ -4,6 +4,19 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### UX2 — Admin: Online store pages
+
+- Navigation: the 13 tabs in one line are now five groups (**Settings**, **Design**, **Catalogue**, **Delivery & payment** and, while AI is on, **AI**) with the pages of the open group below. Couriers and Pickup points moved into Delivery & payment. Groups without a page you may open are hidden; addresses and permissions are unchanged.
+- Tab rows that scroll sideways (also in Inventory, Purchasing and other modules) bring the current page into view.
+- Settings & domains: two even columns, the store itself on the left and ordering rules on the right. The domain list no longer cuts off its Remove button.
+- Payments: a method that is switched off shows only its switch; switching it on opens its details.
+- Theme: a menu of the page's parts stays in view. On phones the presets show two in a row.
+- Menus: Undo, Discard and **Save items** stay at the bottom of the screen. On wide screens "Add to menu" is beside the items and stays in view; before, it was always above them.
+- Homepage and Banners on phones: the name has its own line and is no longer covered by the status and buttons.
+- Page builder: the page's menu is no longer hidden behind the top bar; on phones it is one line and the looks show two in a row.
+- Festivals: the date is beside the name on phones, and the note about expected dates is shown once.
+- No API or database change.
+
 ### UX2 — Admin: Web orders and shipping
 
 - Web orders list: the search is kept in the address with the tab, filters and page, and Back from an order returns to the same list.

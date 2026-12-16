@@ -11,7 +11,6 @@ import { useAuth } from '@/features/auth/use-auth'
 import { useDeleteMethodMutation, useDeleteZoneMutation, useDistrictsQuery, useShippingZonesQuery, type ShippingMethod, type ShippingZone } from '@/features/shipping/api'
 import { AreasDialog } from '@/features/shipping/components/areas-dialog'
 import { MethodDialog } from '@/features/shipping/components/method-dialog'
-import { ShippingTabs } from '@/features/shipping/components/shipping-tabs'
 import { ZoneDialog } from '@/features/shipping/components/zone-dialog'
 import { feeSummary, uncoveredDistricts, weightSummary } from '@/features/shipping/shipping'
 import { etaLabel } from '@/features/web-orders/orders'
@@ -138,7 +137,6 @@ export function ShippingPage() {
   return (
     <div className="flex flex-col gap-6">
       <StorefrontHeader />
-      <ShippingTabs />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-2xl text-sm text-muted-foreground">{t('shipping.zones.intro')}</p>
         <Button className="max-sm:w-full" onClick={() => setEditingZone(null)}><PlusIcon data-icon="inline-start" /> {t('shipping.zones.new')}</Button>

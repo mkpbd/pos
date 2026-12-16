@@ -60,7 +60,7 @@ describe('domains: opens on', () => {
     })
     renderRoutes(routes, '/storefront')
 
-    expect(await screen.findByRole('columnheader', { name: 'Opens on' })).toBeInTheDocument()
+    expect(await screen.findByText('Opens on')).toBeInTheDocument()
     await waitFor(() => expect(screen.getByText('Eid offer')).toBeInTheDocument())
     expect(screen.queryByRole('combobox', { name: /opens on/ })).not.toBeInTheDocument()
   })

@@ -59,7 +59,7 @@ function FestivalRow({ festival, today, timeZone, canManage, onOpen }: {
   const note = lang === 'bn' ? (next.note_bn ?? next.note) : (next.note ?? next.note_bn)
   const nameId = `festival-${festival.key}-name`
   return (
-    <li className="flex flex-col gap-3 py-4 sm:flex-row sm:items-start" data-testid={`festival-${festival.key}`} aria-labelledby={nameId}>
+    <li className="flex flex-wrap items-start gap-3 py-4" data-testid={`festival-${festival.key}`} aria-labelledby={nameId}>
       <DateTile festival={festival} lang={lang} />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <h3 id={nameId} className="flex flex-wrap items-baseline gap-x-2 text-base font-semibold">
@@ -84,12 +84,8 @@ function FestivalRow({ festival, today, timeZone, canManage, onOpen }: {
             </Badge>
           )}
         </div>
-        {next.expected && (
-          <p className="text-sm text-muted-foreground">
-            {t('expected.help')}
-            {note ? ` ${note}` : ''}
-          </p>
-        )}
+        {/* What "expected" means is said once, above the list. */}
+        {next.expected && note && <p className="text-sm text-muted-foreground">{note}</p>}
         {!festival.sale_wording && <p className="text-sm text-muted-foreground">{t('tribute')}</p>}
         {setup && (
           <p className="text-sm text-muted-foreground" data-testid="festival-window">
@@ -99,7 +95,7 @@ function FestivalRow({ festival, today, timeZone, canManage, onOpen }: {
         )}
       </div>
       {canManage && (
-        <div className="flex shrink-0 flex-wrap gap-2 sm:flex-col sm:items-stretch">
+        <div className="flex shrink-0 flex-wrap gap-2 max-sm:w-full max-sm:pl-[4.75rem] sm:flex-col sm:items-stretch">
           {status === 'drafts_ready' && (
             <Button size="sm" aria-label={t('action.reviewAria', { name: primary })} onClick={() => onOpen({ festival, mode: 'review' })}>
               <SendIcon aria-hidden /> {t('action.review')}
@@ -142,6 +138,9 @@ function FestivalsScreen() {
           <p className="text-sm text-muted-foreground">{t('page.intro')}</p>
         </div>
       </div>
+      <p className="flex items-start gap-2 text-sm text-muted-foreground">
+        <CalendarHeartIcon className="mt-0.5 size-4 shrink-0" aria-hidden /> {t('expected.help')}
+      </p>
       {!canManage && <p className="text-sm text-muted-foreground">{t('noManage')}</p>}
       {festivals.isPending ? (
         <LoadingState rows={4} label={t('list.loading')} />
@@ -156,9 +155,6 @@ function FestivalsScreen() {
           ))}
         </ul>
       )}
-      <p className="flex items-center gap-2 text-sm text-muted-foreground">
-        <CalendarHeartIcon className="size-4" aria-hidden /> {t('expected.help')}
-      </p>
       <FestivalDialog request={live} timeZone={timeZone} canManage={canManage} canPublish={canPublish} onClose={() => setRequest(null)} />
     </section>
   )

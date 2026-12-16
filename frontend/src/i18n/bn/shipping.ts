@@ -2,7 +2,6 @@ import type { Translations } from '@/lib/i18n/types'
 import type { shipping as en } from '../en/shipping'
 
 export const shipping: Translations<typeof en> = {
-  'shipping.tabsLabel': 'ডেলিভারি সেটিংস',
   'shipping.cancel': 'বাতিল',
   'shipping.close': 'বন্ধ করুন',
   'shipping.delete': 'মুছুন',

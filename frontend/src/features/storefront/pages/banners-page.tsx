@@ -77,23 +77,25 @@ function PlacementCard({ placement, banners, canManage, onEdit, onAdd, onDelete 
         ) : (
           <ol className="flex flex-col divide-y" aria-label={t('storeAdmin.banners.list', { placement: BANNER_PLACEMENT_LABELS[placement] })}>
             {banners.map((b, i) => (
-              <li key={b.id} className="flex flex-wrap items-center gap-3 py-3">
+              <li key={b.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
                 <MediaThumb id={b.desktop_media_id} byId={byId} className="h-14 w-24" />
                 <div className="min-w-0 flex-1">
                   <p className="font-medium">{b.name}</p>
                   <p className="truncate text-sm text-muted-foreground">{b.title ?? t('storeAdmin.banners.noHeadline')}</p>
                   {placement === 'popup' && <p className="text-sm text-muted-foreground">{popupSummary(b)}</p>}
                 </div>
-                {placement === 'popup' && b.is_live && b.id !== shownPopupId && <Badge variant="outline">{t('storeAdmin.banners.popupHidden')}</Badge>}
-                <BannerStatus banner={b} />
-                {canManage && (
-                  <div className="flex items-center">
-                    <Button variant="ghost" size="icon-sm" aria-label={t('storeAdmin.action.moveUp', { name: b.name })} disabled={i === 0 || reorder.isPending} onClick={() => move(i, -1)}><ArrowUpIcon /></Button>
-                    <Button variant="ghost" size="icon-sm" aria-label={t('storeAdmin.action.moveDown', { name: b.name })} disabled={i === banners.length - 1 || reorder.isPending} onClick={() => move(i, 1)}><ArrowDownIcon /></Button>
-                    <Button variant="ghost" size="icon-sm" aria-label={t('storeAdmin.action.editName', { name: b.name })} onClick={() => onEdit(b)}><PencilIcon /></Button>
-                    <Button variant="ghost" size="icon-sm" aria-label={t('storeAdmin.action.delete', { name: b.name })} onClick={() => onDelete(b)}><Trash2Icon /></Button>
-                  </div>
-                )}
+                <div className="flex flex-wrap items-center justify-between gap-2 max-md:w-full">
+                  {placement === 'popup' && b.is_live && b.id !== shownPopupId && <Badge variant="outline">{t('storeAdmin.banners.popupHidden')}</Badge>}
+                  <BannerStatus banner={b} />
+                  {canManage && (
+                    <div className="flex items-center">
+                      <Button variant="ghost" size="icon-sm" aria-label={t('storeAdmin.action.moveUp', { name: b.name })} disabled={i === 0 || reorder.isPending} onClick={() => move(i, -1)}><ArrowUpIcon /></Button>
+                      <Button variant="ghost" size="icon-sm" aria-label={t('storeAdmin.action.moveDown', { name: b.name })} disabled={i === banners.length - 1 || reorder.isPending} onClick={() => move(i, 1)}><ArrowDownIcon /></Button>
+                      <Button variant="ghost" size="icon-sm" aria-label={t('storeAdmin.action.editName', { name: b.name })} onClick={() => onEdit(b)}><PencilIcon /></Button>
+                      <Button variant="ghost" size="icon-sm" aria-label={t('storeAdmin.action.delete', { name: b.name })} onClick={() => onDelete(b)}><Trash2Icon /></Button>
+                    </div>
+                  )}
+                </div>
               </li>
             ))}
           </ol>

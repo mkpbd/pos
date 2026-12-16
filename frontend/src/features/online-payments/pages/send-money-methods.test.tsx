@@ -39,8 +39,11 @@ describe('BD1c Send Money payment methods', () => {
     expect(screen.getByRole('heading', { name: 'bKash, Nagad and Rocket — Send Money' })).toBeInTheDocument()
 
     const bkash = screen.getByRole('form', { name: 'bKash (Send Money) settings' })
-    expect(within(bkash).getByRole('radio', { name: 'Personal' })).toBeChecked()
+    // A method that is off shows only its switch; switching it on opens its details.
+    expect(within(bkash).queryByLabelText('Receiving number')).not.toBeInTheDocument()
+    expect(within(bkash).queryByRole('button')).not.toBeInTheDocument()
     await user.click(within(bkash).getByRole('switch', { name: 'Offer bKash (Send Money) at checkout' }))
+    expect(within(bkash).getByRole('radio', { name: 'Personal' })).toBeChecked()
     await user.click(within(bkash).getByRole('button', { name: 'Save bKash (Send Money)' }))
     expect(await within(bkash).findByText('Enter the number customers send the money to.')).toBeInTheDocument()
 
@@ -79,6 +82,7 @@ describe('BD1c Send Money payment methods', () => {
     renderRoutes(routes, '/storefront/payments')
 
     const nagad = await screen.findByRole('form', { name: 'Nagad (Send Money) settings' })
+    await user.click(within(nagad).getByRole('switch'))
     await user.type(within(nagad).getByLabelText('Receiving number'), '01812345678')
     await user.click(within(nagad).getByRole('button', { name: 'Save Nagad (Send Money)' }))
     expect(await within(nagad).findByText('This number cannot receive Send Money.')).toBeInTheDocument()

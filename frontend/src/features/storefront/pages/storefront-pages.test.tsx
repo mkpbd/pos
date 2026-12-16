@@ -58,7 +58,7 @@ describe('online store admin', () => {
     await user.type(screen.getByLabelText('New domain'), ' shop.example.com ')
     await user.click(screen.getByRole('button', { name: 'Add domain' }))
     await waitFor(() => expect(added).toEqual({ host: 'shop.example.com' }))
-    expect(await screen.findByRole('cell', { name: 'shop.example.com' })).toBeInTheDocument()
+    expect(await within(await screen.findByRole('list', { name: 'Domains' })).findByText('shop.example.com')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /https:\/\/shop\.example\.com/ })).toHaveAttribute('href', 'https://shop.example.com')
 
     await user.click(screen.getByRole('switch', { name: 'Store open to customers' }))

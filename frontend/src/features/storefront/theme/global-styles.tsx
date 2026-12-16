@@ -124,7 +124,7 @@ export function GlobalStylesPanel({ settings, onChange, disabled = false, errors
 
   return (
     <div className={cn('flex flex-col', variant === 'page' ? 'gap-6' : 'gap-0 divide-y')} data-testid="global-styles">
-      <Group variant={variant} title={t('storeTheme.palettes.title')} description={t('storeTheme.palettes.description')}>
+      <Group id="theme-colours" variant={variant} title={t('storeTheme.palettes.title')} description={t('storeTheme.palettes.description')}>
         <div role="group" aria-label={t('storeTheme.palettes.title')} className="grid grid-cols-2 gap-2 @lg:grid-cols-4">
           {PREDEFINED_PALETTES.map((p) => {
             const active = paletteMatches(colors, p)
@@ -171,7 +171,7 @@ export function GlobalStylesPanel({ settings, onChange, disabled = false, errors
         <PaletteEditor palette={palette} onChange={setPalette} disabled={disabled} suggestion={colors.primary} errors={errors} />
       </Group>
 
-      <Group variant={variant} title={t('storeTheme.fonts.title')} description={t('storeTheme.fonts.description')}>
+      <Group id="theme-fonts" variant={variant} title={t('storeTheme.fonts.title')} description={t('storeTheme.fonts.description')}>
         <FontsSection typography={typography} onChange={setTypography} disabled={disabled} errors={errors} />
       </Group>
 
@@ -189,7 +189,7 @@ export function GlobalStylesPanel({ settings, onChange, disabled = false, errors
         <TypePreview typography={typography} colors={resolved} fonts={typography} buttonStyle={shape.button_style} />
       </Group>
 
-      <Group variant={variant} title={t('storeTheme.buttons.title')}>
+      <Group id="theme-buttons" variant={variant} title={t('storeTheme.buttons.title')}>
         <div className="grid gap-4 @lg:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <ControlLabel label={t('storeTheme.buttons.shape')} tooltip={t('storeTheme.buttons.shape.tip')} />
@@ -231,10 +231,11 @@ export function GlobalStylesPanel({ settings, onChange, disabled = false, errors
   )
 }
 
-function Group({ variant, title, description, action, children }: { variant: 'page' | 'drawer'; title: string; description?: string; action?: ReactNode; children: ReactNode }) {
+/** `id`: where the theme page's menu jumps to. */
+function Group({ id, variant, title, description, action, children }: { id?: string; variant: 'page' | 'drawer'; title: string; description?: string; action?: ReactNode; children: ReactNode }) {
   if (variant === 'page') {
     return (
-      <Card className="@container">
+      <Card id={id} className="@container scroll-mt-32">
         <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
           <div className="flex flex-col gap-1.5">
             <CardTitle>{title}</CardTitle>

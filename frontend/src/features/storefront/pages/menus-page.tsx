@@ -64,7 +64,8 @@ function MenuEditor({ menu, canManage, onDeleted }: { menu: MenuDetail; canManag
   const [deleting, setDeleting] = useState(false)
 
   return (
-    <Card>
+    // overflow-visible: the card would otherwise hold its sticky parts ("Add to menu", the save bar).
+    <Card className="overflow-visible">
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2">
           {menu.name} <Badge variant="outline">{enumLabel(t, 'storeAdmin.menuLocation', menu.location, menu.location_label)}</Badge>
@@ -101,7 +102,7 @@ function MenuEditor({ menu, canManage, onDeleted }: { menu: MenuDetail; canManag
           </div>
         )}
 
-        <MenuItemsEditor menu={menu} canManage={canManage} />
+        <div className="[--menu-palette-top:calc(var(--topbar-height)+0.5rem)]"><MenuItemsEditor menu={menu} canManage={canManage} /></div>
 
         <ConfirmDialog
           open={deleting}
@@ -147,7 +148,7 @@ export function MenusPage() {
       ) : menus.error ? (
         <ErrorState error={menus.error} onRetry={() => menus.refetch()} />
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[18rem_1fr]">
+        <div className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
           <nav aria-label={t('storeAdmin.menus.locations')}>
             <ul className="flex flex-col gap-1">
               {MENU_LOCATIONS.map((location) => {

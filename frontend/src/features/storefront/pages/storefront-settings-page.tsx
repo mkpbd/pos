@@ -15,7 +15,6 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
 import { useCan } from '@/features/auth/use-auth'
 import { useBranchesQuery } from '@/features/branches/api'
@@ -472,7 +471,7 @@ function EntryPathCell({ domain, canManage, pages }: { domain: StorefrontDomain;
         )
       }}
     >
-      <SelectTrigger className="w-full min-w-40 sm:w-56" aria-label={t('storeAdmin.domains.opensOnLabel', { host: domain.host })}><SelectValue /></SelectTrigger>
+      <SelectTrigger className="w-full sm:w-72" aria-label={t('storeAdmin.domains.opensOnLabel', { host: domain.host })}><SelectValue /></SelectTrigger>
       <SelectContent>
         <SelectItem value={HOME}>{t('storeAdmin.domains.home')}</SelectItem>
         {options.map((p) => <SelectItem key={p.path} value={p.path}>{p.title} ({p.path})</SelectItem>)}
@@ -522,42 +521,35 @@ function DomainsCard({ domains, canManage }: { domains: StorefrontDomain[]; canM
         {domains.length === 0 ? (
           <EmptyState title={t('storeAdmin.domains.empty')} description={t('storeAdmin.domains.emptyHint')} />
         ) : (
-          <div className="overflow-x-auto rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('storeAdmin.domains.host')}</TableHead>
-                  <TableHead>{t('storeAdmin.domains.role')}</TableHead>
-                  <TableHead>{t('storeAdmin.domains.opensOn')}</TableHead>
-                  {canManage && <TableHead className="w-48"><span className="sr-only">{t('storeAdmin.domains.actions')}</span></TableHead>}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {domains.map((d) => (
-                  <TableRow key={d.id}>
-                    <TableCell className="font-medium">{d.host}</TableCell>
-                    <TableCell>{d.is_primary ? <Badge variant="soft">{t('storeAdmin.domains.primary')}</Badge> : <span className="text-muted-foreground">{t('storeAdmin.domains.alias')}</span>}</TableCell>
-                    <TableCell><EntryPathCell domain={d} canManage={canManage} pages={campaignPages} /></TableCell>
-                    {canManage && (
-                      <TableCell className="text-right">
-                        {!d.is_primary && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            disabled={makePrimary.isPending}
-                            onClick={() => makePrimary.mutate(d.id, { onSuccess: () => toast.success(t('storeAdmin.domains.nowPrimary', { host: d.host })), onError: (e) => toast.error(errorMessage(e)) })}
-                          >
-                            <StarIcon data-icon="inline-start" /> {t('storeAdmin.domains.makePrimary')}
-                          </Button>
-                        )}
-                        <Button variant="ghost" size="icon-sm" aria-label={t('storeAdmin.action.remove', { name: d.host })} onClick={() => setRemoving(d)}><Trash2Icon /></Button>
-                      </TableCell>
-                    )}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+          <ul className="divide-y rounded-md border" aria-label={t('storeAdmin.domains.title')}>
+            {domains.map((d) => (
+              <li key={d.id} className="flex flex-col gap-2 p-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="min-w-0 font-medium break-all">{d.host}</span>
+                  <Badge variant={d.is_primary ? 'soft' : 'outline'}>{t(d.is_primary ? 'storeAdmin.domains.primary' : 'storeAdmin.domains.alias')}</Badge>
+                  {canManage && (
+                    <div className="ml-auto flex items-center">
+                      {!d.is_primary && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={makePrimary.isPending}
+                          onClick={() => makePrimary.mutate(d.id, { onSuccess: () => toast.success(t('storeAdmin.domains.nowPrimary', { host: d.host })), onError: (e) => toast.error(errorMessage(e)) })}
+                        >
+                          <StarIcon data-icon="inline-start" /> {t('storeAdmin.domains.makePrimary')}
+                        </Button>
+                      )}
+                      <Button variant="ghost" size="icon-sm" aria-label={t('storeAdmin.action.remove', { name: d.host })} onClick={() => setRemoving(d)}><Trash2Icon /></Button>
+                    </div>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                  <span className="text-muted-foreground">{t('storeAdmin.domains.opensOn')}</span>
+                  <EntryPathCell domain={d} canManage={canManage} pages={campaignPages} />
+                </div>
+              </li>
+            ))}
+          </ul>
         )}
 
         {canManage && (
@@ -608,21 +600,24 @@ export function StorefrontSettingsPage() {
       ) : settings.error || domains.error ? (
         <ErrorState error={settings.error ?? domains.error} onRetry={() => void Promise.all([settings.refetch(), domains.refetch()])} />
       ) : (
-        <div className="grid gap-6 lg:grid-cols-2">
-          <div className="flex flex-col gap-6">
+        // UX2: the store itself on the left (address, name, search, languages); ordering rules on the right.
+        <div className="grid items-start gap-6 lg:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-6">
             <StatusCard settings={settings.data} primary={domains.data.find((d) => d.is_primary)} canManage={canManage} />
+            <DomainsCard domains={domains.data} canManage={canManage} />
             <DetailsCard settings={settings.data} canManage={canManage} />
             <SearchEnginesCard settings={settings.data} canManage={canManage} />
             <LanguagesCard settings={settings.data} canManage={canManage} />
+            {/* P2b: keyed by the saved number so the field shows the server's form after saving. */}
+            <SharingCard key={settings.data.whatsapp_number ?? ''} settings={settings.data} canManage={canManage} />
+          </div>
+          <div className="flex min-w-0 flex-col gap-6">
             <AvailabilityCard settings={settings.data} canManage={canManage} />
             <CheckoutCard settings={settings.data} canManage={canManage} />
             <ShopperEmailsCard settings={settings.data} canManage={canManage} />
             <CodReviewCard settings={settings.data} canManage={canManage} />
             <CodAdvanceCard settings={settings.data} canManage={canManage} />
-            {/* P2b: keyed by the saved number so the field shows the server's form after saving. */}
-            <SharingCard key={settings.data.whatsapp_number ?? ''} settings={settings.data} canManage={canManage} />
           </div>
-          <DomainsCard domains={domains.data} canManage={canManage} />
         </div>
       )}
     </div>

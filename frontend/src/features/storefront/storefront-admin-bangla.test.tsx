@@ -58,7 +58,7 @@ describe('Online store settings in Bangla (BN3b)', () => {
     expect(await screen.findByRole('heading', { name: 'অনলাইন স্টোর' })).toBeInTheDocument()
     expect(await screen.findByText('দোকানের তথ্য')).toBeInTheDocument()
     expect(screen.getByText('বন্ধ', { selector: '[data-slot="badge"]' })).toBeInTheDocument()
-    expect(screen.getByRole('cell', { name: 'berrykids.com.bd' })).toBeInTheDocument()
+    expect(within(screen.getByRole('list', { name: bn['storeAdmin.domains.title'] })).getByText('berrykids.com.bd')).toBeInTheDocument()
     expect(screen.getByText('প্রধান')).toBeInTheDocument()
     expect(await screen.findByText('পাঠানো 12 · অর্ডার হয়েছে 3 (30 দিন)')).toBeInTheDocument()
     expect(screen.getByLabelText(/নির্দিষ্ট অগ্রিম/)).toHaveValue('100.00')

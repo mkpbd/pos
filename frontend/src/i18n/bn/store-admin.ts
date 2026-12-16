@@ -551,8 +551,6 @@ export const storeAdmin: Translations<typeof en> = {
   'storeAdmin.domains.description': 'যেসব হোস্ট নাম এই দোকান খোলে। সেগুলোর DNS আপনার সার্ভারে দিন; লিংক আর সার্চের ফলাফলে প্রধান ডোমেইন ব্যবহার হয়। “যে পেজে খোলে” ঠিক করে একটি ডোমেইন প্রথমে কোন পেজ দেখাবে — কোনো ক্যাম্পেইনকে নিজের ঠিকানা দিন, যেমন eid-offer.com খুললে আপনার ঈদের পেজ। দোকানের বাকি অংশও সেখানে কাজ করে।',
   'storeAdmin.domains.empty': 'এখনো কোনো ডোমেইন নেই',
   'storeAdmin.domains.emptyHint': 'দোকান খোলার আগে একটি যোগ করুন।',
-  'storeAdmin.domains.host': 'হোস্ট',
-  'storeAdmin.domains.role': 'ভূমিকা',
   'storeAdmin.domains.opensOn': 'যে পেজে খোলে',
   'storeAdmin.domains.actions': 'কাজ',
   'storeAdmin.domains.primary': 'প্রধান',

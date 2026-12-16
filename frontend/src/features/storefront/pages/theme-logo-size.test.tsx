@@ -81,7 +81,7 @@ describe('theme page: logo size', () => {
     serve({ ...settings, logo_media_id: null })
     renderRoutes(routes, '/storefront/theme')
 
-    await screen.findByText('Branding')
+    await screen.findByText('Favicon')
     expect(screen.queryByTestId('logo-size')).not.toBeInTheDocument()
   })
 

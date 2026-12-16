@@ -52,6 +52,7 @@ export const storeTheme = {
   'storeTheme.toast.coloursBack': 'The colours are back as they were.',
 
   // Presets
+  'storeTheme.sections': 'Parts of the theme',
   'storeTheme.preset.title': 'Preset',
   'storeTheme.preset.description': 'Start from a complete look: colours, fonts, buttons and layout. It applies to your draft — publish to go live. Everything stays editable below.',
   'storeTheme.preset.viewStore': 'View store',

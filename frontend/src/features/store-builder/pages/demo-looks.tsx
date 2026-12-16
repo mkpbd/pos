@@ -203,7 +203,7 @@ function LookCard({
   const description = templateText(look)
   return (
     <li
-      className={cn('flex flex-col gap-3 rounded-lg border bg-background p-3', featured && 'col-span-full gap-4 border-primary/40 bg-primary/[0.03] p-4 md:grid md:grid-cols-2 md:items-center md:gap-6')}
+      className={cn('flex min-w-0 flex-col gap-3 rounded-lg border bg-background p-2.5 sm:p-3', featured && 'col-span-full gap-4 border-primary/40 bg-primary/[0.03] p-4 md:grid md:grid-cols-2 md:items-center md:gap-6')}
       data-testid={`demo-look-${look.preset}`}
       data-featured={featured || undefined}
     >
@@ -222,7 +222,7 @@ function LookCard({
             {name}
             <Swatches colors={colors} label={t('looks.colours')} size={featured ? 'md' : 'sm'} />
           </p>
-          {description && <p className={cn('text-sm text-muted-foreground', featured && 'text-base')}>{description}</p>}
+          {description && <p className={cn('text-sm text-muted-foreground', featured ? 'text-base' : 'max-sm:hidden')}>{description}</p>}
         </div>
         <div className={cn('flex flex-wrap gap-2', !featured && 'flex-col')}>
           <Button size={featured ? 'default' : 'sm'} aria-label={t('looks.useAria', { name })} onClick={onUse}>
@@ -276,7 +276,7 @@ export function DemoLooksCard({ documents, canManage, canPublish }: { documents:
   const rest = Math.max(0, sites.length - 1)
 
   return (
-    <Card data-testid="demo-looks" id={LOOKS_ANCHOR} className="scroll-mt-4">
+    <Card data-testid="demo-looks" id={LOOKS_ANCHOR} className="scroll-mt-32">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <SparklesIcon className="size-5" aria-hidden /> {t('looks.title')}
@@ -289,7 +289,7 @@ export function DemoLooksCard({ documents, canManage, canPublish }: { documents:
         ) : looks.error ? (
           <ErrorState title={t('looks.error')} error={looks.error} onRetry={() => void looks.refetch()} />
         ) : (
-          <ul className={cn('grid gap-4', gridColumns(rest))} aria-label={t('looks.listLabel')}>
+          <ul className={cn('grid gap-3 sm:gap-4', rest > 1 && 'grid-cols-2', gridColumns(rest))} aria-label={t('looks.listLabel')}>
             {sites.map((look, index) => (
               <LookCard
                 key={look.id}

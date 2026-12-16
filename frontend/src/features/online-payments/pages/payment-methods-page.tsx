@@ -77,56 +77,63 @@ function GatewayCard({ gateway, currency }: { gateway: PaymentGateway; currency:
             <Switch id={switchId} checked={enabled} onCheckedChange={(v) => form.setValue('is_enabled', v, { shouldDirty: true })} />
             <Label htmlFor={switchId}>{t('onlinePayments.offer', { method: name })}</Label>
           </div>
-          <FormField label={t('onlinePayments.displayName')} error={errors.display_name?.message}>
-            <Input maxLength={DISPLAY_NAME_MAX} {...form.register('display_name')} />
-          </FormField>
-          {sendMoney && (
+          {/* UX2: a method that is off shows only its switch; its details open with it. */}
+          {(enabled || Object.keys(errors).length > 0) && (
             <>
-              <FormField label={t('onlinePayments.accountNumber')} error={errors.account_number?.message} hint={t('onlinePayments.accountNumberHint')}>
-                <Input inputMode="tel" autoComplete="off" className="w-48 font-mono" maxLength={20} placeholder="01XXXXXXXXX" {...form.register('account_number')} />
+              <FormField label={t('onlinePayments.displayName')} error={errors.display_name?.message}>
+                <Input maxLength={DISPLAY_NAME_MAX} {...form.register('display_name')} />
               </FormField>
-              <fieldset className="flex flex-col gap-1.5">
-                <legend className="mb-1.5 text-sm font-medium">{t('onlinePayments.accountTypeLabel')}</legend>
-                <div className="flex flex-wrap gap-4">
-                  {ACCOUNT_TYPES.map((type) => (
-                    <label key={type} className="flex cursor-pointer items-center gap-2 text-sm">
-                      <input type="radio" value={type} className="size-4 accent-primary" {...form.register('account_type')} />
-                      {accountTypeLabel(type)}
-                    </label>
-                  ))}
-                </div>
-                <p className="text-sm text-muted-foreground">{t('onlinePayments.accountTypeHint')}</p>
-              </fieldset>
+              {sendMoney && (
+                <>
+                  <FormField label={t('onlinePayments.accountNumber')} error={errors.account_number?.message} hint={t('onlinePayments.accountNumberHint')}>
+                    <Input inputMode="tel" autoComplete="off" className="w-48 font-mono" maxLength={20} placeholder="01XXXXXXXXX" {...form.register('account_number')} />
+                  </FormField>
+                  <fieldset className="flex flex-col gap-1.5">
+                    <legend className="mb-1.5 text-sm font-medium">{t('onlinePayments.accountTypeLabel')}</legend>
+                    <div className="flex flex-wrap gap-4">
+                      {ACCOUNT_TYPES.map((type) => (
+                        <label key={type} className="flex cursor-pointer items-center gap-2 text-sm">
+                          <input type="radio" value={type} className="size-4 accent-primary" {...form.register('account_type')} />
+                          {accountTypeLabel(type)}
+                        </label>
+                      ))}
+                    </div>
+                    <p className="text-sm text-muted-foreground">{t('onlinePayments.accountTypeHint')}</p>
+                  </fieldset>
+                </>
+              )}
+              <FormField label={t('onlinePayments.instructions')} error={errors.instructions?.message} hint={copy.instructionsHint}>
+                <Textarea rows={code === 'bank_transfer' ? 5 : 3} maxLength={INSTRUCTIONS_MAX} {...form.register('instructions')} />
+              </FormField>
+              {(code === 'bank_transfer' || sendMoney) && (
+                <FormField label={t('onlinePayments.holdHours')} error={errors.hold_hours?.message} hint={t('onlinePayments.holdHoursHint')}>
+                  <Input inputMode="numeric" className="w-32" {...form.register('hold_hours')} />
+                </FormField>
+              )}
+              {code === 'cod' && (
+                <FormField label={currency ? t('onlinePayments.maxOrderTotalWithCurrency', { currency }) : t('onlinePayments.maxOrderTotal')} error={errors.max_order_total?.message} hint={t('onlinePayments.maxOrderTotalHint')}>
+                  <Input inputMode="decimal" className="w-40 font-mono" {...form.register('max_order_total')} />
+                </FormField>
+              )}
+              <Controller control={form.control} name="translations.bn" render={({ field }) => (
+                <BanglaTranslations
+                  fields={[
+                    { name: 'display_name', label: t('onlinePayments.displayName'), base: displayName, max: DISPLAY_NAME_MAX },
+                    { name: 'instructions', label: t('onlinePayments.instructions'), base: instructions, kind: 'textarea', rows: code === 'bank_transfer' ? 5 : 3, max: INSTRUCTIONS_MAX },
+                  ]}
+                  value={field.value}
+                  onChange={field.onChange}
+                  errors={rhfBnErrors(errors.translations)}
+                />
+              )} />
             </>
           )}
-          <FormField label={t('onlinePayments.instructions')} error={errors.instructions?.message} hint={copy.instructionsHint}>
-            <Textarea rows={code === 'bank_transfer' ? 5 : 3} maxLength={INSTRUCTIONS_MAX} {...form.register('instructions')} />
-          </FormField>
-          {(code === 'bank_transfer' || sendMoney) && (
-            <FormField label={t('onlinePayments.holdHours')} error={errors.hold_hours?.message} hint={t('onlinePayments.holdHoursHint')}>
-              <Input inputMode="numeric" className="w-32" {...form.register('hold_hours')} />
-            </FormField>
+          {(enabled || isDirty) && (
+            <Button type="submit" className="self-start" disabled={save.isPending || !isDirty}>
+              {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+              {t('onlinePayments.save', { method: name })}
+            </Button>
           )}
-          {code === 'cod' && (
-            <FormField label={currency ? t('onlinePayments.maxOrderTotalWithCurrency', { currency }) : t('onlinePayments.maxOrderTotal')} error={errors.max_order_total?.message} hint={t('onlinePayments.maxOrderTotalHint')}>
-              <Input inputMode="decimal" className="w-40 font-mono" {...form.register('max_order_total')} />
-            </FormField>
-          )}
-          <Controller control={form.control} name="translations.bn" render={({ field }) => (
-            <BanglaTranslations
-              fields={[
-                { name: 'display_name', label: t('onlinePayments.displayName'), base: displayName, max: DISPLAY_NAME_MAX },
-                { name: 'instructions', label: t('onlinePayments.instructions'), base: instructions, kind: 'textarea', rows: code === 'bank_transfer' ? 5 : 3, max: INSTRUCTIONS_MAX },
-              ]}
-              value={field.value}
-              onChange={field.onChange}
-              errors={rhfBnErrors(errors.translations)}
-            />
-          )} />
-          <Button type="submit" className="self-start" disabled={save.isPending || !isDirty}>
-            {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            {t('onlinePayments.save', { method: name })}
-          </Button>
         </form>
       </CardContent>
     </Card>
@@ -154,7 +161,7 @@ export function PaymentMethodsPage() {
         <EmptyState title={t('onlinePayments.empty')} />
       ) : (
         <>
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid items-start gap-6 lg:grid-cols-2">
             {basic.map((g) => <GatewayCard key={g.code} gateway={g} currency={me.organization?.base_currency} />)}
           </div>
           {sendMoney.length > 0 && (
@@ -163,7 +170,7 @@ export function PaymentMethodsPage() {
                 <h2 id="send-money-heading" className="text-lg font-semibold">{t('onlinePayments.sendMoney.title')}</h2>
                 <p className="max-w-3xl text-sm text-muted-foreground">{t('onlinePayments.sendMoney.intro')}</p>
               </div>
-              <div className="grid gap-6 lg:grid-cols-2">
+              <div className="grid items-start gap-6 lg:grid-cols-2">
                 {sendMoney.map((g) => <GatewayCard key={g.code} gateway={g} currency={me.organization?.base_currency} />)}
               </div>
             </section>

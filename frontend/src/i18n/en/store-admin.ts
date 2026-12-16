@@ -555,8 +555,6 @@ export const storeAdmin = {
   'storeAdmin.domains.description': 'Host names that open this store. Point their DNS at your server; the primary domain is used in links and search results. “Opens on” picks the page a domain shows first — give a campaign its own address, such as eid-offer.com opening your Eid page. The rest of the store still works there.',
   'storeAdmin.domains.empty': 'No domains yet',
   'storeAdmin.domains.emptyHint': 'Add one before opening the store.',
-  'storeAdmin.domains.host': 'Host',
-  'storeAdmin.domains.role': 'Role',
   'storeAdmin.domains.opensOn': 'Opens on',
   'storeAdmin.domains.actions': 'Actions',
   'storeAdmin.domains.primary': 'Primary',

@@ -47,6 +47,7 @@ export const storeTheme: Translations<typeof en> = {
   'storeTheme.toast.coloursBack': 'রংগুলো আগের মতো ফিরে এসেছে।',
 
   // Presets
+  'storeTheme.sections': 'থিমের অংশগুলো',
   'storeTheme.preset.title': 'প্রিসেট',
   'storeTheme.preset.description': 'একটি সম্পূর্ণ লুক দিয়ে শুরু করুন: রং, ফন্ট, বাটন ও লেআউট। এটি আপনার খসড়ায় বসে — চালু করতে পাবলিশ করুন। নিচের সবকিছু পরেও বদলানো যাবে।',
   'storeTheme.preset.viewStore': 'স্টোর দেখুন',

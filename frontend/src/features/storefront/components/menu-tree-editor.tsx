@@ -360,14 +360,14 @@ function MenuPalette({ groups, onAdd }: { groups: PaletteGroup[]; onAdd: (entry:
   const needle = search.trim().toLocaleLowerCase()
   const shown = needle ? groups.map((g) => ({ ...g, entries: g.entries.filter((e) => e.label.toLocaleLowerCase().includes(needle)) })).filter((g) => g.entries.length > 0) : groups
   return (
-    <section className="flex flex-col gap-2 rounded-md border p-3 @3xl:sticky @3xl:top-0 @3xl:self-start" aria-labelledby="menu-palette-title" data-testid="menu-palette">
+    <section className="flex flex-col gap-2 rounded-md border p-3 @3xl:sticky @3xl:top-[var(--menu-palette-top,0px)] @3xl:self-start" aria-labelledby="menu-palette-title" data-testid="menu-palette">
       <h3 id="menu-palette-title" className="text-sm font-medium">{t('storeAdmin.menuPalette.title')}</h3>
       <p className="text-xs text-muted-foreground">{t('storeAdmin.menuPalette.hint')}</p>
       <div className="relative">
         <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
         <Input type="search" className="pl-8" aria-label={t('storeAdmin.menuPalette.search')} placeholder={t('storeAdmin.menuPalette.search')} value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
-      <div className="flex max-h-80 flex-col gap-3 overflow-y-auto @3xl:max-h-[28rem]">
+      <div className="flex max-h-52 flex-col gap-3 overflow-y-auto @3xl:max-h-[28rem]">
         {shown.length === 0 && <p className="text-sm text-muted-foreground">{t('storeAdmin.menuPalette.nothing')}</p>}
         {shown.map((g) => (
           <div key={g.id} className="flex flex-col gap-0.5">
@@ -536,22 +536,24 @@ export function MenuTreeEditor(props: Props) {
       onDragCancel={endDrag}
     >
       {/* MB: the palette beside the items on wide screens, above them on phones. */}
-      <div className={cn('@container', !readOnly && 'grid gap-4 @3xl:grid-cols-[15rem_minmax(0,1fr)]')}>
-        {!readOnly && <MenuPalette groups={paletteGroups(props)} onAdd={addAtEnd} />}
-        <div className="flex min-w-0 flex-col gap-3">
-          {nodes.length === 0 ? (
-            readOnly ? <p className="text-sm text-muted-foreground">{t('storeAdmin.menuTree.empty')}</p> : <EmptyDrop active={spot?.overKey === ROOT} />
-          ) : (
-            <ul className="flex flex-col gap-2" aria-label={t('storeAdmin.menuTree.items')}>
-              {nodes.map((node, i) => <NodeEditor key={node.key} {...props} ctl={ctl} node={node} path={[i]} siblings={nodes.length} />)}
-            </ul>
-          )}
-          <p role="status" aria-live="polite" className="sr-only" data-testid="menu-moves-status">{announcement}</p>
-          {!readOnly && (
-            <Button type="button" variant="outline" className="self-start" onClick={() => onChange(addNode(nodes, []), true)}>
-              <PlusIcon data-icon="inline-start" /> {t('storeAdmin.menuTree.addItem')}
-            </Button>
-          )}
+      <div className="@container">
+        <div className={cn(!readOnly && 'grid grid-cols-[minmax(0,1fr)] gap-4 @3xl:grid-cols-[15rem_minmax(0,1fr)]')}>
+          {!readOnly && <MenuPalette groups={paletteGroups(props)} onAdd={addAtEnd} />}
+          <div className="flex min-w-0 flex-col gap-3">
+            {nodes.length === 0 ? (
+              readOnly ? <p className="text-sm text-muted-foreground">{t('storeAdmin.menuTree.empty')}</p> : <EmptyDrop active={spot?.overKey === ROOT} />
+            ) : (
+              <ul className="flex flex-col gap-2" aria-label={t('storeAdmin.menuTree.items')}>
+                {nodes.map((node, i) => <NodeEditor key={node.key} {...props} ctl={ctl} node={node} path={[i]} siblings={nodes.length} />)}
+              </ul>
+            )}
+            <p role="status" aria-live="polite" className="sr-only" data-testid="menu-moves-status">{announcement}</p>
+            {!readOnly && (
+              <Button type="button" variant="outline" className="self-start" onClick={() => onChange(addNode(nodes, []), true)}>
+                <PlusIcon data-icon="inline-start" /> {t('storeAdmin.menuTree.addItem')}
+              </Button>
+            )}
+          </div>
         </div>
       </div>
       {/* On the page's body: inside a dialog (the builder's), the dialog's transform would shift it. */}

@@ -135,12 +135,12 @@ function EffectTile({ effect }: { effect: AddToCartEffect }) {
   )
 }
 
-export function CartEffectsCard({ value, onChange, disabled, className }: { value: ThemeEffects; onChange: (value: ThemeEffects) => void; disabled?: boolean; className?: string }) {
+export function CartEffectsCard({ value, onChange, disabled, id, className }: { value: ThemeEffects; onChange: (value: ThemeEffects) => void; disabled?: boolean; id?: string; className?: string }) {
   const t = useT()
   const [playToken, setPlayToken] = useState(0)
   const play = () => setPlayToken((n) => n + 1)
   return (
-    <Card data-testid="cart-effects-card" className={className}>
+    <Card id={id} data-testid="cart-effects-card" className={className}>
       <CardHeader>
         <CardTitle>{t('storeTheme.cart.title')}</CardTitle>
         <CardDescription>{t('storeTheme.cart.description')}</CardDescription>

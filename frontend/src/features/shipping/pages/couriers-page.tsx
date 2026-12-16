@@ -8,7 +8,6 @@ import { Switch } from '@/components/ui/switch'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useCouriersQuery, useDeleteCourierMutation, useSaveCourierMutation, type Courier } from '@/features/shipping/api'
 import { CourierDialog } from '@/features/shipping/components/courier-dialog'
-import { ShippingTabs } from '@/features/shipping/components/shipping-tabs'
 import { courierDeleteError, sortCouriers } from '@/features/shipping/shipping'
 import { StorefrontHeader } from '@/features/storefront/components/storefront-header'
 import { errorMessage } from '@/i18n/api-errors'
@@ -51,7 +50,6 @@ export function CouriersPage() {
   return (
     <div className="flex flex-col gap-6">
       <StorefrontHeader />
-      <ShippingTabs />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-2xl text-sm text-muted-foreground">{t('shipping.couriers.intro')}</p>
         <Button onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> {t('shipping.couriers.new')}</Button>

@@ -7,6 +7,7 @@ import { CheckIcon, ExternalLinkIcon, HistoryIcon, Loader2Icon, UploadCloudIcon,
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
+import { JumpNav } from '@/components/common/jump-nav'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -47,6 +48,7 @@ import { ColorField } from '@/features/storefront/components/color-field'
 import { StorefrontHeader } from '@/features/storefront/components/storefront-header'
 import { contrastRatio, meetsAA } from '@/features/storefront/contrast'
 import { GlobalStylesPanel } from '@/features/storefront/theme/global-styles'
+import { hasProductLayout } from '@/features/storefront/theme/product-layout'
 import { ProductLayoutFields } from '@/features/storefront/theme/product-layout-card'
 import { CartEffectsCard } from '@/features/storefront/theme/cart-effects-card'
 import { DarkModeCard } from '@/features/storefront/theme/dark-mode-card'
@@ -375,7 +377,7 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
         <GlobalStylesPanel settings={panelSettings} onChange={onPanelChange} disabled={!canManage} errors={panelErrors} />
 
         <div className="grid gap-6 xl:grid-cols-2">
-          <Card>
+          <Card id="theme-logo" className="scroll-mt-32 xl:col-span-2">
             <CardHeader>
               <CardTitle>{t('storeTheme.branding.title')}</CardTitle>
               <CardDescription>{t('storeTheme.branding.description')}</CardDescription>
@@ -445,7 +447,7 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
             </CardContent>
           </Card>
 
-          <Card className="xl:col-span-2">
+          <Card id="theme-width" className="scroll-mt-32 xl:col-span-2">
             <CardHeader>
               <CardTitle>{t('storeTheme.width.title')}</CardTitle>
               <CardDescription>{t('storeTheme.width.description')}</CardDescription>
@@ -494,7 +496,7 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
             </CardContent>
           </Card>
 
-          <Card className="xl:col-span-2">
+          <Card id="theme-layout" className="scroll-mt-32 xl:col-span-2">
             <CardHeader>
               <CardTitle>{t('storeTheme.layout.title')}</CardTitle>
               <CardDescription>{t('storeTheme.layout.description')}</CardDescription>
@@ -515,12 +517,12 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
             </CardContent>
           </Card>
 
-          <Controller control={control} name="dark_mode" render={({ field }) => <DarkModeCard className="xl:col-span-2" value={field.value} onChange={field.onChange} colors={colors} disabled={!canManage} />} />
+          <Controller control={control} name="dark_mode" render={({ field }) => <DarkModeCard id="theme-dark" className="scroll-mt-32 xl:col-span-2" value={field.value} onChange={field.onChange} colors={colors} disabled={!canManage} />} />
 
-          <Controller control={control} name="effects" render={({ field }) => <CartEffectsCard className="xl:col-span-2" value={field.value} onChange={field.onChange} disabled={!canManage} />} />
+          <Controller control={control} name="effects" render={({ field }) => <CartEffectsCard id="theme-cart" className="scroll-mt-32 xl:col-span-2" value={field.value} onChange={field.onChange} disabled={!canManage} />} />
 
           {productLayout !== undefined && (
-            <div className="xl:col-span-2">
+            <div id="theme-product" className="scroll-mt-32 xl:col-span-2">
               <Controller control={control} name="layout.product" render={({ field }) => (
                 <ProductLayoutFields
                   value={field.value}
@@ -537,7 +539,7 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
             </div>
           )}
 
-          <Card>
+          <Card id="theme-announcement" className="scroll-mt-32">
             <CardHeader>
               <CardTitle>{t('storeTheme.announcement.title')}</CardTitle>
               <CardDescription>{t('storeTheme.announcement.description')}</CardDescription>
@@ -577,7 +579,7 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card id="theme-footer" className="scroll-mt-32">
             <CardHeader>
               <CardTitle>{t('storeTheme.footer.title')}</CardTitle>
               <CardDescription>{t('storeTheme.footer.description')}</CardDescription>
@@ -701,28 +703,29 @@ function PresetOption({ preset, checked, current, disabled, onSelect }: { preset
       data-testid={`preset-${preset.key}`}
     >
       <input type="radio" name="theme-preset" value={preset.key} checked={checked} onChange={onSelect} disabled={disabled} aria-label={text.name} aria-describedby={descriptionId} className="sr-only" />
-      <div aria-hidden className="flex h-32 flex-col justify-between p-4" style={{ background: colors.canvas, borderBottom: `4px solid ${colors.primary}` }}>
+      <div aria-hidden className="flex h-24 flex-col justify-between p-3 sm:h-28 sm:p-4" style={{ background: colors.canvas, borderBottom: `4px solid ${colors.primary}` }}>
         <div className="flex items-start justify-between gap-2">
-          <span className="text-4xl leading-none" style={{ fontFamily: FONT_FAMILIES[typography.heading_font], color: colors.heading, fontWeight: 600 }}>
+          <span className="text-3xl leading-none sm:text-4xl" style={{ fontFamily: FONT_FAMILIES[typography.heading_font], color: colors.heading, fontWeight: 600 }}>
             Aa
           </span>
-          <span className="px-3 py-1 text-[0.65rem] font-semibold" style={{ background: colors.button ?? colors.primary, color: colors.button_foreground ?? colors.primary_foreground, borderRadius: buttonRadius, fontFamily: FONT_FAMILIES[typography.body_font] }}>
+          <span className="px-3 py-1 text-[0.65rem] font-semibold max-sm:hidden" style={{ background: colors.button ?? colors.primary, color: colors.button_foreground ?? colors.primary_foreground, borderRadius: buttonRadius, fontFamily: FONT_FAMILIES[typography.body_font] }}>
             {t('storeTheme.preset.sample')}
           </span>
         </div>
         <div className="flex gap-1.5">
           {PREVIEW_SWATCHES.map((c) => (
-            <span key={c} className="size-5 rounded-full border border-black/10" style={{ background: colors[c] }} />
+            <span key={c} className="size-4 rounded-full border border-black/10 sm:size-5" style={{ background: colors[c] }} />
           ))}
         </div>
       </div>
-      <div className="flex flex-1 flex-col gap-1 p-4">
-        <span className="flex items-center justify-between gap-2 font-medium">
+      <div className="flex flex-1 flex-col gap-1 p-3 sm:p-4">
+        <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 font-medium">
           {text.name}
           {current && <Badge variant="secondary">{t('storeTheme.preset.current')}</Badge>}
         </span>
-        <span id={descriptionId} className="text-sm text-muted-foreground">{text.description}</span>
-        <span className="mt-1 text-xs text-muted-foreground">
+        {/* UX2: on phones two looks fit beside each other, so only the name shows (the text is still read out). */}
+        <span id={descriptionId} className="text-sm text-muted-foreground max-sm:hidden">{text.description}</span>
+        <span className="mt-1 text-xs text-muted-foreground max-sm:hidden">
           {FONT_LABELS[typography.heading_font]?.split(' (')[0]} · {FONT_LABELS[typography.body_font]?.split(' (')[0]}
         </span>
       </div>
@@ -766,7 +769,7 @@ function PresetCard({ draft, canManage }: { draft: ThemeDraft; canManage: boolea
   }
 
   return (
-    <Card>
+    <Card id="theme-preset" className="scroll-mt-32">
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1.5">
           <CardTitle>{t('storeTheme.preset.title')}</CardTitle>
@@ -782,7 +785,7 @@ function PresetCard({ draft, canManage }: { draft: ThemeDraft; canManage: boolea
         ) : presets.error ? (
           <ErrorState error={presets.error} onRetry={() => presets.refetch()} />
         ) : (
-          <div role="radiogroup" aria-label={t('storeTheme.preset.list')} className={cn('grid gap-4', presetColumns(presets.data.length))}>
+          <div role="radiogroup" aria-label={t('storeTheme.preset.list')} className={cn('grid grid-cols-2 gap-3 sm:gap-4', presetColumns(presets.data.length))}>
             {presets.data.map((preset) => (
               <PresetOption key={preset.key} preset={preset} checked={selected === preset.key} current={current === preset.key} disabled={!canManage || apply.isPending} onSelect={() => setSelected(preset.key)} />
             ))}
@@ -819,7 +822,7 @@ function CustomCssCard({ draft }: { draft: ThemeDraft }) {
   const [error, setError] = useState<string | undefined>()
 
   return (
-    <Card>
+    <Card id="theme-css" className="scroll-mt-32">
       <CardHeader>
         <CardTitle>{t('storeTheme.css.title')}</CardTitle>
         <CardDescription>{t('storeTheme.css.description')}</CardDescription>
@@ -852,6 +855,21 @@ export function ThemePage() {
   const t = useT()
   const can = useCan()
   const draft = useThemeDraftQuery()
+  const sections = [
+    { id: 'theme-preset', label: t('storeTheme.preset.title') },
+    { id: 'theme-colours', label: t('storeTheme.colours.title') },
+    { id: 'theme-fonts', label: t('storeTheme.fonts.title') },
+    { id: 'theme-buttons', label: t('storeTheme.buttons.title') },
+    { id: 'theme-logo', label: t('storeTheme.branding.title') },
+    { id: 'theme-width', label: t('storeTheme.width.title') },
+    { id: 'theme-layout', label: t('storeTheme.layout.title') },
+    { id: 'theme-dark', label: t('storeTheme.darkMode.title') },
+    { id: 'theme-cart', label: t('storeTheme.cart.title') },
+    ...(hasProductLayout(draft.data?.settings) ? [{ id: 'theme-product', label: t('storeTheme.product.title') }] : []),
+    { id: 'theme-announcement', label: t('storeTheme.announcement.title') },
+    { id: 'theme-footer', label: t('storeTheme.footer.title') },
+    ...(can('storefront.custom_css') ? [{ id: 'theme-css', label: t('storeTheme.css.title') }] : []),
+  ]
 
   return (
     <div className="flex flex-col gap-6">
@@ -862,6 +880,10 @@ export function ThemePage() {
         <ErrorState error={draft.error} onRetry={() => draft.refetch()} />
       ) : (
         <>
+          {/* UX2: the page is long, so its menu stays in view. */}
+          <div className="sticky top-topbar z-20 -my-2 border-b bg-background/95 py-2 backdrop-blur">
+            <JumpNav label={t('storeTheme.sections')} sections={sections} />
+          </div>
           <PresetCard draft={draft.data} canManage={can('storefront.manage')} />
           <ThemeEditor draft={draft.data} canManage={can('storefront.manage')} canPublish={can('storefront.publish')} />
           {can('storefront.custom_css') && <CustomCssCard key={draft.data.custom_css ?? ''} draft={draft.data} />}

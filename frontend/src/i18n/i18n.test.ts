@@ -3,7 +3,7 @@ import { NAV_ITEMS } from '@/app/navigation'
 import { adminRequestHeaders } from '@/app/request-headers'
 import { ACCOUNTING_TABS, AUDIT_TABS, INVENTORY_TABS, PAYMENTS_TABS, PURCHASING_TABS, REGISTER_TABS } from '@/features/inventory/sections'
 import { MARKETING_TABS } from '@/features/marketing/marketing'
-import { STOREFRONT_AI_TAB, STOREFRONT_ASSISTANT_TAB, STOREFRONT_TABS } from '@/features/storefront/sections'
+import { STOREFRONT_GROUPS } from '@/features/storefront/sections'
 import { ApiError } from '@/lib/api/client'
 import type { Message } from '@/lib/i18n/types'
 import { errorMessage } from './api-errors'
@@ -41,7 +41,7 @@ describe('admin dictionaries (BN1)', () => {
 
   it('names every sidebar entry and section tab in Bangla', async () => {
     await setAdminLocale('bn')
-    const tabs = [...INVENTORY_TABS, ...PURCHASING_TABS, ...REGISTER_TABS, ...PAYMENTS_TABS, ...ACCOUNTING_TABS, ...AUDIT_TABS, ...MARKETING_TABS, ...STOREFRONT_TABS, STOREFRONT_AI_TAB, STOREFRONT_ASSISTANT_TAB]
+    const tabs = [...INVENTORY_TABS, ...PURCHASING_TABS, ...REGISTER_TABS, ...PAYMENTS_TABS, ...ACCOUNTING_TABS, ...AUDIT_TABS, ...MARKETING_TABS, ...STOREFRONT_GROUPS, ...STOREFRONT_GROUPS.flatMap((group) => group.pages)]
     // "SMS" is the word Bangladeshi shops use too.
     const english = [...NAV_ITEMS, ...tabs].map((item) => translate(item.label)).filter((label) => !BENGALI.test(label) && label !== 'SMS')
     expect(english).toEqual([])

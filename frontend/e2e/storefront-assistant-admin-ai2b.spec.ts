@@ -79,7 +79,9 @@ test('the Assistant tab appears only while AI is on', async ({ page }) => {
 test('saves the assistant settings', async ({ page }) => {
   const { patches } = await mockBackend(page)
   await page.goto('/admin/storefront')
-  await page.getByRole('navigation', { name: 'Online store sections' }).getByRole('link', { name: 'Assistant' }).click()
+  const sections = page.getByRole('navigation', { name: 'Online store sections' })
+  await sections.getByRole('link', { name: 'AI', exact: true }).click()
+  await sections.getByRole('link', { name: 'Assistant' }).click()
   await expect(page).toHaveURL(/\/admin\/storefront\/assistant$/)
   await expect(page.getByText('Conversations are kept for 30 days.')).toBeVisible()
 

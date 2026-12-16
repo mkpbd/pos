@@ -70,7 +70,7 @@ function SectionRow({ section, index, count, canManage, onMove, onEdit, onDelete
   const itemCount = section.item_ids?.length ?? 0
 
   return (
-    <li className="flex flex-wrap items-center gap-3 py-3">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
       <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium" aria-hidden>{index + 1}</span>
       <div className="min-w-0 flex-1">
         <p className="font-medium">{name}</p>
@@ -82,30 +82,33 @@ function SectionRow({ section, index, count, canManage, onMove, onEdit, onDelete
           {section.type === 'blog_posts' && <BlogPostsSummary config={section.config as SectionConfigs['blog_posts']} />}
         </p>
       </div>
-      <Badge variant={STATE[section.state]}>{t(`storeAdmin.sectionState.${section.state}`)}</Badge>
-      {canManage && (
-        <div className="flex items-center gap-1">
-          <Switch
-            aria-label={t('storeAdmin.action.show', { name })}
-            checked={section.is_enabled}
-            disabled={save.isPending}
-            onCheckedChange={(v) => save.mutate({ id: section.id, input: { is_enabled: v } }, { onError: (e) => toast.error(errorMessage(e)) })}
-          />
-          <Button variant="ghost" size="icon-sm" aria-label={t('storeAdmin.action.moveUp', { name })} disabled={index === 0} onClick={() => onMove(-1)}><ArrowUpIcon /></Button>
-          <Button variant="ghost" size="icon-sm" aria-label={t('storeAdmin.action.moveDown', { name })} disabled={index === count - 1} onClick={() => onMove(1)}><ArrowDownIcon /></Button>
-          <Button variant="ghost" size="icon-sm" aria-label={t('storeAdmin.action.editName', { name })} onClick={onEdit}><PencilIcon /></Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={t('storeAdmin.action.duplicate', { name })}
-            disabled={duplicate.isPending}
-            onClick={() => duplicate.mutate(section.id, { onSuccess: () => toast.success(t('storeAdmin.homepage.copied')), onError: (e) => toast.error(errorMessage(e)) })}
-          >
-            <CopyIcon />
-          </Button>
-          <Button variant="ghost" size="icon-sm" aria-label={t('storeAdmin.action.delete', { name })} onClick={onDelete}><Trash2Icon /></Button>
-        </div>
-      )}
+      {/* UX2: on phones the state and the actions take a line of their own, so the name keeps its width. */}
+      <div className="flex items-center justify-between gap-3 max-md:w-full max-md:pl-11">
+        <Badge variant={STATE[section.state]}>{t(`storeAdmin.sectionState.${section.state}`)}</Badge>
+        {canManage && (
+          <div className="flex items-center gap-1">
+            <Switch
+              aria-label={t('storeAdmin.action.show', { name })}
+              checked={section.is_enabled}
+              disabled={save.isPending}
+              onCheckedChange={(v) => save.mutate({ id: section.id, input: { is_enabled: v } }, { onError: (e) => toast.error(errorMessage(e)) })}
+            />
+            <Button variant="ghost" size="icon-sm" aria-label={t('storeAdmin.action.moveUp', { name })} disabled={index === 0} onClick={() => onMove(-1)}><ArrowUpIcon /></Button>
+            <Button variant="ghost" size="icon-sm" aria-label={t('storeAdmin.action.moveDown', { name })} disabled={index === count - 1} onClick={() => onMove(1)}><ArrowDownIcon /></Button>
+            <Button variant="ghost" size="icon-sm" aria-label={t('storeAdmin.action.editName', { name })} onClick={onEdit}><PencilIcon /></Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t('storeAdmin.action.duplicate', { name })}
+              disabled={duplicate.isPending}
+              onClick={() => duplicate.mutate(section.id, { onSuccess: () => toast.success(t('storeAdmin.homepage.copied')), onError: (e) => toast.error(errorMessage(e)) })}
+            >
+              <CopyIcon />
+            </Button>
+            <Button variant="ghost" size="icon-sm" aria-label={t('storeAdmin.action.delete', { name })} onClick={onDelete}><Trash2Icon /></Button>
+          </div>
+        )}
+      </div>
     </li>
   )
 }

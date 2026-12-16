@@ -8,7 +8,6 @@ import { Switch } from '@/components/ui/switch'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useDeletePickupPointMutation, usePickupPointsQuery, useSavePickupPointMutation, type PickupPoint } from '@/features/shipping/api'
 import { PickupPointDialog } from '@/features/shipping/components/pickup-point-dialog'
-import { ShippingTabs } from '@/features/shipping/components/shipping-tabs'
 import { pickupPointDeleteError, sortPickupPoints } from '@/features/shipping/shipping'
 import { StorefrontHeader } from '@/features/storefront/components/storefront-header'
 import { errorMessage } from '@/i18n/api-errors'
@@ -52,7 +51,6 @@ export function PickupPointsPage() {
   return (
     <div className="flex flex-col gap-6">
       <StorefrontHeader />
-      <ShippingTabs />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-2xl text-sm text-muted-foreground">{t('shipping.pickupPoints.intro')}</p>
         <Button onClick={() => setEditing(null)} disabled={query.isPending}><PlusIcon data-icon="inline-start" /> {t('shipping.pickupPoints.new')}</Button>

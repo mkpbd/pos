@@ -33,9 +33,9 @@ function themeColors(colors: ThemeFormValues['colors']): ThemeColors {
   }
 }
 
-type Props = { value: DarkMode; onChange: (value: DarkMode) => void; colors: ThemeFormValues['colors']; disabled: boolean; className?: string }
+type Props = { value: DarkMode; onChange: (value: DarkMode) => void; colors: ThemeFormValues['colors']; disabled: boolean; id?: string; className?: string }
 
-export function DarkModeCard({ value, onChange, colors, disabled, className }: Props) {
+export function DarkModeCard({ value, onChange, colors, disabled, id, className }: Props) {
   const t = useT()
   const dark = value === 'off' ? null : darkThemeColors(themeColors(colors))
   const pairs = dark
@@ -48,7 +48,7 @@ export function DarkModeCard({ value, onChange, colors, disabled, className }: P
       ]
     : []
   return (
-    <Card className={className} data-testid="dark-mode-card">
+    <Card id={id} className={className} data-testid="dark-mode-card">
       <CardHeader>
         <CardTitle>{t('storeTheme.darkMode.title')}</CardTitle>
         <CardDescription>{t('storeTheme.darkMode.description')}</CardDescription>

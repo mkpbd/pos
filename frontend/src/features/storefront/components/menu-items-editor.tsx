@@ -124,8 +124,9 @@ export function MenuItemsEditor({ menu, canManage, onSaved, onDirtyChange }: {
         landingPages={landingPages}
       />
 
+      {/* UX2: stays at the bottom of the screen, so a long menu can be saved from anywhere in it. */}
       {canManage && (
-        <div className="flex flex-wrap items-center justify-end gap-3 border-t pt-4">
+        <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-x-3 gap-y-2 border-t bg-card py-3">
           <span className="text-sm text-muted-foreground">{t('storeAdmin.menus.count', { count: total })}{dirty ? t('storeAdmin.menus.unsaved') : ''}</span>
           <Button type="button" variant="ghost" aria-keyshortcuts="Control+Z Meta+Z" disabled={history.length === 0 || replaceItems.isPending} onClick={undo}>
             <Undo2Icon data-icon="inline-start" /> {t('storeAdmin.menus.undo')}

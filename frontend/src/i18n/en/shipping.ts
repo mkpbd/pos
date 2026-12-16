@@ -2,7 +2,6 @@ import type { Messages } from '@/lib/i18n/types'
 
 /** Online store → Shipping: zones, delivery methods, areas and couriers (BN3b). */
 export const shipping = {
-  'shipping.tabsLabel': 'Shipping settings',
   'shipping.cancel': 'Cancel',
   'shipping.close': 'Close',
   'shipping.delete': 'Delete',

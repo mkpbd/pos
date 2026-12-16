@@ -9,6 +9,7 @@ import { ArchiveIcon, ArrowLeftIcon, ImagePlusIcon, Loader2Icon, StarIcon, TagIc
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
+import { JumpNav } from '@/components/common/jump-nav'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { Badge } from '@/components/ui/badge'
@@ -287,8 +288,6 @@ function PageSection({ id, children }: { id: string; children: ReactNode }) {
   return <section id={id} className="flex scroll-mt-44 flex-col gap-6">{children}</section>
 }
 
-const jumpTo = (id: string) => document.getElementById(id)?.scrollIntoView?.({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
-
 /**
  * The product's own fields under a bar that stays in view: name, status, Save and, on a saved
  * product, the menu of the page's sections (`children`, which save by themselves).
@@ -392,13 +391,7 @@ function ProductForm({ product, sections = [], othersUnsaved = false, children }
             </Button>
           </div>
         </div>
-        {sections.length > 0 && (
-          <nav aria-label={t('products.editor.sections')} className="-mx-1 flex gap-1 overflow-x-auto px-1">
-            {sections.map((s) => (
-              <Button key={s.id} type="button" variant="ghost" size="sm" className="shrink-0" onClick={() => jumpTo(s.id)}>{s.label}</Button>
-            ))}
-          </nav>
-        )}
+        {sections.length > 0 && <JumpNav label={t('products.editor.sections')} sections={sections} />}
       </div>
 
       <form id={formId} onSubmit={onSubmit} noValidate>

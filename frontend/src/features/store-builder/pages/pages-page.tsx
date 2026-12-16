@@ -180,7 +180,7 @@ function Group({ id, open, onToggle, children }: { id: GroupId; open: boolean; o
   const { t } = useScreenText()
   const group = GROUPS.find((g) => g.id === id)!
   return (
-    <section aria-labelledby={id} className="flex scroll-mt-16 flex-col gap-4" data-testid={id}>
+    <section aria-labelledby={id} className="flex scroll-mt-32 flex-col gap-4" data-testid={id}>
       <div>
         <h2 id={id} className="text-lg font-semibold">
           <button
@@ -208,10 +208,10 @@ function Group({ id, open, onToggle, children }: { id: GroupId; open: boolean; o
 function GroupChips({ counts, onJump }: { counts: Record<GroupId, number | null>; onJump: (id: GroupId) => void }) {
   const { t, num } = useScreenText()
   return (
-    <nav aria-label={t('screen.jump')} className="sticky top-0 z-10 -my-2 bg-background/95 py-2" data-testid="group-chips">
-      <ul className="flex flex-wrap gap-1.5">
+    <nav aria-label={t('screen.jump')} className="sticky top-topbar z-10 -my-2 bg-background/95 py-2 backdrop-blur" data-testid="group-chips">
+      <ul className="flex gap-1.5 max-sm:overflow-x-auto sm:flex-wrap">
         {GROUPS.map((group) => (
-          <li key={group.id}>
+          <li key={group.id} className="shrink-0">
             <Button type="button" variant="outline" size="sm" className="rounded-full" onClick={() => onJump(group.id)}>
               {t(group.title)}{' '}
               {counts[group.id] !== null && (

@@ -49,7 +49,8 @@ describe('shipping zones', () => {
     renderRoutes(routes, '/storefront/shipping')
 
     expect(await screen.findByText('Inside Dhaka')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Shipping' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Delivery & payment' })).toHaveAttribute('aria-current', 'true')
+    expect(screen.getByRole('link', { name: 'Zones & methods' })).toHaveAttribute('aria-current', 'page')
     expect(within(screen.getByRole('table', { name: 'Delivery methods in Inside Dhaka' })).getByText('BDT 60.00 · free over BDT 2,000.00')).toBeInTheDocument()
 
     expect(await screen.findByRole('note')).toHaveTextContent('3 districts cannot order: no active zone with a delivery method covers them. Chattogram, Cumilla, Gazipur')
@@ -211,7 +212,7 @@ describe('shipping zones', () => {
     })
     renderRoutes(routes, '/storefront')
     expect(await screen.findByRole('link', { name: 'Settings & domains' })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Shipping' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Delivery & payment' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Payments' })).not.toBeInTheDocument()
   })
 })
