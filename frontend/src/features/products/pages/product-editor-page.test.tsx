@@ -261,7 +261,7 @@ describe('ProductEditorPage', () => {
     await user.click(screen.getByRole('button', { name: 'Generate 3 variants' }))
 
     const grid = screen.getByRole('table', { name: 'Variant grid' })
-    expect(within(grid).getAllByRole('rowheader').map((h) => h.textContent)).toEqual([expect.stringContaining('Red'), expect.stringContaining('Blue'), expect.stringContaining('Green')])
+    expect(within(grid).getAllByRole('rowheader').map((h) => h.textContent)).toEqual([expect.stringContaining('Red'), expect.stringContaining('Blue'), expect.stringContaining('Green'), 'Total'])
     // The saved single variant becomes Red (keeps its id); the others are new with pattern SKUs.
     expect(screen.getByLabelText('SKU for Red')).toHaveValue('SKU-000001')
     expect(screen.getByLabelText('SKU for Blue')).toHaveValue('MANGOJUICE-BLUE')
@@ -287,7 +287,7 @@ describe('ProductEditorPage', () => {
     await user.type(screen.getByLabelText('Opening stock for Blue'), '6')
     await user.click(screen.getByRole('button', { name: 'Save variants' }))
     expect(await screen.findByText('Choose where the opening stock goes.')).toBeInTheDocument()
-    await user.click(screen.getByRole('combobox', { name: 'Opening stock goes to' }))
+    await user.click(screen.getByRole('combobox', { name: 'Quantity goes to' }))
     await user.click(await screen.findByRole('option', { name: 'Shop floor (FLOOR)' }))
     await user.click(screen.getByRole('button', { name: 'Save variants' }))
 

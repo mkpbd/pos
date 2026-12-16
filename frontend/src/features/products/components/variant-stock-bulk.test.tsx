@@ -34,7 +34,12 @@ const polo = (overrides: Partial<Product> = {}): Product => ({
   ...overrides,
 })
 
-function mockProduct(product: Product, adjust = true, post?: (body: Record<string, unknown>) => ReturnType<typeof ok>) {
+let branches = branchesWithStores()
+afterEach(() => {
+  branches = branchesWithStores()
+})
+
+function mockProduct(product: Product, adjust = true, post?: (body: Record<string, unknown>) => ReturnType<typeof ok>, put?: (body: Record<string, unknown>) => ReturnType<typeof ok>) {
   const sent: Record<string, unknown>[] = []
   mockApi({
     'GET /auth/me': ok(stockKeeper(adjust)),
@@ -43,9 +48,10 @@ function mockProduct(product: Product, adjust = true, post?: (body: Record<strin
     'GET /units': ok([{ id: 'u-pcs', name: 'Piece', code: 'pcs', allow_decimal: false, base_unit_id: null, conversion_factor: null, is_active: true }]),
     'GET /tax-rates': ok([]),
     'GET /attributes': ok([]),
-    'GET /branches': ok(branchesWithStores(), { pagination: { current_page: 1, per_page: 100, total: 1, last_page: 1 } }),
+    'GET /branches': ok(branches, { pagination: { current_page: 1, per_page: 100, total: 1, last_page: 1 } }),
     'GET /products/p-1': ok(product),
     'GET /products/p-1/back-in-stock-requests': ok([], { pagination: { current_page: 1, per_page: 25, total: 0, last_page: 1 } }),
+    'PUT /products/p-1/variants': (init) => put?.(JSON.parse(String(init.body)) as Record<string, unknown>) ?? ok(product),
     'POST /inventory/adjustments': (init) => {
       const body = JSON.parse(String(init.body)) as Record<string, unknown>
       sent.push(body)
@@ -312,7 +318,7 @@ describe('Variant grid bulk stock (ST3)', () => {
     await user.click(screen.getByRole('button', { name: /^Generate 3 variants/ }))
 
     const isNew = screen.getAllByRole('checkbox', { name: /^Select (S|M|L)$/ })
-    const cells = () => [...document.querySelectorAll<HTMLInputElement>('input[data-col="opening_stock"]')]
+    const cells = () => screen.getAllByLabelText<HTMLInputElement>(/^Opening stock for/)
     const newRows = cells().map((c) => c.closest('tr')!)
     for (const box of isNew) if (newRows.includes(box.closest('tr')!)) await user.click(box)
     const bulk = screen.getByRole('region', { name: 'Bulk edit' })
@@ -387,5 +393,130 @@ describe('Variant grid bulk stock (ST3)', () => {
     expect(within(dialog).getByRole('button', { name: 'প্রতিটিতে একই' })).toBeInTheDocument()
     await user.click(within(dialog).getByRole('radio', { name: 'গুনে পাওয়া পরিমাণ সেট করুন' }))
     expect(within(dialog).getByLabelText(/S গুনে পাওয়া গেছে/)).toBeInTheDocument()
+  })
+})
+
+describe('Variant grid quantity column', () => {
+  const qty = (size: string) => screen.getByLabelText(`Quantity to add for ${size}`)
+  const chooseStore = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(screen.getByRole('combobox', { name: 'Quantity goes to' }))
+    await user.click(await screen.findByRole('option', { name: 'Shop floor (FLOOR)' }))
+  }
+
+  it('counts the total and saves every typed quantity with Enter, as one adjustment', async () => {
+    const user = userEvent.setup()
+    const sent = mockProduct(polo())
+    renderRoutes(routes, '/products/p-1')
+    await screen.findByRole('table', { name: 'Variant grid' })
+    expect(screen.getByTestId('stock-total')).toHaveTextContent('6')
+    expect(screen.getByTestId('typed-total')).toHaveTextContent('0')
+
+    await chooseStore(user)
+    // The store is not an edit of the variants.
+    expect(screen.queryByText('Unsaved variant changes')).not.toBeInTheDocument()
+    await user.type(qty('S'), '5{ArrowDown}')
+    expect(qty('M')).toHaveFocus()
+    await user.type(qty('M'), '3')
+    expect(screen.getByTestId('typed-total')).toHaveTextContent('8')
+    expect(screen.getByTestId('quantity-summary')).toHaveTextContent('In stock 6 · adding 8 · after saving 14')
+    expect(sent).toHaveLength(0)
+
+    await user.keyboard('{Enter}{Enter}')
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('Stock updated (adjustment ADJ-000009).'))
+    expect(sent).toEqual([{ store_id: 's-1', reason: 'correction', note: 'Variant grid', lines: [{ variant_id: 'v-s', quantity: '5' }, { variant_id: 'v-m', quantity: '3' }] }])
+    expect(qty('S')).toHaveValue('')
+    expect(qty('M')).toHaveValue('')
+    expect(qty('L')).toHaveFocus()
+    expect(screen.getByTestId('typed-total')).toHaveTextContent('0')
+  })
+
+  it('asks for the store and for a valid quantity before anything is sent', async () => {
+    const user = userEvent.setup()
+    const sent = mockProduct(polo())
+    renderRoutes(routes, '/products/p-1')
+    await screen.findByRole('table', { name: 'Variant grid' })
+
+    await user.type(qty('S'), '1.5{Enter}')
+    expect(await screen.findByText('Whole numbers only.')).toBeInTheDocument()
+    await user.clear(qty('S'))
+    await user.type(qty('S'), '0{Enter}')
+    expect(await screen.findByText('A quantity above zero.')).toBeInTheDocument()
+    await user.clear(qty('S'))
+    await user.type(qty('S'), '4{Enter}')
+    expect(await screen.findByText('Choose a store.')).toBeInTheDocument()
+    expect(sent).toHaveLength(0)
+
+    await chooseStore(user)
+    expect(screen.queryByText('Choose a store.')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Save quantities' }))
+    await waitFor(() => expect(sent).toHaveLength(1))
+  })
+
+  it('picks the store itself when there is only one', async () => {
+    branches = branchesWithStores().map((b) => ({ ...b, stores: b.stores.slice(0, 1) }))
+    const user = userEvent.setup()
+    const sent = mockProduct(polo())
+    renderRoutes(routes, '/products/p-1')
+    await screen.findByRole('table', { name: 'Variant grid' })
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Quantity goes to' })).toHaveTextContent('Shop floor'))
+    expect(screen.queryByText('Unsaved variant changes')).not.toBeInTheDocument()
+    await user.type(qty('S'), '5{Enter}')
+    await waitFor(() => expect(sent[0]).toMatchObject({ store_id: 's-1', lines: [{ variant_id: 'v-s', quantity: '5' }] }))
+  })
+
+  it('shows a server error on its variant and keeps what was typed', async () => {
+    const user = userEvent.setup()
+    mockProduct(polo(), true, () => fail(422, 'VALIDATION_FAILED', 'Invalid', { 'lines.1.quantity': ['Too much.'] }))
+    renderRoutes(routes, '/products/p-1')
+    await screen.findByRole('table', { name: 'Variant grid' })
+    await chooseStore(user)
+    // S stays empty, so the server's line 1 is L.
+    await user.type(qty('M'), '1')
+    await user.type(qty('L'), '2{Enter}')
+    expect(await screen.findByText('Too much.')).toBeInTheDocument()
+    expect(qty('L')).toHaveAttribute('aria-invalid', 'true')
+    expect(qty('L')).toHaveValue('2')
+    expect(qty('M')).not.toHaveAttribute('aria-invalid')
+  })
+
+  it('Enter with new rows saves the grid with their opening stock, then the saved rows\' quantities', async () => {
+    const user = userEvent.setup()
+    const two = polo({ options: [{ name: 'Size', values: ['S', 'M'] }], variants: [variant('v-s', 'S', '4.000'), variant('v-m', 'M', '2.000')] })
+    const puts: Record<string, unknown>[] = []
+    const sent = mockProduct(two, true, undefined, (body) => {
+      puts.push(body)
+      return ok(polo())
+    })
+    renderRoutes(routes, '/products/p-1')
+    await screen.findByRole('table', { name: 'Variant grid' })
+    await user.type(screen.getByLabelText('Values of option 1'), ', L')
+    await user.click(screen.getByRole('button', { name: /^Generate/ }))
+    await chooseStore(user)
+    await user.type(qty('S'), '2')
+    await user.type(screen.getByLabelText('Opening stock for L'), '7')
+    expect(screen.getByTestId('typed-total')).toHaveTextContent('9')
+    await user.keyboard('{Enter}')
+
+    await waitFor(() => expect(sent).toHaveLength(1))
+    expect(puts).toHaveLength(1)
+    expect(puts[0]!.stock_store_id).toBe('s-1')
+    expect((puts[0]!.variants as { opening_stock?: string }[]).map((v) => v.opening_stock)).toEqual([undefined, undefined, '7'])
+    expect(sent[0]!.lines).toEqual([{ variant_id: 'v-s', quantity: '2' }])
+  })
+
+  it('is left out for batch products, which keep their dialog', async () => {
+    mockProduct(polo({ track_batches: true }))
+    renderRoutes(routes, '/products/p-1')
+    await screen.findByRole('table', { name: 'Variant grid' })
+    expect(screen.queryByLabelText(/^Quantity to add for/)).not.toBeInTheDocument()
+    expect(screen.getByTestId('stock-total')).toHaveTextContent('6')
+  })
+
+  it('hides the quantity column from users who may not adjust stock', async () => {
+    mockProduct(polo(), false)
+    renderRoutes(routes, '/products/p-1')
+    await screen.findByRole('table', { name: 'Variant grid' })
+    expect(screen.queryByLabelText(/^Quantity to add for/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save quantities' })).not.toBeInTheDocument()
   })
 })

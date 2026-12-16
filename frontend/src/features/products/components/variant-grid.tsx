@@ -1,4 +1,4 @@
-import { Fragment, useId, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react'
+import { Fragment, useEffect, useId, useMemo, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react'
 import { Controller, useFieldArray, useForm, useWatch, type Path } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { BellIcon, ChevronDownIcon, ChevronRightIcon, Loader2Icon, PackagePlusIcon, PlusIcon, Trash2Icon, Undo2Icon, WandSparklesIcon } from 'lucide-react'
@@ -15,9 +15,10 @@ import { Switch } from '@/components/ui/switch'
 import { useCan } from '@/features/auth/use-auth'
 import { useBranchesQuery } from '@/features/branches/api'
 import { useAttributesQuery } from '@/features/catalog/api'
-import { useSaveVariantGridMutation, type Product } from '@/features/products/api'
+import { useGridStockAdjustmentMutation, useSaveVariantGridMutation, type Product } from '@/features/products/api'
 import { StockAdjustDialog, type StockTarget } from '@/features/products/components/stock-adjust-dialog'
 import { VariantExtras } from '@/features/products/components/variant-extras'
+import { QuantitySummary, TypedTotal, type QuantityValues } from '@/features/products/components/variant-quantity-total'
 import {
   applyBulk,
   shareStock,
@@ -35,6 +36,8 @@ import {
   skuFor,
   splitBarcodes,
   splitValues,
+  STOCK_QUANTITY,
+  STOCK_WHOLE,
   toGridInput,
   toGridValues,
   TooManyVariantsError,
@@ -46,7 +49,7 @@ import {
 import { errorMessage } from '@/i18n/api-errors'
 import { useT } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
-import { compareDecimal, trimDecimal } from '@/lib/money'
+import { compareDecimal, sumDecimals, trimDecimal } from '@/lib/money'
 import { cn } from '@/lib/utils'
 
 /** Editable text columns in keyboard order; names in `products.grid.col.<key>` (full) and `products.grid.short.<key>` (header). */
@@ -74,8 +77,6 @@ type BulkId =
  */
 type StockChoice = 'stock:add' | 'stock:split' | 'stock:count'
 type BulkChoice = BulkId | StockChoice
-const STOCK_QUANTITY = /^\d{1,15}(\.\d{1,3})?$/
-const STOCK_WHOLE = /^\d{1,15}(\.0{1,3})?$/
 
 /** Names in `products.grid.bulk.<id>`; the toast names the field as `products.grid.bulkField.<id>`. */
 const BULK_ACTIONS: { id: BulkId; action: Pick<BulkAction, 'kind'> & { field?: string; value?: boolean }; compare?: boolean }[] = [
@@ -110,6 +111,8 @@ type Props = { product: Product }
  * keys / Enter move between cells, a block copied from a spreadsheet pastes across cells, and
  * bulk edits apply to selected rows or every row of a value ("all Red"). Saved in one request
  * (PUT /products/{id}/variants); stock only changes through Inventory adjustments.
+ * The quantity column saves on Enter: what is typed for saved rows becomes one Inventory adjustment,
+ * what is typed for new rows is their opening stock and goes with the grid.
  */
 export function VariantGrid({ product }: Props) {
   const can = useCan()
@@ -147,7 +150,8 @@ export function VariantGrid({ product }: Props) {
   const optionList = (watchedOptions ?? []).map((o) => ({ name: (o?.name ?? '').trim(), values: splitValues(o?.values ?? '') })).filter((o) => o.name && o.values.length)
   const count = combinationCount(watchedOptions ?? [])
   const hasNewRows = rows.some((r) => !r.id && !r.removed)
-  const columns = COLUMNS.filter((c) => (c.key === 'compare_at_price' ? canCompare || rows.some((r) => r.compare_at_price) : c.key === 'opening_stock' ? simpleStock && canAdjust && hasNewRows : true))
+  const canTypeQuantity = simpleStock && canAdjust
+  const columns = COLUMNS.filter((c) => (c.key === 'compare_at_price' ? canCompare || rows.some((r) => r.compare_at_price) : c.key === 'opening_stock' ? canTypeQuantity : true))
   const columnKeys = columns.map((c) => c.key)
 
   const branches = useBranchesQuery({ page: 1, per_page: 100, is_active: true })
@@ -156,6 +160,23 @@ export function VariantGrid({ product }: Props) {
     const present = new Set(product.variants.flatMap((v) => v.stock?.by_store.map((s) => s.store_id) ?? []))
     return (branches.data?.items ?? []).flatMap((b) => b.stores.filter((s) => present.has(s.id)).map((s) => ({ id: s.id, label: `${s.name} (${b.name})` })))
   }, [branches.data, product.variants])
+
+  const addStock = useGridStockAdjustmentMutation(product.id)
+  const quantities = useForm<QuantityValues>({ defaultValues: { add: {} } })
+  const quantityErrors = quantities.formState.errors.add
+  /** Set while the grid or the quantities are posted: a second Enter must not add the stock twice. */
+  const posting = useRef(false)
+  const stockTo = useWatch({ control: form.control, name: 'stock_store_id' })
+  /** The store is a choice, not an edit: it becomes the form's default, so it never shows as "unsaved". */
+  const setStockTo = (id: string) => form.resetField('stock_store_id', { defaultValue: id })
+  const { resetField } = form
+  const activeStores = (branches.data?.items ?? []).flatMap((b) => b.stores.filter((s) => s.is_active))
+  const onlyStore = canTypeQuantity && activeStores.length === 1 ? activeStores[0]!.id : null
+  useEffect(() => {
+    if (onlyStore && !stockTo) resetField('stock_store_id', { defaultValue: onlyStore })
+  }, [onlyStore, stockTo, resetField])
+  const shownStock = liveRows.flatMap((i) => stockOf(product, rows[i]?.id, stockStore) ?? [])
+  const totalStock = shownStock.length ? trimDecimal(sumDecimals(shownStock, 3)) : null
 
   const attributeFor = (name: string | undefined) => (attributes.data ?? []).find((a) => a.name.toLowerCase() === (name ?? '').trim().toLowerCase())
 
@@ -273,6 +294,11 @@ export function VariantGrid({ product }: Props) {
     if (!(target instanceof HTMLInputElement) || !target.dataset.col) return
     const row = Number(target.dataset.row)
     const col = columnKeys.indexOf(target.dataset.col as ColumnKey)
+    if (e.key === 'Enter' && !e.shiftKey && target.dataset.col === 'opening_stock' && hasQuantities()) {
+      e.preventDefault()
+      if (!e.repeat) saveTyped(target)
+      return
+    }
     let dr = 0
     let dc = 0
     if (e.key === 'ArrowDown' || (e.key === 'Enter' && !e.shiftKey)) dr = 1
@@ -308,38 +334,115 @@ export function VariantGrid({ product }: Props) {
       if (r === undefined) return
       cells.forEach((value, dc) => {
         const key = columnKeys[startCol + dc]
-        if (!key || (key === 'opening_stock' && rows[r]?.id)) return
-        form.setValue(`variants.${r}.${key}`, value, { shouldDirty: true })
+        if (!key) return
+        const id = rows[r]?.id
+        if (key === 'opening_stock' && id) quantities.setValue(`add.${id}`, value)
+        else form.setValue(`variants.${r}.${key}`, value, { shouldDirty: true })
         filled++
       })
     })
     toast.success(t('products.grid.pasted', { count: filled }))
   }
 
-  const onSubmit = form.handleSubmit((values) => {
-    const { input, rowOf: map } = toGridInput(values)
-    save.mutate(input, {
-      onSuccess: (saved) => {
-        toast.success(t('products.grid.saved'))
-        setSelected(new Set())
-        form.reset(toGridValues(saved))
-      },
-      onError: (error) => {
-        if (error instanceof ApiError && error.code === 'VALIDATION_FAILED' && Object.keys(error.fieldErrors).length) {
-          for (const [key, messages] of Object.entries(error.fieldErrors)) {
-            const mapped = gridErrorKey(key, map)
-            const row = values.variants[Number(/^variants\.(\d+)\./.exec(mapped)?.[1])]
-            let path = barcodeErrorKey(mapped, row ? splitBarcodes(row.barcodes).length : 0)
-            if (path === 'variants') path = 'variants.root'
-            form.setError(path as Path<VariantGridValues>, { type: 'server', message: messages[0] })
-          }
-          toast.error(t('products.grid.fixCells'))
-        } else {
-          toast.error(errorMessage(error))
-        }
-      },
+  /** Saved, live rows with something typed in the quantity column. */
+  const quantityLines = () =>
+    form.getValues('variants').flatMap((r) => {
+      const quantity = r.id && !r.removed ? (quantities.getValues(`add.${r.id}`) ?? '').trim() : ''
+      return r.id && quantity ? [{ variant_id: r.id, quantity }] : []
     })
-  })
+  const hasOpening = () => form.getValues('variants').some((r) => !r.id && !r.removed && r.opening_stock.trim() !== '')
+  const hasQuantities = () => quantityLines().length > 0 || hasOpening()
+  const checkQuantity = (value: string | undefined) => {
+    const q = (value ?? '').trim()
+    if (q === '') return true
+    if (!STOCK_QUANTITY.test(q) || /^0+(\.0+)?$/.test(q)) return t('products.adjust.quantityInvalid')
+    return allowDecimal || STOCK_WHOLE.test(q) || t('products.adjust.wholeOnly')
+  }
+
+  /** One Inventory adjustment for the quantities typed on saved rows. `from` = the cell Enter was pressed in; the next one gets the focus. */
+  const saveQuantities = (from?: HTMLInputElement) =>
+    void quantities.handleSubmit(() => {
+      const lines = quantityLines()
+      if (posting.current || lines.length === 0) return
+      const storeId = form.getValues('stock_store_id')
+      if (!storeId) {
+        form.setError('stock_store_id', { message: t('products.adjust.chooseStore') })
+        return
+      }
+      posting.current = true
+      addStock.mutate(
+        { store_id: storeId, reason: 'correction', lines },
+        {
+          onSuccess: (adjustment) => {
+            toast.success(t('products.adjust.done', { number: adjustment.number }))
+            lines.forEach((l) => quantities.setValue(`add.${l.variant_id}`, ''))
+            if (from && document.activeElement === from) {
+              const cells = [...(tableRef.current?.querySelectorAll<HTMLInputElement>('input[data-col="opening_stock"]') ?? [])]
+              cells[cells.indexOf(from) + 1]?.focus()
+            }
+          },
+          onError: (error) => {
+            let shown = false
+            const onLine = (id: string, message: string) => {
+              quantities.setError(`add.${id}`, { type: 'server', message })
+              shown = true
+            }
+            if (error instanceof ApiError && error.code === 'VALIDATION_FAILED') {
+              for (const [key, messages] of Object.entries(error.fieldErrors)) {
+                const line = lines[Number(/^lines\.(\d+)\./.exec(key)?.[1])]
+                if (line) onLine(line.variant_id, messages[0] ?? '')
+                else if (key === 'store_id') {
+                  form.setError('stock_store_id', { type: 'server', message: messages[0] })
+                  shown = true
+                }
+              }
+            } else if (error instanceof ApiError && lines.some((l) => l.variant_id === error.details.variant_id)) {
+              onLine(String(error.details.variant_id), errorMessage(error))
+            }
+            toast.error(shown ? t('products.grid.fixCells') : errorMessage(error))
+          },
+          onSettled: () => {
+            posting.current = false
+          },
+        },
+      )
+    })()
+
+  const onSubmit = (e?: FormEvent) =>
+    void form.handleSubmit((values) => {
+      if (posting.current) return
+      posting.current = true
+      const { input, rowOf: map } = toGridInput(values)
+      save.mutate(input, {
+        onSettled: (_saved, error) => {
+          posting.current = false
+          // Quantities typed on saved rows go with "Save variants" too.
+          if (!error) saveQuantities()
+        },
+        onSuccess: (saved) => {
+          toast.success(t('products.grid.saved'))
+          setSelected(new Set())
+          form.reset({ ...toGridValues(saved), stock_store_id: values.stock_store_id })
+        },
+        onError: (error) => {
+          if (error instanceof ApiError && error.code === 'VALIDATION_FAILED' && Object.keys(error.fieldErrors).length) {
+            for (const [key, messages] of Object.entries(error.fieldErrors)) {
+              const mapped = gridErrorKey(key, map)
+              const row = values.variants[Number(/^variants\.(\d+)\./.exec(mapped)?.[1])]
+              let path = barcodeErrorKey(mapped, row ? splitBarcodes(row.barcodes).length : 0)
+              if (path === 'variants') path = 'variants.root'
+              form.setError(path as Path<VariantGridValues>, { type: 'server', message: messages[0] })
+            }
+            toast.error(t('products.grid.fixCells'))
+          } else {
+            toast.error(errorMessage(error))
+          }
+        },
+      })
+    })(e)
+
+  /** New rows exist only once the grid is saved, so their quantities save the grid (which then saves the rest). */
+  const saveTyped = (from?: HTMLInputElement) => (hasOpening() ? onSubmit() : saveQuantities(from))
 
   const rowError = (i: number, key: string): string | undefined => {
     const row = errors.variants?.[i] as Record<string, { message?: string } | undefined> | undefined
@@ -558,20 +661,21 @@ export function VariantGrid({ product }: Props) {
                         {comboError && <p className="text-xs font-normal text-destructive">{comboError}</p>}
                       </th>
                       {columns.map((c) => {
-                        const error = rowError(i, c.key)
-                        if (c.key === 'opening_stock' && row.id) return <td key={c.key} className="px-1 py-1.5 text-xs text-muted-foreground">—</td>
+                        const addTo = c.key === 'opening_stock' ? row.id : undefined
+                        const error = addTo ? quantityErrors?.[addTo]?.message : rowError(i, c.key)
                         return (
                           <td key={c.key} className="px-1 py-1.5">
                             <Input
                               data-row={i}
                               data-col={c.key}
-                              aria-label={t('products.grid.cell', { column: t(`products.grid.col.${c.key}`), label })}
+                              aria-label={addTo ? t('products.grid.addQtyOf', { label }) : t('products.grid.cell', { column: t(`products.grid.col.${c.key}`), label })}
                               aria-invalid={error ? true : undefined}
                               className={cn('h-8 px-2', c.width, 'mono' in c && c.mono && 'font-mono text-xs', 'decimal' in c && c.decimal && 'text-right tabular-nums')}
                               inputMode={'decimal' in c && c.decimal ? 'decimal' : undefined}
                               placeholder={c.key === 'sku' ? t('products.grid.auto') : c.key === 'wholesale_price' || c.key === 'compare_at_price' ? '—' : c.key === 'opening_stock' ? '0' : undefined}
                               disabled={c.key === 'compare_at_price' && !canCompare}
-                              {...form.register(`variants.${i}.${c.key}`)}
+                              readOnly={addTo ? addStock.isPending : undefined}
+                              {...(addTo ? quantities.register(`add.${addTo}`, { validate: checkQuantity }) : form.register(`variants.${i}.${c.key}`))}
                             />
                             {error && <p className={cn('mt-0.5 text-xs text-destructive', c.width)}>{error}</p>}
                           </td>
@@ -635,6 +739,21 @@ export function VariantGrid({ product }: Props) {
                   )
                 })}
               </tbody>
+              {showStock && liveRows.length > 1 && (
+                <tfoot className="border-t-2 bg-muted/50 font-semibold">
+                  <tr>
+                    <td className="sticky left-0 z-[1] w-9 min-w-9 bg-muted px-2 py-2" />
+                    <th scope="row" className="sticky left-9 z-[1] bg-muted px-2 py-2 text-left">{t('products.grid.total')}</th>
+                    {columns.map((c) => (
+                      <td key={c.key} className="px-3 py-2 text-right tabular-nums" data-testid={c.key === 'opening_stock' ? 'typed-total' : undefined}>
+                        {c.key === 'opening_stock' && <TypedTotal grid={form.control} quantities={quantities.control} />}
+                      </td>
+                    ))}
+                    <td className="px-2 py-2 text-right tabular-nums" data-testid="stock-total">{totalStock ?? '—'}</td>
+                    <td colSpan={2} />
+                  </tr>
+                </tfoot>
+              )}
             </table>
           </div>
 
@@ -650,13 +769,22 @@ export function VariantGrid({ product }: Props) {
 
           {stockable && !simpleStock && canAdjust && <p className="text-sm text-muted-foreground">{t('products.grid.trackedStock')}</p>}
 
-          {simpleStock && canAdjust && hasNewRows && (
-            <div className="flex max-w-md flex-col gap-1.5">
-              <Label>{t('products.grid.openingStockTo')}</Label>
-              <Controller control={form.control} name="stock_store_id" render={({ field }) => (
-                <StoreSelect value={field.value || null} onChange={field.onChange} aria-label={t('products.grid.openingStockTo')} invalid={!!errors.stock_store_id} />
-              )} />
-              {errors.stock_store_id?.message ? <p className="text-sm text-destructive">{errors.stock_store_id.message}</p> : <p className="text-xs text-muted-foreground">{t('products.grid.openingStockHint')}</p>}
+          {canTypeQuantity && (
+            <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
+              <div className="flex w-full max-w-md flex-col gap-1.5">
+                <Label>{t('products.grid.openingStockTo')}</Label>
+                <Controller control={form.control} name="stock_store_id" render={({ field }) => (
+                  <StoreSelect value={field.value || null} onChange={setStockTo} aria-label={t('products.grid.openingStockTo')} invalid={!!errors.stock_store_id} />
+                )} />
+                {errors.stock_store_id?.message ? <p className="text-sm text-destructive">{errors.stock_store_id.message}</p> : <p className="text-xs text-muted-foreground">{t('products.grid.openingStockHint')}</p>}
+              </div>
+              <div className="flex flex-col items-start gap-2 sm:pt-5">
+                <Button type="button" variant="outline" disabled={addStock.isPending || save.isPending} onClick={() => (hasQuantities() ? saveTyped() : toast.error(t('products.adjust.noLines')))}>
+                  {addStock.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <PackagePlusIcon data-icon="inline-start" />}
+                  {t('products.grid.saveQty')}
+                </Button>
+                <QuantitySummary grid={form.control} quantities={quantities.control} inStock={stockStore && stockStore !== stockTo ? null : totalStock} />
+              </div>
             </div>
           )}
 
@@ -665,7 +793,7 @@ export function VariantGrid({ product }: Props) {
           <div className={cn('flex flex-wrap items-center justify-end gap-3 border-t pt-4', isDirty && 'sticky bottom-0 z-20 -mx-4 bg-card/95 px-4 pb-3 backdrop-blur')}>
             {isDirty && <span className="text-sm text-muted-foreground">{t('products.grid.unsaved')}</span>}
             {isDirty && (
-              <Button type="button" variant="ghost" onClick={() => { form.reset(toGridValues(product)); setSelected(new Set()) }}>
+              <Button type="button" variant="ghost" onClick={() => { form.reset({ ...toGridValues(product), stock_store_id: stockTo }); setSelected(new Set()) }}>
                 <Undo2Icon data-icon="inline-start" /> {t('products.grid.undo')}
               </Button>
             )}

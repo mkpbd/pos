@@ -6,6 +6,9 @@ import { say } from '@/i18n/zod-messages'
 
 /** Server limits (P1a): at most 3 options and 200 variants per product. */
 export const MAX_OPTIONS = 3
+/** A typed stock quantity, and one without a fraction (units that are not sold in parts). */
+export const STOCK_QUANTITY = /^\d{1,15}(\.\d{1,3})?$/
+export const STOCK_WHOLE = /^\d{1,15}(\.0{1,3})?$/
 export const MAX_VARIANTS = 200
 export const MAX_OPTION_VALUES = 50
 

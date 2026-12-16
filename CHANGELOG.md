@@ -4,6 +4,15 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Products — Type variant quantities in the grid, Enter saves
+
+- Products → Variants, prices & stock: an **Add qty** column on every variant. Type the quantities and press **Enter** (or **Save quantities**): they are added to the stock of the store in **Quantity goes to**, as one inventory adjustment. With a single store it is already chosen.
+- New variants use the same column: Enter saves the grid with the quantity as opening stock, then the quantities of the saved variants.
+- A **Total** row counts what is typed and what is in stock, and the line below shows "In stock 6 · adding 8 · after saving 14".
+- **Save variants** also saves the typed quantities. An empty cell keeps Enter as "next row"; arrow keys work as before.
+- Products with batches or serial numbers keep the Adjust stock window, which asks for them. Removing or counting stock also stays there.
+- No API or database change.
+
 ### Fixed — Click & collect orders
 
 - **Ready for pickup** did not work: the time the order became ready could not be saved. On a development machine the button answered with a server error; in production the order moved on without its ready time.
