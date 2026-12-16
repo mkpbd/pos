@@ -4,6 +4,7 @@ use App\Modules\Cms\Application\Actions\NewsletterSubscriptions;
 use App\Modules\Cms\Presentation\Http\Controllers\BlogCategoryController;
 use App\Modules\Cms\Presentation\Http\Controllers\BlogPostController;
 use App\Modules\Cms\Presentation\Http\Controllers\ContactMessageController;
+use App\Modules\Cms\Presentation\Http\Controllers\ContentAiWriterController;
 use App\Modules\Cms\Presentation\Http\Controllers\FaqController;
 use App\Modules\Cms\Presentation\Http\Controllers\NewsletterCampaignController;
 use App\Modules\Cms\Presentation\Http\Controllers\NewsletterSubscriberController;
@@ -39,6 +40,8 @@ Route::middleware(['auth:sanctum', 'tenant', 'can:cms.manage'])->prefix('cms')->
     Route::get('pages/{page}', [PageController::class, 'show'])->whereUuid('page');
     Route::patch('pages/{page}', [PageController::class, 'update'])->whereUuid('page');
     Route::delete('pages/{page}', [PageController::class, 'destroy'])->whereUuid('page');
+    // CE3: AI help in the page and blog editors (AI module gate and budget; nothing is saved).
+    Route::post('ai/texts', ContentAiWriterController::class)->middleware('throttle:ai');
 
     Route::get('faq', [FaqController::class, 'index']);
     Route::post('faq', [FaqController::class, 'store']);

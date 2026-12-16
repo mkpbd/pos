@@ -9,6 +9,24 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 - Every row of the Products list has an **Edit** button for staff who may edit products. Before, only the product name opened the editor, which was easy to miss.
 - Staff without product editing, and the Archived list, look as before.
 
+### CE3 — AI help in the page and blog editors (phase 3 of 3)
+
+- When AI is on for the shop, the page and blog text editors have an **AI** menu:
+  - **Write with AI…**: a first text from the page title and a few notes, in a friendly, formal or simple tone, short, medium or long.
+  - **Improve the wording**: the same text with better words. Pictures, buttons, boxes and links stay as they are.
+  - The AI's text is shown first. Nothing changes until **Use this text** (or **Add at the end** / **Replace my text** when the editor has text already). **Undo** brings the old text back.
+  - The AI does not invent prices, phone numbers, addresses or delivery times. It leaves a placeholder in [square brackets] to fill in.
+- The Bangla section of a page or post has **Translate with AI**:
+  - The English title, excerpt, text and SEO texts come back in Bangla, into the Bangla fields, to check before saving.
+  - When some Bangla fields have text already, it asks: **Only empty fields** or **Replace all**.
+  - A page in HTML-code mode translates its other fields only.
+- Server:
+  - New `POST /api/v1/cms/ai/texts` (`cms.manage`, `throttle:ai`) with tasks `write`, `improve` and `translate`.
+  - Nothing is saved. The answer is sanitized.
+  - Improve and translate send the words of each paragraph, heading, list item, FAQ question and table cell. The page's tags, links and blocks are rebuilt around the new words, so the AI cannot change them.
+  - Limits: 200 pieces or 20 000 characters per call (422 `TEXT_TOO_LONG_FOR_AI`). 422 `NOTHING_TO_WRITE` when there is no text or title.
+  - Usage feature `content_writer` on the AI usage card. Audited as `cms.ai_written` with the task and counts only, never the texts.
+
 ### CE2 — Design blocks in page text (phase 2 of 3)
 
 - The page and blog text editors have **Add block**:

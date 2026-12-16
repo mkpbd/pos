@@ -217,4 +217,5 @@ export const ai: Translations<typeof en> = {
   'ai.feature.bundle_ideas': 'বান্ডেল আইডিয়া',
   'ai.feature.store_assistant': 'শপ সহকারী (অনলাইন স্টোর)',
   'ai.feature.builder_wizard': 'পেজ উইজার্ড (স্টোর বিল্ডার)',
+  'ai.feature.content_writer': 'পেজ ও ব্লগের লেখা',
 }

@@ -34,6 +34,10 @@ import { useCanBrowseMedia, type MediaItem } from '@/features/media/api'
 import { MediaPicker } from '@/features/media/components/media-picker'
 import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
+import { useCurrentUserQuery } from '@/features/auth/api'
+import { useCan } from '@/features/auth/use-auth'
+import { contentAiOn } from '../ai'
+import { ContentAiMenu } from './content-ai-menu'
 import { RICH_BLOCKS } from './rich-blocks'
 import { BlocksMenu } from './rich-blocks-menu'
 
@@ -52,6 +56,8 @@ type Props = {
   tall?: boolean
   /** CE2: offer "Add block" (button, info box, columns, picture with text, FAQ item). Blocks in the text are kept either way. */
   blocks?: boolean
+  /** CE3: offer "AI" (write from the page title and a few words, improve the wording) when AI is on; `title` is the page's title. */
+  ai?: { title: string }
 }
 
 /** Mirrors the server whitelist (ADR-009): site paths, http(s) and mailto links. */
@@ -152,8 +158,11 @@ function LinkButton({ editor, disabled }: { editor: Editor; disabled: boolean })
   )
 }
 
-function Toolbar({ editor, disabled, blocks }: { editor: Editor; disabled: boolean; blocks: boolean }) {
+function Toolbar({ editor, disabled, blocks, ai, lang }: { editor: Editor; disabled: boolean; blocks: boolean; ai?: { title: string }; lang?: string }) {
   const t = useT()
+  const { data: me } = useCurrentUserQuery()
+  const can = useCan()
+  const aiOn = !!ai && contentAiOn(me) && can('cms.manage')
   const [picking, setPicking] = useState(false)
   // AC0: pictures come from the library, which not every editor may browse.
   const canBrowseMedia = useCanBrowseMedia()
@@ -221,6 +230,12 @@ function Toolbar({ editor, disabled, blocks }: { editor: Editor; disabled: boole
           <BlocksMenu editor={editor} disabled={disabled} />
         </>
       )}
+      {aiOn && ai && (
+        <>
+          <span className="mx-1 h-5 w-px bg-border" aria-hidden />
+          <ContentAiMenu editor={editor} disabled={disabled} title={ai.title} language={lang === 'bn' ? 'bn' : 'en'} />
+        </>
+      )}
       <span className="mx-1 h-5 w-px bg-border" aria-hidden />
       <ToolButton label={t('content.editor.undo')} disabled={disabled || !state.canUndo} onClick={() => chain().undo().run()}><Undo2Icon /></ToolButton>
       <ToolButton label={t('content.editor.redo')} disabled={disabled || !state.canRedo} onClick={() => chain().redo().run()}><Redo2Icon /></ToolButton>
@@ -234,7 +249,7 @@ function Toolbar({ editor, disabled, blocks }: { editor: Editor; disabled: boole
  * links, images from the media library, tables). The server sanitizes again on save; this editor
  * only offers what survives. Emits "" for an empty document.
  */
-export function RichTextEditor({ value, onChange, label, id, invalid, disabled = false, className, lang, tall = false, blocks = false }: Props) {
+export function RichTextEditor({ value, onChange, label, id, invalid, disabled = false, className, lang, tall = false, blocks = false, ai }: Props) {
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
@@ -280,7 +295,7 @@ export function RichTextEditor({ value, onChange, label, id, invalid, disabled =
 
   return (
     <div className={cn('overflow-hidden rounded-md border bg-background focus-within:ring-2 focus-within:ring-ring/50', invalid && 'border-destructive', className)}>
-      {editor && !disabled && <Toolbar editor={editor} disabled={disabled} blocks={blocks} />}
+      {editor && !disabled && <Toolbar editor={editor} disabled={disabled} blocks={blocks} ai={ai} lang={lang} />}
       <EditorContent editor={editor} />
     </div>
   )

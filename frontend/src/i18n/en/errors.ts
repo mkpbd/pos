@@ -263,6 +263,7 @@ export const errors = {
   'errors.BATCH_RUNNING': 'AI drafts are already being written for your store. Wait until they are done or cancel them.',
   'errors.BATCH_NOT_RUNNING': 'These AI drafts are no longer being written.',
   'errors.NOTHING_TO_WRITE': 'There is nothing to write: every item already has these texts.',
+  'errors.TEXT_TOO_LONG_FOR_AI': 'This text is too long for the AI writer in one go. Shorten it or split it into parts.',
   'errors.DRAFT_NOT_PENDING': 'This draft was already reviewed or has no texts.',
   'errors.DRAFT_STALE': 'These texts were changed after the AI wrote this draft. Check them, then approve anyway to replace them.',
   'errors.NO_CATEGORIES': 'Create some categories first: there is nothing to suggest from.',

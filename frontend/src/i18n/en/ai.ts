@@ -221,4 +221,5 @@ export const ai = {
   'ai.feature.bundle_ideas': 'Bundle ideas',
   'ai.feature.store_assistant': 'Shop assistant (online store)',
   'ai.feature.builder_wizard': 'Page wizard (store builder)',
+  'ai.feature.content_writer': 'Pages and blog texts',
 } as const satisfies Messages

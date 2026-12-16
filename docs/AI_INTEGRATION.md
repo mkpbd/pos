@@ -278,3 +278,13 @@ A chat assistant on the online store, **off by default and switched on per store
 - **Storage and privacy:** `assistant_conversations` (token hash only, customer id when signed in, language, counts, hand-off) and `assistant_messages` (text, server-built cards / links, tool names, status, tokens). No IP, user agent or cookie is stored. `storefront:prune-assistant` (daily) deletes conversations 30 days after their last message.
 - **Admin:** `GET /storefront/assistant/conversations`, `…/{id}` (transcript with the tools used), `…/summary` (`storefront.manage`); the customer's name only with `customers.view`. *Online store → Assistant* tab only when AI is on.
 - **Not verified live:** tested with the Fake provider and recorded HTTP only. Watch the first real conversations in the admin transcript view before announcing the assistant to shoppers.
+
+## CE3 — AI help in the page and blog editors (as built, 2026-12-14)
+
+- **Endpoint:** `POST /cms/ai/texts` (`cms.manage`, `throttle:ai`), Cms module `WriteContentTexts` through Shared's `AiJsonWriter`, usage feature `content_writer`. Nothing is saved; the editor shows the answer and staff choose to use it.
+- **Write:** a page text from the title and a brief (≤ 1000 characters), English or Bangla, tone and length. The model answers a fixed JSON shape (intro, sections with heading / paragraphs / bullets, FAQ); the server builds the HTML from it, escaping every text, so the model never writes markup. FAQ items become `details.cms-faq` blocks.
+- **Improve / translate:** `HtmlSegments` splits the sanitized HTML into the inner HTML of its innermost text blocks (paragraphs, headings, list items, FAQ questions, table cells, captions, quotes). The model gets only that list and must return the same number of pieces (`invalid` otherwise); the server puts them back into the original tree and sanitizes again, so tags, links, pictures and `cms-*` blocks cannot change. Translate sends the plain fields (title, excerpt, SEO title, SEO description) first, escaped, and strips tags from their answers.
+- **Prompt rules:** no invented prices, delivery times, addresses, phone numbers, guarantees or health claims — a placeholder in [square brackets] instead; bracketed placeholders are kept when improving or translating.
+- **Limits:** 200 pieces or 20 000 characters per call (`TEXT_TOO_LONG_FOR_AI`).
+- **Audit:** `cms.ai_written` with `{task, language, pieces}` only.
+- **Not verified live:** tested with the Fake provider only.

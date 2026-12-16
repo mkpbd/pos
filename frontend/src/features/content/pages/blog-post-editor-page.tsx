@@ -20,7 +20,8 @@ import { RichTextEditor } from '@/features/content/components/rich-text-editor'
 import { slugify } from '@/features/content/slug'
 import { MediaField } from '@/features/media/components/media-picker'
 import { BanglaTranslations } from '@/features/translations/components/bangla-translations'
-import { bnErrors } from '@/features/translations/translations'
+import { ContentAiTranslate } from '@/features/content/components/content-ai-translate'
+import { bnErrors, type TranslationField } from '@/features/translations/translations'
 import type { AdminMessageKey } from '@/i18n/types'
 import { useI18n } from '@/i18n/use-i18n'
 import { fieldErrorMap } from '@/lib/forms'
@@ -77,6 +78,14 @@ function Editor({ post }: { post?: BlogPost }) {
 
   const submitLabel = t(draft.mode === 'draft' ? 'content.blog.saveDraft' : draft.mode === 'schedule' ? 'content.blog.schedulePost' : post?.state === 'published' ? 'content.blog.savePost' : 'content.blog.publishPost')
 
+  const bnFields: TranslationField[] = [
+    { name: 'title', label: t('content.titleLabel'), base: draft.title, max: BLOG_LIMITS.title },
+    { name: 'excerpt', label: t('content.blog.excerpt'), base: draft.excerpt, kind: 'textarea', rows: 3, max: BLOG_LIMITS.excerpt },
+    { name: 'body_html', label: t('content.blog.bodyLabel'), base: draft.body, kind: 'rich', blocks: true },
+    { name: 'seo_title', label: t('content.seoTitle'), base: draft.seoTitle, max: BLOG_LIMITS.seoTitle },
+    { name: 'seo_description', label: t('content.metaDescription'), base: draft.seoDescription, kind: 'textarea', rows: 3, max: BLOG_LIMITS.seoDescription },
+  ]
+
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-6">
       <PageHeader
@@ -129,19 +138,14 @@ function Editor({ post }: { post?: BlogPost }) {
             </FormField>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="post-body">{t('content.text')}</Label>
-              <RichTextEditor id="post-body" blocks label={t('content.blog.bodyLabel')} value={draft.body} onChange={(body) => set({ body })} invalid={!!errors.body_html} />
+              <RichTextEditor id="post-body" blocks ai={{ title: draft.title }} label={t('content.blog.bodyLabel')} value={draft.body} onChange={(body) => set({ body })} invalid={!!errors.body_html} />
               {errors.body_html && <p className="text-sm text-destructive">{errors.body_html}</p>}
             </div>
             <BanglaTranslations
-              fields={[
-                { name: 'title', label: t('content.titleLabel'), base: draft.title, max: BLOG_LIMITS.title },
-                { name: 'excerpt', label: t('content.blog.excerpt'), base: draft.excerpt, kind: 'textarea', rows: 3, max: BLOG_LIMITS.excerpt },
-                { name: 'body_html', label: t('content.blog.bodyLabel'), base: draft.body, kind: 'rich', blocks: true },
-                { name: 'seo_title', label: t('content.seoTitle'), base: draft.seoTitle, max: BLOG_LIMITS.seoTitle },
-                { name: 'seo_description', label: t('content.metaDescription'), base: draft.seoDescription, kind: 'textarea', rows: 3, max: BLOG_LIMITS.seoDescription },
-              ]}
+              fields={bnFields}
               value={draft.bn}
               onChange={(bn) => set({ bn })}
+              actions={<ContentAiTranslate fields={bnFields} value={draft.bn} onChange={(bn) => set({ bn })} />}
               errors={bnErrors(errors)}
             />
           </CardContent>

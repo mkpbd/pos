@@ -569,6 +569,8 @@ export const FEATURE_LABELS: Record<string, string> = {
   store_assistant: 'Shop assistant (online store)',
   // B21 (store builder).
   builder_wizard: 'Page wizard (store builder)',
+  // CE3 (content pages and blog).
+  content_writer: 'Pages and blog texts',
 }
 
 export function useAiSettingsQuery(enabled = true) {

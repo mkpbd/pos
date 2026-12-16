@@ -1,4 +1,4 @@
-import { lazy, Suspense, useId, useState } from 'react'
+import { lazy, Suspense, useId, useState, type ReactNode } from 'react'
 import { ChevronDownIcon, CopyIcon, LanguagesIcon } from 'lucide-react'
 import { FormField } from '@/components/common/form-field'
 import { Badge } from '@/components/ui/badge'
@@ -26,6 +26,8 @@ type Props = {
   defaultOpen?: boolean
   /** CE1: offer "Start from English": the English text goes into every empty Bangla field, to translate in place. */
   copyFromEnglish?: boolean
+  /** CE3: more actions next to "Start from English" (e.g. "Translate with AI"). */
+  actions?: ReactNode
   className?: string
 }
 
@@ -39,7 +41,7 @@ function counter(value: string, max: number | undefined): string | undefined {
  * and `lang="bn"` so browsers pick Bangla fonts, keyboards and spelling. Collapsed until opened,
  * unless something is translated already; opens by itself when a Bangla field has an error.
  */
-export function BanglaTranslations({ fields, value, onChange, errors = {}, disabled = false, defaultOpen, copyFromEnglish = false, className }: Props) {
+export function BanglaTranslations({ fields, value, onChange, errors = {}, disabled = false, defaultOpen, copyFromEnglish = false, actions, className }: Props) {
   const ids = useId()
   const t = useT()
   const names = fields.map((f) => f.name)
@@ -80,12 +82,17 @@ export function BanglaTranslations({ fields, value, onChange, errors = {}, disab
           <p className="text-sm text-muted-foreground">
             {rich(t('translations.shownTo'), { bangla: <span lang="bn">বাংলা</span> })} {banglaHelp()}
           </p>
-          {copyable.length > 0 && !disabled && (
+          {(copyable.length > 0 || actions) && !disabled && (
             <div className="flex flex-wrap items-center gap-2">
-              <Button type="button" size="sm" variant="outline" onClick={copyEnglish}>
-                <CopyIcon data-icon="inline-start" /> {t('translations.copyEnglish')}
-              </Button>
-              <span className="text-xs text-muted-foreground">{t('translations.copyEnglishHint')}</span>
+              {actions}
+              {copyable.length > 0 && (
+                <>
+                  <Button type="button" size="sm" variant="outline" onClick={copyEnglish}>
+                    <CopyIcon data-icon="inline-start" /> {t('translations.copyEnglish')}
+                  </Button>
+                  <span className="text-xs text-muted-foreground">{t('translations.copyEnglishHint')}</span>
+                </>
+              )}
             </div>
           )}
           {fields.map((field) => {

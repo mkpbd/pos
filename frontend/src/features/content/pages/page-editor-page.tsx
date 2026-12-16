@@ -33,7 +33,8 @@ import { useStartDocument } from '@/features/store-builder/pages/use-start-docum
 import { slugify, SLUG_PATTERN } from '@/features/content/slug'
 import { fromLocalInput, toLocalInput } from '@/features/storefront/schedule'
 import { BanglaTranslations } from '@/features/translations/components/bangla-translations'
-import { bnErrors, plainText, readBn, toTranslationsInput, validateBn, type BnValues } from '@/features/translations/translations'
+import { ContentAiTranslate } from '@/features/content/components/content-ai-translate'
+import { bnErrors, plainText, readBn, toTranslationsInput, validateBn, type BnValues, type TranslationField } from '@/features/translations/translations'
 import { errorMessage } from '@/i18n/api-errors'
 import { useT } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
@@ -142,6 +143,16 @@ function Editor({ page }: { page?: CmsPage }) {
     )
   }
 
+  const bnFields: TranslationField[] = [
+    { name: 'title', label: t('content.titleLabel'), base: draft.title, max: 160 },
+    // HTML code: a plain code box; left out while the code is locked (it is sent back unchanged).
+    ...(codeLocked
+      ? []
+      : [draft.htmlMode ? { name: 'body_html', label: t('content.pages.bodyLabel'), base: draft.body, kind: 'textarea' as const, rows: 12 } : { name: 'body_html', label: t('content.pages.bodyLabel'), base: draft.body, kind: 'rich' as const, blocks: true }]),
+    { name: 'seo_title', label: t('content.seoTitle'), base: draft.seoTitle, max: 160 },
+    { name: 'seo_description', label: t('content.metaDescription'), base: draft.seoDescription, kind: 'textarea', rows: 3, max: 300 },
+  ]
+
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-6">
       <PageHeader
@@ -233,7 +244,7 @@ function Editor({ page }: { page?: CmsPage }) {
                   <p id="page-body-hint" className="text-sm text-muted-foreground">{codeLocked ? t('content.pages.code.locked') : t('content.pages.code.hint')}</p>
                 </>
               ) : (
-                <RichTextEditor id="page-body" tall blocks label={t('content.pages.bodyLabel')} value={draft.body} onChange={(body) => set({ body })} invalid={!!errors.body_html} />
+                <RichTextEditor id="page-body" tall blocks ai={{ title: draft.title }} label={t('content.pages.bodyLabel')} value={draft.body} onChange={(body) => set({ body })} invalid={!!errors.body_html} />
               )}
               {stats.words > 0 && (
                 <p className="text-xs text-muted-foreground" data-testid="page-text-stats">{t('content.pages.textStats', { words: stats.words, minutes: stats.minutes })}</p>
@@ -241,17 +252,10 @@ function Editor({ page }: { page?: CmsPage }) {
               {errors.body_html && <p className="text-sm text-destructive">{errors.body_html}</p>}
             </div>
             <BanglaTranslations
-              fields={[
-                { name: 'title', label: t('content.titleLabel'), base: draft.title, max: 160 },
-                // HTML code: a plain code box; left out while the code is locked (it is sent back unchanged).
-                ...(codeLocked
-                  ? []
-                  : [draft.htmlMode ? { name: 'body_html', label: t('content.pages.bodyLabel'), base: draft.body, kind: 'textarea' as const, rows: 12 } : { name: 'body_html', label: t('content.pages.bodyLabel'), base: draft.body, kind: 'rich' as const, blocks: true }]),
-                { name: 'seo_title', label: t('content.seoTitle'), base: draft.seoTitle, max: 160 },
-                { name: 'seo_description', label: t('content.metaDescription'), base: draft.seoDescription, kind: 'textarea', rows: 3, max: 300 },
-              ]}
+              fields={bnFields}
               value={draft.bn}
               onChange={(bn) => set({ bn })}
+              actions={<ContentAiTranslate fields={bnFields} value={draft.bn} onChange={(bn) => set({ bn })} />}
               errors={bnErrors(errors)}
               copyFromEnglish
             />
