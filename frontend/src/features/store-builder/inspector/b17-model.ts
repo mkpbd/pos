@@ -26,7 +26,7 @@ export const ALIGN_OPTIONS = withLabels('builderForms.common.align', 'value', [{
 
 export const ORNAMENT_FLIPS = withLabels('builderForms.b17.flip', 'value', [{ value: 'none' }, { value: 'horizontal' }, { value: 'vertical' }, { value: 'both' }] as const)
 
-export const PAYMENT_STYLES = withLabels('builderForms.b17.paymentStyle', 'value', [{ value: 'chips' }, { value: 'list' }] as const)
+export const PAYMENT_STYLES = withLabels('builderForms.b17.paymentStyle', 'value', [{ value: 'chips' }, { value: 'cards' }, { value: 'list' }] as const)
 
 export const DELIVERY_LAYOUTS = withLabels('builderForms.b17.deliveryLayout', 'value', [{ value: 'cards' }, { value: 'list' }, { value: 'bar' }] as const)
 

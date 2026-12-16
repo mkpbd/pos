@@ -758,8 +758,10 @@ export type PaymentBadgesProps = {
   /** Unique, in the owner's order. Shown as plain text badges (never brand logos). */
   wallets: PaymentWallet[]
   note: string
-  style: 'chips' | 'list'
+  style: 'chips' | 'list' | 'cards'
   align: 'left' | 'center' | 'right'
+  /** The icons' colour; null or missing = the theme's. */
+  accent_color?: Color | null
 }
 export type PaymentBadgesElement = ElementOf<'payment_badges', PaymentBadgesProps>
 
@@ -772,6 +774,8 @@ export type DeliveryPromiseProps = {
   show_cod: boolean
   show_free_over: boolean
   layout: DeliveryPromiseLayout
+  /** The icons' colour; null or missing = the theme's. */
+  accent_color?: Color | null
 }
 export type DeliveryPromiseElement = ElementOf<'delivery_promise', DeliveryPromiseProps>
 

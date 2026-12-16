@@ -4,6 +4,19 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Store builder — design the checkout's delivery and payment choices
+
+- Checkout design, **Checkout form** block, new settings:
+  - **Delivery choices** and **Payment choices**: cards one under another (as before), cards side by side, or one box with lines between.
+  - **Show icons** next to each choice.
+  - **Own colour for the chosen option**: a theme colour or any colour.
+  - **Boxes around each part**: filled (as before), filled with a border, or no box.
+  - Links to the delivery and payment settings, where the names, prices and times come from.
+- The editor's sample checkout shows two payment methods, so the payment look can be judged.
+- **How you can pay** block: new look **Cards side by side**. It and **Delivery promise** have **Own icon colour**.
+- **Delivery promise** cards now fill the width of their column instead of leaving a gap.
+- Looks only: the form, prices, totals and placing an order are unchanged. Published designs look as before until they are edited, except for the wider Delivery promise cards.
+
 ### Store builder — blocks that stayed empty in the editor, and store page starters in both languages
 
 - The editor showed "Nothing to show" for **Payment badges**, **Delivery promise** and **Order form** although the published page had their content: the editor never asked the server for it. They now show the shop's real payment methods, delivery areas and product. The same is fixed for the **Bangla date** time zone, a **Product listing** of chosen categories or brands, and a **Horizontal gallery** of products. A test compares the editor's list with the server's.

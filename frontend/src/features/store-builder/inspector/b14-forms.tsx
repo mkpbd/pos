@@ -23,6 +23,8 @@ import { sampleOptions, useLinkTargetsForSample } from '../store-pages-api'
 import { sampleLabel, useTemplateSample } from '../template-sample-state'
 import { sampleFieldText } from '../template-sample-text'
 import {
+  CHECKOUT_OPTION_STYLES,
+  CHECKOUT_SECTION_STYLES,
   COLUMN_DEVICES,
   CURRENT_SCOPE_TEXT,
   FILTER_LAYOUTS,
@@ -43,6 +45,7 @@ import {
 import { FieldError } from './fields'
 import { Bangla, Note } from './form-kit'
 import { patch, type ElementFormProps } from './form-model'
+import { OwnAccentField } from './own-accent-field'
 import { ChoiceField, ManageLink, TextField, ToggleField } from './pickers'
 import { FormGroup, FormGroups } from './inspector-group'
 
@@ -373,7 +376,7 @@ export function NotFoundMessageForm(props: B14FormProps<NotFoundMessageElement>)
 }
 
 /* ----------------------------------------------------------------------------------------------
- * B23c: the cart and the checkout — layout only (their logic is the store's)
+ * B23c: the cart and the checkout — layout and look only (their logic is the store's)
  * -------------------------------------------------------------------------------------------- */
 
 type SummaryProps = { summary_position: CartBodyElement['props']['summary_position']; sticky_summary: boolean }
@@ -407,11 +410,27 @@ export function CartBodyForm(props: B14FormProps<CartBodyElement>) {
 export function CheckoutBodyForm(props: B14FormProps<CheckoutBodyElement>) {
   const t = useT()
   const { node, onChange, errors } = props
-  const set = (values: Partial<CheckoutBodyElement['props']>) => patch(node, onChange, values)
+  const p = node.props
+  const set = (values: Partial<CheckoutBodyElement['props']>, key?: string) => patch(node, onChange, values, key)
   return (
     <div className="flex flex-col gap-4">
       <Note>{t('builderForms.b14.checkout.note')}</Note>
-      <SummaryFields props={node.props} errors={errors} set={set} />
+      <ChoiceField label={t('builderForms.b14.checkout.delivery')} value={p.delivery_style ?? 'cards'} options={CHECKOUT_OPTION_STYLES} error={errors.delivery_style} onChange={(delivery_style) => set({ delivery_style })} />
+      <ChoiceField label={t('builderForms.b14.checkout.payment')} value={p.payment_style ?? 'cards'} options={CHECKOUT_OPTION_STYLES} error={errors.payment_style} onChange={(payment_style) => set({ payment_style })} />
+      <ToggleField label={t('builderForms.b14.checkout.icons')} hint={t('builderForms.b14.checkout.iconsHint')} checked={p.show_icons ?? false} onChange={(show_icons) => set({ show_icons })} />
+      <OwnAccentField
+        label={t('builderForms.b14.checkout.ownColour')}
+        hint={t('builderForms.b14.checkout.ownColourHint')}
+        colorLabel={t('builderForms.b14.checkout.colour')}
+        value={p.accent_color ?? null}
+        error={errors.accent_color}
+        onChange={(accent_color) => set({ accent_color }, 'accent_color')}
+      />
+      <ChoiceField label={t('builderForms.b14.checkout.sections')} value={p.section_style ?? 'filled'} options={CHECKOUT_SECTION_STYLES} error={errors.section_style} onChange={(section_style) => set({ section_style })} />
+      <SummaryFields props={p} errors={errors} set={set} />
+      <Note>{t('builderForms.b14.checkout.choicesNote')}</Note>
+      <ManageLink to="/storefront/shipping">{t('builderForms.b17.delivery.manage')}</ManageLink>
+      <ManageLink to="/storefront/payments">{t('builderForms.b17.payment.manage')}</ManageLink>
       <Note>{t('builderForms.b14.safe.note')}</Note>
     </div>
   )

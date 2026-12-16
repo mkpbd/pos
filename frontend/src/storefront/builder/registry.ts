@@ -580,7 +580,7 @@ const B17: BaseMeta[] = [
     group: 'commerce',
     label: 'Payment badges',
     translatable: ['title', 'note'],
-    props: { title: 'How you can pay', show_store_methods: true, wallets: [], note: '', style: 'chips', align: 'left' },
+    props: { title: 'How you can pay', show_store_methods: true, wallets: [], note: '', style: 'chips', align: 'left', accent_color: null },
     children: null,
   },
   {
@@ -588,7 +588,7 @@ const B17: BaseMeta[] = [
     group: 'commerce',
     label: 'Delivery promise',
     translatable: ['title'],
-    props: { title: 'Delivery', zones: 'all', show_price: true, show_cod: true, show_free_over: true, layout: 'cards' },
+    props: { title: 'Delivery', zones: 'all', show_price: true, show_cod: true, show_free_over: true, layout: 'cards', accent_color: null },
     children: null,
   },
   {
@@ -671,7 +671,7 @@ const B14: BaseMeta[] = [
     group: 'commerce',
     label: 'Checkout form',
     translatable: [],
-    props: { summary_position: 'right', sticky_summary: true },
+    props: { summary_position: 'right', sticky_summary: true, delivery_style: 'cards', payment_style: 'cards', section_style: 'filled', show_icons: false, accent_color: null },
     children: null,
   },
 ]

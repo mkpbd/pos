@@ -104,7 +104,28 @@ describe('cart and checkout designs: layout forms', () => {
     expect(screen.getByText(/kept off this page, where shoppers pay/)).toBeInTheDocument()
   })
 
-  it('offers the checkout only its summary position and stickiness', () => {
+  it('changes how the checkout’s delivery and payment choices look (also in a design made before that)', async () => {
+    const { user, last } = setup({ ...node('checkout_body'), props: { summary_position: 'right', sticky_summary: true } } as Element, 'template:checkout')
+    const choose = async (field: string, option: string) => {
+      await user.click(screen.getByRole('combobox', { name: field }))
+      await user.click(await screen.findByRole('option', { name: option }))
+    }
+    expect(screen.getByRole('combobox', { name: 'Delivery choices' })).toHaveTextContent('Cards, one under another')
+    await choose('Delivery choices', 'Cards side by side')
+    expect(last().props.delivery_style).toBe('grid')
+    await choose('Payment choices', 'One box with lines between')
+    expect(last().props.payment_style).toBe('list')
+    await choose('Boxes around each part', 'No box, only a line')
+    expect(last().props.section_style).toBe('plain')
+    await user.click(screen.getByRole('switch', { name: 'Show icons' }))
+    expect(last().props.show_icons).toBe(true)
+    expect(screen.queryByRole('group', { name: 'Chosen option colour' })).toBeNull()
+    await user.click(screen.getByRole('switch', { name: 'Own colour for the chosen option' }))
+    expect(last().props.accent_color).toBe('theme:primary')
+    expect(screen.getByRole('group', { name: 'Chosen option colour' })).toBeInTheDocument()
+  })
+
+  it('offers the checkout its summary position and stickiness, not the cart’s switches', () => {
     setup(node('checkout_body'), 'template:checkout')
     expect(screen.getByRole('combobox', { name: 'Order summary on wide screens' })).toBeInTheDocument()
     expect(screen.getByRole('switch', { name: 'Keep the summary in view while scrolling' })).toBeChecked()

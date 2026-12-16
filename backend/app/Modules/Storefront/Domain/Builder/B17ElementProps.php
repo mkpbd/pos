@@ -37,6 +37,7 @@ final class B17ElementProps extends ElementProps
                 'note' => $this->text($this->raw('note'), 'note', 0, $max['note']),
                 'style' => $this->enum('style', ElementRegistry::PAYMENT_BADGE_STYLES),
                 'align' => $this->enum('align', ElementRegistry::ALIGNS),
+                'accent_color' => $this->nullableColor('accent_color'),
             ],
             'delivery_promise' => [
                 'title' => $this->text($this->raw('title'), 'title', 0, $max['title']),
@@ -45,6 +46,7 @@ final class B17ElementProps extends ElementProps
                 'show_cod' => $this->bool('show_cod'),
                 'show_free_over' => $this->bool('show_free_over'),
                 'layout' => $this->enum('layout', ElementRegistry::DELIVERY_LAYOUTS),
+                'accent_color' => $this->nullableColor('accent_color'),
             ],
             'bangla_date' => [
                 'prefix' => $this->text($this->raw('prefix'), 'prefix', 0, $max['prefix']),
@@ -68,13 +70,7 @@ final class B17ElementProps extends ElementProps
             $this->fail('color', 'Use #rrggbb, #rrggbbaa or a theme colour (theme:<role>).');
             $color = $this->defaults['color'];
         }
-        $secondary = $this->raw('secondary_color');
-        if ($secondary !== null) {
-            $secondary = StyleSchema::color($secondary);
-            if ($secondary === null) {
-                $this->fail('secondary_color', 'Use #rrggbb, #rrggbbaa, a theme colour (theme:<role>) or nothing.');
-            }
-        }
+        $secondary = $this->nullableColor('secondary_color');
         $repeat = $this->bool('repeat');
         if ($repeat && ! in_array($name, ElementRegistry::ORNAMENT_REPEATABLE, true)) {
             $this->fail('repeat', 'Only border drawings repeat across the width.');

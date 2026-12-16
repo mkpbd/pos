@@ -182,6 +182,7 @@ export const content: Translations<typeof en> = {
   'content.builder.template.sampleInsideDhaka': 'ঢাকার ভেতরে',
   'content.builder.template.sampleOutsideDhaka': 'ঢাকার বাইরে',
   'content.builder.template.sampleCod': 'ক্যাশ অন ডেলিভারি',
+  'content.builder.template.sampleBank': 'ব্যাংক ট্রান্সফার',
   'content.motion.pause': 'অ্যানিমেশন থামান',
   'content.motion.play': 'অ্যানিমেশন চালান',
   // B19 scroll stories.

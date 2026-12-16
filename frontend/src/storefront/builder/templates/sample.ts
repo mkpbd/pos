@@ -59,7 +59,7 @@ export function readListingData(value: unknown): ProductListingData | null {
  * would send them.
  */
 
-export type SampleNames = { items: readonly [string, string, string]; insideDhaka: string; outsideDhaka: string; cod: string }
+export type SampleNames = { items: readonly [string, string, string]; insideDhaka: string; outsideDhaka: string; cod: string; bankTransfer: string }
 
 const SAMPLE_LINES: readonly { slug: string; price: string; quantity: string; total: string }[] = [
   { slug: 'cotton-panjabi', price: '1250.00', quantity: '1', total: '1250.00' },

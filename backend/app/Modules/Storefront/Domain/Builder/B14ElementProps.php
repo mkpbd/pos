@@ -80,6 +80,11 @@ final class B14ElementProps extends ElementProps
             'checkout_body' => [
                 'summary_position' => $this->enum('summary_position', ElementRegistry::SUMMARY_POSITIONS),
                 'sticky_summary' => $this->bool('sticky_summary'),
+                'delivery_style' => $this->enum('delivery_style', ElementRegistry::CHECKOUT_OPTION_STYLES),
+                'payment_style' => $this->enum('payment_style', ElementRegistry::CHECKOUT_OPTION_STYLES),
+                'section_style' => $this->enum('section_style', ElementRegistry::CHECKOUT_SECTION_STYLES),
+                'show_icons' => $this->bool('show_icons'),
+                'accent_color' => $this->nullableColor('accent_color'),
             ],
             default => [],
         };

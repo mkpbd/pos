@@ -227,6 +227,12 @@ final class ElementRegistry
     /** B23c: where the cart / checkout summary sits on wide screens. */
     public const SUMMARY_POSITIONS = ['right', 'left'];
 
+    /** How the checkout draws its delivery and payment choices: cards, cards side by side, one box with lines. */
+    public const CHECKOUT_OPTION_STYLES = ['cards', 'grid', 'list'];
+
+    /** The boxes around the checkout's parts. */
+    public const CHECKOUT_SECTION_STYLES = ['filled', 'outlined', 'plain'];
+
     /** B14: the templates showing a product listing of their own (product_listing scope `current`). */
     public const LISTING_TEMPLATES = ['shop', 'category', 'brand', 'search'];
 
@@ -298,7 +304,7 @@ final class ElementRegistry
         'upay' => ['en' => 'Upay', 'bn' => 'উপায়'],
     ];
 
-    public const PAYMENT_BADGE_STYLES = ['chips', 'list'];
+    public const PAYMENT_BADGE_STYLES = ['chips', 'list', 'cards'];
 
     public const DELIVERY_LAYOUTS = ['cards', 'list', 'bar'];
 
@@ -1585,8 +1591,8 @@ final class ElementRegistry
                 'name' => 'sparkle', 'color' => 'theme:primary', 'secondary_color' => null, 'size' => 96,
                 'align' => 'center', 'flip' => 'none', 'opacity' => 100, 'repeat' => false,
             ],
-            'payment_badges' => ['title' => 'How you can pay', 'show_store_methods' => true, 'wallets' => [], 'note' => '', 'style' => 'chips', 'align' => 'left'],
-            'delivery_promise' => ['title' => 'Delivery', 'zones' => 'all', 'show_price' => true, 'show_cod' => true, 'show_free_over' => true, 'layout' => 'cards'],
+            'payment_badges' => ['title' => 'How you can pay', 'show_store_methods' => true, 'wallets' => [], 'note' => '', 'style' => 'chips', 'align' => 'left', 'accent_color' => null],
+            'delivery_promise' => ['title' => 'Delivery', 'zones' => 'all', 'show_price' => true, 'show_cod' => true, 'show_free_over' => true, 'layout' => 'cards', 'accent_color' => null],
             'bangla_date' => ['prefix' => '', 'show_gregorian' => false, 'show_hijri' => false, 'style' => 'plain', 'align' => 'left'],
             // B14.
             'dynamic_text' => ['field' => 'store.name', 'tag' => 'p', 'prefix' => '', 'suffix' => '', 'fallback' => '', 'format' => 'default'],
@@ -1607,7 +1613,10 @@ final class ElementRegistry
             'not_found_message' => ['heading' => '', 'text' => '', 'show_search' => true, 'show_links' => true],
             // B23c.
             'cart_body' => ['summary_position' => 'right', 'sticky_summary' => true, 'show_coupon' => true, 'show_continue' => true],
-            'checkout_body' => ['summary_position' => 'right', 'sticky_summary' => true],
+            'checkout_body' => [
+                'summary_position' => 'right', 'sticky_summary' => true, 'delivery_style' => 'cards', 'payment_style' => 'cards',
+                'section_style' => 'filled', 'show_icons' => false, 'accent_color' => null,
+            ],
             // B19: valid as inserted; the pictures are chosen afterwards (until then a placeholder
             // in the editor, and the page check reminds).
             'scroll_story' => [
@@ -1921,6 +1930,8 @@ final class ElementRegistry
                 'safe_templates' => self::SAFE_TEMPLATES,
                 'safe_template_blocked' => self::SAFE_TEMPLATE_BLOCKED,
                 'summary_positions' => self::SUMMARY_POSITIONS,
+                'checkout_option_styles' => self::CHECKOUT_OPTION_STYLES,
+                'checkout_section_styles' => self::CHECKOUT_SECTION_STYLES,
                 'dynamic_text_tags' => self::DYNAMIC_TEXT_TAGS,
                 'dynamic_text_formats' => self::DYNAMIC_TEXT_FORMATS,
                 'product_listing_scopes' => self::LISTING_SCOPES,

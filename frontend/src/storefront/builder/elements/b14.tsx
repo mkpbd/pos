@@ -5,6 +5,7 @@ import { useStorefront } from '../../api'
 import { ListingBody, type ListingBodyOptions } from '../../catalog/listing-body'
 import { useListingController, type ListingController } from '../../catalog/listing-controller'
 import { EMPTY_LISTING_STATE, PER_PAGE_OPTIONS, type ListingDefaults, type ListingScope, type PerPage } from '../../catalog/listing-params'
+import type { CheckoutLook } from '../../checkout/checkout-look'
 import { HeaderSearch } from '../../components/header-search'
 import { useLocale } from '../../i18n/locale'
 import type { ListingColumns, SortKey } from '../../types'
@@ -15,6 +16,7 @@ import { useStorePage } from '../templates/runtime'
 import { readListingData, readSampleListing, sampleCart, sampleCheckoutPreview, type SampleNames } from '../templates/sample'
 import { B14_ENUMS, B14_LIMITS, B14_TEXT_LIMITS, normalizeCardHover, oneOf } from '../validate'
 import type { RenderElement } from '../types'
+import { accentStyle } from './accent'
 import { isB14Type } from './b14-types'
 import { bool, isObject, PRIMARY_BUTTON, SECONDARY_BUTTON, str, type El } from './shared'
 
@@ -271,7 +273,7 @@ export function OrderSummaryElement({ element }: { element: El<'order_summary'> 
 
 /* ---------------------------------------------------------------------------------------------
  * cart_body, checkout_body (B23c) — today's cart and checkout content, unchanged; the element
- * only chooses the layout. The canvas draws a made-up cart / a disabled checkout (nothing fetched).
+ * only chooses the layout and the look. The canvas draws a made-up cart / a disabled checkout (nothing fetched).
  * ------------------------------------------------------------------------------------------- */
 
 const CartBody = lazy(() => import('../../cart/cart-page').then((m) => ({ default: m.CartBody })))
@@ -286,6 +288,7 @@ function useSampleNames(): SampleNames {
     insideDhaka: t('content.builder.template.sampleInsideDhaka'),
     outsideDhaka: t('content.builder.template.sampleOutsideDhaka'),
     cod: t('content.builder.template.sampleCod'),
+    bankTransfer: t('content.builder.template.sampleBank'),
   }
 }
 
@@ -319,16 +322,31 @@ export function CartBodyElement({ element }: { element: El<'cart_body'> }) {
   )
 }
 
+function checkoutLook(props: Record<string, unknown>): CheckoutLook {
+  return {
+    delivery: oneOf(props.delivery_style, B14_ENUMS.checkoutOptionStyle) ?? 'cards',
+    payment: oneOf(props.payment_style, B14_ENUMS.checkoutOptionStyle) ?? 'cards',
+    sections: oneOf(props.section_style, B14_ENUMS.checkoutSectionStyle) ?? 'filled',
+    icons: bool(props.show_icons, false),
+    accent: accentStyle(props.accent_color),
+  }
+}
+
 /** The checkout: contact, address, delivery, payment, notes and the summary — the same requests, checks and redirects as the standard page. */
 export function CheckoutBodyElement({ element }: { element: El<'checkout_body'> }) {
   const canvas = useIsCanvas()
   const names = useSampleNames()
   const { store } = useStorefront()
-  const layout = { heading: false, ...summaryLayout((element.props ?? {}) as Record<string, unknown>) }
+  const p = (element.props ?? {}) as Record<string, unknown>
+  const layout = { heading: false, ...summaryLayout(p), look: checkoutLook(p) }
+  const payments = [
+    { code: 'cod', name: names.cod },
+    { code: 'bank_transfer', name: names.bankTransfer },
+  ]
   return (
     <div data-b={element.id} className="b-checkout w-full" data-testid="builder-checkout">
       <Suspense fallback={<PartLoading id={`${element.id}-loading`} />}>
-        {canvas ? <CheckoutSample layout={layout} preview={sampleCheckoutPreview(names, store.currency ?? null)} codName={names.cod} /> : <CheckoutBody layout={layout} />}
+        {canvas ? <CheckoutSample layout={layout} preview={sampleCheckoutPreview(names, store.currency ?? null)} payments={payments} /> : <CheckoutBody layout={layout} />}
       </Suspense>
     </div>
   )

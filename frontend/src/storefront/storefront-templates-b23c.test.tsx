@@ -65,7 +65,7 @@ describe('checkout and cart with a published template', () => {
       { checkout: true },
       {
         'GET /store/builder/templates/checkout': ok(
-          templatePayload('checkout', [elementNode('heading', 'e_h', { text: 'Order in two minutes', level: 1 })], [elementNode('checkout_body', 'e_checkout', { summary_position: 'left', sticky_summary: false })]),
+          templatePayload('checkout', [elementNode('heading', 'e_h', { text: 'Order in two minutes', level: 1 })], [elementNode('checkout_body', 'e_checkout', { summary_position: 'left', sticky_summary: false, delivery_style: 'grid', payment_style: 'list', section_style: 'outlined', show_icons: true, accent_color: '#0a7d4f' })]),
         ),
       },
       places,
@@ -92,6 +92,12 @@ describe('checkout and cart with a published template', () => {
     const homeOption = await screen.findByRole('radio', { name: /Home delivery/ })
     await waitFor(() => expect(homeOption).toBeChecked())
     await user.click(screen.getByRole('radio', { name: /Cash on delivery/ }))
+    // The chosen look of the delivery and payment choices; the radios and the order stay the same.
+    const delivery = homeOption.closest<HTMLElement>('[data-look]')!
+    expect(delivery).toHaveAttribute('data-look', 'grid')
+    expect(delivery.style.getPropertyValue('--sf-accent')).toBe('#0a7d4f')
+    expect(homeOption.closest('label')!.querySelector('svg')).not.toBeNull()
+    expect(screen.getByRole('radio', { name: /Cash on delivery/ }).closest('[data-look]')).toHaveAttribute('data-look', 'list')
     const place = screen.getByRole('button', { name: /place order/i })
     await waitFor(() => expect(place).toBeEnabled())
     await user.click(place)

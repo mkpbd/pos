@@ -182,6 +182,7 @@ export const content = {
   'content.builder.template.sampleInsideDhaka': 'Inside Dhaka',
   'content.builder.template.sampleOutsideDhaka': 'Outside Dhaka',
   'content.builder.template.sampleCod': 'Cash on delivery',
+  'content.builder.template.sampleBank': 'Bank transfer',
   'content.motion.pause': 'Pause animations',
   'content.motion.play': 'Play animations',
   // B19 scroll stories.

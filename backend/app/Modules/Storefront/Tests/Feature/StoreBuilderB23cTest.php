@@ -144,7 +144,18 @@ class StoreBuilderB23cTest extends TestCase
         $this->assertEquals(['summary_position' => 'left', 'sticky_summary' => false, 'show_coupon' => false, 'show_continue' => false], $saved);
         $saved = $this->save($checkout, self::page([['id' => 'e_co', 'type' => 'checkout_body', 'props' => ['summary_position' => 'left', 'show_coupon' => false]]]))
             ->assertOk()->json('data.content.sections.0.columns.0.elements.0.props');
-        $this->assertEquals(['summary_position' => 'left', 'sticky_summary' => true], $saved);
+        $look = ['delivery_style' => 'cards', 'payment_style' => 'cards', 'section_style' => 'filled', 'show_icons' => false, 'accent_color' => null];
+        $this->assertEquals(['summary_position' => 'left', 'sticky_summary' => true, ...$look], $saved);
+
+        // How the delivery and payment choices look: checked like the layout.
+        $look = ['delivery_style' => 'grid', 'payment_style' => 'list', 'section_style' => 'outlined', 'show_icons' => true, 'accent_color' => 'theme:primary'];
+        $saved = $this->save($checkout, self::page([['id' => 'e_co', 'type' => 'checkout_body', 'props' => $look]]))->assertOk()->json('data.content.sections.0.columns.0.elements.0.props');
+        $this->assertEquals(['summary_position' => 'right', 'sticky_summary' => true, ...$look], $saved);
+        $bad = $this->save($checkout, self::page([['id' => 'e_co', 'type' => 'checkout_body', 'props' => ['delivery_style' => 'table', 'section_style' => 'none', 'show_icons' => 'yes', 'accent_color' => 'red;}']]]))->assertUnprocessable();
+        $this->assertSame(
+            array_map(fn (string $key) => "sections.0.columns.0.elements.0.props.{$key}", ['delivery_style', 'section_style', 'show_icons', 'accent_color']),
+            array_column($bad->json('error.details.errors'), 'path'),
+        );
 
         // Without its main part a checkout design can't go live.
         $this->save($checkout, self::page([['id' => 'e_title', 'type' => 'heading', 'props' => ['text' => 'Checkout', 'level' => 1]]]))->assertOk();

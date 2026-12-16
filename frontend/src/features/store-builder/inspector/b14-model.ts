@@ -5,7 +5,7 @@
  * (`@/storefront/builder/templates/types`, `b14PropProblems` / `dynamicFieldAllowed` in validate.ts).
  */
 
-import { fieldsFor, type DynamicTextField, type DynamicTextFormat, type DynamicTextTag, type ProductListingFilters, type ProductListingScope, type StoreTemplateKey, type SummaryPosition } from '@/storefront/builder/templates/types'
+import { fieldsFor, type CheckoutOptionStyle, type CheckoutSectionStyle, type DynamicTextField, type DynamicTextFormat, type DynamicTextTag, type ProductListingFilters, type ProductListingScope, type StoreTemplateKey, type SummaryPosition } from '@/storefront/builder/templates/types'
 import type { SortKey } from '@/storefront/types'
 import { B14_LIMITS, B14_TEXT_LIMITS, b14PropProblems, dynamicFieldAllowed, type PropProblem } from '@/storefront/builder/validate'
 import { translate } from '@/i18n/use-i18n'
@@ -44,6 +44,10 @@ export const TAG_OPTIONS: { value: DynamicTextTag; label: string }[] = withLabel
 
 /** B23c: where the cart / checkout summary sits on wide screens. */
 export const SUMMARY_POSITIONS: { value: SummaryPosition; label: string }[] = withLabels('builderForms.b14.summary', 'value', [{ value: 'right' }, { value: 'left' }] as const)
+
+/** How the checkout's delivery and payment choices, and the boxes around its parts, look. */
+export const CHECKOUT_OPTION_STYLES: { value: CheckoutOptionStyle; label: string }[] = withLabels('builderForms.b14.optionStyle', 'value', [{ value: 'cards' }, { value: 'grid' }, { value: 'list' }] as const)
+export const CHECKOUT_SECTION_STYLES: { value: CheckoutSectionStyle; label: string }[] = withLabels('builderForms.b14.sectionStyle', 'value', [{ value: 'filled' }, { value: 'outlined' }, { value: 'plain' }] as const)
 
 export const FORMAT_OPTIONS: { value: DynamicTextFormat; label: string }[] = withLabels('builderForms.b14.format', 'value', [{ value: 'default' }, { value: 'money' }, { value: 'number' }, { value: 'date' }] as const)
 

@@ -260,8 +260,20 @@ export type CartBodyProps = {
   show_continue: boolean
 }
 
-/** B23c: the checkout form and its summary — layout only, the checkout's logic stays. */
+/** How the delivery and payment choices are drawn: cards, cards side by side, one box with lines. */
+export type CheckoutOptionStyle = 'cards' | 'grid' | 'list'
+/** The boxes around the checkout's parts. */
+export type CheckoutSectionStyle = 'filled' | 'outlined' | 'plain'
+
+/** B23c: the checkout form and its summary — layout and look only, the checkout's logic stays. The optional keys are missing in older designs. */
 export type CheckoutBodyProps = {
   summary_position: SummaryPosition
   sticky_summary: boolean
+  delivery_style?: CheckoutOptionStyle
+  payment_style?: CheckoutOptionStyle
+  section_style?: CheckoutSectionStyle
+  /** A small icon next to each delivery and payment choice. */
+  show_icons?: boolean
+  /** The chosen option's colour (`#rrggbb` or `theme:<role>`); null = the theme's accent. */
+  accent_color?: string | null
 }

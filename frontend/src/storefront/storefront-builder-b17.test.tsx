@@ -258,6 +258,22 @@ describe('B17 elements on the storefront', () => {
     expect(within(section).getByText('Send Money to the shop number at checkout.')).toBeInTheDocument()
   })
 
+  it('shows how to pay as cards in an own icon colour; the theme’s accent needs none', async () => {
+    const data = { methods: [{ code: 'cod', name: 'Cash on delivery' }], wallets: [] }
+    const { container } = render(
+      [elementNode('payment_badges', 'e_pay', { style: 'cards', accent_color: '#0a7d4f' }), elementNode('payment_badges', 'e_pay2', { style: 'cards', accent_color: 'theme:accent' })],
+      { data: { e_pay: data, e_pay2: data } },
+    )
+    await screen.findAllByText('Cash on delivery')
+    const own = container.querySelector<HTMLElement>('[data-b="e_pay"]')!
+    expect(own).toHaveAttribute('data-style', 'cards')
+    expect(own.style.getPropertyValue('--sf-accent')).toBe('#0a7d4f')
+    expect(container.querySelector<HTMLElement>('[data-b="e_pay2"]')!.style.getPropertyValue('--sf-accent')).toBe('')
+    const pay = elementMeta('payment_badges')!.props
+    expect(b17PropProblems('payment_badges', { ...pay, accent_color: 'red' })).toEqual([{ path: 'accent_color', code: 'invalid' }])
+    expect(b17PropProblems('payment_badges', { ...pay, accent_color: undefined })).toEqual([])
+  })
+
   it('drops empty payment badges and delivery promises for visitors and marks them in a draft', async () => {
     const elements = [
       elementNode('payment_badges', 'e_pay', { wallets: [] }),

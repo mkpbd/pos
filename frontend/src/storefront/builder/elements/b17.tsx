@@ -7,6 +7,7 @@ import { formatShortPrice } from '../../money'
 import { DraftPlaceholder, PreviewMark } from '../preview-mark'
 import type { RenderElement } from '../types'
 import { B17_ENUMS, B17_LIMITS, B17_TEXT_LIMITS, boundedInt, oneOf } from '../validate'
+import { accentStyle } from './accent'
 import { deliverySummary, isFree, paymentBadges, type DeliveryLine, type DeliverySummary, type PaymentBadge } from './b17-lines'
 import { isB17Type, type B17Type } from './b17-types'
 import { useB8aData } from './b8a-shared'
@@ -48,12 +49,12 @@ export function OrnamentElement({ element }: { element: El<'ornament'> }) {
 
 /* -------------------------------------------------------------------------------------------- */
 
-function PaymentIcon({ badge }: { badge: PaymentBadge }) {
+function PaymentIcon({ badge, className }: { badge: PaymentBadge; className?: string }) {
   const Icon = badge.kind === 'wallet' ? SmartphoneIcon : badge.code === 'cod' ? BanknoteIcon : badge.code === 'bank_transfer' ? LandmarkIcon : CreditCardIcon
-  return <Icon aria-hidden className="size-4 shrink-0" />
+  return <Icon aria-hidden className={cn('size-4 shrink-0', className)} />
 }
 
-/** "How you can pay": the store's checkout methods and the mobile wallets it takes, as plain text badges (no brand logos). */
+/** "How you can pay": the store's checkout methods and the mobile wallets it takes, as plain text badges, cards or a list (no brand logos). */
 export function PaymentBadgesElement({ element }: { element: El<'payment_badges'> }) {
   const { t, locale } = useLocale()
   const { data, state, draft } = useB8aData(element.id, isPaymentBadgesData)
@@ -65,7 +66,10 @@ export function PaymentBadgesElement({ element }: { element: El<'payment_badges'
   const title = str(p.title).slice(0, B17_TEXT_LIMITS.payment_badges.title).trim()
   const note = str(p.note).slice(0, B17_TEXT_LIMITS.payment_badges.note).trim()
   const align = oneOf(p.align, B17_ENUMS.align) ?? 'left'
-  const list = oneOf(p.style, B17_ENUMS.paymentStyle) === 'list'
+  const look = oneOf(p.style, B17_ENUMS.paymentStyle) ?? 'chips'
+  const list = look === 'list'
+  const cards = look === 'cards'
+  const accent = accentStyle(p.accent_color)
 
   return (
     <PreviewMark state={state}>
@@ -74,7 +78,8 @@ export function PaymentBadgesElement({ element }: { element: El<'payment_badges'
         aria-labelledby={title ? titleId : undefined}
         aria-label={title ? undefined : t('content.builder.pay.label')}
         className={cn('b-payment-badges flex flex-col gap-3', TEXT_ALIGN[align])}
-        data-style={list ? 'list' : 'chips'}
+        style={accent}
+        data-style={look}
         data-testid="builder-payment-badges"
       >
         {title && (
@@ -82,7 +87,7 @@ export function PaymentBadgesElement({ element }: { element: El<'payment_badges'
             {title}
           </h2>
         )}
-        <ul className={cn(list ? 'flex flex-col gap-2' : cn('flex flex-wrap gap-2', JUSTIFY[align]))}>
+        <ul className={cn(list ? 'flex flex-col gap-2' : cards ? 'grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-4' : cn('flex flex-wrap gap-2', JUSTIFY[align]))}>
           {badges.map((badge) => (
             <li
               key={`${badge.kind}-${badge.code}`}
@@ -90,10 +95,12 @@ export function PaymentBadgesElement({ element }: { element: El<'payment_badges'
               data-code={badge.code}
               className={cn(
                 'inline-flex items-center gap-2 text-sm font-semibold text-sf-heading',
-                list ? (align === 'center' ? 'justify-center' : align === 'right' ? 'justify-end' : '') : 'rounded-full border bg-sf-surface px-3 py-1.5',
+                look === 'chips' && 'rounded-full border bg-sf-surface px-3 py-1.5',
+                cards && 'rounded-sf-card border bg-sf-surface p-4',
+                look !== 'chips' && (align === 'center' ? 'justify-center' : align === 'right' ? 'justify-end' : ''),
               )}
             >
-              <PaymentIcon badge={badge} />
+              <PaymentIcon badge={badge} className={cn(cards && 'size-5', (cards || accent) && 'text-sf-accent')} />
               <span>{badge.name}</span>
               {badge.kind === 'wallet' &&
                 (list ? <span className="font-normal text-sf-text">· {t('content.builder.pay.wallet')}</span> : <span className="sr-only"> ({t('content.builder.pay.wallet')})</span>)}
@@ -197,6 +204,7 @@ export function DeliveryPromiseElement({ element }: { element: El<'delivery_prom
         aria-labelledby={title ? titleId : undefined}
         aria-label={title ? undefined : t('content.builder.delivery.label')}
         className="b-delivery-promise flex flex-col gap-4"
+        style={accentStyle(p.accent_color)}
         data-layout={layout}
         data-testid="builder-delivery-promise"
       >
@@ -207,7 +215,7 @@ export function DeliveryPromiseElement({ element }: { element: El<'delivery_prom
         )}
         {layout === 'cards' && (
           <>
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-4">
               {summary.lines.map((line) => (
                 <ZoneCard key={line.id} line={line} />
               ))}

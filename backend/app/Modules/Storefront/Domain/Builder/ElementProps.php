@@ -101,6 +101,18 @@ abstract class ElementProps
         return $result;
     }
 
+    /** A colour (#rrggbb, #rrggbbaa or a theme colour), or null for none. */
+    protected function nullableColor(string $key): ?string
+    {
+        $value = $this->raw($key);
+        $color = StyleSchema::color($value);
+        if ($value !== null && $color === null) {
+            $this->fail($key, 'Use #rrggbb, #rrggbbaa, a theme colour (theme:<role>) or nothing.');
+        }
+
+        return $color;
+    }
+
     protected function raw(string $key): mixed
     {
         return array_key_exists($key, $this->props) ? $this->props[$key] : $this->defaults[$key];

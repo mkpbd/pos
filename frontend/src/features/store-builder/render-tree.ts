@@ -177,6 +177,8 @@ export function resolveKey(element: Element): string {
   if (element.type === 'comparison_table') return JSON.stringify({ id: element.id, type: element.type, products: element.props.columns.map((c) => c.product_id) })
   if (element.type === 'bundle') return JSON.stringify({ id: element.id, type: element.type, products: element.props.items.map((i) => i.product_id) })
   if (element.type === 'store_hours' || element.type === 'bangla_date') return JSON.stringify({ id: element.id, type: element.type })
+  if (element.type === 'payment_badges') return JSON.stringify({ id: element.id, type: element.type, store: element.props.show_store_methods, wallets: element.props.wallets })
+  if (element.type === 'delivery_promise') return JSON.stringify({ id: element.id, type: element.type, zones: element.props.zones })
   if (element.type === 'flash_sale_bar') {
     const { promotion_id, show_products, product_limit } = element.props
     return JSON.stringify({ id: element.id, type: element.type, promotion_id, show_products, product_limit })

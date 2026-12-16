@@ -40,6 +40,7 @@ import { withLabels } from './b18-motion'
 import { FieldError, ThemeColorField } from './fields'
 import { Bangla, Note, NumberField } from './form-kit'
 import { limitIn, patch, type ElementFormProps } from './form-model'
+import { OwnAccentField } from './own-accent-field'
 import { ChoiceField, ManageLink, PixelField, TextField, ToggleField } from './pickers'
 import { FormGroup, FormGroups } from './inspector-group'
 
@@ -325,6 +326,14 @@ export function PaymentBadgesForm(props: B17FormProps<PaymentBadgesElement>) {
       />
       <ChoiceField label={t('builderForms.common.look')} value={p.style} options={PAYMENT_STYLES} error={errors.style} onChange={(style) => set({ style })} />
       <ChoiceField label={t('builderForms.common.alignment')} value={p.align} options={ALIGN_OPTIONS} error={errors.align} onChange={(align) => set({ align })} />
+      <OwnAccentField
+        label={t('builderForms.b17.accent.own')}
+        hint={t('builderForms.b17.accent.hint')}
+        colorLabel={t('builderForms.b17.accent.colour')}
+        value={p.accent_color ?? null}
+        error={errors.accent_color}
+        onChange={(accent_color) => set({ accent_color }, 'accent_color')}
+      />
       {resolved?.empty && (
         <StatusNote tone="warning" testId="payment-empty">
           {t('builderForms.b17.payment.empty')}
@@ -406,6 +415,14 @@ export function DeliveryPromiseForm(props: B17FormProps<DeliveryPromiseElement>)
       <ToggleField label={t('builderForms.b17.delivery.cod')} checked={p.show_cod} onChange={(show_cod) => set({ show_cod })} />
       <ToggleField label={t('builderForms.b17.delivery.freeOver')} hint={t('builderForms.b17.delivery.freeOverHint')} checked={p.show_free_over} onChange={(show_free_over) => set({ show_free_over })} />
       <ChoiceField label={t('builderForms.common.look')} value={p.layout} options={DELIVERY_LAYOUTS} error={errors.layout} onChange={(layout) => set({ layout })} />
+      <OwnAccentField
+        label={t('builderForms.b17.accent.own')}
+        hint={t('builderForms.b17.accent.hint')}
+        colorLabel={t('builderForms.b17.accent.colour')}
+        value={p.accent_color ?? null}
+        error={errors.accent_color}
+        onChange={(accent_color) => set({ accent_color }, 'accent_color')}
+      />
       {resolved?.empty && (
         <StatusNote tone="warning" testId="delivery-empty">
           {t('builderForms.b17.delivery.empty')}

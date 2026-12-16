@@ -1850,7 +1850,7 @@ export const B17_ENUMS = {
   ornamentFlip: ['none', 'horizontal', 'vertical', 'both'],
   align: ['left', 'center', 'right'],
   paymentWallet: ['bkash', 'nagad', 'rocket', 'upay'],
-  paymentStyle: ['chips', 'list'],
+  paymentStyle: ['chips', 'list', 'cards'],
   deliveryLayout: ['cards', 'list', 'bar'],
   banglaDateStyle: ['plain', 'badge', 'card'],
 } as const
@@ -1871,6 +1871,11 @@ export const B17_TEXT_LIMITS = {
 function color(problems: Problems, path: string, value: unknown, nullable = false) {
   if (nullable && value === null) return
   if (!normalizeColor(value)) problems.push({ path, code: value === null || value === undefined ? 'required' : 'invalid' })
+}
+
+/** A colour added after the element was first released: missing in older designs, null = none. */
+function optionalColor(problems: Problems, path: string, value: unknown) {
+  if (value !== undefined) color(problems, path, value, true)
 }
 
 /** The client mirror of the server's B17 prop rules (empty = valid; other types []). */
@@ -1905,6 +1910,7 @@ export function b17PropProblems(type: string, props: unknown): PropProblem[] {
       text(problems, 'note', p.note, B17_TEXT_LIMITS.payment_badges.note)
       enumOf(problems, 'style', p.style, E.paymentStyle)
       enumOf(problems, 'align', p.align, E.align)
+      optionalColor(problems, 'accent_color', p.accent_color)
       break
     }
     case 'delivery_promise':
@@ -1926,6 +1932,7 @@ export function b17PropProblems(type: string, props: unknown): PropProblem[] {
       flag(problems, 'show_cod', p.show_cod)
       flag(problems, 'show_free_over', p.show_free_over)
       enumOf(problems, 'layout', p.layout, E.deliveryLayout)
+      optionalColor(problems, 'accent_color', p.accent_color)
       break
     case 'bangla_date':
       text(problems, 'prefix', p.prefix, B17_TEXT_LIMITS.bangla_date.prefix)
@@ -1955,6 +1962,8 @@ export const B14_ENUMS = {
   listingFilters: ['price', 'brand', 'category', 'attributes', 'availability', 'on_sale'],
   /** B23c: cart / checkout summary side. */
   summaryPosition: ['right', 'left'],
+  checkoutOptionStyle: ['cards', 'grid', 'list'],
+  checkoutSectionStyle: ['filled', 'outlined', 'plain'],
 } as const
 
 export const B14_LIMITS = {
@@ -2030,6 +2039,13 @@ export function b14PropProblems(type: string, props: unknown): PropProblem[] {
       enumOf(problems, 'summary_position', p.summary_position, E.summaryPosition)
       flag(problems, 'sticky_summary', p.sticky_summary)
       if (type === 'cart_body') for (const key of ['show_coupon', 'show_continue']) flag(problems, key, p[key])
+      else {
+        // Missing in designs made before these choices existed.
+        for (const key of ['delivery_style', 'payment_style']) if (p[key] !== undefined) enumOf(problems, key, p[key], E.checkoutOptionStyle)
+        if (p.section_style !== undefined) enumOf(problems, 'section_style', p.section_style, E.checkoutSectionStyle)
+        if (p.show_icons !== undefined) flag(problems, 'show_icons', p.show_icons)
+        optionalColor(problems, 'accent_color', p.accent_color)
+      }
       break
     default:
       return []
