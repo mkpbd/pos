@@ -516,4 +516,12 @@ export const webOrders = {
   'webOrders.do.collect.description': 'Use this once the customer has picked the order up. Cash on delivery is recorded separately with "Record COD payment".',
   'webOrders.do.collect.submit': 'Mark as collected',
   'webOrders.do.collect.success': '{number} marked as collected.',
+  'webOrders.filter.show': 'Filters',
+  'webOrders.progress.placed': 'Placed',
+  'webOrders.progress.label': 'Order progress',
+  'webOrders.detail.items': 'Items',
+  'webOrders.detail.copyPhone': 'Copy phone number',
+  'webOrders.detail.phoneCopied': 'Phone number copied.',
+  'webOrders.detail.copyAddress': 'Copy address',
+  'webOrders.detail.addressCopied': 'Address copied.',
 } as const satisfies Messages

@@ -65,7 +65,7 @@ export function PickupPointsPage() {
       ) : list.length === 0 ? (
         <EmptyState title={t('shipping.pickupPoints.empty')} description={t('shipping.pickupPoints.emptyHint')} />
       ) : (
-        <div className="overflow-x-auto rounded-md border">
+        <div className="overflow-x-auto rounded-md border bg-card">
           <Table aria-label={t('shipping.pickupPoints.tableLabel')}>
             <TableHeader>
               <TableRow>

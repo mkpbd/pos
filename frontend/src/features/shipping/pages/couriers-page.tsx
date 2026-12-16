@@ -64,7 +64,7 @@ export function CouriersPage() {
       ) : list.length === 0 ? (
         <EmptyState title={t('shipping.couriers.empty')} description={t('shipping.couriers.emptyHint')} />
       ) : (
-        <div className="overflow-x-auto rounded-md border">
+        <div className="overflow-x-auto rounded-md border bg-card">
           <Table aria-label={t('shipping.couriers.tableLabel')}>
             <TableHeader>
               <TableRow>

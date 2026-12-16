@@ -145,7 +145,7 @@ export function DeliveryHistoryCard({ report, timeZone }: { report: PhoneReport;
         {report.orders === 0 ? (
           <p>{t('webOrders.risk.newNumberLong')}</p>
         ) : (
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-5" aria-label={t('webOrders.risk.ordersWithNumber')}>
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-2" aria-label={t('webOrders.risk.ordersWithNumber')}>
             <Stat label={t('webOrders.risk.orders')} value={report.orders} />
             <Stat label={t('webOrders.shipment.delivered')} value={report.delivered} />
             <Stat label={t('webOrders.risk.returnedLabel')} value={report.returned} />

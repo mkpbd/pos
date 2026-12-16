@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { AlertTriangleIcon, ArrowLeftIcon, Loader2Icon, Trash2Icon, UserIcon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
@@ -94,6 +94,8 @@ export function OrderEntryForm({ mode, initial, order }: Props) {
   const { t, money } = useI18n()
   const can = useCan()
   const navigate = useNavigate()
+  // Carries the order list's filters through the form, so Back on the order still finds them.
+  const location = useLocation()
   const queryClient = useQueryClient()
   const create = useCreateStaffOrderMutation()
   const edit = useEditOrderMutation()
@@ -203,7 +205,7 @@ export function OrderEntryForm({ mode, initial, order }: Props) {
     const onSuccess = (saved: WebOrder) => {
       idempotency.settle()
       toast.success(isEdit ? t('webOrders.entry.updated', { number: saved.number }) : t('webOrders.entry.placed', { number: saved.number }))
-      navigate(`/web-orders/${saved.id}`)
+      navigate(`/web-orders/${saved.id}`, { state: location.state })
     }
 
     if (isEdit && order) {
@@ -215,13 +217,13 @@ export function OrderEntryForm({ mode, initial, order }: Props) {
     }
   }
 
-  const backTo = isEdit && order ? `/web-orders/${order.id}` : '/web-orders'
+  const backTo = isEdit && order ? `/web-orders/${order.id}` : `/web-orders${(location.state as { orderList?: string } | null)?.orderList ?? ''}`
   const currency = quote?.currency ?? order?.currency ?? undefined
 
   return (
     <form noValidate onSubmit={submit} className="mx-auto flex w-full max-w-6xl flex-col gap-6" aria-label={isEdit ? t('webOrders.entry.changeOrder') : t('webOrders.board.newOrder')}>
       <div className="flex flex-wrap items-center gap-2">
-        <Button asChild variant="ghost" size="icon" aria-label={isEdit ? t('webOrders.entry.backToOrder') : t('webOrders.detail.back')}><Link to={backTo}><ArrowLeftIcon /></Link></Button>
+        <Button asChild variant="ghost" size="icon" aria-label={isEdit ? t('webOrders.entry.backToOrder') : t('webOrders.detail.back')}><Link to={backTo} state={location.state}><ArrowLeftIcon /></Link></Button>
         <h1 className="text-2xl font-semibold tracking-tight">{isEdit && order ? rich(t('webOrders.entry.changeOrderNumber'), { number: <span className="font-mono">{order.number}</span> }) : t('webOrders.board.newOrder')}</h1>
       </div>
       <p className="-mt-4 text-sm text-muted-foreground">
@@ -495,7 +497,7 @@ export function OrderEntryForm({ mode, initial, order }: Props) {
             {!isEdit && paymentMethod === 'cod' && (
               <p className="text-xs text-muted-foreground"><Badge variant="info">COD</Badge> {t('webOrders.entry.codConfirmed')}</p>
             )}
-            <Button asChild variant="ghost"><Link to={backTo}>{t('common.cancel')}</Link></Button>
+            <Button asChild variant="ghost"><Link to={backTo} state={location.state}>{t('common.cancel')}</Link></Button>
           </CardContent>
         </Card>
       </div>

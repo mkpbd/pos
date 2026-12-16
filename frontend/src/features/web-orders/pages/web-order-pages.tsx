@@ -1,16 +1,18 @@
 import { useState, type ReactNode } from 'react'
-import { Link, useParams } from 'react-router'
-import { ArrowLeftIcon, BanIcon, CheckIcon, HandCoinsIcon, PackageCheckIcon, StoreIcon, PackageIcon, PencilIcon, PhoneCallIcon, PrinterIcon, TruckIcon, type LucideIcon } from 'lucide-react'
+import { Link, useLocation, useParams } from 'react-router'
+import { ArrowLeftIcon, BanIcon, CheckIcon, CopyIcon, HandCoinsIcon, PackageCheckIcon, StoreIcon, PackageIcon, PencilIcon, PhoneCallIcon, PrinterIcon, TruckIcon, type LucideIcon } from 'lucide-react'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useAuth, useCan } from '@/features/auth/use-auth'
-import { useWebOrderQuery, WEB_ORDER_ACTIONS, type WebOrder, type WebOrderAction } from '@/features/web-orders/api'
+import { copyText } from '@/features/marketing/clipboard'
+import { useWebOrderQuery, WEB_ORDER_ACTIONS, type WebOrder, type WebOrderAction, type WebOrderAddress } from '@/features/web-orders/api'
 import { DeliveryHistoryCard } from '@/features/web-orders/components/delivery-history-card'
 import { OrderActionDialog } from '@/features/web-orders/components/order-action-dialog'
 import { OrderEditsCard } from '@/features/web-orders/components/order-edits-card'
+import { OrderProgress } from '@/features/web-orders/components/order-progress'
 import { staffSourceLabel } from '@/features/web-orders/order-entry'
 import { ShipmentCard } from '@/features/web-orders/components/shipment-card'
 import { PaymentClaimsCard } from '@/features/web-orders/components/payment-claims-card'
@@ -38,6 +40,7 @@ import {
   statusBadge,
 } from '@/features/web-orders/orders'
 import { addDecimal, isZeroDecimal, trimDecimal } from '@/lib/money'
+import { cn } from '@/lib/utils'
 
 export { WebOrdersPage } from '@/features/web-orders/pages/web-orders-board'
 
@@ -61,6 +64,18 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
       <dd className="font-medium break-words">{children}</dd>
     </div>
   )
+}
+
+function CopyButton({ text, label, done }: { text: string; label: string; done: string }) {
+  return (
+    <Button type="button" variant="ghost" size="icon-xs" className="ml-1 align-middle text-muted-foreground" aria-label={label} title={label} onClick={() => void copyText(text, done)}><CopyIcon /></Button>
+  )
+}
+
+/** The address as one block of text, ready to paste into a courier's booking page. */
+function addressText(a: WebOrderAddress): string {
+  const place = [a.district, a.division].filter(Boolean).join(', ')
+  return [a.recipient_name, a.phone, [a.address_line, a.area].filter(Boolean).join(', '), [place, a.postcode].filter(Boolean).join(' ')].filter(Boolean).join('\n')
 }
 
 /** A discount in the totals: the promotion's name, its kind and the amount taken off. */
@@ -152,7 +167,7 @@ function OriginCard({ order }: { order: WebOrder }) {
     <Card>
       <CardHeader><CardTitle>{t('webOrders.origin.title')}</CardTitle></CardHeader>
       <CardContent>
-        <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-4" data-testid="order-origin">
+        <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2" data-testid="order-origin">
           {placedOn && <Field label={t('webOrders.origin.placedOn')}>{placedOn}</Field>}
           {order.created_by && <Field label={t('webOrders.origin.enteredBy')}>{order.created_by.name ?? t('webOrders.actor.staff')}</Field>}
           <Field label={t('webOrders.origin.campaign')}>
@@ -181,6 +196,9 @@ export function WebOrderPage() {
   const timeZone = me.organization?.timezone
   const { data: order, error, isPending, refetch } = useWebOrderQuery(orderId)
   const [action, setAction] = useState<WebOrderAction | null>(null)
+  const location = useLocation()
+  // Back goes to the list as it was left: same tab, filters and page.
+  const listPath = `/web-orders${(location.state as { orderList?: string } | null)?.orderList ?? ''}`
 
   if (isPending) return <LoadingState rows={6} label={t('webOrders.detail.loading')} />
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />
@@ -200,37 +218,43 @@ export function WebOrderPage() {
   const customerReason = cancelledByCustomer ? order.cancel_reason || cancelledByCustomer.note || null : null
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <Button asChild variant="ghost" size="icon" aria-label={t('webOrders.detail.back')}><Link to="/web-orders"><ArrowLeftIcon /></Link></Button>
-          <h1 className="font-mono text-2xl font-semibold tracking-tight">{order.number}</h1>
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 md:gap-6">
+      <div className="sticky top-topbar z-10 -mx-4 -mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-b bg-background/95 px-4 py-3 backdrop-blur md:-mt-6">
+        <div className="flex min-w-0 items-center gap-2">
+          <Button asChild variant="ghost" size="icon" aria-label={t('webOrders.detail.back')}><Link to={listPath}><ArrowLeftIcon /></Link></Button>
+          <h1 className="font-mono text-xl font-semibold tracking-tight sm:text-2xl">{order.number}</h1>
           <Badge variant={status.variant}>{serverLabel(order.status_label, status.label)}</Badge>
         </div>
+        {actions.length > 0 && (
+          <div className="flex flex-wrap gap-2 max-sm:w-full sm:ml-auto" aria-label={t('webOrders.detail.actions')} role="group">
+            {actions.map((a, i) => {
+              const Icon = ACTION_ICONS[a]
+              // One main button: the order's next step. Cancelling never is.
+              const main = i === 0 && a !== 'cancel'
+              return (
+                <Button key={a} variant={main ? 'default' : 'outline'} className={cn(main && 'max-sm:flex-1', a === 'cancel' && 'text-destructive hover:text-destructive')} onClick={() => setAction(a)}>
+                  <Icon data-icon="inline-start" /> <span className={cn(a === 'cancel' && actions.length > 1 && 'max-sm:sr-only')}>{actionLabel(a, order.fulfilment)}</span>
+                </Button>
+              )
+            })}
+          </div>
+        )}
+      </div>
+
+      <div className="-mt-2 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">{t('webOrders.detail.placed', { date: formatDateTime(order.placed_at, timeZone) })}</p>
         <div className="flex flex-wrap gap-2">
           {order.allowed_actions.includes('edit') && can('web_orders.edit') && (
-            <Button asChild variant="outline"><Link to={`/web-orders/${order.id}/edit`}><PencilIcon data-icon="inline-start" /> {t('webOrders.detail.edit')}</Link></Button>
+            <Button asChild variant="outline" size="sm"><Link to={`/web-orders/${order.id}/edit`} state={location.state}><PencilIcon data-icon="inline-start" /> {t('webOrders.detail.edit')}</Link></Button>
           )}
           <div className="flex flex-wrap gap-2" aria-label={t('webOrders.detail.print')} role="group">
-            <Button asChild variant="outline"><Link to={printPath([order.id], 'packing_slip')}><PrinterIcon data-icon="inline-start" /> {t('webOrders.detail.packingSlip')}</Link></Button>
-            <Button asChild variant="outline"><Link to={printPath([order.id], 'invoice')}><PrinterIcon data-icon="inline-start" /> {t('webOrders.detail.invoice')}</Link></Button>
+            <Button asChild variant="outline" size="sm"><Link to={printPath([order.id], 'packing_slip')}><PrinterIcon data-icon="inline-start" /> {t('webOrders.detail.packingSlip')}</Link></Button>
+            <Button asChild variant="outline" size="sm"><Link to={printPath([order.id], 'invoice')}><PrinterIcon data-icon="inline-start" /> {t('webOrders.detail.invoice')}</Link></Button>
           </div>
-          {actions.length > 0 && (
-            <div className="flex flex-wrap gap-2" aria-label={t('webOrders.detail.actions')} role="group">
-              {actions.map((a) => {
-                const Icon = ACTION_ICONS[a]
-                return (
-                  <Button key={a} variant={a === 'cancel' ? 'outline' : 'default'} onClick={() => setAction(a)}>
-                    <Icon data-icon="inline-start" /> {actionLabel(a, order.fulfilment)}
-                  </Button>
-                )
-              })}
-            </div>
-          )}
         </div>
       </div>
 
-      <p className="-mt-4 text-sm text-muted-foreground">{t('webOrders.detail.placed', { date: formatDateTime(order.placed_at, timeZone) })}</p>
+      <OrderProgress order={order} timeZone={timeZone} />
 
       {cancelledByCustomer ? (
         <p role="note" className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm">
@@ -246,162 +270,172 @@ export function WebOrderPage() {
         )
       )}
 
-      <div className="grid gap-6 md:grid-cols-3">
-        <Card>
-          <CardHeader><CardTitle>{t('webOrders.col.customer')}</CardTitle></CardHeader>
-          <CardContent>
-            <dl className="flex flex-col gap-2 text-sm">
-              <Field label={t('webOrders.detail.name')}>{order.contact.name}</Field>
-              {order.contact.phone && <Field label={t('webOrders.detail.phone')}>{order.contact.phone}</Field>}
-              {order.contact.email && <Field label={t('webOrders.detail.email')}>{order.contact.email}</Field>}
-              <Field label={t('webOrders.detail.account')}>{order.customer ? `${order.customer.name}${order.customer.code ? ` (${order.customer.code})` : ''}` : order.source === 'staff' ? t('webOrders.detail.noCustomerRecord') : t('webOrders.detail.guest')}</Field>
-            </dl>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader><CardTitle>{t('webOrders.totals.delivery')}</CardTitle></CardHeader>
-          <CardContent>
-            <dl className="flex flex-col gap-2 text-sm">
-              {pickup ? (
-                <Field label={t('webOrders.detail.pickupPoint')}>
-                  <span data-testid="order-pickup-point">{order.pickup_point?.name ?? order.shipping_method_name ?? '—'}</span>
-                  {order.pickup_point && (order.pickup_point.branch.address || order.pickup_point.branch.phone) && (
-                    <span className="block font-normal text-muted-foreground">{[order.pickup_point.branch.address, order.pickup_point.branch.phone].filter(Boolean).join(' · ')}</span>
-                  )}
-                  {order.ready_at && <span className="block font-normal text-muted-foreground">{t('webOrders.detail.readyAt', { date: formatDateTime(order.ready_at, timeZone) })}</span>}
-                </Field>
-              ) : address ? (
-                <Field label={t('webOrders.detail.address')}>
-                  <address className="not-italic">
-                    {address.recipient_name}{address.phone && ` · ${address.phone}`}
-                    <br />
-                    {address.address_line}
-                    {address.area && <>, {address.area}</>}
-                    <br />
-                    {[address.district, address.division].filter(Boolean).join(', ')}
-                    {address.postcode && ` ${address.postcode}`}
-                  </address>
-                </Field>
-              ) : (
-                <Field label={t('webOrders.detail.address')}>—</Field>
-              )}
-              {!pickup && <Field label={t('webOrders.detail.method')}>{order.shipping_method_name ?? '—'}{eta && <span className="font-normal text-muted-foreground"> · {eta}</span>}</Field>}
-              {!order.shipment && (order.courier_name || order.tracking_number) && (
-                <Field label={t('webOrders.detail.courier')}>
-                  {order.courier_name ?? '—'}
-                  {order.tracking_number && <span className="block font-mono text-xs">{t('webOrders.detail.tracking', { number: order.tracking_number })}</span>}
-                </Field>
-              )}
-            </dl>
-          </CardContent>
-        </Card>
-        <PaymentCard order={order} timeZone={timeZone} />
-      </div>
+      {order.notes && (
+        <p className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm"><span className="font-medium">{t('webOrders.totals.customerNote')}</span> {order.notes}</p>
+      )}
 
-      {hasSendMoneyPayment(order) && <PaymentClaimsCard order={order} timeZone={timeZone} canManage={can('web_orders.manage')} />}
-
-      <OriginCard order={order} />
-
-      {order.phone_report && <DeliveryHistoryCard report={order.phone_report} timeZone={timeZone} />}
-
-      {order.shipment && <ShipmentCard order={order} shipment={order.shipment} timeZone={timeZone} canManage={can('web_orders.manage')} />}
-
-      <OrderReturnsCard order={order} timeZone={timeZone} />
-
-      <div className="overflow-x-auto rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t('webOrders.col.item')}</TableHead>
-              <TableHead className="text-right">{t('webOrders.col.qty')}</TableHead>
-              <TableHead className="hidden text-right sm:table-cell">{t('webOrders.col.price')}</TableHead>
-              {lineDiscounts && <TableHead className="text-right">{t('webOrders.col.discount')}</TableHead>}
-              <TableHead className="text-right">{t('webOrders.col.amount')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {order.lines.map((l, i) => (
-              <TableRow key={i}>
-                <TableCell>
-                  <div className="flex items-center gap-3">
-                    {l.image_url ? (
-                      <img src={l.image_url} alt="" className="size-10 shrink-0 rounded border object-cover" loading="lazy" />
-                    ) : (
-                      <div className="size-10 shrink-0 rounded border bg-muted" aria-hidden />
+      {/* Phones read top to bottom: items, customer, then the rest; wide screens keep the customer at the side. */}
+      <div className="grid items-start gap-4 md:gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr]">
+        <div className="flex min-w-0 flex-col gap-4 md:gap-6">
+          {hasSendMoneyPayment(order) && <PaymentClaimsCard order={order} timeZone={timeZone} canManage={can('web_orders.manage')} />}
+          <Card>
+            <CardHeader><CardTitle>{t('webOrders.detail.items')}</CardTitle></CardHeader>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="pl-5">{t('webOrders.col.item')}</TableHead>
+                  <TableHead className="text-right">{t('webOrders.col.qty')}</TableHead>
+                  <TableHead className="hidden text-right sm:table-cell">{t('webOrders.col.price')}</TableHead>
+                  {lineDiscounts && <TableHead className="text-right">{t('webOrders.col.discount')}</TableHead>}
+                  <TableHead className="pr-5 text-right">{t('webOrders.col.amount')}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {order.lines.map((l, i) => (
+                  <TableRow key={i}>
+                    <TableCell className="min-w-40 pl-5 whitespace-normal">
+                      <div className="flex items-center gap-3">
+                        {l.image_url ? (
+                          <img src={l.image_url} alt="" className="size-10 shrink-0 rounded border object-cover" loading="lazy" />
+                        ) : (
+                          <div className="size-10 shrink-0 rounded border bg-muted" aria-hidden />
+                        )}
+                        <div>
+                          <div className="font-medium">{l.variant_name ? `${l.product_name} — ${l.variant_name}` : l.product_name}</div>
+                          {l.sku && <div className="font-mono text-xs text-muted-foreground">{l.sku}</div>}
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-right">{trimDecimal(l.quantity)}</TableCell>
+                    <TableCell className="hidden text-right font-mono sm:table-cell">{money(l.unit_price)}</TableCell>
+                    {lineDiscounts && (
+                      <TableCell className="text-right font-mono whitespace-nowrap" data-testid="line-discount">{isZeroDecimal(l.discount_amount) ? '—' : `−${money(l.discount_amount)}`}</TableCell>
                     )}
-                    <div>
-                      <div className="font-medium">{l.variant_name ? `${l.product_name} — ${l.variant_name}` : l.product_name}</div>
-                      {l.sku && <div className="font-mono text-xs text-muted-foreground">{l.sku}</div>}
-                    </div>
-                  </div>
-                </TableCell>
-                <TableCell className="text-right">{trimDecimal(l.quantity)}</TableCell>
-                <TableCell className="hidden text-right font-mono sm:table-cell">{money(l.unit_price)}</TableCell>
-                {lineDiscounts && (
-                  <TableCell className="text-right font-mono whitespace-nowrap" data-testid="line-discount">{isZeroDecimal(l.discount_amount) ? '—' : `−${money(l.discount_amount)}`}</TableCell>
+                    <TableCell className="pr-5 text-right font-mono">{money(l.line_total)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            <CardContent>
+              <div className="sm:ml-auto sm:max-w-xs">
+                <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-sm" aria-label={t('webOrders.totals.label')}>
+                  <dt className="text-muted-foreground">{t('webOrders.totals.subtotal')}</dt><dd className="text-right font-mono">{money(order.subtotal)}</dd>
+                  {discountLines.map((p, i) => (
+                    <DiscountRow key={i} label={p.name} detail={promotionKindLabel(p.kind)} amount={p.amount} />
+                  ))}
+                  {discountLines.length === 0 && !isZeroDecimal(order.discount_total) && <DiscountRow label={t('webOrders.totals.discounts')} amount={order.discount_total ?? '0'} />}
+                  <dt className="text-muted-foreground">{order.prices_include_tax ? t('webOrders.totals.vatIncluded') : t('webOrders.totals.vat')}</dt><dd className="text-right font-mono">{money(order.tax_total)}</dd>
+                  <dt className="text-muted-foreground">
+                    {t('webOrders.totals.delivery')}
+                    {shippingWaived && <span className="block text-xs">{shippingPromotion?.name ?? t('webOrders.promotion.shipping')} · {t('webOrders.totals.waived', { amount: money(order.shipping_discount) })}</span>}
+                  </dt>
+                  <dd className="text-right font-mono" data-testid="order-delivery">
+                    {shippingWaived && <s className="mr-1 text-muted-foreground">{money(addDecimal(order.shipping_total, order.shipping_discount ?? '0', 2))}</s>}
+                    {isZeroDecimal(order.shipping_total) ? t('webOrders.totals.free') : money(order.shipping_total)}
+                  </dd>
+                  {!isZeroDecimal(order.cod_fee) && <><dt className="text-muted-foreground">{t('webOrders.totals.codFee')}</dt><dd className="text-right font-mono">{money(order.cod_fee)}</dd></>}
+                  <dt className="font-semibold">{t('webOrders.col.total')}</dt><dd className="text-right font-mono font-semibold" data-testid="order-total">{money(order.total, c)}</dd>
+                  {!isZeroDecimal(order.advance_amount) && <><dt className="text-muted-foreground">{t('webOrders.totals.advance')}</dt><dd className="text-right font-mono" data-testid="order-advance">{money(order.advance_amount)}</dd></>}
+                  {remainingAfterAdvance(order) && <><dt className="text-muted-foreground">{t('webOrders.totals.toCollect')}</dt><dd className="text-right font-mono" data-testid="order-cod-rest">{money(remainingAfterAdvance(order), c)}</dd></>}
+                </dl>
+                {order.coupon_code && (
+                  <p className="mt-4 text-sm" data-testid="order-coupon"><span className="text-muted-foreground">{t('webOrders.totals.couponCode')}</span> <span className="font-mono font-medium">{order.coupon_code}</span></p>
                 )}
-                <TableCell className="text-right font-mono">{money(l.line_total)}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+                {!isZeroDecimal(order.discount_total) && (
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {shippingWaived
+                      ? t('webOrders.totals.discountWithDelivery', { amount: money(order.discount_total, c), delivery: money(order.shipping_discount) })
+                      : t('webOrders.totals.discount', { amount: money(order.discount_total, c) })}
+                  </p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+          {order.shipment && <ShipmentCard order={order} shipment={order.shipment} timeZone={timeZone} canManage={can('web_orders.manage')} />}
+        </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <Card>
-          <CardHeader><CardTitle>{t('webOrders.totals.title')}</CardTitle></CardHeader>
-          <CardContent>
-            <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-sm" aria-label={t('webOrders.totals.label')}>
-              <dt className="text-muted-foreground">{t('webOrders.totals.subtotal')}</dt><dd className="text-right font-mono">{money(order.subtotal)}</dd>
-              {discountLines.map((p, i) => (
-                <DiscountRow key={i} label={p.name} detail={promotionKindLabel(p.kind)} amount={p.amount} />
-              ))}
-              {discountLines.length === 0 && !isZeroDecimal(order.discount_total) && <DiscountRow label={t('webOrders.totals.discounts')} amount={order.discount_total ?? '0'} />}
-              <dt className="text-muted-foreground">{order.prices_include_tax ? t('webOrders.totals.vatIncluded') : t('webOrders.totals.vat')}</dt><dd className="text-right font-mono">{money(order.tax_total)}</dd>
-              <dt className="text-muted-foreground">
-                {t('webOrders.totals.delivery')}
-                {shippingWaived && <span className="block text-xs">{shippingPromotion?.name ?? t('webOrders.promotion.shipping')} · {t('webOrders.totals.waived', { amount: money(order.shipping_discount) })}</span>}
-              </dt>
-              <dd className="text-right font-mono" data-testid="order-delivery">
-                {shippingWaived && <s className="mr-1 text-muted-foreground">{money(addDecimal(order.shipping_total, order.shipping_discount ?? '0', 2))}</s>}
-                {isZeroDecimal(order.shipping_total) ? t('webOrders.totals.free') : money(order.shipping_total)}
-              </dd>
-              {!isZeroDecimal(order.cod_fee) && <><dt className="text-muted-foreground">{t('webOrders.totals.codFee')}</dt><dd className="text-right font-mono">{money(order.cod_fee)}</dd></>}
-              <dt className="font-semibold">{t('webOrders.col.total')}</dt><dd className="text-right font-mono font-semibold" data-testid="order-total">{money(order.total, c)}</dd>
-              {!isZeroDecimal(order.advance_amount) && <><dt className="text-muted-foreground">{t('webOrders.totals.advance')}</dt><dd className="text-right font-mono" data-testid="order-advance">{money(order.advance_amount)}</dd></>}
-              {remainingAfterAdvance(order) && <><dt className="text-muted-foreground">{t('webOrders.totals.toCollect')}</dt><dd className="text-right font-mono" data-testid="order-cod-rest">{money(remainingAfterAdvance(order), c)}</dd></>}
-            </dl>
-            {order.coupon_code && (
-              <p className="mt-4 text-sm" data-testid="order-coupon"><span className="text-muted-foreground">{t('webOrders.totals.couponCode')}</span> <span className="font-mono font-medium">{order.coupon_code}</span></p>
-            )}
-            {!isZeroDecimal(order.discount_total) && (
-              <p className="mt-1 text-sm text-muted-foreground">
-                {shippingWaived
-                  ? t('webOrders.totals.discountWithDelivery', { amount: money(order.discount_total, c), delivery: money(order.shipping_discount) })
-                  : t('webOrders.totals.discount', { amount: money(order.discount_total, c) })}
-              </p>
-            )}
-            {order.notes && <p className="mt-4 text-sm"><span className="text-muted-foreground">{t('webOrders.totals.customerNote')}</span> {order.notes}</p>}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader><CardTitle>{t('webOrders.history.title')}</CardTitle></CardHeader>
-          <CardContent>
-            <ol className="flex flex-col gap-3 border-l pl-4 text-sm" aria-label={t('webOrders.history.label')}>
-              {order.history.map((h, i) => (
-                <li key={i} className="relative">
-                  <span className="absolute top-1.5 -left-[1.3rem] size-2 rounded-full bg-primary" aria-hidden />
-                  <div className="font-medium">{historyLabel(h)}</div>
-                  <div className="text-xs text-muted-foreground">{formatDateTime(h.at, timeZone)} · {historyActor(h)}</div>
-                  {h.note && <div className="text-xs">{isCustomerCancellation(h) ? t('webOrders.history.reason', { note: h.note }) : h.note}</div>}
-                </li>
-              ))}
-            </ol>
-          </CardContent>
-        </Card>
-      </div>
+        <div className="grid min-w-0 gap-4 md:grid-cols-2 md:gap-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:grid-cols-1">
+          <Card>
+            <CardHeader><CardTitle>{t('webOrders.col.customer')}</CardTitle></CardHeader>
+            <CardContent>
+              <dl className="flex flex-col gap-2 text-sm">
+                <Field label={t('webOrders.detail.name')}>{order.contact.name}</Field>
+                {order.contact.phone && (
+                  <Field label={t('webOrders.detail.phone')}>
+                    <a href={`tel:${order.contact.phone}`} className="text-primary underline-offset-4 hover:underline">{order.contact.phone}</a>
+                    <CopyButton text={order.contact.phone} label={t('webOrders.detail.copyPhone')} done={t('webOrders.detail.phoneCopied')} />
+                  </Field>
+                )}
+                {order.contact.email && <Field label={t('webOrders.detail.email')}><a href={`mailto:${order.contact.email}`} className="underline-offset-4 hover:underline">{order.contact.email}</a></Field>}
+                <Field label={t('webOrders.detail.account')}>{order.customer ? `${order.customer.name}${order.customer.code ? ` (${order.customer.code})` : ''}` : order.source === 'staff' ? t('webOrders.detail.noCustomerRecord') : t('webOrders.detail.guest')}</Field>
+              </dl>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="flex items-center justify-between gap-2">
+              <CardTitle>{t('webOrders.totals.delivery')}</CardTitle>
+              {!pickup && address && <CopyButton text={addressText(address)} label={t('webOrders.detail.copyAddress')} done={t('webOrders.detail.addressCopied')} />}
+            </CardHeader>
+            <CardContent>
+              <dl className="flex flex-col gap-2 text-sm">
+                {pickup ? (
+                  <Field label={t('webOrders.detail.pickupPoint')}>
+                    <span data-testid="order-pickup-point">{order.pickup_point?.name ?? order.shipping_method_name ?? '—'}</span>
+                    {order.pickup_point && (order.pickup_point.branch.address || order.pickup_point.branch.phone) && (
+                      <span className="block font-normal text-muted-foreground">{[order.pickup_point.branch.address, order.pickup_point.branch.phone].filter(Boolean).join(' · ')}</span>
+                    )}
+                    {order.ready_at && <span className="block font-normal text-muted-foreground">{t('webOrders.detail.readyAt', { date: formatDateTime(order.ready_at, timeZone) })}</span>}
+                  </Field>
+                ) : address ? (
+                  <Field label={t('webOrders.detail.address')}>
+                    <address className="not-italic">
+                      {address.recipient_name}{address.phone && ` · ${address.phone}`}
+                      <br />
+                      {address.address_line}
+                      {address.area && <>, {address.area}</>}
+                      <br />
+                      {[address.district, address.division].filter(Boolean).join(', ')}
+                      {address.postcode && ` ${address.postcode}`}
+                    </address>
+                  </Field>
+                ) : (
+                  <Field label={t('webOrders.detail.address')}>—</Field>
+                )}
+                {!pickup && <Field label={t('webOrders.detail.method')}>{order.shipping_method_name ?? '—'}{eta && <span className="font-normal text-muted-foreground"> · {eta}</span>}</Field>}
+                {!order.shipment && (order.courier_name || order.tracking_number) && (
+                  <Field label={t('webOrders.detail.courier')}>
+                    {order.courier_name ?? '—'}
+                    {order.tracking_number && <span className="block font-mono text-xs">{t('webOrders.detail.tracking', { number: order.tracking_number })}</span>}
+                  </Field>
+                )}
+              </dl>
+            </CardContent>
+          </Card>
+          <PaymentCard order={order} timeZone={timeZone} />
+          {order.phone_report && <DeliveryHistoryCard report={order.phone_report} timeZone={timeZone} />}
+        </div>
 
-      <OrderEditsCard order={order} timeZone={timeZone} />
+        <div className="flex min-w-0 flex-col gap-4 md:gap-6">
+          <OrderReturnsCard order={order} timeZone={timeZone} />
+          <Card>
+            <CardHeader><CardTitle>{t('webOrders.history.title')}</CardTitle></CardHeader>
+            <CardContent>
+              <ol className="flex flex-col gap-3 border-l pl-4 text-sm" aria-label={t('webOrders.history.label')}>
+                {order.history.map((h, i) => (
+                  <li key={i} className="relative">
+                    <span className="absolute top-1.5 -left-[1.3rem] size-2 rounded-full bg-primary" aria-hidden />
+                    <div className="font-medium">{historyLabel(h)}</div>
+                    <div className="text-xs text-muted-foreground">{formatDateTime(h.at, timeZone)} · {historyActor(h)}</div>
+                    {h.note && <div className="text-xs">{isCustomerCancellation(h) ? t('webOrders.history.reason', { note: h.note }) : h.note}</div>}
+                  </li>
+                ))}
+              </ol>
+            </CardContent>
+          </Card>
+          <OrderEditsCard order={order} timeZone={timeZone} />
+          <OriginCard order={order} />
+        </div>
+      </div>
 
       {(order.ip || order.user_agent) && (
         <p className="text-xs break-all text-muted-foreground">

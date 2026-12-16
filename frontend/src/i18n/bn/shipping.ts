@@ -55,6 +55,8 @@ export const shipping: Translations<typeof en> = {
   'shipping.zones.col.cod': 'ক্যাশ অন ডেলিভারি',
   'shipping.zones.col.eta': 'ডেলিভারির সময়',
   'shipping.zones.codFee': 'হ্যাঁ, চার্জ {fee}',
+  'shipping.zones.codShort': 'COD:',
+  'shipping.zones.uncovered': { one: '{count}টি জেলা থেকে অর্ডার করা যায় না, কারণ ডেলিভারির পদ্ধতিসহ কোনো চালু জোন নেই:', other: '{count}টি জেলা থেকে অর্ডার করা যায় না, কারণ ডেলিভারির পদ্ধতিসহ কোনো চালু জোন নেই:' },
   'shipping.zones.addMethod': 'পদ্ধতি যোগ করুন',
   'shipping.zones.deleteZoneText': 'এর ডেলিভারির পদ্ধতিগুলোও মুছে যাবে, আর অন্য কোনো জোন না ধরা পর্যন্ত এর জেলাগুলো থেকে চেকআউট করা যাবে না। আগের অর্ডারে ডেলিভারির তথ্য থেকে যায়।',
   'shipping.zones.deleteMethodText': 'কাস্টমার আর এটি বেছে নিতে পারবেন না। আগের অর্ডারে ডেলিভারির তথ্য থেকে যায়।',

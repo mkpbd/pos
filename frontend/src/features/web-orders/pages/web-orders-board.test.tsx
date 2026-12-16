@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { routes } from '@/app/routes'
-import { couriers, orderManager, orderRow, orderViewer, remitter } from '@/features/web-orders/test-data'
+import { couriers, orderManager, orderRow, orderViewer, remitter, webOrder } from '@/features/web-orders/test-data'
 import { makeCurrentUser } from '@/test/fixtures'
 import { fail, mockApi, ok, renderRoutes } from '@/test/utils'
 
@@ -82,6 +82,31 @@ describe('web orders board', () => {
     await waitFor(() => expect(queries.at(-1)?.get('cod_unremitted')).toBe('1'))
     expect(queries.at(-1)?.get('status')).toBeNull()
     expect(router.state.location.search).toBe('?cod_unremitted=1')
+  })
+
+  it('keeps the typed search in the address and brings the order page back to the same list (UX2)', async () => {
+    const user = userEvent.setup()
+    let searched: string | null = null
+    mockApi({
+      'GET /auth/me': ok(orderViewer()),
+      ...common,
+      'GET /web-orders': (_init, url) => {
+        searched = url.searchParams.get('search')
+        return paged([orderRow({ status: 'confirmed' })])
+      },
+      'GET /web-orders/wo-1': ok(webOrder({ status: 'confirmed' })),
+    })
+    const { router } = renderRoutes(routes, '/web-orders?status=confirmed&payment_method=cod')
+
+    await user.type(await screen.findByLabelText('Search web orders'), '01711')
+    await waitFor(() => expect(router.state.location.search).toBe('?status=confirmed&payment_method=cod&search=01711'))
+    await waitFor(() => expect(searched).toBe('01711'))
+    expect(screen.getByRole('button', { name: /Filters/ })).toHaveTextContent('Filters1')
+
+    await user.click(await screen.findByRole('link', { name: 'WEB-000001' }))
+    await user.click(await screen.findByRole('link', { name: 'Back to web orders' }))
+    expect(router.state.location.pathname + router.state.location.search).toBe('/web-orders?status=confirmed&payment_method=cod&search=01711')
+    expect(await screen.findByLabelText('Search web orders')).toHaveValue('01711')
   })
 
   it('reads its tab and filters from the address', async () => {

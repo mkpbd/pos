@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { District, Division, ShippingZone } from '@/features/shipping/api'
-import { adjustmentLabel, areaSchema, districtOwners, feeSummary, groupDistricts, methodSchema, sortAreas, toAreaInput, toAreaValues, toggleDivision, toMethodInput, toMethodValues, weightSummary, zoneSaveError } from '@/features/shipping/shipping'
+import { adjustmentLabel, areaSchema, districtOwners, feeSummary, groupDistricts, methodSchema, sortAreas, toAreaInput, toAreaValues, toggleDivision, toMethodInput, toMethodValues, uncoveredDistricts, weightSummary, zoneSaveError } from '@/features/shipping/shipping'
 import { ApiError } from '@/lib/api/client'
 
 const divisions: Division[] = [{ id: 3, name: 'Dhaka' }, { id: 2, name: 'Chattogram' }, { id: 9, name: 'Empty' }]
@@ -24,6 +24,15 @@ describe('shipping zone helpers', () => {
     const zones = [zone('z-1', 'Inside Dhaka', [26]), zone('z-2', 'Outside Dhaka', [47, 12])]
     expect([...districtOwners(zones, 'z-2')]).toEqual([[26, 'Inside Dhaka']])
     expect(districtOwners(zones).get(12)).toBe('Outside Dhaka')
+  })
+
+  it('lists the districts whose customers cannot check out (UX2)', () => {
+    const method = { id: 'm-1', name: 'Home', description: null, fee: '60.00', free_over: null, cod_allowed: true, cod_fee: '0.00', eta_min_days: 1, eta_max_days: 2, is_active: true, sort_order: 0 }
+    const open = { ...zone('z-1', 'Inside Dhaka', [26]), methods: [method] }
+    expect(uncoveredDistricts(districts, [open]).map((d) => d.name)).toEqual(['Cumilla', 'Gazipur'])
+    // A switched-off zone, or one without an active method, does not count.
+    expect(uncoveredDistricts(districts, [open, { ...zone('z-2', 'Off', [12]), methods: [method], is_active: false }, { ...zone('z-3', 'No method', [47]), methods: [{ ...method, is_active: false }] }])).toHaveLength(2)
+    expect(uncoveredDistricts(districts, [{ ...open, districts }])).toEqual([])
   })
 
   it('toggles a division without touching districts of other zones', () => {

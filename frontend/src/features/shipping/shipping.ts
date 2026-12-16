@@ -29,6 +29,12 @@ export function districtOwners(zones: ShippingZone[], exceptZoneId?: string): Ma
   return owners
 }
 
+/** Districts whose customers cannot check out: no active zone with an active method covers them. */
+export function uncoveredDistricts(districts: District[], zones: ShippingZone[]): District[] {
+  const covered = new Set(zones.filter((z) => z.is_active && z.methods.some((m) => m.is_active)).flatMap((z) => z.districts.map((d) => d.id)))
+  return districts.filter((d) => !covered.has(d.id)).sort(byName)
+}
+
 /** Toggling a whole division only touches districts no other zone owns. */
 export function toggleDivision(selected: number[], group: DivisionGroup, owners: Map<number, string>, on: boolean): number[] {
   const ids = group.districts.filter((d) => !owners.has(d.id)).map((d) => d.id)

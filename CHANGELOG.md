@@ -4,6 +4,18 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### UX2 — Admin: Web orders and shipping
+
+- Web orders list: the search is kept in the address with the tab, filters and page, and Back from an order returns to the same list.
+- Phones: each order shows its number, status, customer, total, date and payment; nothing is cut off. The filters open with a **Filters** button, so the orders come first. The bar for selected orders stays in view.
+- Order page: a progress line (Placed → Confirmed → Processing → Shipped → Delivered; Ready for pickup and Collected for pickup orders) with the time of each step.
+- Order page: the number, status and actions stay in view while scrolling. The next step is the one main button; the other actions are outlined.
+- Order page: items and totals come first, with the customer, delivery and payment beside them. The customer's note is highlighted at the top.
+- Order page: tap the phone number to call it, and copy the number or the whole address (for a courier's booking page).
+- Shipping: a notice lists the districts that cannot order because no active zone with a delivery method covers them.
+- Shipping on phones: each method shows its fee, cash on delivery, delivery time and status.
+- No API or database change.
+
 ### UX2 — Admin: Products list and product form
 
 - Products list: an **In stock** column (all variants, the stores you may see) with **Low stock** and **Out of stock** labels, for users who may view stock.

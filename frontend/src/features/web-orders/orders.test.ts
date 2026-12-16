@@ -19,6 +19,7 @@ import {
   historyActor,
   historyLabel,
   isStaleOrderError,
+  orderProgress,
   paymentRecorder,
   statusBadge,
   toListParams,
@@ -89,6 +90,27 @@ describe('fulfilment helpers', () => {
     expect(path).toBe('/web-orders/print?ids=wo-1%2Cwo-2&kind=invoice')
     expect(printParams(new URLSearchParams(path.split('?')[1]))).toEqual({ ids: ['wo-1', 'wo-2'], kind: 'invoice' })
     expect(printParams(new URLSearchParams('ids=a,,a,b&kind=weird'))).toEqual({ ids: ['a', 'b'], kind: 'packing_slip' })
+  })
+})
+
+describe('order progress (UX2)', () => {
+  const history = [{ status: 'confirmed' as const, label: 'Confirmed', at: '2026-10-31T05:00:00Z' }]
+
+  it('marks the steps reached and their times', () => {
+    const steps = orderProgress({ status: 'confirmed', fulfilment: 'delivery', placed_at: '2026-10-31T04:30:00Z', history })
+    expect(steps?.map((s) => [s.label, s.state, s.at])).toEqual([
+      ['Placed', 'done', '2026-10-31T04:30:00Z'],
+      ['Confirmed', 'current', '2026-10-31T05:00:00Z'],
+      ['Processing', 'todo', null],
+      ['Shipped', 'todo', null],
+      ['Delivered', 'todo', null],
+    ])
+  })
+
+  it('uses the pickup wording and has no steps for a cancelled order', () => {
+    const order = { fulfilment: 'pickup' as const, placed_at: '2026-10-31T04:30:00Z', history: [] }
+    expect(orderProgress({ ...order, status: 'pending_payment' })?.map((s) => s.label)).toEqual(['Placed', 'Confirmed', 'Processing', 'Ready for pickup', 'Collected'])
+    expect(orderProgress({ ...order, status: 'cancelled' })).toBeNull()
   })
 })
 

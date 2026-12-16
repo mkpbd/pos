@@ -516,4 +516,12 @@ export const webOrders: Translations<typeof en> = {
   'webOrders.do.collect.description': 'ক্রেতা অর্ডারটি নিয়ে যাওয়ার পর এটি ব্যবহার করুন। ক্যাশ অন ডেলিভারি আলাদাভাবে "COD পেমেন্ট রেকর্ড করুন" দিয়ে লিখুন।',
   'webOrders.do.collect.submit': 'সংগ্রহ হয়েছে চিহ্নিত করুন',
   'webOrders.do.collect.success': '{number} সংগ্রহ হয়েছে চিহ্নিত করা হলো।',
+  'webOrders.filter.show': 'ফিল্টার',
+  'webOrders.progress.placed': 'অর্ডার হয়েছে',
+  'webOrders.progress.label': 'অর্ডার কোন ধাপে আছে',
+  'webOrders.detail.items': 'পণ্য',
+  'webOrders.detail.copyPhone': 'ফোন নম্বর কপি করুন',
+  'webOrders.detail.phoneCopied': 'ফোন নম্বর কপি হয়েছে।',
+  'webOrders.detail.copyAddress': 'ঠিকানা কপি করুন',
+  'webOrders.detail.addressCopied': 'ঠিকানা কপি হয়েছে।',
 }

@@ -52,6 +52,8 @@ describe('shipping zones', () => {
     expect(screen.getByRole('link', { name: 'Shipping' })).toHaveAttribute('aria-current', 'page')
     expect(within(screen.getByRole('table', { name: 'Delivery methods in Inside Dhaka' })).getByText('BDT 60.00 · free over BDT 2,000.00')).toBeInTheDocument()
 
+    expect(await screen.findByRole('note')).toHaveTextContent('3 districts cannot order: no active zone with a delivery method covers them. Chattogram, Cumilla, Gazipur')
+
     await user.click(screen.getByRole('button', { name: 'New zone' }))
     const dialog = await screen.findByRole('dialog', { name: 'New shipping zone' })
     const dhaka = await within(dialog).findByRole('checkbox', { name: 'Dhaka' })

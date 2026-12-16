@@ -41,6 +41,34 @@ describe('web order page', () => {
     expect(within(screen.getByRole('list', { name: 'Status history' })).getByText(/System or customer/)).toBeInTheDocument()
   })
 
+  it('shows how far the order is, one main action, and the customer ready to call (UX2)', async () => {
+    const user = userEvent.setup()
+    mockApi({
+      'GET /auth/me': ok(orderManager()),
+      'GET /web-orders/wo-1': ok(webOrder({
+        status: 'shipped', status_label: 'Shipped', payment_method: 'cod', shipment: shipment(), allowed_actions: ['deliver', 'record_cod_payment', 'cancel'],
+        history: [
+          { status: 'confirmed', label: 'Confirmed', at: '2026-10-31T04:31:00Z', actor: null },
+          { status: 'shipped', label: 'Shipped', at: '2026-10-31T08:00:00Z', actor: null },
+        ],
+      })),
+    })
+    renderRoutes(routes, '/web-orders/wo-1')
+
+    const steps = within(await screen.findByRole('list', { name: 'Order progress' })).getAllByRole('listitem')
+    expect(steps).toHaveLength(5)
+    expect(steps[3]).toHaveAttribute('aria-current', 'step')
+    expect(steps[3]).toHaveTextContent('Shipped')
+    expect(steps[4]).toHaveTextContent('Delivered')
+    const buttons = within(screen.getByRole('group', { name: 'Order actions' })).getAllByRole('button')
+    expect(buttons.map((b) => b.dataset.variant)).toEqual(['default', 'outline', 'outline'])
+
+    expect(screen.getByRole('link', { name: '01711000000' })).toHaveAttribute('href', 'tel:01711000000')
+    await user.click(screen.getByRole('button', { name: 'Copy address' }))
+    expect(await navigator.clipboard.readText()).toBe('Ayesha Rahman\n01711000000\nHouse 12, Road 5, Dhanmondi\nDhaka, Dhaka 1205')
+    expect(toastSuccess).toHaveBeenCalledWith('Address copied.')
+  })
+
   it('shows promotions, the coupon code, line discounts and waived delivery', async () => {
     mockApi({
       'GET /auth/me': ok(orderViewer()),
@@ -133,6 +161,7 @@ describe('web order page', () => {
     renderRoutes(routes, '/web-orders/wo-1')
 
     expect(await screen.findByRole('note')).toHaveTextContent('Cancelled: Out of stock')
+    expect(screen.queryByRole('list', { name: 'Order progress' })).not.toBeInTheDocument()
     expect(screen.queryByText('Cancelled by customer')).not.toBeInTheDocument()
   })
 

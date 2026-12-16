@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { BanknoteIcon, Loader2Icon, MegaphoneIcon, PackageIcon, PlusIcon, PrinterIcon, XIcon } from 'lucide-react'
+import { BanknoteIcon, Loader2Icon, MegaphoneIcon, PackageIcon, PlusIcon, PrinterIcon, SearchIcon, SlidersHorizontalIcon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageHeader } from '@/components/common/page-header'
@@ -48,8 +48,16 @@ import { RiskIndicator } from '@/features/web-orders/components/risk-indicator'
 import { confirmableIds } from '@/features/web-orders/risk'
 import { staffSourceLabel } from '@/features/web-orders/order-entry'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
+import { cn } from '@/lib/utils'
 
 const ALL = 'all'
+
+/**
+ * A phone row: number and status, then customer and total, then date and payment.
+ * The ::before and ::after are the line breaks between them.
+ */
+const ROW =
+  "max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:gap-y-1.5 max-md:p-3 max-md:before:order-1 max-md:before:w-full max-md:before:content-[''] max-md:after:order-3 max-md:after:w-full max-md:after:content-['']"
 
 /** Campaign-page orders and campaign-credited orders say so under the order number (P2a). */
 function OrderOriginLine({ order }: { order: WebOrderRow }) {
@@ -102,9 +110,21 @@ export function WebOrdersPage() {
   const timeZone = me.organization?.timezone
   const [searchParams, setSearchParams] = useSearchParams()
   const filters = filtersFromSearchParams(searchParams)
-  // The box is local so typing stays smooth; the URL follows the debounced term.
+  // The box is local so typing stays smooth; the address follows once typing stops, so Back finds the same list.
   const [search, setSearch] = useState(filters.search)
-  const term = useDebouncedValue(search.trim())
+  const typed = useDebouncedValue(search).trim()
+  const term = filters.search
+  // The address changed by itself (menu link, "orders with this number"): the box follows it.
+  const [seenTerm, setSeenTerm] = useState(term)
+  if (seenTerm !== term) {
+    setSeenTerm(term)
+    if (term !== typed) setSearch(term)
+  }
+  useEffect(() => {
+    if (typed === search.trim() && typed !== term) update({ search: typed })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [typed, search])
+  const [showFilters, setShowFilters] = useState(false)
   const params = toListParams(filters, term)
   const { data, error, isPending, refetch } = useWebOrdersQuery(params)
   const couriers = useCouriersQuery()
@@ -123,6 +143,9 @@ export function WebOrdersPage() {
   const update = (patch: Partial<WebOrderFilters>) =>
     setSearchParams(filtersToSearchParams({ ...filters, search: search.trim(), page: 1, ...patch }), { replace: true })
   const filtered = hasFilters(filters, term)
+  const activeFilters = [filters.paymentMethod, filters.courierId, filters.districtId, filters.source, filters.from, filters.to].filter(Boolean).length
+  /** What the order page needs to come back to this list. */
+  const listState = { orderList: searchParams.size ? `?${searchParams.toString()}` : '' }
   const rows = data?.items ?? []
   const allSelected = rows.length > 0 && rows.every((r) => selected.includes(r.id))
   const someSelected = selected.length > 0 && !allSelected
@@ -161,7 +184,7 @@ export function WebOrdersPage() {
         actions={
           <>
             {can('web_orders.create') && (
-              <Button asChild><Link to="/web-orders/new"><PlusIcon data-icon="inline-start" /> {t('webOrders.board.newOrder')}</Link></Button>
+              <Button asChild><Link to="/web-orders/new" state={listState}><PlusIcon data-icon="inline-start" /> {t('webOrders.board.newOrder')}</Link></Button>
             )}
             <ExportMenu list="webOrders" title={t('webOrders.board.title')} query={params} disabled={!data?.items.length} />
           </>
@@ -174,7 +197,7 @@ export function WebOrdersPage() {
             {visibleBoardTabs(filters.tab, data?.statusCounts ?? null).map((tab) => {
               const count = boardTabCount(tab, data?.statusCounts ?? null)
               return (
-                <TabsTrigger key={tab} value={tab} className="gap-1.5">
+                <TabsTrigger key={tab} value={tab} className={cn('gap-1.5', count === 0 && filters.tab !== tab && 'opacity-60')}>
                   {boardTabLabel(tab)}
                   {count !== null && <span className="rounded-full bg-background/80 px-1.5 text-xs tabular-nums text-muted-foreground" data-testid={`count-${tab}`}>{count}</span>}
                 </TabsTrigger>
@@ -184,56 +207,61 @@ export function WebOrdersPage() {
         </Tabs>
       </div>
 
-      <div className="flex flex-wrap items-end gap-3">
-        <Input
-          aria-label={t('webOrders.board.search')}
-          placeholder={t('webOrders.board.searchPlaceholder')}
-          className="w-full sm:max-w-xs"
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value)
-            if (filters.page !== 1) update({ search: e.target.value.trim() })
-          }}
-        />
-        <Select value={filters.courierId ?? ALL} onValueChange={(v) => update({ courierId: v === ALL ? null : v })}>
-          <SelectTrigger className="w-40" aria-label={t('webOrders.filter.courier')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('webOrders.filter.allCouriers')}</SelectItem>
-            {courierList.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}{!c.is_active && ` ${t('webOrders.filter.inactive')}`}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={filters.paymentMethod ?? ALL} onValueChange={(v) => update({ paymentMethod: v === ALL ? null : (v as WebPaymentMethod) })}>
-          <SelectTrigger className="w-44" aria-label={t('webOrders.filter.paymentMethod')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('webOrders.filter.allPaymentMethods')}</SelectItem>
-            {WEB_PAYMENT_METHODS.map((m) => <SelectItem key={m} value={m}>{paymentMethodLabel(m)}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={filters.source ?? ALL} onValueChange={(v) => update({ source: v === ALL ? null : (v as WebOrderSource) })}>
-          <SelectTrigger className="w-44" aria-label={t('webOrders.filter.source')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('webOrders.filter.allSources')}</SelectItem>
-            {ORDER_SOURCES.map((s) => <SelectItem key={s} value={s}>{t(`webOrders.filter.sourceOption.${s}`)}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={filters.districtId ? String(filters.districtId) : ALL} onValueChange={(v) => update({ districtId: v === ALL ? null : Number(v) })}>
-          <SelectTrigger className="w-40" aria-label={t('webOrders.filter.district')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('webOrders.filter.allDistricts')}</SelectItem>
-            {districtList.map((d) => <SelectItem key={d.id} value={String(d.id)}>{d.name}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="orders-from">{t('webOrders.filter.placedFrom')}</Label>
-          <Input id="orders-from" type="date" className="w-40" value={filters.from} max={filters.to || undefined} onChange={(e) => update({ from: e.target.value })} />
+      <div className="grid grid-cols-[1fr_auto] gap-2 sm:flex sm:flex-wrap sm:items-center">
+        <div className="relative min-w-0 sm:min-w-48 sm:flex-1">
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input aria-label={t('webOrders.board.search')} placeholder={t('webOrders.board.searchPlaceholder')} className="pl-8" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="orders-to">{t('webOrders.filter.to')}</Label>
-          <Input id="orders-to" type="date" className="w-40" value={filters.to} min={filters.from || undefined} onChange={(e) => update({ to: e.target.value })} />
+        <Button variant="outline" className="sm:hidden" aria-expanded={showFilters} aria-controls="order-filters" onClick={() => setShowFilters(!showFilters)}>
+          <SlidersHorizontalIcon data-icon="inline-start" /> {t('webOrders.filter.show')}
+          {activeFilters > 0 && <Badge variant="soft">{activeFilters}</Badge>}
+        </Button>
+        {/* Phones show the orders first; the filters open with the button. */}
+        <div id="order-filters" className={cn('col-span-2 grid grid-cols-2 gap-2 sm:contents', !showFilters && 'max-sm:hidden')}>
+          <Select value={filters.paymentMethod ?? ALL} onValueChange={(v) => update({ paymentMethod: v === ALL ? null : (v as WebPaymentMethod) })}>
+            <SelectTrigger className="w-full sm:w-44" aria-label={t('webOrders.filter.paymentMethod')}><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>{t('webOrders.filter.allPaymentMethods')}</SelectItem>
+              {WEB_PAYMENT_METHODS.map((m) => <SelectItem key={m} value={m}>{paymentMethodLabel(m)}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={filters.courierId ?? ALL} onValueChange={(v) => update({ courierId: v === ALL ? null : v })}>
+            <SelectTrigger className="w-full sm:w-36" aria-label={t('webOrders.filter.courier')}><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>{t('webOrders.filter.allCouriers')}</SelectItem>
+              {courierList.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}{!c.is_active && ` ${t('webOrders.filter.inactive')}`}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={filters.districtId ? String(filters.districtId) : ALL} onValueChange={(v) => update({ districtId: v === ALL ? null : Number(v) })}>
+            <SelectTrigger className="w-full sm:w-36" aria-label={t('webOrders.filter.district')}><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>{t('webOrders.filter.allDistricts')}</SelectItem>
+              {districtList.map((d) => <SelectItem key={d.id} value={String(d.id)}>{d.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={filters.source ?? ALL} onValueChange={(v) => update({ source: v === ALL ? null : (v as WebOrderSource) })}>
+            <SelectTrigger className="w-full sm:w-36" aria-label={t('webOrders.filter.source')}><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>{t('webOrders.filter.allSources')}</SelectItem>
+              {ORDER_SOURCES.map((s) => <SelectItem key={s} value={s}>{t(`webOrders.filter.sourceOption.${s}`)}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          {/* The two dates stay together when the row wraps. */}
+          <div className="col-span-2 grid grid-cols-2 gap-2 sm:flex">
+            <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
+              <Label htmlFor="orders-from" className="text-xs font-normal whitespace-nowrap text-muted-foreground">{t('webOrders.filter.placedFrom')}</Label>
+              <Input id="orders-from" type="date" className="w-full sm:w-36" value={filters.from} max={filters.to || undefined} onChange={(e) => update({ from: e.target.value })} />
+            </div>
+            <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
+              <Label htmlFor="orders-to" className="text-xs font-normal whitespace-nowrap text-muted-foreground">{t('webOrders.filter.to')}</Label>
+              <Input id="orders-to" type="date" className="w-full sm:w-36" value={filters.to} min={filters.from || undefined} onChange={(e) => update({ to: e.target.value })} />
+            </div>
+          </div>
         </div>
         {filtered && (
           <Button
             variant="ghost"
+            className="justify-self-start"
             onClick={() => {
               setSearch('')
               setSearchParams(filtersToSearchParams({ ...filters, courierId: null, paymentMethod: null, districtId: null, source: null, search: '', from: '', to: '', page: 1 }), { replace: true })
@@ -256,8 +284,8 @@ export function WebOrdersPage() {
       )}
 
       {selected.length > 0 && (
-        <div role="toolbar" aria-label={t('webOrders.board.selectedOrders')} className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/40 p-2">
-          <span className="px-1 text-sm font-medium" aria-live="polite">{t('webOrders.board.selected', { count: selected.length })}</span>
+        <div role="toolbar" aria-label={t('webOrders.board.selectedOrders')} className="sticky top-topbar z-10 flex items-center gap-2 overflow-x-auto rounded-md border bg-card p-2 shadow-sm sm:flex-wrap">
+          <span className="px-1 text-sm font-medium whitespace-nowrap" aria-live="polite">{t('webOrders.board.selected', { count: selected.length })}</span>
           {canManage && (
             <BulkConfirmButton
               ids={confirmableIds(selected, rows)}
@@ -290,54 +318,54 @@ export function WebOrdersPage() {
         />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-md border">
-            <Table aria-label={t('webOrders.board.title')}>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-10">
+          <div className="overflow-hidden rounded-md border bg-card">
+            <Table aria-label={t('webOrders.board.title')} className="max-md:block">
+              <TableHeader className="max-md:block">
+                <TableRow className="max-md:flex max-md:items-center">
+                  <TableHead className="w-10 max-md:flex max-md:items-center">
                     <Checkbox
                       aria-label={t('webOrders.board.selectPage')}
                       checked={allSelected ? true : someSelected ? 'indeterminate' : false}
                       onCheckedChange={(v) => setSelected(v === true ? rows.map((r) => r.id) : [])}
                     />
                   </TableHead>
-                  <TableHead>{t('webOrders.col.order')}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t('webOrders.col.placed')}</TableHead>
-                  <TableHead>{t('webOrders.col.customer')}</TableHead>
-                  <TableHead className="hidden lg:table-cell">{t('webOrders.col.payment')}</TableHead>
-                  <TableHead className="text-right">{t('webOrders.col.total')}</TableHead>
-                  <TableHead>{t('webOrders.col.status')}</TableHead>
+                  <TableHead className="max-md:flex max-md:items-center">{t('webOrders.col.order')}</TableHead>
+                  <TableHead className="max-md:hidden">{t('webOrders.col.placed')}</TableHead>
+                  <TableHead className="max-md:hidden">{t('webOrders.col.customer')}</TableHead>
+                  <TableHead className="max-md:hidden">{t('webOrders.col.payment')}</TableHead>
+                  <TableHead className="text-right max-md:hidden">{t('webOrders.col.total')}</TableHead>
+                  <TableHead className="max-md:hidden">{t('webOrders.col.status')}</TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody>
+              <TableBody className="max-md:block">
                 {rows.map((o) => {
                   const status = statusBadge(o.status, o.fulfilment)
                   const payment = paymentBadge(o.payment_status)
                   const isSelected = selected.includes(o.id)
                   return (
-                    <TableRow key={o.id} data-state={isSelected ? 'selected' : undefined}>
-                      <TableCell>
+                    <TableRow key={o.id} className={ROW} data-state={isSelected ? 'selected' : undefined}>
+                      <TableCell className="max-md:p-0">
                         <Checkbox aria-label={t('webOrders.board.selectOrder', { number: o.number })} checked={isSelected} onCheckedChange={(v) => toggle(o, v === true)} />
                       </TableCell>
-                      <TableCell>
-                        <Link to={`/web-orders/${o.id}`} className="font-mono text-sm underline-offset-4 hover:underline">{o.number}</Link>
+                      <TableCell className="whitespace-normal max-md:min-w-0 max-md:flex-1 max-md:p-0">
+                        <Link to={`/web-orders/${o.id}`} state={listState} className="font-mono text-sm font-medium underline-offset-4 hover:underline">{o.number}</Link>
                         <div className="text-xs text-muted-foreground">{t('webOrders.board.items', { count: o.item_count })}</div>
                         <OrderOriginLine order={o} />
                       </TableCell>
-                      <TableCell className="hidden text-sm whitespace-nowrap md:table-cell">{formatDateTime(o.placed_at, timeZone)}</TableCell>
-                      <TableCell className="text-sm">
+                      <TableCell className="text-sm max-md:order-4 max-md:p-0 max-md:text-xs max-md:text-muted-foreground">{formatDateTime(o.placed_at, timeZone)}</TableCell>
+                      <TableCell className="text-sm whitespace-normal max-md:order-2 max-md:min-w-0 max-md:flex-1 max-md:p-0">
                         {o.contact_name}
                         {(o.contact_phone || o.district || o.fulfilment === 'pickup') && (
                           <div className="text-xs text-muted-foreground">{[o.contact_phone, o.fulfilment === 'pickup' ? t('webOrders.board.pickupAt', { name: o.pickup_point_name ?? '' }) : o.district].filter(Boolean).join(' · ')}</div>
                         )}
                         <RiskIndicator risk={o.risk} orderNumber={o.number} />
                       </TableCell>
-                      <TableCell className="hidden text-sm lg:table-cell">
+                      <TableCell className="text-sm max-md:order-4 max-md:ml-auto max-md:flex max-md:items-center max-md:gap-2 max-md:p-0 max-md:text-xs">
                         {paymentMethodLabel(o.payment_method)}
                         <div><Badge variant={payment.variant}>{payment.label}</Badge></div>
                       </TableCell>
-                      <TableCell className="text-right font-mono whitespace-nowrap">{money(o.total, o.currency)}</TableCell>
-                      <TableCell>
+                      <TableCell className="text-right font-mono max-md:order-2 max-md:self-start max-md:p-0 max-md:font-medium">{money(o.total, o.currency)}</TableCell>
+                      <TableCell className="max-md:self-start max-md:p-0 max-md:text-right">
                         <Badge variant={status.variant}>{status.label}</Badge>
                         {o.payment_claim_status === 'submitted' && (
                           <div className="mt-0.5"><Badge variant="warning" data-testid={`trxid-sent-${o.id}`} title={t('webOrders.board.trxidSentHint')}>{t('webOrders.board.trxidSent')}</Badge></div>

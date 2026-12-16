@@ -55,6 +55,8 @@ export const shipping = {
   'shipping.zones.col.cod': 'Cash on delivery',
   'shipping.zones.col.eta': 'Delivery time',
   'shipping.zones.codFee': 'Yes, fee {fee}',
+  'shipping.zones.codShort': 'COD:',
+  'shipping.zones.uncovered': { one: '{count} district cannot order: no active zone with a delivery method covers it.', other: '{count} districts cannot order: no active zone with a delivery method covers them.' },
   'shipping.zones.addMethod': 'Add method',
   'shipping.zones.deleteZoneText': 'Its delivery methods are deleted too, and its districts can no longer check out until another zone covers them. Past orders keep their delivery details.',
   'shipping.zones.deleteMethodText': 'Customers can no longer choose it. Past orders keep their delivery details.',

@@ -74,6 +74,23 @@ export function statusBadge(status: string, fulfilment?: string | null): { label
   return { label: translate(`webOrders.status.${status as WebOrderStatus}`), variant }
 }
 
+const PROGRESS = ['placed', 'confirmed', 'processing', 'shipped', 'delivered'] as const
+const PROGRESS_INDEX: Partial<Record<WebOrderStatus, number>> = { pending_confirmation: 0, pending_payment: 0, confirmed: 1, processing: 2, shipped: 3, delivered: 4 }
+
+export type OrderProgressStep = { key: (typeof PROGRESS)[number]; label: string; state: 'done' | 'current' | 'todo'; at: string | null }
+
+/** The steps of an order with the time each was reached (last time, when it went back and forth); null once cancelled or failed. */
+export function orderProgress(order: Pick<WebOrder, 'status' | 'fulfilment' | 'placed_at' | 'history'>): OrderProgressStep[] | null {
+  const current = PROGRESS_INDEX[order.status]
+  if (current === undefined) return null
+  return PROGRESS.map((key, i) => ({
+    key,
+    label: key === 'placed' ? translate('webOrders.progress.placed') : statusBadge(key, order.fulfilment).label,
+    state: i < current ? 'done' : i === current ? 'current' : 'todo',
+    at: i > current ? null : key === 'placed' ? order.placed_at : (order.history.findLast((h) => h.status === key)?.at ?? null),
+  }))
+}
+
 export function paymentBadge(status: string, t: AdminTranslate = translate): { label: string; variant: BadgeVariant } {
   const variant = PAYMENT_STATUS_VARIANT[status as WebPaymentStatus]
   return variant ? { label: t(`webOrders.payment.${status as WebPaymentStatus}`), variant } : { label: status, variant: 'outline' }

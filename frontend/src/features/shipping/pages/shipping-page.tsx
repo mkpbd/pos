@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { MapPinIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
+import { MapPinIcon, MapPinOffIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
@@ -8,12 +8,12 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useAuth } from '@/features/auth/use-auth'
-import { useDeleteMethodMutation, useDeleteZoneMutation, useShippingZonesQuery, type ShippingMethod, type ShippingZone } from '@/features/shipping/api'
+import { useDeleteMethodMutation, useDeleteZoneMutation, useDistrictsQuery, useShippingZonesQuery, type ShippingMethod, type ShippingZone } from '@/features/shipping/api'
 import { AreasDialog } from '@/features/shipping/components/areas-dialog'
 import { MethodDialog } from '@/features/shipping/components/method-dialog'
 import { ShippingTabs } from '@/features/shipping/components/shipping-tabs'
 import { ZoneDialog } from '@/features/shipping/components/zone-dialog'
-import { feeSummary, weightSummary } from '@/features/shipping/shipping'
+import { feeSummary, uncoveredDistricts, weightSummary } from '@/features/shipping/shipping'
 import { etaLabel } from '@/features/web-orders/orders'
 import { StorefrontHeader } from '@/features/storefront/components/storefront-header'
 import { errorMessage } from '@/i18n/api-errors'
@@ -21,9 +21,12 @@ import { translate, useI18n } from '@/i18n/use-i18n'
 
 const MAX_LISTED_DISTRICTS = 8
 
-function districtSummary(zone: ShippingZone): string {
-  if (zone.districts.length === 0) return translate('shipping.zones.noDistricts')
-  const names = zone.districts.map((d) => d.name).sort((a, b) => a.localeCompare(b))
+/** A phone row: name, status and buttons, then (after the ::before line break) fee, cash on delivery and time. */
+const ROW = "max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-4 max-md:gap-y-2 max-md:p-3 max-md:before:order-1 max-md:before:w-full max-md:before:content-['']"
+
+function districtSummary(districts: { name: string }[]): string {
+  if (districts.length === 0) return translate('shipping.zones.noDistricts')
+  const names = districts.map((d) => d.name).sort((a, b) => a.localeCompare(b))
   const shown = names.slice(0, MAX_LISTED_DISTRICTS).join(', ')
   return names.length > MAX_LISTED_DISTRICTS ? translate('shipping.zones.andMore', { names: shown, count: names.length - MAX_LISTED_DISTRICTS }) : shown
 }
@@ -52,7 +55,7 @@ function ZoneCard({ zone, currency, onEdit, onAreas, onAddMethod, onEditMethod, 
           <CardDescription>
             <span className="font-medium">{t('shipping.zones.districtCount', { count: zone.districts.length })}</span>
             {zone.districts.length > 0 && ': '}
-            {districtSummary(zone)}
+            {districtSummary(zone.districts)}
           </CardDescription>
         </div>
         <div className="flex gap-1">
@@ -66,32 +69,32 @@ function ZoneCard({ zone, currency, onEdit, onAreas, onAddMethod, onEditMethod, 
           <p className="text-sm text-muted-foreground">{t('shipping.zones.noMethods')}</p>
         ) : (
           <div className="overflow-x-auto rounded-md border">
-            <Table aria-label={t('shipping.zones.methodsIn', { name: zone.name })}>
-              <TableHeader>
+            <Table aria-label={t('shipping.zones.methodsIn', { name: zone.name })} className="max-md:block">
+              <TableHeader className="max-md:hidden">
                 <TableRow>
                   <TableHead>{t('shipping.zones.col.method')}</TableHead>
                   <TableHead>{t('shipping.zones.col.fee')}</TableHead>
-                  <TableHead className="hidden sm:table-cell">{t('shipping.zones.col.cod')}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t('shipping.zones.col.eta')}</TableHead>
+                  <TableHead>{t('shipping.zones.col.cod')}</TableHead>
+                  <TableHead>{t('shipping.zones.col.eta')}</TableHead>
                   <TableHead>{t('shipping.status')}</TableHead>
                   <TableHead><span className="sr-only">{t('shipping.actions')}</span></TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody>
+              <TableBody className="max-md:block">
                 {methods.map((m) => (
-                  <TableRow key={m.id}>
-                    <TableCell>
+                  <TableRow key={m.id} className={ROW}>
+                    <TableCell className="whitespace-normal max-md:min-w-0 max-md:flex-1 max-md:p-0">
                       <div className="font-medium">{m.name}</div>
                       {m.description && <div className="text-xs text-muted-foreground">{m.description}</div>}
                     </TableCell>
-                    <TableCell className="text-sm">
+                    <TableCell className="text-sm max-md:order-2 max-md:p-0 max-md:font-medium">
                       {feeSummary(m, currency)}
-                      {weightSummary(m, currency) && <div className="text-xs text-muted-foreground">{weightSummary(m, currency)}</div>}
+                      {weightSummary(m, currency) && <div className="text-xs font-normal text-muted-foreground">{weightSummary(m, currency)}</div>}
                     </TableCell>
-                    <TableCell className="hidden text-sm sm:table-cell">{m.cod_allowed ? (/^0+(\.0+)?$/.test(m.cod_fee) ? t('shipping.yes') : t('shipping.zones.codFee', { fee: money(m.cod_fee) })) : t('shipping.no')}</TableCell>
-                    <TableCell className="hidden text-sm md:table-cell">{etaLabel(m.eta_min_days, m.eta_max_days)}</TableCell>
-                    <TableCell><Badge variant={m.is_active ? 'success' : 'outline'}>{m.is_active ? t('shipping.active') : t('shipping.inactive')}</Badge></TableCell>
-                    <TableCell className="text-right whitespace-nowrap">
+                    <TableCell className="text-sm max-md:order-2 max-md:p-0"><span className="text-muted-foreground md:hidden">{t('shipping.zones.codShort')} </span>{m.cod_allowed ? (/^0+(\.0+)?$/.test(m.cod_fee) ? t('shipping.yes') : t('shipping.zones.codFee', { fee: money(m.cod_fee) })) : t('shipping.no')}</TableCell>
+                    <TableCell className="text-sm max-md:order-2 max-md:p-0">{etaLabel(m.eta_min_days, m.eta_max_days)}</TableCell>
+                    <TableCell className="max-md:p-0"><Badge variant={m.is_active ? 'success' : 'outline'}>{m.is_active ? t('shipping.active') : t('shipping.inactive')}</Badge></TableCell>
+                    <TableCell className="text-right max-md:p-0">
                       <Button variant="ghost" size="icon-sm" aria-label={t('shipping.edit', { name: m.name })} onClick={() => onEditMethod(m)}><PencilIcon /></Button>
                       <Button variant="ghost" size="icon-sm" aria-label={t('shipping.deleteName', { name: m.name })} onClick={() => onDelete({ kind: 'method', method: m })}><Trash2Icon /></Button>
                     </TableCell>
@@ -112,6 +115,7 @@ export function ShippingPage() {
   const me = useAuth()
   const currency = me.organization?.base_currency
   const zones = useShippingZonesQuery()
+  const districts = useDistrictsQuery()
   const deleteZone = useDeleteZoneMutation()
   const deleteMethod = useDeleteMethodMutation()
   // undefined = closed, null = new.
@@ -121,6 +125,7 @@ export function ShippingPage() {
   const [areasOf, setAreasOf] = useState<ShippingZone | null>(null)
 
   const list = [...(zones.data ?? [])].sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name))
+  const uncovered = zones.data && districts.data ? uncoveredDistricts(districts.data, zones.data) : []
   const deletingName = deleting ? (deleting.kind === 'zone' ? deleting.zone.name : deleting.method.name) : ''
 
   const confirmDelete = () => {
@@ -136,7 +141,7 @@ export function ShippingPage() {
       <ShippingTabs />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-2xl text-sm text-muted-foreground">{t('shipping.zones.intro')}</p>
-        <Button onClick={() => setEditingZone(null)}><PlusIcon data-icon="inline-start" /> {t('shipping.zones.new')}</Button>
+        <Button className="max-sm:w-full" onClick={() => setEditingZone(null)}><PlusIcon data-icon="inline-start" /> {t('shipping.zones.new')}</Button>
       </div>
 
       {zones.isPending ? (
@@ -147,6 +152,12 @@ export function ShippingPage() {
         <EmptyState title={t('shipping.zones.empty')} description={t('shipping.zones.emptyHint')} />
       ) : (
         <div className="flex flex-col gap-4">
+          {uncovered.length > 0 && (
+            <p role="note" className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
+              <MapPinOffIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <span><span className="font-medium">{t('shipping.zones.uncovered', { count: uncovered.length })}</span> {districtSummary(uncovered)}</span>
+            </p>
+          )}
           {list.map((zone) => (
             <ZoneCard
               key={zone.id}
