@@ -3,9 +3,10 @@
   "sections": [
     {
       "id": "s_thanks", "type": "section", "props": { "layout": "boxed" },
+      "style": { "base": { "spacing": { "padding": { "top": "40px", "bottom": "8px" } } }, "mobile": { "spacing": { "padding": { "top": "24px", "bottom": "8px" } } } },
       "columns": [{ "id": "c_thanks", "type": "column", "width": { "base": 100 }, "elements": [
-        { "id": "e_thanks", "type": "dynamic_text", "props": { "field": "order.customer_first_name", "tag": "h1", "prefix": "ধন্যবাদ,", "suffix": "!", "fallback": "ধন্যবাদ!" } },
-        { "id": "e_number", "type": "dynamic_text", "props": { "field": "order.number", "tag": "p", "prefix": "আপনার অর্ডার নম্বর:" } }
+        { "id": "e_thanks", "type": "dynamic_text", "props": { "field": "order.customer_first_name", "tag": "h1", "prefix": "Thank you,", "suffix": "!", "fallback": "Thank you!" }, "translations": { "bn": { "prefix": "ধন্যবাদ,", "fallback": "ধন্যবাদ!" } } },
+        { "id": "e_number", "type": "dynamic_text", "props": { "field": "order.number", "tag": "p", "prefix": "Your order number:" }, "translations": { "bn": { "prefix": "আপনার অর্ডার নম্বর:" } } }
       ] }]
     },
     {
@@ -17,8 +18,8 @@
     {
       "id": "s_help", "type": "section", "props": { "layout": "boxed" },
       "columns": [{ "id": "c_help", "type": "column", "width": { "base": 100 }, "elements": [
-        { "id": "e_help", "type": "dynamic_text", "props": { "field": "store.phone", "tag": "p", "prefix": "কোনো প্রশ্ন থাকলে কল করুন:" } },
-        { "id": "e_shop", "type": "button", "props": { "label": "আরও কেনাকাটা করুন", "link": { "url": "/shop" }, "variant": "primary" } }
+        { "id": "e_help", "type": "dynamic_text", "props": { "field": "store.phone", "tag": "p", "prefix": "Any questions? Call us:" }, "translations": { "bn": { "prefix": "কোনো প্রশ্ন থাকলে কল করুন:" } } },
+        { "id": "e_shop", "type": "button", "props": { "label": "Continue shopping", "link": { "url": "/shop" }, "variant": "primary" }, "translations": { "bn": { "label": "আরও কেনাকাটা করুন" } } }
       ] }]
     }
   ]

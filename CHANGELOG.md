@@ -4,6 +4,12 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Store builder — blocks that stayed empty in the editor, and store page starters in both languages
+
+- The editor showed "Nothing to show" for **Payment badges**, **Delivery promise** and **Order form** although the published page had their content: the editor never asked the server for it. They now show the shop's real payment methods, delivery areas and product. The same is fixed for the **Bangla date** time zone, a **Product listing** of chosen categories or brands, and a **Horizontal gallery** of products. A test compares the editor's list with the server's.
+- The ready-made designs of the store pages (Shop, Category, Brand, Search, Cart, Checkout, Order, Blog post, Page not found) had Bangla as their main text, so an English shop showed Bangla. They now have English text with the Bangla as its translation. The page title no longer touches the menu.
+- Designs already made from them keep their texts: edit them, or start the page again from the ready-made design.
+
 ### Store theme page — Page width card uses the full width
 
 - Online store → Theme: the **Page width** card is as wide as the **Layout** card below it, with its settings side by side in the same three columns. On a phone they stack. The settings themselves are unchanged.

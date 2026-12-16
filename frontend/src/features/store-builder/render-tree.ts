@@ -103,10 +103,15 @@ export function toRenderTree(content: BuilderContent, options: RenderTreeOptions
  * Wrapped elements and media for /builder/resolve
  * -------------------------------------------------------------------------------------------- */
 
-/** B4 / B6 / B8a elements whose `data[id]` comes from the server (the resolve takes their props). */
+/**
+ * Elements whose `data[id]` always comes from the server (the resolve takes their props): the
+ * backend's `ElementRegistry::DATA_TYPES` and the contact form. One missing here is drawn as
+ * "Nothing to show" in the canvas although visitors see it; a test compares the two lists.
+ */
 export const DATA_ELEMENT_TYPES: ReadonlySet<string> = new Set([
   'countdown', 'discount', 'promo_card', 'menu', 'faq_list', 'contact_form', 'category_card', 'product_spotlight', 'shop_the_look',
   'comparison_table', 'flash_sale_bar', 'bundle', 'review_wall', 'store_hours',
+  'order_form', 'payment_badges', 'delivery_promise', 'bangla_date',
 ])
 
 /** B8a: a chart whose numbers come from the store (`data_source` other than manual) is a data element too. */
@@ -115,7 +120,14 @@ export function isStoreChart(element: { type: string; props?: unknown }): boolea
   return element.type === 'chart' && typeof source === 'string' && source !== 'manual'
 }
 
-const isDataElement = (element: Element) => DATA_ELEMENT_TYPES.has(element.type) || isStoreChart(element)
+/** Elements that need server data only with some settings (the backend's `ElementRegistry::needsData`). */
+function needsDataBySettings(element: Element): boolean {
+  if (element.type === 'product_listing') return element.props?.scope === 'categories' || element.props?.scope === 'brands'
+  if (element.type === 'horizontal_gallery') return element.props?.source === 'products'
+  return isStoreChart(element)
+}
+
+const isDataElement = (element: Element) => DATA_ELEMENT_TYPES.has(element.type) || needsDataBySettings(element)
 
 /** Elements the canvas needs server data for: wrapped homepage sections and the B4 data elements. */
 export function wrappedElements(content: BuilderContent): Element[] {
@@ -164,7 +176,7 @@ export function resolveKey(element: Element): string {
   // B8a: only what the server reads; typing a title or a row label doesn't need a new resolve.
   if (element.type === 'comparison_table') return JSON.stringify({ id: element.id, type: element.type, products: element.props.columns.map((c) => c.product_id) })
   if (element.type === 'bundle') return JSON.stringify({ id: element.id, type: element.type, products: element.props.items.map((i) => i.product_id) })
-  if (element.type === 'store_hours') return JSON.stringify({ id: element.id, type: element.type })
+  if (element.type === 'store_hours' || element.type === 'bangla_date') return JSON.stringify({ id: element.id, type: element.type })
   if (element.type === 'flash_sale_bar') {
     const { promotion_id, show_products, product_limit } = element.props
     return JSON.stringify({ id: element.id, type: element.type, promotion_id, show_products, product_limit })

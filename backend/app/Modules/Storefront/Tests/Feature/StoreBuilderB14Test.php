@@ -4,6 +4,8 @@ namespace App\Modules\Storefront\Tests\Feature;
 
 use App\Modules\OnlineCatalog\Tests\Concerns\BuildsOnlineCatalog;
 use App\Modules\Shared\Tests\Concerns\InteractsWithTenancy;
+use App\Modules\Storefront\Application\Builder\Templates\StorePageStarters;
+use App\Modules\Storefront\Domain\Builder\BuilderDocumentSchema;
 use App\Modules\Storefront\Domain\Builder\ElementRegistry;
 use App\Modules\Storefront\Tests\Concerns\PublishesTheme;
 use App\Modules\Users\Infrastructure\Models\Role;
@@ -134,6 +136,27 @@ class StoreBuilderB14Test extends TestCase
         $this->assertSame('http://berry.test/shop?preview=draft', $list['template:shop']['preview_url']);
         $this->assertNull($list['template:order']['preview_url']);
         $this->assertNull($list['home']['template'] ?? null);
+    }
+
+    public function test_the_starters_are_english_with_their_bangla_kept_as_translations(): void
+    {
+        foreach (ElementRegistry::TEMPLATES as $template) {
+            $file = StorePageStarters::directory()."/{$template}.json";
+            $document = BuilderDocumentSchema::normalize(json_decode((string) file_get_contents($file), true, 512, JSON_THROW_ON_ERROR), "template:{$template}");
+            $translated = 0;
+            foreach ($document['sections'] as $section) {
+                foreach ($section['columns'] as $column) {
+                    foreach ($column['elements'] as $element) {
+                        $this->assertDoesNotMatchRegularExpression('/\p{Bengali}/u', (string) json_encode($element['props'], JSON_UNESCAPED_UNICODE), "{$template}: {$element['id']}");
+                        foreach ($element['translations']['bn'] ?? [] as $text) {
+                            $this->assertMatchesRegularExpression('/\p{Bengali}/u', $text);
+                            $translated++;
+                        }
+                    }
+                }
+            }
+            $this->assertGreaterThan(0, $translated, $template);
+        }
     }
 
     public function test_the_main_part_is_held_once_in_its_own_template_and_needed_to_publish(): void

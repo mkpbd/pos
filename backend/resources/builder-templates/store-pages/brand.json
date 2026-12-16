@@ -3,10 +3,11 @@
   "sections": [
     {
       "id": "s_title", "type": "section", "props": { "layout": "boxed" },
+      "style": { "base": { "spacing": { "padding": { "top": "40px", "bottom": "8px" } } }, "mobile": { "spacing": { "padding": { "top": "24px", "bottom": "8px" } } } },
       "columns": [{ "id": "c_title", "type": "column", "width": { "base": 100 }, "elements": [
-        { "id": "e_name", "type": "dynamic_text", "props": { "field": "brand.name", "tag": "h1", "fallback": "ব্র্যান্ড" } },
+        { "id": "e_name", "type": "dynamic_text", "props": { "field": "brand.name", "tag": "h1", "fallback": "Brand" }, "translations": { "bn": { "fallback": "ব্র্যান্ড" } } },
         { "id": "e_description", "type": "dynamic_text", "props": { "field": "brand.description", "tag": "p" } },
-        { "id": "e_count", "type": "dynamic_text", "props": { "field": "brand.product_count", "tag": "p", "suffix": "টি পণ্য", "format": "number" } }
+        { "id": "e_count", "type": "dynamic_text", "props": { "field": "brand.product_count", "tag": "p", "suffix": "products", "format": "number" }, "translations": { "bn": { "suffix": "টি পণ্য" } } }
       ] }]
     },
     {

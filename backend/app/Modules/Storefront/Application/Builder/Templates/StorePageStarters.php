@@ -6,8 +6,8 @@ use App\Modules\Storefront\Domain\Builder\ElementRegistry;
 use InvalidArgumentException;
 
 /**
- * B14: the built-in starter design of each store page template — neutral layouts with Bangla
- * texts, the template's main part and its page fields, no photos or records — in
+ * B14: the built-in starter design of each store page template — neutral layouts with English
+ * texts and their Bangla translations, the template's main part and its page fields, no photos or records — in
  * `resources/builder-templates/store-pages/<key>.json` (plain documents, validated on create
  * like any draft).
  */

@@ -3,9 +3,10 @@
   "sections": [
     {
       "id": "s_title", "type": "section", "props": { "layout": "boxed" },
+      "style": { "base": { "spacing": { "padding": { "top": "40px", "bottom": "8px" } } }, "mobile": { "spacing": { "padding": { "top": "24px", "bottom": "8px" } } } },
       "columns": [{ "id": "c_title", "type": "column", "width": { "base": 100 }, "elements": [
-        { "id": "e_heading", "type": "heading", "props": { "text": "অর্ডার করুন", "level": 1 } },
-        { "id": "e_intro", "type": "text", "props": { "html": "<p>ঠিকানা আর ফোন নম্বর দিন — আমরা ফোন করে অর্ডারটি নিশ্চিত করব।</p>" } }
+        { "id": "e_heading", "type": "heading", "props": { "text": "Checkout", "level": 1 }, "translations": { "bn": { "text": "অর্ডার করুন" } } },
+        { "id": "e_intro", "type": "text", "props": { "html": "<p>Give your address and phone number. We will call you to confirm the order.</p>" }, "translations": { "bn": { "html": "<p>ঠিকানা আর ফোন নম্বর দিন — আমরা ফোন করে অর্ডারটি নিশ্চিত করব।</p>" } } }
       ] }]
     },
     {
@@ -16,12 +17,13 @@
     },
     {
       "id": "s_trust", "type": "section", "props": { "layout": "boxed" },
+      "style": { "base": { "spacing": { "padding": { "top": "24px", "bottom": "48px" } } }, "mobile": { "spacing": { "padding": { "top": "16px", "bottom": "32px" } } } },
       "columns": [
         { "id": "c_delivery", "type": "column", "width": { "base": 50, "mobile": 100 }, "elements": [
-          { "id": "e_delivery", "type": "delivery_promise", "props": { "title": "ডেলিভারি", "zones": "all", "show_price": true, "show_cod": true, "show_free_over": true, "layout": "cards" } }
+          { "id": "e_delivery", "type": "delivery_promise", "props": { "title": "Delivery", "zones": "all", "show_price": true, "show_cod": true, "show_free_over": true, "layout": "cards" }, "translations": { "bn": { "title": "ডেলিভারি" } } }
         ] },
         { "id": "c_pay", "type": "column", "width": { "base": 50, "mobile": 100 }, "elements": [
-          { "id": "e_pay", "type": "payment_badges", "props": { "title": "যেভাবে পেমেন্ট করা যায়" } }
+          { "id": "e_pay", "type": "payment_badges", "props": { "title": "Ways to pay" }, "translations": { "bn": { "title": "যেভাবে পেমেন্ট করা যায়" } } }
         ] }
       ]
     }

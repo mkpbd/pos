@@ -3,8 +3,9 @@
   "sections": [
     {
       "id": "s_title", "type": "section", "props": { "layout": "boxed" },
+      "style": { "base": { "spacing": { "padding": { "top": "40px", "bottom": "8px" } } }, "mobile": { "spacing": { "padding": { "top": "24px", "bottom": "8px" } } } },
       "columns": [{ "id": "c_title", "type": "column", "width": { "base": 100 }, "elements": [
-        { "id": "e_heading", "type": "heading", "props": { "text": "আপনার কার্ট", "level": 1 } }
+        { "id": "e_heading", "type": "heading", "props": { "text": "Your cart", "level": 1 }, "translations": { "bn": { "text": "আপনার কার্ট" } } }
       ] }]
     },
     {
@@ -15,26 +16,27 @@
     },
     {
       "id": "s_trust", "type": "section", "props": { "layout": "boxed" },
+      "style": { "base": { "spacing": { "padding": { "top": "24px", "bottom": "48px" } } }, "mobile": { "spacing": { "padding": { "top": "16px", "bottom": "32px" } } } },
       "columns": [{ "id": "c_trust", "type": "column", "width": { "base": 100 }, "elements": [
         { "id": "e_trust", "type": "trust_badges", "props": {
           "items": [
-            { "id": "b1", "icon": "truck", "title": "সারা দেশে ডেলিভারি", "text": "ঢাকায় ও ঢাকার বাইরে" },
-            { "id": "b2", "icon": "shield-check", "title": "ক্যাশ অন ডেলিভারি", "text": "পণ্য হাতে পেয়ে টাকা দিন" },
-            { "id": "b3", "icon": "rotate-ccw", "title": "সহজ রিটার্ন", "text": "সমস্যা হলে আমরা ঠিক করে দেব" }
+            { "id": "b1", "icon": "truck", "title": "Delivery all over Bangladesh", "text": "Inside and outside Dhaka" },
+            { "id": "b2", "icon": "shield-check", "title": "Cash on delivery", "text": "Pay when you get the product" },
+            { "id": "b3", "icon": "rotate-ccw", "title": "Easy returns", "text": "If something is wrong, we will fix it" }
           ],
           "style": "row"
-        } }
+        }, "translations": { "bn": { "items.b1.title": "সারা দেশে ডেলিভারি", "items.b1.text": "ঢাকায় ও ঢাকার বাইরে", "items.b2.title": "ক্যাশ অন ডেলিভারি", "items.b2.text": "পণ্য হাতে পেয়ে টাকা দিন", "items.b3.title": "সহজ রিটার্ন", "items.b3.text": "সমস্যা হলে আমরা ঠিক করে দেব" } } }
       ] }]
     },
     {
       "id": "s_more", "type": "section", "props": { "layout": "boxed" },
       "columns": [{ "id": "c_more", "type": "column", "width": { "base": 100 }, "elements": [
         { "id": "e_more", "type": "product_carousel", "props": {
-          "title": "আরও পছন্দ হতে পারে",
+          "title": "You may also like",
           "subtitle": "",
           "config": { "source": "best_sellers", "limit": 8, "view_all_url": "/shop" },
           "items": []
-        } }
+        }, "translations": { "bn": { "title": "আরও পছন্দ হতে পারে" } } }
       ] }]
     }
   ]

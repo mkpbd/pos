@@ -1,3 +1,6 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { cloneSample } from '@/storefront/builder/test-payload'
 import type { BuilderContent, Element, RenderElement, Section } from '@/storefront/builder/types'
 import type { StoreSection } from '@/storefront/types'
@@ -172,6 +175,20 @@ describe('B8a in the canvas render tree', () => {
     expect(plans[0]!.button).toBeNull()
     expect(plans[1]).toMatchObject({ name: 'প্লাস', button: { label: 'বেছে নিন', url: '/shop' } })
     expect(element(tree, 'e_cmp')!.props).toMatchObject({ rows: [{ label: 'ওয়ারেন্টি', cells: { c_a: { kind: 'text', text: '২ বছর' } } }] })
+  })
+
+  it('asks the server for every element type the backend has data for', () => {
+    const php = readFileSync(join(process.cwd(), '../backend/app/Modules/Storefront/Domain/Builder/ElementRegistry.php'), 'utf8')
+    const list = /const DATA_TYPES = \[([^\]]*)\]/.exec(php)?.[1] ?? ''
+    const backend = [...list.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]!)
+    expect(backend).toContain('payment_badges')
+    expect([...DATA_ELEMENT_TYPES].sort()).toEqual([...backend, 'contact_form'].sort())
+  })
+
+  it('a listing or a swipe gallery needs the server only for chosen categories, brands or products', () => {
+    const ids = (elements: Element[]) => wrappedElements(doc(elements)).map((e) => e.id)
+    expect(ids([el('e_a', 'product_listing', { scope: 'all' }), el('e_c', 'product_listing', { scope: 'categories' }), el('e_b', 'product_listing', { scope: 'brands' })])).toEqual(['e_c', 'e_b'])
+    expect(ids([el('e_i', 'horizontal_gallery', { source: 'images' }), el('e_p', 'horizontal_gallery', { source: 'products' })])).toEqual(['e_p'])
   })
 
   it('B8a data elements and store-source charts go to /builder/resolve; typing doesn’t re-resolve them', async () => {

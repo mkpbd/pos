@@ -10,7 +10,7 @@
     {
       "id": "s_more", "type": "section", "props": { "layout": "boxed" },
       "columns": [{ "id": "c_more", "type": "column", "width": { "base": 100 }, "elements": [
-        { "id": "e_more", "type": "button", "props": { "label": "আরও লেখা পড়ুন", "link": { "url": "/blog" }, "variant": "outline" } }
+        { "id": "e_more", "type": "button", "props": { "label": "Read more articles", "link": { "url": "/blog" }, "variant": "outline" }, "translations": { "bn": { "label": "আরও লেখা পড়ুন" } } }
       ] }]
     }
   ]
