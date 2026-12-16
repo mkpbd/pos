@@ -6,12 +6,13 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { CheckIcon, ExternalLinkIcon, HistoryIcon, Loader2Icon, UploadCloudIcon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { FoldCard, FoldTitle } from '@/components/common/fold-card'
 import { FormField } from '@/components/common/form-field'
 import { JumpNav } from '@/components/common/jump-nav'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { CardContent, CardDescription, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -19,6 +20,7 @@ import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { useAuth, useCan } from '@/features/auth/use-auth'
 import { useMediaLookup } from '@/features/media/api'
+import { showFieldErrors } from '@/lib/folds'
 import { cn } from '@/lib/utils'
 import { loadFont } from '@/storefront/font-loader'
 import { MediaField, MediaPicker, MediaThumb } from '@/features/media/components/media-picker'
@@ -159,6 +161,11 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
     form.reset(toFormValues(draft.settings))
   }, [draft.settings, form])
 
+  const onInvalid = () => {
+    toast.error(t('storeTheme.toast.fixFields'))
+    showFieldErrors()
+  }
+
   const applyServerErrors = (error: unknown): boolean => {
     if (!(error instanceof ApiError) || error.code !== 'VALIDATION_FAILED') return false
     let mapped = false
@@ -169,7 +176,7 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
         mapped = true
       }
     }
-    if (mapped) toast.error(t('storeTheme.toast.fixFields'))
+    if (mapped) onInvalid()
     return mapped
   }
 
@@ -196,7 +203,7 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
       (v) => {
         values = v
       },
-      () => toast.error(t('storeTheme.toast.fixFields')),
+      onInvalid,
     )()
     return values ? saveValues(values) : false
   }
@@ -205,7 +212,7 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
     async (values) => {
       if (await saveValues(values)) toast.success(t('storeTheme.toast.saved'))
     },
-    () => toast.error(t('storeTheme.toast.fixFields')),
+    onInvalid,
   )
 
   const onConflict = async (choice: 'theirs' | 'mine') => {
@@ -332,7 +339,7 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
       (v) => {
         values = v
       },
-      () => toast.error(t('storeTheme.toast.fixFields')),
+      onInvalid,
     )()
     if (!values || !(await saveValues(values))) return false
     toast.success(t('storeTheme.toast.logoColours'), {
@@ -361,7 +368,7 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
   const status = isDirty ? 'unsaved' : draft.has_unpublished_changes ? 'draft' : 'live'
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
+    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3 sm:gap-6">
       <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-muted/40 px-4 py-3 text-sm" role="status" aria-label={t('storeTheme.status.label')} data-testid="theme-status">
         {status === 'unsaved' ? <Badge variant="warning">{t('storeTheme.status.unsaved')}</Badge> : status === 'draft' ? <Badge variant="secondary">{t('storeTheme.status.draft')}</Badge> : <Badge variant="success">{t('storeTheme.status.live')}</Badge>}
         <span className="text-muted-foreground">
@@ -373,13 +380,13 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
         </span>
       </div>
 
-      <fieldset disabled={!canManage} className="flex flex-col gap-6">
+      <fieldset disabled={!canManage} className="flex flex-col gap-3 sm:gap-6">
         <GlobalStylesPanel settings={panelSettings} onChange={onPanelChange} disabled={!canManage} errors={panelErrors} />
 
-        <div className="grid gap-6 xl:grid-cols-2">
-          <Card id="theme-logo" className="scroll-mt-32 xl:col-span-2">
+        <div className="grid gap-3 sm:gap-6 xl:grid-cols-2">
+          <FoldCard id="theme-logo" className="xl:col-span-2">
             <CardHeader>
-              <CardTitle>{t('storeTheme.branding.title')}</CardTitle>
+              <FoldTitle>{t('storeTheme.branding.title')}</FoldTitle>
               <CardDescription>{t('storeTheme.branding.description')}</CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
@@ -428,11 +435,11 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
                 </fieldset>
               )}
             </CardContent>
-          </Card>
+          </FoldCard>
 
-          <Card className="xl:col-span-2" data-testid="logo-colours-card">
+          <FoldCard id="theme-logo-colours" className="xl:col-span-2" data-testid="logo-colours-card">
             <CardHeader>
-              <CardTitle>{t('storeTheme.logoCard.title')}</CardTitle>
+              <FoldTitle>{t('storeTheme.logoCard.title')}</FoldTitle>
               <CardDescription>{t('storeTheme.logoCard.description')}</CardDescription>
             </CardHeader>
             <CardContent>
@@ -445,11 +452,11 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
                 buttonRadius={BUTTON_RADII[shape.button_style]}
               />
             </CardContent>
-          </Card>
+          </FoldCard>
 
-          <Card id="theme-width" className="scroll-mt-32 xl:col-span-2">
+          <FoldCard id="theme-width" className="xl:col-span-2">
             <CardHeader>
-              <CardTitle>{t('storeTheme.width.title')}</CardTitle>
+              <FoldTitle>{t('storeTheme.width.title')}</FoldTitle>
               <CardDescription>{t('storeTheme.width.description')}</CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -494,11 +501,11 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
                 </div>
               )} />
             </CardContent>
-          </Card>
+          </FoldCard>
 
-          <Card id="theme-layout" className="scroll-mt-32 xl:col-span-2">
+          <FoldCard id="theme-layout" className="xl:col-span-2">
             <CardHeader>
-              <CardTitle>{t('storeTheme.layout.title')}</CardTitle>
+              <FoldTitle>{t('storeTheme.layout.title')}</FoldTitle>
               <CardDescription>{t('storeTheme.layout.description')}</CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -515,14 +522,14 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
                 )} />
               ))}
             </CardContent>
-          </Card>
+          </FoldCard>
 
-          <Controller control={control} name="dark_mode" render={({ field }) => <DarkModeCard id="theme-dark" className="scroll-mt-32 xl:col-span-2" value={field.value} onChange={field.onChange} colors={colors} disabled={!canManage} />} />
+          <Controller control={control} name="dark_mode" render={({ field }) => <DarkModeCard className="xl:col-span-2" value={field.value} onChange={field.onChange} colors={colors} disabled={!canManage} />} />
 
-          <Controller control={control} name="effects" render={({ field }) => <CartEffectsCard id="theme-cart" className="scroll-mt-32 xl:col-span-2" value={field.value} onChange={field.onChange} disabled={!canManage} />} />
+          <Controller control={control} name="effects" render={({ field }) => <CartEffectsCard className="xl:col-span-2" value={field.value} onChange={field.onChange} disabled={!canManage} />} />
 
           {productLayout !== undefined && (
-            <div id="theme-product" className="scroll-mt-32 xl:col-span-2">
+            <div className="xl:col-span-2">
               <Controller control={control} name="layout.product" render={({ field }) => (
                 <ProductLayoutFields
                   value={field.value}
@@ -539,9 +546,9 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
             </div>
           )}
 
-          <Card id="theme-announcement" className="scroll-mt-32">
+          <FoldCard id="theme-announcement">
             <CardHeader>
-              <CardTitle>{t('storeTheme.announcement.title')}</CardTitle>
+              <FoldTitle>{t('storeTheme.announcement.title')}</FoldTitle>
               <CardDescription>{t('storeTheme.announcement.description')}</CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
@@ -577,11 +584,11 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
                 <Input type="datetime-local" {...register('announcement.ends_at')} />
               </FormField>
             </CardContent>
-          </Card>
+          </FoldCard>
 
-          <Card id="theme-footer" className="scroll-mt-32">
+          <FoldCard id="theme-footer">
             <CardHeader>
-              <CardTitle>{t('storeTheme.footer.title')}</CardTitle>
+              <FoldTitle>{t('storeTheme.footer.title')}</FoldTitle>
               <CardDescription>{t('storeTheme.footer.description')}</CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
@@ -601,7 +608,7 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
                 {errors.footer?.payment_logo_media_ids?.message && <p className="text-sm text-destructive">{errors.footer.payment_logo_media_ids.message}</p>}
               </div>
             </CardContent>
-          </Card>
+          </FoldCard>
         </div>
       </fieldset>
 
@@ -769,10 +776,10 @@ function PresetCard({ draft, canManage }: { draft: ThemeDraft; canManage: boolea
   }
 
   return (
-    <Card id="theme-preset" className="scroll-mt-32">
+    <FoldCard id="theme-preset">
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1.5">
-          <CardTitle>{t('storeTheme.preset.title')}</CardTitle>
+          <FoldTitle>{t('storeTheme.preset.title')}</FoldTitle>
           <CardDescription>{t('storeTheme.preset.description')}</CardDescription>
         </div>
         <Button asChild variant="outline">
@@ -811,7 +818,7 @@ function PresetCard({ draft, canManage }: { draft: ThemeDraft; canManage: boolea
         pending={apply.isPending}
         onConfirm={onConfirm}
       />
-    </Card>
+    </FoldCard>
   )
 }
 
@@ -822,9 +829,9 @@ function CustomCssCard({ draft }: { draft: ThemeDraft }) {
   const [error, setError] = useState<string | undefined>()
 
   return (
-    <Card id="theme-css" className="scroll-mt-32">
+    <FoldCard id="theme-css">
       <CardHeader>
-        <CardTitle>{t('storeTheme.css.title')}</CardTitle>
+        <FoldTitle>{t('storeTheme.css.title')}</FoldTitle>
         <CardDescription>{t('storeTheme.css.description')}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
@@ -847,7 +854,7 @@ function CustomCssCard({ draft }: { draft: ThemeDraft }) {
           {t('storeTheme.css.save')}
         </Button>
       </CardContent>
-    </Card>
+    </FoldCard>
   )
 }
 
@@ -857,6 +864,7 @@ export function ThemePage() {
   const draft = useThemeDraftQuery()
   const sections = [
     { id: 'theme-preset', label: t('storeTheme.preset.title') },
+    { id: 'theme-palettes', label: t('storeTheme.palettes.title') },
     { id: 'theme-colours', label: t('storeTheme.colours.title') },
     { id: 'theme-fonts', label: t('storeTheme.fonts.title') },
     { id: 'theme-buttons', label: t('storeTheme.buttons.title') },

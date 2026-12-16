@@ -4,6 +4,13 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### UX2 — Admin: Theme and Page builder fold on phones
+
+- Theme on phones: every card is only its title until it is tapped, so the page is about 2 screens long instead of 15. The page's menu opens the card it goes to. Opened cards stay open until the admin is reloaded.
+- When saving the theme fails, the cards with a wrong field open and the page moves to the first one.
+- Page builder on phones: the looks and the page groups start folded; the chips at the top open a group.
+- Wider screens show everything as before. No API or database change.
+
 ### UX2 — Admin: Online store pages
 
 - Navigation: the 13 tabs in one line are now five groups (**Settings**, **Design**, **Catalogue**, **Delivery & payment** and, while AI is on, **AI**) with the pages of the open group below. Couriers and Pickup points moved into Delivery & payment. Groups without a page you may open are hidden; addresses and permissions are unchanged.

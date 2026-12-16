@@ -3,7 +3,8 @@ import { QueryClientContext } from '@tanstack/react-query'
 import { CheckIcon, PlusIcon, RotateCcwIcon, Trash2Icon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { FoldCard, FoldTitle } from '@/components/common/fold-card'
+import { CardContent, CardDescription, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -123,8 +124,8 @@ export function GlobalStylesPanel({ settings, onChange, disabled = false, errors
   }
 
   return (
-    <div className={cn('flex flex-col', variant === 'page' ? 'gap-6' : 'gap-0 divide-y')} data-testid="global-styles">
-      <Group id="theme-colours" variant={variant} title={t('storeTheme.palettes.title')} description={t('storeTheme.palettes.description')}>
+    <div className={cn('flex flex-col', variant === 'page' ? 'gap-3 sm:gap-6' : 'gap-0 divide-y')} data-testid="global-styles">
+      <Group id="theme-palettes" variant={variant} title={t('storeTheme.palettes.title')} description={t('storeTheme.palettes.description')}>
         <div role="group" aria-label={t('storeTheme.palettes.title')} className="grid grid-cols-2 gap-2 @lg:grid-cols-4">
           {PREDEFINED_PALETTES.map((p) => {
             const active = paletteMatches(colors, p)
@@ -158,7 +159,7 @@ export function GlobalStylesPanel({ settings, onChange, disabled = false, errors
         </div>
       </Group>
 
-      <Group variant={variant} title={t('storeTheme.colours.title')} description={t('storeTheme.colours.description')}>
+      <Group id="theme-colours" variant={variant} title={t('storeTheme.colours.title')} description={t('storeTheme.colours.description')}>
         <div className="grid gap-4 @lg:grid-cols-2">{MAIN_ROLES.map(colorControl)}</div>
         <details className="group rounded-md border px-3 py-2">
           <summary className="cursor-pointer text-sm font-medium">{t('storeTheme.colours.onColoured')}</summary>
@@ -167,7 +168,7 @@ export function GlobalStylesPanel({ settings, onChange, disabled = false, errors
         <ContrastChecks colors={colors} />
       </Group>
 
-      <Group variant={variant} title={t('storeTheme.storePalette.title')} description={t('storeTheme.storePalette.description', { max: MAX_PALETTE_COLORS })}>
+      <Group id="theme-store-palette" variant={variant} title={t('storeTheme.storePalette.title')} description={t('storeTheme.storePalette.description', { max: MAX_PALETTE_COLORS })}>
         <PaletteEditor palette={palette} onChange={setPalette} disabled={disabled} suggestion={colors.primary} errors={errors} />
       </Group>
 
@@ -176,6 +177,7 @@ export function GlobalStylesPanel({ settings, onChange, disabled = false, errors
       </Group>
 
       <Group
+        id="theme-sizes"
         variant={variant}
         title={t('storeTheme.sizes.title')}
         description={t('storeTheme.sizes.description')}
@@ -232,19 +234,19 @@ export function GlobalStylesPanel({ settings, onChange, disabled = false, errors
 }
 
 /** `id`: where the theme page's menu jumps to. */
-function Group({ id, variant, title, description, action, children }: { id?: string; variant: 'page' | 'drawer'; title: string; description?: string; action?: ReactNode; children: ReactNode }) {
+function Group({ id, variant, title, description, action, children }: { id: string; variant: 'page' | 'drawer'; title: string; description?: string; action?: ReactNode; children: ReactNode }) {
   if (variant === 'page') {
     return (
-      <Card id={id} className="@container scroll-mt-32">
+      <FoldCard id={id} className="@container">
         <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
           <div className="flex flex-col gap-1.5">
-            <CardTitle>{title}</CardTitle>
+            <FoldTitle>{title}</FoldTitle>
             {description && <CardDescription>{description}</CardDescription>}
           </div>
           {action}
         </CardHeader>
         <CardContent className="flex flex-col gap-4">{children}</CardContent>
-      </Card>
+      </FoldCard>
     )
   }
   return (

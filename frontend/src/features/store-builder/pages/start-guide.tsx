@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useThemeDraftQuery } from '@/features/storefront/api'
+import { jumpTo } from '@/lib/folds'
 import { cn } from '@/lib/utils'
 import { useCreateDocumentMutation, type DocumentSummary } from '../api'
 import { usePublishAllMutation } from '../templates/api'
@@ -201,7 +202,7 @@ export function StartGuide({ documents, canPublish }: { documents: DocumentSumma
             variant={current === 1 ? 'default' : 'outline'}
             size="sm"
             className="self-start"
-            onClick={() => document.getElementById(LOOKS_ANCHOR)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            onClick={() => jumpTo(LOOKS_ANCHOR)}
           >
             {t('guide.1.action')}
           </Button>

@@ -6,7 +6,8 @@
  */
 
 import { Badge } from '@/components/ui/badge'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { FoldCard, FoldTitle } from '@/components/common/fold-card'
+import { CardContent, CardDescription, CardHeader } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { AdminMessageKey } from '@/i18n/types'
@@ -33,9 +34,9 @@ function themeColors(colors: ThemeFormValues['colors']): ThemeColors {
   }
 }
 
-type Props = { value: DarkMode; onChange: (value: DarkMode) => void; colors: ThemeFormValues['colors']; disabled: boolean; id?: string; className?: string }
+type Props = { value: DarkMode; onChange: (value: DarkMode) => void; colors: ThemeFormValues['colors']; disabled: boolean; className?: string }
 
-export function DarkModeCard({ value, onChange, colors, disabled, id, className }: Props) {
+export function DarkModeCard({ value, onChange, colors, disabled, className }: Props) {
   const t = useT()
   const dark = value === 'off' ? null : darkThemeColors(themeColors(colors))
   const pairs = dark
@@ -48,9 +49,9 @@ export function DarkModeCard({ value, onChange, colors, disabled, id, className 
       ]
     : []
   return (
-    <Card id={id} className={className} data-testid="dark-mode-card">
+    <FoldCard id="theme-dark" className={className} data-testid="dark-mode-card">
       <CardHeader>
-        <CardTitle>{t('storeTheme.darkMode.title')}</CardTitle>
+        <FoldTitle>{t('storeTheme.darkMode.title')}</FoldTitle>
         <CardDescription>{t('storeTheme.darkMode.description')}</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4 sm:grid-cols-2">
@@ -93,6 +94,6 @@ export function DarkModeCard({ value, onChange, colors, disabled, id, className 
           </div>
         )}
       </CardContent>
-    </Card>
+    </FoldCard>
   )
 }

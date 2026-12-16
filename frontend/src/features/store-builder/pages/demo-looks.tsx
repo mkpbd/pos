@@ -3,6 +3,7 @@ import { errorMessage } from '@/i18n/api-errors'
 import { Link } from 'react-router'
 import { CircleCheckIcon, ExternalLinkIcon, EyeIcon, Loader2Icon, PaletteIcon, PencilIcon, SendIcon, SparklesIcon, StarIcon } from 'lucide-react'
 import { toast } from 'sonner'
+import { FoldCard, FoldTitle } from '@/components/common/fold-card'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -276,11 +277,11 @@ export function DemoLooksCard({ documents, canManage, canPublish }: { documents:
   const rest = Math.max(0, sites.length - 1)
 
   return (
-    <Card data-testid="demo-looks" id={LOOKS_ANCHOR} className="scroll-mt-32">
+    <FoldCard data-testid="demo-looks" id={LOOKS_ANCHOR}>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+        <FoldTitle className="flex items-center gap-2">
           <SparklesIcon className="size-5" aria-hidden /> {t('looks.title')}
-        </CardTitle>
+        </FoldTitle>
         <CardDescription>{t('looks.text')}</CardDescription>
       </CardHeader>
       <CardContent>
@@ -337,6 +338,6 @@ export function DemoLooksCard({ documents, canManage, canPublish }: { documents:
           toast.success(`${t('use.ready', { name })}${media ? ` ${tc('use.media', media)}` : ''}`)
         }}
       />
-    </Card>
+    </FoldCard>
   )
 }

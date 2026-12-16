@@ -138,7 +138,10 @@ describe('theme page: draft and publish', () => {
 
     await changeCopyright(user, 'Bad')
     await user.click(screen.getByRole('button', { name: 'Save draft' }))
-    expect(await screen.findByText('The copyright is not allowed.')).toBeInTheDocument()
+    const message = await screen.findByText('The copyright is not allowed.')
+    // Phones: the folded card with the wrong field opens, the others stay folded.
+    await waitFor(() => expect(message.closest('[data-fold]')).toHaveAttribute('data-fold', 'open'))
+    expect(document.getElementById('theme-layout')).toHaveAttribute('data-fold', 'closed')
   })
 
   it('publishes with a note, saving unsaved changes first', async () => {

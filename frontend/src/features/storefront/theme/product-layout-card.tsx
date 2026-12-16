@@ -1,7 +1,8 @@
 import { useId, type ReactNode } from 'react'
 import { RotateCcwIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { FoldCard, FoldTitle } from '@/components/common/fold-card'
+import { CardContent, CardDescription, CardHeader } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { useT } from '@/i18n/use-i18n'
@@ -119,16 +120,16 @@ export function ProductLayoutFields({ value, onChange, disabled = false, errors 
   }
 
   return (
-    <Card role="region" aria-labelledby={`${ids}-title`}>
+    <FoldCard id="theme-product" role="region" aria-labelledby={`${ids}-title`}>
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
         <div className="flex flex-col gap-1.5">
-          <CardTitle id={`${ids}-title`}>{TITLE}</CardTitle>
+          <FoldTitle id={`${ids}-title`}>{TITLE}</FoldTitle>
           <CardDescription>{DESCRIPTION}</CardDescription>
         </div>
         {reset}
       </CardHeader>
       <CardContent>{body}</CardContent>
-    </Card>
+    </FoldCard>
   )
 }
 

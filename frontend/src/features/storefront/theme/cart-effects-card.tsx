@@ -9,7 +9,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { CheckIcon, PlayIcon, ShoppingCartIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { FoldCard, FoldTitle } from '@/components/common/fold-card'
+import { CardContent, CardDescription, CardHeader } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import type { AdminMessageKey } from '@/i18n/types'
@@ -135,14 +136,14 @@ function EffectTile({ effect }: { effect: AddToCartEffect }) {
   )
 }
 
-export function CartEffectsCard({ value, onChange, disabled, id, className }: { value: ThemeEffects; onChange: (value: ThemeEffects) => void; disabled?: boolean; id?: string; className?: string }) {
+export function CartEffectsCard({ value, onChange, disabled, className }: { value: ThemeEffects; onChange: (value: ThemeEffects) => void; disabled?: boolean; className?: string }) {
   const t = useT()
   const [playToken, setPlayToken] = useState(0)
   const play = () => setPlayToken((n) => n + 1)
   return (
-    <Card id={id} data-testid="cart-effects-card" className={className}>
+    <FoldCard id="theme-cart" data-testid="cart-effects-card" className={className}>
       <CardHeader>
-        <CardTitle>{t('storeTheme.cart.title')}</CardTitle>
+        <FoldTitle>{t('storeTheme.cart.title')}</FoldTitle>
         <CardDescription>{t('storeTheme.cart.description')}</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4 lg:grid-cols-2">
@@ -178,6 +179,6 @@ export function CartEffectsCard({ value, onChange, disabled, id, className }: { 
           </Button>
         </div>
       </CardContent>
-    </Card>
+    </FoldCard>
   )
 }

@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useCan } from '@/features/auth/use-auth'
 import { StorefrontHeader } from '@/features/storefront/components/storefront-header'
+import { isPhone } from '@/lib/folds'
 import { cn } from '@/lib/utils'
 import { documentPath, useCreateDocumentMutation, useDeleteDocumentMutation, useDocumentsQuery, type DocumentSummary } from '../api'
 import { isProductZone, parseZoneKey } from '../document-kind'
@@ -174,7 +175,9 @@ const GROUPS = [
   { id: 'group-popups', title: 'group.popups.title', text: 'group.popups.text' },
 ] as const satisfies readonly { id: string; title: MessageKey; text: MessageKey }[]
 type GroupId = (typeof GROUPS)[number]['id']
-const closedGroups = new Set<GroupId>()
+let closedGroups: Set<GroupId> | null = null
+/** On phones the groups start closed, so the screen is short. */
+const groupsClosed = () => (closedGroups ??= new Set(isPhone() ? GROUPS.map((group) => group.id) : []))
 
 function Group({ id, open, onToggle, children }: { id: GroupId; open: boolean; onToggle: () => void; children: ReactNode }) {
   const { t } = useScreenText()
@@ -182,7 +185,7 @@ function Group({ id, open, onToggle, children }: { id: GroupId; open: boolean; o
   return (
     <section aria-labelledby={id} className="flex scroll-mt-32 flex-col gap-4" data-testid={id}>
       <div>
-        <h2 id={id} className="text-lg font-semibold">
+        <h2 id={id} className="scroll-mt-32 text-lg font-semibold">
           <button
             type="button"
             aria-expanded={open}
@@ -256,11 +259,12 @@ function PagesScreen() {
   const stats = useInsightsSummaryQuery(statsRange, can('storefront.view'))
   const [landingSort, setLandingSort] = useState<PageSort>('name')
   const globals = useGlobalsQuery()
-  const [closed, setClosed] = useState<ReadonlySet<GroupId>>(() => new Set(closedGroups))
+  const [closed, setClosed] = useState<ReadonlySet<GroupId>>(() => new Set(groupsClosed()))
   const setOpen = (id: GroupId, open: boolean) => {
-    if (open) closedGroups.delete(id)
-    else closedGroups.add(id)
-    setClosed(new Set(closedGroups))
+    const next = groupsClosed()
+    if (open) next.delete(id)
+    else next.add(id)
+    setClosed(new Set(next))
   }
   const group = (id: GroupId) => ({ id, open: !closed.has(id), onToggle: () => setOpen(id, closed.has(id)) })
   // A chip opens its group and goes to it (the heading's button gets the focus).
