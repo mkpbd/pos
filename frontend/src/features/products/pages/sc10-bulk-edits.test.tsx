@@ -64,8 +64,8 @@ describe('SC10 bulk product edits and pack prices', () => {
     expect(within(dialog).getByText('Switch on at least one change.')).toBeInTheDocument()
     expect(body).toBeUndefined()
 
-    await user.click(within(dialog).getByRole('checkbox', { name: 'Category' }))
-    await user.click(within(dialog).getByRole('combobox', { name: 'Category' }))
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Main category' }))
+    await user.click(within(dialog).getByRole('combobox', { name: 'Main category' }))
     await user.click(await screen.findByRole('option', { name: 'Snacks' }))
     await user.click(within(dialog).getByRole('checkbox', { name: 'Tax rate' }))
     await user.click(within(dialog).getByRole('combobox', { name: 'Tax rate' }))
@@ -84,6 +84,41 @@ describe('SC10 bulk product edits and pack prices', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(toastSuccess).toHaveBeenCalledWith('2 products updated (2 variants).')
     expect(screen.queryByRole('region', { name: 'Bulk actions' })).not.toBeInTheDocument()
+  })
+
+  it('adds the chosen products to several categories', async () => {
+    const user = userEvent.setup()
+    let body: Record<string, unknown> | undefined
+    mockApi({
+      'GET /auth/me': ok(catalogManager()),
+      ...catalog,
+      'GET /products': ok([product('p-1', 'Mango Juice')], { pagination: { current_page: 1, per_page: 25, total: 1, last_page: 1 } }),
+      'POST /products/bulk': (init) => {
+        body = JSON.parse(String(init.body))
+        return ok({ products: 1, variants: 0 })
+      },
+    })
+    renderRoutes(routes, '/products')
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Select Mango Juice' }))
+    await user.click(screen.getByRole('button', { name: 'Edit selected' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Edit 1 products' })
+    const picker = within(dialog).getByRole('combobox', { name: 'Add to categories' })
+    expect(picker).toBeDisabled()
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Add to categories' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Apply to 1 products' }))
+    expect(within(dialog).getByText('Choose at least one category to add.')).toBeInTheDocument()
+
+    await user.click(picker)
+    await user.click(await screen.findByRole('option', { name: 'Drinks' }))
+    await user.click(await screen.findByRole('option', { name: 'Snacks' }))
+    await user.keyboard('{Escape}')
+    // Only the list closes, and none of these is "the main one".
+    const chosen = await screen.findByRole('list', { name: 'Chosen categories' })
+    expect(within(chosen).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Drinks', 'Snacks'])
+    expect(within(chosen).queryByRole('button', { name: /the main category/ })).not.toBeInTheDocument()
+    await user.click(within(screen.getByRole('dialog', { name: 'Edit 1 products' })).getByRole('button', { name: 'Apply to 1 products' }))
+    await waitFor(() => expect(body).toEqual({ product_ids: ['p-1'], changes: { add_category_ids: ['c-1', 'c-2'] } }))
   })
 
   it('shows the server refusal for a price move that would go to zero', async () => {

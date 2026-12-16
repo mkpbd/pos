@@ -127,9 +127,10 @@ class ProductController
     /**
      * Edit many products at once
      *
-     * SC10: `{product_ids: [...≤500], changes: {category_id?, brand_id?, tax_rate_id?, is_active?,
+     * SC10: `{product_ids: [...≤500], changes: {category_id?, add_category_ids?, brand_id?, tax_rate_id?, is_active?,
      * max_discount_percent?, reorder_level?, price?: {field, mode: set|percent|amount, value, round?}}}`
      * → `{products, variants}` changed. Prices that would drop to zero or below refuse the whole run (422).
+     * MC2: `add_category_ids` (≤ 20) also shows the products in these categories and keeps the ones they have.
      */
     public function bulkUpdate(BulkUpdateProductsRequest $request, BulkUpdateProducts $bulk): JsonResponse
     {

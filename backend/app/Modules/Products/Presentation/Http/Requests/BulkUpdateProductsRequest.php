@@ -18,8 +18,11 @@ class BulkUpdateProductsRequest extends FormRequest
         return [
             'product_ids' => ['required', 'array', 'min:1', 'max:'.BulkUpdateProducts::MAX_PRODUCTS],
             'product_ids.*' => ['uuid', 'distinct'],
-            'changes' => ['required', 'array:category_id,brand_id,tax_rate_id,is_active,max_discount_percent,reorder_level,price'],
+            'changes' => ['required', 'array:category_id,add_category_ids,brand_id,tax_rate_id,is_active,max_discount_percent,reorder_level,price'],
             'changes.category_id' => ['sometimes', 'nullable', 'uuid'],
+            // MC2: shown in these categories too; the ones a product has stay.
+            'changes.add_category_ids' => ['sometimes', 'array', 'min:1', 'max:'.BulkUpdateProducts::MAX_EXTRA_CATEGORIES],
+            'changes.add_category_ids.*' => ['uuid', 'distinct'],
             'changes.brand_id' => ['sometimes', 'nullable', 'uuid'],
             'changes.tax_rate_id' => ['sometimes', 'nullable', 'uuid'],
             'changes.is_active' => ['sometimes', 'boolean'],
@@ -39,6 +42,9 @@ class BulkUpdateProductsRequest extends FormRequest
         $validator->after(function (Validator $v) {
             if (is_array($this->input('changes')) && $this->input('changes') === []) {
                 $v->errors()->add('changes', 'Choose at least one change.');
+            }
+            if ($this->has('changes.add_category_ids') && $this->has('changes.category_id') && $this->input('changes.category_id') === null) {
+                $v->errors()->add('changes.add_category_ids', __('Choose a main category, or leave it as it is, when adding categories.'));
             }
             $price = $this->input('changes.price');
             if (is_array($price) && ($price['mode'] ?? null) === 'set' && is_numeric($price['value'] ?? null) && (float) $price['value'] < 0) {

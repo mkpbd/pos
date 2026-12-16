@@ -284,6 +284,8 @@
     "\":value\" is not a value of :option.": "\":value\" :option-এর কোনো মান নয়।",
     "\":value\" is listed twice.": "\":value\" দুবার দেওয়া হয়েছে।",
     "Two variants have the same option values.": "দুটি ভ্যারিয়েন্টের অপশনের মান একই।",
+    ":product would be in too many categories: at most :max besides the main one.": ":product অনেক বেশি ক্যাটাগরিতে চলে যাবে: প্রধানটি ছাড়া সর্বোচ্চ :maxটি রাখা যায়।",
+    "Choose a main category, or leave it as it is, when adding categories.": "ক্যাটাগরি যোগ করার সময় একটি প্রধান ক্যাটাগরি বেছে নিন, অথবা সেটি যেমন আছে তেমন রাখুন।",
     "SKU \":sku\" is already used by another product.": "SKU \":sku\" আগেই অন্য একটি পণ্যে ব্যবহার হয়েছে।",
     "Barcode \":barcode\" is already assigned to another product.": "বারকোড \":barcode\" আগেই অন্য একটি পণ্যে দেওয়া আছে।",
     "Enter a barcode of at most 128 characters.": "সর্বোচ্চ 128 অক্ষরের বারকোড লিখুন।",

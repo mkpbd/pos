@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { flattenCategoryTree, useCatalogList } from '@/features/catalog/api'
+import { CategoryField } from '@/features/products/components/category-field'
 import { BULK_PRICE_ROUNDINGS, useBulkUpdateProductsMutation, type BulkProductChanges } from '@/features/products/api'
 import { useT } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
@@ -39,6 +40,7 @@ export function BulkEditDialog({ open, onOpenChange, products, onDone }: {
 
   const [on, setOn] = useState<Record<string, boolean>>({})
   const [category, setCategory] = useState(NONE)
+  const [addCategories, setAddCategories] = useState<string[]>([])
   const [brand, setBrand] = useState(NONE)
   const [taxRate, setTaxRate] = useState(NONE)
   const [active, setActive] = useState('true')
@@ -55,6 +57,10 @@ export function BulkEditDialog({ open, onOpenChange, products, onDone }: {
   const submit = () => {
     const changes: BulkProductChanges = {}
     if (on.category) changes.category_id = category === NONE ? null : category
+    if (on.addCategories) {
+      if (addCategories.length === 0) return setError(t('products.bulk.addCategoriesEmpty'))
+      changes.add_category_ids = addCategories
+    }
     if (on.brand) changes.brand_id = brand === NONE ? null : brand
     if (on.taxRate) changes.tax_rate_id = taxRate === NONE ? null : taxRate
     if (on.status) changes.is_active = active === 'true'
@@ -111,6 +117,12 @@ export function BulkEditDialog({ open, onOpenChange, products, onDone }: {
                 {tree.map((c) => <SelectItem key={c.id} value={c.id}>{c.path}</SelectItem>)}
               </SelectContent>
             </Select>
+          ))}
+          {row('addCategories', t('products.bulk.addCategories'), (
+            <div className="grid grid-cols-1 gap-1">
+              <CategoryField noMain value={addCategories} onChange={setAddCategories} disabled={!on.addCategories} aria-label={t('products.bulk.addCategories')} options={tree.filter((c) => c.is_active)} />
+              <p className="text-xs text-muted-foreground">{t('products.bulk.addCategoriesHint')}</p>
+            </div>
           ))}
           {row('brand', t('products.bulk.brand'), (
             <Select value={brand} onValueChange={setBrand} disabled={!on.brand}>

@@ -182,6 +182,8 @@ export type ProductSort = 'name' | '-name' | '-created_at' | '-updated_at'
 /** SC10: one change for many products; a key left out is untouched, null clears a reference. */
 export type BulkProductChanges = {
   category_id?: string | null
+  /** MC2: shown in these categories too; the ones a product has stay. */
+  add_category_ids?: string[]
   brand_id?: string | null
   tax_rate_id?: string | null
   is_active?: boolean

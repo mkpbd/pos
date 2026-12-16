@@ -4,6 +4,11 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### MC2 — Add many products to categories at once
+
+- Products → select products → **Edit selected** has **Add to categories**: one or more categories are added to every chosen product, and the categories it has stay. A product without a category gets the first one as its main category. The existing field is now called **Main category**.
+- API: `POST /products/bulk` takes `changes.add_category_ids` (1–20). 422 for an unknown or inactive category, when a product would have more than 20 besides the main one, or together with `category_id: null`; nothing is written then. Audited as `product.bulk_updated`. No database change.
+
 ### UX3 — Admin: faster product entry
 
 - **Opening stock** on the new product form: quantity and store, posted as an "opening" stock adjustment at the cost price once the product is created. Needs `inventory.adjust`; not offered for services or products with batches or serial numbers (stock them on the product's page).
@@ -97,7 +102,7 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 - The product shows in all its categories: the shop's category pages, filters and counts (counted once per branch), category blocks of the store builder, the till's category filter, the product list's filter and labels by category.
 - A promotion on a category also applies to products that have it as an extra category, in the shop and at the till. Each line still gets one product promotion at most.
 - Reports, stocktakes by category, demand events, the breadcrumb and the inherited size guide use the main category only, so nothing is counted twice.
-- The product list shows "+2" after the main category. Bulk edit and the AI suggestions change the main category; import and export handle the main category only and keep the others.
+- The product list shows "+2" after the main category. Bulk edit (until MC2) and the AI suggestions change the main category; import and export handle the main category only and keep the others.
 - A category cannot be deleted while a product uses it as an extra one.
 - API: `extra_category_ids` on POST / PUT `/products`, `extra_categories` in the response. Left out = kept.
 - Migration `2027_01_21_100000_create_product_extra_categories` (one new table, existing rows untouched). Run it with this release: products and the shop need the table.

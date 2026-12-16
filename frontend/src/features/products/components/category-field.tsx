@@ -18,6 +18,10 @@ type Props = {
   options: { id: string; path: string }[]
   /** UX3: opens "New category" with what was searched; left out for users who may not add one. */
   onCreate?: (name: string) => void
+  /** MC2: a plain list of categories, none of them the main one. */
+  noMain?: boolean
+  disabled?: boolean
+  'aria-label'?: string
   /** Set by FormField. */
   id?: string
   'aria-invalid'?: boolean
@@ -28,7 +32,7 @@ type Props = {
  * MC1: a product's categories. The first one picked is the main category (reports, breadcrumb,
  * size guide); the product is shown in all of them.
  */
-export function CategoryField({ value, onChange, options, onCreate, ...field }: Props) {
+export function CategoryField({ value, onChange, options, onCreate, noMain = false, ...field }: Props) {
   const t = useT()
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
@@ -38,7 +42,7 @@ export function CategoryField({ value, onChange, options, onCreate, ...field }: 
     onCreate?.(name)
   }
   const pathOf = (id: string | undefined) => options.find((o) => o.id === id)?.path ?? '…'
-  const full = value.length > MAX_EXTRA_CATEGORIES
+  const full = value.length >= MAX_EXTRA_CATEGORIES + (noMain ? 0 : 1)
   const toggle = (id: string) => onChange(value.includes(id) ? value.filter((v) => v !== id) : [...value, id])
 
   return (
@@ -55,7 +59,7 @@ export function CategoryField({ value, onChange, options, onCreate, ...field }: 
               {...field}
             >
               <span className="truncate">
-                {value.length === 0 ? t('products.form.uncategorised') : value.length === 1 ? pathOf(value[0]) : t('products.form.categoriesChosen', { count: value.length })}
+                {value.length === 0 ? t(noMain ? 'products.form.categoriesPick' : 'products.form.uncategorised') : value.length === 1 ? pathOf(value[0]) : t('products.form.categoriesChosen', { count: value.length })}
               </span>
               <ChevronsUpDownIcon className="opacity-50" />
             </Button>
@@ -99,7 +103,7 @@ export function CategoryField({ value, onChange, options, onCreate, ...field }: 
             return (
               <li key={id} className="flex max-w-full items-center gap-1 rounded-md border bg-muted/40 py-0.5 pr-0.5 pl-2 text-sm">
                 <span className="truncate">{name}</span>
-                {i === 0 ? (
+                {noMain ? null : i === 0 ? (
                   <Badge variant="secondary">{t('products.form.categoryMain')}</Badge>
                 ) : (
                   <Button

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Products\Tests\Feature;
 
+use App\Modules\Audit\Infrastructure\Models\AuditLog;
 use App\Modules\Catalog\Infrastructure\Models\Category;
 use App\Modules\Catalog\Tests\Concerns\CreatesCatalog;
 use App\Modules\Inventory\Tests\Concerns\InteractsWithStock;
@@ -137,6 +138,57 @@ class ProductCategoriesTest extends TestCase
         $this->putJson("/api/v1/products/{$product['id']}", $this->update($product, ['extra_category_ids' => [$this->eid]]))->assertOk();
         $this->postJson('/api/v1/products/bulk', ['product_ids' => [$product['id']], 'changes' => ['category_id' => null]])->assertOk();
         $this->assertSame([], $extras());
+    }
+
+    public function test_bulk_edit_adds_categories_and_keeps_the_ones_products_have(): void
+    {
+        $create = fn (string $sku, array $extra) => $this->postJson('/api/v1/products', $this->payload($extra + [
+            'name' => $sku, 'variants' => [['sku' => $sku, 'purchase_price' => '1.00', 'selling_price' => '2.00']],
+        ]))->assertCreated()->json('data.id');
+        $polo = $create('POLO', ['extra_category_ids' => [$this->eid]]);
+        $cap = $create('CAP', ['category_id' => null]);
+        $categories = function (string $id): array {
+            $product = $this->getJson("/api/v1/products/{$id}")->assertOk()->json('data');
+
+            return [$product['category']['name'] ?? null, array_column($product['extra_categories'], 'name')];
+        };
+        $add = fn (array $ids, array $categoryIds, array $changes = []) => $this->postJson('/api/v1/products/bulk', ['product_ids' => $ids, 'changes' => ['add_category_ids' => $categoryIds] + $changes]);
+
+        // What a product has stays; one without a category gets the first as its main one.
+        $add([$polo, $cap], [$this->sale, $this->eid])->assertOk()->assertJsonPath('data.products', 2);
+        $this->assertSame(['Beverages', ['Eid collection', 'Sale']], $categories($polo));
+        $this->assertSame(['Sale', ['Eid collection']], $categories($cap));
+        $audits = fn () => AuditLog::query()->withoutGlobalScopes()->where('action', 'product.bulk_updated')->count();
+        $this->assertSame(2, $audits());
+
+        // The same again, and the main category itself, change nothing.
+        $add([$polo], [$this->sale, $this->main])->assertOk();
+        $this->assertSame(['Beverages', ['Eid collection', 'Sale']], $categories($polo));
+        $this->assertSame(2, $audits());
+
+        // Together with a new main category; that one is no extra one.
+        $winter = $this->newCategory('Winter');
+        $add([$polo], [$winter], ['category_id' => $this->eid])->assertOk();
+        $this->assertSame(['Eid collection', ['Sale', 'Winter']], $categories($polo));
+
+        // Refused: another organization's, an inactive one, clearing the main one, too many. Nothing is written.
+        $closed = $this->newCategory('Closed', ['is_active' => false]);
+        $other = $this->provisionTenant('Other Shop');
+        $foreign = $this->createCatalog($other['organization'])['category']->id;
+        foreach ([[$foreign], [$this->main, $closed], []] as $bad) {
+            $add([$polo, $cap], $bad)->assertStatus(422)->assertJsonValidationErrors(['changes.add_category_ids'], 'error.details');
+        }
+        $add([$polo], [$this->main], ['category_id' => null])->assertStatus(422)->assertJsonValidationErrors(['changes.add_category_ids'], 'error.details');
+        $many = array_map(fn (int $i) => $this->newCategory("C{$i}"), range(1, 19));
+        $add([$cap, $polo], $many)->assertStatus(422)->assertJsonValidationErrors(['changes.add_category_ids'], 'error.details');
+        $this->assertSame(['Sale', ['Eid collection']], $categories($cap));
+        $this->assertSame(['Eid collection', ['Sale', 'Winter']], $categories($polo));
+
+        // Another organization cannot reach these products.
+        /** @var User $stranger */
+        $stranger = $other['admin'];
+        $this->actingAsUser($stranger);
+        $add([$polo], [$foreign])->assertStatus(422)->assertJsonValidationErrors(['product_ids'], 'error.details');
     }
 
     public function test_a_category_used_as_an_extra_one_cannot_be_deleted(): void

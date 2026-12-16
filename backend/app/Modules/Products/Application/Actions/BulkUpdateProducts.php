@@ -14,13 +14,16 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * SC10: the same change on many products at once — category, brand, tax rate, status, max
+ * SC10: the same change on many products at once — main category, categories to add, brand, tax rate, status, max
  * discount, reorder level, or a price move on every variant (set / ± % / ± amount, rounded to
  * a step). One transaction; every product is audited like a single edit (`product.bulk_updated`).
  */
 class BulkUpdateProducts
 {
     public const MAX_PRODUCTS = 500;
+
+    /** MC2: the limit on categories besides the main one, as on a single product. */
+    public const MAX_EXTRA_CATEGORIES = 20;
 
     public const PRICE_FIELDS = ['selling_price', 'purchase_price', 'wholesale_price'];
 
@@ -40,7 +43,7 @@ class BulkUpdateProducts
 
     /**
      * @param  list<string>  $productIds
-     * @param  array{category_id?: ?string, brand_id?: ?string, tax_rate_id?: ?string, is_active?: bool, max_discount_percent?: ?string, reorder_level?: string, price?: array{field: string, mode: string, value: string, round?: ?string}}  $changes  validated
+     * @param  array{category_id?: ?string, add_category_ids?: list<string>, brand_id?: ?string, tax_rate_id?: ?string, is_active?: bool, max_discount_percent?: ?string, reorder_level?: string, price?: array{field: string, mode: string, value: string, round?: ?string}}  $changes  validated
      * @return array{products: int, variants: int}
      *
      * @throws ValidationException
@@ -63,7 +66,10 @@ class BulkUpdateProducts
                 $before = $this->snapshot($product);
 
                 $product->fill(array_intersect_key($changes, array_flip(self::PRODUCT_FIELDS)));
+                // MC2: a product without a category gets the first added one as its main category.
+                $product->category_id ??= $changes['add_category_ids'][0] ?? null;
                 $product->save();
+                $this->addCategories($product, $changes['add_category_ids'] ?? []);
 
                 foreach ($product->variants as $variant) {
                     if (array_key_exists('reorder_level', $changes)) {
@@ -86,6 +92,30 @@ class BulkUpdateProducts
 
             return ['products' => $products->count(), 'variants' => $variantsChanged];
         });
+    }
+
+    /**
+     * MC2: the product is shown in these categories too; the ones it has stay.
+     *
+     * @param  list<string>  $categoryIds
+     */
+    private function addCategories(Product $product, array $categoryIds): void
+    {
+        $current = $product->extraCategories->pluck('category_id')->all();
+        $added = array_diff($categoryIds, $current, [$product->category_id]);
+        if ($added === []) {
+            return;
+        }
+        if (count($current) + count($added) > self::MAX_EXTRA_CATEGORIES) {
+            throw ValidationException::withMessages(['changes.add_category_ids' => [__(':product would be in too many categories: at most :max besides the main one.', [
+                'product' => $product->name, 'max' => self::MAX_EXTRA_CATEGORIES,
+            ])]]);
+        }
+        foreach ($added as $categoryId) {
+            $product->extraCategories->push($product->extraCategories()->create([
+                'organization_id' => $product->organization_id, 'category_id' => $categoryId,
+            ]));
+        }
     }
 
     /**
@@ -126,6 +156,13 @@ class BulkUpdateProducts
         $errors = [];
         foreach ($this->catalog->invalidReferences($organizationId, $references) as $field) {
             $errors["changes.{$field}"] = ['The selected '.self::REFERENCE_LABELS[$field].' does not exist or is inactive.'];
+        }
+        $add = $changes['add_category_ids'] ?? [];
+        if ($add !== []) {
+            $active = array_column(array_filter($this->catalog->categories($organizationId), fn (array $c) => $c['is_active']), 'id');
+            if (array_diff($add, $active) !== []) {
+                $errors['changes.add_category_ids'] = ['The selected category does not exist or is inactive.'];
+            }
         }
         if ($errors !== []) {
             throw ValidationException::withMessages($errors);
