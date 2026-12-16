@@ -79,6 +79,8 @@ class ManageSizeGuides
                 'note' => self::text($data['note'] ?? null),
                 'table' => $table,
                 'image_media_id' => $data['image_media_id'] ?? null,
+                // Not sent = unchanged (clients from before SG2).
+                'window_size' => array_key_exists('window_size', $data) ? $data['window_size'] : $guide->window_size,
                 'translations' => $translations,
             ])->save();
 
@@ -214,6 +216,7 @@ class ManageSizeGuides
             'title' => $guide->title,
             'table_hash' => hash('xxh128', (string) json_encode($guide->table)),
             'image_media_id' => $guide->image_media_id,
+            'window_size' => $guide->window_size,
             'translations_hash' => $guide->translations === null ? null : hash('xxh128', (string) json_encode($guide->translations)),
             'category_ids' => SizeGuideCategory::query()->where('size_guide_id', $guide->id)->orderBy('category_id')->pluck('category_id')->all(),
         ];

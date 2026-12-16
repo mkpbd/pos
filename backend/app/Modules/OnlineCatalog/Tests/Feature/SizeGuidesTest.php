@@ -87,6 +87,32 @@ class SizeGuidesTest extends TestCase
         $this->assertNull($this->getJson('http://berry.test/api/v1/store/products/party-dress')->json('data.size_guide'));
     }
 
+    public function test_a_guide_chooses_how_big_it_opens(): void
+    {
+        $t = $this->openStore('Berry Kids', 'berry.test');
+        $clothes = $this->category($t['organization'], 'Clothes');
+        $url = '/api/v1/online-catalog/size-guides';
+        $shown = fn () => $this->getJson('http://berry.test/api/v1/store/products/dress')->assertOk()->json('data.size_guide.window_size');
+
+        // Not chosen: as the theme says.
+        $guide = $this->postJson($url, $this->guide('Kids', [$clothes]))->assertCreated()->assertJsonPath('data.window_size', null)->json('data');
+        $dress = $this->makeProduct($t['unit']->id, 'Dress', [['D1', '10.00']], ['category_id' => $clothes]);
+        $this->publish($dress['id']);
+        $this->assertNull($shown());
+
+        foreach (['small', 'medium', 'large', 'full'] as $size) {
+            $this->putJson("{$url}/{$guide['id']}", $this->guide('Kids', [$clothes], ['window_size' => $size]))->assertOk()->assertJsonPath('data.window_size', $size);
+            $this->assertSame($size, $shown());
+        }
+        $this->assertSame(['full'], array_column($this->getJson($url)->assertOk()->json('data'), 'window_size'));
+
+        // A client that does not send it changes nothing; null goes back to the theme's size.
+        $this->putJson("{$url}/{$guide['id']}", $this->guide('Kids', [$clothes]))->assertOk()->assertJsonPath('data.window_size', 'full');
+        $this->putJson("{$url}/{$guide['id']}", $this->guide('Kids', [$clothes], ['window_size' => 'huge']))->assertUnprocessable()->assertJsonValidationErrors(['window_size'], 'error.details');
+        $this->putJson("{$url}/{$guide['id']}", $this->guide('Kids', [$clothes], ['window_size' => null]))->assertOk();
+        $this->assertNull($shown());
+    }
+
     public function test_validation_permissions_and_isolation(): void
     {
         $t = $this->openStore('Berry Kids', 'berry.test');

@@ -123,7 +123,7 @@ export const storeTheme: Translations<typeof en> = {
   'storeTheme.width.sizeGuide.standard': 'সাধারণ',
   'storeTheme.width.sizeGuide.wide': 'চওড়া',
   'storeTheme.width.sizeGuide.full': 'পুরো স্ক্রিন',
-  'storeTheme.width.sizeGuideHint': 'প্রোডাক্ট পেজে সাইজ গাইড কতটা চওড়া খুলবে। বড় সাইজ চার্টের জন্য পুরো স্ক্রিন ভালো।',
+  'storeTheme.width.sizeGuideHint': 'প্রোডাক্ট পেজে সাইজ গাইড কতটা চওড়া খুলবে। বড় সাইজ চার্টের জন্য পুরো স্ক্রিন ভালো। “সাইজ গাইড” পেজে প্রতিটি গাইডের নিজস্ব আকার দেওয়া যায়।',
   'storeTheme.width.fullHint': 'বড় স্ক্রিনে হেডার, ফুটার আর সব পেজ এক কিনারা থেকে আরেক কিনারা পর্যন্ত ছড়িয়ে যাবে, দুই পাশে সামান্য ফাঁকা থাকবে। লম্বা লেখা আরামে পড়ার মতো চওড়াই থাকবে।',
   'storeTheme.width.contentOff': 'পুরো প্রস্থ বন্ধ থাকলে এটি ব্যবহার হয়',
 

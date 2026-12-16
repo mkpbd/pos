@@ -223,7 +223,7 @@ describe('size guide', () => {
     const first = renderRoutes(storefrontRoutes, '/product/kids-tee')
     const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: 'Size guide' }))
-    expect(await screen.findByRole('dialog')).toHaveAttribute('data-width', 'standard')
+    expect(await screen.findByRole('dialog')).toHaveAttribute('data-size', 'medium')
     first.unmount()
 
     const base = bootstrapFixture()
@@ -231,8 +231,23 @@ describe('size guide', () => {
     renderRoutes(storefrontRoutes, '/product/kids-tee')
     await user.click(await screen.findByRole('button', { name: 'Size guide' }))
     const dialog = await screen.findByRole('dialog')
-    expect(dialog).toHaveAttribute('data-width', 'full')
+    expect(dialog).toHaveAttribute('data-size', 'full')
     expect(dialog.className).toContain('max-w-[calc(100vw-2rem)]')
+  })
+
+  it('opens at the guide’s own size when it has one, whatever the theme says (SG2)', async () => {
+    const base = bootstrapFixture()
+    const product = photoProduct()
+    const user = userEvent.setup()
+    for (const [size, width] of [['small', 'sm:max-w-md'], ['medium', 'sm:max-w-2xl'], ['large', 'sm:max-w-5xl']] as const) {
+      serve({ ...product, size_guide: { ...product.size_guide!, window_size: size } }, {}, { ...base, theme: { ...base.theme, layout: { ...base.theme.layout, size_guide_width: 'full' } } })
+      const view = renderRoutes(storefrontRoutes, '/product/kids-tee')
+      await user.click(await screen.findByRole('button', { name: 'Size guide' }))
+      const dialog = await screen.findByRole('dialog')
+      expect(dialog).toHaveAttribute('data-size', size)
+      expect(dialog).toHaveClass(width)
+      view.unmount()
+    }
   })
 })
 

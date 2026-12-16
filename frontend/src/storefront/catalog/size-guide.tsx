@@ -28,21 +28,26 @@ export function SizeGuideButton({ guide }: { guide: SizeGuide }) {
   )
 }
 
-/** SG1: the theme's `layout.size_guide_width`; full screen leaves a small margin and fills the height. */
-const WIDTH_CLASS = {
-  standard: 'sm:max-w-2xl',
-  wide: 'sm:max-w-5xl',
+/** How big the guide opens; full screen leaves a small margin and fills the height. */
+const SIZE_CLASS = {
+  small: 'sm:max-w-md',
+  medium: 'sm:max-w-2xl',
+  large: 'sm:max-w-5xl',
   full: 'h-[calc(100dvh-2rem)] max-h-[calc(100dvh-2rem)] content-start max-w-[calc(100vw-2rem)] sm:max-w-[calc(100vw-2rem)]',
 } as const
+
+/** SG1: the theme's `layout.size_guide_width` for guides without their own size. */
+const THEME_SIZE = { standard: 'medium', wide: 'large', full: 'full' } as const
 
 /**
  * The guide: title, intro, an optional picture, the measurements as a real table (scrolls sideways
  * on phones with the first column kept in view; the scroll area takes keyboard focus) and a note.
  */
 function SizeGuideDialog({ guide }: { guide: SizeGuide }) {
-  // Outside the storefront layout (builder previews) there is no theme: standard.
+  // SG2: the guide's own size, else the theme's. Outside the storefront layout (builder previews) there is no theme: medium.
   const layoutWidth = useContext(BootstrapContext)?.theme.layout.size_guide_width
-  const width = layoutWidth === 'wide' || layoutWidth === 'full' ? layoutWidth : 'standard'
+  const themeSize = THEME_SIZE[layoutWidth ?? 'standard'] ?? 'medium'
+  const size = guide.window_size && Object.hasOwn(SIZE_CLASS, guide.window_size) ? guide.window_size : themeSize
   const { t } = useLocale()
   const captionId = useId()
   const [first, ...rest] = guide.columns
@@ -50,8 +55,8 @@ function SizeGuideDialog({ guide }: { guide: SizeGuide }) {
   return (
     <DialogContent
       showCloseButton={false}
-      className={cn('max-h-[92dvh] w-full gap-4 overflow-y-auto bg-sf-surface p-5 text-sf-text md:p-6', WIDTH_CLASS[width])}
-      data-width={width}
+      className={cn('max-h-[92dvh] w-full gap-4 overflow-y-auto bg-sf-surface p-5 text-sf-text md:p-6', SIZE_CLASS[size])}
+      data-size={size}
       data-testid="size-guide"
       {...(guide.intro ? {} : { 'aria-describedby': undefined })}
     >

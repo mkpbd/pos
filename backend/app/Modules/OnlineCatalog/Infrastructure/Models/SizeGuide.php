@@ -21,12 +21,16 @@ use Illuminate\Database\Eloquent\Model;
  * @property array{columns: list<array{id: string, label: string}>, rows: list<array{id: string, cells: array<string, string>}>} $table
  * @property ?string $note
  * @property ?string $image_media_id
+ * @property ?string $window_size one of WINDOW_SIZES; null = as the theme says
  * @property ?array<string, array<string, mixed>> $translations {bn: {title, intro, note, columns: {col: label}, cells: {row: {col: text}}}}
  * @property ?CarbonImmutable $updated_at
  */
-#[Fillable(['organization_id', 'name', 'title', 'intro', 'table', 'note', 'image_media_id', 'translations'])]
+#[Fillable(['organization_id', 'name', 'title', 'intro', 'table', 'note', 'image_media_id', 'window_size', 'translations'])]
 class SizeGuide extends Model
 {
+    /** SG2: how big the guide opens on the product page. */
+    public const WINDOW_SIZES = ['small', 'medium', 'large', 'full'];
+
     use BelongsToOrganization, ChangesStorefrontContent, HasUuids, TracksAuthor;
 
     protected function casts(): array

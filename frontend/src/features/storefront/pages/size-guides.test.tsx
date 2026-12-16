@@ -39,7 +39,7 @@ describe('size guide helpers', () => {
     expect(draft.bn.columns).toEqual({ chest: 'বুক (সেমি)' })
     const input = toSizeGuideInput({ ...draft, note: '  ', rows: [...draft.rows, { id: 'r3', cells: { size: ' 6 ', gone: 'x' } }] })
     expect(input).toEqual({
-      name: 'Kids tops', title: 'Size guide', intro: 'Measure under the arms.', note: null, image_media_id: null, category_ids: ['c-3'],
+      name: 'Kids tops', title: 'Size guide', intro: 'Measure under the arms.', note: null, image_media_id: null, window_size: null, category_ids: ['c-3'],
       columns: [{ id: 'size', label: 'Size' }, { id: 'chest', label: 'Chest (cm)' }],
       rows: [{ id: 'r1', cells: { size: '2', chest: '52' } }, { id: 'r2', cells: { size: '4', chest: '56' } }, { id: 'r3', cells: { size: '6' } }],
       translations: { bn: { title: 'সাইজ গাইড', intro: '', note: '', columns: { chest: 'বুক (সেমি)' }, cells: { r1: { size: '২' } } } },
@@ -121,6 +121,37 @@ describe('SizeGuidesPage', () => {
 
     expect(await within(dialog).findByText('Shoes: Already uses size guide “Shoes”.')).toBeInTheDocument()
     expect(put).toMatchObject({ category_ids: ['c-3', 'c-2'], translations: { bn: { cells: { r1: { size: '২' }, r2: { chest: '৫৬' } } } } })
+  })
+
+  it('chooses how big the guide opens and shows it in the list (SG2)', async () => {
+    const user = userEvent.setup()
+    const sent: unknown[] = []
+    mockApi({
+      'GET /auth/me': ok(manager()),
+      'GET /online-catalog/size-guides': ok([{ ...summary, window_size: 'small' }]),
+      'GET /online-catalog/categories': ok(webCategories),
+      'GET /online-catalog/size-guides/g-1': ok({ ...guide, window_size: 'small' }),
+      'PUT /online-catalog/size-guides/g-1': (init) => {
+        const body = JSON.parse(String(init.body)) as { window_size: unknown }
+        sent.push(body.window_size)
+        return ok({ ...guide, window_size: body.window_size })
+      },
+    })
+    renderRoutes(routes, '/storefront/size-guides')
+
+    const row = (await screen.findByText('Kids tops')).closest('tr') as HTMLElement
+    expect(within(row).getByText('Small')).toBeInTheDocument()
+    for (const [from, option] of [['Small', 'Full screen'], ['Full screen', 'As the theme']] as const) {
+      await user.click(screen.getByRole('button', { name: 'Edit size guide Kids tops' }))
+      const dialog = await screen.findByRole('dialog')
+      const picker = await within(dialog).findByRole('combobox', { name: 'Window size' })
+      expect(picker).toHaveTextContent(from)
+      await user.click(picker)
+      await user.click(await screen.findByRole('option', { name: option }))
+      await user.click(within(dialog).getByRole('button', { name: 'Save size guide' }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    }
+    expect(sent).toEqual(['full', null])
   })
 
   it('is read-only for viewers', async () => {

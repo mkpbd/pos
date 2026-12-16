@@ -129,7 +129,7 @@ export const storeTheme = {
   'storeTheme.width.sizeGuide.standard': 'Standard',
   'storeTheme.width.sizeGuide.wide': 'Wide',
   'storeTheme.width.sizeGuide.full': 'Full screen',
-  'storeTheme.width.sizeGuideHint': 'How wide the size guide opens on product pages. Full screen fits big size charts.',
+  'storeTheme.width.sizeGuideHint': 'How wide the size guide opens on product pages. Full screen fits big size charts. A guide can have its own size under Size guides.',
   'storeTheme.width.fullHint': 'The header, footer and every page stretch edge to edge on large screens, with a small margin at the sides. Long text keeps a comfortable reading width.',
   'storeTheme.width.contentOff': 'Used when Full width is off',
 

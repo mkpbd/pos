@@ -24,11 +24,11 @@ class SizeGuides
     ) {}
 
     /**
-     * @return list<array{id: string, name: string, title: string, category_ids: list<string>, products_count: int, updated_at: ?string}>
+     * @return list<array{id: string, name: string, title: string, window_size: ?string, category_ids: list<string>, products_count: int, updated_at: ?string}>
      */
     public function list(): array
     {
-        $guides = SizeGuide::query()->orderBy('name')->orderBy('id')->get(['id', 'name', 'title', 'updated_at']);
+        $guides = SizeGuide::query()->orderBy('name')->orderBy('id')->get(['id', 'name', 'title', 'window_size', 'updated_at']);
         $categories = SizeGuideCategory::query()->orderBy('category_id')->get(['size_guide_id', 'category_id'])->groupBy('size_guide_id');
         $counts = ProductListing::query()->whereNotNull('size_guide_id')->groupBy('size_guide_id')
             ->selectRaw('size_guide_id, count(*) as aggregate')->pluck('aggregate', 'size_guide_id')->all();
@@ -37,6 +37,7 @@ class SizeGuides
             'id' => $g->id,
             'name' => $g->name,
             'title' => $g->title,
+            'window_size' => $g->window_size,
             'category_ids' => ($categories[$g->id] ?? collect())->pluck('category_id')->values()->all(),
             'products_count' => (int) ($counts[$g->id] ?? 0),
             'updated_at' => $g->updated_at?->toIso8601String(),
@@ -72,6 +73,7 @@ class SizeGuides
             'note' => $guide->note,
             'image_media_id' => $guide->image_media_id,
             'image' => $image,
+            'window_size' => $guide->window_size,
             'category_ids' => SizeGuideCategory::query()->where('size_guide_id', $guide->id)->orderBy('category_id')->pluck('category_id')->all(),
             'translations' => $translations,
             'updated_at' => $guide->updated_at?->toIso8601String(),
@@ -97,7 +99,7 @@ class SizeGuides
     /**
      * The product page's guide in the request's language, or null.
      *
-     * @return array{title: string, intro: ?string, columns: list<array{id: string, label: string}>, rows: list<array{id: string, cells: object}>, note: ?string, image: array<string, mixed>|null}|null
+     * @return array{title: string, intro: ?string, columns: list<array{id: string, label: string}>, rows: list<array{id: string, cells: object}>, note: ?string, image: array<string, mixed>|null, window_size: ?string}|null
      */
     public function forProduct(?string $listingGuideId, ?string $categoryId): ?array
     {
@@ -124,6 +126,7 @@ class SizeGuides
             }, $guide->table['rows'] ?? []),
             'note' => $pick($doc['note'] ?? null, $guide->note),
             'image' => $guide->image_media_id === null ? null : ($this->media->refs([$guide->image_media_id])[$guide->image_media_id] ?? null),
+            'window_size' => $guide->window_size,
         ];
     }
 

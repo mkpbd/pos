@@ -8,10 +8,14 @@ import { translate } from '@/i18n/use-i18n'
 
 export const SIZE_GUIDE_LIMITS = { name: 100, title: 120, text: 1000, columns: 12, rows: 40, label: 60, cell: 120 } as const
 
+/** SG2: how big a guide opens on the product page; null = as the theme says. */
+export const WINDOW_SIZES = ['small', 'medium', 'large', 'full'] as const
+export type WindowSize = (typeof WINDOW_SIZES)[number]
+
 export type SizeGuideColumn = { id: string; label: string }
 export type SizeGuideRow = { id: string; cells: Record<string, string> }
 
-export type SizeGuideSummary = { id: string; name: string; title: string; category_ids: string[]; products_count: number; updated_at: string }
+export type SizeGuideSummary = { id: string; name: string; title: string; window_size?: WindowSize | null; category_ids: string[]; products_count: number; updated_at: string }
 
 export type SizeGuideBn = {
   title?: string | null
@@ -31,6 +35,7 @@ export type SizeGuide = {
   note: string | null
   image_media_id: string | null
   image: { id: string; url: string; alt?: string | null } | null
+  window_size?: WindowSize | null
   category_ids: string[]
   translations?: { bn?: SizeGuideBn | null } | null
   updated_at: string
@@ -44,6 +49,7 @@ export type SizeGuideInput = {
   rows: SizeGuideRow[]
   note: string | null
   image_media_id: string | null
+  window_size: WindowSize | null
   category_ids: string[]
   translations: { bn: { title: string; intro: string; note: string; columns: Record<string, string>; cells: Record<string, Record<string, string>> } }
 }
@@ -100,6 +106,7 @@ export type GuideDraft = {
   intro: string
   note: string
   image_media_id: string | null
+  window_size: WindowSize | null
   category_ids: string[]
   columns: SizeGuideColumn[]
   rows: SizeGuideRow[]
@@ -127,7 +134,7 @@ export function draftFromTemplate(template: GuideTemplate): GuideDraft {
   const columns = template.columns.map((label) => ({ id: newId('c'), label }))
   const first = columns[0]!.id
   return {
-    name: '', title: 'Size guide', intro: '', note: '', image_media_id: null, category_ids: [],
+    name: '', title: 'Size guide', intro: '', note: '', image_media_id: null, window_size: null, category_ids: [],
     columns,
     rows: template.firstColumn.map((value) => ({ id: newId('r'), cells: { [first]: value } })),
     bn: { title: '', intro: '', note: '', columns: {}, cells: {} },
@@ -144,6 +151,7 @@ export function toDraft(guide: SizeGuide): GuideDraft {
     intro: str(guide.intro),
     note: str(guide.note),
     image_media_id: guide.image_media_id,
+    window_size: guide.window_size ?? null,
     category_ids: [...guide.category_ids],
     columns: guide.columns.map((c) => ({ ...c })),
     rows: guide.rows.map((r) => ({ id: r.id, cells: { ...r.cells } })),
@@ -204,6 +212,7 @@ export function toSizeGuideInput(draft: GuideDraft): SizeGuideInput {
     rows: draft.rows.map((r) => ({ id: r.id, cells: cellsOf(r.cells) })),
     note: draft.note.trim() || null,
     image_media_id: draft.image_media_id,
+    window_size: draft.window_size,
     category_ids: draft.category_ids,
     translations: {
       bn: {

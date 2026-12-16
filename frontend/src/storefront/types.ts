@@ -545,6 +545,8 @@ export type SizeGuide = {
   rows: { id: string; cells: Record<string, string> }[]
   note: string | null
   image: MediaRef | null
+  /** SG2: how big it opens; null or absent = as the theme says. */
+  window_size?: 'small' | 'medium' | 'large' | 'full' | null
 }
 
 export type ProductVariant = {

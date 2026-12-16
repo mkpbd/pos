@@ -11,6 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
 import { useCan } from '@/features/auth/use-auth'
@@ -30,8 +31,10 @@ import {
   useSizeGuideQuery,
   useSizeGuidesQuery,
   validateDraft,
+  WINDOW_SIZES,
   type GuideDraft,
   type SizeGuideSummary,
+  type WindowSize,
 } from '@/features/storefront/size-guides'
 import { BanglaTranslations } from '@/features/translations/components/bangla-translations'
 import { errorMessage } from '@/i18n/api-errors'
@@ -81,6 +84,25 @@ function CategoryPicker({ categories, value, onChange, takenBy, errors, disabled
       )}
       {categoryErrors.map(([key, message]) => <p key={key} className="text-sm text-destructive">{message}</p>)}
     </fieldset>
+  )
+}
+
+/** SG2: how big this guide opens on the product page; "as the theme" is stored as null. */
+function WindowSizePicker({ value, onChange, error, disabled }: { value: WindowSize | null; onChange: (value: WindowSize | null) => void; error?: string; disabled?: boolean }) {
+  const t = useT()
+  const id = useId()
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor={id}>{t('storeAdmin.sizeGuides.window')}</Label>
+      <Select value={value ?? 'theme'} onValueChange={(next) => onChange(next === 'theme' ? null : (next as WindowSize))} disabled={disabled}>
+        <SelectTrigger id={id} className="w-full" aria-describedby={`${id}-hint`}><SelectValue /></SelectTrigger>
+        <SelectContent>
+          {(['theme', ...WINDOW_SIZES] as const).map((size) => <SelectItem key={size} value={size}>{t(`storeAdmin.sizeGuides.window.${size}`)}</SelectItem>)}
+        </SelectContent>
+      </Select>
+      <p id={`${id}-hint`} className="text-sm text-muted-foreground">{t('storeAdmin.sizeGuides.windowHint')}</p>
+      {error && <p className="text-sm text-destructive">{error}</p>}
+    </div>
   )
 }
 
@@ -148,6 +170,7 @@ function GuideEditor({ id, initial, guides, onClose }: { id?: string; initial: G
           <FormField label={t('storeAdmin.form.title')} error={errors.title} hint={t('storeAdmin.sizeGuides.titleHint')}>
             <Input maxLength={L.title} value={draft.title} onChange={(e) => set('title', e.target.value)} />
           </FormField>
+          <WindowSizePicker value={draft.window_size} onChange={(v) => set('window_size', v)} error={errors.window_size} disabled={disabled} />
           <FormField label={t('storeAdmin.sizeGuides.intro')} error={errors.intro} hint={t('storeAdmin.sizeGuides.introHint')} className="sm:col-span-2">
             <Textarea rows={2} maxLength={L.text} value={draft.intro} onChange={(e) => set('intro', e.target.value)} />
           </FormField>
@@ -289,6 +312,7 @@ export function SizeGuidesPage() {
                     <TableHead>{t('storeAdmin.sizeGuides.colName')}</TableHead>
                     <TableHead className="hidden sm:table-cell">{t('storeAdmin.sizeGuides.colTitle')}</TableHead>
                     <TableHead>{t('storeAdmin.sizeGuides.colCategories')}</TableHead>
+                    <TableHead className="hidden md:table-cell">{t('storeAdmin.sizeGuides.window')}</TableHead>
                     <TableHead className="hidden text-right md:table-cell">{t('storeAdmin.sizeGuides.colProducts')}</TableHead>
                     <TableHead className="hidden md:table-cell">{t('storeAdmin.sizeGuides.colUpdated')}</TableHead>
                     <TableHead className="w-20"><span className="sr-only">{t('storeAdmin.sizeGuides.colActions')}</span></TableHead>
@@ -306,6 +330,7 @@ export function SizeGuidesPage() {
                           <span className="flex flex-wrap gap-1">{g.category_ids.map((id) => <Badge key={id} variant="outline">{categoryName.get(id) ?? '…'}</Badge>)}</span>
                         )}
                       </TableCell>
+                      <TableCell className="hidden md:table-cell">{t(`storeAdmin.sizeGuides.window.${g.window_size ?? 'theme'}`)}</TableCell>
                       <TableCell className="hidden text-right tabular-nums md:table-cell">{g.products_count}</TableCell>
                       <TableCell className="hidden text-sm text-muted-foreground md:table-cell">{i18n.date(g.updated_at, { dateStyle: 'medium' })}</TableCell>
                       <TableCell className="text-right whitespace-nowrap">

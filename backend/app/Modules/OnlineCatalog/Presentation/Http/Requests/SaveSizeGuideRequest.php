@@ -3,7 +3,9 @@
 namespace App\Modules\OnlineCatalog\Presentation\Http\Requests;
 
 use App\Modules\OnlineCatalog\Application\Actions\ManageSizeGuides;
+use App\Modules\OnlineCatalog\Infrastructure\Models\SizeGuide;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 /**
  * P1a: a size guide (full replace). Ids of columns and rows are chosen by the client.
@@ -20,6 +22,7 @@ class SaveSizeGuideRequest extends FormRequest
             'intro' => ['nullable', 'string', 'max:1000'],
             'note' => ['nullable', 'string', 'max:1000'],
             'image_media_id' => ['nullable', 'uuid'],
+            'window_size' => ['sometimes', 'nullable', Rule::in(SizeGuide::WINDOW_SIZES)],
             'columns' => ['required', 'array', 'min:1', 'max:'.ManageSizeGuides::MAX_COLUMNS],
             'columns.*.id' => $id,
             'columns.*.label' => ['required', 'string', 'max:60'],

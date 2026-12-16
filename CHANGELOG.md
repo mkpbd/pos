@@ -4,6 +4,13 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### SG2 — Each size guide has its own window size
+
+- Online store → Size guides: a guide has a **Window size**: As the theme (default), Small, Medium, Large or Full screen. The shop opens the guide at that size on the product page. The list shows the choice.
+- "As the theme" follows Theme → Page width → Size guide pop-up width, so existing guides look as before.
+- API: `window_size` on `/online-catalog/size-guides` and in the product page's `size_guide`.
+- Migration `2027_01_20_100000_add_window_size_to_size_guides` (one optional column, existing rows untouched). Run it with this release: the Size guides page needs the column.
+
 ### Store builder — design the checkout's delivery and payment choices
 
 - Checkout design, **Checkout form** block, new settings:
