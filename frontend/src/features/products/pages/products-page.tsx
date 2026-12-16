@@ -158,6 +158,7 @@ export function ProductsPage() {
                   <TableHead className="text-right">{t('products.col.price')}</TableHead>
                   <TableHead className="hidden sm:table-cell">{t('products.col.variants')}</TableHead>
                   <TableHead>{t('products.col.status')}</TableHead>
+                  {canEdit && !archived && <TableHead className="text-right"><span className="sr-only">{t('products.col.actions')}</span></TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -217,6 +218,17 @@ export function ProductsPage() {
                           <Badge variant={product.is_active ? 'success' : 'outline'}>{product.is_active ? t('products.status.active') : t('products.status.inactive')}</Badge>
                         )}
                       </TableCell>
+                      {canEdit && !archived && (
+                        <TableCell className="text-right">
+                          {!product.archived_at && (
+                            <Button asChild variant="outline" size="sm">
+                              <Link to={`/products/${product.id}`} aria-label={t('products.editNamed', { name: product.name })}>
+                                <PencilIcon data-icon="inline-start" /> {t('products.edit')}
+                              </Link>
+                            </Button>
+                          )}
+                        </TableCell>
+                      )}
                     </TableRow>
                   )
                 })}

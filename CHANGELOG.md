@@ -4,6 +4,11 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Products list — Edit button
+
+- Every row of the Products list has an **Edit** button for staff who may edit products. Before, only the product name opened the editor, which was easy to miss.
+- Staff without product editing, and the Archived list, look as before.
+
 ### CE2 — Design blocks in page text (phase 2 of 3)
 
 - The page and blog text editors have **Add block**:

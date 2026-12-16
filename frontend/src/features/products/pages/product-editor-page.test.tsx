@@ -360,4 +360,17 @@ describe('ProductsPage', () => {
     expect(within(row).queryByRole('link')).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /New product/ })).not.toBeInTheDocument()
   })
+
+  it('has an Edit button on every row for product editors', async () => {
+    mockApi({
+      'GET /auth/me': ok(makeCurrentUser({ permissions: ['products.view', 'products.manage', 'products.view_cost'] })),
+      'GET /categories': ok([]),
+      'GET /products': ok([saved({ id: 'p-2', name: 'Polo Shirt' })], { pagination: { current_page: 1, per_page: 25, total: 1, last_page: 1 } }),
+    })
+    renderRoutes(routes, '/products')
+
+    const edit = await screen.findByRole('link', { name: 'Edit Polo Shirt' })
+    expect(edit).toHaveTextContent('Edit')
+    expect(edit).toHaveAttribute('href', '/products/p-2')
+  })
 })
