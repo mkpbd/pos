@@ -4,6 +4,7 @@ namespace App\Modules\Products\Application\Contracts;
 
 use App\Modules\Shared\Application\Contracts\TenantUser;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -21,6 +22,12 @@ interface VariantStock
      * @return array<string, array{total: string, by_store: list<array{store_id: string, branch_id: string, quantity: string}>}>|null
      */
     public function levels(TenantUser $user, array $variantIds): ?array;
+
+    /**
+     * UX2: the same totals as `levels()` as a sub-query (`variant_id`, `quantity`) for filtering
+     * lists, or null when the user may not view stock. Variants that never had stock have no row.
+     */
+    public function totals(TenantUser $user): ?Builder;
 
     /**
      * The given variants that have stock history (any ledger movement).

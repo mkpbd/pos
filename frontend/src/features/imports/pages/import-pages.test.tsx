@@ -217,9 +217,11 @@ describe('ImportsPage and entry buttons', () => {
     })
     renderRoutes(routes, '/products')
 
-    expect(await screen.findByRole('link', { name: 'Import products' })).toHaveAttribute('href', '/imports/new?type=products')
-    expect(screen.getByRole('link', { name: 'Update prices' })).toHaveAttribute('href', '/imports/new?type=price_update')
-    expect(screen.getByRole('link', { name: 'Print labels' })).toHaveAttribute('href', '/products/labels')
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Import' }))
+    expect(await screen.findByRole('menuitem', { name: 'Import products' })).toHaveAttribute('href', '/imports/new?type=products')
+    expect(screen.getByRole('menuitem', { name: 'Update prices' })).toHaveAttribute('href', '/imports/new?type=price_update')
+    // The open menu hides the page behind it.
+    expect(screen.getByRole('link', { name: 'Print labels', hidden: true })).toHaveAttribute('href', '/products/labels')
   })
 
   it('hides them for viewers and blocks the wizard', async () => {
@@ -231,8 +233,7 @@ describe('ImportsPage and entry buttons', () => {
     const { router } = renderRoutes(routes, '/products')
 
     expect(await screen.findByRole('link', { name: 'Print labels' })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Import products' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Update prices' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Import' })).not.toBeInTheDocument()
 
     await router.navigate('/imports/new')
     expect(await screen.findByRole('heading', { name: 'Access denied' })).toBeInTheDocument()

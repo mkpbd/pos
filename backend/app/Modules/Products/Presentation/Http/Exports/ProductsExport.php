@@ -65,6 +65,7 @@ class ProductsExport extends ListExport
             ->value('type', 'Type')
             ->boolean('is_active', 'Active')
             ->flag('archived', 'Archived only')
+            ->value('stock', 'Stock')
             ->all();
     }
 

@@ -168,7 +168,16 @@ export type ProductListParams = {
   type?: ProductType
   is_active?: boolean
   archived?: boolean
+  brand_id?: string
+  /** UX2: needs inventory.view; stock-tracked products only. */
+  stock?: 'low' | 'out'
+  /** `-` first for descending; the server's default is the name. */
+  sort?: ProductSort
+  /** UX2: each variant also gets its `stock` (the admin list only; needs inventory.view). */
+  with_stock?: boolean
 }
+
+export type ProductSort = 'name' | '-name' | '-created_at' | '-updated_at'
 
 /** SC10: one change for many products; a key left out is untouched, null clears a reference. */
 export type BulkProductChanges = {
@@ -196,6 +205,7 @@ export function productListQuery(params: Omit<ProductListParams, 'page'> & { pag
     ...params,
     is_active: params.is_active === undefined ? undefined : Number(params.is_active),
     archived: params.archived ? 1 : undefined,
+    with_stock: params.with_stock ? 1 : undefined,
   }
 }
 
@@ -204,6 +214,8 @@ export function useProductsQuery(params: ProductListParams) {
     queryKey: productKeys.list(params),
     queryFn: ({ signal }) => api.get<Product[]>('/products', { signal, query: productListQuery(params) }).then(toPaginated),
     placeholderData: (previous) => previous,
+    // Stock on screen is never served from an older visit.
+    ...(params.with_stock ? { staleTime: 0 } : {}),
   })
 }
 

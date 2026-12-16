@@ -4,6 +4,18 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### UX2 — Admin: Products list and product form
+
+- Products list: an **In stock** column (all variants, the stores you may see) with **Low stock** and **Out of stock** labels, for users who may view stock.
+- New filters: brand, status (active, inactive, archived; replaces the Archived switch) and stock (low, out), plus sorting by name, newest or recently changed, and **Clear filters**. Filters, sorting and page stay in the address: after editing a product, Back returns to the same list. The export follows them.
+- **Import products** and **Update prices** are in one **Import** menu.
+- Phones: each product is two lines with price, stock, status and Edit; nothing is cut off.
+- Product form: the name, **Save** and a menu of the page's sections stay in view while scrolling.
+- Leaving a product with unsaved details, variants, typed quantities or online listing asks first.
+- New product: price fields have their own labels and no longer scroll sideways; the form shows the profit per unit and warns when the selling price is below cost; pieces (pcs) is chosen as the unit. After creating, the page opens at Variants & stock. The separate "variant active" switch is gone; the product's own **Active** switch is enough.
+- When saving fails, the page moves to the first wrong field.
+- API: `GET /products` has `stock=low|out`, `with_stock=1` and documented `sort`; both stock options follow `inventory.view` and the user's branches. No database change.
+
 ### UX1 — Shop: clearer home, product, cart and checkout pages
 
 - Checkout: the name and mobile number are asked once. **Someone else will receive this order** shows the recipient's name and number; without it the contact person is the recipient. The order and the API are unchanged.

@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useId, useMemo, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react'
-import { Controller, useFieldArray, useForm, useWatch, type Path } from 'react-hook-form'
+import { Controller, useFieldArray, useForm, useWatch, type Control, type Path } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { BellIcon, ChevronDownIcon, ChevronRightIcon, Loader2Icon, PackagePlusIcon, PlusIcon, Trash2Icon, Undo2Icon, WandSparklesIcon } from 'lucide-react'
 import { toast } from 'sonner'
@@ -103,7 +103,15 @@ function stockOf(product: Product, variantId: string | undefined, storeId: strin
   return trimDecimal(stock.by_store.find((s) => s.store_id === storeId)?.quantity ?? '0')
 }
 
-type Props = { product: Product }
+type Props = { product: Product; onDirtyChange?: (dirty: boolean) => void }
+
+/** Tells the page about unsaved rows or typed quantities, without re-rendering the grid on every key. */
+function ReportUnsaved({ dirty, quantities, onChange }: { dirty: boolean; quantities: Control<QuantityValues>; onChange: (dirty: boolean) => void }) {
+  const add = useWatch({ control: quantities, name: 'add' })
+  const unsaved = dirty || Object.values(add ?? {}).some((v) => v?.trim())
+  useEffect(() => onChange(unsaved), [unsaved, onChange])
+  return null
+}
 
 /**
  * The product's variants as a spreadsheet-like grid (P1a §2): options → Generate → one row per
@@ -114,7 +122,7 @@ type Props = { product: Product }
  * The quantity column saves on Enter: what is typed for saved rows becomes one Inventory adjustment,
  * what is typed for new rows is their opening stock and goes with the grid.
  */
-export function VariantGrid({ product }: Props) {
+export function VariantGrid({ product, onDirtyChange }: Props) {
   const can = useCan()
   const t = useT()
   const ids = useId()
@@ -451,7 +459,8 @@ export function VariantGrid({ product }: Props) {
   const rootError = errors.variants?.root?.message ?? errors.variants?.message
 
   return (
-    <Card id="variants" role="region" aria-labelledby={`${ids}-title`}>
+    <Card role="region" aria-labelledby={`${ids}-title`}>
+      {onDirtyChange && <ReportUnsaved dirty={isDirty} quantities={quantities.control} onChange={onDirtyChange} />}
       <CardHeader>
         <CardTitle id={`${ids}-title`}>{t('products.grid.title')}</CardTitle>
         <CardDescription>{t('products.grid.description')}</CardDescription>

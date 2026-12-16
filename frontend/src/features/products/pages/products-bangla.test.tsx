@@ -71,12 +71,14 @@ describe('Products in Bangla (BN2b)', () => {
     expect(within(grid).getByRole('columnheader', { name: 'বিক্রয়মূল্য' })).toBeInTheDocument()
     expect(within(grid).getByLabelText('S-এর বিক্রয়মূল্য')).toHaveValue('450.00')
     expect(within(grid).getByRole('button', { name: /2টি ভ্যারিয়েন্ট তৈরি করুন/ })).toBeInTheDocument()
-    const details = screen.getByRole('button', { name: 'তথ্য সেভ করুন' }).closest('form') as HTMLElement
+    const details = screen.getByLabelText('নাম').closest('form') as HTMLElement
+    expect(screen.getByRole('button', { name: 'তথ্য সেভ করুন' })).toHaveAttribute('form', details.id)
+    const menu = screen.getByRole('navigation', { name: 'এই পণ্যের অংশগুলো' })
     expect(within(details).getByLabelText('নাম')).toHaveValue('Polo Shirt')
     const kit = (await screen.findByText('কিটের উপকরণ')).closest('[data-slot=card]') as HTMLElement
     expect(await within(kit).findByText(/এখনো কিট নয়/)).toBeInTheDocument()
-    const images = screen.getByText('ছবি').closest('[data-slot=card]') as HTMLElement
-    for (const part of [details, grid, kit, images]) expect(englishLeftovers(screenText(part))).toEqual([])
+    const images = screen.getByText('ছবি', { selector: '[data-slot=card-title]' }).closest('[data-slot=card]') as HTMLElement
+    for (const part of [details, grid, kit, images, menu]) expect(englishLeftovers(screenText(part))).toEqual([])
 
     await user.click(within(kit).getByRole('combobox', { name: 'উপকরণ যোগ করুন' }))
     await user.type(screen.getByPlaceholderText('নাম, SKU বা বারকোড'), 'g')

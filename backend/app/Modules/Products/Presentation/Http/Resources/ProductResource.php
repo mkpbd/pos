@@ -30,12 +30,12 @@ class ProductResource extends JsonResource
         private readonly array $catalog,
         private readonly bool $withCost,
         /**
-         * P1a: per-variant data of the product page (null in lists): compare-at price, open
-         * back-in-stock requests and stock (null without inventory.view).
+         * P1a: per-variant data of the product page: compare-at price, open back-in-stock
+         * requests and stock (null without inventory.view). UX2: a list has only `stock`, on request.
          *
-         * @var array{compare_at: array<string, ?string>, back_in_stock: array<string, int>, stock: array<string, array<string, mixed>>|null}|null
+         * @var array{compare_at?: array<string, ?string>, back_in_stock?: array<string, int>, stock?: array<string, array<string, mixed>>|null}
          */
-        private readonly ?array $extras = null,
+        private readonly array $extras = [],
     ) {
         parent::__construct($product);
     }
@@ -113,9 +113,11 @@ class ProductResource extends JsonResource
         if (! $this->withCost) {
             unset($data['purchase_price']);
         }
-        if ($this->extras !== null) {
+        if (isset($this->extras['compare_at'], $this->extras['back_in_stock'])) {
             $data['compare_at_price'] = $this->extras['compare_at'][$variant->id] ?? null;
             $data['back_in_stock_open'] = $this->extras['back_in_stock'][$variant->id] ?? 0;
+        }
+        if (array_key_exists('stock', $this->extras)) {
             $data['stock'] = $this->track_stock ? ($this->extras['stock'][$variant->id] ?? null) : null;
         }
 

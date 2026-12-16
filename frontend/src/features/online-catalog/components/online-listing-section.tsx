@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowDownIcon, ArrowUpIcon, ExternalLinkIcon, Loader2Icon, PlusIcon, Trash2Icon } from 'lucide-react'
@@ -88,13 +88,14 @@ const aiTargets = (): readonly AiTarget[] => [
   { field: 'seo_description', label: translate('onlineCatalog.listing.metaDescription'), path: 'seo_description', bnPath: 'translations.bn.seo_description', max: SEO_DESCRIPTION_MAX },
 ]
 
-function ListingForm({ productId, data, canManage }: { productId: string; data: ProductListingResponse; canManage: boolean }) {
+function ListingForm({ productId, data, canManage, onDirtyChange }: { productId: string; data: ProductListingResponse; canManage: boolean; onDirtyChange?: (dirty: boolean) => void }) {
   const { t, money } = useI18n()
   const save = useSaveProductListingMutation(productId)
   const ids = useId()
   const AI_TARGETS = aiTargets()
   const form = useForm<ListingFormValues>({ resolver: zodResolver(listingFormSchema), defaultValues: toListingFormValues(data) })
   const { errors, isDirty } = form.formState
+  useEffect(() => onDirtyChange?.(isDirty), [isDirty, onDirtyChange])
   const specs = useFieldArray({ control: form.control, name: 'specifications' })
   const [slug, shortDescription, seoTitle, seoDescription, isPublished, descriptionHtml] = useWatch({
     control: form.control,
@@ -384,7 +385,7 @@ function ListingForm({ productId, data, canManage }: { productId: string; data: 
 }
 
 /** The product's web listing: shown to online_catalog.view, editable with online_catalog.manage. */
-export function OnlineListingSection({ productId }: { productId: string }) {
+export function OnlineListingSection({ productId, onDirtyChange }: { productId: string; onDirtyChange?: (dirty: boolean) => void }) {
   const t = useT()
   const can = useCan()
   const query = useProductListingQuery(productId)
@@ -394,5 +395,5 @@ export function OnlineListingSection({ productId }: { productId: string }) {
 
   // Remount when the product's variants or images change so rows always match the product.
   const shapeKey = `${query.data.product.variants.map((v) => `${v.id}:${v.selling_price}`).join(',')}|${query.data.product.images.map((i) => i.id).join(',')}`
-  return <ListingForm key={shapeKey} productId={productId} data={query.data} canManage={can('online_catalog.manage')} />
+  return <ListingForm key={shapeKey} productId={productId} data={query.data} canManage={can('online_catalog.manage')} onDirtyChange={onDirtyChange} />
 }

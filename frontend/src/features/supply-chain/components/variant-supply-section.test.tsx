@@ -62,7 +62,7 @@ describe('Product page — suppliers & reorder rules', () => {
     })
     renderRoutes(routes, '/products/p-1')
 
-    const section = (await screen.findByText('Suppliers & reordering')).closest('[data-slot=card]') as HTMLElement
+    const section = (await screen.findByText('Suppliers & reordering', { selector: '[data-slot=card-title]' })).closest('[data-slot=card]') as HTMLElement
     const preferredRow = (await within(section).findByRole('link', { name: 'Fresh Drinks Ltd' })).closest('tr') as HTMLElement
     expect(within(preferredRow).getByText('Preferred')).toBeInTheDocument()
     expect(within(preferredRow).getByRole('link', { name: 'Fresh Drinks Ltd' })).toHaveAttribute('href', '/suppliers/sup-2')

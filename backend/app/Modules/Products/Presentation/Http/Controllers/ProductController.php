@@ -18,6 +18,7 @@ use App\Modules\Products\Application\Queries\LabelData;
 use App\Modules\Products\Domain\ProductType;
 use App\Modules\Products\Infrastructure\Models\Product;
 use App\Modules\Products\Infrastructure\Models\ProductImage;
+use App\Modules\Products\Infrastructure\Models\ProductVariant;
 use App\Modules\Products\Presentation\Http\Exports\ProductsExport;
 use App\Modules\Products\Presentation\Http\Requests\BulkUpdateProductsRequest;
 use App\Modules\Products\Presentation\Http\Requests\SaveOptionImagesRequest;
@@ -53,7 +54,10 @@ class ProductController
      * List products
      *
      * `search` matches name, SKU and barcode. Filters: `category_id` (main or extra), `brand_id`, `type`,
-     * `is_active`, `archived=1` (archived products only).
+     * `is_active`, `archived=1` (archived products only). UX2: `stock=low` (a variant at or below its
+     * reorder level) or `stock=out` (no variant in stock) over the stores the user may see, and
+     * `with_stock=1` adds each variant's `stock`; both need `inventory.view`. `sort`: `name`
+     * (default), `created_at`, `updated_at`, `-` first for descending.
      */
     public function index(Request $request, ListExporter $exports): Response
     {
@@ -63,7 +67,11 @@ class ProductController
             'type' => ['sometimes', Rule::enum(ProductType::class)],
             'is_active' => ['sometimes', 'boolean'],
             'archived' => ['sometimes', 'boolean'],
+            'stock' => ['sometimes', Rule::in(['low', 'out'])],
+            'with_stock' => ['sometimes', 'boolean'],
         ]);
+        /** @var TenantUser $user */
+        $user = $request->user();
 
         $search = trim((string) $request->query('search', ''));
         $query = Product::query()
@@ -73,6 +81,7 @@ class ProductController
             ->when($request->query('brand_id'), fn (Builder $q, string $id) => $q->where('brand_id', $id))
             ->when($request->query('type'), fn (Builder $q, string $type) => $q->where('type', $type))
             ->when($request->has('is_active'), fn (Builder $q) => $q->where('is_active', $request->boolean('is_active')))
+            ->when($request->query('stock'), fn (Builder $q, string $state) => $this->whereStock($q, $user, $state))
             ->when($search !== '', function (Builder $q) use ($search) {
                 $like = '%'.addcslashes($search, '%_\\').'%';
                 $q->where(fn (Builder $w) => $w
@@ -82,12 +91,16 @@ class ProductController
                         ->orWhereHas('barcodes', fn (Builder $b) => $b->where('barcode', $search))));
             });
 
-        ListQuery::apply($query, $request, sortable: ['name', 'created_at', 'updated_at'], defaultSort: 'name');
+        ListQuery::apply($query, $request, sortable: ['name', 'created_at', 'updated_at'], defaultSort: 'name')->orderBy('id');
         if ($format = ListExporter::requested($request)) {
             return $exports->download($request, $format, ProductsExport::class, RowSource::fromQuery($query, fn (Collection $products) => $products->map($this->presenter($request, $products))));
         }
         $page = $query->paginate(ListQuery::perPage($request));
-        $present = $this->presenter($request, collect($page->items()));
+        $products = collect($page->items());
+        $extras = $request->boolean('with_stock')
+            ? ['stock' => $this->stock->levels($user, $products->flatMap(fn (Product $p) => $p->track_stock ? $p->variants->pluck('id') : [])->all())]
+            : [];
+        $present = $this->presenter($request, $products, $extras);
 
         return ApiResponse::paginated($page, $present);
     }
@@ -274,6 +287,25 @@ class ProductController
         return ApiResponse::success($labels($user, $this->tenant->requireOrganization(), $data));
     }
 
+    /**
+     * UX2: stock-tracked products that are low (a variant at or below its reorder level, as the
+     * stock page counts it) or out (no variant in stock).
+     *
+     * @param  Builder<Product>  $products
+     */
+    private function whereStock(Builder $products, TenantUser $user, string $state): void
+    {
+        $totals = $this->stock->totals($user) ?? throw new AuthorizationException('You may not see stock.');
+        $variants = ProductVariant::query()->leftJoinSub($totals, 'on_hand', 'on_hand.variant_id', '=', 'product_variants.id')->select('product_variants.product_id');
+
+        $products->where('track_stock', true);
+        if ($state === 'low') {
+            $products->whereIn('id', $variants->where('reorder_level', '>', 0)->whereRaw('COALESCE(on_hand.quantity, 0) <= product_variants.reorder_level'));
+        } else {
+            $products->whereNotIn('id', $variants->where('on_hand.quantity', '>', 0));
+        }
+    }
+
     private function present(Request $request, Product $product, bool $loadVariants = true): ProductResource
     {
         if (! $loadVariants) {
@@ -301,7 +333,7 @@ class ProductController
      * @param  Collection<int, Product>  $products
      * @return callable(Product): ProductResource
      */
-    private function presenter(Request $request, Collection $products, ?array $extras = null): callable
+    private function presenter(Request $request, Collection $products, array $extras = []): callable
     {
         $catalog = $this->catalog->describe($this->tenant->requireOrganization(), [
             'categories' => $products->flatMap(fn (Product $p) => [$p->category_id, ...$p->extraCategories->pluck('category_id')])->filter()->all(),

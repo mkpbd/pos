@@ -38,11 +38,6 @@ const saved = (overrides: Partial<Product> = {}): Product => ({
   ...overrides,
 })
 
-async function chooseOption(user: ReturnType<typeof userEvent.setup>, trigger: HTMLElement, option: string) {
-  await user.click(trigger)
-  await user.click(await screen.findByRole('option', { name: option }))
-}
-
 describe('ProductEditorPage', () => {
   it('creates a simple product with exact decimal strings and parsed barcodes', async () => {
     const user = userEvent.setup()
@@ -59,8 +54,8 @@ describe('ProductEditorPage', () => {
     const { router } = renderRoutes(routes, '/products/new')
 
     await user.type(await screen.findByLabelText('Name'), 'Mango Juice')
-    const unitField = screen.getByText('Choose a unit').closest('button') as HTMLElement
-    await chooseOption(user, unitField, 'Piece (pcs)')
+    // Pieces are filled in: most products are counted so.
+    expect(screen.getByRole('combobox', { name: 'Unit' })).toHaveTextContent('Piece (pcs)')
     await user.type(screen.getByLabelText('Cost price'), '18.50')
     await user.type(screen.getByLabelText('Selling price'), '25')
     await user.type(screen.getByLabelText('Barcodes'), '96385074, 4006381333931')
@@ -155,7 +150,6 @@ describe('ProductEditorPage', () => {
     const { router } = renderRoutes(routes, '/products/new')
 
     await user.type(await screen.findByLabelText('Name'), 'Mango Juice')
-    await chooseOption(user, screen.getByText('Choose a unit').closest('button') as HTMLElement, 'Piece (pcs)')
     await user.type(screen.getByLabelText('Cost price'), '18.50')
     await user.type(screen.getByLabelText('Selling price'), '25')
     const png = (name: string, bytes = 10) => new File([new Uint8Array(bytes)], name, { type: 'image/png' })
@@ -387,6 +381,68 @@ describe('ProductEditorPage', () => {
     expect(body).toEqual({ photo_option: 'Colour', styles: { Colour: 'image' }, values: [{ value: 'Red', image_ids: ['i-2', 'i-1'] }, { value: 'Blue', image_ids: [] }] })
   })
 
+  it('says what a unit earns, and warns below cost', async () => {
+    const user = userEvent.setup()
+    mockApi({ 'GET /auth/me': ok(catalogManager()), ...catalog })
+    renderRoutes(routes, '/products/new')
+
+    await user.type(await screen.findByLabelText('Cost price'), '18.50')
+    await user.type(screen.getByLabelText('Selling price'), '25')
+    expect(screen.getByText('Profit per unit: BDT 6.50')).toBeInTheDocument()
+    await user.clear(screen.getByLabelText('Selling price'))
+    await user.type(screen.getByLabelText('Selling price'), '18')
+    expect(screen.getByText('The selling price is BDT 0.50 below the cost price.')).toBeInTheDocument()
+  })
+
+  it('lists only the sections the page shows and goes back to the list as it was', async () => {
+    const user = userEvent.setup()
+    const lists: Record<string, string>[] = []
+    mockApi({
+      'GET /auth/me': ok(catalogManager()),
+      ...catalog,
+      'GET /products': (_init, url) => {
+        lists.push(Object.fromEntries(url.searchParams))
+        return ok([saved()], { pagination: { current_page: 2, per_page: 25, total: 26, last_page: 2 } })
+      },
+      'GET /products/p-1': ok(saved()),
+    })
+    const { router } = renderRoutes(routes, '/products?search=mango&status=active&page=2')
+
+    await user.click(await screen.findByRole('link', { name: 'Edit Mango Juice' }))
+    const menu = await screen.findByRole('navigation', { name: 'Sections of this product' })
+    expect(within(menu).getAllByRole('button').map((b) => b.textContent)).toEqual(['Details', 'Variants & stock', 'Images', 'Kit'])
+    await user.click(screen.getByRole('link', { name: 'Back to products' }))
+    expect(await screen.findByRole('textbox', { name: 'Search products' })).toHaveValue('mango')
+    expect(router.state.location.search).toBe('?search=mango&status=active&page=2')
+    expect(lists[0]).toEqual({ search: 'mango', is_active: '1', page: '2' })
+  })
+
+  it('asks before leaving with unsaved details or variants', async () => {
+    const user = userEvent.setup()
+    mockApi({
+      'GET /auth/me': ok(catalogManager()),
+      ...catalog,
+      'GET /products': ok([], { pagination: { current_page: 1, per_page: 25, total: 0, last_page: 1 } }),
+      'GET /products/p-1': ok(saved()),
+    })
+    const { router } = renderRoutes(routes, '/products/p-1')
+
+    // The variant grid is a form of its own; the page still knows about it.
+    await user.type(await screen.findByLabelText('Selling price for Default'), '9')
+    await user.click(screen.getByRole('link', { name: 'Back to products' }))
+    const dialog = await screen.findByRole('alertdialog', { name: 'Leave without saving?' })
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    expect(router.state.location.pathname).toBe('/products/p-1')
+    expect(screen.getByLabelText('Selling price for Default')).toHaveValue('25.009')
+
+    await user.click(screen.getByRole('button', { name: 'Undo changes' }))
+    await user.type(screen.getByLabelText('Name'), ' 2')
+    expect(screen.getByText('Unsaved changes')).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Back to products' }))
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Leave anyway' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/products'))
+  })
+
   it('is not reachable without edit permissions', async () => {
     mockApi({ 'GET /auth/me': ok(counterCashier()) })
     renderRoutes(routes, '/products/new')
@@ -415,6 +471,50 @@ describe('ProductsPage', () => {
     expect(within(row).getByText('BDT 450.00 – 480.00')).toBeInTheDocument()
     expect(within(row).queryByRole('link')).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /New product/ })).not.toBeInTheDocument()
+  })
+
+  it('shows stock, filters by it and keeps the filters in the address', async () => {
+    const user = userEvent.setup()
+    const lists: Record<string, string>[] = []
+    const stock = (total: string) => ({ total, by_store: [] })
+    const base = saved().variants[0]!
+    mockApi({
+      'GET /auth/me': ok(makeCurrentUser({ permissions: ['products.view', 'inventory.view'] })),
+      'GET /categories': ok([]),
+      'GET /brands': ok([{ id: 'b-1', name: 'Fresh', is_active: true }]),
+      'GET /products': (_init, url) => {
+        lists.push(Object.fromEntries(url.searchParams))
+        return ok([
+          saved({ id: 'p-a', name: 'Plenty', variants: [{ ...base, stock: stock('4.500') }, { ...base, id: 'v-2', stock: stock('2.000') }] }),
+          saved({ id: 'p-b', name: 'Running low', variants: [{ ...base, reorder_level: '3.000', stock: stock('3.000') }] }),
+          saved({ id: 'p-c', name: 'Gone', variants: [{ ...base, reorder_level: '3.000', stock: stock('0.000') }] }),
+          saved({ id: 'p-d', name: 'Repair', track_stock: false, variants: [{ ...base, stock: null }] }),
+        ], { pagination: { current_page: 1, per_page: 25, total: 4, last_page: 1 } })
+      },
+    })
+    const { router } = renderRoutes(routes, '/products?page=3')
+
+    const row = async (name: string) => (await screen.findByText(name)).closest('tr') as HTMLElement
+    expect(within(await row('Plenty')).getByText('6.5')).toBeInTheDocument()
+    expect(within(await row('Running low')).getByText('Low stock')).toBeInTheDocument()
+    expect(within(await row('Gone')).getByText('Out of stock')).toBeInTheDocument()
+    expect(within(await row('Repair')).queryByText(/stock/i)).not.toBeInTheDocument()
+    expect(lists[0]).toEqual({ with_stock: '1', page: '3' })
+
+    await user.click(screen.getByRole('combobox', { name: 'Filter by stock' }))
+    await user.click(await screen.findByRole('option', { name: 'Low stock' }))
+    await user.click(screen.getByRole('combobox', { name: 'Filter by brand' }))
+    await user.click(await screen.findByRole('option', { name: 'Fresh' }))
+    await user.click(screen.getByRole('combobox', { name: 'Sort by' }))
+    await user.click(await screen.findByRole('option', { name: 'Newest first' }))
+    await user.type(screen.getByRole('textbox', { name: 'Search products' }), 'juice')
+    // Another filter starts at the first page again.
+    await waitFor(() => expect(lists.at(-1)).toEqual({ with_stock: '1', page: '1', stock: 'low', brand_id: 'b-1', sort: '-created_at', search: 'juice' }))
+    expect(router.state.location.search).toBe('?stock=low&brand=b-1&sort=-created_at&search=juice')
+
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }))
+    await waitFor(() => expect(router.state.location.search).toBe('?sort=-created_at'))
+    expect(screen.getByRole('textbox', { name: 'Search products' })).toHaveValue('')
   })
 
   it('has an Edit button on every row for product editors', async () => {

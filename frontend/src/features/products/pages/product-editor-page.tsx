@@ -1,8 +1,8 @@
-import { useCallback, useMemo, useRef, useState, type ComponentProps, type Ref } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ComponentProps, type FormEvent, type ReactNode, type Ref } from 'react'
 import { DndContext, KeyboardSensor, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, arrayMove, rectSortingStrategy, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ArchiveIcon, ArrowLeftIcon, ImagePlusIcon, Loader2Icon, StarIcon, TagIcon, XIcon } from 'lucide-react'
@@ -10,6 +10,7 @@ import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
+import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -36,6 +37,7 @@ import { KitComponentsCard } from '@/features/products/components/kit-components
 import { OptionPhotosCard } from '@/features/products/components/option-photos-card'
 import { VariantFields } from '@/features/products/components/variant-fields'
 import { VariantGrid } from '@/features/products/components/variant-grid'
+import { SUPPLY_PERMISSIONS } from '@/features/supply-chain/api'
 import { VariantSupplySection } from '@/features/supply-chain/components/variant-supply-section'
 import { VariantLocationsSection } from '@/features/inventory/components/variant-locations-section'
 import { productFormSchema, toFormValues, toProductInput, type ProductFormValues } from '@/features/products/product-form'
@@ -78,7 +80,7 @@ function NullableSelect({ value, onChange, placeholder, options, ariaLabel }: {
 function SwitchRow({ id, label, hint, checked, onChange, disabled }: { id: string; label: string; hint?: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
     <div className="flex items-center justify-between gap-3 rounded-md border p-3">
-      <div>
+      <div className="flex flex-col gap-1">
         <Label htmlFor={id}>{label}</Label>
         {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
       </div>
@@ -278,8 +280,26 @@ function NewImagesCard({ files, onChange, disabled }: { files: File[]; onChange:
   )
 }
 
-function ProductForm({ product }: { product?: Product }) {
+type Section = { id: string; label: string }
+
+/** A part of the page the section menu jumps to, clear of the sticky bars. */
+function PageSection({ id, children }: { id: string; children: ReactNode }) {
+  return <section id={id} className="flex scroll-mt-44 flex-col gap-6">{children}</section>
+}
+
+const jumpTo = (id: string) => document.getElementById(id)?.scrollIntoView?.({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+
+/**
+ * The product's own fields under a bar that stays in view: name, status, Save and, on a saved
+ * product, the menu of the page's sections (`children`, which save by themselves).
+ * `othersUnsaved`: one of those has unsaved edits, so leaving the page asks first.
+ */
+function ProductForm({ product, sections = [], othersUnsaved = false, children }: { product?: Product; sections?: Section[]; othersUnsaved?: boolean; children?: ReactNode }) {
   const navigate = useNavigate()
+  const location = useLocation()
+  const formId = useId()
+  /** The page's own navigation (created, archived) is not "leaving without saving". */
+  const leavingRef = useRef(false)
   const can = useCan()
   const t = useT()
   const save = useSaveProductMutation()
@@ -301,7 +321,22 @@ function ProductForm({ product }: { product?: Product }) {
   const activeOr = <T extends { id: string; is_active: boolean }>(rows: T[] | undefined, current: string | null | undefined) =>
     (rows ?? []).filter((r) => r.is_active || r.id === current)
 
-  const onSubmit = form.handleSubmit((values) =>
+  // UX2: most products are counted in pieces; the unit is filled in, not an edit.
+  const { resetField, getValues } = form
+  useEffect(() => {
+    if (product || !units.data || getValues('unit_id')) return
+    const active = units.data.filter((u) => u.is_active)
+    const unit = active.length === 1 ? active[0] : active.find((u) => u.code.toLowerCase() === 'pcs')
+    if (unit) resetField('unit_id', { defaultValue: unit.id })
+  }, [product, units.data, getValues, resetField])
+
+  /** Save is always in view, the wrong field may not be. */
+  const showFirstError = () => requestAnimationFrame(() => document.getElementById(formId)?.querySelector('[aria-invalid="true"], .text-destructive')?.scrollIntoView?.({ block: 'center' }))
+  // Where the list was: its filters and page came along in the link.
+  const listPath = `/products${(location.state as { productList?: string } | null)?.productList ?? ''}`
+  const busy = save.isPending || uploadImages.isPending
+
+  const onSubmit = (event: FormEvent) => form.handleSubmit((values) =>
     save.mutate(
       { id: product?.id, input: toProductInput(values, product) },
       {
@@ -310,7 +345,9 @@ function ProductForm({ product }: { product?: Product }) {
           // Server-assigned SKUs and canonical spellings become the new baseline.
           form.reset(toFormValues(saved))
           if (product) return
-          const open = () => navigate(`/products/${saved.id}`, { replace: true })
+          leavingRef.current = true
+          // Options, sizes, colours and stock come next: open the product there.
+          const open = () => navigate(`/products/${saved.id}#variants`, { replace: true, state: location.state })
           if (!newImages.length) return open()
           // The product exists now; a picture that fails can be added again on its page.
           uploadImages.mutate(
@@ -318,154 +355,167 @@ function ProductForm({ product }: { product?: Product }) {
             { onError: (err) => toast.error(errorMessage(err)), onSettled: open },
           )
         },
-        onError: (error) => handleFormError(error, form.setError, FIELDS, { nested: true }),
+        onError: (error) => {
+          handleFormError(error, form.setError, FIELDS, { nested: true })
+          showFirstError()
+        },
       },
     ),
-  )
+    showFirstError,
+  )(event)
 
   return (
-    <form onSubmit={onSubmit} noValidate className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+      <UnsavedGuard when={isDirty || newImages.length > 0 || othersUnsaved} leavingRef={leavingRef} />
+      <div className="sticky top-topbar z-10 -mx-4 -mt-4 flex flex-col gap-2 border-b bg-background/95 px-4 py-3 backdrop-blur md:-mt-6">
         <div className="flex items-center gap-2">
           <Button asChild variant="ghost" size="icon" aria-label={t('products.editor.back')}>
-            <Link to="/products"><ArrowLeftIcon /></Link>
+            <Link to={listPath}><ArrowLeftIcon /></Link>
           </Button>
-          <h1 className="font-heading text-2xl font-semibold tracking-tight">{product ? product.name : t('products.new')}</h1>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {product && can('products.view') && (
-            <Button asChild variant="outline">
-              <Link to={`/products/labels?variant_ids=${product.variants.map((v) => v.id).join(',')}`}><TagIcon data-icon="inline-start" /> {t('products.printLabels')}</Link>
+          <h1 className="min-w-0 truncate font-heading text-xl font-semibold tracking-tight sm:text-2xl" title={product?.name}>{product ? product.name : t('products.new')}</h1>
+          {product && <Badge variant={product.is_active ? 'success' : 'outline'} className="max-sm:hidden">{t(product.is_active ? 'products.status.active' : 'products.status.inactive')}</Badge>}
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            {product && isDirty && <span className="text-sm text-muted-foreground max-md:hidden" role="status">{t('products.editor.unsaved')}</span>}
+            {product && can('products.view') && (
+              <Button asChild variant="outline">
+                <Link to={`/products/labels?variant_ids=${product.variants.map((v) => v.id).join(',')}`}><TagIcon data-icon="inline-start" /> <span className="max-lg:sr-only">{t('products.printLabels')}</span></Link>
+              </Button>
+            )}
+            {product && (
+              <Button type="button" variant="outline" onClick={() => setConfirmArchive(true)}>
+                <ArchiveIcon data-icon="inline-start" /> <span className="max-lg:sr-only">{t('products.editor.archive')}</span>
+              </Button>
+            )}
+            <Button type="submit" form={formId} disabled={busy || (!!product && !isDirty)}>
+              {busy && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+              {product ? t('products.editor.saveDetails') : t('products.editor.create')}
             </Button>
-          )}
-          {product && (
-            <Button type="button" variant="outline" onClick={() => setConfirmArchive(true)}>
-              <ArchiveIcon data-icon="inline-start" /> {t('products.editor.archive')}
-            </Button>
-          )}
-          <Button type="submit" disabled={save.isPending || uploadImages.isPending || (!!product && !isDirty)}>
-            {(save.isPending || uploadImages.isPending) && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            {product ? t('products.editor.saveDetails') : t('products.editor.create')}
-          </Button>
+          </div>
         </div>
+        {sections.length > 0 && (
+          <nav aria-label={t('products.editor.sections')} className="-mx-1 flex gap-1 overflow-x-auto px-1">
+            {sections.map((s) => (
+              <Button key={s.id} type="button" variant="ghost" size="sm" className="shrink-0" onClick={() => jumpTo(s.id)}>{s.label}</Button>
+            ))}
+          </nav>
+        )}
       </div>
 
-      <Card>
-        <CardHeader><CardTitle>{t('products.editor.details')}</CardTitle></CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
-          <FormField label={t('products.form.name')} error={errors.name?.message} className="sm:col-span-2">
-            <Input autoFocus={!product} {...form.register('name')} />
-          </FormField>
-          <FormField label={t('products.form.description')} error={errors.description?.message} className="sm:col-span-2">
-            <Textarea rows={2} {...form.register('description')} />
-          </FormField>
-          <FormField label={t('products.form.type')} error={errors.type?.message}>
-            <Controller control={form.control} name="type" render={({ field }) => (
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="standard">{t('products.form.typeStandard')}</SelectItem>
-                  <SelectItem value="service">{t('products.form.typeService')}</SelectItem>
-                </SelectContent>
-              </Select>
-            )} />
-          </FormField>
-          <FormField label={t('products.form.unit')} error={errors.unit_id?.message}>
-            <Controller control={form.control} name="unit_id" render={({ field }) => (
-              <Select value={field.value || undefined} onValueChange={field.onChange}>
-                <SelectTrigger className="w-full"><SelectValue placeholder={t('products.form.unitPlaceholder')} /></SelectTrigger>
-                <SelectContent>
-                  {activeOr(units.data, product?.unit?.id).map((u) => <SelectItem key={u.id} value={u.id}>{u.name} ({u.code})</SelectItem>)}
-                </SelectContent>
-              </Select>
-            )} />
-          </FormField>
-          <Controller control={form.control} name="category_id" render={({ field: main }) => (
-            <Controller control={form.control} name="extra_category_ids" render={({ field: extra }) => (
-              <FormField label={t('products.form.category')} error={errors.category_id?.message ?? firstMessage(errors.extra_category_ids)} hint={t('products.form.categoryHint')}>
-                <CategoryField
-                  value={main.value === null ? [] : [main.value, ...extra.value]}
-                  onChange={([first = null, ...rest]) => {
-                    main.onChange(first)
-                    extra.onChange(rest)
-                  }}
-                  options={tree.filter((c) => c.is_active || c.id === product?.category?.id || product?.extra_categories?.some((e) => e.id === c.id))}
-                />
+      <form id={formId} onSubmit={onSubmit} noValidate>
+        <PageSection id="details">
+          <Card>
+            <CardHeader><CardTitle>{t('products.editor.details')}</CardTitle></CardHeader>
+            <CardContent className="grid gap-4 sm:grid-cols-2">
+              <FormField label={t('products.form.name')} error={errors.name?.message} className="sm:col-span-2">
+                <Input autoFocus={!product} {...form.register('name')} />
               </FormField>
-            )} />
-          )} />
-          <FormField label={t('products.form.brand')} error={errors.brand_id?.message}>
-            <Controller control={form.control} name="brand_id" render={({ field }) => (
-              <NullableSelect value={field.value} onChange={field.onChange} placeholder={t('products.form.noBrand')}
-                options={activeOr(brands.data, product?.brand?.id).map((b) => ({ value: b.id, label: b.name }))} />
-            )} />
-          </FormField>
-          <FormField label={t('products.form.tax')} error={errors.tax_rate_id?.message}>
-            <Controller control={form.control} name="tax_rate_id" render={({ field }) => (
-              <NullableSelect value={field.value} onChange={field.onChange} placeholder={t('products.form.taxExempt')}
-                options={activeOr(taxRates.data, product?.tax_rate?.id).map((r) => ({ value: r.id, label: `${r.name} (${trimDecimal(r.rate)} %)` }))} />
-            )} />
-          </FormField>
-          <FormField label={t('products.form.maxDiscount')} error={errors.max_discount_percent?.message} hint={t('products.form.maxDiscountHint')}>
-            <Input inputMode="decimal" {...form.register('max_discount_percent')} />
-          </FormField>
-          <Controller control={form.control} name="is_active" render={({ field }) => (
-            <SwitchRow id="product-active" label={t('products.form.active')} hint={t('products.form.activeHint')} checked={field.value} onChange={field.onChange} />
-          )} />
-          {/* POS1a: open price. */}
-          <Controller control={form.control} name="open_price" render={({ field }) => (
-            <SwitchRow
-              id="product-open-price"
-              label={t('products.form.openPrice')}
-              hint={t('products.form.openPriceHint')}
-              checked={field.value}
-              onChange={field.onChange}
-            />
-          )} />
-        </CardContent>
-      </Card>
+              <FormField label={t('products.form.description')} error={errors.description?.message} className="sm:col-span-2">
+                <Textarea rows={2} {...form.register('description')} />
+              </FormField>
+              <FormField label={t('products.form.type')} error={errors.type?.message}>
+                <Controller control={form.control} name="type" render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger className="w-full" aria-label={t('products.form.type')}><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="standard">{t('products.form.typeStandard')}</SelectItem>
+                      <SelectItem value="service">{t('products.form.typeService')}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )} />
+              </FormField>
+              <FormField label={t('products.form.unit')} error={errors.unit_id?.message}>
+                <Controller control={form.control} name="unit_id" render={({ field }) => (
+                  <Select value={field.value || undefined} onValueChange={field.onChange}>
+                    <SelectTrigger className="w-full" aria-label={t('products.form.unit')} aria-invalid={errors.unit_id ? true : undefined}><SelectValue placeholder={t('products.form.unitPlaceholder')} /></SelectTrigger>
+                    <SelectContent>
+                      {activeOr(units.data, product?.unit?.id).map((u) => <SelectItem key={u.id} value={u.id}>{u.name} ({u.code})</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                )} />
+              </FormField>
+              <Controller control={form.control} name="category_id" render={({ field: main }) => (
+                <Controller control={form.control} name="extra_category_ids" render={({ field: extra }) => (
+                  <FormField label={t('products.form.category')} error={errors.category_id?.message ?? firstMessage(errors.extra_category_ids)} hint={t('products.form.categoryHint')}>
+                    <CategoryField
+                      value={main.value === null ? [] : [main.value, ...extra.value]}
+                      onChange={([first = null, ...rest]) => {
+                        main.onChange(first)
+                        extra.onChange(rest)
+                      }}
+                      options={tree.filter((c) => c.is_active || c.id === product?.category?.id || product?.extra_categories?.some((e) => e.id === c.id))}
+                    />
+                  </FormField>
+                )} />
+              )} />
+              <FormField label={t('products.form.brand')} error={errors.brand_id?.message}>
+                <Controller control={form.control} name="brand_id" render={({ field }) => (
+                  <NullableSelect value={field.value} onChange={field.onChange} placeholder={t('products.form.noBrand')} ariaLabel={t('products.form.brand')}
+                    options={activeOr(brands.data, product?.brand?.id).map((b) => ({ value: b.id, label: b.name }))} />
+                )} />
+              </FormField>
+              <FormField label={t('products.form.tax')} error={errors.tax_rate_id?.message}>
+                <Controller control={form.control} name="tax_rate_id" render={({ field }) => (
+                  <NullableSelect value={field.value} onChange={field.onChange} placeholder={t('products.form.taxExempt')} ariaLabel={t('products.form.tax')}
+                    options={activeOr(taxRates.data, product?.tax_rate?.id).map((r) => ({ value: r.id, label: `${r.name} (${trimDecimal(r.rate)} %)` }))} />
+                )} />
+              </FormField>
+              <FormField label={t('products.form.maxDiscount')} error={errors.max_discount_percent?.message} hint={t('products.form.maxDiscountHint')}>
+                <Input inputMode="decimal" {...form.register('max_discount_percent')} />
+              </FormField>
+              <Controller control={form.control} name="is_active" render={({ field }) => (
+                <SwitchRow id="product-active" label={t('products.form.active')} hint={t('products.form.activeHint')} checked={field.value} onChange={field.onChange} />
+              )} />
+              {/* POS1a: open price. */}
+              <Controller control={form.control} name="open_price" render={({ field }) => (
+                <SwitchRow
+                  id="product-open-price"
+                  label={t('products.form.openPrice')}
+                  hint={t('products.form.openPriceHint')}
+                  checked={field.value}
+                  onChange={field.onChange}
+                />
+              )} />
+            </CardContent>
+          </Card>
 
-      {type === 'standard' && (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('products.tracking.title')}</CardTitle>
-            <CardDescription>{t('products.tracking.description')}</CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-3 sm:grid-cols-3">
-            <Controller control={form.control} name="track_stock" render={({ field }) => (
-              <SwitchRow id="track-stock" label={t('products.tracking.stock')} checked={field.value} onChange={field.onChange} />
-            )} />
-            <Controller control={form.control} name="track_batches" render={({ field }) => (
-              <SwitchRow id="track-batches" label={t('products.tracking.batches')} checked={field.value} onChange={field.onChange} disabled={!trackStock} />
-            )} />
-            <Controller control={form.control} name="track_serials" render={({ field }) => (
-              <SwitchRow id="track-serials" label={t('products.tracking.serials')} checked={field.value} onChange={field.onChange} disabled={!trackStock} />
-            )} />
-            {errors.track_stock?.message && <p className="text-sm text-destructive sm:col-span-3">{errors.track_stock.message}</p>}
-          </CardContent>
-        </Card>
-      )}
-
-      {!product && <NewImagesCard files={newImages} onChange={setNewImages} disabled={save.isPending || uploadImages.isPending} />}
-
-      {!product && (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('products.price.title')}</CardTitle>
-            <CardDescription>{t('products.price.description')}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="overflow-x-auto">
-              <div className="grid min-w-3xl grid-cols-[repeat(6,minmax(0,1fr))_minmax(0,1.6fr)_3rem] items-start gap-2 text-xs font-medium text-muted-foreground">
-                <span>{t('products.price.sku')}</span><span>{t('products.price.cost')}</span><span>{t('products.price.selling')}</span><span>{t('products.price.wholesale')}</span><span>{t('products.price.reorderAt')}</span><span>{t('products.price.weight')}</span><span>{t('products.price.barcodes')}</span><span>{t('products.price.active')}</span>
-              </div>
-              <div className="grid min-w-3xl grid-cols-[repeat(6,minmax(0,1fr))_minmax(0,1.6fr)_3rem] items-start gap-2 border-t py-2">
+          {!product && (
+            <Card>
+              <CardHeader>
+                <CardTitle>{t('products.price.title')}</CardTitle>
+                <CardDescription>{t('products.price.description')}</CardDescription>
+              </CardHeader>
+              <CardContent>
                 <VariantFields index={0} register={form.register} control={form.control} errors={errors} />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
+              </CardContent>
+            </Card>
+          )}
+
+          {!product && <NewImagesCard files={newImages} onChange={setNewImages} disabled={save.isPending || uploadImages.isPending} />}
+
+          {type === 'standard' && (
+            <Card>
+              <CardHeader>
+                <CardTitle>{t('products.tracking.title')}</CardTitle>
+                <CardDescription>{t('products.tracking.description')}</CardDescription>
+              </CardHeader>
+              <CardContent className="grid gap-3 sm:grid-cols-3">
+                <Controller control={form.control} name="track_stock" render={({ field }) => (
+                  <SwitchRow id="track-stock" label={t('products.tracking.stock')} checked={field.value} onChange={field.onChange} />
+                )} />
+                <Controller control={form.control} name="track_batches" render={({ field }) => (
+                  <SwitchRow id="track-batches" label={t('products.tracking.batches')} checked={field.value} onChange={field.onChange} disabled={!trackStock} />
+                )} />
+                <Controller control={form.control} name="track_serials" render={({ field }) => (
+                  <SwitchRow id="track-serials" label={t('products.tracking.serials')} checked={field.value} onChange={field.onChange} disabled={!trackStock} />
+                )} />
+                {errors.track_stock?.message && <p className="text-sm text-destructive sm:col-span-3">{errors.track_stock.message}</p>}
+              </CardContent>
+            </Card>
+          )}
+        </PageSection>
+      </form>
+
+      {children}
 
       {product && (
         <ConfirmDialog
@@ -479,20 +529,20 @@ function ProductForm({ product }: { product?: Product }) {
             archive.mutate(product.id, {
               onSuccess: () => {
                 toast.success(t('products.archive.done', { name: product.name }))
-                navigate('/products', { replace: true })
+                leavingRef.current = true
+                navigate(listPath, { replace: true })
               },
               onError: (e) => toast.error(errorMessage(e)),
             })
           }
         />
       )}
-    </form>
+    </div>
   )
 }
 
 export function ProductEditorPage() {
   const { productId } = useParams()
-  const can = useCan()
   const t = useT()
   const { data, error, isPending, refetch } = useProductQuery(productId)
 
@@ -502,26 +552,51 @@ export function ProductEditorPage() {
   if (!data) return <ErrorState error={error} onRetry={() => refetch()} />
 
   // Remount per product so the form's defaults always belong to the product shown.
+  return <SavedProduct key={data.id} product={data} />
+}
+
+function SavedProduct({ product }: { product: Product }) {
+  const can = useCan()
+  const t = useT()
+  const { hash } = useLocation()
+  const [gridUnsaved, setGridUnsaved] = useState(false)
+  const [listingUnsaved, setListingUnsaved] = useState(false)
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView?.({ block: 'start' })
+  }, [hash])
+
+  // The same conditions as the sections themselves, so the menu never points at nothing.
+  const stocked = product.type === 'standard' && product.track_stock
+  const sellable = product.variants.some((v) => v.is_active)
+  const canOnline = can('online_catalog.view')
+  const supply = product.type === 'standard' && sellable && (can(SUPPLY_PERMISSIONS.viewPurchasing) || (stocked && can(SUPPLY_PERMISSIONS.viewInventory)))
+  const locations = stocked && sellable && can('inventory.view')
+  const kit = stocked && sellable && !product.track_serials && can('products.view')
+  const sections: Section[] = [
+    { id: 'details', label: t('products.editor.details') },
+    { id: 'variants', label: t('products.editor.nav.variants') },
+    { id: 'images', label: t('products.images.title') },
+    ...(supply ? [{ id: 'supply', label: t('supplyChain.section.title') }] : []),
+    ...(locations ? [{ id: 'locations', label: t('inventory.variantLocations.title') }] : []),
+    ...(kit ? [{ id: 'kit', label: t('products.editor.nav.kit') }] : []),
+    ...(canOnline ? [{ id: 'online', label: t('products.editor.nav.online') }] : []),
+  ]
+
   return (
-    <div className="flex flex-col gap-6">
-      <ProductForm key={data.id} product={data} />
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-        <VariantGrid key={data.id} product={data} />
-        <ImagesCard product={data} />
-        {!!data.options?.length && data.images.length > 0 && (
+    <ProductForm product={product} sections={sections} othersUnsaved={gridUnsaved || listingUnsaved}>
+      <PageSection id="variants"><VariantGrid product={product} onDirtyChange={setGridUnsaved} /></PageSection>
+      <PageSection id="images">
+        <ImagesCard product={product} />
+        {!!product.options?.length && product.images.length > 0 && (
           // Remount when the options or photos change so every value and photo is listed.
-          <OptionPhotosCard key={`${JSON.stringify(data.options)}|${data.images.map((i) => i.id).join(',')}`} product={data} />
+          <OptionPhotosCard key={`${JSON.stringify(product.options)}|${product.images.map((i) => i.id).join(',')}`} product={product} />
         )}
-        {can('online_catalog.view') && <BackInStockCard productId={data.id} />}
-      </div>
-      <VariantSupplySection product={data} />
-      <VariantLocationsSection key={`loc-${data.id}`} product={data} />
-      <KitComponentsCard key={`kit-${data.id}`} product={data} />
-      {can('online_catalog.view') && (
-        <div className="mx-auto w-full max-w-5xl">
-          <OnlineListingSection productId={data.id} />
-        </div>
-      )}
-    </div>
+        {canOnline && <BackInStockCard productId={product.id} />}
+      </PageSection>
+      {supply && <PageSection id="supply"><VariantSupplySection product={product} /></PageSection>}
+      {locations && <PageSection id="locations"><VariantLocationsSection product={product} /></PageSection>}
+      {kit && <PageSection id="kit"><KitComponentsCard product={product} /></PageSection>}
+      {canOnline && <PageSection id="online"><OnlineListingSection productId={product.id} onDirtyChange={setListingUnsaved} /></PageSection>}
+    </ProductForm>
   )
 }

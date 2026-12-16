@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react'
-import { Controller, type Control, type FieldErrors, type UseFormRegister } from 'react-hook-form'
+import { useWatch, type Control, type FieldErrors, type UseFormRegister } from 'react-hook-form'
+import { FormField } from '@/components/common/form-field'
 import { Input } from '@/components/ui/input'
-import { Switch } from '@/components/ui/switch'
+import { useAuth } from '@/features/auth/use-auth'
 import type { ProductFormValues } from '@/features/products/product-form'
 import { useI18n } from '@/i18n/use-i18n'
+import { compareDecimal, MONEY_PATTERN, subtractDecimal } from '@/lib/money'
 
 type Props = {
   index: number
@@ -21,50 +22,49 @@ function err(errors: FieldErrors<ProductFormValues>, index: number, field: strin
   return Object.values(value).find((v): v is { message?: string } => typeof v === 'object' && v !== null && 'message' in v)?.message
 }
 
-function Cell({ error, children }: { label: string; error?: string; children: ReactNode }) {
-  // Client-side messages are already in the current language; a key would be translated too.
-  const { message } = useI18n()
-  return (
-    <div className="flex min-w-0 flex-col gap-1">
-      {children}
-      {error && <p className="text-xs text-destructive">{message(error)}</p>}
-    </div>
+/** What one unit earns at the typed prices; says so when it would sell below cost. */
+function ProfitHint({ index, control }: Pick<Props, 'index' | 'control'>) {
+  const { t, money } = useI18n()
+  const currency = useAuth().organization?.base_currency
+  const [cost = '', selling = ''] = useWatch({ control, name: [`variants.${index}.purchase_price`, `variants.${index}.selling_price`] }).map((v) => v?.trim())
+  if (!MONEY_PATTERN.test(cost) || !MONEY_PATTERN.test(selling) || compareDecimal(selling, '0') === 0) return null
+  return compareDecimal(selling, cost) < 0 ? (
+    <p role="status" className="text-sm col-span-full text-warning-soft-foreground sm:order-1">{t('products.price.belowCost', { amount: money(subtractDecimal(cost, selling, 2), currency) })}</p>
+  ) : (
+    <p role="status" className="text-sm col-span-full text-muted-foreground sm:order-1">{t('products.price.profit', { amount: money(subtractDecimal(selling, cost, 2), currency) })}</p>
   )
 }
 
-/** Inputs of one variant row (used in the single-variant form and the variants table). */
+/** Prices, SKU, barcodes, reorder level and weight of a new product's single variant. */
 export function VariantFields({ index, register, control, errors }: Props) {
   const p = `variants.${index}` as const
   const { t } = useI18n()
 
   return (
-    <>
-      <Cell label={t('products.grid.col.sku')} error={err(errors, index, 'sku')}>
-        <Input aria-label={t('products.grid.col.sku')} placeholder={t('products.grid.auto')} className="font-mono" {...register(`${p}.sku`)} />
-      </Cell>
-      <Cell label={t('products.grid.col.purchase_price')} error={err(errors, index, 'purchase_price')}>
-        <Input aria-label={t('products.grid.col.purchase_price')} inputMode="decimal" placeholder="0.00" {...register(`${p}.purchase_price`)} />
-      </Cell>
-      <Cell label={t('products.grid.col.selling_price')} error={err(errors, index, 'selling_price')}>
-        <Input aria-label={t('products.grid.col.selling_price')} inputMode="decimal" placeholder="0.00" {...register(`${p}.selling_price`)} />
-      </Cell>
-      <Cell label={t('products.grid.col.wholesale_price')} error={err(errors, index, 'wholesale_price')}>
-        <Input aria-label={t('products.grid.col.wholesale_price')} inputMode="decimal" placeholder={t('products.variant.optional')} {...register(`${p}.wholesale_price`)} />
-      </Cell>
-      <Cell label={t('products.grid.col.reorder_level')} error={err(errors, index, 'reorder_level')}>
-        <Input aria-label={t('products.grid.col.reorder_level')} inputMode="decimal" placeholder="0" {...register(`${p}.reorder_level`)} />
-      </Cell>
-      <Cell label={t('products.grid.col.weight_grams')} error={err(errors, index, 'weight_grams')}>
-        <Input aria-label={t('products.grid.col.weight_grams')} inputMode="numeric" placeholder={t('products.variant.optional')} {...register(`${p}.weight_grams`)} />
-      </Cell>
-      <Cell label={t('products.grid.col.barcodes')} error={err(errors, index, 'barcodes')}>
-        <Input aria-label={t('products.grid.col.barcodes')} placeholder={t('products.variant.barcodesPlaceholder')} className="font-mono" {...register(`${p}.barcodes`)} />
-      </Cell>
-      <Controller
-        control={control}
-        name={`${p}.is_active`}
-        render={({ field }) => <Switch aria-label={t('products.variant.active')} checked={field.value} onCheckedChange={field.onChange} className="self-center" />}
-      />
-    </>
+    <div className="grid grid-cols-2 items-start gap-4 sm:grid-cols-3">
+      <FormField label={t('products.grid.col.purchase_price')} error={err(errors, index, 'purchase_price')}>
+        <Input inputMode="decimal" placeholder="0.00" {...register(`${p}.purchase_price`)} />
+      </FormField>
+      <FormField label={t('products.grid.col.selling_price')} error={err(errors, index, 'selling_price')}>
+        <Input inputMode="decimal" placeholder="0.00" {...register(`${p}.selling_price`)} />
+      </FormField>
+      {/* Phones: right under the two prices; wider: below the row of prices. */}
+      <ProfitHint index={index} control={control} />
+      <FormField label={t('products.grid.col.wholesale_price')} error={err(errors, index, 'wholesale_price')}>
+        <Input inputMode="decimal" placeholder={t('products.variant.optional')} {...register(`${p}.wholesale_price`)} />
+      </FormField>
+      <FormField label={t('products.grid.col.sku')} error={err(errors, index, 'sku')} className="sm:order-2">
+        <Input placeholder={t('products.grid.auto')} className="font-mono" {...register(`${p}.sku`)} />
+      </FormField>
+      <FormField label={t('products.grid.col.barcodes')} error={err(errors, index, 'barcodes')} className="col-span-2 sm:order-2">
+        <Input placeholder={t('products.variant.barcodesPlaceholder')} className="font-mono" {...register(`${p}.barcodes`)} />
+      </FormField>
+      <FormField label={t('products.grid.col.reorder_level')} hint={t('products.price.reorderHint')} error={err(errors, index, 'reorder_level')} className="sm:order-2">
+        <Input inputMode="decimal" placeholder="0" {...register(`${p}.reorder_level`)} />
+      </FormField>
+      <FormField label={t('products.grid.col.weight_grams')} hint={t('products.price.weightHint')} error={err(errors, index, 'weight_grams')} className="sm:order-2">
+        <Input inputMode="numeric" placeholder={t('products.variant.optional')} {...register(`${p}.weight_grams`)} />
+      </FormField>
+    </div>
   )
 }

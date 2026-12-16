@@ -5,6 +5,7 @@ namespace App\Modules\Products\Application\Services;
 use App\Modules\Products\Application\Contracts\VariantStock;
 use App\Modules\Shared\Application\Contracts\TenantUser;
 use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
+use Illuminate\Database\Query\Builder;
 
 /**
  * Used when no inventory module is installed: no stock, no history, no stock postings.
@@ -12,6 +13,11 @@ use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
 class NoVariantStock implements VariantStock
 {
     public function levels(TenantUser $user, array $variantIds): ?array
+    {
+        return null;
+    }
+
+    public function totals(TenantUser $user): ?Builder
     {
         return null;
     }

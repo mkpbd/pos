@@ -14,6 +14,8 @@ use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Shared\Domain\ValueObjects\Decimal;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
@@ -32,14 +34,11 @@ class InventoryVariantStock implements VariantStock
 
     public function levels(TenantUser $user, array $variantIds): ?array
     {
-        if (! $user instanceof Authenticatable || ! Gate::forUser($user)->allows('inventory.view')) {
+        $stores = $this->visibleStores($user);
+        if ($stores === null) {
             return null;
         }
 
-        $stores = array_values(array_filter(
-            $this->branches->activeStores($this->tenant->requireOrganization()),
-            fn (array $s) => $user->canAccessBranch($s['branch_id']),
-        ));
         $result = [];
         foreach ($variantIds as $id) {
             $result[$id] = ['total' => '0.000', 'by_store' => []];
@@ -68,6 +67,34 @@ class InventoryVariantStock implements VariantStock
         }
 
         return $result;
+    }
+
+    public function totals(TenantUser $user): ?Builder
+    {
+        $stores = $this->visibleStores($user);
+
+        return $stores === null ? null : DB::table('stock_levels')
+            ->where('organization_id', $this->tenant->requireOrganization())
+            ->whereIn('store_id', array_column($stores, 'id'))
+            ->groupBy('variant_id')
+            ->select(['variant_id', DB::raw('SUM(quantity) as quantity')]);
+    }
+
+    /**
+     * The active stores of the branches the user may access; null when they may not view stock.
+     *
+     * @return list<array<string, mixed>>|null
+     */
+    private function visibleStores(TenantUser $user): ?array
+    {
+        if (! $user instanceof Authenticatable || ! Gate::forUser($user)->allows('inventory.view')) {
+            return null;
+        }
+
+        return array_values(array_filter(
+            $this->branches->activeStores($this->tenant->requireOrganization()),
+            fn (array $s) => $user->canAccessBranch($s['branch_id']),
+        ));
     }
 
     public function withHistory(string $organizationId, array $variantIds): array

@@ -56,7 +56,7 @@ test('organization admin creates a product and finds it by barcode', async ({ pa
 
   await page.getByRole('link', { name: 'New product' }).click()
   await page.getByLabel('Name', { exact: true }).fill(`E2E Tea ${ean}`)
-  await page.getByRole('combobox').filter({ hasText: 'Choose a unit' }).click()
+  await page.getByRole('combobox', { name: 'Unit', exact: true }).click()
   await page.getByRole('option', { name: 'Piece (pcs)' }).click()
   await page.getByLabel('Cost price').fill('40')
   await page.getByLabel('Selling price').fill('55.50')
@@ -337,7 +337,7 @@ test('a product created and repriced in the admin shows its current price everyw
   // Brief check 7: create the product and publish it, featured, on the online store.
   await page.goto('/admin/products/new')
   await page.getByLabel('Name', { exact: true }).fill(name)
-  await page.getByRole('combobox').filter({ hasText: 'Choose a unit' }).click()
+  await page.getByRole('combobox', { name: 'Unit', exact: true }).click()
   await page.getByRole('option', { name: 'Piece (pcs)' }).click()
   await page.getByLabel('Cost price').fill('300')
   await page.getByLabel('Selling price').fill('450')
