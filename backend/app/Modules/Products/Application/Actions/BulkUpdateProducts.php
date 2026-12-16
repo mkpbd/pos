@@ -52,7 +52,7 @@ class BulkUpdateProducts
 
         return DB::transaction(function () use ($productIds, $changes) {
             /** @var Collection<int, Product> $products */
-            $products = Product::query()->whereKey($productIds)->with('variants')->lockForUpdate()->get();
+            $products = Product::query()->whereKey($productIds)->with(['variants', 'extraCategories'])->lockForUpdate()->get();
             $missing = array_values(array_diff($productIds, $products->modelKeys()));
             if ($missing !== []) {
                 throw ValidationException::withMessages(['product_ids' => [__(':count of the chosen products no longer exist.', ['count' => count($missing)])]]);
@@ -138,6 +138,8 @@ class BulkUpdateProducts
     private function snapshot(Product $product): array
     {
         return $product->only(self::PRODUCT_FIELDS) + [
+            // MC1: a new main category leaves the extra ones; no category clears them.
+            'extra_category_ids' => $product->extraCategories->pluck('category_id')->sort()->values()->all(),
             'variants' => $product->variants->mapWithKeys(fn (ProductVariant $v) => [$v->sku => [
                 'selling_price' => $v->selling_price,
                 'purchase_price' => $v->purchase_price,

@@ -9,6 +9,7 @@ use App\Modules\Shared\Infrastructure\Persistence\Concerns\ChangesStorefrontCont
 use App\Modules\Shared\Infrastructure\Persistence\Concerns\TracksAuthor;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -68,6 +69,51 @@ class Product extends Model
             'is_active' => 'boolean',
             'option_styles' => 'array',
         ];
+    }
+
+    /**
+     * MC1: whoever changes the main category (form, bulk edit, AI suggestions), it never stays
+     * listed as an extra one too, and a product without a main category has no extra ones.
+     */
+    protected static function booted(): void
+    {
+        static::updated(function (Product $product): void {
+            if (! $product->wasChanged('category_id')) {
+                return;
+            }
+            $main = $product->category_id;
+            $product->extraCategories()->withoutGlobalScope('organization')
+                ->when($main !== null, fn (Builder $q) => $q->where('category_id', $main))
+                ->delete();
+            if ($product->relationLoaded('extraCategories')) {
+                $product->setRelation('extraCategories', $product->extraCategories
+                    ->filter(fn (ProductExtraCategory $e) => $main !== null && $e->category_id !== $main)->values());
+            }
+        });
+    }
+
+    /**
+     * MC1: the categories the product is shown in besides the main one, in the order added.
+     *
+     * @return HasMany<ProductExtraCategory, $this>
+     */
+    public function extraCategories(): HasMany
+    {
+        return $this->hasMany(ProductExtraCategory::class)->orderBy('id');
+    }
+
+    /**
+     * MC1: products whose main or extra categories include one of the given ones.
+     *
+     * @param  Builder<Product>  $query
+     * @param  list<string>  $categoryIds
+     */
+    public function scopeInCategories(Builder $query, array $categoryIds): void
+    {
+        $query->where(fn (Builder $q) => $q
+            ->whereIn('products.category_id', $categoryIds)
+            ->orWhereIn('products.id', ProductExtraCategory::query()->withoutGlobalScope('organization')
+                ->whereIn('category_id', $categoryIds)->select('product_id')));
     }
 
     /**

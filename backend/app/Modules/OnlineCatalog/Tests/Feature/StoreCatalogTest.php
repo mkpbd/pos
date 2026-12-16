@@ -432,4 +432,40 @@ class StoreCatalogTest extends TestCase
         $card = $this->list('slugs=mango-juice')['data'][0];
         $this->assertSame(['150.00', null, false, null], [$card['price'], $card['compare_at_price'], $card['on_sale'], $card['discount_percent']]);
     }
+
+    public function test_a_product_in_several_categories_shows_in_each_and_counts_once(): void
+    {
+        $this->fixture();
+        $this->assertSame(['Mango Juice', 'Orange Juice'], $this->names($this->list('category=beverages')));
+
+        $polo = $this->actingAsUser($this->tenant['admin'])->getJson("/api/v1/products/{$this->ids['polo']}")->assertOk()->json('data');
+        $save = fn (array $extra) => $this->actingAsUser($this->tenant['admin'])->putJson("/api/v1/products/{$this->ids['polo']}", [
+            'name' => $polo['name'], 'type' => 'standard', 'unit_id' => $polo['unit']['id'], 'category_id' => $this->ids['apparel'], 'brand_id' => $this->ids['acme'],
+            'options' => $polo['options'], 'extra_category_ids' => $extra,
+            'variants' => array_map(fn (array $v) => array_intersect_key($v, array_flip(['id', 'sku', 'purchase_price', 'selling_price', 'option_values', 'is_active'])), $polo['variants']),
+        ])->assertOk();
+        // Beverages is below Grocery: the product is in that branch twice.
+        $save([$this->ids['beverages'], $this->ids['grocery']]);
+        $this->asVisitor();
+
+        $this->assertSame(['Mango Juice', 'Orange Juice', 'Polo Shirt'], $this->names($this->list('category=beverages')));
+        $this->assertSame(['Polo Shirt'], $this->names($this->list('category=apparel')));
+        $grocery = $this->list('category=grocery');
+        $this->assertSame(['Mango Juice', 'Orange Juice', 'Polo Shirt', 'Rice Bag'], $this->names($grocery));
+        $this->assertSame([['slug' => 'beverages', 'name' => 'Beverages', 'count' => 3]], $grocery['facets']['categories']);
+
+        $all = $this->list();
+        $this->assertSame(4, $all['meta']['total']);
+        $this->assertSame(['apparel' => 1, 'grocery' => 4], collect($all['facets']['categories'])->sortBy('slug')->pluck('count', 'slug')->all());
+        // Its card and page keep the main category.
+        $this->assertSame('Apparel', collect($all['data'])->firstWhere('name', 'Polo Shirt')['category']['name']);
+
+        $tree = collect($this->getJson('http://berry.test/api/v1/store/categories')->assertOk()->json('data'))->keyBy('slug');
+        $this->assertSame([4, 3, 1], [$tree['grocery']['product_count'], $tree['grocery']['children'][0]['product_count'], $tree['apparel']['product_count']]);
+
+        // Only the extra categories change: the cached listing follows.
+        $save([]);
+        $this->asVisitor();
+        $this->assertSame(['Mango Juice', 'Orange Juice'], $this->names($this->list('category=beverages')));
+    }
 }

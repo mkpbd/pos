@@ -10,6 +10,7 @@ use App\Modules\Products\Domain\ProductDefinitionRules;
 use App\Modules\Products\Infrastructure\Models\Product;
 use App\Modules\Products\Infrastructure\Models\ProductBarcode;
 use App\Modules\Products\Infrastructure\Models\ProductBranchPrice;
+use App\Modules\Products\Infrastructure\Models\ProductExtraCategory;
 use App\Modules\Products\Infrastructure\Models\ProductPriceTier;
 use App\Modules\Products\Infrastructure\Models\ProductVariant;
 use App\Modules\Shared\Application\Contracts\AuditTrail;
@@ -27,6 +28,7 @@ use Illuminate\Validation\ValidationException;
  * Blank SKUs get the next "SKU-000123" number. Price changes are audited.
  * ST2c: pack barcodes (units + pack name), quantity breaks and branch prices; a list left
  * out (null) is kept, a list sent replaces the stored one.
+ * MC1: the same goes for the extra categories (besides the main `category_id`).
  */
 class SaveProduct
 {
@@ -52,6 +54,7 @@ class SaveProduct
         $organizationId = $this->tenant->requireOrganization();
         $errors = ProductDefinitionRules::violations($data);
         $errors += $this->referenceViolations($organizationId, $product, $data);
+        $errors += $this->extraCategoryViolations($organizationId, $product, $data);
         $errors += $this->packAndBranchViolations($organizationId, $data);
         $this->failIf($errors);
 
@@ -80,6 +83,7 @@ class SaveProduct
                 'open_price' => $data->openPrice ?? (bool) $product->open_price,
             ])->save();
 
+            $this->syncExtraCategories($product, $data->extraCategoryIds);
             $this->syncVariants($product, $data, $existing, $organizationId);
 
             $after = $this->snapshot($product, $product->variants()->with(self::RELATIONS)->get()->keyBy('id'));
@@ -116,6 +120,53 @@ class SaveProduct
         }
 
         return $errors;
+    }
+
+    /**
+     * MC1: extra categories need a main one; like the main one, newly added ones must be active
+     * categories of the organization.
+     *
+     * @return array<string, string>
+     */
+    private function extraCategoryViolations(string $organizationId, ?Product $product, ProductData $data): array
+    {
+        $ids = $data->extraCategoryIds ?? [];
+        if ($ids === []) {
+            return [];
+        }
+        if ($data->categoryId === null) {
+            return ['extra_category_ids' => 'Choose the main category first.'];
+        }
+
+        $kept = $product === null ? [] : [...$product->extraCategories()->pluck('category_id')->all(), $product->category_id];
+        $added = array_diff($ids, $kept);
+        if ($added === []) {
+            return [];
+        }
+        $active = array_column(array_filter($this->catalog->categories($organizationId), fn (array $c) => $c['is_active']), 'id');
+        $errors = [];
+        foreach (array_diff($added, $active) as $i => $id) {
+            $errors["extra_category_ids.{$i}"] = 'The selected category does not exist or is inactive.';
+        }
+
+        return $errors;
+    }
+
+    /**
+     * @param  list<string>|null  $categoryIds  null keeps the stored ones
+     */
+    private function syncExtraCategories(Product $product, ?array $categoryIds): void
+    {
+        if ($categoryIds === null) {
+            return;
+        }
+        $current = $product->extraCategories()->get();
+        $current->whereNotIn('category_id', $categoryIds)->each->delete();
+        foreach (array_diff($categoryIds, $current->pluck('category_id')->all()) as $categoryId) {
+            ProductExtraCategory::query()->create([
+                'organization_id' => $product->organization_id, 'product_id' => $product->id, 'category_id' => $categoryId,
+            ]);
+        }
     }
 
     /**
@@ -316,6 +367,7 @@ class SaveProduct
     {
         $values = $product->only(['name', 'category_id', 'brand_id', 'unit_id', 'tax_rate_id', 'track_stock', 'track_batches', 'track_serials', 'max_discount_percent', 'open_price', 'is_active']);
         $values['type'] = $product->type->value;
+        $values['extra_category_ids'] = $product->extraCategories()->pluck('category_id')->sort()->values()->all();
         $values['variants'] = $variants->mapWithKeys(fn (ProductVariant $v) => [$v->sku => [
             'purchase_price' => $v->purchase_price,
             'selling_price' => $v->selling_price,

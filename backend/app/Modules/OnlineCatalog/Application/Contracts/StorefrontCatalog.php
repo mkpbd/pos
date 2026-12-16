@@ -106,7 +106,7 @@ interface StorefrontCatalog
      *
      * @param  list<string>  $variantIds
      * @return array<string, array{
-     *   variant_id: string, product_id: string, brand_id: ?string, category_id: ?string, product_slug: ?string, product_name: string,
+     *   variant_id: string, product_id: string, brand_id: ?string, category_id: ?string, extra_category_ids: list<string>, product_slug: ?string, product_name: string,
      *   variant_name: ?string, option_values: array<string, string>, sku: string,
      *   image: ?array{url: string, alt: string}, price: string, compare_at_price: ?string,
      *   purchasable: bool, in_stock: bool, max_quantity: ?string, allow_decimal: bool, tax_rate: string

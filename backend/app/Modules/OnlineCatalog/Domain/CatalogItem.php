@@ -29,5 +29,17 @@ final readonly class CatalogItem
         /** Average of the approved reviews (one decimal) â€” null when unrated (E10b). */
         public ?string $ratingAverage = null,
         public int $ratingCount = 0,
+        /** @var list<string> MC1: categories besides the main one */
+        public array $extraCategoryIds = [],
     ) {}
+
+    /**
+     * Every category the product is shown in (MC1).
+     *
+     * @return list<string>
+     */
+    public function categoryIds(): array
+    {
+        return $this->categoryId === null ? [] : [$this->categoryId, ...$this->extraCategoryIds];
+    }
 }

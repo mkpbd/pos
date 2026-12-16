@@ -262,4 +262,23 @@ class TillPromotionsTest extends TestCase
         $this->patchJson("/api/v1/promotions/{$ship}", ['channels' => ['till']])->assertStatus(422)->assertJsonValidationErrors('channels', 'error.details');
         $this->patchJson("/api/v1/promotions/{$id}", ['type' => 'free_shipping'])->assertStatus(422)->assertJsonValidationErrors('channels', 'error.details');
     }
+
+    public function test_a_category_promotion_at_the_till_reaches_an_extra_category_once(): void
+    {
+        $eid = $this->postJson('/api/v1/categories', ['name' => 'Eid'])->assertCreated()->json('data.id');
+        $home = $this->postJson('/api/v1/categories', ['name' => 'Home'])->assertCreated()->json('data.id');
+        $product = $this->getJson("/api/v1/products/{$this->productOf($this->soap->id)}")->assertOk()->json('data');
+        $this->putJson("/api/v1/products/{$product['id']}", [
+            'name' => $product['name'], 'type' => 'standard', 'unit_id' => $product['unit']['id'], 'category_id' => $home, 'extra_category_ids' => [$eid],
+            'variants' => array_map(fn (array $v) => array_intersect_key($v, array_flip(['id', 'sku', 'purchase_price', 'selling_price', 'option_values'])), $product['variants']),
+        ])->assertOk();
+        // Both of its categories are targets: the discount is given once.
+        $this->makePromotion($this->org, ['name' => 'Eid 10', 'type' => 'percent', 'value' => '10', 'scope' => 'categories', 'target_ids' => [$eid, $home], 'channels' => ['till']]);
+
+        $this->actingAsUser($this->cashier);
+        $this->postJson('/api/v1/pos/price', $this->cart($this->store, [[$this->soap, '2'], [$this->oil, '1']]))->assertOk()
+            ->assertJsonPath('data.lines.0.promotion', ['name' => 'Eid 10', 'amount' => '20.00'])
+            ->assertJsonPath('data.lines.1.promotion', null)
+            ->assertJsonPath('data.total', '230.00');
+    }
 }

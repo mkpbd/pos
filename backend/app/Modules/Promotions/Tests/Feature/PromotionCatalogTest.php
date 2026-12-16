@@ -141,4 +141,23 @@ class PromotionCatalogTest extends TestCase
         $preview = array_column($this->getJson('http://'.self::HOST.'/api/v1/store/homepage?preview=1')->json('data.sections'), null, 'id');
         $this->assertSame('empty', $preview[$all['id']]['state'] ?? null);
     }
+
+    public function test_a_category_promotion_reaches_products_with_that_extra_category(): void
+    {
+        $this->assertNull($this->cards()['Polo Shirt']['promotion']);
+
+        $org = $this->t['organization'];
+        $eid = $this->actingAsUser($this->t['admin'])->postJson('/api/v1/categories', ['name' => 'Eid'])->assertCreated()->json('data.id');
+        $shirts = $this->postJson('/api/v1/categories', ['name' => 'Shirts'])->assertCreated()->json('data.id');
+        $polo = $this->getJson("/api/v1/products/{$this->p['polo']}")->assertOk()->json('data');
+        $this->putJson("/api/v1/products/{$this->p['polo']}", [
+            'name' => 'Polo Shirt', 'type' => 'standard', 'unit_id' => $this->t['unit']->id, 'category_id' => $shirts, 'extra_category_ids' => [$eid],
+            'variants' => [['id' => $polo['variants'][0]['id'], 'sku' => 'POLO', 'purchase_price' => '1.00', 'selling_price' => '450.00']],
+        ])->assertOk();
+        $this->makePromotion($org, ['name' => 'Eid 50 off', 'type' => 'fixed', 'value' => '50', 'scope' => 'categories', 'target_ids' => [$eid]]);
+        $this->asVisitor();
+
+        $card = $this->cards()['Polo Shirt'];
+        $this->assertSame(['Eid 50 off', '400.00'], [$card['promotion']['name'], $card['promotion']['price']]);
+    }
 }

@@ -272,7 +272,7 @@ class BrowseCatalog
         $items = [];
         foreach ($this->catalog->products() as $record) {
             if (isset($productIds[$record['id']])
-                || ($record['category_id'] !== null && isset($categoryIds[$record['category_id']]))
+                || array_intersect_key(array_flip(CatalogReadModel::categoryIdsOf($record)), $categoryIds) !== []
                 || ($record['brand_id'] !== null && isset($brandIds[$record['brand_id']]))) {
                 $byId[$record['id']] = $record;
                 $items[] = $this->catalog->item($record);
@@ -308,18 +308,15 @@ class BrowseCatalog
     /**
      * Visible children of the current category (or the roots) with subtree counts.
      *
-     * @param  array<string, int>  $counts  matching products per category
+     * @param  array<string, array<string, true>>  $products  ids of the matching products per category
      * @return list<array{slug: string, name: string, count: int}>
      */
-    private function categoryFacet(?string $category, array $counts): array
+    private function categoryFacet(?string $category, array $products): array
     {
         $tree = $this->catalog->categoryTree();
         $result = [];
         foreach ($tree->visibleChildren($category) as $id) {
-            $count = 0;
-            foreach ($tree->withDescendants($id) as $descendant) {
-                $count += $counts[$descendant] ?? 0;
-            }
+            $count = $this->catalog->subtreeCount($id, $products);
             if ($count > 0) {
                 $result[] = ['slug' => $this->catalog->categoryListings()[$id]->slug, 'name' => $tree->node($id)['name'], 'count' => $count];
             }

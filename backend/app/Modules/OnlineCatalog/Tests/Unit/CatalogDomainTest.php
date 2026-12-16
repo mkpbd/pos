@@ -48,7 +48,7 @@ class CatalogDomainTest extends TestCase
         $this->assertSame(['s' => ['value' => 'S', 'count' => 1], 'm' => ['value' => 'M', 'count' => 1]], $facets['attributes']['size']);
         // In stock: brand pran and size M → a (in stock), b (not) → 1.
         $this->assertSame(1, $facets['in_stock']);
-        $this->assertSame(['drinks' => 1], $facets['categories']);
+        $this->assertSame(['drinks' => ['a' => true]], $facets['categories']);
         $this->assertSame(['min' => '10.00', 'max' => '10.00'], $facets['price']);
     }
 

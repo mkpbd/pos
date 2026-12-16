@@ -31,7 +31,7 @@ class EloquentCatalogPromotions implements CatalogPromotions
         private readonly OrganizationDirectory $organizations,
     ) {}
 
-    public function bestFor(string $productId, ?string $brandId, ?string $categoryId, string $unitPrice): ?array
+    public function bestFor(string $productId, ?string $brandId, ?string $categoryId, string $unitPrice, array $extraCategoryIds = []): ?array
     {
         $offers = $this->displayOffers();
         if ($offers === []) {
@@ -39,7 +39,7 @@ class EloquentCatalogPromotions implements CatalogPromotions
         }
 
         $currency = $this->currency();
-        $result = PromotionEngine::apply([new LineInput(0, $productId, $brandId, $categoryId, '1', $unitPrice)], $offers, null, null, $this->offers->now(), $currency);
+        $result = PromotionEngine::apply([new LineInput(0, $productId, $brandId, $categoryId, '1', $unitPrice, extraCategoryIds: $extraCategoryIds)], $offers, null, null, $this->offers->now(), $currency);
         $offer = $result->linePromotions[0] ?? null;
         if ($offer === null) {
             return null;

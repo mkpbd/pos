@@ -11,7 +11,7 @@ namespace App\Modules\Products\Application\Contracts;
  *   tax_rate: ?string, purchase_price: string, selling_price: string, wholesale_price: ?string,
  *   price_tiers: list<array{min_quantity: string, price: string}>,
  *   packs: list<array{id: string, barcode: string, units: string, pack_name: ?string, price: ?string}>, reorder_level: string, weight_grams: ?int,
- *   max_discount_percent: ?string, category_id: ?string, brand_id: ?string, open_price: bool, sellable: bool
+ *   max_discount_percent: ?string, category_id: ?string, extra_category_ids: list<string>, brand_id: ?string, open_price: bool, sellable: bool
  * }
  */
 interface ProductDirectory
@@ -53,7 +53,8 @@ interface ProductDirectory
 
     /**
      * One page of sellable variants for the POS product grid, ordered by product name.
-     * `search` matches name, SKU or an exact barcode; `category_ids` limits to those categories.
+     * `search` matches name, SKU or an exact barcode; `category_ids` limits to those categories
+     * (a product's main or extra ones).
      *
      * @param  array{search?: ?string, category_ids?: ?list<string>}  $filters
      * @return array{items: list<VariantInfo&array{image_url: ?string}>, total: int}

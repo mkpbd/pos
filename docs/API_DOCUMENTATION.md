@@ -299,8 +299,8 @@ Auth column: **public**; **auth** = session or token; **tenant** = auth + organi
 | POST / PATCH / DELETE | `/brands[/{id}]` | tenant | `brands.manage` | Names unique per organization (case-insensitive). |
 | POST / PATCH / DELETE | `/units[/{id}]` | tenant | `units.manage` | `base_unit_id` + `conversion_factor` for derived units (one level); `INVALID_BASE_UNIT`. |
 | POST / PATCH / DELETE | `/tax-rates[/{id}]` | tenant | `taxes.manage` | `rate` is a percentage string with up to 4 decimals. |
-| GET | `/products` | tenant | `products.view` | `search` (name, SKU, exact barcode), `category_id`, `brand_id`, `type`, `is_active`, `archived=1`. |
-| POST / PUT | `/products[/{id}]` | tenant | `products.manage` | Full definition incl. `options` and `variants[]` (see below). PUT replaces: variants without `id` are created, omitted ones archived. |
+| GET | `/products` | tenant | `products.view` | `search` (name, SKU, exact barcode), `category_id` (main or extra), `brand_id`, `type`, `is_active`, `archived=1`. |
+| POST / PUT | `/products[/{id}]` | tenant | `products.manage` | Full definition incl. `options` and `variants[]` (see below). PUT replaces: variants without `id` are created, omitted ones archived. MC1: `category_id` is the main category; `extra_category_ids` (≤ 20) are the others — left out = kept, `[]` = none, 422 without a main category or for an unknown / inactive one. Responses carry `category` and `extra_categories: [{id, name}]`. The shop's category pages and facets, the till's category filter, labels by category and category promotions use all of them; reports, stocktakes, demand events, breadcrumbs and inherited size guides use the main one. |
 | GET | `/products/{id}` | tenant | `products.view` | `variants[].purchase_price` only with `products.view_cost`. |
 | DELETE / POST | `/products/{id}`, `/products/{id}/restore` | tenant | `products.manage` | Archive / restore. |
 | GET | `/products/lookup?code=` | tenant | `products.view` | Exact barcode or SKU → product with the matching variant only; `PRODUCT_NOT_SELLABLE` when archived/inactive. |

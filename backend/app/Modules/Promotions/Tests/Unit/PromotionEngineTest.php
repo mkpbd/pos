@@ -267,4 +267,15 @@ class PromotionEngineTest extends TestCase
         $this->assertFalse($r->couponApplied);
         $this->assertNull($r->couponReason);
     }
+
+    public function test_category_promotions_match_the_main_and_the_extra_categories(): void
+    {
+        $offer = $this->offer('eid', PromotionType::Percent, '10', PromotionScope::Categories, ['targets' => ['eid']]);
+        $line = fn (?string $main, array $extra) => new LineInput(0, 'polo', null, $main, '1', '100.00', extraCategoryIds: $extra);
+
+        $this->assertTrue($offer->matches($line('eid', [])));
+        $this->assertTrue($offer->matches($line('shirts', ['sale', 'eid'])));
+        $this->assertFalse($offer->matches($line('shirts', ['sale'])));
+        $this->assertFalse($offer->matches($line(null, [])));
+    }
 }

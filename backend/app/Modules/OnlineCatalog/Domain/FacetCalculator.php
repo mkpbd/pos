@@ -8,7 +8,8 @@ use App\Modules\Shared\Domain\ValueObjects\Decimal;
  * Disjunctive faceting: each facet is counted over the items that pass every active
  * filter except the facet's own, so selecting a brand never zeroes the other brands.
  * Category counts use the fully filtered set (the category is the page's scope, not a
- * filter the shopper toggles).
+ * filter the shopper toggles) and list product ids, not numbers: a product can be in several
+ * categories of one branch (MC1) and counts once there.
  */
 final class FacetCalculator
 {
@@ -25,7 +26,7 @@ final class FacetCalculator
      * @param  list<CatalogItem>  $items  the candidate set (scope and search already applied)
      * @param  list<string>  $attributeSlugs  facetable attributes
      * @return array{
-     *   categories: array<string, int>,
+     *   categories: array<string, array<string, true>>,
      *   brands: array<string, int>,
      *   attributes: array<string, array<string, array{value: string, count: int}>>,
      *   price: array{min: ?string, max: ?string},
@@ -45,8 +46,8 @@ final class FacetCalculator
 
         foreach ($items as $item) {
             if ($filter->matches($item)) {
-                if ($item->categoryId !== null) {
-                    $categories[$item->categoryId] = ($categories[$item->categoryId] ?? 0) + 1;
+                foreach ($item->categoryIds() as $categoryId) {
+                    $categories[$categoryId][$item->id] = true;
                 }
             }
             if ($item->brandId !== null && $filter->matches($item, CatalogFilter::BRAND)) {

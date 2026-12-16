@@ -140,7 +140,7 @@ final class LabelData
 
         return ProductVariant::query()->where('product_variants.organization_id', $organizationId)
             ->where('product_variants.is_active', true)
-            ->whereHas('product', fn ($q) => $q->whereIn('category_id', $categories)->where('is_active', true))
+            ->whereHas('product', fn ($q) => $q->inCategories($categories)->where('is_active', true))
             ->join('products', 'products.id', '=', 'product_variants.product_id')
             ->orderBy('products.name')->orderBy('product_variants.sort_order')
             ->limit(self::MAX_LABELS + 1)

@@ -15,9 +15,10 @@ use Carbon\CarbonImmutable;
 interface CatalogPromotions
 {
     /**
+     * @param  list<string>  $extraCategoryIds  MC1: the product's categories besides the main one
      * @return ?array{id: string, name: string, type: string, value: string, ends_at: ?string, show_countdown: bool, price: string}
      */
-    public function bestFor(string $productId, ?string $brandId, ?string $categoryId, string $unitPrice): ?array;
+    public function bestFor(string $productId, ?string $brandId, ?string $categoryId, string $unitPrice, array $extraCategoryIds = []): ?array;
 
     /**
      * Live automatic countdown promotions ("flash sales"), or just $promotionId when given and

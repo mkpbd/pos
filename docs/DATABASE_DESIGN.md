@@ -745,6 +745,7 @@ Migrations `2027_01_16_100000_add_loyalty_tiers_expiry_and_birthday` (Loyalty), 
 ### Pack barcodes and till price rules ST2c (implemented)
 
 - `product_barcodes.units numeric(18,3)` (default 1, > 0) and `pack_name` — a pack barcode (carton = 24 units); stock and money stay per unit.
+- `product_extra_categories` (MC1: organization, product, category; unique product + category): the categories a product is shown in besides its main `products.category_id`. Never holds the main category; a product without a main category has none. Deleting a category in use is refused (RESTRICT).
 - `product_price_tiers` (organization, variant, `min_quantity` > 1, `price` ≥ 0; unique variant + min quantity).
 - `product_branch_prices` (organization, variant, branch, `price` ≥ 0; unique variant + branch).
 - `customer_groups.price_level` CHECK `retail|wholesale`; `sale_lines.price_source` CHECK adds `wholesale`, `tier`.

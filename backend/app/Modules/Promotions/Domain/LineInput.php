@@ -20,5 +20,7 @@ final readonly class LineInput
         public string $unitPrice,
         public bool $promotable = true,
         public string $ownDiscount = '0',
+        /** @var list<string> MC1: the product's categories besides the main one */
+        public array $extraCategoryIds = [],
     ) {}
 }

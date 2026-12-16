@@ -30,6 +30,8 @@ export const productFormSchema = z
     description: z.string().max(5000),
     type: z.enum(['standard', 'service']),
     category_id: z.string().nullable(),
+    /** MC1: categories besides the main one. */
+    extra_category_ids: z.array(z.string()),
     brand_id: z.string().nullable(),
     unit_id: z.string(say('products.validation.unit')).min(1, say('products.validation.unit')),
     tax_rate_id: z.string().nullable(),
@@ -66,7 +68,7 @@ export function emptyVariant(optionValues: Record<string, string> = {}): Variant
 export function toFormValues(product?: Product): ProductFormValues {
   if (!product) {
     return {
-      name: '', description: '', type: 'standard', category_id: null, brand_id: null, unit_id: '', tax_rate_id: null,
+      name: '', description: '', type: 'standard', category_id: null, extra_category_ids: [], brand_id: null, unit_id: '', tax_rate_id: null,
       track_stock: true, track_batches: false, track_serials: false, max_discount_percent: '', is_active: true, open_price: false, variants: [emptyVariant()],
     }
   }
@@ -76,6 +78,7 @@ export function toFormValues(product?: Product): ProductFormValues {
     description: product.description ?? '',
     type: product.type,
     category_id: product.category?.id ?? null,
+    extra_category_ids: (product.extra_categories ?? []).map((c) => c.id),
     brand_id: product.brand?.id ?? null,
     unit_id: product.unit?.id ?? '',
     tax_rate_id: product.tax_rate?.id ?? null,
@@ -99,6 +102,7 @@ export function toProductInput(form: ProductFormValues, current?: Product): Prod
     description: form.description.trim() || null,
     type: form.type,
     category_id: form.category_id,
+    extra_category_ids: form.extra_category_ids,
     brand_id: form.brand_id,
     unit_id: form.unit_id,
     tax_rate_id: form.tax_rate_id,

@@ -9,6 +9,7 @@ final readonly class ProductData
     /**
      * @param  list<array{name: string, values: list<string>}>|null  $options
      * @param  list<VariantData>  $variants
+     * @param  list<string>|null  $extraCategoryIds
      */
     public function __construct(
         public string $name,
@@ -27,6 +28,8 @@ final readonly class ProductData
         public array $variants,
         // POS1a: sold at a price typed at the till; null keeps the stored value (false when new).
         public ?bool $openPrice = null,
+        // MC1: categories besides the main one; null keeps the stored ones.
+        public ?array $extraCategoryIds = null,
     ) {}
 
     /**
@@ -57,6 +60,9 @@ final readonly class ProductData
             isActive: (bool) ($data['is_active'] ?? true),
             variants: array_map(VariantData::fromArray(...), $data['variants']),
             openPrice: array_key_exists('open_price', $data) && $data['open_price'] !== null ? (bool) $data['open_price'] : null,
+            extraCategoryIds: isset($data['extra_category_ids'])
+                ? array_values(array_diff(array_unique(array_map(strtolower(...), $data['extra_category_ids'])), [strtolower((string) ($data['category_id'] ?? ''))]))
+                : null,
         );
     }
 }

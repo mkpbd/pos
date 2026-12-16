@@ -43,7 +43,8 @@ final readonly class Offer
         return match ($this->scope) {
             PromotionScope::Order => true,
             PromotionScope::Products => isset($this->targets[$line->productId]),
-            PromotionScope::Categories => $line->categoryId !== null && isset($this->targets[$line->categoryId]),
+            PromotionScope::Categories => ($line->categoryId !== null && isset($this->targets[$line->categoryId]))
+                || array_intersect_key(array_flip($line->extraCategoryIds), $this->targets) !== [],
             PromotionScope::Brands => $line->brandId !== null && isset($this->targets[$line->brandId]),
         };
     }

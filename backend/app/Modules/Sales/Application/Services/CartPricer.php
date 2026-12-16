@@ -228,7 +228,7 @@ class CartPricer
      * @param  array<int, array{quantity: string, unit_price: string, tax_rate: string, discount: ?Discount}>  $calcLines
      * @param  array<int, array{unit_price: string, list_price: ?string, source: string, approval: ?array<string, string>}>  $prices
      * @param  array<int, string>  $manual
-     * @return list<array{key: int, product_id: string, brand_id: ?string, category_id: ?string, quantity: string, unit_price: string, promotable: bool, own_discount: string}>
+     * @return list<array{key: int, product_id: string, brand_id: ?string, category_id: ?string, extra_category_ids: list<string>, quantity: string, unit_price: string, promotable: bool, own_discount: string}>
      */
     private function promotionLines(array $lines, array $variants, array $calcLines, array $prices, array $manual): array
     {
@@ -240,6 +240,7 @@ class CartPricer
                 'product_id' => $variant['product_id'],
                 'brand_id' => $variant['brand_id'] ?? null,
                 'category_id' => $variant['category_id'] ?? null,
+                'extra_category_ids' => $variant['extra_category_ids'] ?? [],
                 'quantity' => $calc['quantity'],
                 'unit_price' => $calc['unit_price'],
                 'promotable' => $prices[$i]['source'] === TillPriceRules::SOURCE_CATALOG && Decimal::isZero($manual[$i]),

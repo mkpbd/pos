@@ -197,7 +197,10 @@ export function ProductsPage() {
                           {product.type === 'service' && <Badge variant="outline" className="ml-2">{t('products.service')}</Badge>}
                         </div>
                       </TableCell>
-                      <TableCell className="hidden text-sm text-muted-foreground md:table-cell">{product.category?.name ?? '—'}</TableCell>
+                      <TableCell className="hidden text-sm text-muted-foreground md:table-cell">
+                        {product.category?.name ?? '—'}
+                        {!!product.extra_categories?.length && <span title={product.extra_categories.map((c) => c.name).join(', ')}> +{product.extra_categories.length}</span>}
+                      </TableCell>
                       <TableCell className="text-right font-mono text-sm whitespace-nowrap">{priceRange(product.variants.map((v) => v.selling_price), money, currency)}</TableCell>
                       <TableCell className="hidden sm:table-cell">{product.variants.length}</TableCell>
                       <TableCell>

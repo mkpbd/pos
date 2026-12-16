@@ -24,6 +24,9 @@ class SaveProductRequest extends FormRequest
             'description' => ['nullable', 'string', 'max:5000'],
             'type' => ['required', Rule::enum(ProductType::class)],
             'category_id' => ['nullable', 'uuid'],
+            // MC1: categories besides the main one; left out = kept, [] = none.
+            'extra_category_ids' => ['sometimes', 'nullable', 'array', 'max:20'],
+            'extra_category_ids.*' => ['uuid', 'distinct'],
             'brand_id' => ['nullable', 'uuid'],
             'unit_id' => ['required', 'uuid'],
             'tax_rate_id' => ['nullable', 'uuid'],

@@ -46,7 +46,7 @@ use Illuminate\Support\Facades\DB;
  * Translations::pick(). Search matches base and Bangla names.
  *
  * @phpstan-type VariantRecord array{id: string, sku: string, name: ?string, option_values: array<string, string>, price: string, compare_at_price: ?string, raw_compare_at_price: ?string, image_id: ?string, is_active: bool, tracked: bool, in_stock: bool, low_stock: bool, stock_left: ?int}
- * @phpstan-type ProductRecord array{id: string, name: string, base_name?: string, category_id: ?string, brand_id: ?string, unit_id: ?string, options: list<array{name: string, values: list<string>}>, is_active: bool, listing: ProductListing, variants: list<VariantRecord>, images: list<array{id: string, url: string}>, photo_option: ?string, option_styles: array<string, string>, option_images: array<string, array<string, list<string>>>, units_sold_30d: string, units_sold_total: string, rating?: array{average: string, count: int}|null}
+ * @phpstan-type ProductRecord array{id: string, name: string, base_name?: string, category_id: ?string, extra_category_ids: list<string>, brand_id: ?string, unit_id: ?string, options: list<array{name: string, values: list<string>}>, is_active: bool, listing: ProductListing, variants: list<VariantRecord>, images: list<array{id: string, url: string}>, photo_option: ?string, option_styles: array<string, string>, option_images: array<string, array<string, list<string>>>, units_sold_30d: string, units_sold_total: string, rating?: array{average: string, count: int}|null}
  */
 class CatalogReadModel
 {
@@ -127,7 +127,7 @@ class CatalogReadModel
             // (`cache.serializable_classes` = false), so a listing travels as its raw attributes.
             $cached = $this->version->remember(
                 $this->organizationId(),
-                'catalog:products:'.hash('xxh128', (string) json_encode($ids)),
+                'catalog:products:mc1:'.hash('xxh128', (string) json_encode($ids)),
                 fn () => array_map(fn (array $record) => ['listing' => $record['listing']->getAttributes()] + $record, $this->loadProducts($options)),
                 fn () => $this->nextListingChange(),
             );
@@ -214,7 +214,7 @@ class CatalogReadModel
             if ($ids === []) {
                 return null;
             }
-            $query->whereIn('p.category_id', $ids);
+            $this->inCategories($query, $ids);
         }
         $slug = $query->orderByDesc('pl.updated_at')->orderBy('pl.slug')->value('pl.slug');
 
@@ -297,7 +297,7 @@ class CatalogReadModel
             $query->whereIn(DB::raw('lower(product_listings.slug)'), array_map(mb_strtolower(...), $options['slugs']) ?: ['']);
         }
         if (isset($options['category_ids'])) {
-            $query->whereIn('p.category_id', $options['category_ids'] === [] ? [''] : $options['category_ids']);
+            $this->inCategories($query, $options['category_ids']);
         }
         if (isset($options['q']) && trim($options['q']) !== '') {
             $this->applySearch($query, $options['q'], (bool) ($options['fuzzy'] ?? false));
@@ -320,6 +320,7 @@ class CatalogReadModel
         $variants = $this->variants($productIds, ! ($options['include_inactive_variants'] ?? false));
         $images = $this->images($productIds);
         $optionImages = $this->optionImages($productIds);
+        $extraCategories = $this->extraCategories($productIds);
         $stats = $this->stats($productIds);
         // E10b: approved-review ratings of all candidates in one query (cards, "top rated" sort).
         $ratings = $this->ratings->summaries($productIds);
@@ -363,6 +364,7 @@ class CatalogReadModel
                 'id' => $listing->product_id,
                 'name' => (string) $listing->getAttribute('p_name'),
                 'category_id' => $listing->getAttribute('p_category_id'),
+                'extra_category_ids' => $extraCategories[$listing->product_id] ?? [],
                 'brand_id' => $listing->getAttribute('p_brand_id'),
                 'unit_id' => $listing->getAttribute('p_unit_id'),
                 'options' => is_string($options) ? (json_decode($options, true) ?: []) : ($options ?? []),
@@ -474,7 +476,7 @@ class CatalogReadModel
      */
     public function promotion(array $record, string $unitPrice): ?array
     {
-        return $this->promotions->bestFor($record['id'], $record['brand_id'], $record['category_id'], $unitPrice);
+        return $this->promotions->bestFor($record['id'], $record['brand_id'], $record['category_id'], $unitPrice, $record['extra_category_ids']);
     }
 
     /**
@@ -513,6 +515,7 @@ class CatalogReadModel
             attributeValues: $this->attributeValues($record),
             ratingAverage: $record['rating']['average'] ?? null,
             ratingCount: $record['rating']['count'] ?? 0,
+            extraCategoryIds: $record['extra_category_ids'],
         );
     }
 
@@ -606,33 +609,77 @@ class CatalogReadModel
     }
 
     /**
-     * Live products per category id (direct membership).
+     * Ids of the live products per category id (direct membership, extra categories included).
      *
-     * @return array<string, int>
+     * @return array<string, array<string, true>>
      */
-    public function liveCountsByCategory(): array
+    public function liveProductsByCategory(): array
     {
-        $counts = [];
+        $result = [];
         foreach ($this->products() as $record) {
-            if ($record['category_id'] !== null) {
-                $counts[$record['category_id']] = ($counts[$record['category_id']] ?? 0) + 1;
+            foreach (self::categoryIdsOf($record) as $categoryId) {
+                $result[$categoryId][$record['id']] = true;
             }
         }
 
-        return $counts;
+        return $result;
     }
 
     /**
-     * @param  array<string, int>  $directCounts
+     * Products in a category or below it, each counted once (MC1: one product can be in several).
+     *
+     * @param  array<string, array<string, true>>  $products  product ids per category
      */
-    public function subtreeCount(string $categoryId, array $directCounts): int
+    public function subtreeCount(string $categoryId, array $products): int
     {
-        $total = 0;
+        $found = [];
         foreach ($this->categoryTree()->withDescendants($categoryId) as $id) {
-            $total += $directCounts[$id] ?? 0;
+            $found += $products[$id] ?? [];
         }
 
-        return $total;
+        return count($found);
+    }
+
+    /**
+     * MC1: every category a product record is in, the main one first.
+     *
+     * @param  ProductRecord  $record
+     * @return list<string>
+     */
+    public static function categoryIdsOf(array $record): array
+    {
+        return $record['category_id'] === null ? [] : [$record['category_id'], ...$record['extra_category_ids']];
+    }
+
+    /**
+     * MC1: limits a query on `products as p` to the given categories, main or extra.
+     *
+     * @param  Builder<ProductListing>|QueryBuilder  $query
+     * @param  list<string>  $categoryIds
+     */
+    private function inCategories(Builder|QueryBuilder $query, array $categoryIds): void
+    {
+        $extra = DB::table('product_extra_categories')->where('organization_id', $this->organizationId())
+            ->whereIn('category_id', $categoryIds)->select('product_id');
+        $query->where(fn (Builder|QueryBuilder $q) => $q->whereIn('p.category_id', $categoryIds)->orWhereIn('p.id', $extra));
+    }
+
+    /**
+     * @param  list<string>  $productIds
+     * @return array<string, list<string>>
+     */
+    private function extraCategories(array $productIds): array
+    {
+        $result = [];
+        foreach (array_chunk($productIds, self::CHUNK) as $chunk) {
+            $rows = DB::table('product_extra_categories')->where('organization_id', $this->organizationId())
+                ->whereIn('product_id', $chunk)->orderBy('id')->get(['product_id', 'category_id']);
+            foreach ($rows as $row) {
+                $result[(string) $row->product_id][] = (string) $row->category_id;
+            }
+        }
+
+        return $result;
     }
 
     /**

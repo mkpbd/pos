@@ -5,6 +5,7 @@ namespace App\Modules\Products\Presentation\Http\Resources;
 use App\Modules\Products\Infrastructure\Models\Product;
 use App\Modules\Products\Infrastructure\Models\ProductBarcode;
 use App\Modules\Products\Infrastructure\Models\ProductBranchPrice;
+use App\Modules\Products\Infrastructure\Models\ProductExtraCategory;
 use App\Modules\Products\Infrastructure\Models\ProductImage;
 use App\Modules\Products\Infrastructure\Models\ProductPriceTier;
 use App\Modules\Products\Infrastructure\Models\ProductVariant;
@@ -47,6 +48,9 @@ class ProductResource extends JsonResource
             'description' => $this->description,
             'type' => $this->type->value,
             'category' => $this->category_id ? ($this->catalog['categories'][$this->category_id] ?? null) : null,
+            // MC1: the categories besides the main one.
+            'extra_categories' => $this->whenLoaded('extraCategories', fn () => $this->extraCategories
+                ->map(fn (ProductExtraCategory $e) => $this->catalog['categories'][$e->category_id] ?? null)->filter()->values()),
             'brand' => $this->brand_id ? ($this->catalog['brands'][$this->brand_id] ?? null) : null,
             'unit' => $this->catalog['units'][$this->unit_id] ?? null,
             'tax_rate' => $this->tax_rate_id ? ($this->catalog['tax_rates'][$this->tax_rate_id] ?? null) : null,

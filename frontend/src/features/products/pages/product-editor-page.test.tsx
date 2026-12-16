@@ -75,6 +75,62 @@ describe('ProductEditorPage', () => {
     })
   })
 
+  it('puts a product in several categories and lets the shopkeeper choose the main one', async () => {
+    const user = userEvent.setup()
+    const category = (id: string, name: string, parent_id: string | null = null, is_active = true) => ({ id, parent_id, name, description: null, sort_order: 0, is_active })
+    let sent: Record<string, unknown> | undefined
+    let stored = saved({ category: { id: 'c-1', name: 'Beverages' }, extra_categories: [{ id: 'c-4', name: 'Old offers' }] })
+    mockApi({
+      'GET /auth/me': ok(catalogManager()),
+      ...catalog,
+      'GET /categories': ok([category('c-1', 'Beverages'), category('c-2', 'Juice', 'c-1'), category('c-3', 'Eid'), category('c-4', 'Old offers', null, false), category('c-5', 'Closed', null, false)]),
+      'GET /products/p-1': () => ok(stored),
+      'PUT /products/p-1': (init) => {
+        sent = JSON.parse(String(init.body))
+        stored = saved({ category: { id: 'c-2', name: 'Juice' }, extra_categories: [{ id: 'c-1', name: 'Beverages' }, { id: 'c-3', name: 'Eid' }] })
+        return ok(stored)
+      },
+    })
+    renderRoutes(routes, '/products/p-1')
+
+    const picker = await screen.findByRole('combobox', { name: 'Category' })
+    await waitFor(() => expect(picker).toHaveTextContent('2 categories chosen'))
+    await user.click(picker)
+    // An inactive category is offered only when the product already has it.
+    expect(await screen.findByRole('option', { name: /Old offers/ })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'Closed' })).not.toBeInTheDocument()
+    // The list stays open for picking more; a search finds a category by its parents' names too.
+    await user.type(screen.getByPlaceholderText('Search categories…'), 'juice')
+    await user.click(await screen.findByRole('option', { name: 'Beverages › Juice' }))
+    await user.clear(screen.getByPlaceholderText('Search categories…'))
+    await user.click(await screen.findByRole('option', { name: 'Eid' }))
+    await user.keyboard('{Escape}')
+
+    const chosen = screen.getByRole('list', { name: 'Chosen categories' })
+    expect(within(chosen).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['BeveragesMain', 'Old offers', 'Beverages › Juice', 'Eid'])
+    await user.click(within(chosen).getByRole('button', { name: 'Remove Old offers' }))
+    await user.click(within(chosen).getByRole('button', { name: 'Make Beverages › Juice the main category' }))
+    expect(within(chosen).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Beverages › JuiceMain', 'Beverages', 'Eid'])
+
+    await user.click(screen.getByRole('button', { name: 'Save details' }))
+    await waitFor(() => expect(sent).toMatchObject({ category_id: 'c-2', extra_category_ids: ['c-1', 'c-3'] }))
+  })
+
+  it('shows the server message of a refused extra category', async () => {
+    const user = userEvent.setup()
+    mockApi({
+      'GET /auth/me': ok(catalogManager()),
+      ...catalog,
+      'GET /products/p-1': ok(saved({ category: { id: 'c-1', name: 'Beverages' } })),
+      'PUT /products/p-1': fail(422, 'VALIDATION_FAILED', 'Check the form.', { 'extra_category_ids.1': ['The selected category does not exist or is inactive.'] }),
+    })
+    renderRoutes(routes, '/products/p-1')
+
+    await user.type(await screen.findByLabelText('Name'), ' 2')
+    await user.click(screen.getByRole('button', { name: 'Save details' }))
+    expect(await screen.findByText('The selected category does not exist or is inactive.')).toBeInTheDocument()
+  })
+
   it('takes pictures while creating a product and uploads them once it exists', async () => {
     const user = userEvent.setup()
     // jsdom has no object URLs for the previews.

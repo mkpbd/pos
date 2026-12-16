@@ -213,6 +213,7 @@ class ReadModelStorefrontCatalog implements StorefrontCatalog
                 'product_id' => $v['product_id'],
                 'brand_id' => $record['brand_id'] ?? null,
                 'category_id' => $record['category_id'] ?? ($v['category_id'] ?? null),
+                'extra_category_ids' => $v['extra_category_ids'] ?? [],
                 'product_slug' => $record === null ? null : $record['listing']->slug,
                 // E12b: the listing's name in the request's language (orders snapshot the base name).
                 'product_name' => $record['name'] ?? $v['product_name'],

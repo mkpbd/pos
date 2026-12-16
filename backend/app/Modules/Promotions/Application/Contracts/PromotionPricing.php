@@ -27,7 +27,7 @@ interface PromotionPricing
      * it a discount) and `own_discount` (that discount, decimal string; it is taken off
      * before the order promotion is worked out).
      *
-     * @param  list<array{key: int|string, product_id: string, brand_id: ?string, category_id: ?string, quantity: string, unit_price: string, promotable?: bool, own_discount?: string}>  $lines
+     * @param  list<array{key: int|string, product_id: string, brand_id: ?string, category_id: ?string, extra_category_ids?: list<string>, quantity: string, unit_price: string, promotable?: bool, own_discount?: string}>  $lines
      * @param  ?string  $phone  BD1a: the contact mobile number at checkout (per-customer limits)
      */
     public function price(array $lines, ?string $couponCode, ?string $customerId, ?string $email, string $currency, ?string $phone = null, string $channel = self::CHANNEL_ONLINE): PromotionQuote;

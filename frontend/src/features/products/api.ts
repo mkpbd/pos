@@ -56,6 +56,8 @@ export type Product = {
   description: string | null
   type: ProductType
   category: { id: string; name: string } | null
+  /** MC1: the categories besides the main one (absent before MC1). */
+  extra_categories?: { id: string; name: string }[]
   brand: { id: string; name: string } | null
   unit: { id: string; name: string; code: string; allow_decimal: boolean } | null
   tax_rate: { id: string; name: string; rate: string } | null
@@ -83,6 +85,8 @@ export type ProductInput = {
   description: string | null
   type: ProductType
   category_id: string | null
+  /** MC1: left out = kept, [] = none. */
+  extra_category_ids?: string[]
   brand_id: string | null
   unit_id: string
   tax_rate_id: string | null

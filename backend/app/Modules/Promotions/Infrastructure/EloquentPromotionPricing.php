@@ -47,7 +47,7 @@ class EloquentPromotionPricing implements PromotionPricing
 
         $inputs = array_map(fn (array $l) => new LineInput(
             $l['key'], $l['product_id'], $l['brand_id'] ?? null, $l['category_id'] ?? null, $l['quantity'], $l['unit_price'],
-            $l['promotable'] ?? true, $l['own_discount'] ?? '0',
+            $l['promotable'] ?? true, $l['own_discount'] ?? '0', $l['extra_category_ids'] ?? [],
         ), $lines);
         $result = PromotionEngine::apply($inputs, $automatic, $couponOffer, $blocked, $this->offers->now(), $currency, $code !== null);
         $couponId = fn (string $promotionId) => $couponOffer !== null && $couponOffer->id === $promotionId && $result->couponApplied ? $coupon->id : null;

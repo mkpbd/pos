@@ -52,7 +52,7 @@ class ProductController
     /**
      * List products
      *
-     * `search` matches name, SKU and barcode. Filters: `category_id`, `brand_id`, `type`,
+     * `search` matches name, SKU and barcode. Filters: `category_id` (main or extra), `brand_id`, `type`,
      * `is_active`, `archived=1` (archived products only).
      */
     public function index(Request $request, ListExporter $exports): Response
@@ -67,9 +67,9 @@ class ProductController
 
         $search = trim((string) $request->query('search', ''));
         $query = Product::query()
-            ->with(['variants' => fn ($q) => $q->withCount(['components', 'kitUsages']), 'variants.barcodes', 'images'])
+            ->with(['variants' => fn ($q) => $q->withCount(['components', 'kitUsages']), 'variants.barcodes', 'images', 'extraCategories'])
             ->when($request->boolean('archived'), fn (Builder $q) => $q->onlyTrashed())
-            ->when($request->query('category_id'), fn (Builder $q, string $id) => $q->where('category_id', $id))
+            ->when($request->query('category_id'), fn (Builder $q, string $id) => $q->inCategories([$id]))
             ->when($request->query('brand_id'), fn (Builder $q, string $id) => $q->where('brand_id', $id))
             ->when($request->query('type'), fn (Builder $q, string $type) => $q->where('type', $type))
             ->when($request->has('is_active'), fn (Builder $q) => $q->where('is_active', $request->boolean('is_active')))
@@ -282,7 +282,7 @@ class ProductController
             return ($this->presenter($request, collect([$product])))($product);
         }
 
-        $product->load(['variants' => fn ($q) => $q->withCount(['components', 'kitUsages']), 'variants.barcodes', 'variants.priceTiers', 'variants.branchPrices', 'images', 'optionImages']);
+        $product->load(['variants' => fn ($q) => $q->withCount(['components', 'kitUsages']), 'variants.barcodes', 'variants.priceTiers', 'variants.branchPrices', 'images', 'optionImages', 'extraCategories']);
         $ids = $product->variants->pluck('id')->all();
         /** @var TenantUser $user */
         $user = $request->user();
@@ -304,7 +304,7 @@ class ProductController
     private function presenter(Request $request, Collection $products, ?array $extras = null): callable
     {
         $catalog = $this->catalog->describe($this->tenant->requireOrganization(), [
-            'categories' => $products->pluck('category_id')->filter()->all(),
+            'categories' => $products->flatMap(fn (Product $p) => [$p->category_id, ...$p->extraCategories->pluck('category_id')])->filter()->all(),
             'brands' => $products->pluck('brand_id')->filter()->all(),
             'units' => $products->pluck('unit_id')->filter()->all(),
             'tax_rates' => $products->pluck('tax_rate_id')->filter()->all(),

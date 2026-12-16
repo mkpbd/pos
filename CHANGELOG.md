@@ -4,6 +4,17 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### MC1 — A product can be in several categories
+
+- Product form: **Category** is now a searchable list where one or more categories can be ticked. The first one is the **main** category; the star next to another makes that one main.
+- The product shows in all its categories: the shop's category pages, filters and counts (counted once per branch), category blocks of the store builder, the till's category filter, the product list's filter and labels by category.
+- A promotion on a category also applies to products that have it as an extra category, in the shop and at the till. Each line still gets one product promotion at most.
+- Reports, stocktakes by category, demand events, the breadcrumb and the inherited size guide use the main category only, so nothing is counted twice.
+- The product list shows "+2" after the main category. Bulk edit and the AI suggestions change the main category; import and export handle the main category only and keep the others.
+- A category cannot be deleted while a product uses it as an extra one.
+- API: `extra_category_ids` on POST / PUT `/products`, `extra_categories` in the response. Left out = kept.
+- Migration `2027_01_21_100000_create_product_extra_categories` (one new table, existing rows untouched). Run it with this release: products and the shop need the table.
+
 ### SG2 — Each size guide has its own window size
 
 - Online store → Size guides: a guide has a **Window size**: As the theme (default), Small, Medium, Large or Full screen. The shop opens the guide at that size on the product page. The list shows the choice.

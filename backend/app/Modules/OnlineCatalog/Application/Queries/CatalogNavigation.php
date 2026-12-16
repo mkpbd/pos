@@ -30,8 +30,8 @@ class CatalogNavigation
     /** Meta descriptions built from text are cut to this many characters. */
     public const META_DESCRIPTION_LENGTH = 160;
 
-    /** @var array<string, int>|null */
-    private ?array $counts = null;
+    /** @var array<string, array<string, true>>|null live product ids per category */
+    private ?array $live = null;
 
     public function __construct(
         private readonly CatalogReadModel $catalog,
@@ -445,7 +445,7 @@ class CatalogNavigation
 
     private function productCount(string $categoryId): int
     {
-        return $this->catalog->subtreeCount($categoryId, $this->counts ??= $this->catalog->liveCountsByCategory());
+        return $this->catalog->subtreeCount($categoryId, $this->live ??= $this->catalog->liveProductsByCategory());
     }
 
     private function categoryIdBySlug(string $slug): ?string

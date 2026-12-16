@@ -142,6 +142,7 @@ class CartPricer
                     'product_id' => $variant['product_id'],
                     'brand_id' => $variant['brand_id'] ?? null,
                     'category_id' => $variant['category_id'] ?? null,
+                    'extra_category_ids' => $variant['extra_category_ids'] ?? [],
                     'quantity' => $calc[$i]['quantity'],
                     'unit_price' => $variant['price'],
                 ];

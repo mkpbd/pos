@@ -179,7 +179,9 @@ class EloquentProductDirectory implements ProductDirectory
             ->where('product_variants.is_active', true)
             ->where('products.is_active', true)
             ->whereNull('products.deleted_at')
-            ->when($filters['category_ids'] ?? null, fn (Builder $q, array $ids) => $q->whereIn('products.category_id', $ids))
+            ->when($filters['category_ids'] ?? null, fn (Builder $q, array $ids) => $q->where(fn (Builder $w) => $w
+                ->whereIn('products.category_id', $ids)
+                ->orWhereIn('products.id', DB::table('product_extra_categories')->where('organization_id', $organizationId)->whereIn('category_id', $ids)->select('product_id'))))
             ->when($search !== '', fn (Builder $q) => $q->where(fn (Builder $w) => $w
                 ->whereLike('products.name', $like)
                 ->orWhereLike('product_variants.sku', $like)
@@ -230,7 +232,13 @@ class EloquentProductDirectory implements ProductDirectory
             // SC10: `price` = the whole pack's selling price (null = units at the unit price).
             ->map(fn (Collection $rows) => $rows->map(fn ($b) => ['id' => (string) $b->id, 'barcode' => (string) $b->barcode, 'units' => (string) $b->units, 'pack_name' => $b->pack_name, 'price' => $b->price === null ? null : (string) $b->price])->values()->all());
 
-        return $variants->mapWithKeys(function (ProductVariant $v) use ($refs, $tiers, $packs) {
+        // MC1: the categories besides the main one (category promotions match them too).
+        $extraCategories = WhereInChunks::get(DB::table('product_extra_categories')->where('organization_id', $organizationId),
+            'product_id', $products->pluck('id')->unique()->values()->all(), ['product_id', 'category_id'])
+            ->groupBy('product_id')
+            ->map(fn (Collection $rows) => $rows->pluck('category_id')->map(strval(...))->values()->all());
+
+        return $variants->mapWithKeys(function (ProductVariant $v) use ($refs, $tiers, $packs, $extraCategories) {
             /** @var Product $p */
             $p = $v->product;
             $unit = $refs['units'][$p->unit_id] ?? null;
@@ -258,6 +266,7 @@ class EloquentProductDirectory implements ProductDirectory
                 'weight_grams' => $v->weight_grams,
                 'max_discount_percent' => $p->max_discount_percent,
                 'category_id' => $p->category_id,
+                'extra_category_ids' => $extraCategories->get($p->id, []),
                 // POS1a: promotions match brands; open-price products are priced at the till.
                 'brand_id' => $p->brand_id,
                 'open_price' => (bool) $p->open_price,

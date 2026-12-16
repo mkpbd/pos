@@ -24,7 +24,7 @@ class TillPromotions
     public function __construct(private readonly PromotionPricing $pricing) {}
 
     /**
-     * @param  list<array{key: int, product_id: string, brand_id: ?string, category_id: ?string, quantity: string, unit_price: string, promotable: bool, own_discount: string}>  $lines
+     * @param  list<array{key: int, product_id: string, brand_id: ?string, category_id: ?string, extra_category_ids?: list<string>, quantity: string, unit_price: string, promotable: bool, own_discount: string}>  $lines
      * @param  array<string, mixed>|null  $customer  per-customer limits by its id and mobile number
      */
     public function quote(array $lines, ?string $couponCode, ?array $customer, string $currency): PromotionQuote

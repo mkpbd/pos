@@ -31,6 +31,7 @@ import {
   type Product,
 } from '@/features/products/api'
 import { BackInStockCard } from '@/features/products/components/back-in-stock-card'
+import { CategoryField } from '@/features/products/components/category-field'
 import { KitComponentsCard } from '@/features/products/components/kit-components-card'
 import { OptionPhotosCard } from '@/features/products/components/option-photos-card'
 import { VariantFields } from '@/features/products/components/variant-fields'
@@ -46,9 +47,15 @@ import { cn } from '@/lib/utils'
 
 const NONE = '__none__'
 const FIELDS = [
-  'name', 'description', 'type', 'category_id', 'brand_id', 'unit_id', 'tax_rate_id', 'track_stock',
+  'name', 'description', 'type', 'category_id', 'extra_category_ids', 'brand_id', 'unit_id', 'tax_rate_id', 'track_stock',
   'track_batches', 'track_serials', 'max_discount_percent', 'is_active', 'open_price', 'variants',
 ] as const
+
+/** The message of a list field: its own or its first item's (the server names the item: "extra_category_ids.1"). */
+function firstMessage(error: { message?: string } | ({ message?: string } | undefined)[] | undefined): string | undefined {
+  if (!error) return undefined
+  return Array.isArray(error) ? error.find((e) => e?.message)?.message : error.message
+}
 
 function NullableSelect({ value, onChange, placeholder, options, ariaLabel }: {
   value: string | null
@@ -373,12 +380,20 @@ function ProductForm({ product }: { product?: Product }) {
               </Select>
             )} />
           </FormField>
-          <FormField label={t('products.form.category')} error={errors.category_id?.message}>
-            <Controller control={form.control} name="category_id" render={({ field }) => (
-              <NullableSelect value={field.value} onChange={field.onChange} placeholder={t('products.form.uncategorised')}
-                options={tree.filter((c) => c.is_active || c.id === product?.category?.id).map((c) => ({ value: c.id, label: c.path }))} />
+          <Controller control={form.control} name="category_id" render={({ field: main }) => (
+            <Controller control={form.control} name="extra_category_ids" render={({ field: extra }) => (
+              <FormField label={t('products.form.category')} error={errors.category_id?.message ?? firstMessage(errors.extra_category_ids)} hint={t('products.form.categoryHint')}>
+                <CategoryField
+                  value={main.value === null ? [] : [main.value, ...extra.value]}
+                  onChange={([first = null, ...rest]) => {
+                    main.onChange(first)
+                    extra.onChange(rest)
+                  }}
+                  options={tree.filter((c) => c.is_active || c.id === product?.category?.id || product?.extra_categories?.some((e) => e.id === c.id))}
+                />
+              </FormField>
             )} />
-          </FormField>
+          )} />
           <FormField label={t('products.form.brand')} error={errors.brand_id?.message}>
             <Controller control={form.control} name="brand_id" render={({ field }) => (
               <NullableSelect value={field.value} onChange={field.onChange} placeholder={t('products.form.noBrand')}
