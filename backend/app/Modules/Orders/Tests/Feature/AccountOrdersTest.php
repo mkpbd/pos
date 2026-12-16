@@ -61,7 +61,7 @@ class AccountOrdersTest extends TestCase
         $this->assertSame([$third, $second, $first], array_column($list->json('data'), 'number'));
         $row = $list->json('data.2');
         $this->assertSame([
-            'number', 'placed_at', 'status', 'status_label', 'payment_status', 'payment_method_label', 'item_count', 'total', 'currency', 'first_item',
+            'number', 'placed_at', 'status', 'status_label', 'fulfilment', 'payment_status', 'payment_method_label', 'item_count', 'total', 'currency', 'first_item',
         ], array_keys($row));
         $this->assertSame(['delivered', 'Delivered', 'unpaid', 'Cash on delivery', '3', 'BDT'], [
             $row['status'], $row['status_label'], $row['payment_status'], $row['payment_method_label'], $row['item_count'], $row['currency'],

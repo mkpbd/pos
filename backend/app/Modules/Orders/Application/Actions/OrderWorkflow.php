@@ -124,16 +124,18 @@ class OrderWorkflow
      * event `handed_over`. The order keeps the courier name and tracking number too.
      *
      * @throws ValidationException courier_id (unknown or inactive courier)
+     * @throws BusinessRuleViolation PICKUP_ORDER
      */
     public function ship(Order $order, string $courierId, ?string $trackingNumber, ?string $note, string $actorId): Order
     {
+        // BD3: before the courier check — for a pickup order no courier is right.
+        $this->assertDelivery($order);
         $courier = $this->couriers->find($courierId);
         if ($courier === null || ! $courier['is_active']) {
             throw ValidationException::withMessages(['courier_id' => ['The selected courier is not an active courier.']]);
         }
 
         return $this->locked($order, function (Order $o) use ($courier, $trackingNumber, $note, $actorId) {
-            $this->assertDelivery($o);
             $now = CarbonImmutable::now();
             $this->move($o, OrderStatus::Shipped, [
                 'courier_name' => $courier['name'],
@@ -304,9 +306,6 @@ class OrderWorkflow
     }
 
     /**
-     * @throws BusinessRuleViolation SHIPMENT_NOT_FOUND
-     */
-    /**
      * BD3: couriers and shipments are for delivery orders only.
      *
      * @throws BusinessRuleViolation PICKUP_ORDER
@@ -318,6 +317,9 @@ class OrderWorkflow
         }
     }
 
+    /**
+     * @throws BusinessRuleViolation SHIPMENT_NOT_FOUND
+     */
     private function lockedShipment(Order $o): Shipment
     {
         return Shipment::query()->where('order_id', $o->id)->lockForUpdate()->first()

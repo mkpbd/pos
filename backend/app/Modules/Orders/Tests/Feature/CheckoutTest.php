@@ -284,6 +284,9 @@ class CheckoutTest extends TestCase
         $this->browse('GET', $this->storeUrl('checkout/options'))->assertOk()->assertJsonPath('data', [
             'available' => false,
             'reason' => 'cart_empty',
+            // BD3: home delivery is possible; no pickup points set up.
+            'delivery_available' => true,
+            'pickup_points' => [],
             'guest_checkout' => true,
             'payment_methods' => [
                 ['code' => 'cod', 'display_name' => 'Cash on delivery', 'instructions_preview' => null],

@@ -95,7 +95,7 @@ use LogicException;
     // BD2a: the delivery fee breakdown.
     'shipping_base_fee', 'shipping_area_adjustment', 'shipping_weight_fee',
     // BD3: click & collect.
-    'fulfilment', 'pickup_point_id', 'pickup_point_name',
+    'fulfilment', 'pickup_point_id', 'pickup_point_name', 'ready_at',
 ])]
 class Order extends Model
 {

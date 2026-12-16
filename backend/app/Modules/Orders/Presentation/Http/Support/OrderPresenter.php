@@ -118,8 +118,9 @@ class OrderPresenter
             'tax_total' => (string) $order->tax_total,
             'shipping_total' => (string) $order->shipping_total,
             'shipping_discount' => (string) $order->shipping_discount,
-            // BD2a: the delivery method's fee before free_over / promotions, explained (null before BD2a).
-            'shipping_breakdown' => $order->shipping_base_fee === null ? null : [
+            // BD2a: the delivery method's fee before free_over / promotions, explained (null before BD2a
+            // and for BD3 pickup orders, which have no delivery fee).
+            'shipping_breakdown' => $order->shipping_base_fee === null || $order->fulfilment === Order::FULFILMENT_PICKUP ? null : [
                 'base_fee' => (string) $order->shipping_base_fee,
                 'area_adjustment' => (string) $order->shipping_area_adjustment,
                 'weight_fee' => (string) $order->shipping_weight_fee,

@@ -4,6 +4,13 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Fixed — Click & collect orders
+
+- **Ready for pickup** did not work: the time the order became ready could not be saved. On a development machine the button answered with a server error; in production the order moved on without its ready time.
+- Sending a pickup order by courier is refused with "collected at …" (`PICKUP_ORDER`) whichever courier is chosen. Before, an unknown courier was reported instead.
+- A pickup order has no delivery fee breakdown (`shipping_breakdown: null`), as documented. Before, it was sent as zeros.
+- Tests: who may read layaways and pickup points is now tested, and the route check lists them. Permissions are unchanged.
+
 ### MC1 — A product can be in several categories
 
 - Product form: **Category** is now a searchable list where one or more categories can be ticked. The first one is the **main** category; the star next to another makes that one main.

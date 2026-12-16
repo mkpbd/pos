@@ -167,4 +167,30 @@ class LayawayTest extends TestCase
     {
         return (string) DB::table('stock_levels')->where('store_id', $storeId)->where('variant_id', $variant->id)->sum('quantity');
     }
+
+    public function test_reading_layaways_needs_till_or_sales_access(): void
+    {
+        ['admin' => $admin, 'organization' => $org, 'branch' => $branch] = $this->provisionTenant();
+        $rice = $this->sellable($org, 'Rice', '100.00');
+        $store = $this->mainStoreId($org);
+        $this->actingAsUser($admin);
+        $this->stockUp($store, $rice, '5');
+        $this->openSession($admin, $branch->id);
+        $id = $this->lay($this->cart($store, [[$rice, '1']], [['cash', '50']], [
+            'customer_id' => $this->customer($org, 'Rina')->id, 'due_date' => CarbonImmutable::now('Asia/Dhaka')->addDays(5)->toDateString(),
+        ]))->assertCreated()->json('data.id');
+        $urls = ['/api/v1/layaways/settings', '/api/v1/layaways', "/api/v1/layaways/{$id}"];
+
+        // pos.sell or sales.view.
+        foreach ([SystemRole::Cashier, SystemRole::Accountant] as $role) {
+            $this->actingAsUser($this->createUserWithRole($org, $role, [$branch->id]));
+            foreach ($urls as $url) {
+                $this->getJson($url)->assertOk();
+            }
+        }
+        $this->actingAsUser($this->createUserWithRole($org, SystemRole::InventoryManager, [$branch->id]));
+        foreach ($urls as $url) {
+            $this->getJson($url)->assertForbidden();
+        }
+    }
 }

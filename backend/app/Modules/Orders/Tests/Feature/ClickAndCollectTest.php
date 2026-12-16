@@ -14,6 +14,7 @@ use App\Modules\Orders\Tests\Concerns\BuildsCheckout;
 use App\Modules\Orders\Tests\Fakes\FakeSmsSender;
 use App\Modules\Shared\Tests\Concerns\InteractsWithTenancy;
 use App\Modules\Sms\Application\Contracts\SmsSender;
+use App\Modules\Users\Domain\Roles\SystemRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -115,6 +116,7 @@ class ClickAndCollectTest extends TestCase
         $this->assertSame($this->uttara['id'], $preview['pickup_point_id']);
         $this->assertSame(['0.00', '0.00', '900.00', 'cod', null, []], [$preview['shipping_total'], $preview['cod_fee'], $preview['total'], $preview['payment_method'], $preview['shipping_method_id'], $preview['shipping_methods']]);
         $this->assertNull($preview['cod_advance']);
+        $this->assertNull($preview['shipping_breakdown']);
 
         // Placed with the contact only: no address, no delivery method.
         $placed = $this->placeOrder([
@@ -174,7 +176,7 @@ class ClickAndCollectTest extends TestCase
         $this->assertSame(['pickup', 'Uttara shop', 'Collected'], [$row['fulfilment'], $row['pickup_point_name'], $row['status_label']]);
         $this->asVisitor();
         $this->clearBrowser();
-        $this->browse('GET', $this->storeUrl('track-order?number='.$order->number.'&phone=01712345678'))->assertOk()->assertJsonPath('data.status', 'delivered');
+        $this->browse('GET', $this->storeUrl('orders/track?number='.$order->number.'&phone=01712345678'))->assertOk()->assertJsonPath('data.status', 'delivered');
     }
 
     public function test_delivery_orders_cannot_be_marked_ready_and_pickup_needs_an_open_pickup_point(): void
@@ -204,5 +206,19 @@ class ClickAndCollectTest extends TestCase
         // Another organization's store cannot carry a pickup point.
         $this->postJson('/api/v1/shipping/pickup-points', ['store_id' => $this->uttaraStoreId, 'name' => 'Theirs'])
             ->assertStatus(422)->assertJsonStructure(['error' => ['details' => ['store_id']]]);
+    }
+
+    public function test_pickup_points_are_read_with_shipping_or_web_order_access(): void
+    {
+        $org = $this->tenant['organization'];
+        $url = '/api/v1/shipping/pickup-points';
+
+        // web_orders.view reads; only shipping.manage changes.
+        $this->actingAsUser($this->createUserWithRole($org, SystemRole::Accountant));
+        $this->getJson($url)->assertOk()->assertJsonCount(1, 'data.pickup_points');
+        $this->patchJson("{$url}/{$this->uttara['id']}", ['name' => 'X'])->assertForbidden();
+
+        $this->actingAsUser($this->createUserWithRole($org, SystemRole::Cashier));
+        $this->getJson($url)->assertForbidden();
     }
 }

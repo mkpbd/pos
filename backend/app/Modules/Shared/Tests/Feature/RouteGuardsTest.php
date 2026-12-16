@@ -101,8 +101,9 @@ class RouteGuardsTest extends TestCase
         'Any of several permissions, checked in the controller' => [
             'GET api/v1/cash-registers', 'GET api/v1/customers/{customerId}/statement', 'POST api/v1/customers/{customer}/due-reminder',
             'GET api/v1/inventory/stocktakes', 'GET api/v1/inventory/stocktakes/{stocktake}', 'GET api/v1/inventory/stocktakes/{stocktake}/lines',
+            'GET api/v1/layaways', 'GET api/v1/layaways/settings', 'GET api/v1/layaways/{layaway}',
             'GET api/v1/loyalty/settings', 'GET api/v1/loyalty/balances', 'GET api/v1/loyalty/customers/{customerId}',
-            'GET api/v1/pos/drawer-openings', 'GET api/v1/return-reasons', 'GET api/v1/shipping/areas', 'GET api/v1/shipping/couriers',
+            'GET api/v1/pos/drawer-openings', 'GET api/v1/return-reasons', 'GET api/v1/shipping/areas', 'GET api/v1/shipping/couriers', 'GET api/v1/shipping/pickup-points',
             'GET api/v1/shipping/zones', 'POST api/v1/web-orders/quote', 'POST api/v1/web-orders/{webOrder}/cancel',
         ],
         'Purchasing approvals and requisitions: requester / approver permissions per action (PurchasingRules::requireAny)' => [
