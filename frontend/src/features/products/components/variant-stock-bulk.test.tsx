@@ -430,6 +430,31 @@ describe('Variant grid quantity column', () => {
     expect(screen.getByTestId('typed-total')).toHaveTextContent('0')
   })
 
+  it('fills every row from the "Same for all" cell and saves them with Enter', async () => {
+    const user = userEvent.setup()
+    const sent = mockProduct(polo())
+    renderRoutes(routes, '/products/p-1')
+    await screen.findByRole('table', { name: 'Variant grid' })
+    await chooseStore(user)
+
+    await user.type(screen.getByLabelText('Same quantity for every variant'), '12')
+    expect(qty('S')).toHaveValue('12')
+    expect(qty('M')).toHaveValue('12')
+    expect(qty('L')).toHaveValue('12')
+    expect(screen.getByTestId('typed-total')).toHaveTextContent('36')
+    // One row can still differ.
+    await user.clear(qty('L'))
+    await user.type(qty('L'), '5')
+    expect(screen.getByTestId('typed-total')).toHaveTextContent('29')
+
+    await user.click(screen.getByLabelText('Same quantity for every variant'))
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('Stock updated (adjustment ADJ-000009).'))
+    expect(sent).toEqual([{ store_id: 's-1', reason: 'correction', note: 'Variant grid', lines: [{ variant_id: 'v-s', quantity: '12' }, { variant_id: 'v-m', quantity: '12' }, { variant_id: 'v-l', quantity: '5' }] }])
+    expect(screen.getByLabelText('Same quantity for every variant')).toHaveValue('')
+    expect(qty('S')).toHaveValue('')
+  })
+
   it('asks for the store and for a valid quantity before anything is sent', async () => {
     const user = userEvent.setup()
     const sent = mockProduct(polo())

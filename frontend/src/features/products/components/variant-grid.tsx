@@ -149,6 +149,8 @@ export function VariantGrid({ product, onDirtyChange }: Props) {
   const [generateError, setGenerateError] = useState<string | null>(null)
   /** ST2c: rows whose packs, quantity breaks and branch prices are open. */
   const [expanded, setExpanded] = useState<Set<number>>(new Set())
+  /** What was typed in the "same quantity for all" cell above the quantity column. */
+  const [sameQty, setSameQty] = useState('')
   const tableRef = useRef<HTMLDivElement>(null)
 
   // Structural values (ids, combinations) only change through generate/reset, which re-render via `variants.fields`.
@@ -384,6 +386,7 @@ export function VariantGrid({ product, onDirtyChange }: Props) {
           onSuccess: (adjustment) => {
             toast.success(t('products.adjust.done', { number: adjustment.number }))
             lines.forEach((l) => quantities.setValue(`add.${l.variant_id}`, ''))
+            setSameQty('')
             if (from && document.activeElement === from) {
               const cells = [...(tableRef.current?.querySelectorAll<HTMLInputElement>('input[data-col="opening_stock"]') ?? [])]
               cells[cells.indexOf(from) + 1]?.focus()
@@ -430,6 +433,7 @@ export function VariantGrid({ product, onDirtyChange }: Props) {
         onSuccess: (saved) => {
           toast.success(t('products.grid.saved'))
           setSelected(new Set())
+          setSameQty('')
           form.reset({ ...toGridValues(saved), stock_store_id: values.stock_store_id })
         },
         onError: (error) => {
@@ -451,6 +455,15 @@ export function VariantGrid({ product, onDirtyChange }: Props) {
 
   /** New rows exist only once the grid is saved, so their quantities save the grid (which then saves the rest). */
   const saveTyped = (from?: HTMLInputElement) => (hasOpening() ? onSubmit() : saveQuantities(from))
+  /** Puts one quantity in the quantity cell of every live row: saved rows add it, new rows take it as opening stock. */
+  const fillQuantity = (value: string) => {
+    setSameQty(value)
+    form.getValues('variants').forEach((r, i) => {
+      if (r.removed) return
+      if (r.id) quantities.setValue(`add.${r.id}`, value)
+      else form.setValue(`variants.${i}.opening_stock`, value, { shouldDirty: true })
+    })
+  }
 
   const rowError = (i: number, key: string): string | undefined => {
     const row = errors.variants?.[i] as Record<string, { message?: string } | undefined> | undefined
@@ -636,6 +649,35 @@ export function VariantGrid({ product, onDirtyChange }: Props) {
                   <th scope="col" className="px-2 py-2 font-medium">{t('products.grid.active')}</th>
                   <th scope="col" className="px-2 py-2 font-medium whitespace-nowrap">{t('products.grid.packsPrices')}</th>
                 </tr>
+                {canTypeQuantity && liveRows.length > 1 && (
+                  <tr className="border-t">
+                    <td className="sticky left-0 z-10 w-9 min-w-9 bg-muted px-2 py-1.5" />
+                    <td className="sticky left-9 z-10 bg-muted px-2 py-1.5 text-left whitespace-nowrap">{t('products.grid.sameQty')}</td>
+                    {columns.map((c) => (
+                      <td key={c.key} className="px-1 py-1.5">
+                        {c.key === 'opening_stock' && (
+                          <Input
+                            aria-label={t('products.grid.sameQtyLabel')}
+                            className={cn('h-8 bg-background px-2 text-right tabular-nums', c.width)}
+                            inputMode="decimal"
+                            placeholder={t('products.grid.sameQtyPlaceholder')}
+                            value={sameQty}
+                            readOnly={addStock.isPending}
+                            onChange={(e) => fillQuantity(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key !== 'Enter') return
+                              // Enter saves the quantities, like Enter in the column below, and never submits the grid form by itself.
+                              e.preventDefault()
+                              if (!e.repeat && hasQuantities()) saveTyped()
+                            }}
+                          />
+                        )}
+                      </td>
+                    ))}
+                    {showStock && <td />}
+                    <td colSpan={2} />
+                  </tr>
+                )}
               </thead>
               <tbody>
                 {variants.fields.map((field, i) => {
