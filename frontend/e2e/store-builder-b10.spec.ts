@@ -269,9 +269,11 @@ test.describe('theme fonts', () => {
     return state
   }
 
-  test('pick fonts with English and Bangla samples, set Bangla spacing, upload, use and delete your own font', async ({ page }) => {
+  test('pick fonts with English and Bangla samples, set Bangla spacing, upload, use and delete your own font', async ({ page, isMobile }) => {
     const state = await mockTheme(page)
     await page.goto('/admin/storefront/theme')
+    // UX2: phones fold the theme's cards; "Parts of the theme" opens one.
+    if (isMobile) await page.getByRole('navigation', { name: 'Parts of the theme' }).getByRole('button', { name: 'Fonts' }).click()
     await expect(page.getByTestId('font-sample-heading')).toContainText('Welcome to our shop')
     await expect(page.getByTestId('font-sample-heading')).toContainText('আমাদের দোকানে স্বাগতম')
 
@@ -315,10 +317,11 @@ test.describe('theme fonts', () => {
     expect(state.deletes).toHaveLength(1)
   })
 
-  test('a font in use can’t be deleted and says where it is used', async ({ page }) => {
+  test('a font in use can’t be deleted and says where it is used', async ({ page, isMobile }) => {
     const state = await mockTheme(page)
     state.fonts = [shonar]
     await page.goto('/admin/storefront/theme')
+    if (isMobile) await page.getByRole('navigation', { name: 'Parts of the theme' }).getByRole('button', { name: 'Fonts' }).click()
     const item = page.getByTestId('custom-font')
     await expect(item).toContainText('Used for Bangla headings (draft)')
     await expect(item.getByRole('button', { name: 'Delete Shonar' })).toBeDisabled()

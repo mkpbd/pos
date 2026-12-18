@@ -1,4 +1,5 @@
 import { expect, test, type FrameLocator, type Page } from '@playwright/test'
+import { openPanel } from './builder-rail.ts'
 
 /*
  * B12 editor B on a mocked backend: several items selected → the Common style form (one change
@@ -123,7 +124,7 @@ async function open(page: Page) {
   await page.setViewportSize({ width: 1600, height: 1000 })
   await page.goto(`/admin/storefront/builder/${DOC_ID}`)
   await expect(canvas(page).getByRole('heading', { name: 'Welcome to Green Basket' })).toBeVisible({ timeout: 30_000 })
-  await page.getByRole('tab', { name: 'Layers' }).click()
+  await openPanel(page, 'Layers')
   return backend
 }
 

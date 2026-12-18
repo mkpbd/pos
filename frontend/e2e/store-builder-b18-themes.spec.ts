@@ -1,4 +1,5 @@
 import { expect, test, type FrameLocator, type Page } from '@playwright/test'
+import { miniMenu } from './builder-rail.ts'
 
 /*
  * B18 §4 on a mocked backend: Motion themes (toolbar "Motion" and Ctrl+K "Apply motion theme";
@@ -122,7 +123,7 @@ test.describe('B18 motion themes and timeline', () => {
 
   test('apply Festive from the toolbar: one undo step, the top stays still, own motion kept', async ({ page }) => {
     const b = await openEditor(page)
-    await page.getByTestId('motion-menu-button').click()
+    await page.getByTestId('view-menu-button').click()
     await page.getByTestId('motion-themes-button').click()
     const dialog = page.getByRole('dialog', { name: 'Motion for this page' })
     await expect(dialog.getByRole('switch', { name: 'Keep my own animations' })).toBeChecked()
@@ -164,7 +165,7 @@ test.describe('B18 motion themes and timeline', () => {
   test('timeline from the section toolbar: keyboard and drag change the timing (snapped to 50 ms)', async ({ page }) => {
     const b = await openEditor(page)
     // Give the section's parts a theme first, so they have bars.
-    await page.getByTestId('motion-menu-button').click()
+    await page.getByTestId('view-menu-button').click()
     await page.getByTestId('motion-themes-button').click()
     const dialog = page.getByRole('dialog', { name: 'Motion for this page' })
     await dialog.getByTestId('motion-theme-calm').click()
@@ -172,9 +173,9 @@ test.describe('B18 motion themes and timeline', () => {
     await expect.poll(() => motionOf(b.content, 'e_story_h')?.entrance, { timeout: 10_000 }).toBe('fade')
 
     await canvas(page).getByRole('heading', { name: 'Fresh every morning' }).click()
-    await page.getByTestId('mini-toolbar').getByRole('button', { name: /^Select the/ }).click()
-    await page.getByTestId('mini-toolbar').getByRole('button', { name: /^Select the/ }).click()
-    await page.getByTestId('mini-toolbar').getByRole('button', { name: 'Motion timeline' }).click()
+    await miniMenu(page, /^Select the/)
+    await miniMenu(page, /^Select the/)
+    await miniMenu(page, 'Motion timeline')
 
     const timeline = page.getByRole('region', { name: /Motion timeline/ })
     await expect(timeline).toBeVisible()

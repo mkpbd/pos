@@ -84,7 +84,7 @@ async function mockBackend(page: Page) {
   )
 }
 
-test('changes a theme colour, saves it as a draft (store unchanged), then publishes it', async ({ page }) => {
+test('changes a theme colour, saves it as a draft (store unchanged), then publishes it', async ({ page, isMobile }) => {
   await mockBackend(page)
   const liveWrites: string[] = []
   page.on('request', (r) => {
@@ -93,6 +93,8 @@ test('changes a theme colour, saves it as a draft (store unchanged), then publis
   await page.goto('/admin/storefront/theme')
 
   await expect(page.getByTestId('theme-status')).toContainText('Live')
+  // UX2: on phones the theme cards are folded until their title is tapped.
+  if (isMobile) for (const name of ['Colours', 'Store palette', 'Text sizes']) await page.getByRole('button', { name, exact: true, expanded: false }).click()
   await page.getByRole('button', { name: /^Primary: #f59e0b/ }).click()
   await page.getByLabel('Primary hex value').fill('#a35a00')
   await page.keyboard.press('Escape')
@@ -132,7 +134,7 @@ test('builds a menu with a child item and saves the tree', async ({ page }) => {
   await page.getByRole('button', { name: 'Add item' }).click()
   await page.getByLabel('Item 1 label').fill('Boys')
   await page.getByLabel('Item 1 link', { exact: true }).fill('/boys')
-  await page.getByRole('button', { name: 'Add child to Item 1' }).click()
+  await page.getByRole('button', { name: 'Add a sub menu under Item 1' }).click()
   await page.getByLabel('Item 1.1 label').fill('Shirts')
   await page.getByLabel('Item 1.1 link', { exact: true }).fill('/boys/shirts')
 

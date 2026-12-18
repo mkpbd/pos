@@ -165,8 +165,10 @@ test('a requester raises and submits a purchase requisition', async ({ page }) =
   await page.getByPlaceholder('Name, SKU or barcode').fill('rice')
   await page.getByRole('option', { name: /Miniket Rice/ }).click()
   await page.getByLabel('Quantity of line 1').fill('25')
-  await expect(page.getByLabel('Estimated unit cost of line 1')).toHaveValue('60')
-  await expect(page.getByText('Preferred supplier Local Mills')).toBeVisible()
+  // A requester without products.view_cost does not see the cost; it is still filled from the catalog.
+  await expect(page.getByLabel('Estimated unit cost of line 1')).toHaveCount(0)
+  await expect(page.getByText('Cost: from the catalog')).toBeVisible()
+  await expect(page.getByText('Supplier: Local Mills')).toBeVisible()
   await page.getByRole('button', { name: 'Save & submit' }).click()
 
   await expect(page).toHaveURL(/\/admin\/purchasing\/requisitions\/pr-9$/)
@@ -247,5 +249,5 @@ test('saves the approval limits', async ({ page }) => {
   await auto.fill('15000')
   await page.getByRole('button', { name: 'Save limits' }).click()
   await expect(page.getByText('Approval limits saved.')).toBeVisible()
-  expect(captured.bodies.settings).toEqual({ auto_approve_limit: '15000', manager_limit: '100000', require_po_approval: true })
+  expect(captured.bodies.settings).toEqual({ auto_approve_limit: '15000', manager_limit: '100000', require_po_approval: true, price_tolerance_percent: '2', inspection_required: false })
 })

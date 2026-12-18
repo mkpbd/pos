@@ -207,6 +207,7 @@ test('change the alerts and due reminder schedule', async ({ page, isMobile }) =
   expect(state.alertPatches).toEqual([{
     daily_summary: true, daily_summary_hour: 20, expiry_alert_days: 30, register_open_hours: 12,
     due_reminders: 'weekly', due_reminder_weekday: 5, due_reminder_min: '500',
+    purchase_orders_overdue: true, supplier_bills_due: true, supplier_bills_days_ahead: 3, write_offs_pending: true,
   }])
 })
 

@@ -148,5 +148,5 @@ test('saves the replenishment settings', async ({ page }) => {
   await coverage.fill('21')
   await page.getByRole('button', { name: 'Save settings' }).click()
   await expect(page.getByText('Replenishment settings saved.')).toBeVisible()
-  expect(captured.settings).toEqual({ source_store_id: 's-2', coverage_days: 21, velocity_days: 30, safety_days: 3 })
+  expect(captured.settings).toEqual({ source_store_id: 's-2', coverage_days: 21, velocity_days: 30, safety_days: 3, forecast_method: 'seasonal', trend_min: '0.5', trend_max: '2' })
 })

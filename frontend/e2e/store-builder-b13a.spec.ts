@@ -1,4 +1,5 @@
 import { expect, test, type FrameLocator, type Page } from '@playwright/test'
+import { openPanel } from './builder-rail.ts'
 
 /*
  * B13 editor A on a mocked backend: Advanced → "Who sees this" (rules in plain words, saved with the
@@ -134,7 +135,7 @@ test.describe('B13 who sees this (editor)', () => {
     await expect(page.getByTestId('audience-badge-e_buy')).toHaveText('New visitors')
     await expect(page.getByTestId('audience-badge-e_story')).toHaveCount(0)
 
-    await page.getByRole('tab', { name: 'Layers' }).click()
+    await openPanel(page, 'Layers')
     await expect(page.getByTestId('layer-audience-e_title')).toHaveAttribute('aria-label', 'Who sees this: Only on phones')
     await expect(page.getByTestId('layer-audience-e_buy')).toHaveAttribute('title', 'Who sees this: Only new visitors')
   })
@@ -147,6 +148,8 @@ test.describe('B13 who sees this (editor)', () => {
     await expect(title).toHaveAttribute('data-b-audience', '')
     await expect(title).not.toHaveAttribute('data-b-audience-out', '')
 
+    // B23b: Preview as is in the View menu.
+    await page.getByTestId('view-menu-button').click()
     await page.getByTestId('preview-as-button').click()
     const panel = page.getByTestId('preview-as-panel')
     await expect(panel.getByText('2 parts of this page have a “Who sees this” rule.')).toBeVisible()
@@ -164,6 +167,7 @@ test.describe('B13 who sees this (editor)', () => {
     await expect(title).not.toHaveAttribute('data-b-audience-out', '')
 
     await page.keyboard.press('Escape')
+    if (!(await page.getByTestId('view-menu').isVisible())) await page.getByTestId('view-menu-button').click()
     await expect(page.getByTestId('preview-as-button')).toContainText('Returning visitor · guest')
     await page.getByTestId('preview-as-button').click()
     await page.getByTestId('preview-as-panel').getByRole('radio', { name: /Show everything/ }).check()

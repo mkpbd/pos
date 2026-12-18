@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type FrameLocator, type Page } from '@playwright/test'
+import { openPanel } from './builder-rail.ts'
 
 /*
  * B19 editor A (Scroll stories: scroll controls) on a mocked backend: the Style tab's Scroll group
@@ -123,7 +124,7 @@ function findNode(content: Content, id: string): AnyNode | undefined {
 const saved = (b: Backend, id: string) => (b.puts.at(-1) ? findNode(b.puts.at(-1)!, id) : undefined)
 
 async function selectLayer(page: Page, id: string, name: RegExp) {
-  await page.getByRole('tab', { name: 'Layers' }).click()
+  await openPanel(page, 'Layers')
   await page.getByTestId(`layer-${id}`).getByRole('button', { name }).click()
 }
 
@@ -251,7 +252,7 @@ test('page check: a scroll effect on the top picture, removed with one click', a
 test('motion theme Lively: sections below the first rise as you scroll, the first stays still', async ({ page }) => {
   const b = await mockBackend(page)
   await openEditor(page)
-  await page.getByTestId('motion-menu-button').click()
+  await page.getByTestId('view-menu-button').click()
   await page.getByTestId('motion-themes-button').click()
   const dialog = page.getByRole('dialog', { name: 'Motion for this page' })
   await dialog.getByTestId('motion-theme-lively').click()

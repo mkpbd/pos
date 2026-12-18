@@ -4,6 +4,29 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Full Playwright run, fixes and the product entry guide
+
+#### Fixed
+- **Seeding:** `php artisan migrate --seed` stopped in `DemoReportsSeeder` since REG1 (it closed register sessions with the old arguments). It now passes the counted cash and note as the action expects.
+- **Page builder:** a rich text field in the inspector could crash the editor ("Cannot read properties of null (reading 'cached')"). After its lazy form loaded, the field read an editor that was already destroyed. The page then showed the error screen and autosave stopped. The field now skips a destroyed editor.
+
+#### Tests
+- Mocked Playwright suite: 92 tests had drifted from the UI since the last run on 27 Nov, and all of them are updated. The changes were:
+  - B23/B24 page-builder rail, View and ⋯ menus, Easy mode, and Bangla screens (shared helpers in `e2e/builder-rail.ts`);
+  - UX2 Online store groups and phone folds;
+  - SC8 purchase lines in packs;
+  - AC cost visibility;
+  - new settings fields, the menu "Add sub menu" button, and the variant grid's Total row.
+- The phone notice test of the page builder is removed: B24d replaced the notice with the quick editor, which is covered in Vitest.
+- New: `ux3-product-entry.spec.ts` (mocked, desktop and phone): opening stock, a shop barcode, Create & add another, and bulk Add to categories.
+- New full-stack test in `integration.spec.ts`: the same features against the real backend, including a copy and the API checks.
+- Full-stack fixes: stock column index (Location column), exact product links (the Edit link), and the GRN total. The test backend also needs `QUEUE_CONNECTION=sync` and `POS_PG_BIN`; see TESTING_GUIDE.
+- Result: mocked 661 passed, 336 skipped. One load flake passed 10/10 on repeat. Full-stack: 29/29 on desktop on a fresh `pos_e2e` seed. Vitest: 4321 passed. Backend: 2644 passed, 1 skipped.
+
+#### Docs
+- New Bangla guide [docs/manual/PRODUCT_ENTRY.bn.md](docs/manual/PRODUCT_ENTRY.bn.md) with 11 screenshots (`images/78`–`88`). It covers the new category from the form, profit %, the shop barcode, opening stock, Create & add another, duplicate hints, Copy, bulk Add to categories, and the phone layout.
+- USER_MANUAL.bn.md §8 links to it (new §8.8). The pictures come from `e2e/manual-product-entry.spec.ts` (`MANUAL_SHOTS=1` with the full-stack backend).
+
 ### MC2 — Add many products to categories at once
 
 - Products → select products → **Edit selected** has **Add to categories**: one or more categories are added to every chosen product, and the categories it has stay. A product without a category gets the first one as its main category. The existing field is now called **Main category**.

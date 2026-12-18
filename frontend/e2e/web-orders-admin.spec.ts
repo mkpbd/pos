@@ -284,7 +284,7 @@ test('manages couriers in the shipping settings', async ({ page }) => {
   await page.route('**/api/v1/shipping/zones', (route) => route.fulfill({ json: envelope([]) }))
 
   await page.goto('/admin/storefront/shipping')
-  await page.getByRole('navigation', { name: 'Shipping settings' }).getByRole('link', { name: 'Couriers' }).click()
+  await page.getByRole('navigation', { name: 'Online store sections' }).getByRole('link', { name: 'Couriers' }).click()
   await expect(page.getByRole('table', { name: 'Couriers' })).toContainText('Pathao')
   await page.getByRole('button', { name: 'New courier' }).click()
   const dialog = page.getByRole('dialog', { name: 'New courier' })

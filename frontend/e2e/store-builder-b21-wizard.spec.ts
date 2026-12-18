@@ -1,4 +1,5 @@
 import { expect, test, type FrameLocator, type Page } from '@playwright/test'
+import { miniMenu, openPanel } from './builder-rail.ts'
 
 /*
  * B21 Easy building (Editor A) on a mocked backend: "Build it for me" from the Page builder screen
@@ -211,9 +212,9 @@ test.describe('B21 easy building (editor A)', () => {
 
   test('Try another layout: picture left / above, cards as a list, and undo — nothing is lost', async ({ page }) => {
     const b = await openEditor(page)
-    await page.getByRole('tab', { name: 'Layers' }).click()
+    await openPanel(page, 'Layers')
     await page.getByTestId('layer-s_hero').locator('[data-layer-id]').click()
-    await page.getByTestId('mini-toolbar').getByRole('button', { name: 'Try another layout' }).click()
+    await miniMenu(page, 'Try another layout')
     const panel = page.getByTestId('layout-variants')
     await expect(panel.getByRole('button', { name: /Picture on the right/ })).toHaveAttribute('aria-pressed', 'true')
     await expect(panel.getByRole('button', { name: /Picture behind the text/ })).toBeVisible()

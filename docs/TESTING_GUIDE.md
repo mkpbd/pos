@@ -363,6 +363,17 @@ Notes for the full-stack run:
 - **Timezone window — resolved in X1.** Until X1 the POS/back-office specs failed between 00:00 and 06:00 Asia/Dhaka: the application clock is UTC (`config/app.php`, unchanged), so the server's "today" was still yesterday and the GRN form's invoice date (the browser's local date) failed "before or equal to today". Business-date checks now use today in the organization's timezone (`OrganizationDate`; GRN invoice and manufacturing dates, supplier payments, expenses; COD remittances already did), covered by `PurchasingWorkflowTest::test_business_dates_follow_the_organization_timezone_not_the_utc_clock`; the suite passed at 00:45 Dhaka. The suite can run at any hour; do not force the browser to UTC (the sales list's "today" filter uses the organization's timezone).
 - The storefront runs on the Vite host (`localhost:5173`, listed in `SANCTUM_STATEFUL_DOMAINS`), so browser requests there are usually made stateful by Sanctum and `storefront.session` steps aside. The production path — a storefront host that is not stateful, with its own session, CSRF and 419 — is covered by the backend `CustomerSessionTest`.
 
+**Run of 18 Dec 2026 (UX3/MC2)** — the first run since 27 Nov:
+- **Mocked suite:** 92 tests failed, the same 92 on a rerun, all UI drift. After the fixes: 661 passed, 336 skipped (the mobile skips and the opt-in full-stack specs). One load flake (`storefront-assistant-admin-ai2b`) passed 10/10 with `--repeat-each=5`.
+- **Full-stack:** 29/29 on desktop on a fresh `pos_e2e` seed (backend `php -S` on `:8031`, `E2E_PORT=5186`), including the new UX3/MC2 product entry test.
+- **Extra environment for the test backend:** besides the variables above, set the following.
+  - `QUEUE_CONNECTION=sync`: the G1b test asserts the `sync` driver, and the ST1 import is validated by a queued job.
+  - `POS_PG_BIN` to the PostgreSQL 18 `bin` folder (locally `C:/Program Files/PostgreSQL/18/bin`): G1b's backup calls `pg_dump`, and `php -S` does not have it on `PATH`.
+  - Add the demo hosts to `SANCTUM_STATEFUL_DOMAINS` for the port in use, e.g. `localhost:5186,127.0.0.1:5186,*.shop.localhost:5186`.
+- **Finding every failure at once:** the spec is serial, so one failure skips the rest. Copy it once with `mode: 'serial'` removed, run the copy on a fresh seed with `--workers=1` (same order), fix, then reseed and run the real serial spec.
+- **Admin product list:** each row has an "Edit <name>" link, so `getByRole('link', { name })` needs `exact: true`. The stock table has a Location column, so on hand is `cell.nth(3)`.
+- **Doc screenshots** for [manual/PRODUCT_ENTRY.bn.md](manual/PRODUCT_ENTRY.bn.md): `MANUAL_SHOTS=1 E2E_BACKEND=1 npx playwright test e2e/manual-product-entry.spec.ts --workers=1` against the same backend. Both projects run: the phone picture comes from `mobile-chromium`.
+
 ## Definition of done per phase
 
 1. `php artisan migrate:fresh` succeeds on PostgreSQL, and succeeds a second time on the same database (trigger functions use `CREATE OR REPLACE FUNCTION`).

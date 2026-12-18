@@ -300,7 +300,7 @@ const themeDraft = (overrides: Record<string, unknown> = {}) => ({
   published: { version_id: 'v-1', number: 1, published_at: '2026-11-01T10:00:00Z' }, preview_url: null, custom_css: null, has_custom_css: false, ...overrides,
 })
 
-test('designs the product page in the theme: saved with the draft, listing columns kept, then published', async ({ page }) => {
+test('designs the product page in the theme: saved with the draft, listing columns kept, then published', async ({ page, isMobile }) => {
   await mockShell(page, MANAGER)
   await page.route('**/api/v1/storefront/theme/presets', (route) => route.fulfill({ json: envelope([]) }))
   await page.route('**/api/v1/storefront/theme/draft', (route) =>
@@ -313,6 +313,8 @@ test('designs the product page in the theme: saved with the draft, listing colum
   )
 
   await page.goto('/admin/storefront/theme')
+  // UX2: on phones the theme cards are folded until their title is tapped.
+  if (isMobile) await page.getByRole('button', { name: 'Product page', exact: true, expanded: false }).click()
   const card = page.getByRole('region', { name: 'Product page' })
   await expect(card.getByRole('radio', { name: 'Photos on the left' })).toBeChecked()
   // Owners click the option cards (the radios inside are visually hidden).

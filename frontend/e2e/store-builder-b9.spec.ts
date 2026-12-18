@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type FrameLocator, type Page } from '@playwright/test'
+import { openPanel } from './builder-rail.ts'
 
 /*
  * B9 editor B on a mocked backend: Page settings → Search & sharing (counters, live Google and
@@ -132,7 +133,7 @@ function findNode(content: Content, id: string): AnyNode | undefined {
 }
 
 async function selectLayer(page: Page, id: string, name: RegExp) {
-  await page.getByRole('tab', { name: 'Layers' }).click()
+  await openPanel(page, 'Layers')
   await page.getByTestId(`layer-${id}`).getByRole('button', { name }).click()
 }
 
@@ -231,7 +232,7 @@ test('AI writer: the reason when AI is off instead of the buttons', async ({ pag
   await openEditor(page)
   await selectLayer(page, 'e_heading', /^Heading/)
   await expect(inspector(page).getByTestId('ai-writer-off')).toContainText('Write with AI is off')
-  await expect(inspector(page).getByRole('button', { name: 'Write with AI' })).toHaveCount(0)
+  await expect(inspector(page).getByRole('button', { name: 'Write with AI', exact: true })).toHaveCount(0)
   expect(b.aiRequests).toHaveLength(0)
 })
 
@@ -270,7 +271,9 @@ test('Animation: new entrance, every time, attention loop, hover effect; section
 
   await selectLayer(page, 's_story', /^Section/)
   await inspector(page).getByRole('tab', { name: 'Style' }).click()
-  await inspector(page).getByRole('button', { name: 'Animation', exact: true }).click()
+  // The inspector remembers open groups between selections: open Animation only when it is closed.
+  const animation = inspector(page).getByRole('button', { name: 'Animation', exact: true })
+  if ((await animation.getAttribute('aria-expanded')) !== 'true') await animation.click()
   const sectionGroup = inspector(page).getByTestId('motion-control')
   await expect(sectionGroup.getByTestId('loop-tiles')).toHaveCount(0)
   await sectionGroup.getByLabel('Elements inside, one after another', { exact: true }).fill('200')

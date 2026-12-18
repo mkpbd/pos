@@ -1,4 +1,5 @@
 import { expect, test, type FrameLocator, type Page } from '@playwright/test'
+import { openPanel } from './builder-rail.ts'
 
 /*
  * B13 editor B on a mocked backend: a section's ⋯ → "Test a different version" (version B next
@@ -163,7 +164,7 @@ test.describe('B13 editor B: A/B tests', () => {
 
   test('Test a different version: version B next to it, one version on the canvas, Layers grouping, one undo', async ({ page }) => {
     const b = await open(page, plain())
-    await page.getByRole('tab', { name: 'Layers' }).click()
+    await openPanel(page, 'Layers')
     const row = page.getByTestId('layer-s_hero')
     await row.hover()
     await row.getByRole('button', { name: /More actions/ }).click()
@@ -172,7 +173,7 @@ test.describe('B13 editor B: A/B tests', () => {
     const panel = page.getByTestId('ab-panel')
     await expect(panel.getByRole('article')).toBeVisible()
     await expect(panel.getByTestId('ab-status')).toHaveText('Not started')
-    await expect(toolbar(page).getByTestId('ab-tests-count')).toHaveText(/1/)
+    await expect(page.getByTestId('left-rail').getByTestId('ab-tests-count')).toHaveText(/1/)
     // Version B (the copy) is on the canvas, version A is not: the heading shows once.
     await expect(canvas(page).getByRole('heading', { name: 'Fresh mangoes today' })).toHaveCount(1)
     const switcher = page.getByRole('group', { name: /version shown on the canvas/ })
@@ -188,21 +189,21 @@ test.describe('B13 editor B: A/B tests', () => {
 
     // Layers groups the versions.
     await panel.getByRole('button', { name: 'Close A/B tests' }).click()
-    await page.getByRole('tab', { name: 'Layers' }).click()
+    await openPanel(page, 'Layers')
     await expect(page.getByTestId(/^ab-group-/)).toHaveCount(1)
     await expect(page.getByTestId('arm-tag-s_hero')).toContainText('Version A')
 
     // One undo removes the copy and the test.
     await toolbar(page).getByRole('button', { name: 'Undo' }).click()
     await expect(page.getByTestId(/^ab-group-/)).toHaveCount(0)
-    await expect(toolbar(page).getByTestId('ab-tests-count')).toHaveCount(0)
+    await expect(page.getByTestId('left-rail').getByTestId('ab-tests-count')).toHaveCount(0)
   })
 
   test('start, live results in plain words with a chart, and Keep B', async ({ page }) => {
     const b = await open(page, tested())
     // The canvas shows version A only.
     await expect(canvas(page).getByRole('heading', { name: 'Mangoes picked this morning' })).toHaveCount(0)
-    await toolbar(page).getByTestId('ab-tests-button').click()
+    await page.getByTestId('left-rail').getByTestId('ab-tests-button').click()
     const panel = page.getByTestId('ab-panel')
     await expect(panel.getByRole('heading', { name: 'A/B tests' })).toBeFocused()
 

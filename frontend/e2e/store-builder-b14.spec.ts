@@ -1,4 +1,5 @@
 import { expect, test, type FrameLocator, type Page } from '@playwright/test'
+import { openPanel } from './builder-rail.ts'
 
 /*
  * B14 editor on a mocked backend: the Page builder's "Store pages" group (design from the ready
@@ -73,8 +74,11 @@ test.describe('B14 store pages list', () => {
     await page.route('**/api/v1/storefront/builder/sample-context*', (route) => route.fulfill({ json: envelope({ context: null, sample: null, choices: [{ id: 'sample', label: 'Sample order' }] }) }))
     await page.goto('/admin/storefront/pages')
 
+    // UX2: phones fold the groups; "Go to a group" opens one.
+    if (isMobile) await page.getByRole('navigation', { name: 'Go to a group' }).getByRole('button', { name: /^Store pages/ }).click()
     const group = page.getByRole('region', { name: 'Store pages' })
-    await expect(group.getByTestId(/^store-page-row-/)).toHaveCount(7)
+    // Shop, category, brand, search, blog post, order, not found, cart and checkout.
+    await expect(group.getByTestId(/^store-page-row-/)).toHaveCount(9)
     const category = page.getByTestId('store-page-row-category')
     await expect(category.getByText(/Shoppers see your design/)).toBeVisible()
 
@@ -92,7 +96,11 @@ test.describe('B14 store pages list', () => {
     await expect(page).toHaveURL(/\/admin\/storefront\/builder\/d-order$/)
     expect(calls.create).toEqual({ kind: 'page', key: 'template:order', title: 'Order / thank you', from: 'starter' })
     // The editor is a desktop tool; there the order page previews with an order.
-    if (!isMobile) await expect(page.getByTestId('sample-picker')).toBeVisible({ timeout: 30_000 })
+    // B23b: the sample picker is in the View menu.
+    if (!isMobile) {
+      await page.getByTestId('view-menu-button').click({ timeout: 30_000 })
+      await expect(page.getByTestId('sample-picker')).toBeVisible()
+    }
   })
 })
 
@@ -216,6 +224,8 @@ test.describe('B14 store page designs in the editor', () => {
     })
     await expect(page.getByTestId('document-placement')).toContainText('every category page')
 
+    // B23b: the sample picker is in the View menu.
+    await page.getByTestId('view-menu-button').click()
     const picker = page.getByTestId('sample-picker')
     await expect(picker.getByTestId('sample-label')).toHaveText('Panjabi')
     await expect(canvas(page).getByRole('heading', { level: 1, name: 'Panjabi' })).toBeVisible({ timeout: 15_000 })
@@ -229,7 +239,7 @@ test.describe('B14 store page designs in the editor', () => {
     await expect(canvas(page).getByRole('heading', { level: 1, name: 'Saree' })).toBeVisible({ timeout: 15_000 })
 
     // The live text's inspector: the value with this sample, words before it saved into the draft.
-    await page.getByRole('tab', { name: 'Layers' }).click()
+    await openPanel(page, 'Layers')
     await page.getByTestId('layer-e_name01').locator('[data-layer-id]').click()
     const inspector = page.getByRole('complementary', { name: 'Inspector' })
     await expect(inspector.getByRole('heading', { name: 'Text from this page' })).toBeVisible()
@@ -239,7 +249,7 @@ test.describe('B14 store page designs in the editor', () => {
     await expect.poll(() => findType(b.content, 'dynamic_text')[0]?.props?.prefix, { timeout: 10_000 }).toBe('Shop ')
 
     // Add panel: the product list is on the page already; other pages' main parts aren't offered.
-    await page.getByRole('tab', { name: 'Add' }).click()
+    await openPanel(page, 'Add')
     await expect(page.getByTestId('add-product_listing')).toHaveAttribute('aria-disabled', 'true')
     await expect(page.getByTestId('add-blog_post_body')).toHaveCount(0)
     await expect(page.getByTestId('add-order_summary')).toHaveCount(0)
@@ -260,6 +270,7 @@ test.describe('B14 store page designs in the editor', () => {
     await page.getByRole('button', { name: /Add it: This store page needs its main part/ }).click()
     await expect.poll(() => findType(b.content, 'blog_post_body').length, { timeout: 10_000 }).toBe(1)
     await expect(issue).toHaveCount(0)
+    await page.getByTestId('view-menu-button').click()
     await expect(page.getByTestId('sample-picker')).toBeVisible()
   })
 })

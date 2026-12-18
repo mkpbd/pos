@@ -147,7 +147,7 @@ class DemoReportsSeeder extends Seeder
                         $this->returnOne($requestReturn, $manager, $lastSale);
                     }
                     $moment(21);
-                    $closeSession($manager->fresh(), $session->fresh(), $this->expectedCash($session->id), 'Demo shift');
+                    $closeSession($manager->fresh(), $session->fresh(), ['counted_cash' => $this->expectedCash($session->id), 'notes' => 'Demo shift']);
                 }
 
                 $this->webOrders($today, $products, $variant, $adminId, $at);

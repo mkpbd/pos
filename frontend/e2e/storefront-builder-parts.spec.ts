@@ -134,7 +134,7 @@ test('builder header and footer at 1366 px', async ({ page, isMobile }) => {
   await expect(siteFooter.getByText('Organic groceries.')).toHaveCount(0)
 })
 
-test('compact header with its drawer at 375 px, builder footer still shown', async ({ page }) => {
+test('the designed header in its phone layout at 375 px with its drawer, builder footer still shown', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 })
   await serveStore(page, bootstrap({ header, footer }), async (p) => {
     await p.route('**/api/v1/store/pages/about*', (route) => route.fulfill({ json: envelope(aboutPage) }))
@@ -143,12 +143,15 @@ test('compact header with its drawer at 375 px, builder footer still shown', asy
 
   const siteHeader = page.getByTestId('site-header')
   await expect(siteHeader).toBeVisible()
-  await expect(siteHeader).not.toHaveAttribute('data-header-style', 'builder')
-  await expect(page.getByTestId('builder-header')).toHaveCount(0)
+  // B22a: phones show the designed header in its phone layout (a compact row: logo, search, cart, menu).
+  await expect(siteHeader).toHaveAttribute('data-header-style', 'builder')
+  await expect(siteHeader).toHaveAttribute('data-header-device', 'mobile')
+  await expect(siteHeader.getByTestId('builder-header')).toBeVisible()
   await expect(siteHeader.getByRole('button', { name: 'Open search' })).toBeVisible()
-  // The drawer uses the store's menus.
+  // The drawer lists the header's menu (else the store's menus).
   await siteHeader.getByRole('button', { name: /menu/i }).click()
-  await expect(page.getByRole('dialog').getByRole('link', { name: 'Vegetables' })).toBeVisible()
+  await expect(page.getByRole('dialog').getByRole('link', { name: 'Fruits' })).toBeVisible()
+  await expect(page.getByRole('dialog').getByRole('link', { name: 'Vegetables' })).toHaveCount(0)
   await page.keyboard.press('Escape')
   await expect(page.getByTestId('site-footer')).toHaveAttribute('data-footer-style', 'builder')
 })

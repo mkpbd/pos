@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type FrameLocator, type Page, type Route } from '@playwright/test'
+import { openPanel } from './builder-rail.ts'
 
 /*
  * The visual store builder editor (B2) on a mocked backend: create the home page from the current
@@ -249,7 +250,7 @@ test('reorders, duplicates and hides in Layers; undo and redo', async ({ page })
   const b = await mockBackend(page, { exists: true })
   await openEditor(page, b)
   const frame = canvas(page)
-  await page.getByRole('tab', { name: 'Layers' }).click()
+  await openPanel(page, 'Layers')
 
   // Reorder: drag the button above the heading.
   const handle = page.getByRole('button', { name: /^Drag Button/ })
@@ -411,7 +412,7 @@ test('styles a section with a gradient; changes the heading size on mobile only'
   const frame = canvas(page)
 
   // Layers names sections after their content. Select the hero section; Style → Background → Gradient.
-  await page.getByRole('tab', { name: 'Layers' }).click()
+  await openPanel(page, 'Layers')
   await expect(page.getByTestId('layer-s_hero')).toHaveAttribute('aria-label', 'Section · Hero slider')
   await page.getByTestId('layer-s_hero').getByRole('button', { name: /^Section/ }).click()
   await page.getByRole('tab', { name: 'Style' }).click()
@@ -446,7 +447,7 @@ test('drags a column divider: widths snap to 5 %, one undo step, the autosave ca
   await page.setViewportSize({ width: 1600, height: 1000 })
   const b = await mockBackend(page, { exists: true })
   await openEditor(page, b)
-  await page.getByRole('tab', { name: 'Layers' }).click()
+  await openPanel(page, 'Layers')
   await page.getByTestId('layer-s_story').getByRole('button', { name: /^Section/ }).click()
   const handle = page.getByTestId('column-resize-c_story_text')
   await expect(handle).toBeVisible()
@@ -730,7 +731,7 @@ test('inserts a template from the Templates tab and drags another onto the canva
   await openEditor(page, b)
   const frame = canvas(page)
 
-  await page.getByRole('tab', { name: 'Templates' }).click()
+  await openPanel(page, 'Templates')
   const panel = page.getByTestId('templates-panel')
   await expect(panel.getByRole('button', { name: 'Insert Fresh hero' })).toBeVisible()
   // Only templates for pages; no picture yet → the generated placeholder.
@@ -855,6 +856,9 @@ test('B7: the BerryKid look comes first; preview it, then use and publish it in 
   // The guide: a look is chosen (documents exist), the home page has a draft, publishing is next.
   const guide = page.getByTestId('start-guide')
   await expect(guide.getByRole('heading', { name: 'Get your shop ready in 3 steps' })).toBeVisible()
+  // B23b: with a look chosen the guide is a one-line strip; Show the steps opens it.
+  await expect(guide).toHaveAttribute('data-compact', '')
+  await guide.getByRole('button', { name: 'Show the steps' }).click()
   await expect(guide.getByTestId('guide-step-3')).toHaveAttribute('data-state', 'current')
 
   const card = page.getByTestId('demo-looks')
@@ -887,13 +891,13 @@ test('B7: the BerryKid look comes first; preview it, then use and publish it in 
   expect(publishAll).toEqual([{ documents: [DOC_ID, 'd-header'], theme: true, note: 'BerryKid Kids Store demo look' }])
 })
 
-test('B7: switches the start screen to Bangla and keeps it after a reload', async ({ page }) => {
+test('B7: the start screen in Bangla, kept after a reload', async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 1000 })
   await mockB7(page)
+  // BN3c: the builder screens follow the admin language (the signed-in user's), not a switch of their own.
+  await page.route('**/api/v1/auth/me', (route) => route.fulfill({ json: envelope({ ...me, user: { ...me.user, locale: 'bn' } }) }))
   await page.goto('/admin/storefront/pages')
   const screenRoot = page.getByTestId('pages-screen')
-  await expect(screenRoot).toHaveAttribute('lang', 'en')
-  await screenRoot.getByRole('button', { name: 'বাংলা' }).click()
   await expect(screenRoot).toHaveAttribute('lang', 'bn')
   await expect(screenRoot.getByRole('heading', { name: '৩টি ধাপে আপনার দোকান সাজিয়ে ফেলুন' })).toBeVisible()
   await expect(screenRoot.getByRole('heading', { name: 'আপনার পেজ', level: 2 })).toBeVisible()
@@ -1104,7 +1108,7 @@ test('edits a banner of the hero slider from the inspector: the canvas shows the
   const frame = canvas(page)
   await expect(frame.getByText('Farm boxes are back')).toBeVisible()
 
-  await page.getByRole('tab', { name: 'Layers' }).click()
+  await openPanel(page, 'Layers')
   await page.getByTestId('layer-e_slider').getByRole('button', { name: /^Hero slider/ }).click()
   const inspector = page.getByRole('complementary', { name: 'Inspector' })
   await inspector.getByRole('button', { name: 'Edit Farm boxes' }).click()
@@ -1505,7 +1509,8 @@ test('P1b: adds a version of “Under the price” for a category; the canvas pr
   expect(b.creates[0]).toEqual({ kind: 'zone', key: `zone:product.below_price@category:${SHOES_ID}`, title: 'Under the price · Shoes', from: 'blank' })
 
   await expect(page.getByTestId('document-placement')).toContainText('Under the price on product pages in “Shoes” and its subcategories.')
-  await expect(page.getByTestId('preview-product-note')).toHaveText('The canvas shows it on “Red sneaker”.')
+  // B23b: the note follows the placement on one line (" · The canvas shows it on …").
+  await expect(page.getByTestId('preview-product-note')).toHaveText(/^( · )?The canvas shows it on “Red sneaker”\.$/)
   const frame = canvas(page)
   await expect(frame.getByTestId('canvas-product-name')).toHaveText('Red sneaker', { timeout: 30_000 })
   await expect(frame.getByTestId('canvas-product-price')).toContainText('1,250.00')
@@ -1687,7 +1692,7 @@ test('B9: a global section on the page is drawn from its draft; its panel opens 
   await openEditor(page, b)
   await expect(canvas(page).getByRole('heading', { name: 'Free delivery over 1000 taka' })).toBeVisible()
 
-  await page.getByRole('tab', { name: 'Layers' }).click()
+  await openPanel(page, 'Layers')
   await page.getByRole('tree', { name: 'Page layers' }).getByRole('button', { name: /^Global section\s*Delivery promise/ }).click()
   const panel = page.getByTestId('global-ref-panel')
   await expect(panel).toContainText('Used on 2 pages')
@@ -1699,7 +1704,7 @@ test('B9: a global section on the page is drawn from its draft; its panel opens 
   const banner = page.getByTestId('global-usage-banner')
   await expect(banner).toContainText('Used on 2 pages: Home, About us.')
   await expect(canvas(page).getByRole('heading', { name: 'Free delivery over 1000 taka' })).toBeVisible({ timeout: 30_000 })
-  await expect(page.getByRole('tab', { name: 'Templates' })).toHaveCount(0)
+  await expect(page.getByRole('toolbar', { name: 'Panels' }).getByRole('button', { name: 'Templates', exact: true })).toHaveCount(0)
   await banner.getByRole('link', { name: 'Back to Home' }).click()
   await expect(page).toHaveURL(new RegExp(`/admin/storefront/builder/${DOC_ID}$`))
   await expect(canvas(page).getByRole('heading', { name: 'Made fresh every morning' })).toBeVisible({ timeout: 30_000 })
@@ -1709,17 +1714,17 @@ test('B9: copies a heading with Ctrl+C and pastes it into a global section with 
   const b = await mockBackend(page, { exists: true })
   const g = await mockGlobals(page)
   await openEditor(page, b)
-  await page.getByRole('tab', { name: 'Layers' }).click()
+  await openPanel(page, 'Layers')
   await page.getByRole('tree', { name: 'Page layers' }).getByRole('button', { name: /^Heading\s*Made fresh every morning/ }).click()
   await page.keyboard.press('ControlOrMeta+c')
   await expect(page.getByText('Heading copied. Paste it on any page with Ctrl+V.')).toBeVisible()
 
   // The other document: the global section, opened from the Global tab.
-  await page.getByRole('tab', { name: 'Global' }).click()
+  await openPanel(page, 'Global')
   await page.getByRole('button', { name: 'Edit Delivery promise' }).click()
   await expect(page).toHaveURL(new RegExp(`/admin/storefront/builder/${GLOBAL_ID}$`))
   await expect(canvas(page).getByRole('heading', { name: 'Free delivery over 1000 taka' })).toBeVisible({ timeout: 30_000 })
-  await page.getByRole('tab', { name: 'Layers' }).click()
+  await openPanel(page, 'Layers')
   await page.getByRole('tree', { name: 'Page layers' }).getByRole('button', { name: /^Heading\s*Free delivery/ }).click()
   await page.keyboard.press('ControlOrMeta+v')
   await expect(canvas(page).getByRole('heading', { name: 'Made fresh every morning' })).toBeVisible()
@@ -1751,7 +1756,7 @@ test('B9: makes a section global from the Layers menu; the page keeps a referenc
     })
   })
   await openEditor(page, b)
-  await page.getByRole('tab', { name: 'Layers' }).click()
+  await openPanel(page, 'Layers')
   const tree = page.getByRole('tree', { name: 'Page layers' })
   await tree.getByRole('button', { name: /^More actions for Section · Heading: Made fresh/ }).click()
   await page.getByRole('menuitem', { name: 'Make global…' }).click()
@@ -1846,7 +1851,9 @@ test('B10: drags a section’s bottom spacing handle (snaps to 4 px, one undo st
 
   // Quick bar: centre the heading on desktop.
   await canvas(page).getByRole('heading', { name: 'Made fresh every morning' }).click()
-  await page.getByTestId('mini-toolbar').getByRole('button', { name: 'Align centre (desktop)' }).click()
+  // B23b: the quick text settings open from the mini toolbar's text button.
+  await page.getByTestId('mini-toolbar').getByTestId('quick-bar').click()
+  await page.getByRole('button', { name: 'Align centre (desktop)' }).click()
   await expect(canvas(page).locator('[data-b="e_heading"]')).toHaveCSS('text-align', 'center')
   await expect
     .poll(() => (findIn(b.puts.at(-1)?.content.sections ?? [], 'e_heading') as Styled | undefined)?.style?.base?.typography?.align, { timeout: 6000 })
@@ -1900,11 +1907,12 @@ test('B10: Check page lists issues with Fix it; the publish dialog shows the sum
     })
   })
   await openEditor(page, b)
-  await toolbar(page).getByRole('button', { name: /Check page/ }).click()
+  // B23b: Check page is on the left rail.
+  await page.getByTestId('check-page-button').click()
   const panel = page.getByTestId('check-panel')
   await expect(panel.getByText('The button links to a page that doesn’t exist.')).toBeVisible()
   expect((checks[0] as { content?: { sections: unknown[] } }).content?.sections.length).toBe(sample.sections.length)
-  await expect(toolbar(page).getByTestId('check-badge')).toBeVisible()
+  await expect(page.getByTestId('left-rail').getByTestId('check-badge')).toBeVisible()
   await panel.getByRole('button', { name: /^Fix it: The button links/ }).click()
   await expect(page.getByTestId('inspector-panel')).toContainText(/Button/)
   await panel.getByRole('button', { name: 'Close the page check' }).click()

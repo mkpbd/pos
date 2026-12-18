@@ -83,7 +83,8 @@ test('builds the variant grid: generate, keyboard, bulk edit and save with openi
   await grid.getByRole('button', { name: 'Generate 4 variants' }).click()
 
   const table = grid.getByRole('table', { name: 'Variant grid' })
-  await expect(table.getByRole('rowheader')).toHaveCount(4)
+  // The last row header is the Total row of the grid.
+  await expect(table.getByRole('rowheader').filter({ hasNotText: /^Total$/ })).toHaveCount(4)
   await expect(grid.getByLabel('SKU for Red / 2Y')).toHaveValue('FROCK-RED')
   await expect(grid.getByLabel('SKU for Blue / 4Y')).toHaveValue('FROCK-BLUE-4Y')
 
@@ -102,7 +103,7 @@ test('builds the variant grid: generate, keyboard, bulk edit and save with openi
   await expect(grid.getByLabel('Selling price for Blue / 2Y')).toHaveValue('990')
 
   await grid.getByLabel('Opening stock for Blue / 2Y').fill('5')
-  await grid.getByRole('combobox', { name: 'Opening stock goes to' }).click()
+  await grid.getByRole('combobox', { name: 'Quantity goes to' }).click()
   await page.getByRole('option', { name: /Shop floor/ }).click()
 
   const put = page.waitForRequest((r: Request) => r.url().endsWith('/api/v1/products/p-1/variants') && r.method() === 'PUT')

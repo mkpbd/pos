@@ -238,13 +238,5 @@ test('RFQ: removes an invited supplier that has not quoted, after confirming', a
   expect(removed).toBe(true)
 })
 
-test('page builder on a phone: a plain notice with a way back to Pages', async ({ page }) => {
-  await signedIn(page, user(['branches.view', 'storefront.view', 'storefront.manage']))
-  await page.setViewportSize({ width: 390, height: 844 })
-
-  await page.goto('/admin/storefront/builder/doc-1')
-  await expect(page.getByRole('heading', { name: 'Open the page builder on a bigger screen' })).toBeVisible()
-  await expect(page.getByText('The page builder works on a computer or tablet — open this page there.')).toBeVisible()
-  await page.getByRole('link', { name: 'Back to pages' }).click()
-  await expect(page).toHaveURL(/\/admin\/storefront\/pages$/)
-})
+// The phone notice of the page builder was replaced by the quick editor (B24d); see
+// src/features/store-builder/pages/editor-page-phone.test.tsx.

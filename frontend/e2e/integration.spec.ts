@@ -52,7 +52,9 @@ test('organization admin creates a product and finds it by barcode', async ({ pa
   await page.getByRole('button', { name: 'Sign in' }).click()
 
   await page.getByRole('link', { name: 'Products' }).first().click()
-  await expect(page.getByRole('link', { name: 'Pran Mango Juice 250ml' })).toBeVisible()
+  // The demo catalogue is longer than one page (A–Z): find the seeded juice.
+  await page.getByRole('textbox', { name: 'Search products' }).fill('Mango Juice')
+  await expect(page.getByRole('link', { name: 'Pran Mango Juice 250ml', exact: true })).toBeVisible()
 
   await page.getByRole('link', { name: 'New product' }).click()
   await page.getByLabel('Name', { exact: true }).fill(`E2E Tea ${ean}`)
@@ -83,7 +85,7 @@ test('receiving a purchase order moves stock and the supplier balance', async ({
   // Opening stock 60 from the demo seed, minus the 4 of the demo sale and the 2 of the demo web order.
   await page.getByRole('link', { name: 'Inventory' }).first().click()
   const juice = page.getByRole('row').filter({ hasText: 'Pran Mango Juice 250ml' })
-  await expect(juice.getByRole('cell').nth(2)).toHaveText(/^54(\s|$)/)
+  await expect(juice.getByRole('cell').nth(3)).toHaveText(/^54(\s|$)/)
 
   // Receive the seeded order for 96 in full.
   await page.getByRole('link', { name: 'Purchasing' }).first().click()
@@ -96,10 +98,10 @@ test('receiving a purchase order moves stock and the supplier balance', async ({
 
   // 96 x 18.00 + 15% VAT, computed by the server.
   await expect(page.getByRole('heading', { name: /^GRN-\d{6}$/ })).toBeVisible()
-  await expect(page.getByText('BDT 1,987.20')).toBeVisible()
+  await expect(page.getByText('BDT 1,987.20').first()).toBeVisible()
 
   await page.getByRole('link', { name: 'Inventory' }).first().click()
-  await expect(juice.getByRole('cell').nth(2)).toHaveText(/^150(\s|$)/)
+  await expect(juice.getByRole('cell').nth(3)).toHaveText(/^150(\s|$)/)
 
   await page.getByRole('link', { name: 'Suppliers' }).first().click()
   const pran = page.getByRole('row').filter({ hasText: 'Pran Distribution Ltd' })
@@ -362,7 +364,7 @@ test('a product created and repriced in the admin shows its current price everyw
   // Brief check 9: change the price in the admin product editor.
   await page.goto('/admin/products')
   await page.getByLabel('Search products').fill(name)
-  await page.getByRole('link', { name }).click()
+  await page.getByRole('link', { name, exact: true }).click()
   // P1a: prices live in the variant grid (one row for a product without options).
   await page.getByLabel(/^Selling price for /).first().fill('499.99')
   await page.getByRole('button', { name: 'Save variants' }).click()
@@ -488,7 +490,7 @@ test('a guest places a cash-on-delivery order; the admin sees it and stock goes 
 
   await page.getByRole('link', { name: 'Inventory' }).first().click()
   const litchi = page.getByRole('row').filter({ hasText: 'Pran Litchi Drink 250ml' })
-  await expect(litchi.getByRole('cell').nth(2)).toHaveText(/^2(\s|$)/)
+  await expect(litchi.getByRole('cell').nth(3)).toHaveText(/^2(\s|$)/)
 })
 
 test('a flash sale and the WELCOME50 coupon lower the price from card to placed order and the admin order', async ({ page }, testInfo) => {
@@ -825,7 +827,7 @@ test('a paid order whose parcel came back is cancelled with a refund and its sto
   // Both litchi drinks are back in stock (4 seeded, 2 ordered, 2 returned).
   await page.getByRole('link', { name: 'Inventory' }).first().click()
   const litchi = page.getByRole('row').filter({ hasText: 'Pran Litchi Drink 250ml' })
-  await expect(litchi.getByRole('cell').nth(2)).toHaveText(/^4(\s|$)/)
+  await expect(litchi.getByRole('cell').nth(3)).toHaveText(/^4(\s|$)/)
 })
 
 test('a shopper switches the store to Bangla: menus, products, order status and the server-rendered page follow', async ({ page }, testInfo) => {
@@ -1443,4 +1445,109 @@ test('ST1: products come in from a CSV file, get shop barcodes and labels, a sto
   const statement = (await call(owner, 'GET', `/api/v1/purchasing/suppliers/${supplier.id}/statement`)).body.data
   expect(JSON.stringify(statement)).toContain('refund_void')
   await owner.context().close()
+})
+
+test('UX3 and MC2: products are entered one after another with opening stock and a barcode, copied, and added to categories in bulk', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === 'mobile-chromium', 'The admin product flow runs on desktop')
+  test.setTimeout(120_000)
+  const stamp = String(Date.now()).slice(-6)
+  const herbal = `UX3 Herbal ${stamp}`
+  const [first, second, copy] = [`UX3 Tulsi Tea ${stamp}`, `UX3 Green Tea ${stamp}`, `UX3 Green Tea Large ${stamp}`]
+  const get = (url: string) => page.evaluate(async (u) => (await (await fetch(u, { headers: { Accept: 'application/json' }, credentials: 'include' })).json()) as { data: any }, url)
+  const find = async (name: string) => (await get(`/api/v1/products?search=${encodeURIComponent(name)}`)).data.find((p: { name: string }) => p.name === name)
+
+  await page.goto('/admin/login')
+  await page.getByLabel('E-mail').fill('owner@demo.test')
+  await page.getByLabel('Password').fill('password')
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible()
+
+  await test.step('first product: a new category from the form, profit %, opening stock and an in-store barcode', async () => {
+    await page.goto('/admin/products/new')
+    await page.getByLabel('Name', { exact: true }).fill(first)
+    await page.getByRole('combobox', { name: 'Category', exact: true }).click()
+    await page.getByPlaceholder('Search categories…').fill(herbal)
+    await page.getByRole('button', { name: `Create “${herbal}”` }).click()
+    const dialog = page.getByRole('dialog', { name: 'New category' })
+    await expect(dialog.getByLabel('Name')).toHaveValue(herbal)
+    await dialog.getByRole('button', { name: 'Create category' }).click()
+    await expect(page.getByRole('combobox', { name: 'Category', exact: true })).toHaveText(herbal)
+
+    await expect(page.getByRole('combobox', { name: 'Unit', exact: true })).toHaveText('Piece (pcs)')
+    await page.getByLabel('Cost price').fill('40')
+    await page.getByLabel('Profit %').fill('25')
+    await expect(page.getByLabel('Selling price')).toHaveValue('50.00')
+    await page.getByRole('switch', { name: 'Make a barcode' }).click()
+    await page.getByLabel('Quantity in stock').fill('5')
+    await page.getByRole('combobox', { name: 'In store' }).click()
+    await page.getByRole('option', { name: /Main Store/ }).first().click()
+    await page.getByRole('button', { name: 'Create & add another' }).click()
+    await expect(page.getByText(`${first} created.`)).toBeVisible()
+    // The next one starts with the same category and unit, without a name or prices.
+    await expect(page.getByLabel('Name', { exact: true })).toHaveValue('')
+    await expect(page.getByLabel('Name', { exact: true })).toBeFocused()
+    await expect(page.getByLabel('Cost price')).toHaveValue('')
+    await expect(page.getByRole('combobox', { name: 'Category', exact: true })).toHaveText(herbal)
+  })
+
+  await test.step('the first product is in stock with its own barcode', async () => {
+    const product = await get(`/api/v1/products/${(await find(first)).id}`)
+    const [variant] = product.data.variants
+    expect(product.data.category.name).toBe(herbal)
+    expect(variant).toMatchObject({ purchase_price: '40.00', selling_price: '50.00' })
+    expect(variant.barcodes).toHaveLength(1)
+    expect(variant.barcodes[0]).toMatch(/^20\d{11}$/)
+    expect(variant.stock.total).toBe('5.000')
+  })
+
+  await test.step('second product: a scanner Enter adds the code; a used code and name are named', async () => {
+    const used = (await get(`/api/v1/products/${(await find(first)).id}`)).data.variants[0].barcodes[0]
+    await page.getByLabel('Name', { exact: true }).fill(first)
+    await expect(page.getByText(`A product named ${first} already exists.`)).toBeVisible()
+    await page.getByLabel('Name', { exact: true }).fill(second)
+    await page.getByLabel('Barcodes').fill(used)
+    await page.getByLabel('Barcodes').press('Enter')
+    await expect(page).toHaveURL(/\/admin\/products\/new$/)
+    await expect(page.getByLabel('Barcodes')).toHaveValue(`${used}, `)
+    await expect(page.getByText(`${used} is already used by ${first}.`)).toBeVisible()
+    await page.getByLabel('Barcodes').fill('')
+    await page.getByLabel('Cost price').fill('30')
+    await page.getByLabel('Selling price').fill('45')
+    await page.getByRole('button', { name: 'Create product' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: second })).toBeVisible()
+  })
+
+  await test.step('a copy keeps the category and prices, with its own SKU', async () => {
+    await page.getByRole('link', { name: 'Copy', exact: true }).click()
+    await expect(page.getByText(`Copied from ${second}.`, { exact: false })).toBeVisible()
+    await expect(page.getByLabel('Selling price')).toHaveValue('45.00')
+    await page.getByLabel('Name', { exact: true }).fill(copy)
+    await page.getByRole('button', { name: 'Create product' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: copy })).toBeVisible()
+    const original = (await get(`/api/v1/products/${(await find(second)).id}`)).data
+    const copied = (await get(`/api/v1/products/${(await find(copy)).id}`)).data
+    expect(copied.category.name).toBe(herbal)
+    expect(copied.variants[0].selling_price).toBe('45.00')
+    expect(copied.variants[0].sku).not.toBe(original.variants[0].sku)
+    expect(copied.variants[0].barcodes).toEqual([])
+  })
+
+  await test.step('bulk edit adds the three products to another category and keeps theirs', async () => {
+    await page.goto(`/admin/products?search=${encodeURIComponent(`UX3`)}`)
+    for (const name of [first, second, copy]) await page.getByRole('checkbox', { name: `Select ${name}` }).click()
+    await page.getByRole('button', { name: 'Edit selected' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Edit 3 products' })
+    await dialog.getByRole('checkbox', { name: 'Add to categories' }).click()
+    await dialog.getByRole('combobox', { name: 'Add to categories' }).click()
+    await page.getByPlaceholder('Search categories…').fill('Bever')
+    await page.getByRole('option', { name: 'Grocery › Beverages' }).click()
+    await page.keyboard.press('Escape')
+    await dialog.getByRole('button', { name: 'Apply to 3 products' }).click()
+    await expect(page.getByText(/^3 products updated/)).toBeVisible()
+    for (const name of [first, second, copy]) {
+      const product = await get(`/api/v1/products/${(await find(name)).id}`)
+      expect(product.data.category.name).toBe(herbal)
+      expect(product.data.extra_categories.map((c: { name: string }) => c.name)).toEqual(['Beverages'])
+    }
+  })
 })

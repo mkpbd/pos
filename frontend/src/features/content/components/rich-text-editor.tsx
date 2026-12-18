@@ -282,15 +282,17 @@ export function RichTextEditor({ value, onChange, label, id, invalid, disabled =
     onUpdate: ({ editor: e }) => onChange(e.isEmpty ? '' : e.getHTML()),
   })
 
-  // Adopt values set from outside (loading a record, resetting the form).
+  // Adopt values set from outside (loading a record, resetting the form). The editor may already be
+  // destroyed: Suspense hides and shows this field again (lazy inspector forms), and useEditor makes a
+  // new one right after; reading the old one would throw.
   useEffect(() => {
-    if (!editor) return
+    if (!editor || editor.isDestroyed) return
     const current = editor.isEmpty ? '' : editor.getHTML()
     if (value !== current) editor.commands.setContent(value, { emitUpdate: false })
   }, [editor, value])
 
   useEffect(() => {
-    editor?.setEditable(!disabled)
+    if (editor && !editor.isDestroyed) editor.setEditable(!disabled)
   }, [editor, disabled])
 
   return (

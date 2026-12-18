@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type FrameLocator, type Page } from '@playwright/test'
+import { openPanel } from './builder-rail.ts'
 
 /*
  * B18 editor A (Motion studio) on a mocked backend: the rebuilt Animation group (entrance tiles with
@@ -122,7 +123,7 @@ function findNode(content: Content, id: string): AnyNode | undefined {
 const saved = (b: Backend, id: string) => (b.puts.at(-1) ? findNode(b.puts.at(-1)!, id) : undefined)
 
 async function selectLayer(page: Page, id: string, name: RegExp) {
-  await page.getByRole('tab', { name: 'Layers' }).click()
+  await openPanel(page, 'Layers')
   await page.getByTestId(`layer-${id}`).getByRole('button', { name }).click()
 }
 
@@ -239,13 +240,14 @@ test('toolbar: Preview motion and ▶ Play page talk to the canvas; page check r
   await openEditor(page)
   const messages = await recordCanvasMessages(page)
 
-  const motionMenu = page.getByRole('button', { name: 'Motion', exact: true })
-  await motionMenu.click()
-  await expect(page.getByRole('menuitemcheckbox', { name: 'Preview motion' })).toHaveAttribute('aria-checked', 'false')
-  await page.getByRole('menuitemcheckbox', { name: 'Preview motion' }).click()
-  await motionMenu.click()
-  await expect(page.getByRole('menuitemcheckbox', { name: 'Preview motion' })).toHaveAttribute('aria-checked', 'true')
-  await page.getByRole('menuitem', { name: 'Play page' }).click()
+  // B23b: Preview motion and Play page are in the View menu.
+  await page.getByTestId('view-menu-button').click()
+  const motion = page.getByTestId('view-menu').getByRole('region', { name: 'Motion' })
+  await expect(motion.getByRole('switch', { name: 'Preview motion' })).not.toBeChecked()
+  await motion.getByRole('switch', { name: 'Preview motion' }).click()
+  await expect(motion.getByRole('switch', { name: 'Preview motion' })).toBeChecked()
+  await motion.getByRole('button', { name: 'Play page' }).click()
+  await page.keyboard.press('Escape')
   await expect.poll(messages).toEqual([expect.objectContaining({ type: 'preview-motion', on: true }), expect.objectContaining({ type: 'play-motion', scope: 'page' })])
 
   await page.getByTestId('check-page-button').click()

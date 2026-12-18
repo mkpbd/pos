@@ -1,4 +1,5 @@
 import { expect, test, type FrameLocator, type Page } from '@playwright/test'
+import { openPanel } from './builder-rail.ts'
 
 /*
  * B16 editor on a mocked backend: presence avatars and the "someone else is editing" banner with a
@@ -196,7 +197,7 @@ test.describe('B16 teamwork in the editor', () => {
     await expect(inspector.getByLabel('Heading text')).toBeDisabled()
     await inspector.getByRole('tab', { name: 'Style' }).click()
     await expect(inspector.getByTestId('inspector-read-only').first()).toBeVisible()
-    await page.getByRole('tab', { name: 'Add' }).click()
+    await openPanel(page, 'Add')
     await expect(page.getByTestId('add-heading')).toBeDisabled()
 
     await banner.getByRole('button', { name: 'Ask to edit' }).click()

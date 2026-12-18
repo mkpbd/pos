@@ -1,4 +1,5 @@
 import { expect, test, type FrameLocator, type Page } from '@playwright/test'
+import { openPanel } from './builder-rail.ts'
 
 /*
  * B12 editor A on a mocked backend: several items selected (Ctrl/Cmd+click on the canvas, the
@@ -194,7 +195,7 @@ test.describe('B12 faster building (editor)', () => {
   test('copies a section to another page’s draft', async ({ page }) => {
     const backend = await mockEditor(page)
     await open(page)
-    await page.getByRole('tab', { name: 'Layers' }).click()
+    await openPanel(page, 'Layers')
     await page.getByRole('tree').getByRole('treeitem', { name: /^Section/ }).click()
     await page.getByTestId('mini-toolbar').getByRole('button', { name: /More actions/ }).click()
     await page.getByRole('menuitem', { name: 'Copy to other pages…' }).click()

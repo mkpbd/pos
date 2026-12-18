@@ -1,4 +1,5 @@
 import { expect, test, type FrameLocator, type Page } from '@playwright/test'
+import { openPanel } from './builder-rail.ts'
 
 /*
  * B19 editor on a mocked backend: the Insert library's scroll story and horizontal gallery (with
@@ -162,7 +163,7 @@ test.describe('B19 story & gallery editors', () => {
 
   test('Insert library: both elements with plain hints; a new story arrives with three steps; the starter templates insert', async ({ page }) => {
     const b = await openEditor(page)
-    await page.getByRole('tab', { name: 'Add' }).click()
+    await openPanel(page, 'Add')
     const story = page.getByTestId('add-scroll_story')
     await expect(story).toBeVisible()
     await expect(page.getByTestId('add-horizontal_gallery')).toBeVisible()
@@ -178,7 +179,7 @@ test.describe('B19 story & gallery editors', () => {
     await expect(inspector(page).getByText('3 of 6')).toBeVisible()
     await expect.poll(() => allOfType(b.content, 'scroll_story').length, { timeout: 10_000 }).toBe(2)
 
-    await page.getByRole('tab', { name: 'Templates' }).click()
+    await openPanel(page, 'Templates')
     const panel = page.getByTestId('templates-panel')
     await expect(panel.getByRole('button', { name: 'Insert Swipe through the collection' })).toBeVisible()
     await panel.getByRole('button', { name: 'Insert Our story in steps' }).click()
@@ -188,7 +189,7 @@ test.describe('B19 story & gallery editors', () => {
 
   test('scroll story: add a step, reorder by keyboard, a link with its text, picture on the right', async ({ page }) => {
     const b = await openEditor(page)
-    await page.getByRole('tab', { name: 'Layers' }).click()
+    await openPanel(page, 'Layers')
     await layerButton(page, 'e_story').click()
     const panel = inspector(page)
     await expect(panel.getByRole('heading', { name: 'Scroll story' })).toBeVisible()
@@ -223,7 +224,7 @@ test.describe('B19 story & gallery editors', () => {
 
   test('horizontal gallery: tiring pinned-scroll hint above 8, pin off; switch to products picked like the product grid', async ({ page }) => {
     const b = await openEditor(page)
-    await page.getByRole('tab', { name: 'Layers' }).click()
+    await openPanel(page, 'Layers')
     await layerButton(page, 'e_gal').click()
     const panel = inspector(page)
     await expect(panel.getByRole('heading', { name: 'Horizontal gallery' })).toBeVisible()

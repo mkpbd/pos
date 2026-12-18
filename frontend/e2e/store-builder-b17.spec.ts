@@ -1,4 +1,5 @@
 import { expect, test, type FrameLocator, type Page } from '@playwright/test'
+import { openPanel } from './builder-rail.ts'
 
 /*
  * B17 admin on a mocked backend: Online store → Festivals (calendar, setup dialog with prefilled
@@ -116,12 +117,14 @@ test.describe('B17 festivals', () => {
 
   test('Bangla screen: names, dates and status in Bangla', async ({ page }) => {
     await mockFestivals(page)
+    // BN3c: the builder screens follow the admin language (the signed-in user's), not a switch of their own.
+    await page.route('**/api/v1/auth/me', (route) => route.fulfill({ json: envelope({ ...me, user: { ...me.user, locale: 'bn' } }) }))
     await page.goto('/admin/storefront/festivals')
-    await page.getByRole('button', { name: 'বাংলা' }).click()
     const row = page.getByTestId('festival-eid-ul-fitr')
     await expect(row.getByRole('heading', { name: /ঈদুল ফিতর/ })).toBeVisible()
     await expect(row.getByTestId('festival-status')).toHaveText('সেট আপ করা হয়নি')
-    await expect(row.getByText(/২৭/).first()).toBeVisible()
+    // Bangla month names with Latin digits (the admin writes numbers in Latin digits).
+    await expect(row.getByText(/27 ফেব্রুয়ারি/).first()).toBeVisible()
     await expect(row.getByRole('button', { name: 'ঈদুল ফিতর সেট আপ করুন' })).toBeVisible()
   })
 })
@@ -224,7 +227,7 @@ async function openEditor(page: Page) {
   await page.setViewportSize({ width: 1600, height: 1000 })
   await page.goto(`/admin/storefront/builder/${DOC_ID}`)
   await expect(canvas(page).getByRole('heading', { name: 'Eid Mubarak' })).toBeVisible({ timeout: 30_000 })
-  await page.getByRole('tab', { name: 'Layers' }).click()
+  await openPanel(page, 'Layers')
   return b
 }
 

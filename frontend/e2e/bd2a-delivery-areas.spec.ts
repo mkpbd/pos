@@ -145,7 +145,8 @@ test('a manager prices a method by weight and adds the areas of a district', asy
   await page.goto('/admin/web-orders')
   if (isMobile) await page.getByRole('button', { name: 'Open navigation' }).click()
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Online store' }).click()
-  await page.getByRole('link', { name: 'Shipping', exact: true }).click()
+  // UX2: shipping is in the Delivery & payment group of the Online store.
+  await page.getByRole('navigation', { name: 'Online store sections' }).getByRole('link', { name: 'Delivery & payment' }).click()
   await expect(page).toHaveURL(/\/admin\/storefront\/shipping$/)
 
   await page.getByRole('button', { name: 'Edit Home delivery' }).click()

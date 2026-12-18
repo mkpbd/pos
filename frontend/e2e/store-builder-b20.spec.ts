@@ -1,4 +1,5 @@
 import { expect, test, type FrameLocator, type Page } from '@playwright/test'
+import { openPanel } from './builder-rail.ts'
 
 /*
  * B20 editor (Animated graphics) on a mocked backend: the Insert library's animated icon and
@@ -180,7 +181,7 @@ const inspector = (page: Page) => page.getByRole('complementary', { name: 'Inspe
 const props = (b: { content: Content }, id: string) => findNode(b.content, id)?.props ?? {}
 
 async function select(page: Page, id: string) {
-  await page.getByRole('tab', { name: 'Layers' }).click()
+  await openPanel(page, 'Layers')
   await layerButton(page, id).click()
 }
 
@@ -191,7 +192,7 @@ test.describe('B20 animated graphics editor', () => {
 
   test('Insert library: both elements with plain hints; a new icon arrives; the starter sections insert', async ({ page }) => {
     const b = await openEditor(page)
-    await page.getByRole('tab', { name: 'Add' }).click()
+    await openPanel(page, 'Add')
     const icon = page.getByTestId('add-animated_icon')
     await expect(icon).toBeVisible()
     await expect(page.getByTestId('add-illustration')).toBeVisible()
@@ -206,7 +207,7 @@ test.describe('B20 animated graphics editor', () => {
     await expect(inspector(page).getByRole('heading', { name: 'Animated icon' })).toBeVisible()
     await expect.poll(() => allOfType(b.content, 'animated_icon').length, { timeout: 10_000 }).toBe(2)
 
-    await page.getByRole('tab', { name: 'Templates' }).click()
+    await openPanel(page, 'Templates')
     const panel = page.getByTestId('templates-panel')
     await expect(panel.getByRole('button', { name: 'Insert Fast delivery to your door' })).toBeVisible()
     await panel.getByRole('button', { name: 'Insert Why shop with us' }).click()

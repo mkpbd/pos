@@ -1,4 +1,5 @@
 import { expect, test, type FrameLocator, type Page } from '@playwright/test'
+import { openPanel } from './builder-rail.ts'
 
 /*
  * B21 Easy building (editor B) on a mocked backend: a first visit opens the editor in Easy mode
@@ -128,11 +129,19 @@ async function openEditor(page: Page, options: Options = {}) {
 const canvas = (page: Page): FrameLocator => page.frameLocator('[data-testid="builder-canvas"]')
 const inspector = (page: Page) => page.getByRole('complementary', { name: 'Inspector' })
 const tour = (page: Page) => page.getByTestId('tour-card')
+// B23a: the Easy switch is on the page settings (nothing selected); with a part selected the ⋯ menu shows the mode.
 const easySwitch = (page: Page) => inspector(page).getByRole('switch', { name: 'Easy mode' })
+async function expectEasy(page: Page, on: boolean) {
+  await page.getByRole('banner', { name: 'Editor toolbar' }).getByRole('button', { name: 'More page actions' }).click()
+  const item = page.getByRole('menuitemcheckbox', { name: 'Easy mode — fewer controls' })
+  await expect(item).toHaveAttribute('aria-checked', String(on))
+  await page.keyboard.press('Escape')
+  await expect(item).toHaveCount(0)
+}
 const stored = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('pos.builder.ease.u-21') ?? 'null') as { easy: boolean; tour: boolean; tips: string[] } | null)
 
 async function select(page: Page, id: string) {
-  await page.getByRole('tab', { name: 'Layers' }).click()
+  await openPanel(page, 'Layers')
   await page.getByTestId(`layer-${id}`).locator('[data-layer-id]').click()
 }
 
@@ -156,15 +165,21 @@ test.describe('B21 Easy building in the editor', () => {
     await expect(card.getByRole('heading', { name: 'Add a section' })).toBeFocused()
     await expect(overlay).toHaveAttribute('data-step', 'add')
     // The spotlight sits on the Add panel.
-    const spot = await page.getByTestId('tour-spotlight').boundingBox()
-    const nav = await page.getByRole('navigation', { name: 'Add elements, page layers and templates' }).boundingBox()
-    expect(spot && nav && Math.abs(spot.x - (nav.x - 6)) < 2 && Math.abs(spot.width - (nav.width + 12)) < 2).toBe(true)
+    // (Polled: the spotlight settles on its target after the editor's layout.)
+    await expect
+      .poll(async () => {
+        const spot = await page.getByTestId('tour-spotlight').boundingBox()
+        const nav = await page.getByRole('navigation', { name: 'Add elements, page layers and templates' }).boundingBox()
+        return Boolean(spot && nav && Math.abs(spot.x - (nav.x - 6)) < 2 && Math.abs(spot.width - (nav.width + 12)) < 2)
+      })
+      .toBe(true)
 
     const steps: [string, string][] = [
       ['canvas', 'Change the words'],
       ['picture', 'Change a picture'],
       ['phone', 'See it on a phone'],
-      ['motion', 'Add some movement'],
+      // B24: the fifth step is the store's colours & fonts (was motion).
+      ['styles', 'Your colours & fonts'],
       ['publish', 'Publish when you are ready'],
     ]
     for (const [target, title] of steps) {
@@ -179,7 +194,7 @@ test.describe('B21 Easy building in the editor', () => {
     for (let i = 0; i < 4; i += 1) await page.keyboard.press('Tab')
     expect(await card.evaluate((el) => el.contains(el.ownerDocument.activeElement))).toBe(true)
     await card.getByRole('button', { name: 'Back' }).click()
-    await expect(card.getByRole('heading', { name: 'Add some movement' })).toBeFocused()
+    await expect(card.getByRole('heading', { name: 'Your colours & fonts' })).toBeFocused()
     // The editor underneath can't be clicked while the tour is open.
     await expect(page.getByTestId('guided-tour')).toBeVisible()
 
@@ -199,13 +214,16 @@ test.describe('B21 Easy building in the editor', () => {
     const b = await openEditor(page)
     await closeTourIfOpen(page)
     const toolbar = page.getByRole('banner', { name: 'Editor toolbar' })
-    // Preview as (audiences) is a full-mode control.
-    await expect(toolbar.getByTestId('preview-as-button')).toHaveCount(0)
+    // Preview as (audiences) is a full-mode control (B23b: in the View menu).
+    await toolbar.getByTestId('view-menu-button').click()
+    await expect(page.getByTestId('view-menu')).toBeVisible()
+    await expect(page.getByTestId('preview-as-button')).toHaveCount(0)
+    await page.keyboard.press('Escape')
 
     await select(page, 'e_title')
     const panel = inspector(page)
     await expect(panel.getByRole('heading', { name: 'Heading' })).toBeVisible()
-    await expect(easySwitch(page)).toBeChecked()
+    await expectEasy(page, true)
     await expect(panel.getByRole('tab', { name: 'Advanced' })).toHaveCount(0)
     await panel.getByRole('tab', { name: 'Style' }).click()
     await expect(panel.getByTestId('easy-device-note')).toContainText('Changes apply on every device.')
@@ -224,12 +242,14 @@ test.describe('B21 Easy building in the editor', () => {
 
     // More options → full mode: the Advanced tab, the device banner and the numbers come back.
     await panel.getByTestId('more-options').getByRole('button', { name: 'More options' }).click()
-    await expect(easySwitch(page)).not.toBeChecked()
+    await expectEasy(page, false)
     await expect(panel.getByRole('tab', { name: 'Advanced' })).toBeVisible()
     await expect(panel.getByTestId('style-device-banner')).toBeVisible()
     await expect(panel.getByTestId('spacing-padding')).toBeVisible()
     await expect(panel.getByTestId('more-options')).toHaveCount(0)
-    await expect(toolbar.getByTestId('preview-as-button')).toBeVisible()
+    await toolbar.getByTestId('view-menu-button').click()
+    await expect(page.getByTestId('preview-as-button')).toBeVisible()
+    await page.keyboard.press('Escape')
     await expect.poll(() => stored(page)).toMatchObject({ easy: false })
 
     // The ⋯ menu turns it back on.
@@ -237,21 +257,24 @@ test.describe('B21 Easy building in the editor', () => {
     const item = page.getByRole('menuitemcheckbox', { name: 'Easy mode — fewer controls' })
     await expect(item).toHaveAttribute('aria-checked', 'false')
     await item.click()
-    await expect(easySwitch(page)).toBeChecked()
+    await expectEasy(page, true)
     await expect(panel.getByRole('tab', { name: 'Advanced' })).toHaveCount(0)
 
     // Ctrl+K: "Turn off Easy mode".
     await page.keyboard.press('Control+k')
-    await page.getByRole('combobox').fill('easy mode')
+    await page.getByTestId('command-box').getByRole('combobox').fill('easy mode')
     await page.getByRole('option', { name: /Turn off Easy mode/ }).click()
+    await expectEasy(page, false)
+    // And the switch on the page settings (nothing selected after a reload); remembered.
+    await page.reload()
+    await expect(canvas(page).getByRole('heading', { name: 'Fresh food, fast' })).toBeVisible({ timeout: 30_000 })
     await expect(easySwitch(page)).not.toBeChecked()
-    // And the inspector header switch.
     await easySwitch(page).click()
     await expect(easySwitch(page)).toBeChecked()
     await page.reload()
     await expect(canvas(page).getByRole('heading', { name: 'Fresh food, fast' })).toBeVisible({ timeout: 30_000 })
     await select(page, 'e_title')
-    await expect(easySwitch(page)).toBeChecked()
+    await expectEasy(page, true)
   })
 
   test('a page check fix that needs a hidden control switches to full mode', async ({ page }) => {
@@ -263,7 +286,7 @@ test.describe('B21 Easy building in the editor', () => {
     await issue.getByRole('button', { name: /^Show the first one/ }).click()
     const panel = inspector(page)
     await expect(panel.getByRole('heading', { name: 'Heading' })).toBeVisible()
-    await expect(easySwitch(page)).not.toBeChecked()
+    await expectEasy(page, false)
     await expect(panel.getByTestId('style-device-banner')).toBeVisible()
     // The full Animation group: "Keep looping" is back.
     await panel.getByTestId('style-group-motion').getByRole('button', { name: /^Animation/ }).click()
@@ -309,7 +332,7 @@ test.describe('B21 Easy building in the editor', () => {
     await expect(tour(page)).toHaveCount(0)
     await expect(toolbar.getByRole('button', { name: 'More page actions' })).toBeFocused()
     await page.keyboard.press('Control+k')
-    await page.getByRole('combobox').fill('tour')
+    await page.getByTestId('command-box').getByRole('combobox').fill('tour')
     await page.getByRole('option', { name: /Take the tour/ }).click()
     await expect(tour(page)).toBeVisible()
   })
@@ -331,7 +354,8 @@ test.describe('B21 Easy building in the editor', () => {
     await openEditor(page, { locales: ['en', 'bn'] })
     const card = tour(page)
     await expect(card.getByRole('heading', { name: 'Add a section' })).toBeVisible()
-    await expect(card.locator('[lang="bn"]')).toContainText('একটি অংশ যোগ করুন')
+    // B24a Bangla words: সেকশন for a section.
+    await expect(card.locator('[lang="bn"]')).toContainText('একটি সেকশন যোগ করুন')
     // Reduced motion: the spotlight doesn't glide.
     await expect(page.getByTestId('tour-spotlight')).not.toHaveClass(/transition-all/)
     await page.keyboard.press('Escape')
@@ -339,7 +363,7 @@ test.describe('B21 Easy building in the editor', () => {
     await page.getByTestId('edit-locale').getByRole('button', { name: 'বাংলা' }).click()
     await page.getByRole('banner', { name: 'Editor toolbar' }).getByRole('button', { name: 'More page actions' }).click()
     await page.getByRole('menuitem', { name: 'Take the tour' }).click()
-    await expect(page.getByRole('dialog', { name: 'এডিটর পরিচিতি' }).getByRole('heading', { name: 'একটি অংশ যোগ করুন' })).toBeVisible()
+    await expect(page.getByRole('dialog', { name: 'এডিটর পরিচিতি' }).getByRole('heading', { name: 'একটি সেকশন যোগ করুন' })).toBeVisible()
     await expect(tour(page).getByTestId('tour-progress')).toHaveText('ধাপ ১ / ৬')
     await tour(page).getByRole('button', { name: 'পরবর্তী' }).click()
     await expect(tour(page).getByRole('heading', { name: 'লেখা বদলান' })).toBeVisible()
@@ -363,7 +387,7 @@ test.describe('B21 returning builder users', () => {
     await page.waitForTimeout(1200)
     await expect(tour(page)).toHaveCount(0)
     await select(page, 'e_photo')
-    await expect(easySwitch(page)).not.toBeChecked()
+    await expectEasy(page, false)
     await expect(inspector(page).getByRole('tab', { name: 'Advanced' })).toBeVisible()
     await expect(page.getByTestId('tip-picture')).toHaveCount(0)
     expect(await stored(page)).toEqual({ v: 1, easy: false, tour: true, tips: ['picture', 'empty', 'publish'] })

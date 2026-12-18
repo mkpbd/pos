@@ -25,7 +25,7 @@ const branches = [{
   id: 'b-1', code: 'MAIN', name: 'Main Branch', email: null, phone: null, address: null, timezone: null, is_active: true, allow_negative_stock: false, created_at: '2026-10-01T00:00:00Z',
   stores: [{ id: 's-1', branch_id: 'b-1', code: 'FLOOR', name: 'Shop floor', type: 'store', is_active: true }],
 }]
-const carton = { barcode: '1234567890128', units: '24.000', pack_name: 'Carton' }
+const carton = { id: 'pk-24', barcode: '1234567890128', units: '24.000', pack_name: 'Carton' }
 const variant = { id: 'v-1', sku: 'JUICE-1L', name: null, option_values: {}, purchase_price: '20.00', selling_price: '25.00', wholesale_price: '24.00', reorder_level: '0.000', is_active: true }
 const product = (extra: Record<string, unknown> = {}) => ({
   id: 'p-1', name: 'Mango Juice', description: null, type: 'standard', category: null, brand: null,
@@ -208,12 +208,12 @@ test('a purchase order line is entered in cartons', async ({ page, isMobile }) =
 
   await page.getByRole('combobox', { name: 'Product of line 1' }).click()
   await page.getByRole('option', { name: /Mango Juice/ }).click()
-  await page.getByRole('combobox', { name: 'Pack of line 1' }).click()
+  // SC8: the line's unit is the piece or one of the variant's packs.
+  await page.getByRole('combobox', { name: 'Unit of line 1' }).click()
   await page.getByRole('option', { name: 'Carton (24)' }).click()
   await page.getByLabel('Packs of line 1').fill('3')
-  await page.getByLabel('Pack cost of line 1').fill('500')
-  await expect(page.getByLabel('Quantity of line 1')).toHaveValue('72')
-  await expect(page.getByLabel('Unit cost of line 1')).toHaveValue('20.8333')
+  await page.getByLabel('Price per pack of line 1').fill('500')
+  await expect(page.getByLabel('In pieces, line 1')).toHaveText('= 72 pcs @ 20.8333 / pcs')
 
   await page.getByRole('combobox', { name: 'Supplier' }).click()
   await page.getByRole('option', { name: /Local Mills/ }).click()
@@ -222,5 +222,5 @@ test('a purchase order line is entered in cartons', async ({ page, isMobile }) =
   if (isMobile) await noSidewaysScroll(page)
   await page.getByRole('button', { name: 'Save draft' }).click()
 
-  await expect.poll(() => captured.order?.lines[0]).toMatchObject({ variant_id: 'v-1', quantity: '72', unit_cost: '20.8333' })
+  await expect.poll(() => captured.order?.lines[0]).toMatchObject({ variant_id: 'v-1', pack_barcode_id: 'pk-24', pack_quantity: '3', pack_unit_cost: '500' })
 })

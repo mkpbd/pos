@@ -204,6 +204,8 @@ test('B17 Bangla date turns at midnight and reads in Bangla with Bengali digits'
 
 test('B17 blocks at 375 px', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'phone layout')
+  // The zone cards fit as many 11rem columns as there is room for: two on a 412 px phone, one at 375 px.
+  await page.setViewportSize({ width: 375, height: 800 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.clock.install({ time: new Date('2026-12-16T06:00:00Z') })
   await serve(page)
