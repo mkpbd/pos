@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup, configure } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
 import { forgetInspectorGroups } from '@/features/store-builder/inspector/group-memory'
+import { forgetCheckoutDrafts } from '@/storefront/checkout/draft'
 
 // findBy*/waitFor default to 1 s, which page tests overrun when the machine is busy.
 configure({ asyncUtilTimeout: 5000 })
@@ -10,6 +11,8 @@ afterEach(() => {
   cleanup()
   // B23b: the page builder remembers its inspector groups' open state for the session; tests start fresh.
   forgetInspectorGroups()
+  // CX1: the checkout keeps what was typed for the tab; tests start fresh.
+  forgetCheckoutDrafts()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
 })

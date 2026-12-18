@@ -3,9 +3,11 @@ import { Link } from 'react-router'
 import { cn } from '@/lib/utils'
 import { useStorefront } from '../../api'
 import { ListingBody, type ListingBodyOptions } from '../../catalog/listing-body'
+import { ListingHeader } from '../../catalog/listing-header'
+import { hasListingHeader, listingBreadcrumbs, type ListingHeaderParts } from '../../catalog/listing-header-parts'
 import { useListingController, type ListingController } from '../../catalog/listing-controller'
 import { EMPTY_LISTING_STATE, PER_PAGE_OPTIONS, type ListingDefaults, type ListingScope, type PerPage } from '../../catalog/listing-params'
-import type { CheckoutLook } from '../../checkout/checkout-look'
+import type { CheckoutLook, CheckoutParts } from '../../checkout/checkout-look'
 import { HeaderSearch } from '../../components/header-search'
 import { useLocale } from '../../i18n/locale'
 import type { ListingColumns, SortKey } from '../../types'
@@ -105,7 +107,7 @@ const TOKEN = '\u0000'
  * product_listing
  * ------------------------------------------------------------------------------------------- */
 
-type ListingSetup = { defaults: ListingDefaults; options: ListingBodyOptions; loadMore: boolean }
+type ListingSetup = { defaults: ListingDefaults; options: ListingBodyOptions; loadMore: boolean; header: ListingHeaderParts }
 
 function columnsOf(value: unknown): ListingColumns {
   const c = isObject(value) ? value : {}
@@ -120,7 +122,10 @@ function columnsOf(value: unknown): ListingColumns {
 /** The element's props as the listing body's options (every value checked again). */
 function useListingSetup(element: El<'product_listing'>): ListingSetup {
   const p = element.props
-  const key = JSON.stringify([p?.scope, p?.sort_default, p?.per_page, p?.filters, p?.filter_layout, p?.columns, p?.show_count, p?.pagination])
+  const key = JSON.stringify([
+    p?.scope, p?.sort_default, p?.per_page, p?.filters, p?.filter_layout, p?.columns, p?.show_count, p?.pagination,
+    p?.show_breadcrumbs, p?.show_banner, p?.show_heading, p?.description, p?.subcategories, p?.show_sort, p?.show_per_page, p?.show_view,
+  ])
   return useMemo(() => {
     const props = (element.props ?? {}) as Record<string, unknown>
     const filters = isObject(props.filters) ? props.filters : {}
@@ -130,11 +135,22 @@ function useListingSetup(element: El<'product_listing'>): ListingSetup {
     return {
       defaults: { sort, perPage },
       loadMore,
+      // CAT1: the page's own header (all off in designs made before these choices existed).
+      header: {
+        breadcrumbs: bool(props.show_breadcrumbs, false),
+        banner: bool(props.show_banner, false),
+        heading: bool(props.show_heading, false),
+        description: oneOf(props.description, B14_ENUMS.listingDescription) ?? 'none',
+        subcategories: oneOf(props.subcategories, B14_ENUMS.listingSubcategories) ?? 'none',
+      },
       options: {
         filters: Object.fromEntries(B14_ENUMS.listingFilters.map((kind) => [kind, bool(filters[kind], true)])),
         filterLayout: oneOf(props.filter_layout, B14_ENUMS.filterLayout) ?? 'sidebar',
         columns: columnsOf(props.columns),
         showCount: bool(props.show_count, true),
+        showSort: bool(props.show_sort, true),
+        showPerPage: bool(props.show_per_page, true),
+        showView: bool(props.show_view, true),
         pagination: loadMore ? 'load_more' : 'pages',
         className: 'w-full',
       },
@@ -160,13 +176,46 @@ export function ProductListingElement({ element }: { element: El<'product_listin
     // eslint-disable-next-line react-hooks/exhaustive-deps -- by value
   }, [scopeKey])
 
-  if (canvas) return <CanvasListing element={element} setup={setup} scope={scope ?? { kind: 'shop' }} />
+  if (canvas) return <CanvasListing element={element} setup={setup} scope={scope ?? { kind: 'shop' }} ownPage={scopeProp === 'current'} />
   // Chosen categories / brands that are all gone: nothing to list (a draft keeps the place).
   if (!scope) return <DraftPlaceholder element={element} />
-  return <LiveListing element={element} setup={setup} scope={scope} reportTotal={scopeProp === 'current' ? runtime?.listing?.onTotal : undefined} />
+  return <LiveListing element={element} setup={setup} scope={scope} ownPage={scopeProp === 'current'} reportTotal={scopeProp === 'current' ? runtime?.listing?.onTotal : undefined} />
 }
 
-function LiveListing({ element, setup, scope, reportTotal }: { element: RenderElement; setup: ListingSetup; scope: ListingScope; reportTotal?: (total: number | null) => void }) {
+/**
+ * CAT1: the page's own header above a listing template's products — breadcrumbs, the category's
+ * banner, the heading, the description and the subcategories, each as the design chose. On the
+ * store from what the route loaded; on the canvas from the sample category / brand.
+ */
+function PageHeader({ parts }: { parts: ListingHeaderParts }) {
+  const runtime = useStorePage()
+  const { t } = useLocale()
+  if (!runtime || !hasListingHeader(parts)) return null
+  if (runtime.listing) {
+    const { scope, heading = '', category, brand } = runtime.listing
+    return <ListingHeader embedded parts={parts} heading={heading} breadcrumbs={listingBreadcrumbs(scope, heading, category, t)} category={category} brand={brand} />
+  }
+  if (!runtime.canvas) return null
+  const template = runtime.context?.template
+  if (template !== 'category' && template !== 'brand' && template !== 'shop' && template !== 'search') return null
+  const category = template === 'category' ? (runtime.sample?.category ?? null) : null
+  const brand = template === 'brand' ? (runtime.sample?.brand ?? null) : null
+  const query = runtime.context?.search?.query ?? ''
+  const heading =
+    template === 'category'
+      ? (category?.name ?? runtime.context?.category?.name ?? '')
+      : template === 'brand'
+        ? (brand?.name ?? runtime.context?.brand?.name ?? '')
+        : template === 'search'
+          ? query
+            ? t('catalog.listing.searchResults', { q: query })
+            : t('catalog.listing.search')
+          : t('catalog.listing.shop')
+  const scope: ListingScope = template === 'category' ? { kind: 'category', slug: category?.slug ?? '' } : template === 'brand' ? { kind: 'brand', slug: brand?.slug ?? '' } : { kind: template }
+  return <ListingHeader embedded parts={parts} heading={heading} breadcrumbs={listingBreadcrumbs(scope, heading, category, t)} category={category} brand={brand} />
+}
+
+function LiveListing({ element, setup, scope, ownPage, reportTotal }: { element: RenderElement; setup: ListingSetup; scope: ListingScope; ownPage: boolean; reportTotal?: (total: number | null) => void }) {
   const controller = useListingController(scope, { defaults: setup.defaults, loadMore: setup.loadMore })
   const total = controller.results.data?.pagination.total ?? null
   useEffect(() => {
@@ -174,6 +223,7 @@ function LiveListing({ element, setup, scope, reportTotal }: { element: RenderEl
   }, [reportTotal, total])
   return (
     <div data-b={element.id} className="b-product-listing" data-testid="builder-product-listing" data-b-card-hover={normalizeCardHover(element.type, (element.props as { card_hover?: unknown } | undefined)?.card_hover)}>
+      {ownPage && <PageHeader parts={setup.header} />}
       <ListingBody controller={controller} options={setup.options} />
     </div>
   )
@@ -182,7 +232,7 @@ function LiveListing({ element, setup, scope, reportTotal }: { element: RenderEl
 const noop = () => {}
 
 /** The canvas: the sample's first page drawn by the same body, with nothing to fetch and nowhere to go. */
-function CanvasListing({ element, setup, scope }: { element: RenderElement; setup: ListingSetup; scope: ListingScope }) {
+function CanvasListing({ element, setup, scope, ownPage }: { element: RenderElement; setup: ListingSetup; scope: ListingScope; ownPage: boolean }) {
   const runtime = useStorePage()
   const { t } = useLocale()
   const listing = useMemo(() => readSampleListing(runtime?.sample?.listing), [runtime?.sample?.listing])
@@ -211,6 +261,7 @@ function CanvasListing({ element, setup, scope }: { element: RenderElement; setu
   }
   return (
     <div data-b={element.id} className="b-product-listing" data-testid="builder-product-listing" data-b-card-hover={normalizeCardHover(element.type, (element.props as { card_hover?: unknown } | undefined)?.card_hover)}>
+      {ownPage && <PageHeader parts={setup.header} />}
       <ListingBody controller={controller} options={setup.options} />
     </div>
   )
@@ -332,13 +383,26 @@ function checkoutLook(props: Record<string, unknown>): CheckoutLook {
   }
 }
 
+/** CX2: the helpers around the checkout form (all shown, the note closed, in designs made before these choices existed). */
+function checkoutParts(props: Record<string, unknown>): CheckoutParts {
+  return {
+    steps: bool(props.show_steps, true),
+    coupon: bool(props.show_coupon, true),
+    editCart: bool(props.show_edit_cart, true),
+    trust: bool(props.show_trust, true),
+    trustText: str(props.trust_text).slice(0, B14_TEXT_LIMITS.checkout_body.trust_text),
+    notesOpen: bool(props.notes_open, false),
+    mobileBar: bool(props.mobile_bar, true),
+  }
+}
+
 /** The checkout: contact, address, delivery, payment, notes and the summary — the same requests, checks and redirects as the standard page. */
 export function CheckoutBodyElement({ element }: { element: El<'checkout_body'> }) {
   const canvas = useIsCanvas()
   const names = useSampleNames()
   const { store } = useStorefront()
   const p = (element.props ?? {}) as Record<string, unknown>
-  const layout = { heading: false, ...summaryLayout(p), look: checkoutLook(p) }
+  const layout = { heading: false, ...summaryLayout(p), look: checkoutLook(p), parts: checkoutParts(p) }
   const payments = [
     { code: 'cod', name: names.cod },
     { code: 'bank_transfer', name: names.bankTransfer },

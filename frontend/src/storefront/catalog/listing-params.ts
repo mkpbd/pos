@@ -174,6 +174,18 @@ export function hasActiveFilters(state: ListingState): boolean {
   )
 }
 
+/** CAT1: how many filters are set — one per chip of the active filters (a price range counts once). */
+export function activeFilterCount(state: ListingState): number {
+  return (
+    (state.category ? 1 : 0) +
+    state.brands.length +
+    Object.values(state.attrs).reduce((sum, values) => sum + values.length, 0) +
+    (state.priceMin || state.priceMax ? 1 : 0) +
+    (state.inStock ? 1 : 0) +
+    (state.onSale ? 1 : 0)
+  )
+}
+
 /** Clears every filter, keeping the search term, sort, page size and view. */
 export function clearFilters(state: ListingState): ListingState {
   return { ...EMPTY_LISTING_STATE, q: state.q, sort: state.sort, perPage: state.perPage, view: state.view }

@@ -116,6 +116,15 @@ describe('B14 registry, rules and context', () => {
       { path: 'per_page', code: 'out_of_range' },
       { path: 'columns.desktop', code: 'out_of_range' },
     ])
+    // CAT1: the page's own header and the toolbar's parts — optional (older designs), checked when given.
+    const { show_breadcrumbs: _b, show_banner: _n, show_heading: _h, description: _d, subcategories: _s, show_sort: _o, show_per_page: _p, show_view: _v, ...older } = listing
+    expect(b14PropProblems('product_listing', older)).toEqual([])
+    expect(b14PropProblems('product_listing', { ...listing, show_banner: 'yes', description: 'long', subcategories: 'grid', show_view: 0 })).toEqual([
+      { path: 'show_banner', code: 'invalid' },
+      { path: 'show_view', code: 'invalid' },
+      { path: 'description', code: 'invalid' },
+      { path: 'subcategories', code: 'invalid' },
+    ])
     expect(b14PropProblems('order_summary', { show_timeline: true, show_items: 'yes', show_address: true, show_delivery: true })).toEqual([{ path: 'show_items', code: 'invalid' }])
     expect(dynamicFieldAllowed('category.name', 'category')).toBe(true)
     expect(dynamicFieldAllowed('category.name', 'brand')).toBe(false)
@@ -184,6 +193,9 @@ describe('B14 registry, rules and context', () => {
     expect(readParentMessage(event, window.location.origin, window)?.type).toBe('page-context')
     expect(templateHasH1(documentOf([elementNode('dynamic_text', 'e_title', { tag: 'h1' })]).sections as never)).toBe(true)
     expect(templateHasH1(documentOf([elementNode('dynamic_text', 'e_title', { tag: 'h2' }), elementNode('product_listing', 'e_list')]).sections as never)).toBe(false)
+    // CAT1: a listing template's products with the page's name as their heading.
+    expect(templateHasH1(documentOf([elementNode('product_listing', 'e_list', { scope: 'current', show_heading: true })]).sections as never)).toBe(true)
+    expect(templateHasH1(documentOf([elementNode('product_listing', 'e_list', { scope: 'all', show_heading: true })]).sections as never)).toBe(false)
   })
 })
 
@@ -231,6 +243,78 @@ describe('store pages with a published template', () => {
     // Filters live in the URL; the template's own page size is left out of it.
     await userEvent.setup().click(filters.getByRole('checkbox', { name: /In stock/ }))
     await waitFor(() => expect(router.state.location.search).toBe('?in_stock=1'))
+  })
+
+  it('draws the page’s own header above a listing template’s products, each part as the design chose (CAT1)', async () => {
+    const full: StoreCategory = {
+      ...category,
+      description_html: '<p>Freshly <strong>pressed</strong>.</p>',
+      banner: { id: 'm-1', url: '/storage/media/o/banner.jpg', srcset: '/storage/media/o/banner.jpg 1600w', width: 1600, height: 400, alt: null },
+      breadcrumbs: [
+        { name: 'Home', url: '/' },
+        { name: 'Drinks', url: '/category/drinks' },
+        { name: 'Juices', url: null },
+      ],
+      children: [
+        { slug: 'citrus', name: 'Citrus', image: null, product_count: 4 },
+        { slug: 'berries', name: 'Berries', image: { id: 'm-2', url: '/storage/media/o/berries.jpg', srcset: '/storage/media/o/berries.jpg 400w', width: 400, height: 400, alt: null }, product_count: 9 },
+      ],
+    }
+    const listing = (props: Record<string, unknown>) => templatePayload('category', [elementNode('product_listing', 'e_list', { scope: 'current', ...props })])
+    const serve = (page: BuilderPage) =>
+      mockApi({
+        'GET /store/bootstrap': ok(bootstrapWith({ category: true })),
+        'GET /store/categories/juices': ok(full),
+        'GET /store/builder/templates/category': ok(page),
+        'GET /store/products': { body: listingBody(cards) },
+      })
+
+    serve(listing({ show_breadcrumbs: true, show_banner: true, show_heading: true, description: 'full', subcategories: 'tiles', show_sort: false, show_per_page: false, show_view: false }))
+    const first = renderRoutes(storefrontRoutes, '/category/juices')
+    const header = within(await screen.findByTestId('listing-header'))
+    // The page's name is the one main heading (no hidden copy for screen readers).
+    expect(header.getByRole('heading', { level: 1, name: 'Juices' })).toBeInTheDocument()
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(within(header.getByRole('navigation', { name: 'Breadcrumb' })).getByRole('link', { name: 'Drinks' })).toHaveAttribute('href', '/category/drinks')
+    expect(document.querySelector('[data-testid="listing-header"] img[src="/storage/media/o/banner.jpg"]')).not.toBeNull()
+    expect(header.getByText('pressed').tagName).toBe('STRONG')
+    expect(header.getByTestId('listing-description').querySelector('[data-cut]')).toHaveAttribute('data-cut', 'false')
+    const tiles = header.getByRole('list', { name: 'Subcategories' })
+    expect(tiles).toHaveAttribute('data-style', 'tiles')
+    expect(within(tiles).getByRole('link', { name: /Berries \(9\)/ })).toHaveAttribute('href', '/category/berries')
+    // The header sits inside the listing, above its filters and products.
+    expect(screen.getByTestId('builder-product-listing')).toContainElement(screen.getByTestId('listing-header'))
+    await screen.findAllByTestId('product-card')
+    // The toolbar's parts are switched off; the count stays.
+    expect(screen.queryByLabelText('Sort by')).toBeNull()
+    expect(screen.queryByLabelText('Show')).toBeNull()
+    expect(screen.queryByRole('group', { name: 'View' })).toBeNull()
+    expect(screen.getByTestId('result-count')).toHaveTextContent('3')
+    first.unmount()
+
+    // A design made before these choices existed: no header, the whole toolbar, a hidden heading for screen readers.
+    serve(listing({}))
+    const second = renderRoutes(storefrontRoutes, '/category/juices')
+    await screen.findAllByTestId('product-card')
+    expect(screen.queryByTestId('listing-header')).toBeNull()
+    expect(screen.getByRole('heading', { level: 1, name: 'Juices' })).toHaveClass('sr-only')
+    expect(screen.getByLabelText('Sort by')).toBeInTheDocument()
+    expect(screen.getByLabelText('Show')).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'View' })).toBeInTheDocument()
+    expect(screen.getByTestId('listing-bar')).not.toHaveClass('lg:p-0')
+    second.unmount()
+
+    // Every part of the bar switched off: no empty box on computers (phones and tablets keep the
+    // Filters button), and the count is still read out.
+    serve(listing({ show_count: false, show_sort: false, show_per_page: false, show_view: false }))
+    renderRoutes(storefrontRoutes, '/category/juices')
+    await screen.findAllByTestId('product-card')
+    const bar = screen.getByTestId('listing-bar')
+    expect(bar).toHaveClass('lg:bg-transparent', 'lg:p-0')
+    expect(bar).not.toHaveClass('max-sm:p-0')
+    expect(bar).not.toHaveClass('sm:max-lg:p-0')
+    expect(within(bar).getByRole('button', { name: /^Filters/ })).toHaveClass('lg:hidden')
+    expect(within(bar).getByTestId('result-count')).toHaveClass('sr-only')
   })
 
   it('falls back to the standard page when the template is not there', async () => {
@@ -381,5 +465,31 @@ describe('canvas sample context', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Juices' })).toBeInTheDocument()
     expect(screen.getAllByTestId('product-card')).toHaveLength(3)
     expect(screen.queryByTestId('template-outline')).toBeNull()
+  })
+
+  it('draws the listing’s own header from the sample category (CAT1)', async () => {
+    const send = mount()
+    const page = templatePayload('category', [elementNode('product_listing', 'e_list', { scope: 'current', show_breadcrumbs: true, show_heading: true, description: 'short', subcategories: 'chips' })])
+    send({ type: 'init', bootstrap: bootstrapWith({}), locale: 'en' })
+    send({ type: 'render', sections: page.sections, data: {}, media: {}, selection: null, hover: null, errors: [], device: 'desktop', pending: [] })
+    // No sample yet: the outline, no header.
+    expect(await screen.findByTestId('template-outline')).toBeInTheDocument()
+    expect(screen.queryByTestId('listing-header')).toBeNull()
+
+    send({
+      type: 'page-context',
+      context: { template: 'category', store: { name: 'Berry Kids', phone: null, email: null, address: null }, category: { id: 'c1', slug: 'juices', name: 'Juices', description: 'Freshly pressed.', product_count: 3 } },
+      sample: {
+        listing: listingBody(cards, { total: 3 }) as never,
+        // As GET /store/categories/juices answers; anything that is not a category is left out.
+        category: { ...category, children: [{ slug: 'citrus', name: 'Citrus', image: null, product_count: 4 }, 'broken'] } as never,
+      },
+    })
+    const header = within(await screen.findByTestId('listing-header'))
+    expect(header.getByRole('heading', { level: 1, name: 'Juices' })).toBeInTheDocument()
+    expect(header.getByText('Freshly pressed.')).toBeInTheDocument()
+    expect(header.getByRole('navigation', { name: 'Breadcrumb' })).toHaveTextContent('Home/Juices')
+    expect(within(header.getByRole('list', { name: 'Subcategories' })).getAllByRole('link')).toHaveLength(1)
+    expect(screen.getAllByTestId('product-card')).toHaveLength(3)
   })
 })

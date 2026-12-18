@@ -138,11 +138,17 @@ describe('checkout as a guest', () => {
     expect(screen.getByTestId('summary-announcement')).toHaveTextContent('Order total ৳960.00')
 
     await user.click(screen.getByRole('radio', { name: /Cash on delivery/ }))
-    await user.type(screen.getByLabelText('Notes for the delivery (optional)'), 'Call before coming')
+    // CX1: the optional note opens on request, with the focus in it.
+    await user.click(screen.getByRole('button', { name: 'Add a note for the delivery (optional)' }))
+    expect(screen.getByLabelText('Notes for the delivery (optional)')).toHaveFocus()
+    await user.keyboard('Call before coming')
+    // CX1: what was typed is kept for the tab until the order is placed.
+    expect(JSON.parse(sessionStorage.getItem('sf:checkout-draft:guest') ?? '{}')).toMatchObject({ name: 'Karim Uddin', phone: '01811-223344', district_id: '47', notes: 'Call before coming' })
     await waitForReady()
     await user.click(placeButton())
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/order/WEB-000001'))
+    expect(sessionStorage.getItem('sf:checkout-draft:guest')).toBeNull()
     expect(places).toHaveLength(1)
     expect(places[0]!.key).toMatch(/^[0-9a-f-]{36}$/)
     expect(places[0]!.body).toEqual({
@@ -720,5 +726,52 @@ describe('click & collect (BD3)', () => {
     expect(screen.getByTestId('order-status')).toHaveTextContent('Ready for pickup')
     expect(screen.getByTestId('order-pickup-at')).toHaveTextContent('Pick up at Uttara shop')
     expect(screen.getByTestId('order-pickup')).toHaveTextContent('Uttara shop')
+  })
+})
+
+describe('checkout improvements (CX1)', () => {
+  it('brings back what the shopper typed in this tab, with the note open', async () => {
+    sessionStorage.setItem(
+      'sf:checkout-draft:guest',
+      JSON.stringify({ name: 'Karim Uddin', phone: '01811-223344', division_id: '3', district_id: '47', area: 'Mirpur', address_line: 'Road 3, House 9', notes: 'Ring twice', fulfilment: 'teleport', price: '1.00' }),
+    )
+    serve()
+    renderRoutes(storefrontRoutes, '/checkout')
+
+    expect(await screen.findByLabelText('Full name')).toHaveValue('Karim Uddin')
+    expect(screen.getByLabelText('Mobile number')).toHaveValue('01811-223344')
+    await waitFor(() => expect(screen.getByLabelText('Division')).toHaveValue('3'))
+    await waitFor(() => expect(screen.getByLabelText('District')).toHaveValue('47'))
+    expect(screen.getByLabelText('Notes for the delivery (optional)')).toHaveValue('Ring twice')
+    // The delivery methods of the kept district load at once.
+    expect(await screen.findByRole('radio', { name: /Home delivery/ })).toBeInTheDocument()
+  })
+
+  it('numbers the steps, selects the only payment method and offers the cart and a coupon in the summary', async () => {
+    serve({ options: checkoutOptionsFixture({ payment_methods: [{ code: 'cod', display_name: 'Cash on delivery', instructions_preview: null }] }) })
+    renderRoutes(storefrontRoutes, '/checkout')
+    await screen.findByLabelText('Full name')
+
+    const numbers = screen.getAllByTestId('checkout-step-number').map((n) => n.textContent)
+    expect(numbers.length).toBeGreaterThanOrEqual(4)
+    expect(numbers).toEqual(numbers.map((_, i) => String(i + 1)))
+    // The number is decoration: the heading reads as before.
+    expect(screen.getByRole('heading', { level: 2, name: 'Payment method' })).toBeInTheDocument()
+
+    expect(await screen.findByRole('radio', { name: /Cash on delivery/ })).toBeChecked()
+
+    const summary = screen.getByTestId('order-summary')
+    expect(within(summary).getByTestId('summary-edit-cart')).toHaveAttribute('href', '/cart')
+    expect(within(summary).getByRole('button', { name: 'Have a coupon code?' })).toBeInTheDocument()
+    expect(screen.getByTestId('checkout-trust')).toHaveTextContent('Secure checkout.')
+  })
+
+  it('leaves the payment method to the shopper when there is a choice', async () => {
+    serve()
+    renderRoutes(storefrontRoutes, '/checkout')
+    expect(await screen.findByRole('radio', { name: /Cash on delivery/ })).not.toBeChecked()
+    expect(screen.getByRole('radio', { name: /Bank transfer/ })).not.toBeChecked()
+    expect(screen.getByRole('button', { name: 'Add a note for the delivery (optional)' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Notes for the delivery (optional)')).not.toBeInTheDocument()
   })
 })

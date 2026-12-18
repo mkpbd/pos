@@ -225,6 +225,17 @@ interface StorefrontCatalog
     public function pageSample(string $type, ?string $idOrSlug): ?array;
 
     /**
+     * CAT1: exactly what GET /store/categories/{slug} or GET /store/brands/{slug} answers — the
+     * record a listing page's header draws (banner, description, breadcrumbs, subcategories; a
+     * brand's logo) — for the store builder's sample page. An unknown slug throws
+     * ModelNotFoundException.
+     *
+     * @param  'category'|'brand'  $type
+     * @return array<string, mixed>
+     */
+    public function pageRecord(string $type, string $slug): array;
+
+    /**
      * B14: exactly what GET /store/products answers for these (validated) parameters —
      * `{data, meta, facets, context}` (an unknown `category` throws ModelNotFoundException).
      *

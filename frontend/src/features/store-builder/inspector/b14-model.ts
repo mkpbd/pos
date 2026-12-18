@@ -69,6 +69,11 @@ export const SORT_OPTIONS: { value: SortKey; label: string }[] = withLabels('bui
 
 export const PAGINATION_OPTIONS = withLabels('builderForms.b14.pagination', 'value', [{ value: 'pages' }, { value: 'load_more' }] as const)
 
+/** CAT1: the page's description and subcategories above a listing template's products. */
+export const LISTING_DESCRIPTIONS = withLabels('builderForms.b14.listingDescription', 'value', [{ value: 'none' }, { value: 'short' }, { value: 'full' }] as const)
+
+export const LISTING_SUBCATEGORIES = withLabels('builderForms.b14.listingSubcategories', 'value', [{ value: 'none' }, { value: 'chips' }, { value: 'tiles' }] as const)
+
 export const PER_PAGE_OPTIONS = B14_LIMITS.perPage.map((n) => ({
   value: String(n),
   get label() {

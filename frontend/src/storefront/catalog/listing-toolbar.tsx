@@ -18,9 +18,16 @@ export function ListingToolbar({
   onPerPage,
   onView,
   showCount = true,
+  showSort = true,
+  showPerPage = true,
+  showView = true,
 }: {
   /** B14: false = the result count is read to screen readers only (a store builder listing without the visible count). */
   showCount?: boolean
+  /** CAT1: the sort list, the page size list and the grid / list buttons (a store builder listing can leave each out). */
+  showSort?: boolean
+  showPerPage?: boolean
+  showView?: boolean
   pagination: ListingPagination | null
   sort: SortKey
   perPage: PerPage
@@ -38,41 +45,47 @@ export function ListingToolbar({
         {pagination ? resultSummary(pagination, t) : ''}
       </p>
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-2">
-          <label htmlFor={`${id}-sort`} className="text-sm">{t('catalog.toolbar.sortBy')}</label>
-          <select id={`${id}-sort`} value={sort} onChange={(e) => onSort(e.target.value as SortKey)} className={selectClass}>
-            {SORT_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>{t(o.label)}</option>
+        {showSort && (
+          <div className="flex items-center gap-2">
+            <label htmlFor={`${id}-sort`} className="text-sm">{t('catalog.toolbar.sortBy')}</label>
+            <select id={`${id}-sort`} value={sort} onChange={(e) => onSort(e.target.value as SortKey)} className={selectClass}>
+              {SORT_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>{t(o.label)}</option>
+              ))}
+            </select>
+          </div>
+        )}
+        {showPerPage && (
+          <div className="flex items-center gap-2">
+            <label htmlFor={`${id}-per-page`} className="text-sm">{t('catalog.toolbar.show')}</label>
+            <select id={`${id}-per-page`} value={perPage} onChange={(e) => onPerPage(Number(e.target.value) as PerPage)} className={selectClass}>
+              {PER_PAGE_OPTIONS.map((n) => (
+                <option key={n} value={n}>{formatNumber(n)}</option>
+              ))}
+            </select>
+          </div>
+        )}
+        {showView && (
+          <div className="hidden items-center gap-1 sm:flex" role="group" aria-label={t('catalog.toolbar.view')}>
+            {(
+              [
+                ['grid', t('catalog.toolbar.gridView'), LayoutGridIcon],
+                ['list', t('catalog.toolbar.listView'), ListIcon],
+              ] as const
+            ).map(([value, label, Icon]) => (
+              <button
+                key={value}
+                type="button"
+                aria-label={label}
+                aria-pressed={view === value}
+                onClick={() => onView(value)}
+                className={cn('grid size-10 place-items-center rounded-lg border transition', view === value ? 'border-sf-accent bg-sf-accent text-sf-accent-foreground' : 'bg-sf-surface hover:border-sf-heading')}
+              >
+                <Icon aria-hidden className="size-4" />
+              </button>
             ))}
-          </select>
-        </div>
-        <div className="flex items-center gap-2">
-          <label htmlFor={`${id}-per-page`} className="text-sm">{t('catalog.toolbar.show')}</label>
-          <select id={`${id}-per-page`} value={perPage} onChange={(e) => onPerPage(Number(e.target.value) as PerPage)} className={selectClass}>
-            {PER_PAGE_OPTIONS.map((n) => (
-              <option key={n} value={n}>{formatNumber(n)}</option>
-            ))}
-          </select>
-        </div>
-        <div className="hidden items-center gap-1 sm:flex" role="group" aria-label={t('catalog.toolbar.view')}>
-          {(
-            [
-              ['grid', t('catalog.toolbar.gridView'), LayoutGridIcon],
-              ['list', t('catalog.toolbar.listView'), ListIcon],
-            ] as const
-          ).map(([value, label, Icon]) => (
-            <button
-              key={value}
-              type="button"
-              aria-label={label}
-              aria-pressed={view === value}
-              onClick={() => onView(value)}
-              className={cn('grid size-10 place-items-center rounded-lg border transition', view === value ? 'border-sf-accent bg-sf-accent text-sf-accent-foreground' : 'bg-sf-surface hover:border-sf-heading')}
-            >
-              <Icon aria-hidden className="size-4" />
-            </button>
-          ))}
-        </div>
+          </div>
+        )}
       </div>
     </div>
   )

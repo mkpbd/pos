@@ -14,9 +14,12 @@ use Closure;
  * - product_listing: the store's listing — `scope` (`current` in the listing templates only;
  *   `all`, chosen `categories` / `brands` (1–20 ids, ownership checked by BuilderReferences),
  *   `on_sale`, `new_arrivals` elsewhere), filters, layout, default sort, page size, columns.
+ *   CAT1: the page's own header above the products (breadcrumbs, banner, heading, description,
+ *   subcategories) and the toolbar's parts (sort, page size, grid / list).
  * - blog_post_body / order_summary / not_found_message: what the main part shows.
  * - cart_body / checkout_body (B23c): the cart's and the checkout's layout (summary side, sticky
- *   summary; the cart's coupon box and "continue shopping").
+ *   summary; the cart's coupon box and "continue shopping"; CX2: the checkout's numbered steps,
+ *   coupon field, "Edit cart", the line under the order button, the note and the phone order bar).
  *
  * `$context` is the document context (`template` for store page templates) and `$template` the
  * template key, or null when it is not known (a section template checked for where it fits).
@@ -85,6 +88,14 @@ final class B14ElementProps extends ElementProps
                 'section_style' => $this->enum('section_style', ElementRegistry::CHECKOUT_SECTION_STYLES),
                 'show_icons' => $this->bool('show_icons'),
                 'accent_color' => $this->nullableColor('accent_color'),
+                // CX2: the helpers around the form (missing in older designs: the defaults).
+                'show_steps' => $this->bool('show_steps'),
+                'show_coupon' => $this->bool('show_coupon'),
+                'show_edit_cart' => $this->bool('show_edit_cart'),
+                'show_trust' => $this->bool('show_trust'),
+                'trust_text' => $this->text($this->raw('trust_text'), 'trust_text', 0, $max['trust_text']),
+                'notes_open' => $this->bool('notes_open'),
+                'mobile_bar' => $this->bool('mobile_bar'),
             ],
             default => [],
         };
@@ -206,6 +217,16 @@ final class B14ElementProps extends ElementProps
             'columns' => $normalizedColumns,
             'show_count' => $this->bool('show_count'),
             'pagination' => $this->enum('pagination', ElementRegistry::LISTING_PAGINATIONS),
+            // CAT1: the page's own header above the products (drawn in the listing templates) and
+            // the toolbar's parts; missing in older designs: the defaults (header off, toolbar whole).
+            'show_breadcrumbs' => $this->bool('show_breadcrumbs'),
+            'show_banner' => $this->bool('show_banner'),
+            'show_heading' => $this->bool('show_heading'),
+            'description' => $this->enum('description', ElementRegistry::LISTING_DESCRIPTIONS),
+            'subcategories' => $this->enum('subcategories', ElementRegistry::LISTING_SUBCATEGORIES),
+            'show_sort' => $this->bool('show_sort'),
+            'show_per_page' => $this->bool('show_per_page'),
+            'show_view' => $this->bool('show_view'),
         ];
     }
 }

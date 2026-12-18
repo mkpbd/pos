@@ -1960,6 +1960,9 @@ export const B14_ENUMS = {
   listingSort: ['featured', 'popularity', 'latest', 'price_asc', 'price_desc', 'name', 'rating'],
   listingPagination: ['pages', 'load_more'],
   listingFilters: ['price', 'brand', 'category', 'attributes', 'availability', 'on_sale'],
+  /** CAT1: the page's description and subcategories above a listing template's products. */
+  listingDescription: ['none', 'short', 'full'],
+  listingSubcategories: ['none', 'chips', 'tiles'],
   /** B23c: cart / checkout summary side. */
   summaryPosition: ['right', 'left'],
   checkoutOptionStyle: ['cards', 'grid', 'list'],
@@ -1976,6 +1979,7 @@ export const B14_LIMITS = {
 export const B14_TEXT_LIMITS = {
   dynamic_text: { prefix: 80, suffix: 80, fallback: 200 },
   not_found_message: { heading: 120, text: 400 },
+  checkout_body: { trust_text: 160 },
 } as const
 
 /** The client mirror of the server's B14 prop rules (empty = valid; other types []). Field-per-template checks: dynamicFieldAllowed. */
@@ -2020,6 +2024,10 @@ export function b14PropProblems(type: string, props: unknown): PropProblem[] {
       else for (const device of ['desktop', 'tablet', 'mobile'] as const) int(problems, `columns.${device}`, p.columns[device], B14_LIMITS.columns[device])
       flag(problems, 'show_count', p.show_count)
       enumOf(problems, 'pagination', p.pagination, E.listingPagination)
+      // CAT1: missing in designs made before these choices existed.
+      for (const key of ['show_breadcrumbs', 'show_banner', 'show_heading', 'show_sort', 'show_per_page', 'show_view']) if (p[key] !== undefined) flag(problems, key, p[key])
+      if (p.description !== undefined) enumOf(problems, 'description', p.description, E.listingDescription)
+      if (p.subcategories !== undefined) enumOf(problems, 'subcategories', p.subcategories, E.listingSubcategories)
       break
     }
     case 'blog_post_body':
@@ -2045,6 +2053,9 @@ export function b14PropProblems(type: string, props: unknown): PropProblem[] {
         if (p.section_style !== undefined) enumOf(problems, 'section_style', p.section_style, E.checkoutSectionStyle)
         if (p.show_icons !== undefined) flag(problems, 'show_icons', p.show_icons)
         optionalColor(problems, 'accent_color', p.accent_color)
+        // CX2.
+        for (const key of ['show_steps', 'show_coupon', 'show_edit_cart', 'show_trust', 'notes_open', 'mobile_bar']) if (p[key] !== undefined) flag(problems, key, p[key])
+        if (p.trust_text !== undefined) text(problems, 'trust_text', p.trust_text, B14_TEXT_LIMITS.checkout_body.trust_text)
       }
       break
     default:

@@ -30,6 +30,8 @@ import {
   FILTER_LAYOUTS,
   FILTER_OPTIONS,
   FORMAT_OPTIONS,
+  LISTING_DESCRIPTIONS,
+  LISTING_SUBCATEGORIES,
   PAGE_SCOPES,
   PAGINATION_OPTIONS,
   PER_PAGE_OPTIONS,
@@ -215,7 +217,7 @@ export function ProductListingForm(props: B14FormProps<ProductListingElement>) {
   const pageScope = PAGE_SCOPES.some((s) => s.value === p.scope) ? p.scope : undefined
   return (
     <FormGroups>
-      <FormGroup part="content" errors={errors} errorKeys={['brand_ids', 'category_ids', 'filters', 'scope']}>
+      <FormGroup part="content" errors={errors} errorKeys={['brand_ids', 'category_ids', 'description', 'filters', 'scope', 'subcategories']}>
         {listing ? (
           <div className="flex flex-col gap-2">
             <Note>{template ? CURRENT_SCOPE_TEXT[template] : null}</Note>
@@ -266,6 +268,30 @@ export function ProductListingForm(props: B14FormProps<ProductListingElement>) {
             onChange={(brand_ids) => set({ brand_ids })}
           />
         )}
+        {/* CAT1: the page's own header above the products (the category's banner and subcategories, a brand's description). */}
+        {listing && (
+          <fieldset className="flex flex-col gap-3" data-testid="listing-header-fields">
+            <legend className="mb-1 text-sm font-medium">{t('builderForms.b14.listing.header')}</legend>
+            <ToggleField label={t('builderForms.b14.listing.breadcrumbs')} checked={p.show_breadcrumbs ?? false} onChange={(show_breadcrumbs) => set({ show_breadcrumbs })} />
+            <ToggleField label={t('builderForms.b14.listing.heading')} hint={t('builderForms.b14.listing.headingHint')} checked={p.show_heading ?? false} onChange={(show_heading) => set({ show_heading })} />
+            {template === 'category' && (
+              <ToggleField label={t('builderForms.b14.listing.banner')} hint={t('builderForms.b14.listing.bannerHint')} checked={p.show_banner ?? false} onChange={(show_banner) => set({ show_banner })} />
+            )}
+            {(template === 'category' || template === 'brand') && (
+              <ChoiceField label={t('builderForms.b14.listing.description')} value={p.description ?? 'none'} options={LISTING_DESCRIPTIONS} error={errors.description} onChange={(description) => set({ description })} />
+            )}
+            {template === 'category' && (
+              <ChoiceField
+                label={t('builderForms.b14.listing.subcategories')}
+                hint={t('builderForms.b14.listing.subcategoriesHint')}
+                value={p.subcategories ?? 'none'}
+                options={LISTING_SUBCATEGORIES}
+                error={errors.subcategories}
+                onChange={(subcategories) => set({ subcategories })}
+              />
+            )}
+          </fieldset>
+        )}
         <fieldset className="flex flex-col gap-2" data-testid="listing-filters">
           <legend className="mb-1 text-sm font-medium">{t('builderForms.b14.listing.filters')}</legend>
           {FILTER_OPTIONS.map(({ key, label }) => {
@@ -301,6 +327,9 @@ export function ProductListingForm(props: B14FormProps<ProductListingElement>) {
           <FieldError message={errors.columns} />
         </fieldset>
         <ToggleField label={t('builderForms.b14.listing.count')} checked={p.show_count} onChange={(show_count) => set({ show_count })} />
+        <ToggleField label={t('builderForms.b14.listing.showSort')} checked={p.show_sort ?? true} onChange={(show_sort) => set({ show_sort })} />
+        <ToggleField label={t('builderForms.b14.listing.showPerPage')} checked={p.show_per_page ?? true} onChange={(show_per_page) => set({ show_per_page })} />
+        <ToggleField label={t('builderForms.b14.listing.showView')} hint={t('builderForms.b14.listing.showViewHint')} checked={p.show_view ?? true} onChange={(show_view) => set({ show_view })} />
         <Note>{t('builderForms.b14.listing.note')}</Note>
       </FormGroup>
     </FormGroups>
@@ -428,6 +457,23 @@ export function CheckoutBodyForm(props: B14FormProps<CheckoutBodyElement>) {
       />
       <ChoiceField label={t('builderForms.b14.checkout.sections')} value={p.section_style ?? 'filled'} options={CHECKOUT_SECTION_STYLES} error={errors.section_style} onChange={(section_style) => set({ section_style })} />
       <SummaryFields props={p} errors={errors} set={set} />
+      <ToggleField label={t('builderForms.b14.checkout.steps')} hint={t('builderForms.b14.checkout.stepsHint')} checked={p.show_steps ?? true} onChange={(show_steps) => set({ show_steps })} />
+      <ToggleField label={t('builderForms.b14.checkout.coupon')} hint={t('builderForms.b14.checkout.couponHint')} checked={p.show_coupon ?? true} onChange={(show_coupon) => set({ show_coupon })} />
+      <ToggleField label={t('builderForms.b14.checkout.editCart')} checked={p.show_edit_cart ?? true} onChange={(show_edit_cart) => set({ show_edit_cart })} />
+      <ToggleField label={t('builderForms.b14.checkout.notesOpen')} hint={t('builderForms.b14.checkout.notesOpenHint')} checked={p.notes_open ?? false} onChange={(notes_open) => set({ notes_open })} />
+      <ToggleField label={t('builderForms.b14.checkout.mobileBar')} hint={t('builderForms.b14.checkout.mobileBarHint')} checked={p.mobile_bar ?? true} onChange={(mobile_bar) => set({ mobile_bar })} />
+      <ToggleField label={t('builderForms.b14.checkout.trust')} checked={p.show_trust ?? true} onChange={(show_trust) => set({ show_trust })} />
+      {(p.show_trust ?? true) && (
+        <TextField
+          label={t('builderForms.b14.checkout.trustText')}
+          hint={t('builderForms.b14.checkout.trustTextHint')}
+          value={p.trust_text ?? ''}
+          max={B14_TEXT_LIMITS.checkout_body.trust_text}
+          error={errors.trust_text}
+          onChange={(trust_text) => set({ trust_text }, 'trust_text')}
+        />
+      )}
+      {(p.show_trust ?? true) && <Bangla {...props} fields={[{ name: 'trust_text', label: t('builderForms.b14.checkout.trustText'), base: p.trust_text ?? '' }]} />}
       <Note>{t('builderForms.b14.checkout.choicesNote')}</Note>
       <ManageLink to="/storefront/shipping">{t('builderForms.b17.delivery.manage')}</ManageLink>
       <ManageLink to="/storefront/payments">{t('builderForms.b17.payment.manage')}</ManageLink>

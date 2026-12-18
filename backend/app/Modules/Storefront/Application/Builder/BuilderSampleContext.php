@@ -62,9 +62,13 @@ class BuilderSampleContext
                 }
                 $context[$template] = $page;
                 if ($page !== null) {
-                    $sample = ['listing' => $this->catalog->listing($template === 'category'
-                        ? ['category' => $page['slug'], 'per_page' => self::LISTING_PER_PAGE]
-                        : ['brand' => [$page['slug']], 'per_page' => self::LISTING_PER_PAGE])];
+                    $sample = [
+                        'listing' => $this->catalog->listing($template === 'category'
+                            ? ['category' => $page['slug'], 'per_page' => self::LISTING_PER_PAGE]
+                            : ['brand' => [$page['slug']], 'per_page' => self::LISTING_PER_PAGE]),
+                        // CAT1: the record the listing's own header draws (banner, description, subcategories, logo).
+                        $template => $this->catalog->pageRecord($template, $page['slug']),
+                    ];
                 }
                 break;
             case 'search':

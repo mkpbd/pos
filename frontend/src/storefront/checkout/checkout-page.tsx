@@ -1,9 +1,9 @@
-import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useForm, useWatch, type Resolver, type UseFormReturn } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
-import { ChevronDownIcon, CircleAlertIcon, Loader2Icon, LockIcon, ShoppingBagIcon, StoreIcon, TruckIcon, type LucideIcon } from 'lucide-react'
+import { ChevronDownIcon, CircleAlertIcon, Loader2Icon, LockIcon, PencilIcon, PlusIcon, ShieldCheckIcon, ShoppingBagIcon, StoreIcon, TruckIcon, type LucideIcon } from 'lucide-react'
 import { ApiError } from '@/lib/api/client'
 import { isZeroDecimal } from '@/lib/money'
 import { cn } from '@/lib/utils'
@@ -15,6 +15,7 @@ import { BD_MOBILE, bdPhoneFrom } from '../account/schemas'
 import { useStorefront } from '../api'
 import { useCartQuery } from '../cart/api'
 import { cartNeedsAttention } from '../cart/cart-helpers'
+import { CouponBox } from '../cart/coupon-box'
 import { couponNote } from '../cart/coupon-messages'
 import { formatPrice } from '../money'
 import type { MessageKey } from '../i18n/en'
@@ -23,10 +24,11 @@ import { checkoutKeys, customerKeys, localized, setLocalizedData } from '../stor
 import type { Cart, CartCoupon, CheckoutEmailMode, CodAdvance, CheckoutOptions, CheckoutPreview, Customer, CustomerAddress, DeliveryArea, GeoId, PickupPoint, ShippingMethod } from '../types'
 import { privatePage, useDocumentMeta } from '../use-document-meta'
 import { checkoutPhoneCode, useCheckoutOptionsQuery, useCheckoutPreviewQuery, useDeliveryAreasQuery, usePlaceOrderMutation } from './api'
-import { checkoutBoxClass, optionClass, optionGroupClass, paymentIcon, STANDARD_CHECKOUT_LOOK, type CheckoutLook } from './checkout-look'
+import { checkoutBoxClass, optionClass, optionGroupClass, paymentIcon, STANDARD_CHECKOUT_LOOK, STANDARD_CHECKOUT_PARTS, type CheckoutLook, type CheckoutParts } from './checkout-look'
 import { CheckoutSteps } from './checkout-steps'
 import { etaLabel, feeNote, goodsTotal, methodFee } from './delivery'
 import { codUnavailable, withCheckoutPhones } from './cod-availability'
+import { clearCheckoutDraft, readCheckoutDraft, saveCheckoutDraft, withDraft } from './draft'
 import { PlacementAttempts } from './placement-attempt'
 import { changedPreview, placementProblem, type PlacementProblem } from './placement-errors'
 import {
@@ -80,12 +82,14 @@ function useErrorText() {
  * builder's checkout template draws its own heading instead, may move or unstick the summary and
  * chooses how the parts and the delivery and payment choices look.
  */
-export type CheckoutLayout = { heading: boolean; summary: SummaryPosition; sticky: boolean; look: CheckoutLook }
+export type CheckoutLayout = { heading: boolean; summary: SummaryPosition; sticky: boolean; look: CheckoutLook; parts: CheckoutParts }
 
-const STANDARD_CHECKOUT_LAYOUT: CheckoutLayout = { heading: true, summary: 'right', sticky: true, look: STANDARD_CHECKOUT_LOOK }
+const STANDARD_CHECKOUT_LAYOUT: CheckoutLayout = { heading: true, summary: 'right', sticky: true, look: STANDARD_CHECKOUT_LOOK, parts: STANDARD_CHECKOUT_PARTS }
 
 /** The chosen look, read by every section of the form and the summary. */
 const CheckoutLookContext = createContext<CheckoutLook>(STANDARD_CHECKOUT_LOOK)
+/** CX2: the chosen helpers, read by the section headings, the note and the summary. */
+const CheckoutPartsContext = createContext<CheckoutParts>(STANDARD_CHECKOUT_PARTS)
 
 /** B23c: drawn from the published checkout template when there is one (its main part is CheckoutBody); the meta stays private / noindex with the route. */
 export function CheckoutPage() {
@@ -177,7 +181,9 @@ export function CheckoutBody({ layout }: { layout: CheckoutLayout }) {
 
   return (
     <CheckoutLookContext value={layout.look}>
-      <CheckoutForm key={customer?.id ?? 'guest'} layout={layout} customer={customer} addresses={customer ? (addresses.data ?? []) : []} options={options.data} cart={cart.data} />
+      <CheckoutPartsContext value={layout.parts}>
+        <CheckoutForm key={customer?.id ?? 'guest'} layout={layout} customer={customer} addresses={customer ? (addresses.data ?? []) : []} options={options.data} cart={cart.data} />
+      </CheckoutPartsContext>
     </CheckoutLookContext>
   )
 }
@@ -226,11 +232,16 @@ function CheckoutForm({ layout, customer, addresses, options, cart }: { layout: 
     if (cart) track('begin_checkout', cartData(cart))
   })
 
-  const form = useForm<CheckoutValues>({
-    resolver,
-    defaultValues: initialCheckoutValues(customer, addresses),
-    shouldFocusError: false,
+  // CX1: what was typed earlier in this tab comes back (contact, new address, note).
+  const draftOwner = customer?.id ?? 'guest'
+  const [draft] = useState(() => readCheckoutDraft(draftOwner))
+  const [defaultValues] = useState(() => {
+    const values = withDraft(initialCheckoutValues(customer, addresses), draft, addresses.map((a) => a.id), NEW_ADDRESS)
+    // CX1: a store with one way to pay has it chosen already.
+    if (!values.payment_method && options.payment_methods.length === 1) values.payment_method = options.payment_methods[0]!.code
+    return values
   })
+  const form = useForm<CheckoutValues>({ resolver, defaultValues, shouldFocusError: false })
   const { control } = form
   // BD3: click & collect — the pickup points on offer and whether home delivery is available at all.
   const pickupPoints = useMemo(() => options.pickup_points ?? [], [options.pickup_points])
@@ -244,7 +255,14 @@ function CheckoutForm({ layout, customer, addresses, options, cart }: { layout: 
   const areaId = useWatch({ control, name: 'area_id' })
   const shippingMethodId = useWatch({ control, name: 'shipping_method_id' })
   const paymentMethod = useWatch({ control, name: 'payment_method' })
-  const [otherRecipient, setOtherRecipient] = useState(false)
+  const [otherRecipient, setOtherRecipient] = useState(draft?.other_recipient ?? false)
+  // CX1: every change is kept for this tab (the recipient choice with it).
+  const otherRecipientRef = useRef(otherRecipient)
+  useEffect(() => {
+    otherRecipientRef.current = otherRecipient
+    saveCheckoutDraft(draftOwner, form.getValues(), otherRecipient)
+    return form.subscribe({ formState: { values: true }, callback: ({ values }) => saveCheckoutDraft(draftOwner, values, otherRecipientRef.current) })
+  }, [form, draftOwner, otherRecipient])
   const contactName = useWatch({ control, name: 'name' })
   const contactPhone = useWatch({ control, name: 'phone' })
   const addressPhone = useWatch({ control, name: 'address_phone' })
@@ -351,6 +369,7 @@ function CheckoutForm({ layout, customer, addresses, options, cart }: { layout: 
         {
           onSuccess: (placed) => {
             attempts.reset()
+            clearCheckoutDraft(draftOwner)
             navigate(`/order/${encodeURIComponent(placed.order.number)}`, { replace: true, state: { placed: true } })
           },
           onError: (error) => {
@@ -443,6 +462,11 @@ function CheckoutForm({ layout, customer, addresses, options, cart }: { layout: 
           ? t('checkout.page.verifyPhoneFirst')
           : null
   const confirming = problem?.code === 'TOTAL_CHANGED'
+  // CX1: the sections are numbered in the order they are shown.
+  let steps = 0
+  const step = () => ++steps
+  const formId = useId()
+  const submitRef = useRef<HTMLDivElement>(null)
 
   return (
     <section className={pageClass(layout)} data-testid="checkout-page">
@@ -475,11 +499,13 @@ function CheckoutForm({ layout, customer, addresses, options, cart }: { layout: 
           deliveryPending={deliveryPending}
           currency={shown?.currency ?? cart?.currency ?? null}
           coupon={cart?.coupon ?? null}
+          cart={cart}
           onRetry={() => void preview.refetch()}
         />
 
-        <form ref={formRef} noValidate onSubmit={onSubmit} aria-label={t('checkout.page.formLabel')} className={cn('flex min-w-0 flex-col gap-6', layout.summary === 'right' && 'lg:order-first')}>
+        <form id={formId} ref={formRef} noValidate onSubmit={onSubmit} aria-label={t('checkout.page.formLabel')} className={cn('flex min-w-0 flex-col gap-6', layout.summary === 'right' && 'lg:order-first')}>
           <ContactSection
+            step={step()}
             form={form}
             emailMode={emailMode}
             phoneCheck={
@@ -495,13 +521,14 @@ function CheckoutForm({ layout, customer, addresses, options, cart }: { layout: 
                 : null
             }
           />
-          {pickupPoints.length > 0 && <FulfilmentSection form={form} deliveryAvailable={deliveryAvailable} />}
+          {pickupPoints.length > 0 && <FulfilmentSection step={step()} form={form} deliveryAvailable={deliveryAvailable} />}
           {pickup ? (
-            <PickupSection form={form} points={pickupPoints} />
+            <PickupSection step={step()} form={form} points={pickupPoints} />
           ) : (
             <>
-              <AddressSection form={form} recipient={{ other: otherRecipient, onChange: changeRecipient }} customer={customer} addresses={addresses} divisions={divisions} districts={districts} areas={areaList} />
+              <AddressSection step={step()} form={form} recipient={{ other: otherRecipient, onChange: changeRecipient }} customer={customer} addresses={addresses} divisions={divisions} districts={districts} areas={areaList} />
               <DeliverySection
+                step={step()}
                 form={form}
                 methods={methods}
                 preview={shown}
@@ -513,10 +540,10 @@ function CheckoutForm({ layout, customer, addresses, options, cart }: { layout: 
               />
             </>
           )}
-          <PaymentSection form={form} options={options} selectedMethod={selectedMethod} currency={shown?.currency ?? null} codBlockedForNumber={codBlockedForNumber} codAdvance={codAdvanceOf(shown)} />
-          <NotesSection form={form} />
+          <PaymentSection step={step()} form={form} options={options} selectedMethod={selectedMethod} currency={shown?.currency ?? null} codBlockedForNumber={codBlockedForNumber} codAdvance={codAdvanceOf(shown)} />
+          <NotesSection step={step()} form={form} />
 
-          <div className={cn('gap-3', checkoutBoxClass(layout.look.sections))}>
+          <div ref={submitRef} className={cn('gap-3', checkoutBoxClass(layout.look.sections))}>
             {problem && (
               <div ref={alertRef} tabIndex={-1} role="alert" className="flex flex-col gap-1 rounded-lg bg-sf-sale/10 px-4 py-3 text-sm font-medium text-sf-sale focus:outline-2 focus:outline-sf-sale" data-testid="checkout-problem" data-code={problem.code}>
                 <span>{problem.message}</span>
@@ -542,10 +569,66 @@ function CheckoutForm({ layout, customer, addresses, options, cart }: { layout: 
                 {blockedReason}
               </p>
             )}
+            {layout.parts.trust && <TrustLine text={layout.parts.trustText} />}
           </div>
         </form>
       </div>
+      {layout.parts.mobileBar && (
+        <MobilePlaceBar
+          target={submitRef}
+          formId={formId}
+          total={shown ? formatPrice(shown.total, shown.currency) : null}
+          disabled={blocked}
+          pending={place.isPending}
+          label={confirming ? t('checkout.page.confirmNewTotal') : t('checkout.page.placeOrder')}
+        />
+      )}
     </section>
+  )
+}
+
+/** CX1: the reassurance under the order button — the store's own words (CX2) or the standard ones. */
+function TrustLine({ text }: { text: string }) {
+  const { t } = useLocale()
+  return (
+    <p className="flex items-center justify-center gap-1.5 text-center text-xs" data-testid="checkout-trust">
+      <ShieldCheckIcon aria-hidden className="size-3.5 shrink-0 text-sf-accent" />
+      {text.trim() || t('checkout.page.trust')}
+    </p>
+  )
+}
+
+/**
+ * CX1: on phones, the total and the order button stay at the bottom of the screen while the
+ * shopper fills the form, until the form's own button comes into view. Browsers without
+ * IntersectionObserver keep just the form's button.
+ */
+function MobilePlaceBar({ target, formId, total, disabled, pending, label }: { target: RefObject<HTMLDivElement | null>; formId: string; total: string | null; disabled: boolean; pending: boolean; label: string }) {
+  const { t } = useLocale()
+  const [hidden, setHidden] = useState(true)
+  useEffect(() => {
+    const element = target.current
+    if (!element || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(([entry]) => setHidden(entry?.isIntersecting ?? true))
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [target])
+  if (hidden) return null
+  return (
+    <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-sf-surface/95 px-4 py-3 shadow-[0_-4px_16px_rgb(0_0_0/0.08)] backdrop-blur lg:hidden" data-testid="checkout-mobile-bar">
+      <div className="mx-auto flex max-w-sf items-center gap-3">
+        {total && (
+          <p className="flex flex-col leading-tight">
+            <span className="text-xs">{t('checkout.page.total')}</span>
+            <span className="font-heading text-lg font-extrabold text-sf-heading">{total}</span>
+          </p>
+        )}
+        <button type="submit" form={formId} disabled={disabled} className={cn(primaryButtonClass, 'flex-1')}>
+          {pending ? <Loader2Icon aria-hidden className="size-4 animate-spin" /> : <LockIcon aria-hidden className="size-4" />}
+          {pending ? t('checkout.page.placing') : label}
+        </button>
+      </div>
+    </div>
   )
 }
 
@@ -553,19 +636,37 @@ function CheckoutForm({ layout, customer, addresses, options, cart }: { layout: 
 
 const useSectionClass = () => cn('gap-4', checkoutBoxClass(useContext(CheckoutLookContext).sections))
 const headingClass = 'font-heading text-xl font-bold text-sf-heading'
+const editCartClass = 'inline-flex items-center gap-1 text-sm font-semibold text-sf-link underline-offset-4 hover:underline'
+
+/** CX1: a section heading with its number (left out of the heading's accessible name). */
+function SectionTitle({ id, step, icon: Icon, children }: { id?: string; step: number; icon?: LucideIcon; children: ReactNode }) {
+  const { formatNumber } = useLocale()
+  const { steps } = useContext(CheckoutPartsContext)
+  return (
+    <h2 id={id} className={cn(headingClass, 'flex items-center gap-2.5')}>
+      {steps && (
+        <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-sf-accent text-sm font-bold text-sf-accent-foreground" data-testid="checkout-step-number">
+          {formatNumber(step)}
+        </span>
+      )}
+      {Icon && <Icon aria-hidden className="size-5" />}
+      {children}
+    </h2>
+  )
+}
 
 type PhoneCheck = { phone: string | null; confirmed: boolean; onVerified: (phone: string) => void }
 
-function ContactSection({ form, emailMode, phoneCheck }: { form: Form; emailMode: CheckoutEmailMode; phoneCheck: PhoneCheck | null }) {
+function ContactSection({ step, form, emailMode, phoneCheck }: { step: number; form: Form; emailMode: CheckoutEmailMode; phoneCheck: PhoneCheck | null }) {
   const sectionClass = useSectionClass()
   const { errors } = form.formState
   const { t } = useLocale()
   const errorText = useErrorText()
   return (
     <section aria-labelledby="checkout-contact" className={sectionClass}>
-      <h2 id="checkout-contact" className={headingClass}>
+      <SectionTitle id="checkout-contact" step={step}>
         {t('checkout.contact.heading')}
-      </h2>
+      </SectionTitle>
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField label={t('checkout.contact.fullName')} autoComplete="name" maxLength={120} error={errorText(errors.name?.message)} className="sm:col-span-2" {...form.register('name')} />
         {emailMode !== 'hidden' && (
@@ -605,13 +706,13 @@ function ContactSection({ form, emailMode, phoneCheck }: { form: Form; emailMode
 type GeoQuery = { data?: { id: GeoId; name: string; name_bn: string | null }[]; isPending: boolean; isError: boolean }
 
 /** BD3: home delivery or pick up at a store (shown only when the store has pickup points). */
-function FulfilmentSection({ form, deliveryAvailable }: { form: Form; deliveryAvailable: boolean }) {
+function FulfilmentSection({ step, form, deliveryAvailable }: { step: number; form: Form; deliveryAvailable: boolean }) {
   const sectionClass = useSectionClass()
   const { t } = useLocale()
   return (
     <fieldset className={sectionClass} data-testid="fulfilment-section">
       <legend className="float-left w-full">
-        <h2 className={headingClass}>{t('checkout.fulfilment.heading')}</h2>
+        <SectionTitle step={step}>{t('checkout.fulfilment.heading')}</SectionTitle>
       </legend>
       <div className="grid gap-3 sm:grid-cols-2">
         <RadioCard value="delivery" registered={form.register('fulfilment')} invalid={undefined} disabled={!deliveryAvailable} testId="fulfilment-option">
@@ -634,7 +735,7 @@ function FulfilmentSection({ form, deliveryAvailable }: { form: Form; deliveryAv
 }
 
 /** BD3: the store to collect the order from. */
-function PickupSection({ form, points }: { form: Form; points: PickupPoint[] }) {
+function PickupSection({ step, form, points }: { step: number; form: Form; points: PickupPoint[] }) {
   const sectionClass = useSectionClass()
   const errors = form.formState.errors
   const errorId = useId()
@@ -644,10 +745,9 @@ function PickupSection({ form, points }: { form: Form; points: PickupPoint[] }) 
   return (
     <fieldset className={sectionClass} aria-describedby={errors.pickup_point_id ? errorId : undefined} data-testid="pickup-section">
       <legend className="float-left w-full">
-        <h2 className={cn(headingClass, 'flex items-center gap-2')}>
-          <StoreIcon aria-hidden className="size-5" />
+        <SectionTitle step={step} icon={StoreIcon}>
           {t('checkout.pickup.heading')}
-        </h2>
+        </SectionTitle>
       </legend>
       <p className="text-sm">{t('checkout.pickup.choose')}</p>
       <div className="flex flex-col gap-3">
@@ -677,7 +777,7 @@ function PickupSection({ form, points }: { form: Form; points: PickupPoint[] }) 
 /** UX1: whether someone other than the contact person receives the order. */
 type Recipient = { other: boolean; onChange: (other: boolean) => void }
 
-function AddressSection({ form, recipient, customer, addresses, divisions, districts, areas }: { form: Form; recipient: Recipient; customer: Customer | null; addresses: CustomerAddress[]; divisions: GeoQuery; districts: GeoQuery; areas: DeliveryArea[] }) {
+function AddressSection({ step, form, recipient, customer, addresses, divisions, districts, areas }: { step: number; form: Form; recipient: Recipient; customer: Customer | null; addresses: CustomerAddress[]; divisions: GeoQuery; districts: GeoQuery; areas: DeliveryArea[] }) {
   const sectionClass = useSectionClass()
   const choice = useWatch({ control: form.control, name: 'address_choice' })
   const errors = form.formState.errors
@@ -689,9 +789,9 @@ function AddressSection({ form, recipient, customer, addresses, divisions, distr
   if (!showBook) {
     return (
       <section aria-labelledby="checkout-address" className={sectionClass}>
-        <h2 id="checkout-address" className={headingClass}>
+        <SectionTitle id="checkout-address" step={step}>
           {t('checkout.address.heading')}
-        </h2>
+        </SectionTitle>
         <NewAddressFields form={form} recipient={recipient} divisions={divisions} districts={districts} areas={areas} canSave={customer !== null} bookFull={false} />
       </section>
     )
@@ -701,7 +801,7 @@ function AddressSection({ form, recipient, customer, addresses, divisions, distr
   return (
     <fieldset className={sectionClass} aria-describedby={errors.address_choice ? errorId : undefined}>
       <legend className="float-left w-full">
-        <h2 className={headingClass}>{t('checkout.address.heading')}</h2>
+        <SectionTitle step={step}>{t('checkout.address.heading')}</SectionTitle>
       </legend>
       <div className="flex flex-col gap-3">
         {addresses.map((address) => (
@@ -857,6 +957,7 @@ function NewAddressFields({ form, recipient, divisions, districts, areas, canSav
 }
 
 function DeliverySection({
+  step,
   form,
   methods,
   preview,
@@ -866,6 +967,7 @@ function DeliverySection({
   currency,
   freeShipping,
 }: {
+  step: number
   form: Form
   methods: ShippingMethod[]
   preview: CheckoutPreview | null
@@ -931,10 +1033,9 @@ function DeliverySection({
   return (
     <fieldset className={sectionClass} aria-describedby={errors.shipping_method_id ? errorId : undefined} aria-busy={loading || undefined}>
       <legend className="float-left w-full">
-        <h2 className={cn(headingClass, 'flex items-center gap-2')}>
-          <TruckIcon aria-hidden className="size-5" />
+        <SectionTitle step={step} icon={TruckIcon}>
           {t('checkout.delivery.heading')}
-        </h2>
+        </SectionTitle>
       </legend>
       {body}
       {errors.shipping_method_id && (
@@ -952,6 +1053,7 @@ const PAYMENT_DESCRIPTIONS: Record<string, MessageKey> = {
 }
 
 function PaymentSection({
+  step,
   form,
   options,
   selectedMethod,
@@ -959,6 +1061,7 @@ function PaymentSection({
   codBlockedForNumber = false,
   codAdvance = null,
 }: {
+  step: number
   form: Form
   options: CheckoutOptions
   selectedMethod: ShippingMethod | null
@@ -979,7 +1082,7 @@ function PaymentSection({
   return (
     <fieldset className={sectionClass} aria-describedby={errors.payment_method ? errorId : undefined}>
       <legend className="float-left w-full">
-        <h2 className={headingClass}>{t('checkout.payment.heading')}</h2>
+        <SectionTitle step={step}>{t('checkout.payment.heading')}</SectionTitle>
       </legend>
       {options.payment_methods.length === 0 ? (
         <p className="text-sm">{t('checkout.payment.none')}</p>
@@ -1018,34 +1121,64 @@ function PaymentSection({
   )
 }
 
-function NotesSection({ form }: { form: Form }) {
+function NotesSection({ step, form }: { step: number; form: Form }) {
   const sectionClass = useSectionClass()
   const id = useId()
   const { t } = useLocale()
   const error = useErrorText()(form.formState.errors.notes?.message)
+  // CX1: the note is optional, so it opens on request (open already when there is one, or when
+  // the store's checkout design shows it open — CX2).
+  const { notesOpen } = useContext(CheckoutPartsContext)
+  const [opened, setOpen] = useState(() => notesOpen || (form.getValues('notes') ?? '') !== '')
+  // A note the server refused is shown with its message.
+  const open = opened || Boolean(error)
+  // Opened by the shopper: the focus goes into the field as it appears (not when it starts open).
+  const focusWhenShown = useRef(false)
+  const notesField = form.register('notes')
   return (
     <section aria-labelledby={`${id}-heading`} className={sectionClass}>
-      <h2 id={`${id}-heading`} className={headingClass}>
+      <SectionTitle id={`${id}-heading`} step={step}>
         {t('checkout.notes.heading')}
-      </h2>
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor={id} className="text-sm font-medium text-sf-heading">
-          {t('checkout.notes.label')}
-        </label>
-        <textarea
-          id={id}
-          rows={3}
-          maxLength={500}
-          className={inputClass}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={`${id}-message`}
-          placeholder={t('checkout.notes.placeholder')}
-          {...form.register('notes')}
-        />
-        <p id={`${id}-message`} className={cn('text-sm', error && 'text-sf-sale')}>
-          {error ?? t('checkout.notes.hint', { max: 500 })}
-        </p>
-      </div>
+      </SectionTitle>
+      {!open ? (
+        <button
+          type="button"
+          className="inline-flex items-center gap-1.5 self-start text-sm font-semibold text-sf-link underline-offset-4 hover:underline"
+          onClick={() => {
+            focusWhenShown.current = true
+            setOpen(true)
+          }}
+        >
+          <PlusIcon aria-hidden className="size-4" />
+          {t('checkout.notes.add')}
+        </button>
+      ) : (
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={id} className="text-sm font-medium text-sf-heading">
+            {t('checkout.notes.label')}
+          </label>
+          <textarea
+            id={id}
+            rows={3}
+            maxLength={500}
+            className={inputClass}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={`${id}-message`}
+            placeholder={t('checkout.notes.placeholder')}
+            {...notesField}
+            ref={(element) => {
+              notesField.ref(element)
+              if (element && focusWhenShown.current) {
+                focusWhenShown.current = false
+                element.focus()
+              }
+            }}
+          />
+          <p id={`${id}-message`} className={cn('text-sm', error && 'text-sf-sale')}>
+            {error ?? t('checkout.notes.hint', { max: 500 })}
+          </p>
+        </div>
+      )}
     </section>
   )
 }
@@ -1088,6 +1221,8 @@ function OrderSummaryPanel({
   deliveryPending,
   currency,
   coupon,
+  cart,
+  sample = false,
   onRetry,
 }: {
   /** B23c: the summary follows the page on wide screens (the standard page: yes). */
@@ -1099,9 +1234,14 @@ function OrderSummaryPanel({
   currency: string | null
   /** The cart's coupon: when it is not used in these totals, the summary says why. */
   coupon: CartCoupon | null
+  /** CX1: the live cart (a coupon code can be added here); none on the builder's sample. */
+  cart?: Cart
+  /** CX2: the builder's sample shows "Edit cart" and the coupon field as they will look. */
+  sample?: boolean
   onRetry: () => void
 }) {
   const sectionClass = useSectionClass()
+  const parts = useContext(CheckoutPartsContext)
   const [open, setOpen] = useState(false)
   const contentId = useId()
   const { t } = useLocale()
@@ -1116,9 +1256,23 @@ function OrderSummaryPanel({
       aria-busy={updating || undefined}
     >
       <div className="flex items-center justify-between gap-3">
-        <h2 id="checkout-summary-heading" className={headingClass}>
-          {t('checkout.summary.heading')}
-        </h2>
+        <div className="flex flex-wrap items-baseline gap-x-3">
+          <h2 id="checkout-summary-heading" className={headingClass}>
+            {t('checkout.summary.heading')}
+          </h2>
+          {parts.editCart && cart && (
+            <Link to="/cart" className={editCartClass} data-testid="summary-edit-cart">
+              <PencilIcon aria-hidden className="size-3.5" />
+              {t('checkout.summary.editCart')}
+            </Link>
+          )}
+          {parts.editCart && sample && (
+            <span className={editCartClass} data-testid="summary-edit-cart">
+              <PencilIcon aria-hidden className="size-3.5" />
+              {t('checkout.summary.editCart')}
+            </span>
+          )}
+        </div>
         <button
           type="button"
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-sf-accent lg:hidden"
@@ -1150,6 +1304,13 @@ function OrderSummaryPanel({
                   </Link>
                 </span>
               </p>
+            )}
+            {/* CX1: a code can still be added here; one already on the cart is changed in the cart. */}
+            {parts.coupon && cart && !cart.coupon && <CouponBox cart={cart} compact />}
+            {parts.coupon && sample && (
+              <span className="self-start text-sm font-semibold text-sf-link underline underline-offset-4" data-testid="sample-coupon">
+                {t('cart.coupon.haveCode')}
+              </span>
             )}
           </>
         ) : problem ? (
@@ -1196,69 +1357,87 @@ export function CheckoutSample({ layout, preview, payments }: { layout: Checkout
     </label>
   )
   return (
-    <section className={pageClass(layout)} data-testid="checkout-sample">
-      <p role="note" className="rounded-sf-card border border-dashed border-sf-border px-4 py-2 text-sm">
-        {t('content.builder.template.sampleCheckout')}
-      </p>
-      <div className={cn('mt-6 grid items-start gap-6', layout.summary === 'left' ? 'lg:grid-cols-[24rem_1fr]' : 'lg:grid-cols-[1fr_24rem]')}>
-        <CheckoutLookContext value={look}>
-          <OrderSummaryPanel sticky={layout.sticky} preview={preview} error={null} updating={false} deliveryPending={false} currency={preview.currency} coupon={null} onRetry={noop} />
-        </CheckoutLookContext>
-        <form noValidate aria-label={t('checkout.page.formLabel')} onSubmit={(event) => event.preventDefault()} className={cn('flex min-w-0 flex-col gap-6', layout.summary === 'right' && 'lg:order-first')}>
-          <fieldset disabled className="contents">
-            <section className={sectionClass}>
-              <h2 className={headingClass}>{t('checkout.contact.heading')}</h2>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <TextField label={t('checkout.contact.fullName')} className="sm:col-span-2" />
-                <TextField label={t('checkout.contact.mobile')} type="tel" placeholder={t('checkout.phonePlaceholder')} />
-              </div>
-            </section>
-            <section className={sectionClass}>
-              <h2 className={headingClass}>{t('checkout.address.heading')}</h2>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <TextField label={t('checkout.address.district')} />
-                <TextField label={t('checkout.address.area')} />
-                <TextField label={t('checkout.address.street')} placeholder={t('checkout.address.streetPlaceholder')} className="sm:col-span-2" />
-              </div>
-            </section>
-            <section className={sectionClass}>
-              <h2 className={cn(headingClass, 'flex items-center gap-2')}>
-                <TruckIcon aria-hidden className="size-5" />
-                {t('checkout.delivery.heading')}
-              </h2>
-              <div className={optionGroupClass(look.delivery)} style={look.accent} data-look={look.delivery} data-testid="sample-delivery">
-                {preview.shipping_methods.map((method) =>
-                  option(
-                    'delivery',
-                    method.id,
-                    method.id === preview.shipping_method_id,
-                    TruckIcon,
-                    <span className="flex flex-wrap items-baseline justify-between gap-x-3 font-semibold text-sf-heading">
-                      <span>{method.name}</span>
-                      <span>{price(method.fee)}</span>
-                    </span>,
-                    t('checkout.delivery.eta', { eta: etaLabel(method.eta_min_days, method.eta_max_days, t) ?? '' }),
-                  ),
-                )}
-              </div>
-            </section>
-            <section className={sectionClass}>
-              <h2 className={headingClass}>{t('checkout.payment.heading')}</h2>
-              <div className={optionGroupClass(look.payment)} style={look.accent} data-look={look.payment} data-testid="sample-payment">
-                {payments.map(({ code, name }) =>
-                  option('payment', code, code === preview.payment_method, paymentIcon(code), <span className="block font-semibold text-sf-heading">{name}</span>, code in PAYMENT_DESCRIPTIONS ? t(PAYMENT_DESCRIPTIONS[code]!) : ''),
-                )}
-              </div>
-            </section>
-            <div className={cn('gap-3', checkoutBoxClass(look.sections))}>
-              <button type="submit" className={cn(primaryButtonClass, 'w-full')}>
-                <LockIcon aria-hidden className="size-4" />
-                {t('checkout.page.placeOrder')}
-              </button>
-            </div>
-          </fieldset>
-        </form>
-      </div>
-    </section>
+    <CheckoutLookContext value={look}>
+      <CheckoutPartsContext value={layout.parts}>
+        <section className={pageClass(layout)} data-testid="checkout-sample">
+          <p role="note" className="rounded-sf-card border border-dashed border-sf-border px-4 py-2 text-sm">
+            {t('content.builder.template.sampleCheckout')}
+          </p>
+          <div className={cn('mt-6 grid items-start gap-6', layout.summary === 'left' ? 'lg:grid-cols-[24rem_1fr]' : 'lg:grid-cols-[1fr_24rem]')}>
+            <OrderSummaryPanel sticky={layout.sticky} preview={preview} error={null} updating={false} deliveryPending={false} currency={preview.currency} coupon={null} sample onRetry={noop} />
+            <form noValidate aria-label={t('checkout.page.formLabel')} onSubmit={(event) => event.preventDefault()} className={cn('flex min-w-0 flex-col gap-6', layout.summary === 'right' && 'lg:order-first')}>
+              <fieldset disabled className="contents">
+                <section className={sectionClass}>
+                  <SectionTitle step={1}>{t('checkout.contact.heading')}</SectionTitle>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <TextField label={t('checkout.contact.fullName')} className="sm:col-span-2" />
+                    <TextField label={t('checkout.contact.mobile')} type="tel" placeholder={t('checkout.phonePlaceholder')} />
+                  </div>
+                </section>
+                <section className={sectionClass}>
+                  <SectionTitle step={2}>{t('checkout.address.heading')}</SectionTitle>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <TextField label={t('checkout.address.district')} />
+                    <TextField label={t('checkout.address.area')} />
+                    <TextField label={t('checkout.address.street')} placeholder={t('checkout.address.streetPlaceholder')} className="sm:col-span-2" />
+                  </div>
+                </section>
+                <section className={sectionClass}>
+                  <SectionTitle step={3} icon={TruckIcon}>
+                    {t('checkout.delivery.heading')}
+                  </SectionTitle>
+                  <div className={optionGroupClass(look.delivery)} style={look.accent} data-look={look.delivery} data-testid="sample-delivery">
+                    {preview.shipping_methods.map((method) =>
+                      option(
+                        'delivery',
+                        method.id,
+                        method.id === preview.shipping_method_id,
+                        TruckIcon,
+                        <span className="flex flex-wrap items-baseline justify-between gap-x-3 font-semibold text-sf-heading">
+                          <span>{method.name}</span>
+                          <span>{price(method.fee)}</span>
+                        </span>,
+                        t('checkout.delivery.eta', { eta: etaLabel(method.eta_min_days, method.eta_max_days, t) ?? '' }),
+                      ),
+                    )}
+                  </div>
+                </section>
+                <section className={sectionClass}>
+                  <SectionTitle step={4}>{t('checkout.payment.heading')}</SectionTitle>
+                  <div className={optionGroupClass(look.payment)} style={look.accent} data-look={look.payment} data-testid="sample-payment">
+                    {payments.map(({ code, name }) =>
+                      option('payment', code, code === preview.payment_method, paymentIcon(code), <span className="block font-semibold text-sf-heading">{name}</span>, code in PAYMENT_DESCRIPTIONS ? t(PAYMENT_DESCRIPTIONS[code]!) : ''),
+                    )}
+                  </div>
+                </section>
+                <section className={sectionClass}>
+                  <SectionTitle step={5}>{t('checkout.notes.heading')}</SectionTitle>
+                  {layout.parts.notesOpen ? (
+                    <div className="flex flex-col gap-1.5" data-testid="sample-notes">
+                      <label htmlFor={`${id}-notes`} className="text-sm font-medium text-sf-heading">
+                        {t('checkout.notes.label')}
+                      </label>
+                      <textarea id={`${id}-notes`} rows={3} className={inputClass} placeholder={t('checkout.notes.placeholder')} />
+                    </div>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 self-start text-sm font-semibold text-sf-link" data-testid="sample-notes-add">
+                      <PlusIcon aria-hidden className="size-4" />
+                      {t('checkout.notes.add')}
+                    </span>
+                  )}
+                </section>
+                <div className={cn('gap-3', checkoutBoxClass(look.sections))}>
+                  <button type="submit" className={cn(primaryButtonClass, 'w-full')}>
+                    <LockIcon aria-hidden className="size-4" />
+                    {t('checkout.page.placeOrder')}
+                  </button>
+                  {layout.parts.trust && <TrustLine text={layout.parts.trustText} />}
+                </div>
+              </fieldset>
+            </form>
+          </div>
+        </section>
+      </CheckoutPartsContext>
+    </CheckoutLookContext>
   )
 }

@@ -4,6 +4,63 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### DOC2 — Bangla staff manual brought up to date
+
+- `docs/USER_MANUAL.bn.md` now covers what shipped since DOC1 (30 Nov):
+  - **Till:** mobile wallets, bank transfer, cheque and cash rounding (5.12); layaways (5.13); *Sold by*, *Stock in other stores* and the COPY receipt (5.14).
+  - **Closing a register:** counting notes and coins, blind close, manager approval for a large variance, and safe drop (6).
+  - **Products:** the products list (stock column, filters, Edit, status switch), several categories per product, pictures, store-by-default, *Edit selected* (8); variant quantities in the grid, *Add stock (each / split total)*, *Set stock (counted)* (8.1); pack price (8.5); size-guide window size.
+  - **Customers and loyalty:** points expiry, tiers and birthday points (11).
+  - **Online orders and reports:** click & collect and the new order pages (13.7–13.8); sales by hour, stock transfers, loyalty liability and register sessions (15.3).
+  - **Online store:** the five admin groups, theme logo size, full width and dark mode (17, 17.1); menus by drag and drop (17.29); header templates and columns (17.30); language, Easy mode and page checks (17.31); the phone quick editor (17.32); cart and checkout design and templates (17.33); phone layout (17.34); content pages (17.35).
+  - **Settings:** receipts per branch, invoice numbering, branch roles, per-user permissions, the permission matrix and webhooks (18.5–18.7); the shopper's cart and checkout (19.4).
+  - **Accounting:** account mapping and financial reports (23.13–23.14).
+  - **HR:** shifts and roster, attendance against the roster with device import, and sales commission (24.6–24.8).
+- Also in the manual: a table of contents entry for chapter 24, a "new in this edition" list, daily checklist items, new troubleshooting rows, and the builder is no longer called English-only.
+- UI labels were checked against `frontend/src/i18n/en`. No new screenshots: the existing pictures are kept.
+
+### Online store: a better category page, set up from the page builder (CAT1)
+
+#### Changed
+- **Long descriptions are cut short.** The category and brand pages show the first three lines with "Read more" / "Show less". The whole text stays in the page for search engines and screen readers. A short description looks as before.
+- **Subcategories on phones are one row that scrolls sideways**, so a category with many subcategories no longer pushes its products down. On tablets and computers they wrap as before.
+- **The Filters button shows how many filters are set** (the same number as the chips under the toolbar).
+
+#### Added
+- **Category and brand designs (page builder):** the *Product listing* part can draw the page's own header above its products. Under *Page header above the products* choose:
+  - *Breadcrumbs (Home / Category)* and *Page name as the main heading* (category, brand, shop and search designs).
+  - *Category banner picture* (category designs).
+  - *Description*: Hidden, First lines with "Read more", or All of it (category and brand designs). A brand shows its logo beside the name.
+  - *Subcategories*: Hidden, Small round links, or Pictures with names and the number of products (category designs).
+- **Toolbar switches** on the same part: *Let shoppers change the order*, *Let shoppers choose how many per page*, *Grid and list buttons*. With every part switched off no empty bar is drawn, and the number of products is still read out to screen readers.
+- **The canvas shows the real header.** The preview draws the banner, description and subcategories of the sample category (or the sample brand's logo and description).
+- **Starter designs:** the Category and Brand starters now use this header (breadcrumbs, banner, name, description, subcategories) in place of three separate live-text blocks.
+- `product_listing` props: `show_breadcrumbs`, `show_banner`, `show_heading` (booleans, default `false`), `description` (`none|short|full`, default `none`), `subcategories` (`none|chips|tiles`, default `none`), `show_sort`, `show_per_page`, `show_view` (booleans, default `true`). The header parts apply only with `scope: current`.
+- `GET /storefront/builder/sample-context`: for a category or brand design, `sample` also has the page's record (`sample.category` / `sample.brand`), the same as `GET /store/categories/{slug}` / `GET /store/brands/{slug}` answer.
+
+#### Notes
+- Designs saved before look the same: missing keys take the defaults (header parts off, toolbar parts on).
+- With *Page name as the main heading* on, the listing's heading is the page's one main heading; the hidden heading for screen readers is left out.
+- No database change and no new endpoint.
+
+### Online store: an easier checkout, set up from the page builder (CX1, CX2)
+
+#### Changed
+- **The checkout keeps what the shopper typed.** Contact, address, pickup point and note are kept for the browser tab, so a reload or a trip back to the cart does not empty the form. They are removed when the order is placed, never leave the browser, and prices, delivery and payment are always chosen afresh.
+- **Numbered steps:** each part of the form has its number (1 Contact, 2 Address, …). The number is decoration; screen readers hear the heading as before.
+- **One payment method is chosen already** when the store offers only one.
+- **The delivery note opens on request** ("Add a note for the delivery"), so the form is shorter. It is open when there is a note or the server refused it.
+- **Summary:** an "Edit cart" link beside the heading, and the coupon field when the cart has no coupon yet (the cart's own field, same checks).
+- **Order button:** a "Secure checkout" line under it, and on phones the total and the button stay at the bottom of the screen until the form's own button is in view.
+
+#### Added
+- **Checkout design (page builder):** the *Checkout form* part has a switch for each of these — *Number the steps*, *Coupon field in the summary*, *"Edit cart" link*, *Show the delivery note open*, *Order bar at the bottom on phones*, *Line under the order button* — and the line's own words in English and Bangla (empty = the standard words). The canvas preview follows them.
+- `checkout_body` props `show_steps`, `show_coupon`, `show_edit_cart`, `show_trust`, `trust_text` (≤ 160, translatable), `notes_open`, `mobile_bar`. Designs saved before keep working: missing keys take the defaults (all shown, note closed).
+
+#### Notes
+- No database change and no new endpoint: the checkout's requests, totals, idempotency and validation are the same.
+- Without a published checkout design the standard page shows every helper.
+
 ### Online store: every product, category and brand is on the store by default (WEB1)
 
 #### Changed

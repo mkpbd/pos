@@ -144,9 +144,11 @@ class StoreBuilderB14Test extends TestCase
             $file = StorePageStarters::directory()."/{$template}.json";
             $document = BuilderDocumentSchema::normalize(json_decode((string) file_get_contents($file), true, 512, JSON_THROW_ON_ERROR), "template:{$template}");
             $translated = 0;
+            $texts = 0;
             foreach ($document['sections'] as $section) {
                 foreach ($section['columns'] as $column) {
                     foreach ($column['elements'] as $element) {
+                        $texts += isset(ElementRegistry::TRANSLATABLE[$element['type']]) ? 1 : 0;
                         $this->assertDoesNotMatchRegularExpression('/\p{Bengali}/u', (string) json_encode($element['props'], JSON_UNESCAPED_UNICODE), "{$template}: {$element['id']}");
                         foreach ($element['translations']['bn'] ?? [] as $text) {
                             $this->assertMatchesRegularExpression('/\p{Bengali}/u', $text);
@@ -155,8 +157,31 @@ class StoreBuilderB14Test extends TestCase
                     }
                 }
             }
-            $this->assertGreaterThan(0, $translated, $template);
+            // CAT1: the category and brand starters are the listing with its own header — the
+            // page's own words, nothing written in the design to translate.
+            if ($texts > 0) {
+                $this->assertGreaterThan(0, $translated, $template);
+            }
         }
+    }
+
+    public function test_the_category_and_brand_starters_show_the_pages_own_header(): void
+    {
+        // CAT1: like the standard page — breadcrumbs, banner, heading, a short description and the subcategories.
+        $listing = function (string $template): array {
+            $document = $this->getJson(self::DOCS.'/'.$this->create("template:{$template}", 'starter'))->assertOk()->json('data.content');
+            $elements = array_merge(...array_map(fn (array $s) => array_merge(...array_column($s['columns'], 'elements')), $document['sections']));
+            $this->assertSame(['product_listing'], array_column($elements, 'type'));
+
+            return $elements[0]['props'];
+        };
+        $category = $listing('category');
+        $this->assertSame(
+            ['current', true, true, true, 'short', 'chips'],
+            [$category['scope'], $category['show_breadcrumbs'], $category['show_banner'], $category['show_heading'], $category['description'], $category['subcategories']],
+        );
+        $brand = $listing('brand');
+        $this->assertSame([true, false, true, 'short', 'none'], [$brand['show_breadcrumbs'], $brand['show_banner'], $brand['show_heading'], $brand['description'], $brand['subcategories']]);
     }
 
     public function test_the_main_part_is_held_once_in_its_own_template_and_needed_to_publish(): void
@@ -334,6 +359,11 @@ class StoreBuilderB14Test extends TestCase
         $category = $this->getJson(self::SAMPLE.'?template=category')->assertOk()->json('data');
         $this->assertSame(['id' => $this->ids['tea'], 'slug' => 'tea', 'name' => 'Tea', 'description' => 'Fresh leaf tea.', 'product_count' => 2], $category['context']['category']);
         $this->assertSame(2, $category['sample']['listing']['meta']['total']);
+        // CAT1: the category as the store's API answers it, for the listing's own header.
+        $this->assertSame(['tea', 'Tea'], [$category['sample']['category']['slug'], $category['sample']['category']['name']]);
+        $this->assertSame(['Home', 'Tea'], array_column($category['sample']['category']['breadcrumbs'], 'name'));
+        $this->assertArrayHasKey('children', $category['sample']['category']);
+        $this->assertArrayHasKey('banner', $category['sample']['category']);
         $this->assertSame('snacks', $this->getJson(self::SAMPLE.'?template=category&id='.$this->ids['snacks'])->assertOk()->json('data.context.category.slug'));
         $this->assertSame($this->ids['snacks'], $this->getJson(self::SAMPLE.'?template=category&id=SNACKS')->assertOk()->json('data.context.category.id'));
         $this->getJson(self::SAMPLE.'?template=category&id='.$this->ids['hidden'])->assertNotFound()->assertJsonPath('error.code', 'NOT_FOUND');
@@ -341,6 +371,7 @@ class StoreBuilderB14Test extends TestCase
         $brand = $this->getJson(self::SAMPLE.'?template=brand')->assertOk()->json('data');
         $this->assertSame(['id' => $this->ids['pran'], 'slug' => 'pran', 'name' => 'Pran', 'description' => 'Local favourites', 'product_count' => 1], $brand['context']['brand']);
         $this->assertSame(['Chanachur'], array_column($brand['sample']['listing']['data'], 'name'));
+        $this->assertSame(['pran', 'Pran', 'Local favourites'], [$brand['sample']['brand']['slug'], $brand['sample']['brand']['name'], $brand['sample']['brand']['description']]);
 
         $search = $this->getJson(self::SAMPLE.'?template=search&id=tea')->assertOk()->json('data');
         $this->assertSame(['query' => 'tea', 'result_count' => 2], $search['context']['search']);

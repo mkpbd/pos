@@ -55,3 +55,22 @@ export function paymentIcon(code: string): LucideIcon {
   if (code === 'bank_transfer') return LandmarkIcon
   return isManualMethod(code) ? SmartphoneIcon : CreditCardIcon
 }
+
+/**
+ * CX2: which helpers the checkout shows around the form — numbered steps, the coupon field and
+ * "Edit cart" in the summary, the line under the order button (its own words or the standard
+ * ones), the note open from the start and the order bar at the bottom on phones. Chosen in the
+ * store builder's checkout design; the standard page uses STANDARD_CHECKOUT_PARTS.
+ */
+export type CheckoutParts = {
+  steps: boolean
+  coupon: boolean
+  editCart: boolean
+  trust: boolean
+  /** '' = the standard words. */
+  trustText: string
+  notesOpen: boolean
+  mobileBar: boolean
+}
+
+export const STANDARD_CHECKOUT_PARTS: CheckoutParts = { steps: true, coupon: true, editCart: true, trust: true, trustText: '', notesOpen: false, mobileBar: true }

@@ -13,7 +13,7 @@ import { usePriceFormat } from '../money'
 import type { ListingColumns, ListingFacets, ListingPagination, ProductListing } from '../types'
 import { FilterPanel, type FilterKind } from './filter-panel'
 import type { ListingController, ListingResults } from './listing-controller'
-import { hasActiveFilters, toggleAttribute, toggleValue, type ListingScope, type ListingState } from './listing-params'
+import { activeFilterCount, hasActiveFilters, toggleAttribute, toggleValue, type ListingScope, type ListingState } from './listing-params'
 import { ListingToolbar, Pagination } from './listing-toolbar'
 import { ProductCard } from './product-card'
 
@@ -41,6 +41,10 @@ export type ListingBodyOptions = {
   /** Products per row (absent = the theme's listing columns). */
   columns?: ListingColumns
   showCount?: boolean
+  /** CAT1: the toolbar's sort list, page size list and grid / list buttons (absent = shown). */
+  showSort?: boolean
+  showPerPage?: boolean
+  showView?: boolean
   pagination?: 'pages' | 'load_more'
   /** The wrapper's classes (default: the store's page container). */
   className?: string
@@ -50,7 +54,8 @@ export type ListingBodyOptions = {
 export function ListingBody({ controller, options = {} }: { controller: ListingController; options?: ListingBodyOptions }) {
   const { scope, state, needsTerm, results, update, clear, setState, hrefFor, categoryHref } = controller
   const [drawerOpen, setDrawerOpen] = useState(false)
-  const { t } = useLocale()
+  const { t, formatNumber } = useLocale()
+  const filterCount = activeFilterCount(state)
   const layout = options.filterLayout ?? 'sidebar'
   const loadMore = options.pagination === 'load_more'
   const anyFilter = !options.filters || Object.values(options.filters).some((on) => on !== false)
@@ -76,6 +81,13 @@ export function ListingBody({ controller, options = {} }: { controller: ListingC
   const topBar = layout === 'top' ? panel(true) : null
   // The drawer button: phones only beside a sidebar or top bar, every size for `drawer`.
   const drawerButtonClass = layout === 'drawer' ? 'self-start rounded-sf-button' : 'self-start rounded-sf-button lg:hidden'
+  // CAT1: a design can switch every part of the bar off. On the screens where nothing of it
+  // shows (the Filters button is for phones and tablets beside a sidebar, the grid / list buttons
+  // are not on phones) it keeps no box of its own; the count is still read out from it.
+  const barAlways = options.showCount !== false || options.showSort !== false || options.showPerPage !== false || (facets !== null && filterCount > 0)
+  const barView = options.showView !== false
+  const barButton = filterPanel !== null
+  const bar = { phone: barAlways || barButton, tablet: barAlways || barButton || barView, desktop: barAlways || barView || (barButton && layout === 'drawer') }
 
   return (
     <div className={options.className ?? 'mx-auto max-w-sf px-4 py-8'}>
@@ -100,12 +112,26 @@ export function ListingBody({ controller, options = {} }: { controller: ListingC
                 {topBar}
               </aside>
             )}
-            <div className="flex flex-col gap-4 rounded-sf-card bg-sf-surface p-4">
+            <div
+              className={cn(
+                'flex flex-col gap-4 rounded-sf-card bg-sf-surface p-4',
+                !bar.phone && 'max-sm:bg-transparent max-sm:p-0',
+                !bar.tablet && 'sm:max-lg:bg-transparent sm:max-lg:p-0',
+                !bar.desktop && 'lg:bg-transparent lg:p-0',
+              )}
+              data-testid="listing-bar"
+            >
               {filterPanel && (
                 <Button variant="outline" className={drawerButtonClass} onClick={() => setDrawerOpen(true)}>
                   <SlidersHorizontalIcon aria-hidden className="size-4" />
                   {t('catalog.listing.filters')}
-                  {hasActiveFilters(state) && <span className="sr-only">{t('catalog.listing.filtersActive')}</span>}
+                  {/* CAT1: how many are set, at a glance (read out as "active"). */}
+                  {filterCount > 0 && (
+                    <span aria-hidden className="grid h-5 min-w-5 place-items-center rounded-full bg-sf-accent px-1 text-xs font-bold text-sf-accent-foreground" data-testid="filter-count">
+                      {formatNumber(filterCount)}
+                    </span>
+                  )}
+                  {filterCount > 0 && <span className="sr-only">{t('catalog.listing.filtersActive')}</span>}
                 </Button>
               )}
               <ListingToolbar
@@ -117,11 +143,14 @@ export function ListingBody({ controller, options = {} }: { controller: ListingC
                 onPerPage={(perPage) => update({ perPage })}
                 onView={(view) => setState({ ...state, view })}
                 showCount={options.showCount}
+                showSort={options.showSort}
+                showPerPage={options.showPerPage}
+                showView={options.showView}
               />
               {facets && <ActiveFilters state={state} facets={facets} listing={data ?? null} onChange={update} onClear={clear} />}
             </div>
 
-            <div ref={resultsRef} className="scroll-mt-32 pt-6">
+            <div ref={resultsRef} className={cn('scroll-mt-32 pt-6', !bar.phone && 'max-sm:pt-0', !bar.tablet && 'sm:max-lg:pt-0', !bar.desktop && 'lg:pt-0')}>
               <Results results={results} state={state} scope={scope} onClear={clear} columns={options.columns} />
               {data &&
                 (loadMore ? (

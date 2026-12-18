@@ -308,6 +308,11 @@ class ReadModelStorefrontCatalog implements StorefrontCatalog
         return $this->navigation->pageSample($type, $idOrSlug);
     }
 
+    public function pageRecord(string $type, string $slug): array
+    {
+        return $type === 'category' ? $this->navigation->category($slug) : $this->navigation->brand($slug);
+    }
+
     public function listing(array $params): array
     {
         return $this->browse->search($params);

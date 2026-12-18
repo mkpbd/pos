@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  activeFilterCount,
   clearFilters,
   EMPTY_LISTING_STATE,
   hasActiveFilters,
@@ -57,6 +58,14 @@ describe('listing state ↔ URL', () => {
     const cleared = clearFilters(state)
     expect(hasActiveFilters(cleared)).toBe(false)
     expect(serializeListingState(cleared).toString()).toBe('q=tee&sort=name&per_page=12&view=list')
+  })
+
+  it('counts the filters that are set, a price range once (CAT1)', () => {
+    expect(activeFilterCount(EMPTY_LISTING_STATE)).toBe(0)
+    // The search words, sort, page size and view are not filters.
+    expect(activeFilterCount(parse('q=tee&sort=name&per_page=12&view=list'))).toBe(0)
+    expect(activeFilterCount(parse('brand=sunny&brand=fresh-co&attr.colour=Red&attr.colour=Blue&attr.size=1L&price_min=50&price_max=200&in_stock=1&on_sale=1'))).toBe(8)
+    expect(activeFilterCount(parse('price_max=200'))).toBe(1)
   })
 
   it('toggles attribute values and drops empty attributes', () => {

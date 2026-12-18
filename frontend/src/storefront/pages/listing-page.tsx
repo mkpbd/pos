@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { useParams, useSearchParams } from 'react-router'
 import { useBrandQuery, useCategoryQuery } from '../catalog/api'
-import { Breadcrumbs } from '../catalog/breadcrumbs'
 import { ListingBody, ListingSpinner } from '../catalog/listing-body'
+import { ListingHeader } from '../catalog/listing-header'
+import { listingBreadcrumbs } from '../catalog/listing-header-parts'
 import { useListingController } from '../catalog/listing-controller'
 import { parseListingState, type ListingScope } from '../catalog/listing-params'
 import { useStorefront } from '../api'
@@ -13,10 +14,7 @@ import { useTemplateEnabled } from '../builder/templates/enabled'
 import { StoreTemplateView } from '../builder/templates/template-view'
 import type { StoreTemplateKey } from '../builder/templates/types'
 import { BuilderZone } from '../builder/zone'
-import { MediaImage } from '../components/media-image'
-import { RichText } from '../components/rich-text'
 import { useLocale } from '../i18n/locale'
-import type { Breadcrumb, StoreBrand, StoreCategory } from '../types'
 import { useListingMeta } from './listing-meta'
 import { NotFoundPage } from './not-found-page'
 
@@ -72,9 +70,10 @@ function TemplateListingPage({ scope, template }: { scope: ListingScope; templat
         brand: scope.kind === 'brand' && brand.data ? brandContext(brand.data, total) : null,
         search: scope.kind === 'search' ? { query: state.q, result_count: state.q ? total : null } : null,
       },
-      listing: { scope, onTotal: setTotal },
+      // CAT1: what the listing's own header draws (the category / brand the route loaded).
+      listing: { scope, onTotal: setTotal, heading, category: category.data ?? null, brand: brand.data ?? null },
     }),
-    [template, bootstrap, scope, category.data, brand.data, state.q, total],
+    [template, bootstrap, scope, category.data, brand.data, state.q, total, heading],
   )
 
   if (notFound) return <NotFoundPage />
@@ -107,57 +106,12 @@ function ListingPage({ scope }: { scope: ListingScope }) {
 
   if ((scope.kind === 'category' && category.isPending) || (scope.kind === 'brand' && brand.isPending)) return <ListingSpinner label={t('catalog.listing.loading')} />
 
-  const breadcrumbs: Breadcrumb[] =
-    scope.kind === 'category' && category.data
-      ? category.data.breadcrumbs
-      : [{ name: t('catalog.listing.home'), url: '/' }, { name: scope.kind === 'search' ? t('catalog.listing.search') : scope.kind === 'brand' ? heading : t('catalog.listing.shop'), url: null }]
-
   return (
     <div data-testid="listing-page">
-      <ListingHeader heading={heading} breadcrumbs={breadcrumbs} category={category.data} brand={brand.data} />
+      <ListingHeader heading={heading} breadcrumbs={listingBreadcrumbs(scope, heading, category.data, t)} category={category.data} brand={brand.data} />
       <BuilderZone zone="listing.top" />
       <ListingBody controller={controller} />
       <BuilderZone zone="listing.bottom" />
     </div>
-  )
-}
-
-function ListingHeader({ heading, breadcrumbs, category, brand }: { heading: string; breadcrumbs: Breadcrumb[]; category?: StoreCategory; brand?: StoreBrand }) {
-  const { t, formatNumber } = useLocale()
-  return (
-    <header className="bg-sf-surface">
-      {category?.banner && (
-        <MediaImage media={category.banner} alt="" sizes="100vw" priority className="h-40 w-full object-cover md:h-56" />
-      )}
-      <div className="mx-auto flex max-w-sf flex-col gap-3 px-4 py-8">
-        <Breadcrumbs items={breadcrumbs} />
-        <div className="flex items-center gap-4">
-          {brand?.logo && <MediaImage media={brand.logo} alt="" sizes="96px" className="h-14 w-auto max-w-32 object-contain" />}
-          <h1 className="text-3xl font-extrabold lg:text-4xl">{heading}</h1>
-        </div>
-        {category?.description_html && <RichText html={category.description_html} className="max-w-3xl" />}
-        {brand?.description && <p className="max-w-3xl whitespace-pre-line">{brand.description}</p>}
-        {category && category.children.length > 0 && (
-          <ul className="mt-2 flex flex-wrap gap-2" aria-label={t('catalog.listing.subcategories')}>
-            {category.children.map((child) => (
-              <li key={child.slug}>
-                <Link
-                  to={`/category/${encodeURIComponent(child.slug)}`}
-                  className="inline-flex items-center gap-2 rounded-full border-2 bg-sf-surface py-1 pr-4 pl-1 text-sm font-semibold text-sf-heading transition hover:border-sf-accent hover:text-sf-accent"
-                >
-                  {child.image ? (
-                    <MediaImage media={child.image} alt="" sizes="32px" className="size-8 rounded-full object-cover" />
-                  ) : (
-                    <span aria-hidden className="size-2" />
-                  )}
-                  {child.name}
-                  <span className="font-normal text-sf-text">({formatNumber(child.product_count)})</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </header>
   )
 }

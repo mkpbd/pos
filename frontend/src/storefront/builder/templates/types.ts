@@ -1,4 +1,4 @@
-import type { BlogPostDetail, OrderView, ProductListing, SortKey } from '../../types'
+import type { BlogPostDetail, OrderView, ProductListing, SortKey, StoreBrand, StoreCategory } from '../../types'
 import type { CardHover } from '../types'
 
 /*
@@ -133,6 +133,9 @@ export type StorePageSample = {
    * ProductListing. Read with readSampleListing (./sample.ts).
    */
   listing?: ProductListing | RawListingAnswer | null
+  /** CAT1: the sample category / brand as the store's API answers it (GET /store/categories/{slug}, /store/brands/{slug}) — the listing's header. */
+  category?: StoreCategory | null
+  brand?: StoreBrand | null
   /** GET /store/blog/{slug} answer. */
   post?: BlogPostDetail | null
   /** A masked order (recent order or fake sample), OrderView shape. */
@@ -219,6 +222,23 @@ export type ProductListingProps = {
   pagination: 'pages' | 'load_more'
   /** B18 card hover of the listing's product cards (absent = none). */
   card_hover?: CardHover
+  /**
+   * CAT1: the page's own header above the products, in the listing templates (scope `current`) —
+   * all off in designs made before these choices existed.
+   */
+  show_breadcrumbs?: boolean
+  /** The category's banner picture. */
+  show_banner?: boolean
+  /** The page's name as the main heading (h1), with a brand's logo. */
+  show_heading?: boolean
+  /** The category's / brand's description: `short` = the first lines with "Read more". */
+  description?: 'none' | 'short' | 'full'
+  /** Links to the category's subcategories. */
+  subcategories?: 'none' | 'chips' | 'tiles'
+  /** CAT1: the toolbar's parts (all shown when missing). */
+  show_sort?: boolean
+  show_per_page?: boolean
+  show_view?: boolean
 }
 
 /** `data[id]` of a product_listing with scope categories / brands (only then): the live slugs, in order. */
@@ -276,4 +296,18 @@ export type CheckoutBodyProps = {
   show_icons?: boolean
   /** The chosen option's colour (`#rrggbb` or `theme:<role>`); null = the theme's accent. */
   accent_color?: string | null
+  /** CX2: numbers before the parts' headings. */
+  show_steps?: boolean
+  /** CX2: the coupon field in the summary (when the cart has no coupon yet). */
+  show_coupon?: boolean
+  /** CX2: "Edit cart" beside the summary's heading. */
+  show_edit_cart?: boolean
+  /** CX2: the line under the order button. */
+  show_trust?: boolean
+  /** CX2: its words ('' = the standard ones). */
+  trust_text?: string
+  /** CX2: the delivery note open from the start (otherwise it opens on request). */
+  notes_open?: boolean
+  /** CX2: the total and the order button at the bottom of the screen on phones. */
+  mobile_bar?: boolean
 }

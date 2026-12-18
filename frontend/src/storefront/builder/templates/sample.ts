@@ -1,5 +1,5 @@
 import { normalizeListing } from '../../catalog/api'
-import type { BlogPostDetail, Cart, CartLine, CheckoutPreview, OrderView, ProductListing } from '../../types'
+import type { BlogPostDetail, Cart, CartLine, CheckoutPreview, OrderView, ProductListing, StoreBrand, StoreCategory } from '../../types'
 import type { ProductListingData, StorePageContext, StorePageSample } from './types'
 import { isStoreTemplateKey } from './types'
 
@@ -34,6 +34,25 @@ export function readSampleOrder(value: unknown): OrderView | null {
   return { history: [], promotions: [], ...value } as unknown as OrderView
 }
 
+/** CAT1: the sample category (GET /store/categories/{slug} answer) the listing's header draws; null otherwise. */
+export function readSampleCategory(value: unknown): StoreCategory | null {
+  if (!isObject(value) || typeof value.slug !== 'string' || typeof value.name !== 'string') return null
+  return {
+    ...value,
+    description_html: typeof value.description_html === 'string' ? value.description_html : null,
+    image: isObject(value.image) ? value.image : null,
+    banner: isObject(value.banner) ? value.banner : null,
+    breadcrumbs: Array.isArray(value.breadcrumbs) ? value.breadcrumbs.filter((crumb) => isObject(crumb) && typeof crumb.name === 'string') : [],
+    children: Array.isArray(value.children) ? value.children.filter((child) => isObject(child) && typeof child.slug === 'string' && typeof child.name === 'string') : [],
+  } as unknown as StoreCategory
+}
+
+/** CAT1: the sample brand (GET /store/brands/{slug} answer); null otherwise. */
+export function readSampleBrand(value: unknown): StoreBrand | null {
+  if (!isObject(value) || typeof value.slug !== 'string' || typeof value.name !== 'string') return null
+  return { ...value, description: typeof value.description === 'string' ? value.description : null, logo: isObject(value.logo) ? value.logo : null } as unknown as StoreBrand
+}
+
 /** A `page-context` message's context, or null when it is not one. */
 export function readPageContext(value: unknown): StorePageContext | null {
   if (!isObject(value) || !isObject(value.store) || typeof value.store.name !== 'string') return null
@@ -43,7 +62,7 @@ export function readPageContext(value: unknown): StorePageContext | null {
 
 export function readSample(value: unknown): StorePageSample | null {
   if (!isObject(value)) return null
-  return { listing: readSampleListing(value.listing), post: readSamplePost(value.post), order: readSampleOrder(value.order) }
+  return { listing: readSampleListing(value.listing), post: readSamplePost(value.post), order: readSampleOrder(value.order), category: readSampleCategory(value.category), brand: readSampleBrand(value.brand) }
 }
 
 /** `data[id]` of a product listing with chosen categories / brands: the slugs, or null. */

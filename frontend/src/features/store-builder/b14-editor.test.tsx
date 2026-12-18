@@ -184,12 +184,12 @@ function setup(initial: Element, options: { key?: string; sample?: TemplateSampl
     }),
   })
   const user = userEvent.setup()
-  renderWithQuery(
+  const { unmount } = renderWithQuery(
     <MemoryRouter>
       <Harness />
     </MemoryRouter>,
   )
-  return { user, last: () => onChange.mock.calls.at(-1)?.[0] as AnyProps }
+  return { user, unmount, last: () => onChange.mock.calls.at(-1)?.[0] as AnyProps }
 }
 
 describe('store page designs: inspector forms', () => {
@@ -227,6 +227,35 @@ describe('store page designs: inspector forms', () => {
     await user.click(within(filters).getByLabelText('On sale'))
     expect((last().props.filters as Record<string, boolean>).on_sale).toBe(false)
     expect(within(screen.getByTestId('listing-columns')).getByRole('combobox', { name: 'Phones' })).toHaveTextContent('2 in a row')
+  })
+
+  it('chooses the page’s own header and the toolbar’s parts in a category design (CAT1)', async () => {
+    const { user, last } = setup(node('product_listing', {}, 'e_test01', 'template'))
+    const header = within(screen.getByTestId('listing-header-fields'))
+    // Off until chosen (designs made before these choices existed look the same).
+    expect(header.getByRole('switch', { name: 'Breadcrumbs (Home / Category)' })).not.toBeChecked()
+    expect(header.getByRole('combobox', { name: 'Description' })).toHaveTextContent('Hidden')
+    expect(header.getByRole('combobox', { name: 'Subcategories' })).toHaveTextContent('Hidden')
+    await user.click(header.getByRole('switch', { name: 'Breadcrumbs (Home / Category)' }))
+    await user.click(header.getByRole('switch', { name: 'Page name as the main heading' }))
+    await user.click(header.getByRole('switch', { name: 'Category banner picture' }))
+    expect(last().props).toMatchObject({ show_breadcrumbs: true, show_heading: true, show_banner: true })
+
+    await user.click(screen.getByRole('switch', { name: 'Let shoppers change the order' }))
+    await user.click(screen.getByRole('switch', { name: 'Grid and list buttons' }))
+    expect(last().props).toMatchObject({ show_sort: false, show_per_page: true, show_view: false })
+  })
+
+  it('offers a brand design its heading and description, and a normal page no header', () => {
+    const brand = setup(node('product_listing', {}, 'e_test01', 'template'), { key: 'template:brand', sample: null })
+    const header = within(screen.getByTestId('listing-header-fields'))
+    expect(header.getByRole('combobox', { name: 'Description' })).toBeInTheDocument()
+    expect(header.queryByRole('switch', { name: 'Category banner picture' })).toBeNull()
+    expect(header.queryByRole('combobox', { name: 'Subcategories' })).toBeNull()
+    brand.unmount()
+
+    setup(node('product_listing', { scope: 'all' }), { key: 'home', sample: null })
+    expect(screen.queryByTestId('listing-header-fields')).toBeNull()
   })
 
   it('lets a normal page choose which products, with a category checklist', async () => {

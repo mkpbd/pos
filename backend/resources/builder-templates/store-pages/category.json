@@ -2,18 +2,10 @@
   "schema_version": 1,
   "sections": [
     {
-      "id": "s_title", "type": "section", "props": { "layout": "boxed" },
-      "style": { "base": { "spacing": { "padding": { "top": "40px", "bottom": "8px" } } }, "mobile": { "spacing": { "padding": { "top": "24px", "bottom": "8px" } } } },
-      "columns": [{ "id": "c_title", "type": "column", "width": { "base": 100 }, "elements": [
-        { "id": "e_name", "type": "dynamic_text", "props": { "field": "category.name", "tag": "h1", "fallback": "Category" }, "translations": { "bn": { "fallback": "ক্যাটাগরি" } } },
-        { "id": "e_description", "type": "dynamic_text", "props": { "field": "category.description", "tag": "p" } },
-        { "id": "e_count", "type": "dynamic_text", "props": { "field": "category.product_count", "tag": "p", "suffix": "products", "format": "number" }, "translations": { "bn": { "suffix": "টি পণ্য" } } }
-      ] }]
-    },
-    {
       "id": "s_listing", "type": "section", "props": { "layout": "boxed" },
+      "style": { "base": { "spacing": { "padding": { "top": "32px" } } }, "mobile": { "spacing": { "padding": { "top": "20px" } } } },
       "columns": [{ "id": "c_listing", "type": "column", "width": { "base": 100 }, "elements": [
-        { "id": "e_listing", "type": "product_listing", "props": { "scope": "current" } }
+        { "id": "e_listing", "type": "product_listing", "props": { "scope": "current", "show_breadcrumbs": true, "show_banner": true, "show_heading": true, "description": "short", "subcategories": "chips" } }
       ] }]
     }
   ]

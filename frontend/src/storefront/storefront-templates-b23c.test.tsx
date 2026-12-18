@@ -107,6 +107,32 @@ describe('checkout and cart with a published template', () => {
     expect(fetchMock.mock.calls.some(([input]) => String(input).includes('/store/checkout/preview'))).toBe(true)
   })
 
+  it('shows only the helpers the checkout design keeps (CX2)', async () => {
+    serveCheckout(
+      { checkout: true },
+      {
+        'GET /store/builder/templates/checkout': ok(
+          templatePayload('checkout', [
+            elementNode('checkout_body', 'e_checkout', { summary_position: 'right', sticky_summary: true, show_steps: false, show_coupon: false, show_edit_cart: false, show_trust: true, trust_text: 'Paid safely, delivered fast.', notes_open: true, mobile_bar: false }),
+          ]),
+        ),
+      },
+    )
+    renderRoutes(storefrontRoutes, '/checkout')
+
+    expect(await screen.findByLabelText('Full name')).toBeInTheDocument()
+    expect(screen.queryAllByTestId('checkout-step-number')).toHaveLength(0)
+    expect(screen.getByRole('heading', { level: 2, name: 'Contact' })).toBeInTheDocument()
+    // The note is open from the start: no "Add a note" link.
+    expect(screen.getByLabelText('Notes for the delivery (optional)')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add a note for the delivery (optional)' })).not.toBeInTheDocument()
+    expect(screen.getByTestId('checkout-trust')).toHaveTextContent('Paid safely, delivered fast.')
+    const summary = screen.getByTestId('order-summary')
+    expect(within(summary).queryByTestId('summary-edit-cart')).not.toBeInTheDocument()
+    await within(summary).findByTestId('summary-total')
+    expect(within(summary).queryByRole('button', { name: 'Have a coupon code?' })).not.toBeInTheDocument()
+  })
+
   it('falls back to the standard checkout when the template fails or lacks its main part', async () => {
     serveCheckout({ checkout: true }, { 'GET /store/builder/templates/checkout': fail(500, 'SERVER_ERROR') })
     const first = renderRoutes(storefrontRoutes, '/checkout')
@@ -168,6 +194,28 @@ describe('canvas samples of the cart and the checkout', () => {
     const place = await within(checkout).findByRole('button', { name: /place order/i })
     expect(place).toBeDisabled()
     expect(within(checkout).getByLabelText('Full name')).toBeDisabled()
+    // CX2: the helpers as the shopper will see them (the standard ones by default).
+    expect(within(checkout).getAllByTestId('checkout-step-number').map((n) => n.textContent)).toEqual(['1', '2', '3', '4', '5'])
+    expect(within(checkout).getByTestId('summary-edit-cart')).toBeInTheDocument()
+    expect(within(checkout).getByTestId('sample-coupon')).toHaveTextContent('Have a coupon code?')
+    expect(within(checkout).getByTestId('sample-notes-add')).toBeInTheDocument()
+    expect(within(checkout).getByTestId('checkout-trust')).toHaveTextContent('Secure checkout.')
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('follows the checkout design’s helpers in the sample (CX2)', async () => {
+    mockApi({})
+    const send = mount()
+    const page = templatePayload('checkout', [elementNode('checkout_body', 'e_checkout', { show_steps: false, show_coupon: false, show_edit_cart: false, show_trust: false, notes_open: true })])
+    send({ type: 'init', bootstrap: bootstrapWith({}), locale: 'en' })
+    send({ type: 'render', sections: page.sections, data: {}, media: {}, selection: null, hover: null, errors: [], device: 'desktop', pending: [] })
+
+    const checkout = await screen.findByTestId('builder-checkout')
+    await within(checkout).findByRole('button', { name: /place order/i })
+    expect(within(checkout).queryAllByTestId('checkout-step-number')).toHaveLength(0)
+    expect(within(checkout).queryByTestId('summary-edit-cart')).not.toBeInTheDocument()
+    expect(within(checkout).queryByTestId('sample-coupon')).not.toBeInTheDocument()
+    expect(within(checkout).queryByTestId('checkout-trust')).not.toBeInTheDocument()
+    expect(within(checkout).getByTestId('sample-notes')).toBeInTheDocument()
   })
 })

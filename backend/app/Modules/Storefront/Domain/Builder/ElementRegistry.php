@@ -274,6 +274,12 @@ final class ElementRegistry
 
     public const LISTING_PAGINATIONS = ['pages', 'load_more'];
 
+    /** CAT1: the page's description above a listing template's products (`short` = the first lines with "Read more"). */
+    public const LISTING_DESCRIPTIONS = ['none', 'short', 'full'];
+
+    /** CAT1: the links to a category's subcategories above its products. */
+    public const LISTING_SUBCATEGORIES = ['none', 'chips', 'tiles'];
+
     /** B14: a listing of chosen categories or brands names 1–20 of them. */
     public const LISTING_IDS = [1, 20];
 
@@ -771,6 +777,8 @@ final class ElementRegistry
         // B14.
         'dynamic_text' => ['prefix' => 80, 'suffix' => 80, 'fallback' => 200],
         'not_found_message' => ['heading' => 120, 'text' => 400],
+        // CX2: the line under the checkout's order button ('' = the standard words).
+        'checkout_body' => ['trust_text' => 160],
         // B20: an icon's accessible name and an illustration's description ('' = decorative).
         'animated_icon' => ['label' => 80],
         'illustration' => ['alt' => 200],
@@ -1607,6 +1615,15 @@ final class ElementRegistry
                 'columns' => ['desktop' => 3, 'tablet' => 3, 'mobile' => 2],
                 'show_count' => true,
                 'pagination' => 'pages',
+                // CAT1: the page's own header (listing templates; off in older designs) and the toolbar's parts.
+                'show_breadcrumbs' => false,
+                'show_banner' => false,
+                'show_heading' => false,
+                'description' => 'none',
+                'subcategories' => 'none',
+                'show_sort' => true,
+                'show_per_page' => true,
+                'show_view' => true,
             ],
             'blog_post_body' => ['show_cover' => true, 'show_meta' => true, 'show_share' => true, 'show_related' => true],
             'order_summary' => ['show_timeline' => true, 'show_items' => true, 'show_address' => true, 'show_delivery' => true],
@@ -1616,6 +1633,9 @@ final class ElementRegistry
             'checkout_body' => [
                 'summary_position' => 'right', 'sticky_summary' => true, 'delivery_style' => 'cards', 'payment_style' => 'cards',
                 'section_style' => 'filled', 'show_icons' => false, 'accent_color' => null,
+                // CX2.
+                'show_steps' => true, 'show_coupon' => true, 'show_edit_cart' => true, 'show_trust' => true,
+                'trust_text' => '', 'notes_open' => false, 'mobile_bar' => true,
             ],
             // B19: valid as inserted; the pictures are chosen afterwards (until then a placeholder
             // in the editor, and the page check reminds).
@@ -1941,6 +1961,8 @@ final class ElementRegistry
                 'product_listing_per_page' => self::LISTING_PER_PAGE,
                 'product_listing_columns' => self::LISTING_COLUMNS,
                 'product_listing_paginations' => self::LISTING_PAGINATIONS,
+                'product_listing_descriptions' => self::LISTING_DESCRIPTIONS,
+                'product_listing_subcategories' => self::LISTING_SUBCATEGORIES,
                 // B19: scroll stories.
                 'scroll_effects' => StyleSchema::SCROLL_EFFECTS,
                 'scroll_intensities' => StyleSchema::SCROLL_INTENSITIES,

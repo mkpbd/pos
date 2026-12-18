@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { fail, mockApi, ok, renderRoutes } from '@/test/utils'
 import { storefrontRoutes } from './routes'
 import { bootstrapFixture, facetsFixture, listingBody, productCard } from './test-fixtures'
@@ -145,6 +145,8 @@ describe('shop listing', () => {
     renderRoutes(storefrontRoutes, '/shop')
     const user = userEvent.setup()
 
+    // CAT1: no count on the button while no filter is set.
+    expect(screen.queryByTestId('filter-count')).toBeNull()
     await user.click(await screen.findByRole('button', { name: 'Filters' }))
     const drawer = await screen.findByRole('dialog', { name: 'Filters' })
     expect(within(drawer).getByRole('checkbox', { name: /Sunny/ })).toBeInTheDocument()
@@ -182,13 +184,65 @@ describe('category, brand and search pages', () => {
     expect(screen.getByText('Freshly pressed.')).toBeInTheDocument()
     const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' })
     expect(within(crumbs).getByRole('link', { name: 'Drinks' })).toHaveAttribute('href', '/category/drinks')
-    expect(within(screen.getByRole('list', { name: 'Subcategories' })).getByRole('link', { name: /Citrus/ })).toHaveAttribute('href', '/category/citrus')
+    const subcategories = screen.getByRole('list', { name: 'Subcategories' })
+    expect(within(subcategories).getByRole('link', { name: /Citrus/ })).toHaveAttribute('href', '/category/citrus')
+    // CAT1: small round links, one sideways row on phones.
+    expect(subcategories).toHaveAttribute('data-style', 'chips')
+    expect(subcategories).toHaveClass('overflow-x-auto', 'sm:flex-wrap')
+    // A short description needs no "Read more".
+    expect(screen.queryByTestId('listing-description-toggle')).toBeNull()
     await waitFor(() => expect(document.title).toBe('Fresh juices | Berry Kids'))
 
     await screen.findAllByTestId('product-card')
     const request = productsRequests(fetchMock).at(-1)!
     expect(request.get('category')).toBe('juices')
     expect(request.getAll('brand[]')).toEqual(['sunny'])
+    // CAT1: the Filters button says how many filters are set.
+    expect(within(screen.getByRole('button', { name: /^Filters/ })).getByTestId('filter-count')).toHaveTextContent('1')
+  })
+
+  it('cuts a long category description short with "Read more" (CAT1)', async () => {
+    // A browser lays the text out: taller than the three lines that show.
+    const observer = globalThis.ResizeObserver
+    globalThis.ResizeObserver = class {
+      private readonly callback: ResizeObserverCallback
+      constructor(callback: ResizeObserverCallback) {
+        this.callback = callback
+      }
+      observe() {
+        this.callback([], this as unknown as ResizeObserver)
+      }
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver
+    const scroll = vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(320)
+    const client = vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(76)
+    try {
+      mockApi({
+        'GET /store/bootstrap': ok(bootstrapFixture()),
+        'GET /store/categories/juices': ok({ ...category, description_html: '<p>Freshly pressed every morning.</p><p>Bottled the same day.</p><p>No sugar added.</p><p>Delivered cold.</p>' }),
+        'GET /store/products': { body: listingBody(cards) },
+      })
+      renderRoutes(storefrontRoutes, '/category/juices')
+      const user = userEvent.setup()
+
+      const toggle = await screen.findByRole('button', { name: 'Read more' })
+      expect(toggle).toHaveAttribute('aria-expanded', 'false')
+      // All of it stays in the page (search engines, screen readers); only the height is cut.
+      const text = screen.getByText('Delivered cold.').closest('[data-cut]')!
+      expect(text).toHaveAttribute('data-cut', 'true')
+      expect(text).toHaveClass('overflow-hidden')
+      expect(toggle).toHaveAttribute('aria-controls', text.id)
+
+      await user.click(toggle)
+      expect(screen.getByRole('button', { name: 'Show less' })).toHaveAttribute('aria-expanded', 'true')
+      expect(text).toHaveAttribute('data-cut', 'false')
+      expect(text).not.toHaveClass('overflow-hidden')
+    } finally {
+      globalThis.ResizeObserver = observer
+      scroll.mockRestore()
+      client.mockRestore()
+    }
   })
 
   it('shows the not-found page for an unknown category or brand', async () => {

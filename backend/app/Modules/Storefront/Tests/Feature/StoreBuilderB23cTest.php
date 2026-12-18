@@ -145,12 +145,24 @@ class StoreBuilderB23cTest extends TestCase
         $saved = $this->save($checkout, self::page([['id' => 'e_co', 'type' => 'checkout_body', 'props' => ['summary_position' => 'left', 'show_coupon' => false]]]))
             ->assertOk()->json('data.content.sections.0.columns.0.elements.0.props');
         $look = ['delivery_style' => 'cards', 'payment_style' => 'cards', 'section_style' => 'filled', 'show_icons' => false, 'accent_color' => null];
-        $this->assertEquals(['summary_position' => 'left', 'sticky_summary' => true, ...$look], $saved);
+        // CX2: the helpers around the form (all shown, the note closed, when not chosen).
+        $parts = ['show_steps' => true, 'show_coupon' => true, 'show_edit_cart' => true, 'show_trust' => true, 'trust_text' => '', 'notes_open' => false, 'mobile_bar' => true];
+        $this->assertEquals(['summary_position' => 'left', 'sticky_summary' => true, ...$look, ...$parts, 'show_coupon' => false], $saved);
 
         // How the delivery and payment choices look: checked like the layout.
         $look = ['delivery_style' => 'grid', 'payment_style' => 'list', 'section_style' => 'outlined', 'show_icons' => true, 'accent_color' => 'theme:primary'];
         $saved = $this->save($checkout, self::page([['id' => 'e_co', 'type' => 'checkout_body', 'props' => $look]]))->assertOk()->json('data.content.sections.0.columns.0.elements.0.props');
-        $this->assertEquals(['summary_position' => 'right', 'sticky_summary' => true, ...$look], $saved);
+        $this->assertEquals(['summary_position' => 'right', 'sticky_summary' => true, ...$look, ...$parts], $saved);
+
+        // CX2: each helper can be switched off, and the line under the button has the store's words.
+        $own = ['show_steps' => false, 'show_coupon' => false, 'show_edit_cart' => false, 'show_trust' => true, 'trust_text' => 'Paid safely, delivered fast.', 'notes_open' => true, 'mobile_bar' => false];
+        $saved = $this->save($checkout, self::page([['id' => 'e_co', 'type' => 'checkout_body', 'props' => $own]]))->assertOk()->json('data.content.sections.0.columns.0.elements.0.props');
+        $this->assertEquals([...$own], array_intersect_key($saved, $own));
+        $bad = $this->save($checkout, self::page([['id' => 'e_co', 'type' => 'checkout_body', 'props' => ['show_steps' => 'no', 'trust_text' => str_repeat('a', 161), 'mobile_bar' => 1]]]))->assertUnprocessable();
+        $this->assertSame(
+            array_map(fn (string $key) => "sections.0.columns.0.elements.0.props.{$key}", ['show_steps', 'trust_text', 'mobile_bar']),
+            array_column($bad->json('error.details.errors'), 'path'),
+        );
         $bad = $this->save($checkout, self::page([['id' => 'e_co', 'type' => 'checkout_body', 'props' => ['delivery_style' => 'table', 'section_style' => 'none', 'show_icons' => 'yes', 'accent_color' => 'red;}']]]))->assertUnprocessable();
         $this->assertSame(
             array_map(fn (string $key) => "sections.0.columns.0.elements.0.props.{$key}", ['delivery_style', 'section_style', 'show_icons', 'accent_color']),

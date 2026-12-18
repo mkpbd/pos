@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { ListingScope } from '../../catalog/listing-params'
-import type { BlogPostDetail, OrderView } from '../../types'
+import type { BlogPostDetail, OrderView, StoreBrand, StoreCategory } from '../../types'
 import type { StorePageContext, StorePageSample } from './types'
 
 /*
@@ -16,8 +16,12 @@ export type StorePageRuntime = {
   sample?: StorePageSample | null
   /** Editor canvas: draw from `sample`, never fetch. */
   canvas?: boolean
-  /** Listing templates: the route's listing (category / brand from the path, the search words from the URL). */
-  listing?: { scope: ListingScope; onTotal?: (total: number | null) => void }
+  /**
+   * Listing templates: the route's listing (category / brand from the path, the search words from
+   * the URL). CAT1: with the page's heading and the category / brand the route loaded, for the
+   * listing's own header (breadcrumbs, banner, description, subcategories).
+   */
+  listing?: { scope: ListingScope; onTotal?: (total: number | null) => void; heading?: string; category?: StoreCategory | null; brand?: StoreBrand | null }
   /** Blog post template: the post the route loaded; `preview` = a staff preview of an unpublished post (no share bar). */
   post?: { post: BlogPostDetail; preview: boolean }
   /** Order template: the order the route loaded with the guest's token or the owner's session (never cached in a payload). */

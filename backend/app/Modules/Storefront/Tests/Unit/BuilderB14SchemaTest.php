@@ -49,6 +49,30 @@ class BuilderB14SchemaTest extends TestCase
         BuilderDocumentSchema::normalize(BuilderDocumentSchema::blank(), 'template:wishlist');
     }
 
+    public function test_a_listing_templates_header_and_toolbar_parts_are_checked(): void
+    {
+        // CAT1: the page's own header above the products and the toolbar's parts.
+        $parts = ['show_breadcrumbs', 'show_banner', 'show_heading', 'description', 'subcategories', 'show_sort', 'show_per_page', 'show_view'];
+        $props = fn (array $own): array => array_intersect_key(
+            BuilderDocumentSchema::normalize(self::document([['id' => 'e_list', 'type' => 'product_listing', 'props' => ['scope' => 'current', ...$own]]]), 'template:category')['sections'][0]['columns'][0]['elements'][0]['props'],
+            array_flip($parts),
+        );
+
+        // A design made before these choices existed: no header, the whole toolbar.
+        $this->assertSame(
+            ['show_breadcrumbs' => false, 'show_banner' => false, 'show_heading' => false, 'description' => 'none', 'subcategories' => 'none', 'show_sort' => true, 'show_per_page' => true, 'show_view' => true],
+            $props([]),
+        );
+        $own = ['show_breadcrumbs' => true, 'show_banner' => true, 'show_heading' => true, 'description' => 'short', 'subcategories' => 'tiles', 'show_sort' => false, 'show_per_page' => false, 'show_view' => false];
+        $this->assertSame($own, $props($own));
+
+        $errors = self::errors(self::document([['id' => 'e_list', 'type' => 'product_listing', 'props' => ['scope' => 'current', 'show_banner' => 'yes', 'description' => 'long', 'subcategories' => 'grid', 'show_view' => 0]]]), 'template:category');
+        $this->assertSame(
+            array_map(fn (string $key) => "sections.0.columns.0.elements.0.props.{$key}", ['show_banner', 'description', 'subcategories', 'show_view']),
+            array_column($errors, 'path'),
+        );
+    }
+
     public function test_the_elements_normalize_with_defaults_and_stay_the_same(): void
     {
         $document = self::document([
