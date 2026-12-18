@@ -86,6 +86,39 @@ describe('SC10 bulk product edits and pack prices', () => {
     expect(screen.queryByRole('region', { name: 'Bulk actions' })).not.toBeInTheDocument()
   })
 
+  it('switches one product between active and inactive from its status, after asking', async () => {
+    const user = userEvent.setup()
+    const bodies: Record<string, unknown>[] = []
+    mockApi({
+      'GET /auth/me': ok(catalogManager()),
+      ...catalog,
+      'GET /products': ok([product('p-1', 'Mango Juice'), { ...product('p-2', 'Chips'), is_active: false }], { pagination: { current_page: 1, per_page: 25, total: 2, last_page: 1 } }),
+      'POST /products/bulk': (init) => {
+        bodies.push(JSON.parse(String(init.body)))
+        return ok({ products: 1, variants: 0 })
+      },
+    })
+    renderRoutes(routes, '/products')
+
+    // Cancel changes nothing.
+    await user.click(await screen.findByRole('button', { name: 'Mango Juice: Active. Click to change' }))
+    let dialog = await screen.findByRole('alertdialog', { name: 'Deactivate Mango Juice?' })
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    expect(bodies).toHaveLength(0)
+
+    await user.click(screen.getByRole('button', { name: 'Mango Juice: Active. Click to change' }))
+    dialog = await screen.findByRole('alertdialog', { name: 'Deactivate Mango Juice?' })
+    await user.click(within(dialog).getByRole('button', { name: 'Deactivate' }))
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('Mango Juice is now inactive.'))
+    expect(bodies).toEqual([{ product_ids: ['p-1'], changes: { is_active: false } }])
+
+    await user.click(screen.getByRole('button', { name: 'Chips: Inactive. Click to change' }))
+    dialog = await screen.findByRole('alertdialog', { name: 'Activate Chips?' })
+    await user.click(within(dialog).getByRole('button', { name: 'Activate' }))
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('Chips is now active.'))
+    expect(bodies[1]).toEqual({ product_ids: ['p-2'], changes: { is_active: true } })
+  })
+
   it('adds the chosen products to several categories', async () => {
     const user = userEvent.setup()
     let body: Record<string, unknown> | undefined

@@ -5,6 +5,7 @@ import { ImageIcon, PencilIcon, PlusIcon, SearchIcon, SparklesIcon, TagIcon, Upl
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageHeader } from '@/components/common/page-header'
 import { PaginationBar } from '@/components/common/pagination-bar'
+import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -17,7 +18,7 @@ import { useAuth, useCan } from '@/features/auth/use-auth'
 import { flattenCategoryTree, useCatalogList } from '@/features/catalog/api'
 import { IMPORT_TYPES } from '@/features/imports/api'
 import { AI_HELP_PATH, aiSwitchedOn, MAX_BATCH_SUBJECTS } from '@/features/online-catalog/ai-help/model'
-import { BULK_MAX_PRODUCTS, productListQuery, useProductsQuery, useRestoreProductMutation, type Product, type ProductListParams, type ProductSort } from '@/features/products/api'
+import { BULK_MAX_PRODUCTS, productListQuery, useBulkUpdateProductsMutation, useProductsQuery, useRestoreProductMutation, type Product, type ProductListParams, type ProductSort } from '@/features/products/api'
 import { BulkEditDialog } from '@/features/products/components/bulk-edit-dialog'
 import { errorMessage } from '@/i18n/api-errors'
 import { useI18n, type I18n } from '@/i18n/use-i18n'
@@ -129,6 +130,24 @@ export function ProductsPage() {
   const tree = useMemo(() => flattenCategoryTree(categories.data ?? []), [categories.data])
   const currency = me.organization?.base_currency
   const restore = useRestoreProductMutation()
+  // Clicking a product's status asks first, then switches it between active and inactive.
+  const [toggling, setToggling] = useState<Product | null>(null)
+  const setActive = useBulkUpdateProductsMutation()
+  const confirmToggle = () => {
+    if (!toggling) return
+    const product = toggling
+    const active = !product.is_active
+    setActive.mutate(
+      { product_ids: [product.id], changes: { is_active: active } },
+      {
+        onSuccess: () => {
+          toast.success(t(active ? 'products.toggle.activated' : 'products.toggle.deactivated', { name: product.name }))
+          setToggling(null)
+        },
+        onError: (e) => toast.error(errorMessage(e)),
+      },
+    )
+  }
 
   const filters: Omit<ProductListParams, 'page'> = {
     search: urlSearch || undefined,
@@ -351,7 +370,18 @@ export function ProductsPage() {
                             <Badge variant="outline">{t('products.status.archived')}</Badge>
                           )
                         ) : (
-                          <Badge variant={product.is_active ? 'success' : 'outline'}>{product.is_active ? t('products.status.active') : t('products.status.inactive')}</Badge>
+                          canEdit ? (
+                            <button
+                              type="button"
+                              className="rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                              aria-label={t('products.toggle.change', { name: product.name, status: product.is_active ? t('products.status.active') : t('products.status.inactive') })}
+                              onClick={() => setToggling(product)}
+                            >
+                              <Badge variant={product.is_active ? 'success' : 'outline'} className="cursor-pointer hover:opacity-80">{product.is_active ? t('products.status.active') : t('products.status.inactive')}</Badge>
+                            </button>
+                          ) : (
+                            <Badge variant={product.is_active ? 'success' : 'outline'}>{product.is_active ? t('products.status.active') : t('products.status.inactive')}</Badge>
+                          )
                         )}
                       </TableCell>
                       {canEdit && !archived && (
@@ -373,6 +403,18 @@ export function ProductsPage() {
           </div>
           <PaginationBar pagination={data.pagination} onPageChange={(next) => change({ page: next > 1 ? String(next) : undefined })} />
         </>
+      )}
+      {canEdit && (
+        <ConfirmDialog
+          open={toggling !== null}
+          onOpenChange={(open) => !open && !setActive.isPending && setToggling(null)}
+          title={toggling ? t(toggling.is_active ? 'products.toggle.deactivateTitle' : 'products.toggle.activateTitle', { name: toggling.name }) : ''}
+          description={toggling ? t(toggling.is_active ? 'products.toggle.deactivateText' : 'products.toggle.activateText') : ''}
+          confirmLabel={toggling?.is_active ? t('products.toggle.deactivate') : t('products.toggle.activate')}
+          destructive={!!toggling?.is_active}
+          pending={setActive.isPending}
+          onConfirm={confirmToggle}
+        />
       )}
     </div>
   )
