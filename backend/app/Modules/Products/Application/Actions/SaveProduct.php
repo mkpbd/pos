@@ -15,6 +15,7 @@ use App\Modules\Products\Infrastructure\Models\ProductPriceTier;
 use App\Modules\Products\Infrastructure\Models\ProductVariant;
 use App\Modules\Shared\Application\Contracts\AuditTrail;
 use App\Modules\Shared\Application\Contracts\SequenceGenerator;
+use App\Modules\Shared\Application\Events\CatalogRecordCreated;
 use App\Modules\Shared\Application\Support\Changes;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Shared\Domain\ValueObjects\Decimal;
@@ -85,6 +86,10 @@ class SaveProduct
 
             $this->syncExtraCategories($product, $data->extraCategoryIds);
             $this->syncVariants($product, $data, $existing, $organizationId);
+            if ($creating) {
+                // WEB1: the online store gives it a published page (OnlineCatalog).
+                event(new CatalogRecordCreated('product', $organizationId, $product->id, $product->name));
+            }
 
             $after = $this->snapshot($product, $product->variants()->with(self::RELATIONS)->get()->keyBy('id'));
             [$old, $new] = Changes::between($before, $after);

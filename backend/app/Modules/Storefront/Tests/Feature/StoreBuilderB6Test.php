@@ -213,6 +213,7 @@ class StoreBuilderB6Test extends TestCase
         $draftOnly = $this->makeProduct($this->t['unit']->id, 'Draft Jam', [['DJ', '99.00']]);
         $this->publish($draftOnly['id'], ['is_published' => false]);
         $unlisted = $this->makeProduct($this->t['unit']->id, 'Unlisted Jam', [['UJ', '99.00']]);
+        $this->unlist($unlisted['id']);
         $photo = $this->image();
 
         $other = $this->openStore('Mango Mart', 'mango.test');

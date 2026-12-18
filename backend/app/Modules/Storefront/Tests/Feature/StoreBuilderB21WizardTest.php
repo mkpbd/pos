@@ -66,9 +66,7 @@ class StoreBuilderB21WizardTest extends TestCase
     {
         $tenant ??= $this->t;
         $product = $this->makeProduct($tenant['unit']->id, $name, [[strtoupper(Str::random(8)), '350.00']], $categoryId === null ? [] : ['category_id' => $categoryId]);
-        if ($live) {
-            $this->publish($product['id']);
-        }
+        $live ? $this->publish($product['id']) : $this->unlist($product['id']);
 
         return $product['id'];
     }

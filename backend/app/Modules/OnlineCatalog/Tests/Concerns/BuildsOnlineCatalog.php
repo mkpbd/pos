@@ -9,6 +9,7 @@ use App\Modules\Catalog\Infrastructure\Models\Unit;
 use App\Modules\Inventory\Application\Actions\PostStockAdjustment;
 use App\Modules\Organizations\Infrastructure\Models\Organization;
 use App\Modules\Users\Infrastructure\Models\User;
+use Illuminate\Support\Facades\DB;
 
 /**
  * An open storefront with catalog records, built through the real API and use cases.
@@ -78,6 +79,15 @@ trait BuildsOnlineCatalog
     {
         return $this->putJson("/api/v1/online-catalog/products/{$productId}", $listing + ['is_published' => true, 'is_featured' => false])
             ->assertOk()->json('data');
+    }
+
+    /**
+     * Takes a product off the web as if it was never set up there: its listing row goes. New
+     * products get a published listing on create (WEB1); records from before that have none.
+     */
+    protected function unlist(string ...$productIds): void
+    {
+        DB::table('product_listings')->whereIn('product_id', $productIds)->delete();
     }
 
     protected function listCategory(string $categoryId, array $listing = []): array

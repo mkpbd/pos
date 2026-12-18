@@ -3,11 +3,14 @@
 namespace App\Modules\Catalog\Application\Actions;
 
 use App\Modules\Catalog\Infrastructure\Models\Category;
+use App\Modules\Shared\Application\Events\CatalogRecordCreated;
 use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Categories form a tree of at most MAX_DEPTH levels; a category cannot be
- * moved under itself or one of its descendants.
+ * moved under itself or one of its descendants. A new category is on the online store
+ * by default (WEB1: CatalogRecordCreated, in the same transaction).
  */
 class SaveCategory
 {
@@ -20,7 +23,22 @@ class SaveCategory
      */
     public function __invoke(?Category $category, array $attributes): Category
     {
-        return ($this->save)($category ?? new Category, $attributes, 'category', function (Category $category) {
+        return DB::transaction(function () use ($category, $attributes) {
+            $saved = $this->persist($category ?? new Category, $attributes);
+            if ($category === null) {
+                event(new CatalogRecordCreated('category', $saved->organization_id, $saved->id, $saved->name));
+            }
+
+            return $saved;
+        });
+    }
+
+    /**
+     * @param  array{name?: string, parent_id?: ?string, description?: ?string, sort_order?: int, is_active?: bool}  $attributes
+     */
+    private function persist(Category $category, array $attributes): Category
+    {
+        return ($this->save)($category, $attributes, 'category', function (Category $category) {
             if (! $category->isDirty('parent_id') || $category->parent_id === null) {
                 return;
             }

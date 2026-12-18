@@ -423,6 +423,7 @@ class StoreBuilderPartsTest extends TestCase
         $mango = $this->makeProduct($this->t['unit']->id, 'Mango Jam', [['JAM', '250.00']]);
         $this->publish($mango['id']);
         $tea = $this->makeProduct($this->t['unit']->id, 'Hidden Tea', [['TEA', '90.00']]);
+        $this->unlist($tea['id']);
         $flash = $this->makePromotion($org, ['name' => 'Jam flash sale', 'type' => 'percent', 'value' => '20', 'scope' => 'products', 'target_ids' => [$mango['id']], 'show_countdown' => true, 'ends_at' => '2026-11-15T10:00:00+06:00']);
         $welcome = $this->makePromotion($org, ['name' => 'Welcome', 'type' => 'percent', 'value' => '10', 'trigger' => 'coupon', 'min_subtotal' => '500', 'ends_at' => '2026-11-20T00:00:00+06:00']);
         $this->makeCoupon($org, $welcome, 'WELCOME10');
@@ -488,6 +489,7 @@ class StoreBuilderPartsTest extends TestCase
         $mango = $this->makeProduct($this->t['unit']->id, 'Mango Jam', [['JAM', '250.00']]);
         $this->publish($mango['id']);
         $tea = $this->makeProduct($this->t['unit']->id, 'Hidden Tea', [['TEA', '90.00']]);
+        $this->unlist($tea['id']);
         $flash = $this->makePromotion($org, ['name' => 'Jam flash sale', 'type' => 'percent', 'value' => '20', 'scope' => 'products', 'target_ids' => [$mango['id']], 'show_countdown' => true, 'ends_at' => '2026-11-15T10:00:00+06:00']);
         $paused = $this->makePromotion($org, ['name' => 'Paused', 'type' => 'fixed', 'value' => '50', 'is_active' => false]);
         $main = $this->menu('main', 'Main', [['label' => 'Shop', 'url' => '/shop']]);

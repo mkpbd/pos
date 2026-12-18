@@ -9,6 +9,7 @@ use App\Modules\OnlineCatalog\Application\Contracts\ProductPageZones;
 use App\Modules\OnlineCatalog\Application\Contracts\ProductQuestionCounts;
 use App\Modules\OnlineCatalog\Application\Contracts\ProductRatings;
 use App\Modules\OnlineCatalog\Application\Contracts\StorefrontCatalog;
+use App\Modules\OnlineCatalog\Application\Listeners\GiveNewRecordsAStorePage;
 use App\Modules\OnlineCatalog\Application\Services\NoProductPageZones;
 use App\Modules\OnlineCatalog\Application\Services\NoProductQuestions;
 use App\Modules\OnlineCatalog\Application\Services\NoProductRatings;
@@ -21,6 +22,7 @@ use App\Modules\OnlineCatalog\Infrastructure\Notifications\NotifyBackInStock;
 use App\Modules\OnlineCatalog\Infrastructure\ReadModelCatalogFeed;
 use App\Modules\OnlineCatalog\Infrastructure\ReadModelStorefrontCatalog;
 use App\Modules\Products\Application\Contracts\VariantWebData;
+use App\Modules\Shared\Application\Events\CatalogRecordCreated;
 use App\Modules\Shared\Infrastructure\Providers\ModuleServiceProvider;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -55,6 +57,8 @@ class OnlineCatalogServiceProvider extends ModuleServiceProvider
         parent::boot();
 
         Event::listen(StockBecameAvailable::class, NotifyBackInStock::class);
+        // WEB1: new products and categories are on the online store by default.
+        Event::listen(CatalogRecordCreated::class, GiveNewRecordsAStorePage::class);
         // P1a: "notify me" requests, a handful per visitor per hour.
         RateLimiter::for('back-in-stock', fn (Request $request) => Limit::perHour(10)->by('back-in-stock:'.$request->ip()));
 

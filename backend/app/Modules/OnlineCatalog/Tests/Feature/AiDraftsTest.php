@@ -47,6 +47,7 @@ class AiDraftsTest extends TestCase
         $this->tee = $this->makeProduct($this->t['unit']->id, 'Kids Tee', [['TEE', '450.00']])['id'];
         $this->publish($this->tee, ['short_description' => 'A tee.', 'seo_title' => 'Kids Tee']);
         $this->cap = $this->makeProduct($this->t['unit']->id, 'Sun Cap', [['CAP', '250.00']])['id'];
+        $this->unlist($this->cap);
     }
 
     /**

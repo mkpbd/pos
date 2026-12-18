@@ -48,9 +48,7 @@ class BundleIdeasTest extends TestCase
         foreach (['Rattle', 'Bib', 'Bottle', 'Blanket', 'Socks', 'Lego set', 'Draft only'] as $i => $name) {
             $product = $this->makeProduct($this->t['unit']->id, $name, [['SKU-'.$i, '777.00']], $name === 'Lego set' ? ['category_id' => $blocks] : []);
             $this->p[$name] = $product['id'];
-            if ($name !== 'Draft only') {
-                $this->publish($product['id']);
-            }
+            $name === 'Draft only' ? $this->unlist($product['id']) : $this->publish($product['id']);
         }
     }
 

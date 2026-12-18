@@ -26,6 +26,7 @@ class OnlineCatalogAdminTest extends TestCase
     {
         $t = $this->openStore('Berry Kids', 'berry.test');
         $juice = $this->makeProduct($t['unit']->id, 'Mango Juice 1L', [['MJ-1', '120.00']]);
+        $this->unlist($juice['id']);
         $other = $this->makeProduct($t['unit']->id, 'Mango Juice 1L!', [['MJ-2', '99.00']]);
         $this->publish($other['id']);
 

@@ -121,6 +121,7 @@ class StoreBuilderB10Test extends TestCase
         $organization = $this->t['organization'];
         $tea = $this->makeProduct($this->t['unit']->id, 'Green Tea', [['TEA', '350.00']]);
         $mug = $this->makeProduct($this->t['unit']->id, 'Mug', [['MUG', '200.00']]);
+        $this->unlist($mug['id']);
         $this->publish($tea['id']);
         $teaSlug = $this->inTenant($organization, fn () => app(StorefrontCatalog::class)->productSummaries([$tea['id']])[$tea['id']]['slug']);
         $shown = $this->category($organization, 'Drinks');
