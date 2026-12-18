@@ -111,7 +111,7 @@ class StorePageByDefaultTest extends TestCase
         $targets = collect($this->getJson('/api/v1/storefront/link-targets')->assertOk()->json('data.brands'))->keyBy('id');
         $this->assertSame('/brand/little-feet', $targets[$brand]['url']);
         // Renaming the brand later keeps its page as it is.
-        $this->putJson("/api/v1/brands/{$brand}", ['name' => 'Little Feet BD'])->assertOk();
+        $this->patchJson("/api/v1/brands/{$brand}", ['name' => 'Little Feet BD'])->assertOk();
         $this->assertSame(1, DB::table('brand_listings')->where('brand_id', $brand)->count());
 
         $this->asVisitor();
