@@ -14,7 +14,7 @@ class EnsureCatalogEntries
 {
     public function __construct(
         private readonly SaveCategory $saveCategory,
-        private readonly SaveCatalogRecord $save,
+        private readonly SaveBrand $saveBrand,
     ) {}
 
     /**
@@ -40,7 +40,7 @@ class EnsureCatalogEntries
     public function brand(string $name): string
     {
         $brand = Brand::query()->whereRaw('lower(name) = ?', [mb_strtolower(trim($name))])->first()
-            ?? ($this->save)(new Brand, ['name' => trim($name)], 'brand');
+            ?? ($this->saveBrand)(null, ['name' => trim($name)]);
 
         return $brand->id;
     }

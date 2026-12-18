@@ -21,6 +21,8 @@ class StorePageByDefaultTest extends TestCase
 
     private const BACKFILL = 'app/Modules/OnlineCatalog/Infrastructure/Database/Migrations/2027_01_22_100000_give_existing_records_a_store_page.php';
 
+    private const BRAND_BACKFILL = 'app/Modules/OnlineCatalog/Infrastructure/Database/Migrations/2027_01_22_100100_give_existing_brands_a_store_page.php';
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -98,5 +100,45 @@ class StorePageByDefaultTest extends TestCase
 
         $this->asVisitor();
         $this->assertSame(['Mop'], array_column($this->getJson('http://berry.test/api/v1/store/products?category=household')->assertOk()->json('data'), 'name'));
+    }
+
+    public function test_a_new_brand_is_on_the_store_with_its_products_and_can_still_be_hidden(): void
+    {
+        $t = $this->openStore('Berry Kids', 'berry.test');
+        $brand = $this->postJson('/api/v1/brands', ['name' => 'Little Feet'])->assertCreated()->json('data.id');
+        $this->makeProduct($t['unit']->id, 'Soft Shoe', [['SOFT', '800.00']], ['brand_id' => $brand]);
+
+        $targets = collect($this->getJson('/api/v1/storefront/link-targets')->assertOk()->json('data.brands'))->keyBy('id');
+        $this->assertSame('/brand/little-feet', $targets[$brand]['url']);
+        // Renaming the brand later keeps its page as it is.
+        $this->putJson("/api/v1/brands/{$brand}", ['name' => 'Little Feet BD'])->assertOk();
+        $this->assertSame(1, DB::table('brand_listings')->where('brand_id', $brand)->count());
+
+        $this->asVisitor();
+        $this->getJson('http://berry.test/api/v1/store/brands/little-feet')->assertOk();
+        $this->assertSame(['Soft Shoe'], array_column($this->getJson('http://berry.test/api/v1/store/products?brand=little-feet')->assertOk()->json('data'), 'name'));
+
+        $this->actingAsUser($t['admin']);
+        $this->listBrand($brand, ['is_visible' => false]);
+        $this->asVisitor();
+        $this->getJson('http://berry.test/api/v1/store/brands/little-feet')->assertNotFound();
+    }
+
+    public function test_the_brand_backfill_fills_only_what_is_missing(): void
+    {
+        $t = $this->openStore('Berry Kids', 'berry.test');
+        $old = $this->postJson('/api/v1/brands', ['name' => 'Pran'])->assertCreated()->json('data.id');
+        $hidden = $this->postJson('/api/v1/brands', ['name' => 'Acme'])->assertCreated()->json('data.id');
+        $this->listBrand($hidden, ['is_visible' => false]);
+        DB::table('brand_listings')->where('brand_id', $old)->delete();
+
+        (require base_path(self::BRAND_BACKFILL))->up();
+        (require base_path(self::BRAND_BACKFILL))->up();
+
+        $brands = DB::table('brand_listings')->where('organization_id', $t['organization']->id)->get()->keyBy('brand_id');
+        $this->assertCount(2, $brands);
+        $this->assertTrue((bool) $brands[$old]->is_visible);
+        $this->assertSame('pran', $brands[$old]->slug);
+        $this->assertFalse((bool) $brands[$hidden]->is_visible);
     }
 }

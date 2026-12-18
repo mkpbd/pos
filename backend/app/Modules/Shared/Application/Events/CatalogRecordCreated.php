@@ -3,17 +3,16 @@
 namespace App\Modules\Shared\Application\Events;
 
 /**
- * A product or a category was created. Dispatched synchronously inside the owning module's
- * transaction (Products: SaveProduct, Catalog: SaveCategory); the OnlineCatalog module gives the
- * new record its storefront page right away — a published product listing, a visible category
- * listing — so every product and category is on the online store by default (WEB1).
- *
- * @phpstan-type Kind 'product'|'category'
+ * A product, category or brand was created. Dispatched synchronously inside the owning
+ * module's transaction (Products: SaveProduct, Catalog: SaveCategory / SaveBrand); the
+ * OnlineCatalog module gives the new record its storefront page right away — a published
+ * product listing, a visible category or brand listing — so every product, category and brand
+ * is on the online store by default (WEB1).
  */
 final readonly class CatalogRecordCreated
 {
     /**
-     * @param  'product'|'category'  $kind
+     * @param  'product'|'category'|'brand'  $kind
      */
     public function __construct(
         public string $kind,

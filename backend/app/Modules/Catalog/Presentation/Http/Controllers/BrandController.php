@@ -3,7 +3,7 @@
 namespace App\Modules\Catalog\Presentation\Http\Controllers;
 
 use App\Modules\Catalog\Application\Actions\DeleteCatalogRecord;
-use App\Modules\Catalog\Application\Actions\SaveCatalogRecord;
+use App\Modules\Catalog\Application\Actions\SaveBrand;
 use App\Modules\Catalog\Infrastructure\Models\Brand;
 use App\Modules\Catalog\Presentation\Http\Requests\SaveBrandRequest;
 use App\Modules\Catalog\Presentation\Http\Resources\CatalogResource;
@@ -31,14 +31,14 @@ class BrandController
         ));
     }
 
-    public function store(SaveBrandRequest $request, SaveCatalogRecord $save): JsonResponse
+    public function store(SaveBrandRequest $request, SaveBrand $save): JsonResponse
     {
-        return ApiResponse::created(new CatalogResource($save(new Brand, $request->validated(), 'brand')));
+        return ApiResponse::created(new CatalogResource($save(null, $request->validated())));
     }
 
-    public function update(SaveBrandRequest $request, Brand $brand, SaveCatalogRecord $save): JsonResponse
+    public function update(SaveBrandRequest $request, Brand $brand, SaveBrand $save): JsonResponse
     {
-        return ApiResponse::success(new CatalogResource($save($brand, $request->validated(), 'brand')));
+        return ApiResponse::success(new CatalogResource($save($brand, $request->validated())));
     }
 
     public function destroy(Brand $brand, DeleteCatalogRecord $delete): JsonResponse

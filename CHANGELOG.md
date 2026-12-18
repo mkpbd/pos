@@ -4,15 +4,17 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
-### Online store: every product and category is on the store by default (WEB1)
+### Online store: every product, category and brand is on the store by default (WEB1)
 
 #### Changed
 - **New products and categories go on the online store when they are created.** A product gets a published listing and a category a visible one, each with an address made from its name. Before, a category showed only after it was saved under Online store → Categories, and a product only after it was published. So a category put in a menu was silently left out of the menu, or opened an empty page.
-- What you hide stays hidden: a product saved as draft or unpublished, and a category switched off under Online store, are never put back.
+- **Brands too:** a new brand gets a visible listing when it is created, from the Brands screen or a product import.
+- What you hide stays hidden: a product saved as draft or unpublished, and a category or brand switched off under Online store, are never put back.
 - A product still shows only while it is active and has an active variant.
 
 #### Migration
 - `2027_01_22_100000_give_existing_records_a_store_page` (data only, inserts): every existing category, and every product that is not archived, that was never set up for the web gets the same default listing. Rows that already have a listing are left as they are. It is safe to run again, and `down()` changes nothing.
+- `2027_01_22_100100_give_existing_brands_a_store_page` (data only, inserts): the same for brands that have no listing. Brands that already have one, including hidden ones, are left as they are.
 
 ### Full Playwright run, fixes and the product entry guide
 
