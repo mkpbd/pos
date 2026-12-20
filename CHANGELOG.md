@@ -4,6 +4,12 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Docker: HTTPS address for courier webhooks (SHIP3)
+
+- New optional services in `docker/compose.yaml`, started only with a profile: `--profile webhook` runs a named **Cloudflare Tunnel** (`CF_TUNNEL_TOKEN` in `docker/.env`) for a permanent `https://` host name; `--profile webhook-quick` gives a temporary `*.trycloudflare.com` address for a test. No port is opened on the PC or router.
+- The tunnel only reaches `webhook-gate` (`docker/nginx/webhook-gate.conf`), which passes on `POST /api/v1/courier-webhooks/<uuid>` (Steadfast and Pathao) and answers 404 to everything else, so the back office, storefront and the rest of the API stay private. The courier's own token or secret is still checked by the app.
+- `docker/README.md` → *Courier webhooks over HTTPS*: tunnel setup, which address to give Steadfast/Pathao (the dialog shows `localhost`; swap in the public host), and outside checks. The default `up -d` is unchanged.
+
 ### Online store: Pathao courier API (SHIP2)
 
 - **Courier API** in *Online store → Shipping → Couriers* now offers **Pathao** next to Steadfast: enter the **client ID** and **client secret** from the Pathao merchant panel, the **Pathao store ID** parcels are picked up from, and optionally **Use Pathao's sandbox**. **Test connection** checks the keys and names the store; with a wrong store id it lists your Pathao stores. Switching a courier from one company to another drops the old company's keys.

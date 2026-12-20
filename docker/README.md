@@ -76,9 +76,44 @@ Set `POS_HTTP_BIND=0.0.0.0` and `POS_EXTRA_STATEFUL_DOMAINS=,192.168.211.25:8088
 storefront is chosen by host name: `localhost` shows `STOREFRONT_DEFAULT_HOST`; an IP address shows a store only
 if that address is added as a storefront domain.
 
+## Courier webhooks over HTTPS
+
+Steadfast and Pathao send delivery updates to `https://<public host>/api/v1/courier-webhooks/<courier id>`. They
+need a public HTTPS address; this PC has none, so a Cloudflare Tunnel gives one without opening a port or a
+router rule. The tunnel only reaches `webhook-gate`, a small nginx that passes on `POST` to that one path and
+answers 404 to everything else, so the back office, the storefront and the rest of the API stay private.
+
+**Permanent (use this for real orders).** Needs a free Cloudflare account and a domain whose DNS is on Cloudflare.
+
+1. Cloudflare dashboard → **Zero Trust → Networks → Tunnels → Create a tunnel** → Cloudflared → name it `pos`.
+   Copy the token from the install command (the long string after `--token`).
+2. In the tunnel, **Public hostname → Add**: subdomain `hooks`, your domain, service type `HTTP`,
+   URL `webhook-gate:8080`.
+3. Put the token in `docker/.env`: `CF_TUNNEL_TOKEN=<token>`.
+4. Start it: `docker compose -f docker/compose.yaml --profile webhook up -d`
+   (check: `docker compose -f docker/compose.yaml --profile webhook logs cloudflared` shows "Registered tunnel
+   connection").
+
+**Quick test (no account).** `docker compose -f docker/compose.yaml --profile webhook-quick up -d`, then
+`docker compose -f docker/compose.yaml --profile webhook-quick logs cloudflared-quick` and copy the
+`https://….trycloudflare.com` address. It changes on every start and has no uptime guarantee; do not give it to
+the courier for live orders.
+
+**Tell the courier.** In the back office open **ONLINE STORE → Delivery & payment → Couriers**, edit the courier
+and look under **Courier API (optional)**. The **Webhook URL** shown there starts with `http://localhost:8088`;
+replace that part with your public address, for example
+`https://hooks.example.com/api/v1/courier-webhooks/<courier id>`. Paste it, with the **Webhook token** (Steadfast)
+or **Webhook secret** (Pathao) from the same dialog, into the courier's merchant panel. The scheduler's
+`orders:courier-sync` still checks statuses every 30 minutes, so a missed webhook is caught later.
+
+Check from outside: `curl -i https://hooks.example.com/admin/` must give 404, and a `POST` to the webhook address
+without the token must give 401. Stop the tunnel with `docker compose -f docker/compose.yaml --profile webhook
+stop cloudflared webhook-gate`; the default `up -d` never starts these services.
+
 ## Notes
 
-- Runs as `APP_ENV=production`, `APP_DEBUG=false`, plain HTTP. Put a TLS proxy in front before any wider use.
+- Runs as `APP_ENV=production`, `APP_DEBUG=false`, plain HTTP. Put a TLS proxy in front before any wider use (the
+  webhook tunnel above publishes only the courier webhook path).
 - The native dev setup (`php artisan serve` on 8080, Vite on 5173, PostgreSQL on 5432) is untouched and can run
   side by side; the two databases are separate copies.
 - PDF exports use the image's Chromium. In-app database backups (`POS_BACKUP_*`) are not set up in the container;
