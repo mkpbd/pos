@@ -9,6 +9,7 @@ use App\Modules\Shared\Tests\Concerns\InteractsWithTenancy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -20,6 +21,8 @@ use Tests\TestCase;
 class CheckoutAddressFieldsTest extends TestCase
 {
     use ActsAsShopper, BuildsCheckout, BuildsOnlineCatalog, InteractsWithTenancy, RefreshDatabase;
+
+    private const DOCS = '/api/v1/storefront/builder/documents';
 
     protected function setUp(): void
     {
@@ -124,5 +127,57 @@ class CheckoutAddressFieldsTest extends TestCase
         $row = DB::table('order_addresses')->where('order_id', DB::table('orders')->where('number', $order['number'])->value('id'))->first();
         $this->assertSame(self::DHAKA_DIVISION, (int) $row->division_id);
         $this->assertNull($row->postcode);
+    }
+
+    public function test_the_landing_page_order_form_follows_the_address_fields(): void
+    {
+        $shirt = (string) DB::table('product_variants')->where('id', $this->v['SHIRT'])->value('product_id');
+        $document = $this->landing($shirt);
+        $body = fn (array $address) => [
+            'document_id' => $document,
+            'element_id' => 'e_order',
+            'lines' => [['variant_id' => $this->v['SHIRT'], 'quantity' => 1]],
+            'contact' => ['name' => 'Rina Akter', 'phone' => '01712345678'],
+            'address' => $address + ['district_id' => self::DHAKA, 'address_line' => 'House 1, Road 2'],
+            'shipping_method_id' => $this->methods['inside'],
+            'payment_method' => 'cod',
+            'expected_total' => '510.00',
+        ];
+        $direct = fn (array $address) => $this->browse('POST', $this->storeUrl('checkout/direct'), $body($address), ['Idempotency-Key' => (string) Str::uuid()]);
+
+        $this->storeSettings(['checkout_division' => 'required'])->assertOk();
+        $direct([])->assertStatus(422)->assertJsonValidationErrors(['address.division_id'], 'error.details');
+
+        // Hidden: a sent division and postcode are not used; the district's division is.
+        $this->storeSettings(['checkout_division' => 'hidden', 'checkout_postcode' => 'hidden'])->assertOk();
+        $number = $direct(['division_id' => 1, 'postcode' => '1209', 'area' => 'Mirpur'])->assertCreated()->json('data.order.number');
+        $row = DB::table('order_addresses')->where('order_id', DB::table('orders')->where('number', $number)->value('id'))->first();
+        $this->assertSame(self::DHAKA_DIVISION, (int) $row->division_id);
+        $this->assertNull($row->postcode);
+        $this->assertSame('Mirpur', $row->area);
+    }
+
+    private function landing(string $productId): string
+    {
+        $this->actingAsUser($this->tenant['admin']);
+        $id = $this->postJson(self::DOCS, ['kind' => 'page', 'key' => 'landing:shirt-offer', 'title' => 'Offer'])->assertCreated()->json('data.id');
+        $this->putJson(self::DOCS."/{$id}/draft", ['revision' => 0, 'content' => ['schema_version' => 1, 'sections' => [[
+            'id' => 's_main', 'type' => 'section',
+            'columns' => [['id' => 'c_main', 'width' => ['base' => 100], 'elements' => [[
+                'id' => 'e_order', 'type' => 'order_form', 'props' => [
+                    'product_id' => $productId,
+                    'title' => 'Order now',
+                    'quantity' => ['default' => 1, 'max' => 3],
+                    'fields' => ['email' => 'optional', 'note' => 'optional'],
+                    'payment' => 'cod_only',
+                    'button_label' => 'Confirm order',
+                    'success_message' => 'Thank you!',
+                ],
+            ]]]],
+        ]]]])->assertOk();
+        $this->postJson(self::DOCS."/{$id}/publish")->assertOk();
+        $this->asVisitor();
+
+        return $id;
     }
 }

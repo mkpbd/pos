@@ -11,7 +11,8 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 - New reference table `geo_thanas` (560 rows: the 495 upazilas of the BBS list via nuhil/bangladesh-geocode, MIT, plus the Dhaka and Chattogram city thanas) and endpoints `GET /store/geo/thanas?district=` and `GET /geography/thanas?district=`. Orders and saved addresses still keep the thana as text in `area`.
 - `address.division_id` is now optional when placing an order (needed only when the store sets the division to required) and when saving an address in the account; left out, the district's division is used. A hidden postcode is dropped.
 - Database: migrations `2027_01_24_100000_create_geo_thanas_table` (new table + seed) and `2027_01_24_100100_add_checkout_address_settings_to_storefront` (three columns with defaults and a CHECK).
-- A server that does not send the new settings keeps the old checkout form (division first, area typed). The account address book and the landing-page order form keep their division-first fields.
+- The same fields apply to the account's address book and to landing-page order forms (`POST /store/checkout/direct` now also needs `address.division_id` only when the division is required, and ignores a hidden division or postcode). The thana list, with its "Other" choice, is one shared picker.
+- A server that does not send the new settings keeps the old forms (division first, area typed).
 
 ### Online store: Steadfast courier API — pickup requests and automatic delivery updates (SHIP1)
 

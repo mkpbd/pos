@@ -19,9 +19,11 @@ import { useLocale } from '../i18n/locale'
 import type { AddressInput, CustomerAddress, GeoId } from '../types'
 import { privatePage, useDocumentMeta } from '../use-document-meta'
 import { AccountShell } from './account-pages'
-import { MAX_ADDRESSES, useAddressesQuery, useDeleteAddressMutation, useDistrictsQuery, useDivisionsQuery, useSaveAddressMutation } from './api'
+import { MAX_ADDRESSES, useAddressesQuery, useDeleteAddressMutation, useDistrictsQuery, useDivisionsQuery, useSaveAddressMutation, useThanasQuery } from './api'
 import { FormAlert, Spinner, SubmitButton, TextField, inputClass, primaryButtonClass, secondaryButtonClass } from './form-controls'
-import { addressSchema, normalizeBdPhone, type AddressValues } from './schemas'
+import { addressSchemaFor, normalizeBdPhone, type AddressValues } from './schemas'
+import { useStoreAddressFields } from './address-fields'
+import { ThanaPicker } from './thana-picker'
 
 type Editing = { mode: 'new' } | { mode: 'edit'; address: CustomerAddress } | null
 
@@ -171,28 +173,36 @@ function AddressForm({ address, isFirst, onDone }: { address: CustomerAddress | 
   const save = useSaveAddressMutation()
   const { t, locale, translateMessage } = useLocale()
   const divisions = useDivisionsQuery()
+  // TH1: the store's address fields, as at checkout.
+  const fields = useStoreAddressFields()
+  const divisionRequired = fields.division === 'required'
   const [formError, setFormError] = useState<string | null>(null)
-  const form = useForm<AddressValues>({ resolver: zodResolver(addressSchema), defaultValues: toValues(address, isFirst) })
+  const form = useForm<AddressValues>({ resolver: zodResolver(addressSchemaFor(divisionRequired)), defaultValues: toValues(address, isFirst) })
   const { errors } = form.formState
   const divisionId = useWatch({ control: form.control, name: 'division_id' })
   // Controlled: the saved choice shows once the options have loaded.
   const districtId = useWatch({ control: form.control, name: 'district_id' })
-  const districts = useDistrictsQuery(divisionId)
+  const area = useWatch({ control: form.control, name: 'area' })
+  // Without a required division every district is offered until one is chosen.
+  const districts = useDistrictsQuery(fields.division === 'hidden' ? '' : divisionId, !divisionRequired)
+  const thanas = useThanasQuery(districtId, fields.area === 'list').data ?? []
+  const thanaList = fields.area === 'list' && thanas.length > 0
 
   // Ids go back to the server exactly as it sent them (number or string).
   const originalId = (list: { id: GeoId }[] | undefined, value: string): GeoId => list?.find((item) => String(item.id) === value)?.id ?? value
 
   const onSubmit = form.handleSubmit((values) => {
     setFormError(null)
-    const input: AddressInput = {
+    const input: Partial<AddressInput> = {
       label: values.label.trim() || null,
       recipient_name: values.recipient_name.trim(),
       phone: normalizeBdPhone(values.phone.trim()),
-      division_id: originalId(divisions.data, values.division_id),
+      // TH1: left out, the server takes the district's division; a hidden postcode is kept as it was.
+      ...(fields.division !== 'hidden' && values.division_id ? { division_id: originalId(divisions.data, values.division_id) } : {}),
       district_id: originalId(districts.data, values.district_id),
       area: values.area.trim(),
       address_line: values.address_line.trim(),
-      postcode: values.postcode.trim() || null,
+      ...(fields.postcode !== 'hidden' ? { postcode: values.postcode.trim() || null } : {}),
       is_default_shipping: values.is_default_shipping,
       is_default_billing: values.is_default_billing,
     }
@@ -208,6 +218,10 @@ function AddressForm({ address, isFirst, onDone }: { address: CustomerAddress | 
   })
 
   const divisionField = form.register('division_id', { onChange: () => form.setValue('district_id', '') })
+  // Another district has other thanas.
+  const districtField = form.register('district_id', { onChange: () => thanaList && form.setValue('area', '') })
+  const areaField = form.register('area')
+  const districtOptions = divisionId || !divisionRequired ? districts.data : []
   const select = (name: 'division_id' | 'district_id', label: string, value: string, options: { id: GeoId; name: string; name_bn: string | null }[] | undefined, placeholder: string, registered: ReturnType<typeof form.register>, disabled: boolean) => (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={`address-${name}`} className="text-sm font-medium text-sf-heading">{label}</label>
@@ -245,18 +259,42 @@ function AddressForm({ address, isFirst, onDone }: { address: CustomerAddress | 
         <TextField label={t('account.addressForm.label')} placeholder={t('account.addressForm.labelPlaceholder')} maxLength={40} error={errors.label?.message} {...form.register('label')} />
         <TextField label={t('account.addressForm.recipient')} autoComplete="name" maxLength={120} error={errors.recipient_name?.message} {...form.register('recipient_name')} />
         <TextField label={t('account.addressForm.mobile')} type="tel" autoComplete="tel" placeholder="01XXXXXXXXX" maxLength={20} error={errors.phone?.message} className="sm:col-span-2" {...form.register('phone')} />
-        {select('division_id', t('account.addressForm.division'), divisionId, divisions.data, divisions.isPending ? t('common.loading') : t('account.addressForm.chooseDivision'), divisionField, !divisions.data)}
+        {fields.division !== 'hidden' &&
+          select(
+            'division_id',
+            t(divisionRequired ? 'account.addressForm.division' : 'checkout.address.divisionOptional'),
+            divisionId,
+            divisions.data,
+            divisions.isPending ? t('common.loading') : t('account.addressForm.chooseDivision'),
+            divisionField,
+            !divisions.data,
+          )}
         {select(
           'district_id',
           t('account.addressForm.district'),
           districtId,
-          divisionId ? districts.data : [],
-          divisionId ? (districts.isPending ? t('common.loading') : t('account.addressForm.chooseDistrict')) : t('account.addressForm.chooseDivisionFirst'),
-          form.register('district_id'),
-          !divisionId || !districts.data,
+          districtOptions,
+          !divisionId && divisionRequired ? t('account.addressForm.chooseDivisionFirst') : districts.isPending ? t('common.loading') : t('account.addressForm.chooseDistrict'),
+          districtField,
+          !districtOptions || (divisionRequired && !divisionId),
         )}
-        <TextField label={t('account.addressForm.area')} maxLength={100} error={errors.area?.message} {...form.register('area')} />
-        <TextField label={t('account.addressForm.postcode')} inputMode="numeric" autoComplete="postal-code" maxLength={4} error={errors.postcode?.message} {...form.register('postcode')} />
+        {thanaList ? (
+          <ThanaPicker
+            key={districtId}
+            id="address-thana"
+            thanas={thanas}
+            value={area}
+            onChange={(value) => form.setValue('area', value, { shouldDirty: true, shouldValidate: form.formState.isSubmitted })}
+            error={errors.area?.message ? translateMessage(errors.area.message) : undefined}
+            selectProps={areaField}
+            typed={<TextField label={t('checkout.address.typeArea')} maxLength={100} error={errors.area?.message} {...areaField} />}
+          />
+        ) : (
+          <TextField label={t('account.addressForm.area')} maxLength={100} error={errors.area?.message} {...areaField} />
+        )}
+        {fields.postcode !== 'hidden' && (
+          <TextField label={t('account.addressForm.postcode')} inputMode="numeric" autoComplete="postal-code" maxLength={4} error={errors.postcode?.message} {...form.register('postcode')} />
+        )}
         <TextField label={t('account.addressForm.street')} autoComplete="street-address" maxLength={255} placeholder={t('account.addressForm.streetPlaceholder')} error={errors.address_line?.message} className="sm:col-span-2" {...form.register('address_line')} />
       </div>
       <fieldset className="flex flex-col gap-2 text-sm">

@@ -14,6 +14,7 @@ use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Shared\Domain\BangladeshMobile;
 use App\Modules\Shared\Domain\ClickIds;
 use App\Modules\Shared\Infrastructure\Http\Responses\ApiResponse;
+use App\Modules\Storefront\Application\Queries\CheckoutContact;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -74,8 +75,10 @@ class StoreDirectCheckoutController
      * BD1a: the store's phone check applies as at checkout — `PHONE_NOT_VERIFIED` (422,
      * `details.phone`) unless the number is the account's verified one or was checked with
      * `checkout/phone/verify` in this session.
+     * TH1: the store's address fields apply as at checkout — `division_id` is required when the
+     * division is set to required; a hidden division or postcode is ignored.
      */
-    public function place(Request $request, PlaceDirectOrder $direct, OrderPresenter $presenter, CheckoutPhoneCheck $phoneCheck, TenantContext $tenant): JsonResponse
+    public function place(Request $request, PlaceDirectOrder $direct, OrderPresenter $presenter, CheckoutPhoneCheck $phoneCheck, TenantContext $tenant, CheckoutContact $contact): JsonResponse
     {
         $phone = $request->input('contact.phone');
         if (is_string($phone) && trim($phone) !== '') {
@@ -90,7 +93,7 @@ class StoreDirectCheckoutController
             'contact.email' => ['sometimes', 'nullable', 'string', 'email', 'max:255'],
             'address' => ['required', 'array'],
             'address.district_id' => ['required', 'integer', 'exists:geo_districts,id'],
-            'address.division_id' => ['sometimes', 'nullable', 'integer', 'exists:geo_divisions,id'],
+            'address.division_id' => [$contact->divisionMode() === 'required' ? 'required' : 'sometimes', 'nullable', 'integer', 'exists:geo_divisions,id'],
             'address.area' => ['sometimes', 'nullable', 'string', 'max:100'],
             // BD2a: a delivery area of the district — required when the district has active areas.
             'address.area_id' => ['sometimes', 'nullable', 'uuid'],
@@ -105,6 +108,14 @@ class StoreDirectCheckoutController
         ], [
             'contact.phone.regex' => 'Enter a Bangladeshi mobile number, e.g. 01712345678.',
         ]);
+
+        // TH1: a hidden field is not taken from the request.
+        if ($contact->divisionMode() === 'hidden') {
+            $data['address']['division_id'] = null;
+        }
+        if ($contact->postcodeMode() === 'hidden') {
+            $data['address']['postcode'] = null;
+        }
 
         $account = $this->account();
         // BD1a: before any stock or locking work.

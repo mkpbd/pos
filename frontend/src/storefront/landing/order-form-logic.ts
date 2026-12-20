@@ -6,7 +6,7 @@ import { isEmailAddress } from '../builder/validate'
 import type { MessageKey } from '../i18n/en'
 import type { Translate } from '../i18n/translate'
 import { isPlaceableMethod } from '../payments/manual-methods'
-import type { CheckoutPreview, GeoId, OrderView, PaymentMethodCode, ProductDetail, ProductVariant } from '../types'
+import type { CheckoutDivisionMode, CheckoutPreview, GeoId, OrderView, PaymentMethodCode, ProductDetail, ProductVariant } from '../types'
 import type { OrderAttribution } from './attribution'
 
 /*
@@ -108,7 +108,8 @@ export function normalizePhone(value: string): string {
   return normalizeBdPhone(latinDigits(value.trim()))
 }
 
-export type OrderFormRules = { email: OrderFormEmailField; note: OrderFormNoteField }
+/** `division` (TH1): the store's division field; absent = required. */
+export type OrderFormRules = { email: OrderFormEmailField; note: OrderFormNoteField; division?: CheckoutDivisionMode }
 
 /** Every field's problem (a message key); empty = ready to place. `hasAreas`: the district has delivery areas (BD2a). */
 export function orderFormErrors(values: OrderFormValues, rules: OrderFormRules, variant: ProductVariant | null, hasAreas = false): Partial<Record<OrderFormField, MessageKey>> {
@@ -126,7 +127,7 @@ export function orderFormErrors(values: OrderFormValues, rules: OrderFormRules, 
       if (rules.email === 'required') errors.email = 'checkout.validation.emailRequired'
     } else if (!isEmailAddress(email)) errors.email = 'checkout.validation.emailInvalid'
   }
-  if (values.division_id === '') errors.division_id = 'checkout.validation.division'
+  if ((rules.division ?? 'required') === 'required' && values.division_id === '') errors.division_id = 'checkout.validation.division'
   if (values.district_id === '') errors.district_id = 'checkout.validation.district'
   if (hasAreas) {
     if (values.area_id === '') errors.area_id = 'checkout.validation.areaChoice'
@@ -200,7 +201,8 @@ export function toDirectOrderInput(
     element_id: base.elementId,
     lines: base.lines,
     contact: { name: values.name.trim(), phone: normalizePhone(values.phone) },
-    address: { district_id: geoId('district', values.district_id), division_id: geoId('division', values.division_id), address_line: values.address_line.trim() },
+    // TH1: without a division the server takes the district's.
+    address: { district_id: geoId('district', values.district_id), ...(values.division_id ? { division_id: geoId('division', values.division_id) } : {}), address_line: values.address_line.trim() },
     shipping_method_id: values.shipping_method_id,
     payment_method: values.payment_method as PaymentMethodCode,
     expected_total: expectedTotal,

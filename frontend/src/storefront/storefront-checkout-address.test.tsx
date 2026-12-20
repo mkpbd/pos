@@ -1,19 +1,24 @@
-import { configure, screen, waitFor } from '@testing-library/react'
+import { configure, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mockApi, ok, renderRoutes } from '@/test/utils'
 import { storefrontRoutes } from './routes'
 import { checkoutSchemaFor, initialCheckoutValues, toPlaceInput, type CheckoutValues } from './checkout/schema'
+import { documentOf, elementNode, payloadOf } from './builder/test-payload'
+import type { BuilderPage, OrderFormData } from './builder/types'
 import {
+  addressFixture,
   bootstrapFixture,
   cartFixture,
   cartLine,
   checkoutOptionsFixture,
+  customerFixture,
   orderFixture,
   previewFixture,
+  productDetail,
   shippingMethodFixture,
 } from './test-fixtures'
-import type { StorefrontBootstrap } from './types'
+import type { CustomerAddress, StorefrontBootstrap } from './types'
 
 /*
  * TH1: the store decides the checkout's address fields — division required / optional / hidden,
@@ -143,6 +148,129 @@ describe('checkout address fields (TH1)', () => {
     expect(screen.getByRole('textbox', { name: 'Area / thana' })).toBeInTheDocument()
     expect(screen.queryByLabelText('Thana / upazila')).not.toBeInTheDocument()
     expect(thanaRequests).toEqual([])
+  })
+})
+
+const THANAS = [
+  { id: 1, name: 'Dhanmondi', name_bn: 'ধানমন্ডি' },
+  { id: 2, name: 'Mirpur', name_bn: 'মিরপুর' },
+]
+
+describe('account address book with the store address fields (TH1)', () => {
+  it('saves an address without a division, with a listed thana, and keeps a hidden postcode as it was', async () => {
+    let list: CustomerAddress[] = [addressFixture('a-1', { postcode: '1209', area: 'Shankar' })]
+    const sent: { method: string; body: Body }[] = []
+    mockApi({
+      'GET /store/bootstrap': ok(bootstrapFixture({ checkout: { email: 'optional', phone_verification: 'off', division: 'optional', postcode: 'hidden', area: 'list' } })),
+      'GET /store/homepage': ok({ sections: [], preview: false }),
+      'GET /store/account/me': ok(customerFixture()),
+      'GET /store/cart': ok(cartFixture()),
+      'GET /store/wishlist': ok({ items: [] }),
+      'GET /store/account/addresses': () => ok(list),
+      'GET /store/geo/divisions': ok([{ id: 3, name: 'Dhaka', name_bn: null }]),
+      'GET /store/geo/districts': ok([
+        { id: 47, division_id: 3, name: 'Dhaka', name_bn: null },
+        { id: 60, division_id: 7, name: 'Sylhet', name_bn: null },
+      ]),
+      'GET /store/geo/thanas': ok(THANAS),
+      'POST /store/account/addresses': (init) => {
+        sent.push({ method: 'POST', body: bodyOf(init) })
+        list = [...list, addressFixture('a-2', { label: 'Office', is_default_shipping: false, is_default_billing: false })]
+        return created(list.at(-1))
+      },
+      'PATCH /store/account/addresses/a-1': (init) => {
+        sent.push({ method: 'PATCH', body: bodyOf(init) })
+        return ok(list[0])
+      },
+    })
+    renderRoutes(storefrontRoutes, '/account/addresses')
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Add address' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Add an address' })
+    expect(within(dialog).getByLabelText('Division (optional)')).toBeInTheDocument()
+    expect(within(dialog).queryByLabelText(/Postcode/)).not.toBeInTheDocument()
+    await waitFor(() => expect(within(dialog).getByLabelText('District')).toBeEnabled())
+    await user.selectOptions(within(dialog).getByLabelText('District'), '47')
+    await user.selectOptions(await within(dialog).findByLabelText('Thana / upazila'), 'Dhanmondi')
+    await user.type(within(dialog).getByLabelText('Recipient name'), 'Rina Akter')
+    await user.type(within(dialog).getByLabelText('Mobile number'), '01812345678')
+    await user.type(within(dialog).getByLabelText('Street address'), 'Road 3, House 9')
+    await user.click(within(dialog).getByRole('button', { name: 'Add address' }))
+    await waitFor(() => expect(sent).toHaveLength(1))
+    expect(sent[0]!.body).toMatchObject({ district_id: 47, area: 'Dhanmondi' })
+    expect(sent[0]!.body).not.toHaveProperty('division_id')
+    expect(sent[0]!.body).not.toHaveProperty('postcode')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+    // Editing: a saved area that is not listed shows as typed under "Other".
+    await user.click(screen.getByRole('button', { name: /^Edit Home/ }))
+    const edit = await screen.findByRole('dialog', { name: 'Edit address' })
+    await waitFor(() => expect(within(edit).getByLabelText('Thana / upazila')).toHaveValue('__other'))
+    expect(within(edit).getByRole('textbox', { name: 'Area / thana' })).toHaveValue('Shankar')
+    await user.click(within(edit).getByRole('button', { name: 'Save address' }))
+    await waitFor(() => expect(sent).toHaveLength(2))
+    expect(sent[1]!.body).not.toHaveProperty('postcode')
+    expect(sent[1]!.body).toMatchObject({ division_id: 3, district_id: 47, area: 'Shankar' })
+  })
+})
+
+const PRODUCT_ID = '0199a5c1-0000-7000-8000-00000000a001'
+
+function landingPage(): BuilderPage {
+  const data: OrderFormData = {
+    product: productDetail({ id: PRODUCT_ID }),
+    upsell: null,
+    payment_methods: [{ code: 'cod', display_name: 'Cash on delivery' }],
+    cod_enabled: true,
+    guest_checkout: true,
+    checkout_available: true,
+    shipping: { methods: [home], districts: { '47': ['sm-home'] } },
+  }
+  const doc = documentOf([elementNode('order_form', 'e_order', { product_id: PRODUCT_ID })])
+  return payloadOf(doc, { key: 'landing:eid-sale', title: 'Eid sale', source: 'published', data: { e_order: data } })
+}
+
+describe('landing-page order form with the store address fields (TH1)', () => {
+  it('places an order without a division, with a thana from the list', async () => {
+    const places: Body[] = []
+    mockApi({
+      'GET /store/bootstrap': ok(bootstrapFixture({ checkout: { email: 'optional', phone_verification: 'off', division: 'optional', postcode: 'optional', area: 'list' } })),
+      'GET /store/account/me': ok(null),
+      'GET /store/cart': ok(cartFixture()),
+      'GET /store/wishlist': ok({ items: [] }),
+      'GET /store/builder/popups': ok({ popups: [], never_on: [] }),
+      'GET /store/builder/pages/eid-sale': ok(landingPage()),
+      'GET /store/geo/divisions': ok([{ id: 3, name: 'Dhaka', name_bn: null }]),
+      'GET /store/geo/districts': ok([{ id: 47, division_id: 3, name: 'Dhaka', name_bn: null }]),
+      'GET /store/geo/thanas': ok(THANAS),
+      'POST /store/checkout/direct/preview': (init) => {
+        const served = bodyOf(init).address !== undefined
+        return ok(previewFixture({ lines: [cartLine('l-0', { variant_id: 'v-red-m', quantity: '1', unit_price: '450.00', line_total: '450.00' })], subtotal: '450.00', shipping_methods: served ? [home] : [], shipping_method_id: served ? 'sm-home' : null, shipping_total: served ? '60.00' : '0.00', total: served ? '510.00' : '450.00', payment_method: 'cod' }))
+      },
+      'POST /store/visits': ok({ recorded: true }),
+      'POST /store/checkout/direct': (init) => {
+        places.push(bodyOf(init))
+        return created({ order: orderFixture({ number: 'WEB-000777', total: '510.00' }), access_token: 'tok', order_url: '/order/WEB-000777?token=tok' })
+      },
+    })
+    renderRoutes(storefrontRoutes, '/p/eid-sale')
+    const user = userEvent.setup()
+
+    const form = await screen.findByRole('form', { name: 'Order now' })
+    await user.type(within(form).getByRole('textbox', { name: /^Your name/ }), 'Karim Uddin')
+    await user.type(within(form).getByRole('textbox', { name: /^Mobile number/ }), '01811223344')
+    expect(within(form).getByRole('combobox', { name: 'Division (optional)' })).toBeInTheDocument()
+    await waitFor(() => expect(within(form).getByRole('combobox', { name: /^District/ })).toBeEnabled())
+    await user.selectOptions(within(form).getByRole('combobox', { name: /^District/ }), '47')
+    await user.selectOptions(await within(form).findByRole('combobox', { name: 'Thana / upazila' }), 'Mirpur')
+    await user.type(within(form).getByRole('textbox', { name: /^Full address/ }), 'Road 3, House 9')
+    await waitFor(() => expect(within(form).getByRole('radio', { name: /Home delivery/ })).toBeChecked())
+    await waitFor(() => expect(within(form).getByTestId('summary-total')).toHaveTextContent('৳510.00'))
+    await user.click(within(form).getByRole('button', { name: 'Confirm order' }))
+    expect(await screen.findByTestId('order-form-thanks')).toHaveTextContent('WEB-000777')
+    expect(places[0]!.address).toMatchObject({ district_id: 47, area: 'Mirpur' })
+    expect(places[0]!.address).not.toHaveProperty('division_id')
   })
 })
 

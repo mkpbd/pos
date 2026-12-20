@@ -10,6 +10,8 @@ import { cn } from '@/lib/utils'
 import { MAX_ADDRESSES, useAddressesQuery, useDistrictsQuery, useDivisionsQuery, useMeQuery, useThanasQuery } from '../account/api'
 import { FormAlert, Spinner, TextField, inputClass, primaryButtonClass, secondaryButtonClass } from '../account/form-controls'
 import { PhoneCodeCheck, VerifiedMark } from '../account/phone-code'
+import { addressFieldsOf } from '../account/address-fields'
+import { ThanaPicker } from '../account/thana-picker'
 import { loginPathFor } from '../account/safe-next'
 import { BD_MOBILE, bdPhoneFrom } from '../account/schemas'
 import { useStorefront } from '../api'
@@ -222,10 +224,7 @@ function CheckoutForm({ layout, customer, addresses, options, cart }: { layout: 
   const emailMode = emailModeOf(options.email_field, bootstrap.checkout?.email)
   const verifyMode = options.phone_verification ?? bootstrap.checkout?.phone_verification ?? 'off'
   // TH1: the address fields as the store set them.
-  // TH1: a server that does not send these yet keeps the old form (division first, area typed).
-  const divisionMode = bootstrap.checkout?.division ?? 'required'
-  const postcodeMode = bootstrap.checkout?.postcode ?? 'optional'
-  const areaMode = bootstrap.checkout?.area ?? 'text'
+  const { division: divisionMode, postcode: postcodeMode, area: areaMode } = addressFieldsOf(bootstrap.checkout)
   // BD2a: a new address in a district with delivery areas needs one chosen (the areas as loaded for it).
   const resolver: Resolver<CheckoutValues> = (values, context, resolverOptions) => {
     const areas = values.address_choice === NEW_ADDRESS ? queryClient.getQueryData<DeliveryArea[]>(customerKeys.areas(values.district_id)) : undefined
@@ -716,9 +715,6 @@ type GeoQuery = { data?: { id: GeoId; name: string; name_bn: string | null }[]; 
 /** TH1: the store's division and postcode fields, and the district's upazilas and thanas (empty = the area is typed). */
 type AddressFields = { division: CheckoutDivisionMode; postcode: CheckoutPostcodeMode; thanas: GeoThana[] }
 
-/** The area option that opens a field to type one that is not listed. */
-const OTHER_AREA = '__other'
-
 /** BD3: home delivery or pick up at a store (shown only when the store has pickup points). */
 function FulfilmentSection({ step, form, deliveryAvailable }: { step: number; form: Form; deliveryAvailable: boolean }) {
   const sectionClass = useSectionClass()
@@ -854,8 +850,6 @@ function NewAddressFields({ form, recipient, divisions, districts, areas, fields
   const districtId = useWatch({ control: form.control, name: 'district_id' })
   const areaId = useWatch({ control: form.control, name: 'area_id' })
   const area = useWatch({ control: form.control, name: 'area' })
-  // TH1: "Other" chosen in the area list: the area is typed.
-  const [otherArea, setOtherArea] = useState(false)
   const thanaList = areas.length === 0 && fields.thanas.length > 0
   const divisionField = form.register('division_id', {
     onChange: () => {
@@ -867,18 +861,13 @@ function NewAddressFields({ form, recipient, divisions, districts, areas, fields
   const districtField = form.register('district_id', {
     onChange: () => {
       form.setValue('area_id', '')
-      if (thanaList || fields.thanas.length > 0 || otherArea) {
-        form.setValue('area', '')
-        setOtherArea(false)
-      }
+      if (fields.thanas.length > 0) form.setValue('area', '')
     },
   })
   const divisionRequired = fields.division === 'required'
   const districtOptions = divisionId || !divisionRequired ? districts.data : []
   const districtPlaceholder = !divisionId && divisionRequired ? t('checkout.address.chooseDivisionFirst') : districts.isPending ? t('checkout.address.loading') : t('checkout.address.chooseDistrict')
   const areaField = form.register('area')
-  const listedArea = fields.thanas.some((thana) => thana.name === area)
-  const areaPick = listedArea ? area : otherArea || area.trim() !== '' ? OTHER_AREA : ''
 
   const select = (name: 'division_id' | 'district_id' | 'area_id', label: string, value: string, options: GeoQuery['data'], placeholder: string, registered: ReturnType<Form['register']>, disabled: boolean) => (
     <div className="flex flex-col gap-1.5">
@@ -950,41 +939,16 @@ function NewAddressFields({ form, recipient, divisions, districts, areas, fields
           select('area_id', t('checkout.address.area'), areaId, areas.map((a) => ({ id: a.id, name: a.name, name_bn: null })), t('checkout.address.chooseArea'), form.register('area_id'), false)
         ) : thanaList ? (
           // TH1: the district's upazilas and thanas; "Other" opens a field to type an area not listed.
-          <>
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="checkout-thana" className="text-sm font-medium text-sf-heading">
-                {t('checkout.address.thana')}
-              </label>
-              <select
-                id="checkout-thana"
-                className={selectClass}
-                aria-invalid={errors.area && areaPick !== OTHER_AREA ? true : undefined}
-                aria-describedby={errors.area && areaPick !== OTHER_AREA ? 'checkout-thana-error' : undefined}
-                {...(areaPick === OTHER_AREA ? {} : areaField)}
-                value={areaPick}
-                onChange={(event) => {
-                  const value = event.target.value
-                  setOtherArea(value === OTHER_AREA)
-                  form.setValue('area', value === OTHER_AREA ? '' : value, { shouldDirty: true, shouldValidate: form.formState.isSubmitted })
-                }}
-              >
-                <option value="">{t('checkout.address.chooseThana')}</option>
-                {fields.thanas.map((thana) => (
-                  <option key={String(thana.id)} value={thana.name}>
-                    {thana.name}
-                    {thana.name_bn && thana.name_bn !== thana.name ? ` (${thana.name_bn})` : ''}
-                  </option>
-                ))}
-                <option value={OTHER_AREA}>{t('checkout.address.otherArea')}</option>
-              </select>
-              {errors.area && areaPick !== OTHER_AREA && (
-                <p id="checkout-thana-error" className="text-sm text-sf-sale">
-                  {errorText(errors.area.message)}
-                </p>
-              )}
-            </div>
-            {areaPick === OTHER_AREA && <TextField label={t('checkout.address.typeArea')} maxLength={100} error={errorText(errors.area?.message)} {...areaField} />}
-          </>
+          <ThanaPicker
+            key={districtId}
+            id="checkout-thana"
+            thanas={fields.thanas}
+            value={area}
+            onChange={(value) => form.setValue('area', value, { shouldDirty: true, shouldValidate: form.formState.isSubmitted })}
+            error={errors.area ? errorText(errors.area.message) : undefined}
+            selectProps={areaField}
+            typed={<TextField label={t('checkout.address.typeArea')} maxLength={100} error={errorText(errors.area?.message)} {...areaField} />}
+          />
         ) : (
           <TextField label={t('checkout.address.area')} maxLength={100} error={errorText(errors.area?.message)} {...areaField} />
         )}

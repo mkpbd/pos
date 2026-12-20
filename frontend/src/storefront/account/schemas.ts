@@ -115,3 +115,8 @@ export const addressSchema = z.object({
   is_default_billing: z.boolean(),
 })
 export type AddressValues = z.infer<typeof addressSchema>
+
+/** TH1: the division is asked for only when the store requires it (else the district's is used). */
+export function addressSchemaFor(divisionRequired: boolean) {
+  return divisionRequired ? addressSchema : addressSchema.extend({ division_id: z.string() })
+}

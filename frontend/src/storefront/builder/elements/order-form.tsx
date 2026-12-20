@@ -6,6 +6,9 @@ import { ApiError } from '@/lib/api/client'
 import { isZeroDecimal } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { PhoneCodeCheck, VerifiedMark } from '../../account/phone-code'
+import { useThanasQuery } from '../../account/api'
+import { addressFieldsOf } from '../../account/address-fields'
+import { ThanaPicker } from '../../account/thana-picker'
 import { loginPathFor } from '../../account/safe-next'
 import { BD_MOBILE } from '../../account/schemas'
 import { BootstrapContext } from '../../api'
@@ -122,8 +125,8 @@ const FIELD_LABELS: Record<OrderFormField, MessageKey> = {
 
 type Errors = Partial<Record<OrderFormField, string>>
 
-/** Geography for the address pickers (not fetched in the editor canvas). */
-function useGeo(enabled: boolean, divisionId: string) {
+/** Geography for the address pickers (not fetched in the editor canvas). `allDistricts`: every district while no division is chosen (TH1). */
+function useGeo(enabled: boolean, divisionId: string, allDistricts: boolean) {
   const { locale } = useLocale()
   const divisions = useQuery({
     queryKey: localized(customerKeys.divisions, locale),
@@ -133,8 +136,8 @@ function useGeo(enabled: boolean, divisionId: string) {
   })
   const districts = useQuery({
     queryKey: localized(customerKeys.districts(divisionId), locale),
-    queryFn: ({ signal }) => storeApi.get<GeoDistrict[]>('/store/geo/districts', { signal, query: { division: divisionId } }).then((r) => r.data),
-    enabled: enabled && divisionId !== '',
+    queryFn: ({ signal }) => storeApi.get<GeoDistrict[]>('/store/geo/districts', { signal, query: divisionId === '' ? {} : { division: divisionId } }).then((r) => r.data),
+    enabled: enabled && (divisionId !== '' || allDistricts),
     staleTime: Infinity,
   })
   return { divisions, districts }
@@ -159,9 +162,14 @@ function OrderFormBody({ element, data }: { element: El<'order_form'>; data: Ord
   // Placing needs the published document (its uuid) and an element id the server can find.
   const inactive = draft || canvas || !isUuid(documentId) || !NODE_ID.test(element.id)
 
+  // BD1a / TH1: the store's phone check and address fields apply here as at checkout.
+  const bootstrap = useContext(BootstrapContext)
+  const addressFields = addressFieldsOf(bootstrap?.checkout)
+  const divisionRequired = addressFields.division === 'required'
   const rules: OrderFormRules = {
     email: (isObject(p.fields) && oneOf(p.fields.email, ORDER_FORM_ENUMS.email)) || 'optional',
     note: (isObject(p.fields) && oneOf(p.fields.note, ORDER_FORM_ENUMS.note)) || 'optional',
+    division: addressFields.division,
   }
   const codOnly = p.payment !== 'store_methods'
   const twoColumns = p.layout === 'two_columns'
@@ -192,7 +200,8 @@ function OrderFormBody({ element, data }: { element: El<'order_form'>; data: Ord
   const [values, setValues] = useState<OrderFormValues>(() => ({ ...EMPTY_VALUES, payment_method: paymentMethods.length === 1 ? paymentMethods[0]!.code : '' }))
   const set = (field: keyof OrderFormValues, value: string) => setValues((v) => ({ ...v, [field]: value }))
 
-  const { divisions, districts } = useGeo(!canvas, values.division_id)
+  const { divisions, districts } = useGeo(!canvas, addressFields.division === 'hidden' ? '' : values.division_id, !divisionRequired)
+  const thanas = useThanasQuery(values.district_id, !canvas && addressFields.area === 'list').data ?? []
   // BD2a: a district with delivery areas has the shopper choose one (it can change the delivery fee).
   const areaList = useDeliveryAreasQuery(values.district_id, !canvas).data ?? []
   const geoId: GeoIdLookup = (kind, value) => {
@@ -202,7 +211,6 @@ function OrderFormBody({ element, data }: { element: El<'order_form'>; data: Ord
   const servedDistricts = isObject(data.shipping) && isObject(data.shipping.districts) ? (data.shipping.districts as Record<string, string[]>) : null
 
   // BD1a: the store may want the mobile number confirmed with an SMS code (all orders, or cash on delivery ones).
-  const bootstrap = useContext(BootstrapContext)
   const verifyMode = bootstrap?.checkout?.phone_verification ?? 'off'
   // BD1c: the ad pixels' InitiateCheckout on the shopper's first touch of the form (never in a draft or the canvas).
   const begun = useRef(false)
@@ -405,11 +413,11 @@ function OrderFormBody({ element, data }: { element: El<'order_form'>; data: Ord
     </div>
   )
 
-  const geoSelect = (field: 'division_id' | 'district_id' | 'area_id', label: string, options: { id: GeoDivision['id']; name: string; name_bn: string | null }[] | undefined, placeholder: string, disabled: boolean) => (
+  const geoSelect = (field: 'division_id' | 'district_id' | 'area_id', label: string, options: { id: GeoDivision['id']; name: string; name_bn: string | null }[] | undefined, placeholder: string, disabled: boolean, required = true) => (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id(field)} className="text-sm font-semibold text-sf-heading">
         {label}
-        <RequiredMark />
+        {required && <RequiredMark />}
       </label>
       <select
         id={id(field)}
@@ -419,10 +427,12 @@ function OrderFormBody({ element, data }: { element: El<'order_form'>; data: Ord
           const value = e.target.value
           // B13: the district chosen here decides "Only shoppers in …" sections (kept in this browser only).
           if (field === 'district_id' && !canvas) rememberDistrict(value)
-          setValues((v) => ({ ...v, [field]: value, ...(field === 'division_id' ? { district_id: '', area_id: '' } : field === 'district_id' ? { area_id: '' } : {}) }))
+          // TH1: another district has other thanas.
+          const resetArea = thanas.length > 0 ? { area: '' } : {}
+          setValues((v) => ({ ...v, [field]: value, ...(field === 'division_id' ? { district_id: '', area_id: '', ...resetArea } : field === 'district_id' ? { area_id: '', ...resetArea } : {}) }))
         }}
         aria-invalid={errors[field] ? true : undefined}
-        aria-required
+        aria-required={required || undefined}
         aria-describedby={describedBy(field)}
         className={cn(INPUT, 'appearance-auto')}
       >
@@ -574,18 +584,38 @@ function OrderFormBody({ element, data }: { element: El<'order_form'>; data: Ord
               </h3>
               {divisions.isError && <p className="text-sm font-medium text-sf-sale">{t('checkout.address.divisionsFailed')}</p>}
               <div className="grid gap-4 @lg:grid-cols-2">
-                {geoSelect('division_id', t('checkout.address.division'), divisions.data, divisions.isPending && !canvas ? t('checkout.address.loading') : t('checkout.address.chooseDivision'), !divisions.data)}
+                {addressFields.division !== 'hidden' &&
+                  geoSelect(
+                    'division_id',
+                    t(divisionRequired ? 'checkout.address.division' : 'checkout.address.divisionOptional'),
+                    divisions.data,
+                    divisions.isPending && !canvas ? t('checkout.address.loading') : t('checkout.address.chooseDivision'),
+                    !divisions.data,
+                    divisionRequired,
+                  )}
                 {geoSelect(
                   'district_id',
                   t('checkout.address.district'),
-                  values.division_id ? districts.data : [],
-                  values.division_id ? (districts.isPending ? t('checkout.address.loading') : t('checkout.address.chooseDistrict')) : t('checkout.address.chooseDivisionFirst'),
-                  !values.division_id || !districts.data,
+                  values.division_id || !divisionRequired ? districts.data : [],
+                  !values.division_id && divisionRequired ? t('checkout.address.chooseDivisionFirst') : districts.isPending && !canvas ? t('checkout.address.loading') : t('checkout.address.chooseDistrict'),
+                  (divisionRequired && !values.division_id) || !districts.data,
                 )}
-                <div className="@lg:col-span-2">
-                  {areaList.length > 0
-                    ? geoSelect('area_id', t('checkout.address.area'), areaList.map((a) => ({ id: a.id, name: a.name, name_bn: null })), t('checkout.address.chooseArea'), false)
-                    : textField('area', t('landing.orderForm.area'), { maxLength: 100 })}
+                <div className="flex flex-col gap-4 @lg:col-span-2">
+                  {areaList.length > 0 ? (
+                    geoSelect('area_id', t('checkout.address.area'), areaList.map((a) => ({ id: a.id, name: a.name, name_bn: null })), t('checkout.address.chooseArea'), false)
+                  ) : thanas.length > 0 ? (
+                    <ThanaPicker
+                      key={values.district_id}
+                      id={id('area', '-thana')}
+                      thanas={thanas}
+                      value={values.area}
+                      onChange={(value) => set('area', value)}
+                      error={errorText('area')}
+                      typed={textField('area', t('checkout.address.typeArea'), { maxLength: 100 })}
+                    />
+                  ) : (
+                    textField('area', t('landing.orderForm.area'), { maxLength: 100 })
+                  )}
                 </div>
                 <div className="@lg:col-span-2">
                   {textField('address_line', t('landing.orderForm.addressLine'), { autoComplete: 'street-address', maxLength: 255, placeholder: t('landing.orderForm.addressLinePlaceholder'), required: true })}
