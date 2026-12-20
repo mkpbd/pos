@@ -421,8 +421,9 @@ export function useOpeningStockMutation() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: ({ variantId, storeId, quantity }: { variantId: string; storeId: string; quantity: string }) =>
-      api.post<{ id: string; number: string }>('/inventory/adjustments', { store_id: storeId, reason: 'opening', note: 'New product', lines: [{ variant_id: variantId, quantity }] }).then((r) => r.data),
+    // PO1: a new product with options gets the same quantity on every variant, in one adjustment.
+    mutationFn: ({ variantIds, storeId, quantity }: { variantIds: string[]; storeId: string; quantity: string }) =>
+      api.post<{ id: string; number: string }>('/inventory/adjustments', { store_id: storeId, reason: 'opening', note: 'New product', lines: variantIds.map((id) => ({ variant_id: id, quantity })) }).then((r) => r.data),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: productKeys.all })
       void queryClient.invalidateQueries({ queryKey: inventoryKeys.all })

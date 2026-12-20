@@ -45,12 +45,13 @@ import { KitComponentsCard } from '@/features/products/components/kit-components
 import { OptionPhotosCard } from '@/features/products/components/option-photos-card'
 import { QuickAddDialog, type QuickAdd } from '@/features/products/components/quick-add-dialog'
 import { VariantFields } from '@/features/products/components/variant-fields'
+import { NewProductOptions } from '@/features/products/components/new-product-options'
 import { VariantGrid } from '@/features/products/components/variant-grid'
 import { useGenerateBarcodesMutation } from '@/features/labels/api'
 import { SUPPLY_PERMISSIONS } from '@/features/supply-chain/api'
 import { VariantSupplySection } from '@/features/supply-chain/components/variant-supply-section'
 import { VariantLocationsSection } from '@/features/inventory/components/variant-locations-section'
-import { copyFormValues, nextFormValues, productFormSchema, takesOpeningStock, toFormValues, toProductInput, type ProductFormValues } from '@/features/products/product-form'
+import { copyFormValues, nextFormValues, productFormSchema, takesOpeningStock, toFormValues, toProductInput, variantCount, type ProductFormValues } from '@/features/products/product-form'
 import { errorMessage } from '@/i18n/api-errors'
 import { translate, useT } from '@/i18n/use-i18n'
 import { handleFormError } from '@/lib/forms'
@@ -60,7 +61,7 @@ import { cn } from '@/lib/utils'
 const NONE = '__none__'
 const FIELDS = [
   'name', 'description', 'type', 'category_id', 'extra_category_ids', 'brand_id', 'unit_id', 'tax_rate_id', 'track_stock',
-  'track_batches', 'track_serials', 'max_discount_percent', 'is_active', 'open_price', 'variants',
+  'track_batches', 'track_serials', 'max_discount_percent', 'is_active', 'open_price', 'variants', 'options',
 ] as const
 
 /** The message of a list field: its own or its first item's (the server names the item: "extra_category_ids.1"). */
@@ -346,7 +347,7 @@ function NewImagesCard({ files, onChange, disabled }: { files: File[]; onChange:
 function OpeningStockCard({ form, allowDecimal }: { form: UseFormReturn<ProductFormValues>; allowDecimal: boolean }) {
   const t = useT()
   const { errors } = form.formState
-  const [type, track_stock, track_batches, track_serials] = useWatch({ control: form.control, name: ['type', 'track_stock', 'track_batches', 'track_serials'] })
+  const [type, track_stock, track_batches, track_serials, options] = useWatch({ control: form.control, name: ['type', 'track_stock', 'track_batches', 'track_serials', 'options'] })
   const branches = useBranchesQuery({ page: 1, per_page: 100, is_active: true })
   const stores = (branches.data?.items ?? []).flatMap((b) => b.stores.filter((s) => s.is_active))
   const only = stores.length === 1 ? stores[0]?.id : undefined
@@ -357,6 +358,7 @@ function OpeningStockCard({ form, allowDecimal }: { form: UseFormReturn<ProductF
 
   if (type !== 'standard' || !track_stock) return null
   const simple = takesOpeningStock({ type, track_stock, track_batches, track_serials })
+  const variants = variantCount(options ?? [])
   return (
     <Card>
       <CardHeader>
@@ -365,7 +367,7 @@ function OpeningStockCard({ form, allowDecimal }: { form: UseFormReturn<ProductF
       </CardHeader>
       {simple && (
         <CardContent className="grid items-start gap-4 sm:grid-cols-2">
-          <FormField label={t('products.opening.quantity')} error={errors.opening_stock?.message}>
+          <FormField label={t(variants > 1 ? 'products.opening.quantityEach' : 'products.opening.quantity')} error={errors.opening_stock?.message} hint={variants > 1 ? t('products.opening.eachHint', { count: variants }) : undefined}>
             <Input inputMode={allowDecimal ? 'decimal' : 'numeric'} placeholder="0" {...form.register('opening_stock')} />
           </FormField>
           <FormField label={t('products.opening.store')} error={errors.stock_store_id?.message}>
@@ -427,7 +429,10 @@ function ProductForm({ product, copyOf, sections = [], othersUnsaved = false, ch
   const base = product ?? copyOf
   const copiesVariants = !!copyOf?.options?.length
   /** Copied variants have no fields on this form: what the server says about them is shown as it is. */
-  const firstVariantError = copiesVariants ? deepMessage(errors.variants) : undefined
+  // PO1: variants made from the options have no fields past the first either (e.g. a SKU already used).
+  const firstVariantError = copiesVariants
+    ? deepMessage(errors.variants)
+    : deepMessage(Object.entries(errors.variants ?? {}).filter(([key]) => /^[1-9]\d*$/.test(key)).map(([, value]) => value))
 
   // Active records, plus whatever the product already references (even if since deactivated).
   const activeOr = <T extends { id: string; is_active: boolean }>(rows: T[] | undefined, current: string | null | undefined) =>
@@ -458,10 +463,9 @@ function ProductForm({ product, copyOf, sections = [], othersUnsaved = false, ch
       }
     }
     const unnumbered = values.generate_barcode ? saved.variants.filter((v) => !v.barcodes.length).map((v) => v.id) : []
-    const [variant] = saved.variants
-    const stocked = variant && can('inventory.adjust') && !copiesVariants && takesOpeningStock(values) && values.opening_stock !== '' && !isZeroDecimal(values.opening_stock)
+    const stocked = saved.variants.length > 0 && can('inventory.adjust') && !copiesVariants && takesOpeningStock(values) && values.opening_stock !== '' && !isZeroDecimal(values.opening_stock)
     if (unnumbered.length) await attempt(() => makeBarcodes.mutateAsync(unnumbered), 'products.editor.barcodeFailed')
-    if (stocked) await attempt(() => openingStock.mutateAsync({ variantId: variant.id, storeId: values.stock_store_id, quantity: values.opening_stock }), 'products.editor.stockFailed')
+    if (stocked) await attempt(() => openingStock.mutateAsync({ variantIds: saved.variants.map((v) => v.id), storeId: values.stock_store_id, quantity: values.opening_stock }), 'products.editor.stockFailed')
     if (newImages.length) await attempt(() => uploadImages.mutateAsync({ productId: saved.id, files: newImages }), 'products.editor.imagesFailed')
     // Its page must start from the product as it is now, not as it was created.
     if (unnumbered.length || stocked) queryClient.removeQueries({ queryKey: productKeys.detail(saved.id) })
@@ -639,6 +643,8 @@ function ProductForm({ product, copyOf, sections = [], othersUnsaved = false, ch
               )} />
             </CardContent>
           </Card>
+
+          {!product && !copiesVariants && <NewProductOptions form={form} />}
 
           {!product && (
             <Card>

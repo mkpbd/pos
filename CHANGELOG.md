@@ -4,6 +4,15 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Products: sizes and colours while creating a product (PO1)
+
+- The new-product page has a **Sizes and colours** card. Add options with the **Size** and **Color** shortcuts or **Add option** (at most 3), type their values separated by commas, and every combination is created as a variant together with the product, each with the price row's prices. Before this, a new product was always one variant, and its sizes and colours could only be added in the variant grid after creating it, so a product created in a hurry showed no Size or Color buttons on the online store.
+- A typed SKU starts every variant's SKU (`SHOE-21-RED`); left empty, the server numbers them. Barcodes are added per variant afterwards (or with *Make a barcode*); a barcode typed with options is refused with a message.
+- The opening stock becomes **Quantity of each variant** with options: one opening adjustment puts that quantity on every variant.
+- The shortcuts save the option names in English in every language, so the store's Size and Color filters and the size guide find them.
+- No API change: `POST /products` already took `options` and several variants.
+
+
 ### Online store: categories in the filter panel of every category page (CAT2)
 
 - A category page whose category has no subcategories showed no **Categories** group in its filter panel, so shoppers could not move to another category from there. It now lists the categories beside it (same parent, or the top-level categories), with their product counts; the current category is marked. Counts there are over every product on the store, not the page's filters. `GET /store/products` `facets.categories` carries them; no new field.

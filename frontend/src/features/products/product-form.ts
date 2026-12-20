@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { decimalPattern, isZeroDecimal, MONEY_PATTERN, trimDecimal } from '@/lib/money'
 import type { Product, ProductInput } from '@/features/products/api'
-import { barcodesInput, weightGrams } from '@/features/products/variant-grid'
+import { barcodesInput, MAX_OPTION_VALUES, MAX_OPTIONS, MAX_VARIANTS, skuFor, splitValues, weightGrams } from '@/features/products/variant-grid'
 import { translate } from '@/i18n/use-i18n'
 import { say } from '@/i18n/zod-messages'
 
@@ -47,6 +47,11 @@ export const productFormSchema = z
      * variant grid (P1a), so this is empty and the saved variants are sent unchanged.
      */
     variants: z.array(variantSchema).max(1),
+    /**
+     * PO1, new products only: options such as Size and Color. Every combination of their values
+     * becomes a variant with the price row's prices; empty rows are left out.
+     */
+    options: z.array(z.object({ name: z.string(), values: z.string() })).max(MAX_OPTIONS),
     /** UX3, new products only: put in stock at this store once the product exists ("" = none). */
     opening_stock: z.string().trim(),
     stock_store_id: z.string(),
@@ -56,6 +61,24 @@ export const productFormSchema = z
   .superRefine((form, ctx) => {
     if ((form.track_batches || form.track_serials) && !form.track_stock && form.type === 'standard') {
       ctx.addIssue({ code: 'custom', path: ['track_stock'], message: translate('products.validation.trackStock') })
+    }
+    const names = new Set<string>()
+    form.options.forEach((o, i) => {
+      const name = o.name.trim()
+      const values = splitValues(o.values)
+      if (!name && values.length === 0) return
+      if (!name) ctx.addIssue({ code: 'custom', path: ['options', i, 'name'], message: translate('products.validation.optionName') })
+      else if (name.length > 50) ctx.addIssue({ code: 'custom', path: ['options', i, 'name'], message: translate('products.validation.maxChars', { max: 50 }) })
+      else if (names.has(name.toLowerCase())) ctx.addIssue({ code: 'custom', path: ['options', i, 'name'], message: translate('products.validation.optionUnique') })
+      names.add(name.toLowerCase())
+      if (values.length === 0) ctx.addIssue({ code: 'custom', path: ['options', i, 'values'], message: translate('products.validation.optionValues') })
+      else if (values.length > MAX_OPTION_VALUES) ctx.addIssue({ code: 'custom', path: ['options', i, 'values'], message: translate('products.validation.maxValues', { max: MAX_OPTION_VALUES }) })
+    })
+    const count = variantCount(form.options)
+    if (count > MAX_VARIANTS) ctx.addIssue({ code: 'custom', path: ['options'], message: translate('products.validation.tooManyVariants', { count: String(count), max: MAX_VARIANTS }) })
+    // One barcode belongs to one variant: with options they are added per variant afterwards.
+    if (filledOptions(form.options).length > 0 && (form.variants[0]?.barcodes ?? '').trim()) {
+      ctx.addIssue({ code: 'custom', path: ['variants', 0, 'barcodes'], message: translate('products.validation.barcodeWithOptions') })
     }
     if (form.opening_stock && takesOpeningStock(form)) {
       if (!decimalPattern(3).test(form.opening_stock)) {
@@ -67,6 +90,22 @@ export const productFormSchema = z
   })
 
 export type ProductFormValues = z.infer<typeof productFormSchema>
+
+/** PO1: the options typed on a new product that have a name and values, values split and de-duplicated. */
+export function filledOptions(options: ProductFormValues['options']): { name: string; values: string[] }[] {
+  return options.map((o) => ({ name: o.name.trim(), values: splitValues(o.values) })).filter((o) => o.name && o.values.length)
+}
+
+/** How many variants the options make (1 without options). */
+export function variantCount(options: ProductFormValues['options']): number {
+  return filledOptions(options).reduce((n, o) => n * o.values.length, 1)
+}
+
+function combinations(options: { name: string; values: string[] }[]): Record<string, string>[] {
+  let combos: Record<string, string>[] = [{}]
+  for (const option of options) combos = combos.flatMap((combo) => option.values.map((value) => ({ ...combo, [option.name]: value })))
+  return combos
+}
 export type VariantFormValues = ProductFormValues['variants'][number]
 
 /** Batches and serial numbers need more than a quantity: those products are stocked on their own page. */
@@ -82,7 +121,7 @@ export function emptyVariant(optionValues: Record<string, string> = {}): Variant
   return { sku: '', name: '', option_values: optionValues, purchase_price: '', selling_price: '', wholesale_price: '', reorder_level: '', barcodes: '', weight_grams: '', is_active: true }
 }
 
-const NEW_ONLY = { opening_stock: '', stock_store_id: '', generate_barcode: false }
+const NEW_ONLY = { options: [] as ProductFormValues['options'], opening_stock: '', stock_store_id: '', generate_barcode: false }
 
 /**
  * A new product that starts as a copy: everything but SKU, barcodes, pictures and stock. With
@@ -198,6 +237,28 @@ export function toProductInput(form: ProductFormValues, current?: Product, copyO
         barcodes: [],
         weight_grams: v.weight_grams ?? null,
         is_active: v.is_active,
+      })),
+    }
+  }
+
+  const options = filledOptions(form.options)
+  const [row] = form.variants
+  if (options.length && row) {
+    // PO1: one variant per combination, each with the price row's prices; a typed SKU starts every SKU.
+    return {
+      ...details,
+      options,
+      variants: combinations(options).map((combo) => ({
+        sku: row.sku.trim() ? skuFor(row.sku.trim(), combo, options) : null,
+        name: null,
+        option_values: combo,
+        purchase_price: row.purchase_price,
+        selling_price: row.selling_price,
+        wholesale_price: row.wholesale_price || null,
+        reorder_level: row.reorder_level || '0',
+        barcodes: [],
+        weight_grams: row.weight_grams.trim() ? Number(row.weight_grams.trim()) : null,
+        is_active: row.is_active,
       })),
     }
   }

@@ -453,6 +453,120 @@ describe('ProductEditorPage', () => {
     expect(await screen.findByLabelText('Barcodes for Default')).toHaveValue('2000000000015')
   })
 
+  it('creates a product with sizes and colours: one variant per combination, stock on each (PO1)', async () => {
+    const user = userEvent.setup()
+    const calls: [string, unknown][] = []
+    const variant = saved().variants[0]!
+    const stored = saved({
+      name: 'Kids Shoe',
+      options: [{ name: 'Size', values: ['21', '22'] }, { name: 'Color', values: ['Red'] }],
+      variants: [
+        { ...variant, id: 'v-21', sku: 'SHOE-21-RED', option_values: { Size: '21', Color: 'Red' }, barcodes: [] },
+        { ...variant, id: 'v-22', sku: 'SHOE-22-RED', option_values: { Size: '22', Color: 'Red' }, barcodes: [] },
+      ],
+    })
+    mockApi({
+      'GET /auth/me': ok(shopOwner()),
+      ...catalog,
+      'GET /products': found(),
+      'POST /products': (init) => {
+        calls.push(['product', JSON.parse(String(init.body))])
+        return ok(stored)
+      },
+      'POST /inventory/adjustments': (init) => {
+        calls.push(['stock', JSON.parse(String(init.body))])
+        return ok({ id: 'adj-1', number: 'ADJ-000001' })
+      },
+      'GET /products/p-1': () => ok(stored),
+    })
+    const { router } = renderRoutes(routes, '/products/new')
+
+    await user.type(await screen.findByLabelText('Name'), 'Kids Shoe')
+    await user.click(screen.getByRole('button', { name: 'Size' }))
+    // The name is filled in; the values field has the focus.
+    expect(screen.getByLabelText('Option 1')).toHaveValue('Size')
+    expect(screen.getByLabelText('Values of option 1')).toHaveFocus()
+    await user.keyboard('21, 22, 21')
+    await user.click(screen.getByRole('button', { name: 'Color' }))
+    await user.keyboard('Red')
+    expect(screen.queryByRole('button', { name: 'Size' })).toBeNull()
+    expect(screen.getByTestId('new-variant-count')).toHaveTextContent('2 variants will be created.')
+
+    await user.type(screen.getByLabelText('Cost price'), '900')
+    await user.type(screen.getByLabelText('Selling price'), '1950')
+    await user.type(screen.getByLabelText('SKU'), 'shoe')
+    // A barcode belongs to one variant.
+    await user.type(screen.getByLabelText('Barcodes'), '96385074')
+    await user.type(screen.getByLabelText('Quantity of each variant'), '5')
+    await user.click(screen.getByRole('combobox', { name: 'In store' }))
+    await user.click(await screen.findByRole('option', { name: /Warehouse/ }))
+    await user.click(screen.getByRole('button', { name: 'Create product' }))
+    expect(await screen.findByText(/A barcode belongs to one variant/)).toBeInTheDocument()
+    expect(calls).toEqual([])
+
+    await user.clear(screen.getByLabelText('Barcodes'))
+    await user.click(screen.getByRole('button', { name: 'Create product' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/products/p-1'))
+    expect(calls.map(([name]) => name)).toEqual(['product', 'stock'])
+    expect(calls[0]![1]).toMatchObject({
+      options: [{ name: 'Size', values: ['21', '22'] }, { name: 'Color', values: ['Red'] }],
+      variants: [
+        { sku: 'SHOE-21-RED', name: null, option_values: { Size: '21', Color: 'Red' }, purchase_price: '900', selling_price: '1950', barcodes: [] },
+        { sku: 'SHOE-22-RED', name: null, option_values: { Size: '22', Color: 'Red' }, purchase_price: '900', selling_price: '1950', barcodes: [] },
+      ],
+    })
+    expect(calls[1]![1]).toEqual({ store_id: 's-2', reason: 'opening', note: 'New product', lines: [{ variant_id: 'v-21', quantity: '5' }, { variant_id: 'v-22', quantity: '5' }] })
+  })
+
+  it('shows the server message about a variant made from the options (PO1)', async () => {
+    const user = userEvent.setup()
+    mockApi({
+      'GET /auth/me': ok(catalogManager()),
+      ...catalog,
+      'POST /products': fail(422, 'VALIDATION_FAILED', 'Invalid', { 'variants.1.sku': ['SKU "SHOE-22" is already used by another product.'] }),
+    })
+    renderRoutes(routes, '/products/new')
+
+    await user.type(await screen.findByLabelText('Name'), 'Kids Shoe')
+    await user.click(screen.getByRole('button', { name: 'Size' }))
+    await user.keyboard('21, 22')
+    await user.type(screen.getByLabelText('Cost price'), '900')
+    await user.type(screen.getByLabelText('Selling price'), '1950')
+    await user.type(screen.getByLabelText('SKU'), 'shoe')
+    await user.click(screen.getByRole('button', { name: 'Create product' }))
+    expect(await screen.findByText('SKU "SHOE-22" is already used by another product.')).toBeInTheDocument()
+  })
+
+  it('asks for the values of an option and leaves empty option rows out (PO1)', async () => {
+    const user = userEvent.setup()
+    let posted: Record<string, unknown> | undefined
+    mockApi({
+      'GET /auth/me': ok(catalogManager()),
+      ...catalog,
+      'POST /products': (init) => {
+        posted = JSON.parse(String(init.body))
+        return ok(saved())
+      },
+      'GET /products/p-1': ok(saved()),
+    })
+    const { router } = renderRoutes(routes, '/products/new')
+
+    await user.type(await screen.findByLabelText('Name'), 'Mango Juice')
+    await user.type(screen.getByLabelText('Cost price'), '18.50')
+    await user.type(screen.getByLabelText('Selling price'), '25')
+    await user.click(screen.getByRole('button', { name: 'Size' }))
+    await user.click(screen.getByRole('button', { name: 'Create product' }))
+    expect(await screen.findByText('List at least one value.')).toBeInTheDocument()
+    expect(posted).toBeUndefined()
+
+    // Removed again: a single product.
+    await user.click(screen.getByRole('button', { name: 'Remove option 1' }))
+    await user.click(screen.getByRole('button', { name: 'Add option' }))
+    await user.click(screen.getByRole('button', { name: 'Create product' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/products/p-1'))
+    expect(posted).toMatchObject({ options: null, variants: [{ option_values: {} }] })
+  })
+
   it('keeps the product when its opening stock is refused, and says so', async () => {
     const user = userEvent.setup()
     mockApi({
