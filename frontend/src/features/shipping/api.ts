@@ -160,11 +160,14 @@ export type Courier = {
   api_connected?: boolean
   is_active: boolean
   sort_order: number
+  /** SHIP2 (shipping.manage only, Pathao): the merchant's pickup store and the sandbox switch. */
+  store_id?: number | null
+  sandbox?: boolean
   /** SHIP1 (shipping.manage only): where the courier sends status updates and the token it must send; null when not linked. */
   webhook?: { url: string; token: string } | null
 }
 
-export const COURIER_PROVIDERS = ['steadfast'] as const
+export const COURIER_PROVIDERS = ['steadfast', 'pathao'] as const
 export type CourierProvider = (typeof COURIER_PROVIDERS)[number]
 
 export type CourierInput = Pick<Courier, 'name' | 'phone' | 'tracking_url_template' | 'is_active' | 'sort_order'> & {
@@ -172,7 +175,12 @@ export type CourierInput = Pick<Courier, 'name' | 'phone' | 'tracking_url_templa
   /** Write-only; left out = kept. */
   api_key?: string
   secret_key?: string
+  /** SHIP2: Pathao only. */
+  store_id?: number | null
+  sandbox?: boolean
 }
+
+export type CourierTestResult = { ok: true; balance: string | null; store_name: string | null }
 
 export const courierKeys = {
   all: ['shipping', 'couriers'] as const,
@@ -196,10 +204,10 @@ export function useSaveCourierMutation() {
   })
 }
 
-/** SHIP1: checks the saved API keys with the courier (Steadfast: answers with the merchant balance). */
+/** SHIP1: checks the saved API keys with the courier (Steadfast: the merchant balance; SHIP2 Pathao: the saved store's name). */
 export function useTestCourierMutation() {
   return useMutation({
-    mutationFn: (id: string) => api.post<{ ok: true; balance: string }>(`/shipping/couriers/${id}/test-connection`).then((r) => r.data),
+    mutationFn: (id: string) => api.post<CourierTestResult>(`/shipping/couriers/${id}/test-connection`).then((r) => r.data),
   })
 }
 

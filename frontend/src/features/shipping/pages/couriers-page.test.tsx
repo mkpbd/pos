@@ -22,7 +22,7 @@ beforeEach(() => {
 
 describe('courier helpers', () => {
   it('validates the tracking link template', () => {
-    const base = { name: 'Pathao', phone: '', is_active: true, sort_order: 0, provider: '' as const, api_key: '', secret_key: '' }
+    const base = { name: 'Pathao', phone: '', is_active: true, sort_order: 0, provider: '' as const, api_key: '', secret_key: '', store_id: '', sandbox: false }
     expect(courierSchema.safeParse({ ...base, tracking_url_template: '' }).success).toBe(true)
     expect(courierSchema.safeParse({ ...base, tracking_url_template: 'https://x.test/t?id={tracking}' }).success).toBe(true)
     expect(courierSchema.safeParse({ ...base, tracking_url_template: 'https://x.test/t' }).success).toBe(false)
@@ -33,6 +33,11 @@ describe('courier helpers', () => {
     expect(toCourierInput({ ...base, tracking_url_template: '', provider: 'steadfast', api_key: 'k' })).toMatchObject({ provider: 'steadfast', api_key: 'k' })
     expect(toCourierInput({ ...base, tracking_url_template: '', provider: 'steadfast' })).not.toHaveProperty('api_key')
     expect(toCourierInput({ ...base, tracking_url_template: '', api_key: 'k' })).not.toHaveProperty('api_key')
+    // SHIP2: Pathao needs a numeric store id, sent with the sandbox switch.
+    expect(courierSchema.safeParse({ ...base, tracking_url_template: '', provider: 'pathao' }).success).toBe(false)
+    expect(courierSchema.safeParse({ ...base, tracking_url_template: '', provider: 'pathao', store_id: '12a' }).success).toBe(false)
+    expect(toCourierInput({ ...base, tracking_url_template: '', provider: 'pathao', store_id: '501', sandbox: true })).toMatchObject({ provider: 'pathao', store_id: 501, sandbox: true })
+    expect(toCourierInput({ ...base, tracking_url_template: '', provider: 'steadfast', store_id: '501' })).not.toHaveProperty('store_id')
   })
 
   it('builds the tracking link with the url-encoded number', () => {
@@ -164,6 +169,47 @@ describe('couriers tab', () => {
     await user.click(within(panel).getByRole('button', { name: 'Test connection' }))
     await waitFor(() => expect(tested).toBe(1))
     expect(toastSuccess).toHaveBeenCalledWith('Steadfast accepted the keys. Balance: 1250.')
+  })
+
+  it('links a courier to the Pathao API with its store (SHIP2)', async () => {
+    const user = userEvent.setup()
+    let patched: unknown
+    const linked: Courier = { ...couriers()[0]!, provider: 'pathao', api_connected: true, store_id: 501, sandbox: false, webhook: { url: 'https://pos.test/api/v1/courier-webhooks/c-1', token: 'sec-9' } }
+    let list: Courier[] = couriers()
+    mockApi({
+      'GET /auth/me': ok(orderManager()),
+      'GET /shipping/couriers': () => ok(list),
+      'PATCH /shipping/couriers/c-1': (init) => {
+        patched = JSON.parse(String(init.body))
+        list = [linked, list[1]!, list[2]!]
+        return ok(linked)
+      },
+      'POST /shipping/couriers/c-1/test-connection': ok({ ok: true, balance: null, store_name: 'Main shop' }),
+    })
+    renderRoutes(routes, '/storefront/shipping/couriers')
+
+    await user.click(await screen.findByRole('button', { name: 'Edit Pathao' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Edit Pathao' })
+    await user.click(within(dialog).getByLabelText('Courier API (optional)'))
+    await user.click(await screen.findByRole('option', { name: 'Pathao' }))
+    await user.type(within(dialog).getByLabelText('Client ID'), 'client-1')
+    await user.type(within(dialog).getByLabelText('Client secret'), 'secret-1')
+    await user.click(within(dialog).getByRole('button', { name: 'Save courier' }))
+    expect(await within(dialog).findByText('Enter the Pathao store ID (numbers only).')).toBeInTheDocument()
+    await user.type(within(dialog).getByLabelText('Pathao store ID'), '501')
+    await user.click(within(dialog).getByRole('switch', { name: "Use Pathao's sandbox (test orders only)" }))
+    await user.click(within(dialog).getByRole('button', { name: 'Save courier' }))
+    await waitFor(() => expect(patched).toMatchObject({ provider: 'pathao', api_key: 'client-1', secret_key: 'secret-1', store_id: 501, sandbox: true }))
+
+    // Linked: the token is called the webhook secret and the test names the pickup store.
+    await user.click(await screen.findByRole('button', { name: 'Edit Pathao' }))
+    const again = await screen.findByRole('dialog', { name: 'Edit Pathao' })
+    expect(within(again).getByLabelText('Pathao store ID')).toHaveValue('501')
+    const panel = within(again).getByTestId('courier-api-panel')
+    expect(panel).toHaveTextContent('Webhook secret')
+    expect(panel).toHaveTextContent('sec-9')
+    await user.click(within(panel).getByRole('button', { name: 'Test connection' }))
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('Pathao accepted the keys. Pickup store: Main shop.'))
   })
 
   it('explains that a courier with shipments cannot be deleted', async () => {

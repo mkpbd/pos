@@ -277,6 +277,14 @@ Orders module, `2027_01_23_100100_add_courier_booking_to_shipments`:
 - Concurrency: the courier is called outside any transaction or row lock; a 60-second cache lock per order (`courier-booking:{id}`) stops two staff members booking the same order, and `ship()` re-checks the status under the order's row lock. Steadfast's `invoice` (= order number) is unique per merchant on its side.
 - Rollback: both migrations only add nullable columns, a CHECK and indexes; `down()` drops them (keys and consignment ids are lost).
 
+### SHIP2 — Courier API: Pathao (implemented)
+
+Shipping module, `2027_01_24_100000_add_pathao_to_couriers`:
+- `couriers` **adds** `api_options` jsonb NULL — the provider's non-secret settings; Pathao: `{store_id: int, sandbox: bool}`, NULL for Steadfast and couriers shipped by hand. The client id / secret use `api_key` / `secret_key` (encrypted, hidden).
+- PostgreSQL CHECK `couriers_provider_check` is dropped and re-added as `provider IS NULL OR provider IN ('steadfast', 'pathao')`.
+- Pathao's access token is not stored in the database: it is cached (`pathao-token:<sha256 of host, client id and secret>`) until shortly before it expires.
+- Rollback: `down()` unlinks Pathao couriers (provider, keys and webhook token set NULL, so the narrower CHECK can return), restores the CHECK and drops `api_options`. Shipments and their consignment ids are kept.
+
 ### E-commerce E10b — Online returns and refunds (implemented)
 
 Storefront module (`2026_11_01_130000_add_return_window_to_storefront_settings`):

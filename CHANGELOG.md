@@ -4,6 +4,16 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Online store: Pathao courier API (SHIP2)
+
+- **Courier API** in *Online store → Shipping → Couriers* now offers **Pathao** next to Steadfast: enter the **client ID** and **client secret** from the Pathao merchant panel, the **Pathao store ID** parcels are picked up from, and optionally **Use Pathao's sandbox**. **Test connection** checks the keys and names the store; with a wrong store id it lists your Pathao stores. Switching a courier from one company to another drops the old company's keys.
+- Pickup requests (one order or the board's selection), automatic *shipped* and delivery updates work as for Steadfast. Pathao books with normal delivery, parcel type and 0.5 kg; the parcel's tracking number is Pathao's consignment id. Pathao collects whole taka only: an order whose cash to collect has paisa is refused with a message instead of being rounded.
+- **Webhook:** in the Pathao merchant panel add the callback URL and the **webhook secret** shown in the courier dialog. Pathao sends the secret in `X-Pathao-Signature`; the store answers `202` with Pathao's integration header, so Pathao's setup check passes. Picked, at the hub, in transit, out for delivery and on hold → *in transit*; delivered → *delivered*; returned / paid return → *returned*; the rest is shown as the courier's status only.
+- The half-hourly check reads `GET /aladdin/api/v1/orders/{consignment}/info`, which is not in Pathao's own plugin (taken from community SDKs): if Pathao answers it differently, the check fails quietly and the webhook still works.
+- API: courier `provider` accepts `pathao`; courier requests take `store_id` and `sandbox`, and `shipping.manage` sees them in responses; the connection test returns `{ok, balance, store_name}`. The courier status label now uses the courier's own status list (Steadfast's `pending` is "On the way", Pathao's "Pending").
+- Database: migration `2027_01_24_100000_add_pathao_to_couriers` (`couriers.api_options` jsonb NULL; CHECK `couriers_provider_check` now allows `pathao`). Config `PATHAO_BASE_URL` (default `https://api-hermes.pathao.com`), `PATHAO_SANDBOX_URL` (default `https://courier-api-sandbox.pathao.com`), `PATHAO_TIMEOUT` (20 s).
+- Built from Pathao's official WooCommerce plugin and tested against faked Pathao responses only; not yet tried with a real Pathao merchant account.
+
 ### Online store: checkout address fields set by the store, thana chosen from a list (TH1)
 
 - *Online store → Settings → Checkout* has three new settings: **Division at checkout** (optional — the default —, required or hidden), **Thana at checkout** (choose from a list — the default — or typed by hand) and **Postcode at checkout** (optional or hidden).

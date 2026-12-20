@@ -35,6 +35,37 @@ final readonly class CourierParcelStatus
         'unknown' => ['Unknown — contact the courier', null],
     ];
 
+    /**
+     * SHIP2: Pathao reports the same step two ways: as a webhook event (`order.in-transit`)
+     * and as an `order_status` value (`In_Transit`, `Pickup_Requested`). Both are normalized
+     * (lower case, no `order.` prefix, `-` and spaces as `_`) before this lookup.
+     */
+    private const PATHAO = [
+        'created' => ['Booked', null],
+        'order_created' => ['Booked', null],
+        'updated' => ['Booking updated', null],
+        'pickup_requested' => ['Pickup requested', null],
+        'assigned_for_pickup' => ['Rider assigned for pickup', null],
+        'pickup_failed' => ['Pickup failed', null],
+        'pickup_cancelled' => ['Pickup cancelled', null],
+        'picked' => ['Picked up', self::IN_TRANSIT],
+        'at_the_sorting_hub' => ['At the sorting hub', self::IN_TRANSIT],
+        'in_transit' => ['On the way', self::IN_TRANSIT],
+        'received_at_last_mile_hub' => ['At the delivery hub', self::IN_TRANSIT],
+        'assigned_for_delivery' => ['Out for delivery', self::IN_TRANSIT],
+        'on_hold' => ['On hold', self::IN_TRANSIT],
+        'delivery_failed' => ['Delivery failed', null],
+        'delivered' => ['Delivered', self::DELIVERED],
+        'partial_delivery' => ['Partly delivered', null],
+        'returned' => ['Returned', self::RETURNED],
+        'return' => ['Returned', self::RETURNED],
+        'paid_return' => ['Returned (paid return)', self::RETURNED],
+        'exchanged' => ['Exchanged', null],
+        'exchange' => ['Exchanged', null],
+        'paid' => ['Paid out by the courier', null],
+        'payment_invoice' => ['Paid out by the courier', null],
+    ];
+
     private function __construct(
         public string $raw,
         public string $label,
@@ -49,14 +80,38 @@ final readonly class CourierParcelStatus
         return new self($raw, $label, $outcome);
     }
 
+    public static function pathao(string $raw): self
+    {
+        $raw = strtolower(trim($raw));
+        $raw = str_starts_with($raw, 'order.') ? substr($raw, 6) : $raw;
+        $raw = mb_substr((string) preg_replace('/[\s-]+/', '_', $raw), 0, 40);
+        [$label, $outcome] = self::PATHAO[$raw] ?? [ucfirst(str_replace('_', ' ', $raw)), null];
+
+        return new self($raw, $label, $outcome);
+    }
+
+    public static function of(CourierProvider $provider, string $raw): self
+    {
+        return match ($provider) {
+            CourierProvider::Steadfast => self::steadfast($raw),
+            CourierProvider::Pathao => self::pathao($raw),
+        };
+    }
+
+    /**
+     * The label of a stored status. Without the provider, both maps are tried: Steadfast first, then
+     * Pathao (they share only `delivered`, which means the same in both).
+     */
     public static function labelOf(?CourierProvider $provider, ?string $raw): ?string
     {
         if ($raw === null || $raw === '') {
             return null;
         }
+        if ($provider !== null) {
+            return self::of($provider, $raw)->label;
+        }
+        $key = strtolower($raw);
 
-        return match ($provider) {
-            CourierProvider::Steadfast, null => self::steadfast($raw)->label,
-        };
+        return isset(self::STEADFAST[$key]) ? self::steadfast($raw)->label : self::pathao($raw)->label;
     }
 }

@@ -21,6 +21,9 @@ use Illuminate\Validation\ValidationException;
  * SHIP1: `provider` links the courier to its merchant API; `api_key` / `secret_key` are
  * write-only (left out = kept; the audit log only says that they changed). Linking makes a
  * webhook token (the courier sends it back as `Bearer <token>`); unlinking clears keys and token.
+ *
+ * SHIP2: Pathao also needs `store_id` (the merchant's pickup store) and may use its sandbox;
+ * both live in `api_options`. Switching to another provider drops the old provider's keys.
  */
 class ManageCouriers
 {
@@ -76,17 +79,28 @@ class ManageCouriers
     }
 
     /**
-     * SHIP1: checks the keys with the courier (Steadfast: the merchant balance).
+     * SHIP1: checks the keys with the courier: Steadfast answers with the merchant balance;
+     * Pathao (SHIP2) with its stores, and the saved store id must be one of them.
      *
-     * @return array{ok: true, balance: string}
+     * @return array{ok: true, balance: ?string, store_name: ?string}
      */
     public function testConnection(Courier $courier): array
     {
         if (! $courier->hasApi()) {
             throw new BusinessRuleViolation('COURIER_NOT_CONNECTED', "{$courier->name} has no courier API keys yet.");
         }
+        if ($courier->provider === CourierProvider::Steadfast) {
+            return ['ok' => true, 'balance' => EloquentCourierGateway::steadfast($courier)->balance(), 'store_name' => null];
+        }
+        $stores = EloquentCourierGateway::pathao($courier)->stores();
+        foreach ($stores as $store) {
+            if ($store['store_id'] === $courier->storeId()) {
+                return ['ok' => true, 'balance' => null, 'store_name' => $store['store_name']];
+            }
+        }
+        $list = implode(', ', array_map(fn ($s) => "{$s['store_id']} ({$s['store_name']})", array_slice($stores, 0, 10)));
 
-        return ['ok' => true, 'balance' => EloquentCourierGateway::client($courier)->balance()];
+        throw new BusinessRuleViolation('COURIER_API_ERROR', "The keys work, but store {$courier->storeId()} is not one of your Pathao stores".($list === '' ? ' (Pathao lists none).' : ": {$list}."));
     }
 
     /**
@@ -95,25 +109,58 @@ class ManageCouriers
      */
     private function applyApi(Courier $courier, array $data): bool
     {
-        $before = [$courier->api_key, $courier->secret_key];
+        $before = [$courier->api_key, $courier->secret_key, $courier->api_options];
         if ($courier->provider === null) {
-            $courier->forceFill(['api_key' => null, 'secret_key' => null, 'webhook_token' => null]);
+            $courier->forceFill(['api_key' => null, 'secret_key' => null, 'webhook_token' => null, 'api_options' => null]);
 
             return array_filter($before) !== [];
         }
+        // Another courier company's keys never work with this one.
+        $previous = $courier->getOriginal('provider');
+        if ($courier->exists && $previous !== null && $previous !== $courier->provider) {
+            $courier->forceFill(['api_key' => null, 'secret_key' => null, 'api_options' => null]);
+        }
+        $this->applyOptions($courier, $data);
         foreach (self::SECRETS as $secret) {
             if (array_key_exists($secret, $data) && is_string($data[$secret]) && trim($data[$secret]) !== '') {
                 $courier->{$secret} = trim($data[$secret]);
             }
         }
         if (blank($courier->api_key) || blank($courier->secret_key)) {
-            throw ValidationException::withMessages(['api_key' => ['Enter the API key and the secret key from the '.$courier->provider->label().' merchant panel.']]);
+            $what = $courier->provider === CourierProvider::Pathao ? 'the client id and the client secret' : 'the API key and the secret key';
+
+            throw ValidationException::withMessages(['api_key' => ["Enter {$what} from the {$courier->provider->label()} merchant panel."]]);
+        }
+        if ($courier->provider->needsStoreId() && $courier->storeId() === null) {
+            throw ValidationException::withMessages(['store_id' => ['Enter the '.$courier->provider->label().' store id parcels are picked up from.']]);
         }
         if (blank($courier->webhook_token)) {
             $courier->webhook_token = Str::random(48);
         }
 
-        return $before !== [$courier->api_key, $courier->secret_key];
+        return $before !== [$courier->api_key, $courier->secret_key, $courier->api_options];
+    }
+
+    /**
+     * SHIP2: Pathao's store and sandbox switch (left out = kept); other providers have none.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function applyOptions(Courier $courier, array $data): void
+    {
+        if (! $courier->provider?->needsStoreId()) {
+            $courier->api_options = null;
+
+            return;
+        }
+        $options = $courier->api_options ?? [];
+        if (array_key_exists('store_id', $data)) {
+            $options['store_id'] = $data['store_id'] === null ? null : (int) $data['store_id'];
+        }
+        if (array_key_exists('sandbox', $data)) {
+            $options['sandbox'] = (bool) $data['sandbox'];
+        }
+        $courier->api_options = array_filter($options, fn ($v) => $v !== null) ?: null;
     }
 
     /**
@@ -123,6 +170,10 @@ class ManageCouriers
     {
         $values = $courier->only(self::FIELDS);
         $values['provider'] = $courier->provider?->value;
+        if ($courier->provider?->needsStoreId()) {
+            $values['store_id'] = $courier->storeId();
+            $values['sandbox'] = $courier->sandbox();
+        }
 
         return $values;
     }

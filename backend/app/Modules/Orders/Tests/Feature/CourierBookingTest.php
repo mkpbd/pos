@@ -138,7 +138,7 @@ class CourierBookingTest extends TestCase
 
         // Linking needs both keys; changing other fields keeps them.
         $this->postJson('/api/v1/shipping/couriers', ['name' => 'Half', 'provider' => 'steadfast', 'api_key' => 'k'])->assertStatus(422)->assertJsonStructure(['error' => ['details' => ['api_key']]]);
-        $this->postJson('/api/v1/shipping/couriers', ['name' => 'Bad', 'provider' => 'pathao'])->assertStatus(422)->assertJsonStructure(['error' => ['details' => ['provider']]]);
+        $this->postJson('/api/v1/shipping/couriers', ['name' => 'Bad', 'provider' => 'redx'])->assertStatus(422)->assertJsonStructure(['error' => ['details' => ['provider']]]);
         $this->patchJson("/api/v1/shipping/couriers/{$this->steadfast}", ['phone' => '09678'])->assertOk()->assertJsonPath('data.api_connected', true);
         $this->patchJson("/api/v1/shipping/couriers/{$this->steadfast}", ['api_key' => 'key-new'])->assertOk();
         $this->assertSame('key-new', Courier::query()->withoutGlobalScopes()->find($this->steadfast)->api_key);
@@ -251,7 +251,8 @@ class CourierBookingTest extends TestCase
         $this->webhook($payload)->assertOk()->assertJsonPath('data.applied', true);
         $order = Order::query()->withoutGlobalScopes()->find($a);
         $this->assertSame(['delivered', 'delivered', 'delivered'], [$order->status->value, $this->shipment($a)->status->value, $this->shipment($a)->courier_status]);
-        $change = OrderStatusChange::query()->withoutGlobalScopes()->where('order_id', $a)->latest('created_at')->first();
+        // Pinned by status: rows written in the same second tie on created_at.
+        $change = OrderStatusChange::query()->withoutGlobalScopes()->where('order_id', $a)->where('to_status', 'delivered')->first();
         $this->assertSame(['system', null], [$change->actor_type, $change->actor_user_id]);
         $this->assertSame('Steadfast: Delivered', ShipmentEvent::query()->withoutGlobalScopes()->where('shipment_id', $this->shipment($a)->id)->where('status', 'delivered')->value('note'));
 

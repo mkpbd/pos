@@ -21,13 +21,15 @@ class SteadfastClient
     public function __construct(private readonly string $apiKey, private readonly string $secretKey) {}
 
     /**
-     * @param  array{invoice: string, recipient_name: string, recipient_phone: string, recipient_address: string, cod_amount: string, note?: ?string, item_description?: ?string}  $parcel
+     * @param  array{invoice: string, recipient_name: string, recipient_phone: string, recipient_address: string, cod_amount: string, note?: ?string, item_description?: ?string, item_quantity?: ?int}  $parcel
      * @return array{consignment_id: string, tracking_code: ?string, status: string}
      *
      * @throws BusinessRuleViolation COURIER_API_ERROR
      */
     public function createOrder(array $parcel): array
     {
+        // Steadfast has no item count field.
+        unset($parcel['item_quantity']);
         $body = $this->json($this->send(fn (PendingRequest $http) => $http->post('create_order', array_filter($parcel, fn ($v) => $v !== null && $v !== ''))), 'book the parcel');
         $consignment = is_array($body['consignment'] ?? null) ? $body['consignment'] : null;
         if ($consignment === null || ! isset($consignment['consignment_id'])) {

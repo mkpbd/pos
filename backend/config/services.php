@@ -34,6 +34,13 @@ return [
         'timeout' => (int) env('STEADFAST_TIMEOUT', 20),
     ],
 
+    // SHIP2: Pathao courier merchant API (client id / secret, store and sandbox switch per courier).
+    'pathao' => [
+        'base_url' => env('PATHAO_BASE_URL', 'https://api-hermes.pathao.com'),
+        'sandbox_url' => env('PATHAO_SANDBOX_URL', 'https://courier-api-sandbox.pathao.com'),
+        'timeout' => (int) env('PATHAO_TIMEOUT', 20),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

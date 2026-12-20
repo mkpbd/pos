@@ -160,6 +160,18 @@ export const shipping: Translations<typeof en> = {
   'shipping.courier.testOk': '{name} কী দুটি গ্রহণ করেছে। ব্যালান্স: {balance}।',
   'shipping.couriers.apiLinked': 'API যুক্ত',
   'shipping.couriers.apiMissingKeys': 'API কী নেই',
+  // SHIP2: Pathao.
+  'shipping.courier.apiPathao': 'Pathao',
+  'shipping.courier.apiHintOnPathao': 'পিকআপ রিকোয়েস্ট প্রতিটি পার্সেল Pathao-তে বুক করে এবং কনসাইনমেন্ট আইডিসহ অর্ডারটি পাঠানো হয়েছে হিসেবে চিহ্নিত করে। ক্লায়েন্ট আইডি ও সিক্রেট Pathao মার্চেন্ট প্যানেলের Developers API অংশে পাবেন। Pathao শুধু পূর্ণ টাকা সংগ্রহ করে।',
+  'shipping.courier.clientId': 'ক্লায়েন্ট আইডি',
+  'shipping.courier.clientSecret': 'ক্লায়েন্ট সিক্রেট',
+  'shipping.courier.storeId': 'Pathao স্টোর আইডি',
+  'shipping.courier.storeIdHint': 'যে স্টোর থেকে পার্সেল পিকআপ হবে (Pathao মার্চেন্ট প্যানেল → Stores)। আইডি ভুল হলে কানেকশন টেস্ট আপনার স্টোরগুলোর তালিকা দেখাবে।',
+  'shipping.courier.sandbox': 'Pathao-র স্যান্ডবক্স ব্যবহার করুন (শুধু টেস্ট অর্ডার)',
+  'shipping.courier.webhookHintPathao': 'ডেলিভারি আপডেট নিজে থেকে পেতে Pathao মার্চেন্ট প্যানেলে এই কলব্যাক URL ও সিক্রেট দিয়ে একটি ওয়েবহুক যোগ করুন। প্রতি আধা ঘণ্টায় স্ট্যাটাস যাচাইও হয়।',
+  'shipping.courier.webhookSecret': 'ওয়েবহুক সিক্রেট',
+  'shipping.courier.testOkStore': '{name} কী দুটি গ্রহণ করেছে। পিকআপ স্টোর: {store}।',
+  'shipping.error.storeId': 'Pathao স্টোর আইডি দিন (শুধু সংখ্যা)।',
   'shipping.courier.save': 'কুরিয়ার সেভ করুন',
   'shipping.courier.add': 'কুরিয়ার যোগ করুন',
 

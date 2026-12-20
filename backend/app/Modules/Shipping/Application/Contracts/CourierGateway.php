@@ -21,7 +21,7 @@ interface CourierGateway
     /**
      * Books one parcel (a pickup request): the courier will collect it from the store.
      *
-     * @param  array{invoice: string, recipient_name: string, recipient_phone: string, recipient_address: string, cod_amount: string, note?: ?string, item_description?: ?string}  $parcel
+     * @param  array{invoice: string, recipient_name: string, recipient_phone: string, recipient_address: string, cod_amount: string, note?: ?string, item_description?: ?string, item_quantity?: ?int}  $parcel
      * @return array{consignment_id: string, tracking_code: ?string, status: CourierParcelStatus}
      *
      * @throws BusinessRuleViolation COURIER_NOT_CONNECTED, COURIER_API_ERROR
@@ -34,17 +34,28 @@ interface CourierGateway
     public function status(string $courierId, string $consignmentId): CourierParcelStatus;
 
     /**
-     * The organization of an API-linked courier when the `Authorization` header carries its
-     * webhook token (`Bearer <token>`, compared in constant time); null otherwise.
+     * The organization of an API-linked courier when the request carries its webhook token,
+     * compared in constant time; null otherwise. Steadfast sends `Authorization: Bearer
+     * <token>`, Pathao (SHIP2) `X-Pathao-Signature: <secret>`.
+     *
+     * @param  array<string, ?string>  $headers  lower-case header name => value
      */
-    public function webhookOrganization(string $courierId, ?string $authorization): ?string;
+    public function webhookOrganization(string $courierId, array $headers): ?string;
 
     /**
-     * The parcel update in a webhook payload: `{consignment_id, status, updated_at?}`; null
-     * when the payload is not a delivery-status update (e.g. a tracking message).
+     * The parcel update in a webhook payload; null when the payload is not a delivery-status
+     * update (a tracking message, Pathao's `webhook_integration` handshake).
      *
      * @param  array<string, mixed>  $payload
      * @return array{consignment_id: string, status: CourierParcelStatus}|null
      */
     public function webhookUpdate(string $courierId, array $payload): ?array;
+
+    /**
+     * How to answer an accepted webhook: Pathao (SHIP2) wants HTTP 202 with its integration
+     * header; Steadfast a plain 200.
+     *
+     * @return array{status: int, headers: array<string, string>}
+     */
+    public function webhookReply(string $courierId): array;
 }

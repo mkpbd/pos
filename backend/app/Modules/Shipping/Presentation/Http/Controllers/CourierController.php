@@ -16,8 +16,9 @@ use Illuminate\Validation\Rule;
 
 /**
  * Couriers (E10a). Reading needs `shipping.manage` or `web_orders.view`; changes need
- * `shipping.manage`. SHIP1: a courier can be linked to its merchant API (Steadfast); the
- * keys are write-only and the webhook URL + token are shown to `shipping.manage` only.
+ * `shipping.manage`. SHIP1: a courier can be linked to its merchant API (Steadfast; SHIP2:
+ * Pathao); the keys are write-only and the webhook URL + token are shown to `shipping.manage`
+ * only.
  */
 class CourierController
 {
@@ -25,9 +26,9 @@ class CourierController
      * Couriers
      *
      * Every courier in display order (sort_order, name): `[{id, name, phone,
-     * tracking_url_template, provider (null | steadfast), api_connected, is_active,
-     * sort_order}]`; for `shipping.manage` also `webhook: {url, token}` (null when not
-     * linked). `?active=1` lists active ones only.
+     * tracking_url_template, provider (null | steadfast | pathao), api_connected, is_active,
+     * sort_order}]`; for `shipping.manage` also `store_id`, `sandbox` (Pathao) and `webhook:
+     * {url, token}` (null when not linked). `?active=1` lists active ones only.
      */
     public function index(Request $request): JsonResponse
     {
@@ -46,8 +47,9 @@ class CourierController
      * Add a courier
      *
      * `{name (≤ 80, unique), phone?, tracking_url_template? (http(s) URL containing
-     * {tracking}), provider? (null | steadfast), api_key?, secret_key? (both needed when
-     * linked; write-only, left out = kept), is_active?, sort_order?}`.
+     * {tracking}), provider? (null | steadfast | pathao), api_key?, secret_key? (both needed
+     * when linked; write-only, left out = kept; Pathao: client id / client secret), store_id?
+     * (Pathao, required there), sandbox? (Pathao), is_active?, sort_order?}`.
      */
     public function store(Request $request, ManageCouriers $couriers): JsonResponse
     {
@@ -67,8 +69,9 @@ class CourierController
     /**
      * Test the courier API
      *
-     * SHIP1: checks the saved keys with the courier: `{ok: true, balance}` (Steadfast: the
-     * merchant balance). 422 `COURIER_NOT_CONNECTED` without keys, `COURIER_API_ERROR` when
+     * SHIP1: checks the saved keys with the courier: `{ok: true, balance, store_name}`
+     * (Steadfast: the merchant balance; Pathao: the name of the saved store, which must be one
+     * of the merchant's stores). 422 `COURIER_NOT_CONNECTED` without keys, `COURIER_API_ERROR` when
      * the courier refuses them or cannot be reached.
      */
     public function testConnection(Courier $courier, ManageCouriers $couriers): JsonResponse
@@ -103,10 +106,13 @@ class CourierController
             'api_connected' => $c->hasApi(),
             'is_active' => $c->is_active,
             'sort_order' => $c->sort_order,
-        ] + ($manage ? ['webhook' => $c->hasApi() && filled($c->webhook_token) ? [
-            'url' => url("/api/v1/courier-webhooks/{$c->id}"),
-            'token' => $c->webhook_token,
-        ] : null] : []);
+        ] + ($manage ? [
+            'store_id' => $c->storeId(),
+            'sandbox' => $c->sandbox(),
+            'webhook' => $c->hasApi() && filled($c->webhook_token) ? [
+                'url' => url("/api/v1/courier-webhooks/{$c->id}"),
+                'token' => $c->webhook_token,
+            ] : null] : []);
     }
 
     /**
@@ -126,11 +132,15 @@ class CourierController
             'provider' => ['sometimes', 'nullable', Rule::enum(CourierProvider::class)],
             'api_key' => ['sometimes', 'nullable', 'string', 'max:200'],
             'secret_key' => ['sometimes', 'nullable', 'string', 'max:200'],
+            'store_id' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:2147483647'],
+            'sandbox' => ['sometimes', 'boolean'],
             'is_active' => ['sometimes', 'boolean'],
             'sort_order' => ['sometimes', 'integer', 'min:0', 'max:9999'],
         ]);
-        if (array_key_exists('is_active', $data)) {
-            $data['is_active'] = $request->boolean('is_active');
+        foreach (['is_active', 'sandbox'] as $flag) {
+            if (array_key_exists($flag, $data)) {
+                $data[$flag] = $request->boolean($flag);
+            }
         }
 
         return $data;

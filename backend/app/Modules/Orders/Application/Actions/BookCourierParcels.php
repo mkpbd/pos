@@ -151,7 +151,7 @@ class BookCourierParcels
     }
 
     /**
-     * @return array{invoice: string, recipient_name: string, recipient_phone: string, recipient_address: string, cod_amount: string, note: ?string, item_description: ?string}
+     * @return array{invoice: string, recipient_name: string, recipient_phone: string, recipient_address: string, cod_amount: string, note: ?string, item_description: ?string, item_quantity: int}
      */
     private function parcel(Order $order, ?string $note): array
     {
@@ -167,6 +167,8 @@ class BookCourierParcels
             'cod_amount' => $this->workflow->codDue($order),
             'note' => self::clip($note ?? $order->notes, 200),
             'item_description' => self::clip($items, 200),
+            // SHIP2: Pathao asks for the number of items (whole pieces; weighed lines count as one each, at least).
+            'item_quantity' => max(1, (int) $order->lines->sum(fn ($l) => max(1, (int) ceil((float) $l->quantity)))),
         ];
     }
 

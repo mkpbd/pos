@@ -33,6 +33,7 @@ use App\Modules\Shared\Domain\ValueObjects\Money;
 use App\Modules\Shipping\Application\Contracts\CourierDirectory;
 use App\Modules\Shipping\Application\Contracts\PickupPointDirectory;
 use App\Modules\Shipping\Domain\CourierParcelStatus;
+use App\Modules\Shipping\Domain\CourierProvider;
 use App\Modules\Users\Application\Contracts\UserDirectory;
 
 /**
@@ -406,7 +407,7 @@ class OrderPresenter
                 // SHIP1: booked through a courier API — the courier's consignment id and own last status.
                 'consignment_id' => $shipment->consignment_id,
                 'courier_status' => $shipment->courier_status,
-                'courier_status_label' => CourierParcelStatus::labelOf(null, $shipment->courier_status),
+                'courier_status_label' => $this->courierStatusLabel($shipment->courier_id, $shipment->courier_status),
                 'courier_synced_at' => $shipment->courier_synced_at?->toIso8601String(),
                 'status' => $shipment->status->value,
                 'status_label' => $shipment->status->label(),
@@ -565,6 +566,20 @@ class OrderPresenter
             $order->tax_mode === TaxMode::Inclusive,
             $order->cancelled_at !== null,
         );
+    }
+
+    /**
+     * SHIP2: the courier's status in words, read with the courier's own provider (Steadfast's
+     * `pending` is "on the way", Pathao's "booked").
+     */
+    private function courierStatusLabel(?string $courierId, ?string $status): ?string
+    {
+        if ($status === null || $status === '') {
+            return null;
+        }
+        $provider = $courierId === null ? null : ($this->couriers->find($courierId)['provider'] ?? null);
+
+        return CourierParcelStatus::labelOf(CourierProvider::tryFrom((string) $provider), $status);
     }
 
     /**

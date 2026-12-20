@@ -106,7 +106,7 @@ class FulfilmentTest extends TestCase
     {
         $list = $this->getJson('/api/v1/shipping/couriers')->assertOk()->json('data');
         $this->assertSame(['Pathao', 'Steadfast'], array_column($list, 'name'));
-        $this->assertSame(['id', 'name', 'phone', 'tracking_url_template', 'provider', 'api_connected', 'is_active', 'sort_order', 'webhook'], array_keys($list[0]));
+        $this->assertSame(['id', 'name', 'phone', 'tracking_url_template', 'provider', 'api_connected', 'is_active', 'sort_order', 'store_id', 'sandbox', 'webhook'], array_keys($list[0]));
 
         $this->postJson('/api/v1/shipping/couriers', ['name' => 'pathao'])->assertStatus(422)->assertJsonStructure(['error' => ['details' => ['name']]]);
         $this->postJson('/api/v1/shipping/couriers', ['name' => 'X', 'tracking_url_template' => 'https://x.test/track'])->assertStatus(422)->assertJsonStructure(['error' => ['details' => ['tracking_url_template']]]);

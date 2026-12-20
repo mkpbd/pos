@@ -198,16 +198,21 @@ export const courierSchema = z.object({
   is_active: z.boolean(),
   sort_order: z.number(wholeNumber).int(wholeNumber).min(0, wholeNumber),
   // SHIP1: '' = shipped by hand; the keys are write-only (empty = keep the saved ones).
-  provider: z.enum(['', 'steadfast']),
+  provider: z.enum(['', 'steadfast', 'pathao']),
   api_key: z.string().trim().max(200, maxChars(200)),
   secret_key: z.string().trim().max(200, maxChars(200)),
-})
+  // SHIP2: Pathao's pickup store (digits) and sandbox switch.
+  store_id: z.string().trim(),
+  sandbox: z.boolean(),
+}).refine((v) => v.provider !== 'pathao' || /^[1-9]\d{0,9}$/.test(v.store_id), { path: ['store_id'], ...say('shipping.error.storeId') })
 
 export type CourierValues = z.infer<typeof courierSchema>
-export const COURIER_FIELDS = ['name', 'phone', 'tracking_url_template', 'is_active', 'sort_order', 'provider', 'api_key', 'secret_key'] as const
+export const COURIER_FIELDS = ['name', 'phone', 'tracking_url_template', 'is_active', 'sort_order', 'provider', 'api_key', 'secret_key', 'store_id', 'sandbox'] as const
 
 /** SHIP1: Steadfast's public parcel tracking page, offered when linking a courier to Steadfast. */
 export const STEADFAST_TRACKING = 'https://steadfast.com.bd/t/{tracking}'
+/** SHIP2: Pathao's merchant tracking page by consignment id (the parcel's tracking number). */
+export const PATHAO_TRACKING = 'https://merchant.pathao.com/tracking?consignment_id={tracking}'
 
 export function toCourierValues(courier: Courier | null, nextSortOrder = 0): CourierValues {
   return {
@@ -219,6 +224,8 @@ export function toCourierValues(courier: Courier | null, nextSortOrder = 0): Cou
     provider: courier?.provider ?? '',
     api_key: '',
     secret_key: '',
+    store_id: courier?.store_id != null ? String(courier.store_id) : '',
+    sandbox: courier?.sandbox ?? false,
   }
 }
 
@@ -233,6 +240,7 @@ export function toCourierInput(v: CourierValues): CourierInput {
     // Empty keys are left out, so the saved ones stay.
     ...(v.provider && v.api_key ? { api_key: v.api_key } : {}),
     ...(v.provider && v.secret_key ? { secret_key: v.secret_key } : {}),
+    ...(v.provider === 'pathao' ? { store_id: Number(v.store_id), sandbox: v.sandbox } : {}),
   }
 }
 

@@ -160,6 +160,18 @@ export const shipping = {
   'shipping.courier.testOk': '{name} accepted the keys. Balance: {balance}.',
   'shipping.couriers.apiLinked': 'API linked',
   'shipping.couriers.apiMissingKeys': 'API keys missing',
+  // SHIP2: Pathao.
+  'shipping.courier.apiPathao': 'Pathao',
+  'shipping.courier.apiHintOnPathao': 'Pickup requests book each parcel with Pathao and mark the order shipped with its consignment id. Find the client id and secret in the Pathao merchant panel under Developers API. Pathao collects whole taka only.',
+  'shipping.courier.clientId': 'Client ID',
+  'shipping.courier.clientSecret': 'Client secret',
+  'shipping.courier.storeId': 'Pathao store ID',
+  'shipping.courier.storeIdHint': 'The store parcels are picked up from (Pathao merchant panel → Stores). The connection test lists your stores if this one is wrong.',
+  'shipping.courier.sandbox': 'Use Pathao\'s sandbox (test orders only)',
+  'shipping.courier.webhookHintPathao': 'For automatic delivery updates, add a webhook in the Pathao merchant panel with this callback URL and secret. Statuses are also checked every half hour.',
+  'shipping.courier.webhookSecret': 'Webhook secret',
+  'shipping.courier.testOkStore': '{name} accepted the keys. Pickup store: {store}.',
+  'shipping.error.storeId': 'Enter the Pathao store ID (numbers only).',
   'shipping.courier.save': 'Save courier',
   'shipping.courier.add': 'Add courier',
 

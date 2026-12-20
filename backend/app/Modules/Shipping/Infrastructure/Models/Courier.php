@@ -24,10 +24,11 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?string $api_key
  * @property ?string $secret_key
  * @property ?string $webhook_token
+ * @property ?array{store_id?: int, sandbox?: bool} $api_options SHIP2: non-secret provider settings (Pathao)
  * @property bool $is_active
  * @property int $sort_order
  */
-#[Fillable(['organization_id', 'name', 'phone', 'tracking_url_template', 'provider', 'api_key', 'secret_key', 'webhook_token', 'is_active', 'sort_order'])]
+#[Fillable(['organization_id', 'name', 'phone', 'tracking_url_template', 'provider', 'api_key', 'secret_key', 'webhook_token', 'api_options', 'is_active', 'sort_order'])]
 #[Hidden(['api_key', 'secret_key', 'webhook_token'])]
 class Courier extends Model
 {
@@ -47,12 +48,28 @@ class Courier extends Model
             'api_key' => 'encrypted',
             'secret_key' => 'encrypted',
             'webhook_token' => 'encrypted',
+            'api_options' => 'array',
         ];
     }
 
     /** SHIP1: parcels can be booked through the courier's API. */
     public function hasApi(): bool
     {
-        return $this->provider !== null && filled($this->api_key) && filled($this->secret_key);
+        return $this->provider !== null && filled($this->api_key) && filled($this->secret_key)
+            && (! $this->provider->needsStoreId() || $this->storeId() !== null);
+    }
+
+    /** SHIP2: the Pathao store parcels are picked up from. */
+    public function storeId(): ?int
+    {
+        $id = $this->api_options['store_id'] ?? null;
+
+        return is_int($id) && $id > 0 ? $id : null;
+    }
+
+    /** SHIP2: Pathao's sandbox instead of the live API. */
+    public function sandbox(): bool
+    {
+        return ($this->api_options['sandbox'] ?? false) === true;
     }
 }

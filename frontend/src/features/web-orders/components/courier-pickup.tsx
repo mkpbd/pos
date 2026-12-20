@@ -63,7 +63,7 @@ type Props = {
 
 /**
  * SHIP1: "Send to courier" for the selected processing orders: books each one with an API-linked
- * courier (Steadfast) and ships it. Shown only when such a courier exists. Selections above the
+ * courier (Steadfast, Pathao) and ships it. Shown only when such a courier exists. Selections above the
  * server's limit go in batches of 20, one after another, so every order reports back.
  */
 export function CourierPickupButton({ ids, onDone }: Props) {

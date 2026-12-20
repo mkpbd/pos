@@ -146,6 +146,12 @@ Serving the SPA and API from the **same origin** is required for Sanctum cookie 
 - **The scheduler must run:** `orders:courier-sync` (every 30 minutes, `withoutOverlapping`) reads the status of open booked parcels (at most once per 55 minutes each, shipped in the last 45 days, 200 per organization per run) — the backup for webhooks Steadfast did not send. Manual run: `php artisan orders:courier-sync` (`--limit=` per organization).
 - **Before using it live:** it was tested only against faked Steadfast responses. After the release, link the courier, press **Test connection** (shows the merchant balance), enter the webhook in the Steadfast merchant panel, then send **one** real order as a pickup request and check its tracking code and the courier status on the order page before sending orders from the board.
 
+**Courier API — Pathao (SHIP2):** `php artisan migrate` (`2027_01_24_100000_add_pathao_to_couriers`: `couriers.api_options` jsonb NULL and the provider CHECK widened to `pathao`). Additive; an older release keeps working on the new schema. No new permissions.
+- **Outbound HTTPS:** reach `https://api-hermes.pathao.com` (and `https://courier-api-sandbox.pathao.com` if a courier uses the sandbox). Optional `PATHAO_BASE_URL`, `PATHAO_SANDBOX_URL`, `PATHAO_TIMEOUT` (seconds, default 20); `php artisan optimize` and reload PHP-FPM after changing them.
+- **Cache:** the Pathao access token is kept in the application cache (Redis or the database store) until it expires; clearing the cache only forces a new login.
+- **Webhook:** Pathao calls the same `POST /api/v1/courier-webhooks/{courierId}` with header `X-Pathao-Signature` (the webhook secret shown in the courier dialog); the WAF / proxy must pass that header and the `202` answer's `X-Pathao-Merchant-Webhook-Integration-Secret` header unchanged.
+- **Before using it live:** tested only against faked Pathao responses. Link the courier (client id, secret, store id), press **Test connection** (names the store), add the webhook in the Pathao merchant panel, then book one real low-value order and watch its status. If **Check status** fails with a Pathao error, the status endpoint differs from the one assumed (`/orders/{id}/info`); the webhook still works.
+
 The store builder's canvas (B2) is a third built page that the admin editor loads in an iframe from the same origin. Map it before the `/admin/` fallback:
 
 ```nginx
