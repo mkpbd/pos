@@ -184,6 +184,7 @@ Storefront module:
 Geography module (**global** reference data — no `organization_id`, shared by every organization):
 - `geo_divisions` — id smallint (fixed 1–8, primary key), code varchar(8) unique (BBS geocode), name_en varchar(60), name_bn varchar(60).
 - `geo_districts` — id smallint (fixed 1–64, primary key), division_id → geo_divisions (`RESTRICT`, indexed), code varchar(8) unique (division code + district geocode), name_en, name_bn.
+- `geo_thanas` (TH1) — id bigint, district_id → geo_districts (`RESTRICT`), name_en varchar(60), name_bn varchar(60); unique `(district_id, name_en)`. Seeded by its migration with 560 rows: the 495 upazilas of the BBS list (via nuhil/bangladesh-geocode, MIT) plus the Dhaka and Chattogram city thanas. Reference data only: orders and addresses keep the thana as text in `area`.
 - Both are filled by the migration from `Geography/Infrastructure/Data/bangladesh.php` (8 divisions, 64 districts; 2018 government English spellings, official Bangla names). Fixed ids keep addresses meaningful when the data is reloaded. No upazila/thana table yet.
 
 CustomerAccounts module:
@@ -824,6 +825,7 @@ Migrations `2027_01_16_100000_add_loyalty_tiers_expiry_and_birthday` (Loyalty), 
 - `sms_otps` (organization, phone, purpose `login|checkout|verify_phone` CHECK, `code_hash` HMAC-SHA256, attempts, expires / consumed at, IP; index organization + phone + purpose + created). Pruned after a day.
 - `customer_accounts`: `email` and `password` nullable, `phone_verified_at`; unique `(organization_id, phone) WHERE phone_verified_at IS NOT NULL` (two accounts may have typed the same number; only one can own it).
 - `storefront_settings`: `checkout_email` `required|optional|hidden` (default `optional`) and `checkout_phone_verification` `off|cod|all` CHECKs. `promotion_redemptions.phone` + index `(promotion_id, phone)`.
+- `storefront_settings` (TH1, `2027_01_24_100100_add_checkout_address_settings_to_storefront`): `checkout_division` varchar(8) default `optional` (`required|optional|hidden`), `checkout_postcode` varchar(8) default `optional` (`optional|hidden`), `checkout_area` varchar(4) default `list` (`list|text`); PostgreSQL CHECK `storefront_settings_checkout_address_check`.
 
 ### Stock operations ST1 (implemented)
 

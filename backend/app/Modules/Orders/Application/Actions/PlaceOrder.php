@@ -557,8 +557,9 @@ class PlaceOrder
         }
 
         $address = $data['address'];
-        $divisionId = (int) $address['division_id'];
         $districtId = (int) $address['district_id'];
+        // TH1: without a division (optional or hidden at checkout) the district's own is used.
+        $divisionId = isset($address['division_id']) ? (int) $address['division_id'] : ($this->geo->divisionOf($districtId) ?? 0);
         if (! $this->geo->districtInDivision($districtId, $divisionId)) {
             throw ValidationException::withMessages(['address.district_id' => ['The district is not in the selected division.']]);
         }
@@ -592,7 +593,7 @@ class PlaceOrder
             $this->addresses->create($customerId, [
                 'recipient_name' => $address['recipient_name'],
                 'phone' => $address['phone'],
-                'division_id' => (int) $address['division_id'],
+                'division_id' => isset($address['division_id']) ? (int) $address['division_id'] : $this->geo->divisionOf((int) $address['district_id']),
                 'district_id' => (int) $address['district_id'],
                 'area' => $address['area'],
                 'address_line' => $address['address_line'],

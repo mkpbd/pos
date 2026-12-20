@@ -4,7 +4,7 @@ import { storeApi } from '../http'
 import { useLocale } from '../i18n/locale'
 import { useNotice } from '../notices'
 import { accountKeys, customerKeys, localized, setLocalizedData } from '../store-keys'
-import type { AddressInput, Customer, CustomerAddress, GeoDistrict, GeoDivision, PhoneCodeSent, PhoneSignInResult, SignInResult } from '../types'
+import type { AddressInput, Customer, CustomerAddress, GeoDistrict, GeoDivision, GeoThana, PhoneCodeSent, PhoneSignInResult, SignInResult } from '../types'
 import { clearLocalWishlist, readLocalWishlist } from '../wishlist/local-wishlist'
 
 /** The signed-in customer, null for guests (GET /store/account/me also issues the CSRF cookie). */
@@ -298,12 +298,24 @@ export function useDivisionsQuery() {
   })
 }
 
-export function useDistrictsQuery(divisionId: string) {
+/** Districts of a division; TH1: with `all`, every district while no division is chosen. */
+export function useDistrictsQuery(divisionId: string, all = false) {
   const { locale } = useLocale()
   return useQuery({
     queryKey: localized(customerKeys.districts(divisionId), locale),
-    queryFn: ({ signal }) => storeApi.get<GeoDistrict[]>('/store/geo/districts', { signal, query: { division: divisionId } }).then((r) => r.data),
-    enabled: divisionId !== '',
+    queryFn: ({ signal }) => storeApi.get<GeoDistrict[]>('/store/geo/districts', { signal, query: divisionId === '' ? {} : { division: divisionId } }).then((r) => r.data),
+    enabled: divisionId !== '' || all,
+    staleTime: Infinity,
+  })
+}
+
+/** TH1: the upazilas and city thanas of a district. */
+export function useThanasQuery(districtId: string, enabled: boolean) {
+  const { locale } = useLocale()
+  return useQuery({
+    queryKey: localized(customerKeys.thanas(districtId), locale),
+    queryFn: ({ signal }) => storeApi.get<GeoThana[]>('/store/geo/thanas', { signal, query: { district: districtId } }).then((r) => r.data),
+    enabled: enabled && districtId !== '',
     staleTime: Infinity,
   })
 }

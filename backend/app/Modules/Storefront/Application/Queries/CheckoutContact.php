@@ -11,6 +11,7 @@ use App\Modules\Sms\Application\Contracts\SmsSender;
  * code (`off` | `cod` | `all`). The phone check is effective only while the organization
  * can send codes (SmsSender::otpReady): when SMS stops working, checkout goes on without it
  * instead of blocking every order. `phone_login`: shoppers can sign in with a code.
+ * TH1: the address fields — division, postcode and how the area is entered.
  */
 class CheckoutContact
 {
@@ -23,6 +24,24 @@ class CheckoutContact
     public function emailMode(): string
     {
         return $this->config->settings()->checkout_email ?? 'optional';
+    }
+
+    /** TH1: required | optional | hidden. */
+    public function divisionMode(): string
+    {
+        return $this->config->settings()->checkout_division ?? 'optional';
+    }
+
+    /** TH1: optional | hidden. */
+    public function postcodeMode(): string
+    {
+        return $this->config->settings()->checkout_postcode ?? 'optional';
+    }
+
+    /** TH1: list | text. */
+    public function areaMode(): string
+    {
+        return $this->config->settings()->checkout_area ?? 'list';
     }
 
     public function phoneVerification(): string

@@ -109,7 +109,7 @@ class CheckoutContactTest extends TestCase
         $this->asVisitor();
 
         $this->browse('GET', $this->storeUrl('bootstrap'))->assertOk()
-            ->assertJsonPath('data.checkout', ['email' => 'hidden', 'phone_verification' => 'cod'])
+            ->assertJsonPath('data.checkout', ['email' => 'hidden', 'phone_verification' => 'cod', 'division' => 'optional', 'postcode' => 'optional', 'area' => 'list'])
             ->assertJsonPath('data.account', ['phone_login' => true]);
         $options = $this->browse('GET', $this->storeUrl('checkout/options'))->assertOk()->json('data');
         $this->assertSame(['hidden', 'cod', true], [$options['email_field'], $options['phone_verification'], $options['phone_login']]);
@@ -117,7 +117,7 @@ class CheckoutContactTest extends TestCase
         // SMS stops working: the check is off for shoppers (orders are not blocked), no phone sign-in.
         $this->sms->otpReady = false;
         $this->browse('GET', $this->storeUrl('bootstrap'))->assertOk()
-            ->assertJsonPath('data.checkout', ['email' => 'hidden', 'phone_verification' => 'off'])
+            ->assertJsonPath('data.checkout', ['email' => 'hidden', 'phone_verification' => 'off', 'division' => 'optional', 'postcode' => 'optional', 'area' => 'list'])
             ->assertJsonPath('data.account', ['phone_login' => false]);
         $this->browse('GET', $this->storeUrl('checkout/options'))->assertJsonPath('data.phone_verification', 'off')->assertJsonPath('data.phone_login', false);
     }

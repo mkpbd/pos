@@ -250,7 +250,14 @@ export type StorefrontBootstrap = {
   /** AI2b: the shopper support assistant; absent / null / `enabled: false` = no chat button. */
   assistant?: StoreAssistantBootstrap | null
   /** BD1a: the checkout's e-mail field and SMS-code check of the mobile number; absent = e-mail required, no check. */
-  checkout?: { email: CheckoutEmailMode; phone_verification: PhoneVerificationMode }
+  checkout?: {
+    email: CheckoutEmailMode
+    phone_verification: PhoneVerificationMode
+    /** TH1: the address fields; absent (older server) = division required, postcode asked, area typed. */
+    division?: CheckoutDivisionMode
+    postcode?: CheckoutPostcodeMode
+    area?: CheckoutAreaMode
+  }
   /** BD1a: `phone_login` = shoppers can sign in with a code sent to their mobile (SMS gateway ready). */
   account?: { phone_login: boolean }
   /** BD1c: the store's ad pixels (public ids only); null / absent = none. Never loaded in a preview. */
@@ -673,6 +680,14 @@ export type PhoneSignInResult = { status: 'signed_in'; customer: Customer; merge
 
 /** BD1a: the e-mail field at checkout, and when the mobile number must be confirmed with an SMS code. */
 export type CheckoutEmailMode = 'required' | 'optional' | 'hidden'
+
+/** TH1: the division at checkout; without one the server takes the district's. */
+export type CheckoutDivisionMode = 'required' | 'optional' | 'hidden'
+
+export type CheckoutPostcodeMode = 'optional' | 'hidden'
+
+/** TH1: `list` = the district's upazilas and thanas to choose from (or typed under "Other"); `text` = typed. */
+export type CheckoutAreaMode = 'list' | 'text'
 export type PhoneVerificationMode = 'off' | 'cod' | 'all'
 
 export type GeoId = string | number
@@ -680,6 +695,9 @@ export type GeoId = string | number
 export type GeoDivision = { id: GeoId; name: string; name_bn: string | null }
 
 export type GeoDistrict = { id: GeoId; division_id: GeoId; name: string; name_bn: string | null }
+
+/** TH1: an upazila or city thana of a district. */
+export type GeoThana = { id: GeoId; name: string; name_bn: string | null }
 
 export type CustomerAddress = {
   id: string
@@ -913,7 +931,8 @@ export type CheckoutPreview = {
 export type CheckoutAddressInput = {
   recipient_name: string
   phone: string
-  division_id: GeoId
+  /** TH1: left out when not chosen (the server takes the district's). */
+  division_id?: GeoId
   district_id: GeoId
   area?: string
   /** BD2a: the chosen area of a district that has areas (then `area` is left out). */

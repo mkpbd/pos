@@ -36,7 +36,8 @@ use Carbon\CarbonImmutable;
  * AI2b: `assistant` {enabled (the store's switch AND AI available for the organization), name,
  * greeting (this language), handoff, handoff_url} — computed outside the content cache (the AI
  * switch is not storefront content); never limits or usage.
- * BD1a: `checkout` {email: required|optional|hidden, phone_verification: off|cod|all} and
+ * BD1a: `checkout` {email: required|optional|hidden, phone_verification: off|cod|all,
+ * TH1 division: required|optional|hidden, postcode: optional|hidden, area: list|text} and
  * `account` {phone_login} (CheckoutContact; outside the content cache — they follow the SMS
  * set-up too).
  * BD1c: `tracking` {meta_pixel_id, ga4_measurement_id, tiktok_pixel_id} | null (StoreTracking,
@@ -86,7 +87,14 @@ class StorefrontBootstrap
     {
         return [
             'assistant' => $this->assistant(),
-            'checkout' => ['email' => $this->contact->emailMode(), 'phone_verification' => $this->contact->phoneVerification()],
+            'checkout' => [
+                'email' => $this->contact->emailMode(),
+                'phone_verification' => $this->contact->phoneVerification(),
+                // TH1.
+                'division' => $this->contact->divisionMode(),
+                'postcode' => $this->contact->postcodeMode(),
+                'area' => $this->contact->areaMode(),
+            ],
             'account' => ['phone_login' => $this->contact->phoneLogin()],
             // BD1c: the ad pixels (public ids only).
             'tracking' => $this->tracking(),

@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { BD_MOBILE, bdPhoneFrom, normalizeBdPhone } from '../account/schemas'
 import type { MessageKey } from '../i18n/en'
 import { isPlaceableMethod } from '../payments/manual-methods'
-import type { CheckoutEmailMode, CheckoutPreviewInput, Customer, CustomerAddress, Fulfilment, GeoId, PaymentMethodCode, PhoneVerificationMode, PlaceOrderInput } from '../types'
+import type { CheckoutDivisionMode, CheckoutEmailMode, CheckoutPostcodeMode, CheckoutPreviewInput, Customer, CustomerAddress, Fulfilment, GeoId, PaymentMethodCode, PhoneVerificationMode, PlaceOrderInput } from '../types'
 
 /** The "New address" choice of the address radio list (the other choices are address ids). */
 export const NEW_ADDRESS = 'new'
@@ -31,9 +31,10 @@ const emailFor = (mode: CheckoutEmailMode) =>
  * The checkout form. Client checks give a quick answer; the server has the final say (its
  * 422 field errors land on these fields through SERVER_FIELDS). The inline address is only
  * checked when "New address" is chosen (always for guests). BD1a: the e-mail is required,
- * optional or not asked for, as the store chose.
+ * optional or not asked for, as the store chose. TH1: so are the division (required unless
+ * the store says otherwise) and the postcode.
  */
-export const checkoutSchemaFor = (emailMode: CheckoutEmailMode, options: { areas?: boolean } = {}) => z
+export const checkoutSchemaFor = (emailMode: CheckoutEmailMode, options: { areas?: boolean; division?: CheckoutDivisionMode; postcode?: CheckoutPostcodeMode } = {}) => z
   .object({
     name: z.string().trim().min(2, m('checkout.validation.name')).max(120, m('checkout.validation.max120')),
     email: emailFor(emailMode),
@@ -72,7 +73,7 @@ export const checkoutSchemaFor = (emailMode: CheckoutEmailMode, options: { areas
     const phone = values.address_phone.trim()
     if (phone === '') issue('address_phone', 'checkout.validation.addressPhoneRequired')
     else if (!BD_MOBILE.test(normalizeBdPhone(phone))) issue('address_phone', 'checkout.validation.phoneInvalid')
-    if (values.division_id === '') issue('division_id', 'checkout.validation.division')
+    if (values.division_id === '' && (options.division ?? 'required') === 'required') issue('division_id', 'checkout.validation.division')
     if (values.district_id === '') issue('district_id', 'checkout.validation.district')
     const area = values.area.trim()
     if (options.areas) {
@@ -82,7 +83,7 @@ export const checkoutSchemaFor = (emailMode: CheckoutEmailMode, options: { areas
     const line = values.address_line.trim()
     if (line.length < 3) issue('address_line', 'checkout.validation.addressLine')
     else if (line.length > 255) issue('address_line', 'checkout.validation.max255')
-    if (values.postcode.trim() !== '' && !/^\d{4}$/.test(values.postcode.trim())) issue('postcode', 'checkout.validation.postcode')
+    if (options.postcode !== 'hidden' && values.postcode.trim() !== '' && !/^\d{4}$/.test(values.postcode.trim())) issue('postcode', 'checkout.validation.postcode')
   })
 
 /** The form with the e-mail required (the behaviour before BD1a). */
@@ -185,7 +186,7 @@ export function toPreviewInput(
   }
   if (values.address_choice && values.address_choice !== NEW_ADDRESS) input.shipping_address_id = values.address_choice
   else if (values.district_id) {
-    input.address = { division_id: geoId('division', values.division_id), district_id: geoId('district', values.district_id) }
+    input.address = { ...(values.division_id ? { division_id: geoId('division', values.division_id) } : {}), district_id: geoId('district', values.district_id) }
     // BD2a: the area changes the delivery fee.
     if (values.area_id) input.address.area_id = values.area_id
   }
@@ -211,7 +212,7 @@ export function isAccountVerifiedPhone(customer: Customer | null, phone: string)
 }
 
 /** The body of POST /store/checkout from validated values and the total the shopper saw. */
-export function toPlaceInput(values: CheckoutValues, expectedTotal: string, options: { signedIn: boolean; geoId?: GeoIdLookup; emailMode?: CheckoutEmailMode }): PlaceOrderInput {
+export function toPlaceInput(values: CheckoutValues, expectedTotal: string, options: { signedIn: boolean; geoId?: GeoIdLookup; emailMode?: CheckoutEmailMode; postcode?: CheckoutPostcodeMode }): PlaceOrderInput {
   const geoId = options.geoId ?? asIs
   const emailMode = options.emailMode ?? 'required'
   const email = values.email.trim()
@@ -235,13 +236,14 @@ export function toPlaceInput(values: CheckoutValues, expectedTotal: string, opti
     input.address = {
       recipient_name: values.recipient_name.trim(),
       phone: normalizeBdPhone(values.address_phone.trim()),
-      division_id: geoId('division', values.division_id),
+      // TH1: no division chosen → the server takes the district's.
+      ...(values.division_id ? { division_id: geoId('division', values.division_id) } : {}),
       district_id: geoId('district', values.district_id),
       address_line: values.address_line.trim(),
     }
     if (values.area_id) input.address.area_id = values.area_id
     else if (values.area.trim()) input.address.area = values.area.trim()
-    if (values.postcode.trim()) input.address.postcode = values.postcode.trim()
+    if (options.postcode !== 'hidden' && values.postcode.trim()) input.address.postcode = values.postcode.trim()
     if (options.signedIn) input.save_address = values.save_address
   }
   if (notes) input.notes = notes

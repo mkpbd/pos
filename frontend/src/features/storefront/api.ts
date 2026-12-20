@@ -47,6 +47,12 @@ export type StorefrontSettings = {
   checkout_email?: CheckoutEmailMode
   /** BD1a: confirm the shopper's mobile number with an SMS code (default off). */
   checkout_phone_verification?: CheckoutPhoneVerification
+  /** TH1: the division field at checkout (default optional: worked out from the district). */
+  checkout_division?: CheckoutDivisionMode
+  /** TH1: the postcode field at checkout (default optional). */
+  checkout_postcode?: CheckoutPostcodeMode
+  /** TH1: area as a thana list of the district (default) or typed text. */
+  checkout_area?: CheckoutAreaMode
   /** BD1a (read-only): SMS is on and can send order messages. */
   sms_ready?: boolean
   /** BD1a (read-only): SMS can send sign-in / checkout codes; needed for phone verification. */
@@ -86,6 +92,9 @@ export type CodAdvanceAmount = 'delivery' | 'fixed'
 export type StoreLocale = 'en' | 'bn'
 export type CheckoutEmailMode = 'required' | 'optional' | 'hidden'
 export type CheckoutPhoneVerification = 'off' | 'cod' | 'all'
+export type CheckoutDivisionMode = 'required' | 'optional' | 'hidden'
+export type CheckoutPostcodeMode = 'optional' | 'hidden'
+export type CheckoutAreaMode = 'list' | 'text'
 
 export type StorefrontDomain = {
   id: string
@@ -451,6 +460,9 @@ export function useSaveStorefrontSettingsMutation() {
           | 'whatsapp_chat_button'
           | 'checkout_email'
           | 'checkout_phone_verification'
+          | 'checkout_division'
+          | 'checkout_postcode'
+          | 'checkout_area'
           | 'cod_review'
           | 'cod_review_min_success_rate'
           | 'cod_review_new_numbers'

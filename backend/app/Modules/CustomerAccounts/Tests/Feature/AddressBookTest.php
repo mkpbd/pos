@@ -100,7 +100,13 @@ class AddressBookTest extends TestCase
 
         $this->browse('PATCH', self::URL.'/'.$created['id'], ['district_id' => $this->gazipur, 'phone' => '8801912345678'])->assertOk()
             ->assertJsonPath('data.district.name', 'Gazipur')->assertJsonPath('data.phone', '01912345678')->assertJsonPath('data.area', 'Dhanmondi');
-        $this->browse('PATCH', self::URL.'/'.$created['id'], ['district_id' => $this->sylhetDistrict])->assertStatus(422);
+        $this->browse('PATCH', self::URL.'/'.$created['id'], ['district_id' => $this->sylhetDistrict, 'division_id' => $this->dhakaDivision])->assertStatus(422);
+        // TH1: a district without a division takes its own.
+        $this->browse('PATCH', self::URL.'/'.$created['id'], ['district_id' => $this->sylhetDistrict])->assertOk()
+            ->assertJsonPath('data.district.name', 'Sylhet')->assertJsonPath('data.division.name', 'Sylhet');
+        $address = $this->address(['phone' => '01712345678']);
+        unset($address['division_id']);
+        $this->browse('POST', self::URL, $address)->assertCreated()->assertJsonPath('data.division', ['id' => $this->dhakaDivision, 'name' => 'Dhaka']);
 
         // Blank optional fields arrive as null.
         $this->browse('POST', self::URL, $this->address(['label' => null, 'postcode' => null, 'phone' => '01712345678']))->assertCreated()

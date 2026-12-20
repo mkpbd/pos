@@ -27,6 +27,8 @@ class SaveStorefrontSettings
         'assistant_enabled', 'assistant_name', 'assistant_greeting', 'assistant_translations', 'assistant_daily_limit', 'assistant_handoff',
         // BD1a.
         'checkout_email', 'checkout_phone_verification',
+        // TH1.
+        'checkout_division', 'checkout_postcode', 'checkout_area',
         // BD1b.
         'cod_review', 'cod_review_min_success_rate', 'cod_review_new_numbers',
         // BD1c.
@@ -60,7 +62,7 @@ class SaveStorefrontSettings
      * BD2b: `cart_reminders` and `cart_reminder_after_hours` (1–72) — the abandoned-cart reminders
      * of `cart:reminders`; `email_shipped` / `email_delivered` — the shopper's order e-mails.
      *
-     * @param  array{cart_reminders?: bool, cart_reminder_after_hours?: int, email_shipped?: bool, email_delivered?: bool, cod_advance?: string, cod_advance_amount?: string, cod_advance_fixed?: ?string, cod_advance_hold_hours?: int, cod_review?: string, cod_review_min_success_rate?: int, cod_review_new_numbers?: bool, checkout_email?: string, checkout_phone_verification?: string, is_enabled?: bool, site_name?: string, meta_description?: ?string, fulfilment_store_id?: ?string, guest_checkout_enabled?: bool, return_window_days?: int, allow_indexing?: bool, bangla_enabled?: bool, default_locale?: string, bangla_digits?: bool, share_buttons?: bool, whatsapp_number?: ?string, whatsapp_order_button?: bool, whatsapp_chat_button?: bool, assistant?: array<string, mixed>}  $attributes
+     * @param  array{cart_reminders?: bool, cart_reminder_after_hours?: int, email_shipped?: bool, email_delivered?: bool, cod_advance?: string, cod_advance_amount?: string, cod_advance_fixed?: ?string, cod_advance_hold_hours?: int, cod_review?: string, cod_review_min_success_rate?: int, cod_review_new_numbers?: bool, checkout_email?: string, checkout_phone_verification?: string, checkout_division?: string, checkout_postcode?: string, checkout_area?: string, is_enabled?: bool, site_name?: string, meta_description?: ?string, fulfilment_store_id?: ?string, guest_checkout_enabled?: bool, return_window_days?: int, allow_indexing?: bool, bangla_enabled?: bool, default_locale?: string, bangla_digits?: bool, share_buttons?: bool, whatsapp_number?: ?string, whatsapp_order_button?: bool, whatsapp_chat_button?: bool, assistant?: array<string, mixed>}  $attributes
      */
     public function __invoke(array $attributes): StorefrontSettings
     {

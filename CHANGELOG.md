@@ -4,6 +4,15 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Online store: checkout address fields set by the store, thana chosen from a list (TH1)
+
+- *Online store → Settings → Checkout* has three new settings: **Division at checkout** (optional — the default —, required or hidden), **Thana at checkout** (choose from a list — the default — or typed by hand) and **Postcode at checkout** (optional or hidden).
+- At checkout the shopper can pick the district straight away; the division is worked out from the district when it is optional or hidden. With the list, a **Thana / upazila** drop-down shows the district's thanas; **Other (type it)** opens a field for an area not listed. The street address is always typed by hand.
+- New reference table `geo_thanas` (560 rows: the 495 upazilas of the BBS list via nuhil/bangladesh-geocode, MIT, plus the Dhaka and Chattogram city thanas) and endpoints `GET /store/geo/thanas?district=` and `GET /geography/thanas?district=`. Orders and saved addresses still keep the thana as text in `area`.
+- `address.division_id` is now optional when placing an order (needed only when the store sets the division to required) and when saving an address in the account; left out, the district's division is used. A hidden postcode is dropped.
+- Database: migrations `2027_01_24_100000_create_geo_thanas_table` (new table + seed) and `2027_01_24_100100_add_checkout_address_settings_to_storefront` (three columns with defaults and a CHECK).
+- A server that does not send the new settings keeps the old checkout form (division first, area typed). The account address book and the landing-page order form keep their division-first fields.
+
 ### Online store: Steadfast courier API — pickup requests and automatic delivery updates (SHIP1)
 
 - A courier can be linked to its merchant API under *Online store → Shipping → Couriers* (**Courier API**: Steadfast) with its API key and secret key. The keys are write-only and encrypted; **Test connection** checks them (shows the merchant balance). The dialog shows the webhook URL and token to enter in the Steadfast panel.

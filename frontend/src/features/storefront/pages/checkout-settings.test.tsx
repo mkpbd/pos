@@ -210,3 +210,43 @@ describe('checkout contact settings (BD1a)', () => {
     expect(screen.getByRole('combobox', { name: 'Check the phone with an SMS code' })).toBeDisabled()
   })
 })
+
+describe('checkout address settings (TH1)', () => {
+  it('saves the division, thana and postcode fields', async () => {
+    const user = userEvent.setup()
+    const patches: unknown[] = []
+    let current: Record<string, unknown> = { ...settings(true), checkout_division: 'optional', checkout_postcode: 'optional', checkout_area: 'list' }
+    mockApi({
+      'GET /auth/me': ok(makeCurrentUser({ permissions: ['storefront.view', 'storefront.manage'] })),
+      'GET /storefront/settings': () => ok(current),
+      'GET /storefront/domains': ok([]),
+      'GET /branches': ok([], { pagination: { current_page: 1, per_page: 100, total: 0, last_page: 1 } }),
+      'PATCH /storefront/settings': (init) => {
+        const body = JSON.parse(String(init.body)) as Record<string, unknown>
+        patches.push(body)
+        current = { ...current, ...body }
+        return ok(current)
+      },
+    })
+    renderRoutes(routes, '/storefront')
+
+    const division = await screen.findByRole('combobox', { name: 'Division at checkout' })
+    expect(division).toHaveTextContent('Optional')
+    expect(division).toHaveAccessibleDescription(/worked out from the district/)
+    await user.click(division)
+    await user.click(await screen.findByRole('option', { name: 'Hidden' }))
+    await waitFor(() => expect(patches).toEqual([{ checkout_division: 'hidden' }]))
+
+    const thana = screen.getByRole('combobox', { name: 'Thana at checkout' })
+    expect(thana).toHaveTextContent('Choose from a list')
+    await user.click(thana)
+    await user.click(await screen.findByRole('option', { name: 'Typed by hand' }))
+    await waitFor(() => expect(patches[1]).toEqual({ checkout_area: 'text' }))
+
+    const postcode = screen.getByRole('combobox', { name: 'Postcode at checkout' })
+    await user.click(postcode)
+    await user.click(await screen.findByRole('option', { name: 'Hidden' }))
+    await waitFor(() => expect(patches[2]).toEqual({ checkout_postcode: 'hidden' }))
+    await waitFor(() => expect(postcode).toHaveAccessibleDescription('No postcode field.'))
+  })
+})

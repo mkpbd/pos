@@ -207,7 +207,8 @@ class StoreCheckoutController
             'address' => [$addressRule, 'array'],
             'address.recipient_name' => [$addressRule, 'string', 'max:120'],
             'address.phone' => [$addressRule, ...$mobile],
-            'address.division_id' => [$addressRule, 'integer', 'exists:geo_divisions,id'],
+            // TH1: unless the store requires it, the division may be left out (taken from the district).
+            'address.division_id' => [$this->contact->divisionMode() === 'required' ? $addressRule : 'sometimes', 'nullable', 'integer', 'exists:geo_divisions,id'],
             'address.district_id' => [$addressRule, 'integer', 'exists:geo_districts,id'],
             'address.area' => ['sometimes', 'nullable', 'string', 'max:100'],
             // BD2a: a delivery area of the district — required when the district has active areas.
@@ -242,6 +243,13 @@ class StoreCheckoutController
             if (isset($data['address'][$key]) && is_string($data['address'][$key])) {
                 $data['address'][$key] = trim($data['address'][$key]) === '' ? null : trim($data['address'][$key]);
             }
+        }
+        // TH1: a hidden field is not taken from the request.
+        if (isset($data['address']) && $this->contact->postcodeMode() === 'hidden') {
+            $data['address']['postcode'] = null;
+        }
+        if (isset($data['address']) && $this->contact->divisionMode() === 'hidden') {
+            $data['address']['division_id'] = null;
         }
 
         // BD1a: before any stock or locking work.

@@ -51,11 +51,14 @@ class CustomerAddressBook
     }
 
     /**
-     * @param  array{label?: ?string, recipient_name: string, phone: string, division_id: int, district_id: int, area: string, address_line: string, postcode?: ?string, is_default_shipping?: bool, is_default_billing?: bool}  $data
+     * TH1: without `division_id` the district's own division is used.
+     *
+     * @param  array{label?: ?string, recipient_name: string, phone: string, division_id?: ?int, district_id: int, area: string, address_line: string, postcode?: ?string, is_default_shipping?: bool, is_default_billing?: bool}  $data
      * @return AddressView
      */
     public function create(string $customerId, array $data): array
     {
+        $data = $this->withDivision($data);
         $this->assertDistrict((int) $data['division_id'], (int) $data['district_id']);
 
         $address = DB::transaction(function () use ($customerId, $data) {
@@ -90,6 +93,8 @@ class CustomerAddressBook
             /** @var CustomerAddress $address */
             $address = $this->query($customerId)->lockForUpdate()->findOrFail($addressId);
 
+            // TH1: a new district without a division takes its own.
+            $data = isset($data['district_id']) ? $this->withDivision($data) : $data;
             $this->assertDistrict((int) ($data['division_id'] ?? $address->division_id), (int) ($data['district_id'] ?? $address->district_id));
             $address->fill($this->attributes($data));
             // The default shipping address can only change by choosing another one.
@@ -150,6 +155,19 @@ class CustomerAddressBook
                 $this->query($customerId)->whereKeyNot($address->id)->where($flag, true)->update([$flag => false]);
             }
         }
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function withDivision(array $data): array
+    {
+        if (($data['division_id'] ?? null) === null && isset($data['district_id'])) {
+            $data['division_id'] = $this->geo->divisionOf((int) $data['district_id']) ?? 0;
+        }
+
+        return $data;
     }
 
     private function assertDistrict(int $divisionId, int $districtId): void

@@ -34,6 +34,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?string $assistant_handoff whatsapp | contact | none (null = WhatsApp when a number is set, else contact; AI2b)
  * @property string $checkout_email the customer e-mail at checkout: required | optional | hidden (BD1a)
  * @property string $checkout_phone_verification SMS code check of the mobile number: off | cod | all (BD1a)
+ * @property string $checkout_division the division field at checkout: required | optional | hidden (TH1)
+ * @property string $checkout_postcode the postcode field at checkout: optional | hidden (TH1)
+ * @property string $checkout_area the area at checkout: list (upazilas and thanas, or typed) | text (TH1)
  * @property string $cod_review cash-on-delivery orders held for a confirmation call: off | risky | all (BD1b)
  * @property int $cod_review_min_success_rate `risky`: numbers below this delivery success rate (%) are held (BD1b)
  * @property bool $cod_review_new_numbers `risky`: also hold numbers without a delivered order (BD1b)
@@ -50,6 +53,8 @@ use Illuminate\Database\Eloquent\Model;
     'share_buttons', 'whatsapp_number', 'whatsapp_order_button', 'whatsapp_chat_button',
     'assistant_enabled', 'assistant_name', 'assistant_greeting', 'assistant_translations', 'assistant_daily_limit', 'assistant_handoff',
     'checkout_email', 'checkout_phone_verification',
+    // TH1.
+    'checkout_division', 'checkout_postcode', 'checkout_area',
     'cod_review', 'cod_review_min_success_rate', 'cod_review_new_numbers',
     'cod_advance', 'cod_advance_amount', 'cod_advance_fixed', 'cod_advance_hold_hours',
     'cart_reminders', 'cart_reminder_after_hours', 'email_shipped', 'email_delivered'])]
@@ -59,6 +64,15 @@ class StorefrontSettings extends Model
 
     /** BD1a: the customer e-mail field at checkout. */
     public const CHECKOUT_EMAIL_MODES = ['required', 'optional', 'hidden'];
+
+    /** TH1: the division field at checkout. */
+    public const CHECKOUT_DIVISION_MODES = ['required', 'optional', 'hidden'];
+
+    /** TH1: the postcode field at checkout. */
+    public const CHECKOUT_POSTCODE_MODES = ['optional', 'hidden'];
+
+    /** TH1: the area at checkout — chosen from the district's upazilas and thanas, or typed. */
+    public const CHECKOUT_AREA_MODES = ['list', 'text'];
 
     /** BD1a: which orders need the mobile number checked with an SMS code. */
     public const PHONE_VERIFICATION_MODES = ['off', 'cod', 'all'];
@@ -89,6 +103,9 @@ class StorefrontSettings extends Model
         'assistant_daily_limit' => 200,
         'checkout_email' => 'optional',
         'checkout_phone_verification' => 'off',
+        'checkout_division' => 'optional',
+        'checkout_postcode' => 'optional',
+        'checkout_area' => 'list',
         'cod_review' => 'off',
         'cod_review_min_success_rate' => 70,
         'cod_review_new_numbers' => false,

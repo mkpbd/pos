@@ -40,6 +40,19 @@ class StoreGeoController
     }
 
     /**
+     * Thanas
+     *
+     * TH1: upazilas and city thanas of `district` (id, required), by name (English, or Bangla
+     * with `lang=bn`). The checkout's area list; shoppers may still type an area not listed.
+     */
+    public function thanas(Request $request, GeoDirectory $geo, LocaleContext $locale): JsonResponse
+    {
+        $district = (int) $request->validate(['district' => ['required', 'integer', 'min:1']])['district'];
+
+        return $this->cached(ApiResponse::success($this->localize($geo->thanas($district), $locale->current())));
+    }
+
+    /**
      * @param  list<array{name: string, name_bn: string}>  $rows  by English name
      * @return list<array<string, mixed>>
      */

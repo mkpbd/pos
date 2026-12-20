@@ -5,7 +5,7 @@ namespace App\Modules\CustomerAccounts\Presentation\Http\Requests;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * POST: every field except label, postcode and the default flags is required.
+ * POST: every field except label, division, postcode and the default flags is required.
  * PATCH: any subset.
  */
 class SaveAddressRequest extends FormRequest
@@ -28,7 +28,8 @@ class SaveAddressRequest extends FormRequest
             'label' => ['sometimes', 'nullable', 'string', 'max:40'],
             'recipient_name' => [$required, 'string', 'max:120'],
             'phone' => [$required, ...$this->mobileRule()],
-            'division_id' => [$required, 'integer', 'exists:geo_divisions,id'],
+            // TH1: optional; the district's own division is used without it.
+            'division_id' => ['sometimes', 'nullable', 'integer', 'exists:geo_divisions,id'],
             'district_id' => [$required, 'integer', 'exists:geo_districts,id'],
             'area' => [$required, 'string', 'max:100'],
             'address_line' => [$required, 'string', 'max:255'],

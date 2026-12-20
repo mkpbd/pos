@@ -29,6 +29,20 @@ class DatabaseGeoDirectory implements GeoDirectory
         return DB::table('geo_districts')->where('id', $districtId)->where('division_id', $divisionId)->exists();
     }
 
+    public function divisionOf(int $districtId): ?int
+    {
+        $id = DB::table('geo_districts')->where('id', $districtId)->value('division_id');
+
+        return $id === null ? null : (int) $id;
+    }
+
+    public function thanas(int $districtId): array
+    {
+        return DB::table('geo_thanas')->where('district_id', $districtId)->orderBy('name_en')->get(['id', 'name_en', 'name_bn'])
+            ->map(fn (object $row) => ['id' => (int) $row->id, 'name' => $row->name_en, 'name_bn' => $row->name_bn])
+            ->all();
+    }
+
     public function names(array $divisionIds, array $districtIds): array
     {
         return [

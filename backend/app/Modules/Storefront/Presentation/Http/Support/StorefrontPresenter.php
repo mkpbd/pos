@@ -51,6 +51,9 @@ final class StorefrontPresenter
             // BD1a: the contact fields of the checkout.
             'checkout_email' => $s->checkout_email ?? 'optional',
             'checkout_phone_verification' => $s->checkout_phone_verification ?? 'off',
+            'checkout_division' => $s->checkout_division ?? 'optional',
+            'checkout_postcode' => $s->checkout_postcode ?? 'optional',
+            'checkout_area' => $s->checkout_area ?? 'list',
             // BD1b: holding cash-on-delivery orders for a confirmation call.
             'cod_review' => $s->cod_review ?? 'off',
             'cod_review_min_success_rate' => (int) ($s->cod_review_min_success_rate ?? 70),

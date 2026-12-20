@@ -23,6 +23,18 @@ interface GeoDirectory
     public function districtInDivision(int $districtId, int $divisionId): bool;
 
     /**
+     * TH1: the division of a district; null for an unknown district.
+     */
+    public function divisionOf(int $districtId): ?int;
+
+    /**
+     * TH1: upazilas and city thanas of one district.
+     *
+     * @return list<array{id: int, name: string, name_bn: string}> by English name
+     */
+    public function thanas(int $districtId): array;
+
+    /**
      * English names of the given divisions and districts.
      *
      * @param  list<int>  $divisionIds

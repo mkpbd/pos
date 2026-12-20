@@ -7,7 +7,7 @@ import { ChevronDownIcon, CircleAlertIcon, Loader2Icon, LockIcon, PencilIcon, Pl
 import { ApiError } from '@/lib/api/client'
 import { isZeroDecimal } from '@/lib/money'
 import { cn } from '@/lib/utils'
-import { MAX_ADDRESSES, useAddressesQuery, useDistrictsQuery, useDivisionsQuery, useMeQuery } from '../account/api'
+import { MAX_ADDRESSES, useAddressesQuery, useDistrictsQuery, useDivisionsQuery, useMeQuery, useThanasQuery } from '../account/api'
 import { FormAlert, Spinner, TextField, inputClass, primaryButtonClass, secondaryButtonClass } from '../account/form-controls'
 import { PhoneCodeCheck, VerifiedMark } from '../account/phone-code'
 import { loginPathFor } from '../account/safe-next'
@@ -21,7 +21,7 @@ import { formatPrice } from '../money'
 import type { MessageKey } from '../i18n/en'
 import { useLocale } from '../i18n/locale'
 import { checkoutKeys, customerKeys, localized, setLocalizedData } from '../store-keys'
-import type { Cart, CartCoupon, CheckoutEmailMode, CodAdvance, CheckoutOptions, CheckoutPreview, Customer, CustomerAddress, DeliveryArea, GeoId, PickupPoint, ShippingMethod } from '../types'
+import type { Cart, CartCoupon, CheckoutDivisionMode, CheckoutEmailMode, CheckoutPostcodeMode, CodAdvance, CheckoutOptions, CheckoutPreview, Customer, CustomerAddress, DeliveryArea, GeoId, GeoThana, PickupPoint, ShippingMethod } from '../types'
 import { privatePage, useDocumentMeta } from '../use-document-meta'
 import { checkoutPhoneCode, useCheckoutOptionsQuery, useCheckoutPreviewQuery, useDeliveryAreasQuery, usePlaceOrderMutation } from './api'
 import { checkoutBoxClass, optionClass, optionGroupClass, paymentIcon, STANDARD_CHECKOUT_LOOK, STANDARD_CHECKOUT_PARTS, type CheckoutLook, type CheckoutParts } from './checkout-look'
@@ -221,10 +221,15 @@ function CheckoutForm({ layout, customer, addresses, options, cart }: { layout: 
   const bootstrap = useStorefront()
   const emailMode = emailModeOf(options.email_field, bootstrap.checkout?.email)
   const verifyMode = options.phone_verification ?? bootstrap.checkout?.phone_verification ?? 'off'
+  // TH1: the address fields as the store set them.
+  // TH1: a server that does not send these yet keeps the old form (division first, area typed).
+  const divisionMode = bootstrap.checkout?.division ?? 'required'
+  const postcodeMode = bootstrap.checkout?.postcode ?? 'optional'
+  const areaMode = bootstrap.checkout?.area ?? 'text'
   // BD2a: a new address in a district with delivery areas needs one chosen (the areas as loaded for it).
   const resolver: Resolver<CheckoutValues> = (values, context, resolverOptions) => {
     const areas = values.address_choice === NEW_ADDRESS ? queryClient.getQueryData<DeliveryArea[]>(customerKeys.areas(values.district_id)) : undefined
-    return zodResolver(checkoutSchemaFor(emailMode, { areas: (areas?.length ?? 0) > 0 }))(values, context, resolverOptions)
+    return zodResolver(checkoutSchemaFor(emailMode, { areas: (areas?.length ?? 0) > 0, division: divisionMode, postcode: postcodeMode }))(values, context, resolverOptions)
   }
   const [verifiedPhones, setVerifiedPhones] = useState<string[]>([])
   // BD1c: the ad pixels' InitiateCheckout, once per visit of the checkout.
@@ -274,9 +279,12 @@ function CheckoutForm({ layout, customer, addresses, options, cart }: { layout: 
   const phoneBlocked = codeNeeded && !phoneConfirmed
 
   const divisions = useDivisionsQuery()
-  const districts = useDistrictsQuery(divisionId)
+  // TH1: without a required division, every district is offered until one is chosen.
+  const districts = useDistrictsQuery(divisionMode === 'hidden' ? '' : divisionId, divisionMode !== 'required')
   const areas = useDeliveryAreasQuery(districtId, addressChoice === NEW_ADDRESS)
   const areaList = addressChoice === NEW_ADDRESS ? (areas.data ?? []) : []
+  const thanas = useThanasQuery(districtId, addressChoice === NEW_ADDRESS && areaMode === 'list')
+  const addressFields: AddressFields = { division: divisionMode, postcode: postcodeMode, thanas: areaMode === 'list' ? (thanas.data ?? []) : [] }
   // B13: the district last chosen here (or of the saved address picked) decides "Only shoppers in …" sections; it stays in this browser.
   const chosenDistrict = addresses.find((address) => address.id === addressChoice)?.district.id ?? districtId
   useEffect(() => {
@@ -359,7 +367,7 @@ function CheckoutForm({ layout, customer, addresses, options, cart }: { layout: 
       if (!current) return
       setProblem(null)
       const signedIn = customer !== null
-      const input = toPlaceInput(values, current.total, { signedIn, geoId, emailMode })
+      const input = toPlaceInput(values, current.total, { signedIn, geoId, emailMode, postcode: postcodeMode })
       // P2a: the campaign that brought the shopper (last touch of the past 30 days); B15: the builder page and section.
       const attribution = withBuilderAttribution(orderAttribution())
       if (attribution) input.attribution = attribution
@@ -526,7 +534,7 @@ function CheckoutForm({ layout, customer, addresses, options, cart }: { layout: 
             <PickupSection step={step()} form={form} points={pickupPoints} />
           ) : (
             <>
-              <AddressSection step={step()} form={form} recipient={{ other: otherRecipient, onChange: changeRecipient }} customer={customer} addresses={addresses} divisions={divisions} districts={districts} areas={areaList} />
+              <AddressSection step={step()} form={form} recipient={{ other: otherRecipient, onChange: changeRecipient }} customer={customer} addresses={addresses} divisions={divisions} districts={districts} areas={areaList} fields={addressFields} />
               <DeliverySection
                 step={step()}
                 form={form}
@@ -705,6 +713,12 @@ function ContactSection({ step, form, emailMode, phoneCheck }: { step: number; f
 
 type GeoQuery = { data?: { id: GeoId; name: string; name_bn: string | null }[]; isPending: boolean; isError: boolean }
 
+/** TH1: the store's division and postcode fields, and the district's upazilas and thanas (empty = the area is typed). */
+type AddressFields = { division: CheckoutDivisionMode; postcode: CheckoutPostcodeMode; thanas: GeoThana[] }
+
+/** The area option that opens a field to type one that is not listed. */
+const OTHER_AREA = '__other'
+
 /** BD3: home delivery or pick up at a store (shown only when the store has pickup points). */
 function FulfilmentSection({ step, form, deliveryAvailable }: { step: number; form: Form; deliveryAvailable: boolean }) {
   const sectionClass = useSectionClass()
@@ -777,7 +791,7 @@ function PickupSection({ step, form, points }: { step: number; form: Form; point
 /** UX1: whether someone other than the contact person receives the order. */
 type Recipient = { other: boolean; onChange: (other: boolean) => void }
 
-function AddressSection({ step, form, recipient, customer, addresses, divisions, districts, areas }: { step: number; form: Form; recipient: Recipient; customer: Customer | null; addresses: CustomerAddress[]; divisions: GeoQuery; districts: GeoQuery; areas: DeliveryArea[] }) {
+function AddressSection({ step, form, recipient, customer, addresses, divisions, districts, areas, fields }: { step: number; form: Form; recipient: Recipient; customer: Customer | null; addresses: CustomerAddress[]; divisions: GeoQuery; districts: GeoQuery; areas: DeliveryArea[]; fields: AddressFields }) {
   const sectionClass = useSectionClass()
   const choice = useWatch({ control: form.control, name: 'address_choice' })
   const errors = form.formState.errors
@@ -792,7 +806,7 @@ function AddressSection({ step, form, recipient, customer, addresses, divisions,
         <SectionTitle id="checkout-address" step={step}>
           {t('checkout.address.heading')}
         </SectionTitle>
-        <NewAddressFields form={form} recipient={recipient} divisions={divisions} districts={districts} areas={areas} canSave={customer !== null} bookFull={false} />
+        <NewAddressFields form={form} recipient={recipient} divisions={divisions} districts={districts} areas={areas} fields={fields} canSave={customer !== null} bookFull={false} />
       </section>
     )
   }
@@ -825,28 +839,46 @@ function AddressSection({ step, form, recipient, customer, addresses, divisions,
           {errorText(errors.address_choice.message)}
         </p>
       )}
-      {choice === NEW_ADDRESS && <NewAddressFields form={form} recipient={recipient} divisions={divisions} districts={districts} areas={areas} canSave bookFull={addresses.length >= MAX_ADDRESSES} />}
+      {choice === NEW_ADDRESS && <NewAddressFields form={form} recipient={recipient} divisions={divisions} districts={districts} areas={areas} fields={fields} canSave bookFull={addresses.length >= MAX_ADDRESSES} />}
     </fieldset>
   )
 }
 
 const selectClass = cn(inputClass, 'appearance-auto')
 
-function NewAddressFields({ form, recipient, divisions, districts, areas, canSave, bookFull }: { form: Form; recipient: Recipient; divisions: GeoQuery; districts: GeoQuery; areas: DeliveryArea[]; canSave: boolean; bookFull: boolean }) {
+function NewAddressFields({ form, recipient, divisions, districts, areas, fields, canSave, bookFull }: { form: Form; recipient: Recipient; divisions: GeoQuery; districts: GeoQuery; areas: DeliveryArea[]; fields: AddressFields; canSave: boolean; bookFull: boolean }) {
   const { errors } = form.formState
   const { t } = useLocale()
   const errorText = useErrorText()
   const divisionId = useWatch({ control: form.control, name: 'division_id' })
   const districtId = useWatch({ control: form.control, name: 'district_id' })
   const areaId = useWatch({ control: form.control, name: 'area_id' })
+  const area = useWatch({ control: form.control, name: 'area' })
+  // TH1: "Other" chosen in the area list: the area is typed.
+  const [otherArea, setOtherArea] = useState(false)
+  const thanaList = areas.length === 0 && fields.thanas.length > 0
   const divisionField = form.register('division_id', {
     onChange: () => {
       form.setValue('district_id', '')
       form.setValue('area_id', '')
     },
   })
-  // BD2a: another district has other areas.
-  const districtField = form.register('district_id', { onChange: () => form.setValue('area_id', '') })
+  // BD2a: another district has other areas. TH1: and other upazilas and thanas.
+  const districtField = form.register('district_id', {
+    onChange: () => {
+      form.setValue('area_id', '')
+      if (thanaList || fields.thanas.length > 0 || otherArea) {
+        form.setValue('area', '')
+        setOtherArea(false)
+      }
+    },
+  })
+  const divisionRequired = fields.division === 'required'
+  const districtOptions = divisionId || !divisionRequired ? districts.data : []
+  const districtPlaceholder = !divisionId && divisionRequired ? t('checkout.address.chooseDivisionFirst') : districts.isPending ? t('checkout.address.loading') : t('checkout.address.chooseDistrict')
+  const areaField = form.register('area')
+  const listedArea = fields.thanas.some((thana) => thana.name === area)
+  const areaPick = listedArea ? area : otherArea || area.trim() !== '' ? OTHER_AREA : ''
 
   const select = (name: 'division_id' | 'district_id' | 'area_id', label: string, value: string, options: GeoQuery['data'], placeholder: string, registered: ReturnType<Form['register']>, disabled: boolean) => (
     <div className="flex flex-col gap-1.5">
@@ -901,38 +933,71 @@ function NewAddressFields({ form, recipient, divisions, districts, areas, canSav
             />
           </>
         )}
-        {select(
-          'division_id',
-          t('checkout.address.division'),
-          divisionId,
-          divisions.data,
-          divisions.isPending ? t('checkout.address.loading') : t('checkout.address.chooseDivision'),
-          divisionField,
-          !divisions.data,
-        )}
-        {select(
-          'district_id',
-          t('checkout.address.district'),
-          districtId,
-          divisionId ? districts.data : [],
-          divisionId ? (districts.isPending ? t('checkout.address.loading') : t('checkout.address.chooseDistrict')) : t('checkout.address.chooseDivisionFirst'),
-          districtField,
-          !divisionId || !districts.data,
-        )}
+        {/* TH1: the store decides whether the division is asked for; without it the server takes the district's. */}
+        {fields.division !== 'hidden' &&
+          select(
+            'division_id',
+            t(divisionRequired ? 'checkout.address.division' : 'checkout.address.divisionOptional'),
+            divisionId,
+            divisions.data,
+            divisions.isPending ? t('checkout.address.loading') : t('checkout.address.chooseDivision'),
+            divisionField,
+            !divisions.data,
+          )}
+        {select('district_id', t('checkout.address.district'), districtId, districtOptions, districtPlaceholder, districtField, !districtOptions || (divisionRequired && !divisionId))}
         {/* BD2a: a district with delivery areas has the shopper choose one (it can change the delivery fee). */}
         {areas.length > 0 ? (
           select('area_id', t('checkout.address.area'), areaId, areas.map((a) => ({ id: a.id, name: a.name, name_bn: null })), t('checkout.address.chooseArea'), form.register('area_id'), false)
+        ) : thanaList ? (
+          // TH1: the district's upazilas and thanas; "Other" opens a field to type an area not listed.
+          <>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="checkout-thana" className="text-sm font-medium text-sf-heading">
+                {t('checkout.address.thana')}
+              </label>
+              <select
+                id="checkout-thana"
+                className={selectClass}
+                aria-invalid={errors.area && areaPick !== OTHER_AREA ? true : undefined}
+                aria-describedby={errors.area && areaPick !== OTHER_AREA ? 'checkout-thana-error' : undefined}
+                {...(areaPick === OTHER_AREA ? {} : areaField)}
+                value={areaPick}
+                onChange={(event) => {
+                  const value = event.target.value
+                  setOtherArea(value === OTHER_AREA)
+                  form.setValue('area', value === OTHER_AREA ? '' : value, { shouldDirty: true, shouldValidate: form.formState.isSubmitted })
+                }}
+              >
+                <option value="">{t('checkout.address.chooseThana')}</option>
+                {fields.thanas.map((thana) => (
+                  <option key={String(thana.id)} value={thana.name}>
+                    {thana.name}
+                    {thana.name_bn && thana.name_bn !== thana.name ? ` (${thana.name_bn})` : ''}
+                  </option>
+                ))}
+                <option value={OTHER_AREA}>{t('checkout.address.otherArea')}</option>
+              </select>
+              {errors.area && areaPick !== OTHER_AREA && (
+                <p id="checkout-thana-error" className="text-sm text-sf-sale">
+                  {errorText(errors.area.message)}
+                </p>
+              )}
+            </div>
+            {areaPick === OTHER_AREA && <TextField label={t('checkout.address.typeArea')} maxLength={100} error={errorText(errors.area?.message)} {...areaField} />}
+          </>
         ) : (
-          <TextField label={t('checkout.address.area')} maxLength={100} error={errorText(errors.area?.message)} {...form.register('area')} />
+          <TextField label={t('checkout.address.area')} maxLength={100} error={errorText(errors.area?.message)} {...areaField} />
         )}
-        <TextField
-          label={t('checkout.address.postcode')}
-          inputMode="numeric"
-          autoComplete="shipping postal-code"
-          maxLength={4}
-          error={errorText(errors.postcode?.message)}
-          {...form.register('postcode')}
-        />
+        {fields.postcode !== 'hidden' && (
+          <TextField
+            label={t('checkout.address.postcode')}
+            inputMode="numeric"
+            autoComplete="shipping postal-code"
+            maxLength={4}
+            error={errorText(errors.postcode?.message)}
+            {...form.register('postcode')}
+          />
+        )}
         <TextField
           label={t('checkout.address.street')}
           autoComplete="shipping street-address"

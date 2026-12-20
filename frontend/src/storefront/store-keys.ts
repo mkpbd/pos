@@ -7,6 +7,8 @@ export const customerKeys = {
   wishlist: ['store', 'wishlist'] as const,
   divisions: ['store', 'geo', 'divisions'] as const,
   districts: (division: string) => ['store', 'geo', 'districts', division] as const,
+  /** TH1: the upazilas and thanas of a district. */
+  thanas: (district: string) => ['store', 'geo', 'thanas', district] as const,
   /** BD2a: the delivery areas of a district. */
   areas: (district: string) => ['store', 'shipping', 'areas', district] as const,
 }

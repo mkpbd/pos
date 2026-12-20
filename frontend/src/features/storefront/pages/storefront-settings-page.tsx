@@ -32,6 +32,7 @@ import {
   type StorefrontDomain,
   type StorefrontSettings,
 } from '@/features/storefront/api'
+import type { AdminMessageKey } from '@/i18n/types'
 import { CodReviewCard } from '@/features/storefront/components/cod-review-card'
 import { CodAdvanceCard } from '@/features/storefront/components/cod-advance-card'
 import { SharingCard } from '@/features/storefront/components/sharing-card'
@@ -274,6 +275,7 @@ function CheckoutCard({ settings, canManage }: { settings: StorefrontSettings; c
           <Label htmlFor="guest-checkout">{t('storeAdmin.checkout.guest')}</Label>
         </div>
         <CheckoutContactFields settings={settings} canManage={canManage} />
+        <CheckoutAddressFields settings={settings} canManage={canManage} />
         {/* Keyed by the saved value, so the field resets when the setting changes. */}
         <ReturnWindowForm key={settings.return_window_days ?? 7} settings={settings} canManage={canManage} />
       </CardContent>
@@ -348,6 +350,79 @@ function CheckoutContactFields({ settings, canManage }: { settings: StorefrontSe
           {error.message} {error.smsNotReady && smsLink}
         </p>
       )}
+    </div>
+  )
+}
+
+type AddressSetting = 'checkout_division' | 'checkout_postcode' | 'checkout_area'
+
+type AddressMode = { value: string; label: AdminMessageKey; hint: AdminMessageKey }
+
+/** TH1: the address fields shown at checkout, each with its choices (first entry = default). */
+const ADDRESS_SETTINGS: { key: AddressSetting; label: AdminMessageKey; modes: AddressMode[] }[] = [
+  {
+    key: 'checkout_division',
+    label: 'storeAdmin.checkout.division',
+    modes: [
+      { value: 'optional', label: 'storeAdmin.checkout.division.optional', hint: 'storeAdmin.checkout.divisionHint.optional' },
+      { value: 'required', label: 'storeAdmin.checkout.division.required', hint: 'storeAdmin.checkout.divisionHint.required' },
+      { value: 'hidden', label: 'storeAdmin.checkout.division.hidden', hint: 'storeAdmin.checkout.divisionHint.hidden' },
+    ],
+  },
+  {
+    key: 'checkout_area',
+    label: 'storeAdmin.checkout.area',
+    modes: [
+      { value: 'list', label: 'storeAdmin.checkout.area.list', hint: 'storeAdmin.checkout.areaHint.list' },
+      { value: 'text', label: 'storeAdmin.checkout.area.text', hint: 'storeAdmin.checkout.areaHint.text' },
+    ],
+  },
+  {
+    key: 'checkout_postcode',
+    label: 'storeAdmin.checkout.postcode',
+    modes: [
+      { value: 'optional', label: 'storeAdmin.checkout.postcode.optional', hint: 'storeAdmin.checkout.postcodeHint.optional' },
+      { value: 'hidden', label: 'storeAdmin.checkout.postcode.hidden', hint: 'storeAdmin.checkout.postcodeHint.hidden' },
+    ],
+  },
+]
+
+/** TH1: division, thana and postcode fields of the checkout address. */
+function CheckoutAddressFields({ settings, canManage }: { settings: StorefrontSettings; canManage: boolean }) {
+  const id = useId()
+  const t = useT()
+  const save = useSaveStorefrontSettingsMutation()
+  const [error, setError] = useState<string | null>(null)
+
+  const change = (key: AddressSetting, value: string) => {
+    setError(null)
+    save.mutate({ [key]: value } as Partial<Pick<StorefrontSettings, AddressSetting>>, {
+      onSuccess: () => toast.success(t('storeAdmin.checkout.saved')),
+      onError: (e) => {
+        const map = fieldErrorMap(e)
+        setError(map[key] ?? map.form ?? errorMessage(e))
+      },
+    })
+  }
+
+  return (
+    <div className="grid gap-4 sm:grid-cols-3">
+      {ADDRESS_SETTINGS.map(({ key, label, modes }) => {
+        const current = modes.find((m) => m.value === settings[key]) ?? modes[0]!
+        return (
+          <div key={key} className="flex flex-col gap-1.5">
+            <Label htmlFor={`${id}-${key}`}>{t(label)}</Label>
+            <Select value={current.value} onValueChange={(v) => change(key, v)} disabled={!canManage || save.isPending}>
+              <SelectTrigger id={`${id}-${key}`} className="w-full" aria-describedby={`${id}-${key}-hint`}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {modes.map((m) => <SelectItem key={m.value} value={m.value}>{t(m.label)}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <p id={`${id}-${key}-hint`} className="text-sm text-muted-foreground">{t(current.hint)}</p>
+          </div>
+        )
+      })}
+      {error && <p role="alert" className="text-sm text-destructive sm:col-span-3">{error}</p>}
     </div>
   )
 }
