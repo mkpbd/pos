@@ -151,6 +151,10 @@ export function VariantGrid({ product, onDirtyChange }: Props) {
   const [expanded, setExpanded] = useState<Set<number>>(new Set())
   /** What was typed in the "same quantity for all" cell above the quantity column. */
   const [sameQty, setSameQty] = useState('')
+  /** Rows (field ids) whose quantity was typed by hand: the first row's quantity no longer flows into them. */
+  const handTyped = useRef(new Set<string>())
+  /** The click that focused an auto-filled quantity must not undo its selection on mouse-up. */
+  const selectedOnFocus = useRef(false)
   const tableRef = useRef<HTMLDivElement>(null)
 
   // Structural values (ids, combinations) only change through generate/reset, which re-render via `variants.fields`.
@@ -387,6 +391,7 @@ export function VariantGrid({ product, onDirtyChange }: Props) {
             toast.success(t('products.adjust.done', { number: adjustment.number }))
             lines.forEach((l) => quantities.setValue(`add.${l.variant_id}`, ''))
             setSameQty('')
+            handTyped.current.clear()
             if (from && document.activeElement === from) {
               const cells = [...(tableRef.current?.querySelectorAll<HTMLInputElement>('input[data-col="opening_stock"]') ?? [])]
               cells[cells.indexOf(from) + 1]?.focus()
@@ -458,10 +463,31 @@ export function VariantGrid({ product, onDirtyChange }: Props) {
   /** Puts one quantity in the quantity cell of every live row: saved rows add it, new rows take it as opening stock. */
   const fillQuantity = (value: string) => {
     setSameQty(value)
+    handTyped.current.clear()
     form.getValues('variants').forEach((r, i) => {
       if (r.removed) return
       if (r.id) quantities.setValue(`add.${r.id}`, value)
       else form.setValue(`variants.${i}.opening_stock`, value, { shouldDirty: true })
+    })
+  }
+
+  /**
+   * A quantity typed in the first row flows into every other row not typed by hand, so one entry
+   * fills all variants; any row can still be changed on its own afterwards.
+   */
+  const typedQuantity = (i: number, value: string) => {
+    const all = form.getValues('variants')
+    const first = all.findIndex((r) => !r.removed)
+    const key = variants.fields[i]?.id
+    if (i !== first) {
+      if (key) handTyped.current.add(key)
+      return
+    }
+    all.forEach((r, j) => {
+      const other = variants.fields[j]?.id
+      if (r.removed || j === i || !other || handTyped.current.has(other)) return
+      if (r.id) quantities.setValue(`add.${r.id}`, value)
+      else form.setValue(`variants.${j}.opening_stock`, value, { shouldDirty: true })
     })
   }
 
@@ -714,6 +740,8 @@ export function VariantGrid({ product, onDirtyChange }: Props) {
                       {columns.map((c) => {
                         const addTo = c.key === 'opening_stock' ? row.id : undefined
                         const error = addTo ? quantityErrors?.[addTo]?.message : rowError(i, c.key)
+                        const bound = addTo ? quantities.register(`add.${addTo}`, { validate: checkQuantity }) : form.register(`variants.${i}.${c.key}`)
+                        const isQty = c.key === 'opening_stock'
                         return (
                           <td key={c.key} className="px-1 py-1.5">
                             <Input
@@ -726,7 +754,26 @@ export function VariantGrid({ product, onDirtyChange }: Props) {
                               placeholder={c.key === 'sku' ? t('products.grid.auto') : c.key === 'wholesale_price' || c.key === 'compare_at_price' ? '—' : c.key === 'opening_stock' ? '0' : undefined}
                               disabled={c.key === 'compare_at_price' && !canCompare}
                               readOnly={addTo ? addStock.isPending : undefined}
-                              {...(addTo ? quantities.register(`add.${addTo}`, { validate: checkQuantity }) : form.register(`variants.${i}.${c.key}`))}
+                              {...bound}
+                              onChange={
+                                isQty
+                                  ? (e) => {
+                                      void bound.onChange(e)
+                                      typedQuantity(i, e.target.value)
+                                    }
+                                  : bound.onChange
+                              }
+                              // A quantity filled in from the first row is selected on focus, so typing replaces it.
+                              onFocus={isQty ? (e) => {
+                                if (i === liveRows[0] || handTyped.current.has(field.id) || e.currentTarget.value === '') return
+                                e.currentTarget.select()
+                                selectedOnFocus.current = true
+                              } : undefined}
+                              onMouseUp={isQty ? (e) => {
+                                if (!selectedOnFocus.current) return
+                                selectedOnFocus.current = false
+                                e.preventDefault()
+                              } : undefined}
                             />
                             {error && <p className={cn('mt-0.5 text-xs text-destructive', c.width)}>{error}</p>}
                           </td>

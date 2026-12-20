@@ -414,16 +414,19 @@ describe('Variant grid quantity column', () => {
     await chooseStore(user)
     // The store is not an edit of the variants.
     expect(screen.queryByText('Unsaved variant changes')).not.toBeInTheDocument()
+    // The first row's quantity flows into the others; the arrow key selects M's, so typing replaces it.
     await user.type(qty('S'), '5{ArrowDown}')
     expect(qty('M')).toHaveFocus()
-    await user.type(qty('M'), '3')
-    expect(screen.getByTestId('typed-total')).toHaveTextContent('8')
-    expect(screen.getByTestId('quantity-summary')).toHaveTextContent('In stock 6 · adding 8 · after saving 14')
+    expect(qty('L')).toHaveValue('5')
+    await user.keyboard('3')
+    expect(qty('M')).toHaveValue('3')
+    expect(screen.getByTestId('typed-total')).toHaveTextContent('13')
+    expect(screen.getByTestId('quantity-summary')).toHaveTextContent('In stock 6 · adding 13 · after saving 19')
     expect(sent).toHaveLength(0)
 
     await user.keyboard('{Enter}{Enter}')
     await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('Stock updated (adjustment ADJ-000009).'))
-    expect(sent).toEqual([{ store_id: 's-1', reason: 'correction', note: 'Variant grid', lines: [{ variant_id: 'v-s', quantity: '5' }, { variant_id: 'v-m', quantity: '3' }] }])
+    expect(sent).toEqual([{ store_id: 's-1', reason: 'correction', note: 'Variant grid', lines: [{ variant_id: 'v-s', quantity: '5' }, { variant_id: 'v-m', quantity: '3' }, { variant_id: 'v-l', quantity: '5' }] }])
     expect(qty('S')).toHaveValue('')
     expect(qty('M')).toHaveValue('')
     expect(qty('L')).toHaveFocus()
@@ -455,19 +458,62 @@ describe('Variant grid quantity column', () => {
     expect(qty('S')).toHaveValue('')
   })
 
+  it('puts the first row\'s quantity on every row not typed by hand', async () => {
+    const user = userEvent.setup()
+    mockProduct(polo())
+    renderRoutes(routes, '/products/p-1')
+    await screen.findByRole('table', { name: 'Variant grid' })
+    await chooseStore(user)
+
+    await user.type(qty('S'), '4')
+    expect(qty('M')).toHaveValue('4')
+    expect(qty('L')).toHaveValue('4')
+    // M changed by hand keeps its own quantity when the first row changes again.
+    await user.clear(qty('M'))
+    await user.type(qty('M'), '9')
+    await user.clear(qty('S'))
+    await user.type(qty('S'), '6')
+    expect(qty('M')).toHaveValue('9')
+    expect(qty('L')).toHaveValue('6')
+    expect(screen.getByTestId('typed-total')).toHaveTextContent('21')
+    // A row filled from the first one is selected when it gets the focus, so typing replaces it.
+    qty('L').focus()
+    expect(qty('L').selectionStart).toBe(0)
+    expect(qty('L').selectionEnd).toBe(1)
+  })
+
+  it('fills new, unsaved rows from the "Same for all" cell too', async () => {
+    const user = userEvent.setup()
+    const two = polo({ options: [{ name: 'Size', values: ['S', 'M'] }], variants: [variant('v-s', 'S', '4.000'), variant('v-m', 'M', '2.000')] })
+    mockProduct(two)
+    renderRoutes(routes, '/products/p-1')
+    await screen.findByRole('table', { name: 'Variant grid' })
+    await user.type(screen.getByLabelText('Values of option 1'), ', L, XL')
+    await user.click(screen.getByRole('button', { name: /^Generate/ }))
+    await chooseStore(user)
+
+    await user.type(screen.getByLabelText('Same quantity for every variant'), '2')
+    expect(qty('S')).toHaveValue('2')
+    expect(qty('M')).toHaveValue('2')
+    expect(screen.getByLabelText('Opening stock for L')).toHaveValue('2')
+    expect(screen.getByLabelText('Opening stock for XL')).toHaveValue('2')
+    expect(screen.getByTestId('typed-total')).toHaveTextContent('8')
+  })
+
   it('asks for the store and for a valid quantity before anything is sent', async () => {
     const user = userEvent.setup()
     const sent = mockProduct(polo())
     renderRoutes(routes, '/products/p-1')
     await screen.findByRole('table', { name: 'Variant grid' })
 
-    await user.type(qty('S'), '1.5{Enter}')
+    // M, not the first row: its quantity stays on its own row.
+    await user.type(qty('M'), '1.5{Enter}')
     expect(await screen.findByText('Whole numbers only.')).toBeInTheDocument()
-    await user.clear(qty('S'))
-    await user.type(qty('S'), '0{Enter}')
+    await user.clear(qty('M'))
+    await user.type(qty('M'), '0{Enter}')
     expect(await screen.findByText('A quantity above zero.')).toBeInTheDocument()
-    await user.clear(qty('S'))
-    await user.type(qty('S'), '4{Enter}')
+    await user.clear(qty('M'))
+    await user.type(qty('M'), '4{Enter}')
     expect(await screen.findByText('Choose a store.')).toBeInTheDocument()
     expect(sent).toHaveLength(0)
 
@@ -485,8 +531,8 @@ describe('Variant grid quantity column', () => {
     await screen.findByRole('table', { name: 'Variant grid' })
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Quantity goes to' })).toHaveTextContent('Shop floor'))
     expect(screen.queryByText('Unsaved variant changes')).not.toBeInTheDocument()
-    await user.type(qty('S'), '5{Enter}')
-    await waitFor(() => expect(sent[0]).toMatchObject({ store_id: 's-1', lines: [{ variant_id: 'v-s', quantity: '5' }] }))
+    await user.type(qty('M'), '5{Enter}')
+    await waitFor(() => expect(sent[0]).toMatchObject({ store_id: 's-1', lines: [{ variant_id: 'v-m', quantity: '5' }] }))
   })
 
   it('shows a server error on its variant and keeps what was typed', async () => {
@@ -518,15 +564,17 @@ describe('Variant grid quantity column', () => {
     await user.click(screen.getByRole('button', { name: /^Generate/ }))
     await chooseStore(user)
     await user.type(qty('S'), '2')
+    expect(screen.getByLabelText('Opening stock for L')).toHaveValue('2')
+    await user.clear(screen.getByLabelText('Opening stock for L'))
     await user.type(screen.getByLabelText('Opening stock for L'), '7')
-    expect(screen.getByTestId('typed-total')).toHaveTextContent('9')
+    expect(screen.getByTestId('typed-total')).toHaveTextContent('11')
     await user.keyboard('{Enter}')
 
     await waitFor(() => expect(sent).toHaveLength(1))
     expect(puts).toHaveLength(1)
     expect(puts[0]!.stock_store_id).toBe('s-1')
     expect((puts[0]!.variants as { opening_stock?: string }[]).map((v) => v.opening_stock)).toEqual([undefined, undefined, '7'])
-    expect(sent[0]!.lines).toEqual([{ variant_id: 'v-s', quantity: '2' }])
+    expect(sent[0]!.lines).toEqual([{ variant_id: 'v-s', quantity: '2' }, { variant_id: 'v-m', quantity: '2' }])
   })
 
   it('is left out for batch products, which keep their dialog', async () => {

@@ -4,6 +4,10 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Products: the first variant's quantity fills every variant
+
+- In the variant grid's **Add qty** column, a quantity typed on the first row now goes on every other row at once (saved variants as stock to add, new ones as opening stock). Any row can still be changed by hand; a row changed by hand keeps its own quantity when the first row changes again. A row filled this way is selected when it gets the focus, so typing replaces its quantity. The **Same for all** cell still sets every row.
+
 ### DOC2 — Bangla staff manual brought up to date
 
 - `docs/USER_MANUAL.bn.md` now covers what shipped since DOC1 (30 Nov):
