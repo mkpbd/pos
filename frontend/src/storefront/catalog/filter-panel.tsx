@@ -160,7 +160,12 @@ export function FilterPanel({ scope, state, facets, onChange, onClear, categoryH
                     <span className="tabular-nums">({formatNumber(c.count)})</span>
                   </button>
                 ) : (
-                  <Link to={categoryHref(c.slug)} className="flex justify-between gap-2 py-1 hover:text-sf-accent">
+                  // CAT2: on a category with no subcategories the list holds the categories beside it, this one marked.
+                  <Link
+                    to={categoryHref(c.slug)}
+                    aria-current={scope.kind === 'category' && scope.slug === c.slug ? 'page' : undefined}
+                    className="flex justify-between gap-2 py-1 hover:text-sf-accent aria-[current=page]:font-semibold aria-[current=page]:text-sf-accent"
+                  >
                     <span>{c.name}</span>
                     <span className="tabular-nums">({formatNumber(c.count)})</span>
                   </Link>

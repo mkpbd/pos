@@ -241,6 +241,14 @@ class StoreCatalogTest extends TestCase
         $this->assertSame([['slug' => 'beverages', 'name' => 'Beverages', 'count' => 2]], $grocery['facets']['categories']);
         $this->assertSame(['slug' => 'grocery', 'name' => 'Grocery'], $grocery['context']['category']);
 
+        // CAT2: no subcategory to narrow to — the categories beside it, over every live product,
+        // even when the page's own filters match nothing.
+        $siblings = [['slug' => 'apparel', 'name' => 'Apparel', 'count' => 1], ['slug' => 'grocery', 'name' => 'Grocery', 'count' => 3]];
+        $this->assertSame($siblings, $this->list('category=apparel')['facets']['categories']);
+        $this->assertSame($siblings, $this->list('category=apparel&price_min=99999')['facets']['categories']);
+        // Beverages is the only category under Grocery: nothing to move to.
+        $this->assertSame([], $this->list('category=beverages')['facets']['categories']);
+
         $this->getJson('http://berry.test/api/v1/store/products?category=nope')->assertNotFound()->assertJsonPath('error.code', 'NOT_FOUND');
     }
 

@@ -477,9 +477,10 @@ describe('Variant grid quantity column', () => {
     expect(qty('L')).toHaveValue('6')
     expect(screen.getByTestId('typed-total')).toHaveTextContent('21')
     // A row filled from the first one is selected when it gets the focus, so typing replaces it.
-    qty('L').focus()
-    expect(qty('L').selectionStart).toBe(0)
-    expect(qty('L').selectionEnd).toBe(1)
+    const l = qty('L') as HTMLInputElement
+    l.focus()
+    expect(l.selectionStart).toBe(0)
+    expect(l.selectionEnd).toBe(1)
   })
 
   it('fills new, unsaved rows from the "Same for all" cell too', async () => {

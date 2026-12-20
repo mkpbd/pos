@@ -306,7 +306,10 @@ class BrowseCatalog
     }
 
     /**
-     * Visible children of the current category (or the roots) with subtree counts.
+     * Visible children of the current category (or the roots) with subtree counts. A category
+     * page with no subcategory to narrow to lists the categories beside it instead (CAT2: the
+     * visible children of its nearest visible parent, itself included), counted over every live
+     * product, so the shopper can move to another category from the filter panel.
      *
      * @param  array<string, array<string, true>>  $products  ids of the matching products per category
      * @return list<array{slug: string, name: string, count: int}>
@@ -314,8 +317,28 @@ class BrowseCatalog
     private function categoryFacet(?string $category, array $products): array
     {
         $tree = $this->catalog->categoryTree();
+        $result = $this->categoryCounts($tree->visibleChildren($category), $products);
+        if ($result !== [] || $category === null) {
+            return $result;
+        }
+
+        $parents = $tree->visibleAncestors($category);
+        $siblings = $this->categoryCounts($tree->visibleChildren($parents === [] ? null : end($parents)), $this->catalog->liveProductsByCategory());
+
+        // Only the category itself: nothing to move to.
+        return count($siblings) > 1 ? $siblings : [];
+    }
+
+    /**
+     * @param  list<string>  $ids
+     * @param  array<string, array<string, true>>  $products
+     * @return list<array{slug: string, name: string, count: int}>
+     */
+    private function categoryCounts(array $ids, array $products): array
+    {
+        $tree = $this->catalog->categoryTree();
         $result = [];
-        foreach ($tree->visibleChildren($category) as $id) {
+        foreach ($ids as $id) {
             $count = $this->catalog->subtreeCount($id, $products);
             if ($count > 0) {
                 $result[] = ['slug' => $this->catalog->categoryListings()[$id]->slug, 'name' => $tree->node($id)['name'], 'count' => $count];

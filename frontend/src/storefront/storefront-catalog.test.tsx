@@ -201,6 +201,20 @@ describe('category, brand and search pages', () => {
     expect(within(screen.getByRole('button', { name: /^Filters/ })).getByTestId('filter-count')).toHaveTextContent('1')
   })
 
+  it('lists the categories beside a category with no subcategories, this one marked (CAT2)', async () => {
+    mockApi({
+      'GET /store/bootstrap': ok(bootstrapFixture()),
+      'GET /store/categories/juices': ok(category),
+      'GET /store/products': { body: listingBody(cards, { facets: facetsFixture({ categories: [{ slug: 'juices', name: 'Juices', count: 3 }, { slug: 'snacks', name: 'Snacks', count: 5 }] }) }) },
+    })
+    renderRoutes(storefrontRoutes, '/category/juices')
+
+    const panel = within((await screen.findAllByTestId('filter-panel'))[0]!)
+    expect(panel.getByRole('link', { name: /Juices/ })).toHaveAttribute('aria-current', 'page')
+    expect(panel.getByRole('link', { name: /Snacks/ })).toHaveAttribute('href', '/category/snacks')
+    expect(panel.getByRole('link', { name: /Snacks/ })).not.toHaveAttribute('aria-current')
+  })
+
   it('cuts a long category description short with "Read more" (CAT1)', async () => {
     // A browser lays the text out: taller than the three lines that show.
     const observer = globalThis.ResizeObserver

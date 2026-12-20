@@ -4,6 +4,11 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Online store: categories in the filter panel of every category page (CAT2)
+
+- A category page whose category has no subcategories showed no **Categories** group in its filter panel, so shoppers could not move to another category from there. It now lists the categories beside it (same parent, or the top-level categories), with their product counts; the current category is marked. Counts there are over every product on the store, not the page's filters. `GET /store/products` `facets.categories` carries them; no new field.
+- Fixed a type error in the variant grid test added with the previous change.
+
 ### Products: the first variant's quantity fills every variant
 
 - In the variant grid's **Add qty** column, a quantity typed on the first row now goes on every other row at once (saved variants as stock to add, new ones as opening stock). Any row can still be changed by hand; a row changed by hand keeps its own quantity when the first row changes again. A row filled this way is selected when it gets the focus, so typing replaces its quantity. The **Same for all** cell still sets every row.
