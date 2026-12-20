@@ -44,7 +44,8 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
   - **Accounting:** account mapping and financial reports (23.13–23.14).
   - **HR:** shifts and roster, attendance against the roster with device import, and sales commission (24.6–24.8).
 - Also in the manual: a table of contents entry for chapter 24, a "new in this edition" list, daily checklist items, new troubleshooting rows, and the builder is no longer called English-only.
-- UI labels were checked against `frontend/src/i18n/en`. No new screenshots: the existing pictures are kept.
+- UI labels were checked against `frontend/src/i18n/en`.
+- 20 new pictures (`docs/manual/images/89-…108-*.png`): till wallet and layaway, layaway settings, register session and close by notes, products list, variant *Add qty*, loyalty, pickup point, *Register sessions* report, theme dark mode and page width, menus, permission matrix, webhooks, account mapping, financial reports, duty roster, commission, ready-made content pages. Taken by `frontend/e2e/manual-doc2.spec.ts` (skipped unless `MANUAL_SHOTS=1 E2E_BACKEND=1`) against a freshly seeded `pos_e2e`; the HR shots add two shifts and three employees there first.
 
 ### Online store: a better category page, set up from the page builder (CAT1)
 
