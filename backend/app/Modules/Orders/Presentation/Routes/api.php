@@ -4,6 +4,7 @@ use App\Modules\Orders\Presentation\Http\Controllers\AccountOrderController;
 use App\Modules\Orders\Presentation\Http\Controllers\AccountReturnController;
 use App\Modules\Orders\Presentation\Http\Controllers\BlockedPhoneController;
 use App\Modules\Orders\Presentation\Http\Controllers\CodRemittanceController;
+use App\Modules\Orders\Presentation\Http\Controllers\CourierWebhookController;
 use App\Modules\Orders\Presentation\Http\Controllers\OrderPickListController;
 use App\Modules\Orders\Presentation\Http\Controllers\StaffOrderController;
 use App\Modules\Orders\Presentation\Http\Controllers\StoreCheckoutController;
@@ -82,6 +83,10 @@ Route::prefix('web-orders')->middleware(['auth:sanctum', 'tenant'])->group(funct
         Route::post('{webOrder}/confirm', [WebOrderController::class, 'confirm'])->whereUuid('webOrder');
         Route::post('bulk/confirm', [WebOrderController::class, 'bulkConfirm']);
         Route::post('{webOrder}/ship', [WebOrderController::class, 'ship'])->whereUuid('webOrder');
+        // SHIP1: pickup requests through a courier API (Steadfast) and its status on demand.
+        Route::post('{webOrder}/courier-booking', [WebOrderController::class, 'courierBooking'])->whereUuid('webOrder');
+        Route::post('bulk/courier-booking', [WebOrderController::class, 'bulkCourierBooking']);
+        Route::post('{webOrder}/shipment/sync', [WebOrderController::class, 'syncCourierStatus'])->whereUuid('webOrder');
         // BD3: a pickup order is ready for pickup (no courier).
         Route::post('{webOrder}/ready', [WebOrderController::class, 'ready'])->whereUuid('webOrder');
         Route::post('{webOrder}/shipment/events', [WebOrderController::class, 'shipmentEvent'])->whereUuid('webOrder');
@@ -123,3 +128,6 @@ Route::prefix('cod-remittances')->middleware(['auth:sanctum', 'tenant', 'can:web
     Route::get('{codRemittance}', [CodRemittanceController::class, 'show'])->whereUuid('codRemittance');
     Route::post('/', [CodRemittanceController::class, 'store'])->middleware('idempotent');
 });
+
+// SHIP1: courier status webhooks (no login: the courier's webhook token, checked in the controller).
+Route::post('courier-webhooks/{courierId}', CourierWebhookController::class)->whereUuid('courierId')->middleware('throttle:120,1');

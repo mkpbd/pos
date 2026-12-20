@@ -4,9 +4,11 @@ namespace App\Modules\Shipping;
 
 use App\Modules\Shared\Infrastructure\Providers\ModuleServiceProvider;
 use App\Modules\Shipping\Application\Contracts\CourierDirectory;
+use App\Modules\Shipping\Application\Contracts\CourierGateway;
 use App\Modules\Shipping\Application\Contracts\PickupPointDirectory;
 use App\Modules\Shipping\Application\Contracts\ShippingRates;
 use App\Modules\Shipping\Infrastructure\EloquentCourierDirectory;
+use App\Modules\Shipping\Infrastructure\EloquentCourierGateway;
 use App\Modules\Shipping\Infrastructure\EloquentPickupPointDirectory;
 use App\Modules\Shipping\Infrastructure\EloquentShippingRates;
 use App\Modules\Shipping\Infrastructure\Models\Courier;
@@ -26,6 +28,8 @@ class ShippingServiceProvider extends ModuleServiceProvider
     {
         $this->app->bind(ShippingRates::class, EloquentShippingRates::class);
         $this->app->bind(CourierDirectory::class, EloquentCourierDirectory::class);
+        // SHIP1: courier merchant APIs (Steadfast).
+        $this->app->bind(CourierGateway::class, EloquentCourierGateway::class);
         $this->app->bind(PickupPointDirectory::class, EloquentPickupPointDirectory::class);
     }
 

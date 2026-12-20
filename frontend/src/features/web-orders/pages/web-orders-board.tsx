@@ -21,11 +21,12 @@ import { useI18n, useT } from '@/i18n/use-i18n'
 import { isRetryable, useIdempotencyKey } from '@/features/returns/api'
 import { useCouriersQuery, useDistrictsQuery } from '@/features/shipping/api'
 import { sortCouriers } from '@/features/shipping/shipping'
-import { useBulkProcessMutation, useWebOrdersQuery, type BulkResult, type WebOrderRow, type WebOrderSource, type WebPaymentMethod } from '@/features/web-orders/api'
+import { useBulkProcessMutation, useWebOrdersQuery, type BulkResult, type CourierBookingResult, type WebOrderRow, type WebOrderSource, type WebPaymentMethod } from '@/features/web-orders/api'
 import {
   boardTabCount,
   boardTabLabel,
   bulkErrorLabel,
+  pickupRequestIds,
   bulkSummary,
   filtersFromSearchParams,
   filtersToSearchParams,
@@ -43,6 +44,7 @@ import {
   visibleBoardTabs,
 } from '@/features/web-orders/orders'
 import { BulkConfirmButton, BulkConfirmResultDialog } from '@/features/web-orders/components/bulk-confirm'
+import { CourierPickupButton, CourierPickupResultDialog } from '@/features/web-orders/components/courier-pickup'
 import { PickListButton } from '@/features/web-orders/components/pick-list'
 import { RiskIndicator } from '@/features/web-orders/components/risk-indicator'
 import { confirmableIds } from '@/features/web-orders/risk'
@@ -133,6 +135,8 @@ export function WebOrdersPage() {
   const idempotency = useIdempotencyKey()
   const [results, setResults] = useState<BulkResult[] | null>(null)
   const [confirmResults, setConfirmResults] = useState<BulkResult[] | null>(null)
+  // SHIP1: the last pickup request's outcome, per order.
+  const [pickupResults, setPickupResults] = useState<{ courier: string; results: CourierBookingResult[] } | null>(null)
 
   // Selection belongs to one page of one list: changing the tab, a filter or the page starts over.
   const listKey = JSON.stringify(params)
@@ -296,6 +300,15 @@ export function WebOrdersPage() {
             />
           )}
           {canManage && (
+            <CourierPickupButton
+              ids={pickupRequestIds(selected, rows)}
+              onDone={(courier, res) => {
+                setPickupResults({ courier, results: res })
+                setSelected(selected.filter((id) => !res.some((r) => r.id === id && r.ok)))
+              }}
+            />
+          )}
+          {canManage && (
             <Button size="sm" onClick={markProcessing} disabled={bulk.isPending}>
               {bulk.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <PackageIcon data-icon="inline-start" />} {t('webOrders.board.markProcessing')}
             </Button>
@@ -384,6 +397,7 @@ export function WebOrdersPage() {
 
       {results && <BulkResultDialog results={results} onClose={() => setResults(null)} />}
       {confirmResults && <BulkConfirmResultDialog results={confirmResults} onClose={() => setConfirmResults(null)} />}
+      {pickupResults && <CourierPickupResultDialog courier={pickupResults.courier} results={pickupResults.results} onClose={() => setPickupResults(null)} />}
     </div>
   )
 }

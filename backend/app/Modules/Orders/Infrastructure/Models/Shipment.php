@@ -22,6 +22,9 @@ use LogicException;
  * @property ?string $courier_id
  * @property string $courier_name
  * @property ?string $tracking_number
+ * @property ?string $consignment_id SHIP1: the courier's consignment id when booked through its API
+ * @property ?string $courier_status SHIP1: the courier's own last status (raw)
+ * @property ?CarbonImmutable $courier_synced_at SHIP1: when that status was last read
  * @property ShipmentStatus $status
  * @property string $cod_amount
  * @property CarbonImmutable $shipped_at
@@ -31,14 +34,14 @@ use LogicException;
  * @property-read Collection<int, ShipmentEvent> $events
  */
 #[Fillable([
-    'organization_id', 'order_id', 'courier_id', 'courier_name', 'tracking_number', 'status', 'cod_amount',
+    'organization_id', 'order_id', 'courier_id', 'courier_name', 'tracking_number', 'consignment_id', 'courier_status', 'courier_synced_at', 'status', 'cod_amount',
     'shipped_at', 'delivered_at', 'returned_at', 'created_by',
 ])]
 class Shipment extends Model
 {
     use BelongsToOrganization, HasUuids;
 
-    private const MUTABLE = ['status', 'delivered_at', 'returned_at', 'updated_at'];
+    private const MUTABLE = ['status', 'delivered_at', 'returned_at', 'courier_status', 'courier_synced_at', 'updated_at'];
 
     protected function casts(): array
     {
@@ -48,6 +51,7 @@ class Shipment extends Model
             'shipped_at' => 'immutable_datetime',
             'delivered_at' => 'immutable_datetime',
             'returned_at' => 'immutable_datetime',
+            'courier_synced_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

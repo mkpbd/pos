@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { ExternalLinkIcon, Loader2Icon, PlusIcon } from 'lucide-react'
+import { ExternalLinkIcon, Loader2Icon, PlusIcon, RefreshCwIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { FormField } from '@/components/common/form-field'
 import { Badge } from '@/components/ui/badge'
@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { isRetryable, useIdempotencyKey } from '@/features/returns/api'
-import { useShipmentEventMutation, type Shipment, type ShipmentEventInput, type WebOrder } from '@/features/web-orders/api'
+import { useShipmentEventMutation, useSyncCourierStatusMutation, type Shipment, type ShipmentEventInput, type WebOrder } from '@/features/web-orders/api'
 import { actionErrorMessage, eventActor, formatDateTime, isStaleOrderError, nextShipmentEvents, safeHttpUrl, serverLabel, shipmentBadge } from '@/features/web-orders/orders'
 import { useI18n, useT } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
@@ -112,6 +112,26 @@ export function ShipmentCard({ order, shipment, timeZone, canManage }: Props) {
   const link = safeHttpUrl(shipment.tracking_url)
   // The server says when updates are allowed (`add_shipment_event`); the shipment status decides which.
   const canAdd = canManage && (order.allowed_actions as string[]).includes('add_shipment_event') && nextShipmentEvents(shipment).length > 0
+  // SHIP1: a parcel booked through the courier's API can be checked with the courier now.
+  const canSync = canManage && order.allowed_actions.includes('sync_courier_status')
+  const sync = useSyncCourierStatusMutation()
+  const syncIdempotency = useIdempotencyKey()
+  const checkStatus = () => {
+    if (sync.isPending) return
+    sync.mutate(
+      { id: order.id, idempotencyKey: syncIdempotency.keyFor({ id: order.id, sync: shipment.courier_synced_at ?? '' }) },
+      {
+        onSuccess: (o) => {
+          syncIdempotency.settle()
+          toast.success(t('webOrders.track.synced', { status: o.shipment?.courier_status_label ?? o.shipment?.status_label ?? '' }))
+        },
+        onError: (e) => {
+          syncIdempotency.settle(e)
+          toast.error(actionErrorMessage(e))
+        },
+      },
+    )
+  }
 
   return (
     <Card data-testid="shipment-card">
@@ -119,11 +139,18 @@ export function ShipmentCard({ order, shipment, timeZone, canManage }: Props) {
         <CardTitle className="flex items-center gap-2">
           {t('webOrders.track.shipment')} <Badge variant={badge.variant}>{serverLabel(shipment.status_label, badge.label)}</Badge>
         </CardTitle>
-        {canAdd && (
-          <Button variant="outline" size="sm" onClick={() => setAdding(true)}>
-            <PlusIcon data-icon="inline-start" /> {t('webOrders.track.add')}
-          </Button>
-        )}
+        <div className="flex flex-wrap gap-2">
+          {canSync && (
+            <Button variant="outline" size="sm" onClick={checkStatus} disabled={sync.isPending}>
+              {sync.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <RefreshCwIcon data-icon="inline-start" />} {t('webOrders.track.checkStatus')}
+            </Button>
+          )}
+          {canAdd && (
+            <Button variant="outline" size="sm" onClick={() => setAdding(true)}>
+              <PlusIcon data-icon="inline-start" /> {t('webOrders.track.add')}
+            </Button>
+          )}
+        </div>
       </CardHeader>
       <CardContent className="grid gap-6 text-sm md:grid-cols-2">
         <dl className="flex flex-col gap-2">
@@ -142,6 +169,21 @@ export function ShipmentCard({ order, shipment, timeZone, canManage }: Props) {
               )}
             </dd>
           </div>
+          {shipment.consignment_id && (
+            <div>
+              <dt className="text-muted-foreground">{t('webOrders.track.consignment')}</dt>
+              <dd className="font-mono">{shipment.consignment_id}</dd>
+            </div>
+          )}
+          {shipment.courier_status && (
+            <div>
+              <dt className="text-muted-foreground">{t('webOrders.track.courierStatus', { courier: shipment.courier_name })}</dt>
+              <dd data-testid="courier-status">
+                {shipment.courier_status_label ?? shipment.courier_status}
+                {shipment.courier_synced_at && <span className="ml-1 text-xs text-muted-foreground">· {t('webOrders.track.checkedAt', { time: formatDateTime(shipment.courier_synced_at, timeZone) })}</span>}
+              </dd>
+            </div>
+          )}
           <div>
             <dt className="text-muted-foreground">{t('webOrders.track.cashToCollect')}</dt>
             <dd className="font-mono" data-testid="shipment-cod">{isZeroDecimal(shipment.cod_amount) ? t('webOrders.track.prepaid') : money(shipment.cod_amount, order.currency)}</dd>

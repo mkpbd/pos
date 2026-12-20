@@ -185,7 +185,7 @@ export type WebOrder = OrderOrigin & {
   cancel_reason: string | null
   payments: WebOrderPayment[]
   /** Status actions plus `create_return` (E10b) when a return can be created; BD1b `edit` when it can still be changed; BD1c `confirm_payment_claim` while a transaction ID waits. */
-  allowed_actions: (WebOrderAction | 'create_return' | 'edit' | 'confirm_payment_claim')[]
+  allowed_actions: (WebOrderAction | 'create_return' | 'edit' | 'confirm_payment_claim' | 'add_shipment_event' | 'sync_courier_status')[]
   /** BD1c: Send Money transaction IDs the customer sent (newest first). */
   payment_claims?: PaymentClaim[]
   /** BD1c: the advance delivery charge asked on a cash-on-delivery order ("0.00" when none). */
@@ -239,6 +239,11 @@ export type Shipment = {
   tracking_number: string | null
   /** The courier's tracking page for this parcel; null without a template or tracking number. */
   tracking_url: string | null
+  /** SHIP1: booked through the courier's API — its consignment id and own last status (raw + label). */
+  consignment_id?: string | null
+  courier_status?: string | null
+  courier_status_label?: string | null
+  courier_synced_at?: string | null
   status: ShipmentStatus
   status_label?: string
   /** What the courier collects on delivery (order total for unpaid COD, else 0). */
@@ -318,6 +323,8 @@ export type WebOrderActionInput = {
   /** Cancel of a paid order (E11) nests `refund: {method, reference?}`. */
   body?: Record<string, unknown>
   idempotencyKey: string
+  /** SHIP1: `courier-booking` sends `ship` to an API-linked courier as a pickup request. */
+  path?: string
 }
 
 /**
@@ -333,8 +340,8 @@ export function useWebOrderActionMutation() {
   }
 
   return useMutation({
-    mutationFn: ({ id, action, body, idempotencyKey }: WebOrderActionInput) =>
-      api.post<WebOrder>(`/web-orders/${id}/${ACTION_PATHS[action]}`, body, { idempotencyKey }).then((r) => r.data),
+    mutationFn: ({ id, action, body, idempotencyKey, path }: WebOrderActionInput) =>
+      api.post<WebOrder>(`/web-orders/${id}/${path ?? ACTION_PATHS[action]}`, body, { idempotencyKey }).then((r) => r.data),
     onSuccess: (order) => {
       queryClient.setQueryData(webOrderKeys.detail(order.id), order)
       refreshRelated()
@@ -370,8 +377,40 @@ export function useShipmentEventMutation() {
   })
 }
 
+/** SHIP1: asks the courier's API for the parcel's status now; answers with the full order. */
+export function useSyncCourierStatusMutation() {
+  const queryClient = useQueryClient()
+  const refresh = useRefreshOrders()
+  return useMutation({
+    mutationFn: ({ id, idempotencyKey }: { id: string; idempotencyKey: string }) =>
+      api.post<WebOrder>(`/web-orders/${id}/shipment/sync`, undefined, { idempotencyKey }).then((r) => r.data),
+    onSuccess: (order) => {
+      queryClient.setQueryData(webOrderKeys.detail(order.id), order)
+      refresh()
+    },
+  })
+}
+
 /** One order's outcome in a bulk action; a refused order carries the server's error code. */
 export type BulkResult = { id: string; number: string | null; ok: boolean; error_code?: string | null; message?: string | null }
+
+/** SHIP1: a pickup request result also carries the courier's tracking code and consignment id. */
+export type CourierBookingResult = BulkResult & { tracking_number?: string | null; consignment_id?: string | null }
+
+/** SHIP1: orders per pickup-request call (the server's limit); larger selections go in batches. */
+export const COURIER_BOOKING_BATCH = 20
+
+/** SHIP1: one batch of a pickup request (≤ 20 processing orders) to an API-linked courier; never all-or-nothing. */
+export function useBulkCourierBookingMutation() {
+  const refresh = useRefreshOrders()
+  return useMutation({
+    mutationFn: ({ orderIds, courierId, idempotencyKey }: { orderIds: string[]; courierId: string; idempotencyKey: string }) =>
+      api
+        .post<{ results: CourierBookingResult[] }>('/web-orders/bulk/courier-booking', { order_ids: orderIds, courier_id: courierId }, { idempotencyKey })
+        .then((r) => r.data?.results ?? []),
+    onSettled: refresh,
+  })
+}
 
 export const BULK_MAX = 100
 

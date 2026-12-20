@@ -5,16 +5,19 @@ namespace App\Modules\Shipping\Presentation\Http\Controllers;
 use App\Modules\Shared\Infrastructure\Http\Responses\ApiResponse;
 use App\Modules\Shared\Infrastructure\Validation\TenantUnique;
 use App\Modules\Shipping\Application\Actions\ManageCouriers;
+use App\Modules\Shipping\Domain\CourierProvider;
 use App\Modules\Shipping\Domain\TrackingUrl;
 use App\Modules\Shipping\Infrastructure\Models\Courier;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 /**
  * Couriers (E10a). Reading needs `shipping.manage` or `web_orders.view`; changes need
- * `shipping.manage`.
+ * `shipping.manage`. SHIP1: a courier can be linked to its merchant API (Steadfast); the
+ * keys are write-only and the webhook URL + token are shown to `shipping.manage` only.
  */
 class CourierController
 {
@@ -22,7 +25,9 @@ class CourierController
      * Couriers
      *
      * Every courier in display order (sort_order, name): `[{id, name, phone,
-     * tracking_url_template, is_active, sort_order}]`. `?active=1` lists active ones only.
+     * tracking_url_template, provider (null | steadfast), api_connected, is_active,
+     * sort_order}]`; for `shipping.manage` also `webhook: {url, token}` (null when not
+     * linked). `?active=1` lists active ones only.
      */
     public function index(Request $request): JsonResponse
     {
@@ -34,18 +39,19 @@ class CourierController
         return ApiResponse::success(Courier::query()
             ->when($request->boolean('active'), fn ($q) => $q->where('is_active', true))
             ->orderBy('sort_order')->orderBy('name')->get()
-            ->map(fn (Courier $c) => self::present($c))->values()->all());
+            ->map(fn (Courier $c) => self::present($c, $request->user()->can('shipping.manage')))->values()->all());
     }
 
     /**
      * Add a courier
      *
      * `{name (≤ 80, unique), phone?, tracking_url_template? (http(s) URL containing
-     * {tracking}), is_active?, sort_order?}`.
+     * {tracking}), provider? (null | steadfast), api_key?, secret_key? (both needed when
+     * linked; write-only, left out = kept), is_active?, sort_order?}`.
      */
     public function store(Request $request, ManageCouriers $couriers): JsonResponse
     {
-        return ApiResponse::created(self::present($couriers->create($this->data($request, null))));
+        return ApiResponse::created(self::present($couriers->create($this->data($request, null)), true));
     }
 
     /**
@@ -55,7 +61,19 @@ class CourierController
      */
     public function update(Request $request, Courier $courier, ManageCouriers $couriers): JsonResponse
     {
-        return ApiResponse::success(self::present($couriers->update($courier, $this->data($request, $courier))));
+        return ApiResponse::success(self::present($couriers->update($courier, $this->data($request, $courier)), true));
+    }
+
+    /**
+     * Test the courier API
+     *
+     * SHIP1: checks the saved keys with the courier: `{ok: true, balance}` (Steadfast: the
+     * merchant balance). 422 `COURIER_NOT_CONNECTED` without keys, `COURIER_API_ERROR` when
+     * the courier refuses them or cannot be reached.
+     */
+    public function testConnection(Courier $courier, ManageCouriers $couriers): JsonResponse
+    {
+        return ApiResponse::success($couriers->testConnection($courier));
     }
 
     /**
@@ -74,16 +92,21 @@ class CourierController
     /**
      * @return array<string, mixed>
      */
-    public static function present(Courier $c): array
+    public static function present(Courier $c, bool $manage = false): array
     {
         return [
             'id' => $c->id,
             'name' => $c->name,
             'phone' => $c->phone,
             'tracking_url_template' => $c->tracking_url_template,
+            'provider' => $c->provider?->value,
+            'api_connected' => $c->hasApi(),
             'is_active' => $c->is_active,
             'sort_order' => $c->sort_order,
-        ];
+        ] + ($manage ? ['webhook' => $c->hasApi() && filled($c->webhook_token) ? [
+            'url' => url("/api/v1/courier-webhooks/{$c->id}"),
+            'token' => $c->webhook_token,
+        ] : null] : []);
     }
 
     /**
@@ -100,6 +123,9 @@ class CourierController
                     $fail('The tracking link must be an http(s) URL containing {tracking}.');
                 }
             }],
+            'provider' => ['sometimes', 'nullable', Rule::enum(CourierProvider::class)],
+            'api_key' => ['sometimes', 'nullable', 'string', 'max:200'],
+            'secret_key' => ['sometimes', 'nullable', 'string', 'max:200'],
             'is_active' => ['sometimes', 'boolean'],
             'sort_order' => ['sometimes', 'integer', 'min:0', 'max:9999'],
         ]);

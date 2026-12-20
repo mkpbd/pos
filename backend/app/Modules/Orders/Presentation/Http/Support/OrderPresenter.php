@@ -32,6 +32,7 @@ use App\Modules\Shared\Domain\ValueObjects\Decimal;
 use App\Modules\Shared\Domain\ValueObjects\Money;
 use App\Modules\Shipping\Application\Contracts\CourierDirectory;
 use App\Modules\Shipping\Application\Contracts\PickupPointDirectory;
+use App\Modules\Shipping\Domain\CourierParcelStatus;
 use App\Modules\Users\Application\Contracts\UserDirectory;
 
 /**
@@ -402,6 +403,11 @@ class OrderPresenter
                 'courier_name' => $shipment->courier_name,
                 'tracking_number' => $shipment->tracking_number,
                 'tracking_url' => $view['tracking_url'],
+                // SHIP1: booked through a courier API — the courier's consignment id and own last status.
+                'consignment_id' => $shipment->consignment_id,
+                'courier_status' => $shipment->courier_status,
+                'courier_status_label' => CourierParcelStatus::labelOf(null, $shipment->courier_status),
+                'courier_synced_at' => $shipment->courier_synced_at?->toIso8601String(),
                 'status' => $shipment->status->value,
                 'status_label' => $shipment->status->label(),
                 'cod_amount' => (string) $shipment->cod_amount,
@@ -647,6 +653,8 @@ class OrderPresenter
             'deliver' => $shipped && ! $returned,
             // E10a: courier updates (in transit, delivered, returned) on the order's shipment.
             'add_shipment_event' => $shipped && $shipment !== null && ! $shipment->status->isFinal(),
+            // SHIP1: ask the courier's API for the parcel's status now.
+            'sync_courier_status' => $shipped && $shipment !== null && $shipment->consignment_id !== null && ! $shipment->status->isFinal(),
             // BD1c: also the rest of a COD order whose advance was paid.
             'record_cod_payment' => $order->payment_status->owesMoney() && $cod && ! $returned && in_array($order->status, [OrderStatus::Shipped, OrderStatus::Delivered], true),
             // E10a: a parcel returned to the sender lets the unpaid shipped order be cancelled.

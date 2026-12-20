@@ -3,6 +3,7 @@ import { PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -76,7 +77,10 @@ export function CouriersPage() {
               {list.map((c) => (
                 <TableRow key={c.id}>
                   <TableCell>
-                    <div className="font-medium">{c.name}</div>
+                    <div className="flex flex-wrap items-center gap-2 font-medium">
+                      {c.name}
+                      {c.provider && <Badge variant={c.api_connected ? 'success' : 'warning'}>{c.api_connected ? t('shipping.couriers.apiLinked') : t('shipping.couriers.apiMissingKeys')}</Badge>}
+                    </div>
                     {c.phone && <div className="text-xs text-muted-foreground">{c.phone}</div>}
                   </TableCell>
                   <TableCell className="hidden max-w-xs truncate text-sm md:table-cell" title={c.tracking_url_template ?? undefined}>

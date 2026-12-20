@@ -6,7 +6,7 @@ namespace App\Modules\Shipping\Application\Contracts;
  * Read access to the current organization's couriers for other modules (Orders: shipments,
  * COD remittances, tracking links).
  *
- * @phpstan-type CourierSummary array{id: string, name: string, phone: ?string, tracking_url_template: ?string, is_active: bool}
+ * @phpstan-type CourierSummary array{id: string, name: string, phone: ?string, tracking_url_template: ?string, is_active: bool, provider: ?string}
  */
 interface CourierDirectory
 {

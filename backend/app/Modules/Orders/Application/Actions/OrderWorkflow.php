@@ -126,7 +126,13 @@ class OrderWorkflow
      * @throws ValidationException courier_id (unknown or inactive courier)
      * @throws BusinessRuleViolation PICKUP_ORDER
      */
-    public function ship(Order $order, string $courierId, ?string $trackingNumber, ?string $note, string $actorId): Order
+    /**
+     * SHIP1: `$booking` = `{consignment_id, courier_status}` when the parcel was booked through
+     * the courier's API (BookCourierParcels) — kept on the shipment for the status sync.
+     *
+     * @param  array{consignment_id: string, courier_status: string}|null  $booking
+     */
+    public function ship(Order $order, string $courierId, ?string $trackingNumber, ?string $note, string $actorId, ?array $booking = null): Order
     {
         // BD3: before the courier check — for a pickup order no courier is right.
         $this->assertDelivery($order);
@@ -135,7 +141,7 @@ class OrderWorkflow
             throw ValidationException::withMessages(['courier_id' => ['The selected courier is not an active courier.']]);
         }
 
-        return $this->locked($order, function (Order $o) use ($courier, $trackingNumber, $note, $actorId) {
+        return $this->locked($order, function (Order $o) use ($courier, $trackingNumber, $note, $actorId, $booking) {
             $now = CarbonImmutable::now();
             $this->move($o, OrderStatus::Shipped, [
                 'courier_name' => $courier['name'],
@@ -143,21 +149,31 @@ class OrderWorkflow
                 'shipped_at' => $now,
             ], trim($courier['name'].' '.($trackingNumber ?? '')), $actorId, 'web_order.shipped');
 
-            // BD1c: an advance paid already is not collected again.
-            $cod = $o->payment_method === OrderPaymentMethod::CashOnDelivery && $o->payment_status->owesMoney();
             $shipment = Shipment::query()->create([
                 'organization_id' => $o->organization_id,
                 'order_id' => $o->id,
                 'courier_id' => $courier['id'],
                 'courier_name' => $courier['name'],
                 'tracking_number' => $trackingNumber,
+                'consignment_id' => $booking['consignment_id'] ?? null,
+                'courier_status' => $booking['courier_status'] ?? null,
+                'courier_synced_at' => $booking === null ? null : $now,
                 'status' => ShipmentStatus::HandedOver,
-                'cod_amount' => $cod ? $this->balance($o) : '0.00',
+                'cod_amount' => $this->codDue($o),
                 'shipped_at' => $now,
                 'created_by' => $actorId,
             ]);
             $this->event($shipment, ShipmentStatus::HandedOver, $note, $now, $actorId);
         });
+    }
+
+    /**
+     * What the courier collects at the door: what is left to pay on an unpaid cash-on-delivery
+     * order (BD1c: an advance paid already is not collected again), else 0.
+     */
+    public function codDue(Order $o): string
+    {
+        return $o->payment_method === OrderPaymentMethod::CashOnDelivery && $o->payment_status->owesMoney() ? $this->balance($o) : '0.00';
     }
 
     /**
@@ -191,7 +207,7 @@ class OrderWorkflow
      * the unpaid order may then be cancelled with restock). Orders shipped before E10a have no
      * shipment: SHIPMENT_NOT_FOUND.
      */
-    public function shipmentEvent(Order $order, ShipmentStatus $status, ?string $note, ?CarbonImmutable $occurredAt, string $actorId): Order
+    public function shipmentEvent(Order $order, ShipmentStatus $status, ?string $note, ?CarbonImmutable $occurredAt, ?string $actorId): Order
     {
         return $this->locked($order, function (Order $o) use ($status, $note, $occurredAt, $actorId) {
             $this->assertDelivery($o);
@@ -271,7 +287,7 @@ class OrderWorkflow
         return $entryId;
     }
 
-    private function deliverLocked(Order $o, ?string $note, ?CarbonImmutable $at, string $actorId): void
+    private function deliverLocked(Order $o, ?string $note, ?CarbonImmutable $at, ?string $actorId): void
     {
         $at ??= CarbonImmutable::now();
         // BD3: a pickup order is collected at the pickup point.
@@ -356,7 +372,7 @@ class OrderWorkflow
     /**
      * @param  array<string, mixed>  $attributes
      */
-    private function move(Order $o, OrderStatus $to, array $attributes, ?string $note, string $actorId, string $action): void
+    private function move(Order $o, OrderStatus $to, array $attributes, ?string $note, ?string $actorId, string $action): void
     {
         $from = $o->status;
         $from->assertCanBecome($to, $o->number);
@@ -397,7 +413,7 @@ class OrderWorkflow
         return Money::of((string) $o->total, $o->currency)->minus(Money::of((string) $o->paid_total, $o->currency))->amount();
     }
 
-    private function history(Order $o, OrderStatus $from, OrderStatus $to, ?string $note, string $actorId): void
+    private function history(Order $o, OrderStatus $from, OrderStatus $to, ?string $note, ?string $actorId): void
     {
         OrderStatusChange::query()->create([
             'organization_id' => $o->organization_id,
@@ -406,10 +422,11 @@ class OrderWorkflow
             'to_status' => $to,
             'note' => $note === null ? null : mb_substr($note, 0, 255),
             'actor_user_id' => $actorId,
-            'actor_type' => 'staff',
+            // SHIP1: courier status sync (webhook / scheduled check) has no staff member.
+            'actor_type' => $actorId === null ? 'system' : 'staff',
             'created_at' => now(),
         ]);
         // BD1a: after the step's transaction commits (order SMS and other listeners).
-        event(new OrderStatusChanged($o->organization_id, $o->id, $from->value, $to->value, 'staff'));
+        event(new OrderStatusChanged($o->organization_id, $o->id, $from->value, $to->value, $actorId === null ? 'system' : 'staff'));
     }
 }

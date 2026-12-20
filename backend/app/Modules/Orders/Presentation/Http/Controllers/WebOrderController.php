@@ -3,10 +3,12 @@
 namespace App\Modules\Orders\Presentation\Http\Controllers;
 
 use App\Modules\Media\Application\Contracts\MediaLibrary;
+use App\Modules\Orders\Application\Actions\BookCourierParcels;
 use App\Modules\Orders\Application\Actions\CancelOrder;
 use App\Modules\Orders\Application\Actions\ConfirmOrdersInBulk;
 use App\Modules\Orders\Application\Actions\OrderWorkflow;
 use App\Modules\Orders\Application\Actions\ProcessOrdersInBulk;
+use App\Modules\Orders\Application\Actions\SyncCourierShipments;
 use App\Modules\Orders\Application\Contracts\OrderCampaigns;
 use App\Modules\Orders\Application\Queries\PhoneDeliveryReport;
 use App\Modules\Orders\Domain\OrderPaymentMethod;
@@ -16,6 +18,7 @@ use App\Modules\Orders\Domain\RefundMethod;
 use App\Modules\Orders\Domain\ShipmentStatus;
 use App\Modules\Orders\Infrastructure\Models\Order;
 use App\Modules\Orders\Infrastructure\Models\OrderPaymentClaim;
+use App\Modules\Orders\Infrastructure\Models\Shipment;
 use App\Modules\Orders\Presentation\Http\Exports\WebOrdersExport;
 use App\Modules\Orders\Presentation\Http\Support\OrderPresenter;
 use App\Modules\Organizations\Application\Contracts\OrganizationDirectory;
@@ -263,6 +266,68 @@ class WebOrderController
         ]);
 
         return $this->document($request, $workflow->ship($webOrder, $data['courier_id'], self::text($data, 'tracking_number'), self::text($data, 'note'), $this->actor($request)));
+    }
+
+    /**
+     * Send to the courier (pickup request)
+     *
+     * SHIP1: `{courier_id (an active API-linked courier), note? (≤ 200)}`: books the parcel with
+     * the courier's API (Steadfast) and ships the order — shipment with the courier's tracking
+     * code, consignment id and the COD amount. 422 `COURIER_API_ERROR` (the courier's message),
+     * `BOOKING_IN_PROGRESS`, `ALREADY_SHIPPED`, `INVALID_STATUS_TRANSITION` (not processing),
+     * `PICKUP_ORDER`, `BOOKED_NOT_SHIPPED` (booked, but the order changed meanwhile:
+     * `details.consignment_id`).
+     */
+    public function courierBooking(Request $request, Order $webOrder, BookCourierParcels $booking): JsonResponse
+    {
+        $data = $request->validate([
+            'courier_id' => ['required', 'uuid'],
+            'note' => ['sometimes', 'nullable', 'string', 'max:200'],
+        ]);
+        $booking->one($webOrder, $data['courier_id'], self::text($data, 'note'), $this->actor($request));
+
+        return $this->document($request, $webOrder);
+    }
+
+    /**
+     * Send to the courier (bulk pickup request)
+     *
+     * SHIP1: `{order_ids: [uuid, …] (1–20), courier_id}`: each order booked and shipped on its
+     * own, never all-or-nothing (the board sends larger selections in batches). Returns
+     * `{results: [{id, number, ok, tracking_number?, consignment_id?, error_code?, message?}],
+     * succeeded, failed}` in the requested order.
+     */
+    public function bulkCourierBooking(Request $request, BookCourierParcels $booking): JsonResponse
+    {
+        $data = $request->validate([
+            'order_ids' => ['required', 'array', 'min:1', 'max:20'],
+            'order_ids.*' => ['required', 'uuid'],
+            'courier_id' => ['required', 'uuid'],
+        ]);
+        $results = $booking->many($data['order_ids'], $data['courier_id'], $this->actor($request));
+        $succeeded = count(array_filter($results, fn (array $r) => $r['ok']));
+
+        return ApiResponse::success(['results' => $results, 'succeeded' => $succeeded, 'failed' => count($results) - $succeeded]);
+    }
+
+    /**
+     * Check the courier status now
+     *
+     * SHIP1: reads the parcel's status from the courier's API and records what it means
+     * (in transit, delivered, returned) as SyncCourierShipments does. 422
+     * `SHIPMENT_NOT_BOOKED` for a parcel not booked through an API, `SHIPMENT_NOT_FOUND`,
+     * `COURIER_API_ERROR`.
+     */
+    public function syncCourierStatus(Request $request, Order $webOrder, SyncCourierShipments $sync): JsonResponse
+    {
+        /** @var Shipment|null $shipment */
+        $shipment = Shipment::query()->where('order_id', $webOrder->id)->first();
+        if ($shipment === null) {
+            throw new BusinessRuleViolation('SHIPMENT_NOT_FOUND', "{$webOrder->number} has no courier shipment.");
+        }
+        $sync->refresh($shipment);
+
+        return $this->document($request, $webOrder);
     }
 
     /**

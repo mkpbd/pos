@@ -115,7 +115,7 @@ function copyFor({ t, money }: I18n, action: WebOrderAction, order: WebOrder, re
 type Fields = { reference: string; courier_id: string; tracking_number: string; note: string; reason: string; refund_method: WebRefundMethod | ''; refund_reference: string }
 const EMPTY: Fields = { reference: '', courier_id: '', tracking_number: '', note: '', reason: '', refund_method: '', refund_reference: '' }
 
-function bodyFor(action: WebOrderAction, f: Fields, refundDue: string | null): Record<string, unknown> | undefined {
+function bodyFor(action: WebOrderAction, f: Fields, refundDue: string | null, booking = false): Record<string, unknown> | undefined {
   switch (action) {
     case 'confirm':
     case 'ready':
@@ -125,6 +125,8 @@ function bodyFor(action: WebOrderAction, f: Fields, refundDue: string | null): R
     case 'record_cod_payment':
       return { reference: f.reference.trim() || null }
     case 'ship':
+      // SHIP1: a pickup request gets its tracking code from the courier.
+      if (booking) return { courier_id: f.courier_id, note: f.note.trim() || null }
       return { courier_id: f.courier_id, tracking_number: f.tracking_number.trim() || null, note: f.note.trim() || null }
     case 'cancel':
       if (!refundDue) return { reason: f.reason.trim() }
@@ -170,7 +172,7 @@ function CourierField({ value, error, onChange }: { value: string; error?: strin
           <SelectValue placeholder={t('webOrders.ship.chooseCourier')} />
         </SelectTrigger>
         <SelectContent>
-          {active.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+          {active.map((c) => <SelectItem key={c.id} value={c.id}>{c.api_connected ? t('webOrders.ship.courierApi', { name: c.name }) : c.name}</SelectItem>)}
         </SelectContent>
       </Select>
       {error && <p id="ship-courier-error" className="text-sm text-destructive">{error}</p>}
@@ -197,19 +199,24 @@ export function OrderActionDialog({ order, action, onClose }: Props) {
   const copy = copyFor(i18n, action, order, refundDue)
   const set = (patch: Partial<Fields>) => setFields((f) => ({ ...f, ...patch }))
   const missing = missingRequired(action, fields, refundDue, canRefund)
+  // SHIP1: shipping with an API-linked courier sends it a pickup request instead.
+  const couriers = useCouriersQuery({ enabled: action === 'ship' })
+  const booking = action === 'ship' && (couriers.data ?? []).some((c) => c.id === fields.courier_id && c.is_active && c.api_connected === true)
+  const bookingCourier = booking ? couriers.data?.find((c) => c.id === fields.courier_id)?.name ?? '' : ''
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (missing || mutation.isPending) return
-    const body = bodyFor(action, fields, refundDue)
+    const body = bodyFor(action, fields, refundDue, booking)
+    const path = booking ? 'courier-booking' : undefined
     setErrors({})
     setBlocker(null)
     mutation.mutate(
-      { id: order.id, action, body, idempotencyKey: idempotency.keyFor({ id: order.id, action, body }) },
+      { id: order.id, action, body, path, idempotencyKey: idempotency.keyFor({ id: order.id, action, body, path }) },
       {
-        onSuccess: () => {
+        onSuccess: (saved) => {
           idempotency.settle()
-          toast.success(copy.success)
+          toast.success(booking ? t('webOrders.do.ship.booked', { number: order.number, courier: bookingCourier, tracking: saved.shipment?.tracking_number ?? '' }) : copy.success)
           onClose()
         },
         onError: (error) => {
@@ -263,9 +270,15 @@ export function OrderActionDialog({ order, action, onClose }: Props) {
           {action === 'ship' && (
             <>
               <CourierField value={fields.courier_id} error={errors.courier_id} onChange={(courier_id) => set({ courier_id })} />
-              <FormField label={t('webOrders.do.ship.tracking')} error={errors.tracking_number} hint={t('webOrders.do.ship.trackingHint')}>
-                <Input maxLength={60} value={fields.tracking_number} onChange={(e) => set({ tracking_number: e.target.value })} />
-              </FormField>
+              {booking ? (
+                <p role="note" className="rounded-md border border-info/40 bg-info/10 p-2 text-sm" data-testid="pickup-request-note">
+                  {t('webOrders.do.ship.pickupNote', { courier: bookingCourier })}
+                </p>
+              ) : (
+                <FormField label={t('webOrders.do.ship.tracking')} error={errors.tracking_number} hint={t('webOrders.do.ship.trackingHint')}>
+                  <Input maxLength={60} value={fields.tracking_number} onChange={(e) => set({ tracking_number: e.target.value })} />
+                </FormField>
+              )}
               <FormField label={t('webOrders.form.noteOptional')} error={errors.note}>
                 <Textarea rows={2} maxLength={200} value={fields.note} onChange={(e) => set({ note: e.target.value })} placeholder={t('webOrders.do.ship.notePlaceholder')} />
               </FormField>
@@ -344,7 +357,7 @@ export function OrderActionDialog({ order, action, onClose }: Props) {
           <Button variant="outline" onClick={onClose} disabled={mutation.isPending}>{destructive ? t('webOrders.do.cancel.keep') : t('common.back')}</Button>
           <Button type="submit" form="order-action-form" variant={destructive ? 'destructive' : 'default'} disabled={mutation.isPending || missing}>
             {mutation.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            {copy.submit}
+            {booking ? t('webOrders.do.ship.submitPickup') : copy.submit}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -266,6 +266,16 @@ Orders module (one migration, `2026_11_01_120200_create_shipments_and_cod_remitt
 - `cod_remittance_lines` — organization_id, remittance_id → cod_remittances (`RESTRICT`), order_id → orders (`RESTRICT`), amount NUMERIC(18,2) (the order total). **Unique `(organization_id, order_id)`**: an order is remitted once (the action checks `already_paid` first; the index catches a parallel remittance). Index `remittance_id`. PostgreSQL CHECK `cod_remittance_lines_amount_check` (`amount > 0`); trigger `cod_remittance_lines_append_only`.
 - No change to `orders`: `courier_name`, `tracking_number`, `shipped_at`, `delivered_at` are still written on the order (lists, e-mails, storefront). Orders shipped before E10a have no `shipments` row. A remittance writes, per order, a `payments` row (`online_order`, in, `cash_on_delivery`, reference = REM number) and, for the fee, an `expenses` row with its `payments` row (`expense`, out, `cash_on_delivery`, no register session) — no new payment columns or values.
 
+### SHIP1 — Courier API: Steadfast pickup requests and status sync (implemented)
+
+Shipping module, `2027_01_23_100000_add_courier_api_to_couriers`:
+- `couriers` **adds** `provider` varchar(20) NULL (PostgreSQL CHECK `couriers_provider_check`: NULL or `steadfast`), `api_key`, `secret_key`, `webhook_token` text NULL — encrypted by the model (`encrypted` cast, `APP_KEY`) and hidden from serialization. A courier with `provider` and both keys can take pickup requests.
+
+Orders module, `2027_01_23_100100_add_courier_booking_to_shipments`:
+- `shipments` **adds** `consignment_id` varchar(40) NULL (the courier's id, set once at booking), `courier_status` varchar(40) NULL (the courier's raw last status) and `courier_synced_at` timestamptz NULL. Partial unique index `shipments_courier_consignment_unique (courier_id, consignment_id) WHERE consignment_id IS NOT NULL` (webhook lookup; one shipment per consignment) and partial index `shipments_courier_sync_index (courier_synced_at) WHERE consignment_id IS NOT NULL AND status IN ('handed_over','in_transit')` for the scheduled check. `courier_status` and `courier_synced_at` join the shipment's mutable columns.
+- Concurrency: the courier is called outside any transaction or row lock; a 60-second cache lock per order (`courier-booking:{id}`) stops two staff members booking the same order, and `ship()` re-checks the status under the order's row lock. Steadfast's `invoice` (= order number) is unique per merchant on its side.
+- Rollback: both migrations only add nullable columns, a CHECK and indexes; `down()` drops them (keys and consignment ids are lost).
+
 ### E-commerce E10b — Online returns and refunds (implemented)
 
 Storefront module (`2026_11_01_130000_add_return_window_to_storefront_settings`):

@@ -27,6 +27,7 @@ class EloquentCourierDirectory implements CourierDirectory
                 'phone' => $c->phone,
                 'tracking_url_template' => $c->tracking_url_template,
                 'is_active' => $c->is_active,
+                'provider' => $c->provider?->value,
             ]])->all();
     }
 

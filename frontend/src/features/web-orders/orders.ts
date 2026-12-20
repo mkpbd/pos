@@ -1,8 +1,8 @@
-import { BULK_MAX, type BulkResult, type PrintKind, type Shipment, type ShipmentEvent, type ShipmentEventInput, type ShipmentStatus, type StatusCounts, type WebOrder, type WebOrderAction, type WebOrderActorKind, type WebOrderPromotionKind, type WebOrderHistoryEntry, type WebOrderPayment, type WebOrdersListParams, type WebOrderSource, type WebOrderStatus, type OrderOrigin, type WebPaymentMethod, type WebPaymentStatus } from '@/features/web-orders/api'
-import { errorMessage } from '@/i18n/api-errors'
+import { BULK_MAX, type BulkResult, type PrintKind, type Shipment, type ShipmentEvent, type ShipmentEventInput, type ShipmentStatus, type StatusCounts, type WebOrder, type WebOrderAction, type WebOrderActorKind, type WebOrderPromotionKind, type WebOrderHistoryEntry, type WebOrderPayment, type WebOrdersListParams, type WebOrderSource, type WebOrderStatus, type OrderOrigin, type WebPaymentMethod, type WebPaymentStatus, type WebOrderRow } from '@/features/web-orders/api'
+import { errorMessage, hasErrorMessage } from '@/i18n/api-errors'
 import { en } from '@/i18n/en'
 import { methodLabel } from '@/i18n/labels'
-import type { AdminTranslate } from '@/i18n/types'
+import type { AdminMessageKey, AdminTranslate } from '@/i18n/types'
 import { createTranslator } from '@/lib/i18n/translate'
 import { currentI18n, translate } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
@@ -239,6 +239,25 @@ export function toListParams(filters: WebOrderFilters, search: string): WebOrder
 export function bulkErrorLabel(code: string | null | undefined, message?: string | null): string {
   if (code === 'INVALID_STATUS_TRANSITION') return translate('webOrders.bulk.notConfirmed')
   if (code === 'NOT_FOUND' || code === 'ORDER_NOT_FOUND') return translate('webOrders.bulk.notFound')
+  return message || code || translate('webOrders.bulk.refused')
+}
+
+/** SHIP1: the selected orders a pickup request can take — processing orders delivered to an address. */
+export function pickupRequestIds(selected: string[], rows: Pick<WebOrderRow, 'id' | 'status' | 'fulfilment'>[]): string[] {
+  const ready = new Set(rows.filter((r) => r.status === 'processing' && r.fulfilment !== 'pickup').map((r) => r.id))
+  return selected.filter((id) => ready.has(id))
+}
+
+/**
+ * SHIP1: why an order of a pickup request was not sent. The courier's refusal (COURIER_API_ERROR)
+ * and BOOKED_NOT_SHIPPED (with its consignment id) keep the server's words; in Bangla, other codes
+ * come from the dictionary (BN4).
+ */
+export function courierBookingErrorLabel(code: string | null | undefined, message?: string | null): string {
+  if (code === 'INVALID_STATUS_TRANSITION') return translate('webOrders.pickup.notProcessing')
+  if (code === 'NOT_FOUND') return translate('webOrders.bulk.notFound')
+  const i18n = currentI18n()
+  if (code && code !== 'COURIER_API_ERROR' && code !== 'BOOKED_NOT_SHIPPED' && i18n.locale !== 'en' && hasErrorMessage(code)) return i18n.t(`errors.${code}` as AdminMessageKey)
   return message || code || translate('webOrders.bulk.refused')
 }
 

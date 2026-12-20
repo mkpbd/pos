@@ -154,11 +154,25 @@ export type Courier = {
   phone: string | null
   /** Link to the courier's tracking page; contains `{tracking}`. */
   tracking_url_template: string | null
+  /** SHIP1: the courier's merchant API the store books parcels with; null = shipped by hand. */
+  provider?: CourierProvider | null
+  /** SHIP1: linked and both keys saved — pickup requests can be sent. */
+  api_connected?: boolean
   is_active: boolean
   sort_order: number
+  /** SHIP1 (shipping.manage only): where the courier sends status updates and the token it must send; null when not linked. */
+  webhook?: { url: string; token: string } | null
 }
 
-export type CourierInput = Omit<Courier, 'id'>
+export const COURIER_PROVIDERS = ['steadfast'] as const
+export type CourierProvider = (typeof COURIER_PROVIDERS)[number]
+
+export type CourierInput = Pick<Courier, 'name' | 'phone' | 'tracking_url_template' | 'is_active' | 'sort_order'> & {
+  provider?: CourierProvider | null
+  /** Write-only; left out = kept. */
+  api_key?: string
+  secret_key?: string
+}
 
 export const courierKeys = {
   all: ['shipping', 'couriers'] as const,
@@ -179,6 +193,13 @@ export function useSaveCourierMutation() {
     mutationFn: ({ id, input }: { id?: string; input: Partial<CourierInput> }) =>
       (id ? api.patch<Courier>(`/shipping/couriers/${id}`, input) : api.post<Courier>('/shipping/couriers', input)).then((r) => r.data),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: courierKeys.all }),
+  })
+}
+
+/** SHIP1: checks the saved API keys with the courier (Steadfast: answers with the merchant balance). */
+export function useTestCourierMutation() {
+  return useMutation({
+    mutationFn: (id: string) => api.post<{ ok: true; balance: string }>(`/shipping/couriers/${id}/test-connection`).then((r) => r.data),
   })
 }
 

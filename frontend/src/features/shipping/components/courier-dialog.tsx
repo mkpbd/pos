@@ -1,15 +1,17 @@
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Loader2Icon } from 'lucide-react'
+import { CopyIcon, Loader2Icon, PlugZapIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { FormField } from '@/components/common/form-field'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
-import { useSaveCourierMutation, type Courier } from '@/features/shipping/api'
-import { COURIER_FIELDS, courierSchema, toCourierInput, toCourierValues, trackingUrl, type CourierValues } from '@/features/shipping/shipping'
+import { useSaveCourierMutation, useTestCourierMutation, type Courier } from '@/features/shipping/api'
+import { COURIER_FIELDS, STEADFAST_TRACKING, courierSchema, toCourierInput, toCourierValues, trackingUrl, type CourierValues } from '@/features/shipping/shipping'
+import { errorMessage } from '@/i18n/api-errors'
 import { handleFormError } from '@/lib/forms'
 import { useT } from '@/i18n/use-i18n'
 import { rich } from '@/lib/i18n/rich'
@@ -26,7 +28,8 @@ export function CourierDialog({ courier, nextSortOrder, onClose }: Props) {
   const save = useSaveCourierMutation()
   const form = useForm<CourierValues>({ resolver: zodResolver(courierSchema), defaultValues: toCourierValues(courier, nextSortOrder) })
   const { errors } = form.formState
-  const [isActive, template] = useWatch({ control: form.control, name: ['is_active', 'tracking_url_template'] })
+  const [isActive, template, provider] = useWatch({ control: form.control, name: ['is_active', 'tracking_url_template', 'provider'] })
+  const keysSaved = courier?.api_connected === true && courier.provider === provider
   const example = courierSchema.shape.tracking_url_template.safeParse(template).success ? trackingUrl(template.trim(), 'ABC123') : null
 
   const onSubmit = form.handleSubmit((values) =>
@@ -67,6 +70,36 @@ export function CourierDialog({ courier, nextSortOrder, onClose }: Props) {
           >
             <Input type="url" maxLength={500} placeholder="https://courier.example/track?id={tracking}" {...form.register('tracking_url_template')} />
           </FormField>
+          <div className="flex flex-col gap-1.5 sm:col-span-2">
+            <Label htmlFor="courier-provider">{t('shipping.courier.api')}</Label>
+            <Select
+              value={provider || 'none'}
+              onValueChange={(v) => {
+                const next = v === 'steadfast' ? 'steadfast' : ''
+                form.setValue('provider', next, { shouldDirty: true })
+                // Offer Steadfast's tracking page when there is no link yet.
+                if (next === 'steadfast' && !form.getValues('tracking_url_template').trim()) form.setValue('tracking_url_template', STEADFAST_TRACKING, { shouldDirty: true })
+              }}
+            >
+              <SelectTrigger id="courier-provider" className="w-full" aria-describedby="courier-provider-hint"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">{t('shipping.courier.apiNone')}</SelectItem>
+                <SelectItem value="steadfast">{t('shipping.courier.apiSteadfast')}</SelectItem>
+              </SelectContent>
+            </Select>
+            <p id="courier-provider-hint" className="text-sm text-muted-foreground">{provider ? t('shipping.courier.apiHintOn') : t('shipping.courier.apiHint')}</p>
+          </div>
+          {provider && (
+            <>
+              <FormField label={t('shipping.courier.apiKey')} error={errors.api_key?.message} hint={keysSaved ? t('shipping.courier.keySaved') : undefined}>
+                <Input type="password" autoComplete="off" maxLength={200} placeholder={keysSaved ? '••••••••' : undefined} {...form.register('api_key')} />
+              </FormField>
+              <FormField label={t('shipping.courier.secretKey')} error={errors.secret_key?.message} hint={keysSaved ? t('shipping.courier.keySaved') : undefined}>
+                <Input type="password" autoComplete="off" maxLength={200} placeholder={keysSaved ? '••••••••' : undefined} {...form.register('secret_key')} />
+              </FormField>
+              {courier?.webhook && keysSaved && <CourierApiPanel courier={courier} webhook={courier.webhook} />}
+            </>
+          )}
           <div className="flex items-center gap-2 sm:col-span-2">
             <Switch id="courier-active" checked={isActive} onCheckedChange={(v) => form.setValue('is_active', v, { shouldDirty: true })} />
             <Label htmlFor="courier-active" className="font-normal">{t('shipping.courier.activeLabel')}</Label>
@@ -81,5 +114,44 @@ export function CourierDialog({ courier, nextSortOrder, onClose }: Props) {
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  )
+}
+
+/** SHIP1: the webhook address and token to enter in the courier's merchant panel, and a check of the saved keys. */
+function CourierApiPanel({ courier, webhook }: { courier: Courier; webhook: { url: string; token: string } }) {
+  const t = useT()
+  const test = useTestCourierMutation()
+  const copy = (text: string) =>
+    void navigator.clipboard?.writeText(text).then(() => toast.success(t('shipping.courier.copied')), () => toast.error(t('shipping.courier.copyFailed')))
+
+  return (
+    <div className="flex flex-col gap-3 rounded-md border bg-muted/30 p-3 text-sm sm:col-span-2" data-testid="courier-api-panel">
+      <p className="text-muted-foreground">{t('shipping.courier.webhookHint')}</p>
+      {([['webhookUrl', webhook.url], ['webhookToken', webhook.token]] as const).map(([key, value]) => (
+        <div key={key} className="flex flex-col gap-1">
+          <span className="font-medium">{t(`shipping.courier.${key}`)}</span>
+          <div className="flex items-center gap-2">
+            <code className="min-w-0 flex-1 truncate rounded bg-background px-2 py-1 text-xs" title={value}>{value}</code>
+            <Button type="button" variant="outline" size="icon-sm" aria-label={t('shipping.courier.copy', { what: t(`shipping.courier.${key}`) })} onClick={() => copy(value)}><CopyIcon /></Button>
+          </div>
+        </div>
+      ))}
+      <div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={test.isPending}
+          onClick={() =>
+            test.mutate(courier.id, {
+              onSuccess: (r) => toast.success(t('shipping.courier.testOk', { name: courier.name, balance: r.balance })),
+              onError: (e) => toast.error(errorMessage(e)),
+            })
+          }
+        >
+          {test.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <PlugZapIcon data-icon="inline-start" />} {t('shipping.courier.test')}
+        </Button>
+      </div>
+    </div>
   )
 }

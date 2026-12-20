@@ -197,10 +197,17 @@ export const courierSchema = z.object({
   tracking_url_template: trackingTemplate,
   is_active: z.boolean(),
   sort_order: z.number(wholeNumber).int(wholeNumber).min(0, wholeNumber),
+  // SHIP1: '' = shipped by hand; the keys are write-only (empty = keep the saved ones).
+  provider: z.enum(['', 'steadfast']),
+  api_key: z.string().trim().max(200, maxChars(200)),
+  secret_key: z.string().trim().max(200, maxChars(200)),
 })
 
 export type CourierValues = z.infer<typeof courierSchema>
-export const COURIER_FIELDS = ['name', 'phone', 'tracking_url_template', 'is_active', 'sort_order'] as const
+export const COURIER_FIELDS = ['name', 'phone', 'tracking_url_template', 'is_active', 'sort_order', 'provider', 'api_key', 'secret_key'] as const
+
+/** SHIP1: Steadfast's public parcel tracking page, offered when linking a courier to Steadfast. */
+export const STEADFAST_TRACKING = 'https://steadfast.com.bd/t/{tracking}'
 
 export function toCourierValues(courier: Courier | null, nextSortOrder = 0): CourierValues {
   return {
@@ -209,6 +216,9 @@ export function toCourierValues(courier: Courier | null, nextSortOrder = 0): Cou
     tracking_url_template: courier?.tracking_url_template ?? '',
     is_active: courier?.is_active ?? true,
     sort_order: courier?.sort_order ?? nextSortOrder,
+    provider: courier?.provider ?? '',
+    api_key: '',
+    secret_key: '',
   }
 }
 
@@ -219,7 +229,16 @@ export function toCourierInput(v: CourierValues): CourierInput {
     tracking_url_template: v.tracking_url_template || null,
     is_active: v.is_active,
     sort_order: v.sort_order,
+    provider: v.provider || null,
+    // Empty keys are left out, so the saved ones stay.
+    ...(v.provider && v.api_key ? { api_key: v.api_key } : {}),
+    ...(v.provider && v.secret_key ? { secret_key: v.secret_key } : {}),
   }
+}
+
+/** SHIP1: couriers parcels can be booked with right now (active, linked, keys saved). */
+export function bookableCouriers(couriers: Courier[] | undefined): Courier[] {
+  return sortCouriers(couriers ?? []).filter((c) => c.is_active && c.api_connected === true)
 }
 
 /** The tracking page for a parcel, as the server builds it: the template with the url-encoded number. */

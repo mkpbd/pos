@@ -29,6 +29,8 @@ Route::prefix('shipping')->middleware(['auth:sanctum', 'tenant'])->group(functio
         Route::post('couriers', [CourierController::class, 'store']);
         Route::patch('couriers/{courier}', [CourierController::class, 'update'])->whereUuid('courier');
         Route::delete('couriers/{courier}', [CourierController::class, 'destroy'])->whereUuid('courier');
+        // SHIP1: check the courier API keys.
+        Route::post('couriers/{courier}/test-connection', [CourierController::class, 'testConnection'])->whereUuid('courier')->middleware('throttle:10,1');
         Route::post('pickup-points', [PickupPointController::class, 'store']);
         Route::patch('pickup-points/{pickupPoint}', [PickupPointController::class, 'update'])->whereUuid('pickupPoint');
         Route::delete('pickup-points/{pickupPoint}', [PickupPointController::class, 'destroy'])->whereUuid('pickupPoint');

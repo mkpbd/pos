@@ -22,13 +22,17 @@ beforeEach(() => {
 
 describe('courier helpers', () => {
   it('validates the tracking link template', () => {
-    const base = { name: 'Pathao', phone: '', is_active: true, sort_order: 0 }
+    const base = { name: 'Pathao', phone: '', is_active: true, sort_order: 0, provider: '' as const, api_key: '', secret_key: '' }
     expect(courierSchema.safeParse({ ...base, tracking_url_template: '' }).success).toBe(true)
     expect(courierSchema.safeParse({ ...base, tracking_url_template: 'https://x.test/t?id={tracking}' }).success).toBe(true)
     expect(courierSchema.safeParse({ ...base, tracking_url_template: 'https://x.test/t' }).success).toBe(false)
     expect(courierSchema.safeParse({ ...base, tracking_url_template: 'javascript:alert({tracking})' }).success).toBe(false)
     expect(courierSchema.safeParse({ ...base, name: ' ', tracking_url_template: '' }).success).toBe(false)
-    expect(toCourierInput({ ...base, tracking_url_template: '' })).toEqual({ name: 'Pathao', phone: null, tracking_url_template: null, is_active: true, sort_order: 0 })
+    expect(toCourierInput({ ...base, tracking_url_template: '' })).toEqual({ name: 'Pathao', phone: null, tracking_url_template: null, is_active: true, sort_order: 0, provider: null })
+    // SHIP1: keys go only with a provider, and only when typed (empty = keep).
+    expect(toCourierInput({ ...base, tracking_url_template: '', provider: 'steadfast', api_key: 'k' })).toMatchObject({ provider: 'steadfast', api_key: 'k' })
+    expect(toCourierInput({ ...base, tracking_url_template: '', provider: 'steadfast' })).not.toHaveProperty('api_key')
+    expect(toCourierInput({ ...base, tracking_url_template: '', api_key: 'k' })).not.toHaveProperty('api_key')
   })
 
   it('builds the tracking link with the url-encoded number', () => {
@@ -72,7 +76,7 @@ describe('couriers tab', () => {
     expect(within(dialog).getByText('https://ecourier.test/track?id=ABC123')).toBeInTheDocument()
     await user.click(within(dialog).getByRole('button', { name: 'Add courier' }))
 
-    await waitFor(() => expect(created).toEqual({ name: 'eCourier', phone: null, tracking_url_template: 'https://ecourier.test/track?id={tracking}', is_active: true, sort_order: 3 }))
+    await waitFor(() => expect(created).toEqual({ name: 'eCourier', phone: null, tracking_url_template: 'https://ecourier.test/track?id={tracking}', is_active: true, sort_order: 3, provider: null }))
     expect(toastSuccess).toHaveBeenCalledWith('eCourier saved.')
     expect(await screen.findByText('eCourier')).toBeInTheDocument()
   })
@@ -115,6 +119,51 @@ describe('couriers tab', () => {
     await user.type(phone, '0170')
     await user.click(within(dialog).getByRole('button', { name: 'Save courier' }))
     await waitFor(() => expect(patched).toMatchObject({ name: 'Pathao', phone: '0170', tracking_url_template: 'https://merchant.pathao.com/tracking?consignment_id={tracking}' }))
+  })
+
+  it('links a courier to the Steadfast API and shows its webhook (SHIP1)', async () => {
+    const user = userEvent.setup()
+    let patched: unknown
+    let tested = 0
+    const linked: Courier = { ...couriers()[1]!, provider: 'steadfast', api_connected: true, webhook: { url: 'https://pos.test/api/v1/courier-webhooks/c-2', token: 'tok-123' } }
+    let list: Courier[] = couriers()
+    mockApi({
+      'GET /auth/me': ok(orderManager()),
+      'GET /shipping/couriers': () => ok(list),
+      'PATCH /shipping/couriers/c-2': (init) => {
+        patched = JSON.parse(String(init.body))
+        list = [list[0]!, linked, list[2]!]
+        return ok(linked)
+      },
+      'POST /shipping/couriers/c-2/test-connection': () => {
+        tested++
+        return ok({ ok: true, balance: '1250' })
+      },
+    })
+    renderRoutes(routes, '/storefront/shipping/couriers')
+
+    await user.click(await screen.findByRole('button', { name: 'Edit Steadfast' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Edit Steadfast' })
+    await user.click(within(dialog).getByLabelText('Courier API (optional)'))
+    await user.click(await screen.findByRole('option', { name: 'Steadfast' }))
+    expect(within(dialog).getByLabelText('Tracking link (optional)')).toHaveValue('https://steadfast.com.bd/t/{tracking}')
+    await user.type(within(dialog).getByLabelText('API key'), 'key-1')
+    await user.type(within(dialog).getByLabelText('Secret key'), 'secret-1')
+    await user.click(within(dialog).getByRole('button', { name: 'Save courier' }))
+    await waitFor(() => expect(patched).toMatchObject({ provider: 'steadfast', api_key: 'key-1', secret_key: 'secret-1', tracking_url_template: 'https://steadfast.com.bd/t/{tracking}' }))
+
+    // A linked courier: keys stay hidden, the webhook is shown and the keys can be checked.
+    expect(await screen.findByText('API linked')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Edit Steadfast' }))
+    const again = await screen.findByRole('dialog', { name: 'Edit Steadfast' })
+    expect(within(again).getByLabelText('API key')).toHaveValue('')
+    expect(within(again).getAllByText('Saved. Leave empty to keep it.')).toHaveLength(2)
+    const panel = within(again).getByTestId('courier-api-panel')
+    expect(panel).toHaveTextContent('https://pos.test/api/v1/courier-webhooks/c-2')
+    expect(panel).toHaveTextContent('tok-123')
+    await user.click(within(panel).getByRole('button', { name: 'Test connection' }))
+    await waitFor(() => expect(tested).toBe(1))
+    expect(toastSuccess).toHaveBeenCalledWith('Steadfast accepted the keys. Balance: 1250.')
   })
 
   it('explains that a courier with shipments cannot be deleted', async () => {

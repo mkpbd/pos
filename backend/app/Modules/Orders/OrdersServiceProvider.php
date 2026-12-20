@@ -22,6 +22,7 @@ use App\Modules\Orders\Application\Events\OrderStatusChanged;
 use App\Modules\Orders\Application\Services\NoOrderLineReviews;
 use App\Modules\Orders\Application\Services\NoOrderLoyalty;
 use App\Modules\Orders\Infrastructure\Console\ExpirePendingOrdersCommand;
+use App\Modules\Orders\Infrastructure\Console\SyncCourierStatusesCommand;
 use App\Modules\Orders\Infrastructure\EloquentAttributedOrders;
 use App\Modules\Orders\Infrastructure\EloquentConversionOrders;
 use App\Modules\Orders\Infrastructure\EloquentCustomerOrderStatus;
@@ -107,7 +108,7 @@ class OrdersServiceProvider extends ModuleServiceProvider
         RateLimiter::for('order-track', fn (Request $request) => Limit::perMinute(10)->by('order-track:'.$request->ip()));
 
         if ($this->app->runningInConsole()) {
-            $this->commands([ExpirePendingOrdersCommand::class]);
+            $this->commands([ExpirePendingOrdersCommand::class, SyncCourierStatusesCommand::class]);
         }
     }
 

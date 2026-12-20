@@ -4,6 +4,16 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Online store: Steadfast courier API — pickup requests and automatic delivery updates (SHIP1)
+
+- A courier can be linked to its merchant API under *Online store → Shipping → Couriers* (**Courier API**: Steadfast) with its API key and secret key. The keys are write-only and encrypted; **Test connection** checks them (shows the merchant balance). The dialog shows the webhook URL and token to enter in the Steadfast panel.
+- **Pickup request, one order:** on a processing order, *Ship* with an API-linked courier books the parcel with the courier (no tracking number to type) and marks the order shipped with the courier's tracking code, consignment id and the cash to collect.
+- **Pickup request, many orders:** select orders on the orders board (one by one or all on the page) and press **Send to courier**: each processing delivery order is booked and shipped on its own; the result lists every order with its tracking code or the courier's reason for refusing it. Refused orders stay selected.
+- **Delivery updates:** the courier's webhook and a check every 30 minutes (`orders:courier-sync`) record *in transit*, *delivered* (the order is delivered) and *cancelled* (the parcel comes back, so the unpaid order can be cancelled with restock) as tracking updates by the system. The order's shipment card shows the courier's own status and a **Check status** button. Partly delivered parcels are left to staff.
+- New endpoints: `POST /shipping/couriers/{id}/test-connection`, `POST /web-orders/{id}/courier-booking`, `POST /web-orders/bulk/courier-booking` (≤ 20 per call), `POST /web-orders/{id}/shipment/sync`, `POST /courier-webhooks/{courierId}` (Bearer token). Courier and shipment responses gain `provider`, `api_connected`, `webhook`, `consignment_id`, `courier_status`, `courier_status_label`, `courier_synced_at`. New error codes `COURIER_API_ERROR`, `COURIER_NOT_CONNECTED`, `BOOKING_IN_PROGRESS`, `ALREADY_SHIPPED`, `NO_SHIPPING_ADDRESS`, `BOOKED_NOT_SHIPPED`, `SHIPMENT_NOT_BOOKED` (English and Bangla messages).
+- Database: migrations `2027_01_23_100000_add_courier_api_to_couriers` and `2027_01_23_100100_add_courier_booking_to_shipments` (nullable columns and indexes only). Config `STEADFAST_BASE_URL` (default `https://portal.packzy.com/api/v1`), `STEADFAST_TIMEOUT` (20 s). The scheduler must run for the half-hourly check.
+- Built and tested against faked Steadfast responses only; not yet tried with a real Steadfast merchant account.
+
 ### Products: sizes and colours while creating a product (PO1)
 
 - The new-product page has a **Sizes and colours** card. Add options with the **Size** and **Color** shortcuts or **Add option** (at most 3), type their values separated by commas, and every combination is created as a variant together with the product, each with the price row's prices. Before this, a new product was always one variant, and its sizes and colours could only be added in the variant grid after creating it, so a product created in a hurry showed no Size or Color buttons on the online store.
@@ -11,7 +21,6 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 - The opening stock becomes **Quantity of each variant** with options: one opening adjustment puts that quantity on every variant.
 - The shortcuts save the option names in English in every language, so the store's Size and Color filters and the size guide find them.
 - No API change: `POST /products` already took `options` and several variants.
-
 
 ### Online store: categories in the filter panel of every category page (CAT2)
 
