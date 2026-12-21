@@ -4,6 +4,21 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Products & Catalog: audit fixes, module 1 (PC-01 – PC-09)
+
+From the module audit `docs/audit/modules/product-catalog-audit.md`.
+
+- **Saving product details no longer overwrites newer prices (PC-01).** The editor's *Save details* now sends the product's details only. `PUT /products/{id}` accepts a body without `variants`: the stored options and variants are then kept exactly as they are, read under a row lock. Before this, a page opened before a price change elsewhere (variant grid, bulk edit, online listing, price import, another tab) silently put the old prices, packs and quantity breaks back. Bodies with `variants` behave as before; `POST /products` still needs them.
+- **Cost prices follow `products.view_cost` everywhere (PC-02).** Without it, sending `purchase_price` to `PUT /products/{id}`, `PUT /products/{id}/variants` or bulk edit (`price.field = purchase_price`) is refused (422). Left out, an existing variant keeps its cost and a new one starts at 0.00, as the variant grid already did. Built-in roles are unaffected, since every role that can edit products also sees costs; custom roles are now protected.
+- **Catalog pickers only offer valid choices (PC-03).** *Parent category* no longer lists the category itself, its subcategories, or a parent that would make the tree deeper than 4 levels. *Derived from* no longer lists the unit itself, and it is locked, with a note, on a unit other units derive from.
+- **Catalog search and "still in use" follow-up (PC-05).** Every catalog tab (categories, brands, units, tax rates, attributes) has a search box with a "nothing matches" state. Deleting a record that products still use now says so for that kind of record and offers **Turn off** in the message.
+- **Smaller fixes.**
+  - Tax rates are shown with their stored decimals: 7.125 % was shown as "7.12 %", and 15 % is now "15 %" rather than "15.00 %" (PC-06).
+  - The open catalog tab is kept in the address (`/catalog?tab=units`) (PC-07).
+  - The products list's category filter can be searched (PC-08).
+  - Restoring one archived product no longer disables every other Restore button (PC-09).
+- No database change. A read-only check on the local database found no duplicate sibling categories (input for PC-04, which is still open and needs approval because it adds a unique index).
+
 ### Products: specifications on the new-product form (SP1)
 
 - The new-product page gets a **Specifications** card ("Material: Cotton" label / value rows: add, edit, remove; at most 30) for users with `online_catalog.manage`. Labels are unique (case-insensitive), a half-filled row is refused, empty rows are left out; label ≤ 60 and value ≤ 200 characters, as on the Online store section.

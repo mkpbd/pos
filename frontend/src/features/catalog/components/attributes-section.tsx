@@ -15,7 +15,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { attributeFormSchema, HEX_PATTERN, MAX_ATTRIBUTE_VALUES, toAttributeFormValues, toAttributeInput, type AttributeFormValues } from '@/features/catalog/attribute-form'
-import { useAttributesQuery, useDeleteAttributeMutation, useSaveAttributeMutation, type Attribute, type AttributeDisplay } from '@/features/catalog/api'
+import { matchesSearch, useAttributesQuery, useDeleteAttributeMutation, useSaveAttributeMutation, type Attribute, type AttributeDisplay } from '@/features/catalog/api'
+import { CatalogSearch } from '@/features/catalog/components/catalog-search'
 import { errorMessage } from '@/i18n/api-errors'
 import { useT } from '@/i18n/use-i18n'
 import { handleFormError } from '@/lib/forms'
@@ -151,12 +152,18 @@ export function AttributesSection() {
   const remove = useDeleteAttributeMutation()
   const [editing, setEditing] = useState<Attribute | null | undefined>(undefined)
   const [deleting, setDeleting] = useState<Attribute | null>(null)
+  // Audit PC-05: by name, filter address or any value.
+  const [search, setSearch] = useState('')
+  const shown = (attributes.data ?? []).filter((a) => matchesSearch(search, a.name, a.slug, ...a.values.map((v) => v.value)))
 
   return (
     <div className="flex flex-col gap-4">
-      <Button className="self-start" variant="outline" onClick={() => setEditing(null)}>
-        <PlusIcon data-icon="inline-start" /> {t('catalog.attributes.new')}
-      </Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="outline" onClick={() => setEditing(null)}>
+          <PlusIcon data-icon="inline-start" /> {t('catalog.attributes.new')}
+        </Button>
+        {!!attributes.data?.length && <CatalogSearch value={search} onChange={setSearch} />}
+      </div>
 
       {attributes.isPending ? (
         <LoadingState rows={4} label={t('catalog.attributes.loading')} />
@@ -164,6 +171,8 @@ export function AttributesSection() {
         <ErrorState error={attributes.error} onRetry={() => attributes.refetch()} />
       ) : attributes.data.length === 0 ? (
         <EmptyState title={t('catalog.attributes.empty')} description={t('catalog.attributes.emptyHint')} />
+      ) : !shown.length ? (
+        <EmptyState title={t('catalog.noMatch', { search: search.trim() })} action={<Button variant="outline" onClick={() => setSearch('')}>{t('catalog.clearSearch')}</Button>} />
       ) : (
         <div className="overflow-x-auto rounded-md border">
           <Table>
@@ -177,7 +186,7 @@ export function AttributesSection() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {attributes.data.map((a) => (
+              {shown.map((a) => (
                 <TableRow key={a.id}>
                   <TableCell>
                     <span className="font-medium">{a.name}</span>

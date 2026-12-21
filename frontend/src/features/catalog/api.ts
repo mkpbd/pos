@@ -92,6 +92,36 @@ export function flattenCategoryTree(categories: Category[]): (Category & { depth
   return result
 }
 
+/** Levels a category tree may have (the server's SaveCategory::MAX_DEPTH). */
+export const MAX_CATEGORY_DEPTH = 4
+
+/**
+ * Audit PC-03: where a category may be moved (or a new one placed) — never under itself or one of
+ * its subcategories, and never so deep that its subtree would pass MAX_CATEGORY_DEPTH levels.
+ * `tree` is flattenCategoryTree's output; the current parent always stays listed.
+ */
+export function parentChoices<T extends { id: string; depth: number; parent_id: string | null }>(tree: T[], category: { id: string; parent_id: string | null } | null): T[] {
+  const start = category ? tree.findIndex((c) => c.id === category.id) : -1
+  const subtree = new Set<string>()
+  let height = 1
+  if (start >= 0) {
+    // Tree order lists a category's subcategories right after it, deeper than it.
+    const depth = tree[start]!.depth
+    for (let i = start; i < tree.length && (i === start || tree[i]!.depth > depth); i++) {
+      subtree.add(tree[i]!.id)
+      height = Math.max(height, tree[i]!.depth - depth + 1)
+    }
+  }
+
+  return tree.filter((c) => c.id === category?.parent_id || (!subtree.has(c.id) && c.depth + 1 + height <= MAX_CATEGORY_DEPTH))
+}
+
+/** Audit PC-05: case-insensitive "contains" over a record's texts; an empty search matches all. */
+export function matchesSearch(search: string, ...texts: (string | null | undefined)[]): boolean {
+  const needle = search.trim().toLocaleLowerCase()
+  return needle === '' || texts.some((text) => text?.toLocaleLowerCase().includes(needle))
+}
+
 export const ATTRIBUTE_DISPLAYS = ['button', 'swatch', 'text'] as const
 export type AttributeDisplay = (typeof ATTRIBUTE_DISPLAYS)[number]
 

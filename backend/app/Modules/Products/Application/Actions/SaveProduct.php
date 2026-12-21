@@ -52,6 +52,22 @@ class SaveProduct
 
     public function __invoke(?Product $product, ProductData $data): Product
     {
+        if ($data->variants === null) {
+            if ($product === null) {
+                $this->failIf(['variants' => 'A product needs at least one variant.']);
+            }
+
+            // PC-01: details only. The stored options and variants are read under lock and saved
+            // back as they are, so a page opened before a price change elsewhere (variant grid,
+            // bulk edit, online listing, price import) cannot put the old prices back.
+            return DB::transaction(fn () => $this->save($product, $data->withVariants($product->options ?: null, $this->storedVariants($product))));
+        }
+
+        return $this->save($product, $data);
+    }
+
+    private function save(?Product $product, ProductData $data): Product
+    {
         $organizationId = $this->tenant->requireOrganization();
         $errors = ProductDefinitionRules::violations($data);
         $errors += $this->referenceViolations($organizationId, $product, $data);
@@ -99,6 +115,33 @@ class SaveProduct
 
             return $product;
         });
+    }
+
+    /**
+     * PC-01: the product's variants as stored, locked until the save commits. Pack data goes back
+     * with each barcode, so a unit change is still checked against the packs; quantity breaks,
+     * branch prices and weights are left out (null = kept).
+     *
+     * @return list<VariantData>
+     */
+    private function storedVariants(Product $product): array
+    {
+        return $product->variants()->with('barcodes')->orderBy('sort_order')->lockForUpdate()->get()
+            ->map(fn (ProductVariant $v) => new VariantData(
+                id: $v->id,
+                sku: $v->sku,
+                name: $v->name,
+                optionValues: array_map('strval', $v->option_values ?? []),
+                purchasePrice: (string) $v->purchase_price,
+                sellingPrice: (string) $v->selling_price,
+                wholesalePrice: $v->wholesale_price === null ? null : (string) $v->wholesale_price,
+                reorderLevel: (string) ($v->reorder_level ?? '0'),
+                barcodes: $v->barcodes->pluck('barcode')->all(),
+                isActive: (bool) $v->is_active,
+                packs: $v->barcodes->mapWithKeys(fn (ProductBarcode $b) => [$b->barcode => [
+                    'units' => (string) $b->units, 'pack_name' => $b->pack_name, 'price' => $b->price === null ? null : (string) $b->price,
+                ]])->all(),
+            ))->values()->all();
     }
 
     /**
@@ -300,7 +343,8 @@ class SaveProduct
                 'sku' => $variantData->sku ?? $variant->sku ?? $this->sequences->next($organizationId, 'sku', 'SKU-'),
                 'name' => $variantData->name,
                 'option_values' => $this->canonicalOptionValues($data, $variantData),
-                'purchase_price' => $variantData->purchasePrice,
+                // PC-02: no cost sent (user cannot see costs): keep the stored one, 0.00 when new.
+                'purchase_price' => $variantData->purchasePrice ?? $variant->purchase_price ?? '0.00',
                 'selling_price' => $variantData->sellingPrice,
                 'wholesale_price' => $variantData->wholesalePrice,
                 'reorder_level' => $variantData->reorderLevel,

@@ -45,6 +45,13 @@ export const catalog = {
   'catalog.saveChanges': 'Save changes',
   'catalog.none': 'None',
   'catalog.required': 'Required.',
+  // Audit PC-05: search box and "still in use" follow-up.
+  'catalog.search': 'Search this list',
+  'catalog.searchPlaceholder': 'Search…',
+  'catalog.noMatch': 'Nothing matches “{search}”',
+  'catalog.clearSearch': 'Clear search',
+  'catalog.deactivate': 'Turn off',
+  'catalog.deactivated': '{name} turned off.',
 
   'catalog.col.name': 'Name',
   'catalog.col.description': 'Description',
@@ -58,6 +65,7 @@ export const catalog = {
 
   'catalog.field.name': 'Name',
   'catalog.field.parent': 'Parent category',
+  'catalog.field.parentHint': 'Only places it can go are listed: not under itself or its subcategories, at most 4 levels deep.',
   'catalog.field.topLevel': 'None (top level)',
   'catalog.field.description': 'Description',
   'catalog.field.active': 'Active',
@@ -67,6 +75,7 @@ export const catalog = {
   'catalog.field.allowDecimalHint': 'For weighed or measured goods (kg, litre).',
   'catalog.field.baseUnit': 'Derived from',
   'catalog.field.baseUnitNone': 'Nothing (base unit)',
+  'catalog.field.baseUnitLocked': 'Other units are derived from this one, so it stays a base unit.',
   'catalog.field.factor': 'Base units per unit',
   'catalog.field.factorInvalid': 'Up to 6 decimal places.',
   'catalog.field.factorHint': 'E.g. 12 for a box of 12 pieces.',

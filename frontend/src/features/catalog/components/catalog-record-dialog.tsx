@@ -16,7 +16,7 @@ const NONE = '__none__'
 export type FieldConfig<T extends FieldValues> =
   | { name: Path<T>; label: string; type: 'text'; rules?: RegisterOptions<T>; hint?: string; inputMode?: 'decimal' }
   | { name: Path<T>; label: string; type: 'switch'; hint?: string }
-  | { name: Path<T>; label: string; type: 'select'; options: { value: string; label: string }[]; noneLabel?: string; hint?: string }
+  | { name: Path<T>; label: string; type: 'select'; options: { value: string; label: string }[]; noneLabel?: string; hint?: string; disabled?: boolean }
 
 type Props<T extends FieldValues> = {
   open: boolean
@@ -90,7 +90,7 @@ export function CatalogRecordDialog<T extends FieldValues>({ open, onOpenChange,
                     control={form.control}
                     name={field.name}
                     render={({ field: f }) => (
-                      <Select value={(f.value as string | null) ?? NONE} onValueChange={(v) => f.onChange(v === NONE ? null : v)}>
+                      <Select value={(f.value as string | null) ?? NONE} onValueChange={(v) => f.onChange(v === NONE ? null : v)} disabled={field.disabled}>
                         <SelectTrigger className="w-full" aria-label={field.label}><SelectValue /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value={NONE}>{field.noneLabel ?? t('catalog.none')}</SelectItem>

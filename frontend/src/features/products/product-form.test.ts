@@ -18,13 +18,13 @@ describe('product form', () => {
     expect(input.name).toBe('Juice')
     expect(input.options).toBeNull()
     expect(input.max_discount_percent).toBeNull()
-    expect(input.variants[0]).toEqual({
+    expect(input.variants?.[0]).toEqual({
       sku: null, name: null, option_values: {}, purchase_price: '10', selling_price: '15',
       wholesale_price: null, reorder_level: '0', barcodes: ['96385074', '4006381333931'], weight_grams: null, is_active: true,
     })
   })
 
-  it('sends the saved variants unchanged when editing details (the grid owns them)', () => {
+  it('sends details only when editing: options and variants stay as stored (the grid owns them, audit PC-01)', () => {
     const product = {
       id: 'p-1', name: 'Polo', description: null, type: 'standard', category: null, brand: null, unit: { id: 'u-1', name: 'Piece', code: 'pcs', allow_decimal: false },
       tax_rate: null, track_stock: true, track_batches: false, track_serials: false, max_discount_percent: null, is_active: true, archived_at: null,
@@ -37,13 +37,14 @@ describe('product form', () => {
     const input = toProductInput({ ...form, name: 'Polo Shirt' }, product)
 
     expect(input.name).toBe('Polo Shirt')
-    expect(input.options).toEqual([{ name: 'Size', values: ['M'] }])
-    expect(input.variants).toEqual([{ id: 'v-m', sku: 'POLO-M', name: null, option_values: { Size: 'M' }, purchase_price: '300.00', selling_price: '450.00', wholesale_price: null, reorder_level: '2.000', barcodes: ['111'], weight_grams: null, is_active: true }])
+    // A page loaded before a price change elsewhere must not send the old prices back.
+    expect(input).not.toHaveProperty('options')
+    expect(input).not.toHaveProperty('variants')
   })
 
   it('sends the weight of a new product and keeps a saved one (BD2a)', () => {
     const input = toProductInput({ ...toFormValues(), name: 'Rice', unit_id: 'u-1', variants: [priced({ weight_grams: '5000' })] })
-    expect(input.variants[0]!.weight_grams).toBe(5000)
+    expect(input.variants?.[0]?.weight_grams).toBe(5000)
     expect(productFormSchema.safeParse({ ...toFormValues(), name: 'Rice', unit_id: 'u-1', variants: [priced({ weight_grams: 'abc' })] }).success).toBe(false)
   })
 

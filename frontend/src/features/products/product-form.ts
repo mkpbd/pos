@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { decimalPattern, isZeroDecimal, MONEY_PATTERN, trimDecimal } from '@/lib/money'
 import type { Product, ProductInput } from '@/features/products/api'
 import { MAX_SPECIFICATIONS } from '@/features/online-catalog/listing-form'
-import { barcodesInput, MAX_OPTION_VALUES, MAX_OPTIONS, MAX_VARIANTS, skuFor, splitValues, weightGrams } from '@/features/products/variant-grid'
+import { MAX_OPTION_VALUES, MAX_OPTIONS, MAX_VARIANTS, skuFor, splitValues, weightGrams } from '@/features/products/variant-grid'
 import { translate } from '@/i18n/use-i18n'
 import { say } from '@/i18n/zod-messages'
 
@@ -199,8 +199,9 @@ export function toFormValues(product?: Product): ProductFormValues {
 }
 
 /**
- * The POST/PUT /products body. `current` (editing): the product as last loaded — its options and
- * variants are sent unchanged, since the variant grid saves those (PUT /products/{id}/variants).
+ * The POST/PUT /products body. `current` (editing): details only — options and variants are left
+ * out, so the server keeps them as stored (audit PC-01: a page loaded before a price change made
+ * elsewhere must not send the old prices back); the variant grid saves those (PUT /products/{id}/variants).
  * `copyOf` (new): a product with options whose variants are created too, with new SKUs and no barcodes.
  */
 export function toProductInput(form: ProductFormValues, current?: Product, copyOf?: Product): ProductInput {
@@ -221,29 +222,7 @@ export function toProductInput(form: ProductFormValues, current?: Product, copyO
     open_price: form.open_price,
   }
 
-  if (current) {
-    return {
-      ...details,
-      options: current.options?.length ? current.options : null,
-      variants: current.variants.map((v) => ({
-        id: v.id,
-        sku: v.sku,
-        name: v.name,
-        option_values: v.option_values,
-        purchase_price: v.purchase_price ?? '0',
-        selling_price: v.selling_price,
-        wholesale_price: v.wholesale_price,
-        reorder_level: v.reorder_level,
-        // ST2c: packs, quantity breaks and branch prices go back unchanged (edited in the grid).
-        barcodes: barcodesInput(v),
-        ...(v.price_tiers ? { price_tiers: v.price_tiers } : {}),
-        ...(v.branch_prices ? { branch_prices: v.branch_prices } : {}),
-        // BD2a: the weight goes back unchanged too.
-        weight_grams: v.weight_grams ?? null,
-        is_active: v.is_active,
-      })),
-    }
-  }
+  if (current) return details
 
   if (copyOf?.options?.length) {
     return {

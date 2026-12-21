@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
+import { useSearchParams } from 'react-router'
 import { PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
@@ -11,6 +12,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useCan } from '@/features/auth/use-auth'
 import {
   flattenCategoryTree,
+  matchesSearch,
+  parentChoices,
   useCatalogList,
   useDeleteCatalogRecord,
   useSaveCatalogRecord,
@@ -22,8 +25,10 @@ import {
 } from '@/features/catalog/api'
 import { AttributesSection } from '@/features/catalog/components/attributes-section'
 import { CatalogRecordDialog, type FieldConfig } from '@/features/catalog/components/catalog-record-dialog'
+import { CatalogSearch } from '@/features/catalog/components/catalog-search'
 import { errorMessage } from '@/i18n/api-errors'
 import { useI18n, useT } from '@/i18n/use-i18n'
+import { ApiError } from '@/lib/api/client'
 import { decimalPattern, trimDecimal } from '@/lib/money'
 
 type Column<T> = { header: string; cell: (row: T) => ReactNode; className?: string }
@@ -37,31 +42,53 @@ type SectionProps<T extends { id: string; name: string; is_active: boolean }, V 
   onRetry: () => void
   canManage: boolean
   columns: Column<T>[]
-  fields: FieldConfig<V>[]
+  /** Audit PC-03: built for the record being edited (null: a new one), so pickers only offer what the server accepts. */
+  fields: (row: T | null) => FieldConfig<V>[]
   toValues: (row: T | null) => V
+  /** Audit PC-05: the texts the search box looks in. */
+  searchTexts: (row: T) => (string | null | undefined)[]
 }
 
 function CatalogSection<T extends { id: string; name: string; is_active: boolean }, V extends Record<string, unknown>>(props: SectionProps<T, V>) {
-  const { kind, rows, isPending, error, onRetry, canManage, columns, fields, toValues } = props
+  const { kind, rows, isPending, error, onRetry, canManage, columns, fields, toValues, searchTexts } = props
   const t = useT()
   const save = useSaveCatalogRecord(kind)
   const remove = useDeleteCatalogRecord(kind)
   const [editing, setEditing] = useState<T | null | undefined>(undefined)
   const [deleting, setDeleting] = useState<T | null>(null)
+  const [search, setSearch] = useState('')
   // Form defaults are captured when the dialog opens, so re-renders never reset what the user typed.
   const [defaults, setDefaults] = useState<V>(() => toValues(null))
   const openEditor = (row: T | null) => {
     setDefaults(toValues(row))
     setEditing(row)
   }
+  const shown = (rows ?? []).filter((row) => matchesSearch(search, ...searchTexts(row)))
+
+  /** PC-05: a record still in use cannot go; offer to switch it off instead. */
+  const refused = (row: T, e: unknown) => {
+    if (!(e instanceof ApiError && e.code === 'IN_USE')) return toast.error(errorMessage(e))
+    toast.error(t(`catalog.${kind}.inUse`), row.is_active ? {
+      action: {
+        label: t('catalog.deactivate'),
+        onClick: () => save.mutate({ id: row.id, input: { is_active: false } as never }, {
+          onSuccess: () => toast.success(t('catalog.deactivated', { name: row.name })),
+          onError: (err) => toast.error(errorMessage(err)),
+        }),
+      },
+    } : undefined)
+  }
 
   return (
     <div className="flex flex-col gap-4">
-      {canManage && (
-        <Button className="self-start" variant="outline" onClick={() => openEditor(null)}>
-          <PlusIcon data-icon="inline-start" /> {t(`catalog.${kind}.new`)}
-        </Button>
-      )}
+      <div className="flex flex-wrap items-center gap-2">
+        {canManage && (
+          <Button variant="outline" onClick={() => openEditor(null)}>
+            <PlusIcon data-icon="inline-start" /> {t(`catalog.${kind}.new`)}
+          </Button>
+        )}
+        {!!rows?.length && <CatalogSearch value={search} onChange={setSearch} />}
+      </div>
 
       {isPending ? (
         <LoadingState rows={4} label={t(`catalog.${kind}.loading`)} />
@@ -69,6 +96,8 @@ function CatalogSection<T extends { id: string; name: string; is_active: boolean
         <ErrorState error={error} onRetry={onRetry} />
       ) : !rows?.length ? (
         <EmptyState title={t(`catalog.${kind}.empty`)} />
+      ) : !shown.length ? (
+        <EmptyState title={t('catalog.noMatch', { search: search.trim() })} action={<Button variant="outline" onClick={() => setSearch('')}>{t('catalog.clearSearch')}</Button>} />
       ) : (
         <div className="overflow-x-auto rounded-md border">
           <Table>
@@ -80,12 +109,12 @@ function CatalogSection<T extends { id: string; name: string; is_active: boolean
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows.map((row) => (
+              {shown.map((row) => (
                 <TableRow key={row.id}>
                   {columns.map((c) => <TableCell key={c.header} className={c.className}>{c.cell(row)}</TableCell>)}
                   <TableCell><Badge variant={row.is_active ? 'success' : 'outline'}>{row.is_active ? t('catalog.active') : t('catalog.inactive')}</Badge></TableCell>
                   {canManage && (
-                    <TableCell className="text-right">
+                    <TableCell className="text-right whitespace-nowrap">
                       <Button variant="ghost" size="icon-sm" aria-label={t('catalog.edit', { name: row.name })} onClick={() => openEditor(row)}><PencilIcon /></Button>
                       <Button variant="ghost" size="icon-sm" aria-label={t('catalog.delete', { name: row.name })} onClick={() => setDeleting(row)}><Trash2Icon /></Button>
                     </TableCell>
@@ -101,7 +130,7 @@ function CatalogSection<T extends { id: string; name: string; is_active: boolean
         open={editing !== undefined}
         onOpenChange={(open) => !open && setEditing(undefined)}
         title={editing ? t('catalog.edit', { name: editing.name }) : t(`catalog.${kind}.new`)}
-        fields={fields}
+        fields={fields(editing ?? null)}
         defaultValues={defaults}
         submitLabel={editing ? t('catalog.saveChanges') : t(`catalog.${kind}.create`)}
         isPending={save.isPending}
@@ -117,14 +146,15 @@ function CatalogSection<T extends { id: string; name: string; is_active: boolean
         description={t(`catalog.${kind}.inUse`)}
         confirmLabel={t('catalog.deleteConfirm')}
         pending={remove.isPending}
-        onConfirm={() =>
-          deleting &&
-          remove.mutate(deleting.id, {
-            onSuccess: () => toast.success(t('catalog.deleted', { name: deleting.name })),
-            onError: (e) => toast.error(errorMessage(e)),
+        onConfirm={() => {
+          const row = deleting
+          if (!row) return
+          remove.mutate(row.id, {
+            onSuccess: () => toast.success(t('catalog.deleted', { name: row.name })),
+            onError: (e) => refused(row, e),
             onSettled: () => setDeleting(null),
           })
-        }
+        }}
       />
     </div>
   )
@@ -132,6 +162,8 @@ function CatalogSection<T extends { id: string; name: string; is_active: boolean
 
 const MONEY_RATE = decimalPattern(4)
 const FACTOR = decimalPattern(6)
+const TABS = ['categories', 'brands', 'units', 'taxes', 'attributes'] as const
+type Tab = (typeof TABS)[number]
 
 export function CatalogPage() {
   const can = useCan()
@@ -140,14 +172,30 @@ export function CatalogPage() {
   const brands = useCatalogList('brands')
   const units = useCatalogList('units')
   const taxRates = useCatalogList('taxRates')
+  // PC-07: the open tab lives in the address (?tab=units), so reload, Back and links keep it.
+  const [params, setParams] = useSearchParams()
+  const asked = TABS.find((tab) => tab === params.get('tab'))
+  const tab: Tab = asked && (asked !== 'attributes' || can('attributes.manage')) ? asked : 'categories'
+  const openTab = (next: string) =>
+    setParams((current) => {
+      const copy = new URLSearchParams(current)
+      if (next === 'categories') copy.delete('tab')
+      else copy.set('tab', next)
+      return copy
+    }, { replace: true })
 
   const tree = useMemo(() => flattenCategoryTree(categories.data ?? []), [categories.data])
   const unitNames = new Map((units.data ?? []).map((u) => [u.id, u.code]))
+  /** PC-06: the rate as stored, without padding or cutting decimals (7.125 → "7.125", 15.0000 → "15"). */
+  const rate = (value: string) => {
+    const trimmed = trimDecimal(value) || '0'
+    return money(trimmed, undefined, trimmed.split('.')[1]?.length ?? 0)
+  }
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t('catalog.title')} description={t('catalog.description')} />
-      <Tabs defaultValue="categories">
+      <Tabs value={tab} onValueChange={openTab}>
         <TabsList className="max-w-full justify-start overflow-x-auto">
           <TabsTrigger value="categories">{t('catalog.tab.categories')}</TabsTrigger>
           <TabsTrigger value="brands">{t('catalog.tab.brands')}</TabsTrigger>
@@ -157,20 +205,21 @@ export function CatalogPage() {
         </TabsList>
 
         <TabsContent value="categories" className="pt-4">
-          <CatalogSection<Category & { depth: number }, { name: string; parent_id: string | null; description: string | null; is_active: boolean }>
+          <CatalogSection<Category & { depth: number; path: string }, { name: string; parent_id: string | null; description: string | null; is_active: boolean }>
             kind="categories"
             rows={tree}
             isPending={categories.isPending}
             error={categories.error}
             onRetry={() => categories.refetch()}
             canManage={can('categories.manage')}
+            searchTexts={(c) => [c.path, c.description]}
             columns={[
               { header: t('catalog.col.name'), cell: (c) => <span style={{ paddingLeft: `${c.depth * 1.25}rem` }} className="font-medium">{c.depth > 0 && '└ '}{c.name}</span> },
               { header: t('catalog.col.description'), cell: (c) => c.description ?? '—', className: 'hidden md:table-cell text-muted-foreground' },
             ]}
-            fields={[
+            fields={(row) => [
               { name: 'name', label: t('catalog.field.name'), type: 'text', rules: { required: t('catalog.required') } },
-              { name: 'parent_id', label: t('catalog.field.parent'), type: 'select', noneLabel: t('catalog.field.topLevel'), options: tree.map((c) => ({ value: c.id, label: c.path })) },
+              { name: 'parent_id', label: t('catalog.field.parent'), type: 'select', noneLabel: t('catalog.field.topLevel'), hint: t('catalog.field.parentHint'), options: parentChoices(tree, row).map((c) => ({ value: c.id, label: c.path })) },
               { name: 'description', label: t('catalog.field.description'), type: 'text' },
               { name: 'is_active', label: t('catalog.field.active'), type: 'switch' },
             ]}
@@ -186,11 +235,12 @@ export function CatalogPage() {
             error={brands.error}
             onRetry={() => brands.refetch()}
             canManage={can('brands.manage')}
+            searchTexts={(b) => [b.name, b.description]}
             columns={[
               { header: t('catalog.col.name'), cell: (b) => <span className="font-medium">{b.name}</span> },
               { header: t('catalog.col.description'), cell: (b) => b.description ?? '—', className: 'hidden md:table-cell text-muted-foreground' },
             ]}
-            fields={[
+            fields={() => [
               { name: 'name', label: t('catalog.field.name'), type: 'text', rules: { required: t('catalog.required') } },
               { name: 'description', label: t('catalog.field.description'), type: 'text' },
               { name: 'is_active', label: t('catalog.field.active'), type: 'switch' },
@@ -207,20 +257,33 @@ export function CatalogPage() {
             error={units.error}
             onRetry={() => units.refetch()}
             canManage={can('units.manage')}
+            searchTexts={(u) => [u.name, u.code]}
             columns={[
               { header: t('catalog.col.name'), cell: (u) => <span className="font-medium">{u.name}</span> },
               { header: t('catalog.col.code'), cell: (u) => <span className="font-mono text-xs">{u.code}</span> },
               { header: t('catalog.col.conversion'), cell: (u) => (u.base_unit_id ? `1 ${u.code} = ${trimDecimal(u.conversion_factor)} ${unitNames.get(u.base_unit_id) ?? ''}` : t('catalog.unit.base')) },
               { header: t('catalog.col.fractions'), cell: (u) => (u.allow_decimal ? t('catalog.unit.fractionsAllowed') : t('catalog.unit.wholeOnly')), className: 'hidden md:table-cell' },
             ]}
-            fields={[
-              { name: 'name', label: t('catalog.field.name'), type: 'text', rules: { required: t('catalog.required') } },
-              { name: 'code', label: t('catalog.field.code'), type: 'text', rules: { required: t('catalog.required') }, hint: t('catalog.field.codeHint') },
-              { name: 'allow_decimal', label: t('catalog.field.allowDecimal'), type: 'switch', hint: t('catalog.field.allowDecimalHint') },
-              { name: 'base_unit_id', label: t('catalog.field.baseUnit'), type: 'select', noneLabel: t('catalog.field.baseUnitNone'), options: (units.data ?? []).filter((u) => !u.base_unit_id).map((u) => ({ value: u.id, label: `${u.name} (${u.code})` })) },
-              { name: 'conversion_factor', label: t('catalog.field.factor'), type: 'text', inputMode: 'decimal', rules: { pattern: { value: FACTOR, message: t('catalog.field.factorInvalid') } }, hint: t('catalog.field.factorHint') },
-              { name: 'is_active', label: t('catalog.field.active'), type: 'switch' },
-            ]}
+            fields={(row) => {
+              // PC-03: never itself; a unit others derive from stays a base unit.
+              const hasDerived = !!row && (units.data ?? []).some((u) => u.base_unit_id === row.id)
+              return [
+                { name: 'name', label: t('catalog.field.name'), type: 'text', rules: { required: t('catalog.required') } },
+                { name: 'code', label: t('catalog.field.code'), type: 'text', rules: { required: t('catalog.required') }, hint: t('catalog.field.codeHint') },
+                { name: 'allow_decimal', label: t('catalog.field.allowDecimal'), type: 'switch', hint: t('catalog.field.allowDecimalHint') },
+                {
+                  name: 'base_unit_id',
+                  label: t('catalog.field.baseUnit'),
+                  type: 'select',
+                  noneLabel: t('catalog.field.baseUnitNone'),
+                  disabled: hasDerived,
+                  hint: hasDerived ? t('catalog.field.baseUnitLocked') : undefined,
+                  options: (units.data ?? []).filter((u) => !u.base_unit_id && u.id !== row?.id).map((u) => ({ value: u.id, label: `${u.name} (${u.code})` })),
+                },
+                { name: 'conversion_factor', label: t('catalog.field.factor'), type: 'text', inputMode: 'decimal', rules: { pattern: { value: FACTOR, message: t('catalog.field.factorInvalid') } }, hint: t('catalog.field.factorHint') },
+                { name: 'is_active', label: t('catalog.field.active'), type: 'switch' },
+              ]
+            }}
             toValues={(u) => ({ name: u?.name ?? '', code: u?.code ?? '', allow_decimal: u?.allow_decimal ?? false, base_unit_id: u?.base_unit_id ?? null, conversion_factor: u?.conversion_factor ?? null, is_active: u?.is_active ?? true })}
           />
         </TabsContent>
@@ -233,11 +296,12 @@ export function CatalogPage() {
             error={taxRates.error}
             onRetry={() => taxRates.refetch()}
             canManage={can('taxes.manage')}
+            searchTexts={(r) => [r.name, r.rate]}
             columns={[
               { header: t('catalog.col.name'), cell: (r) => <span className="font-medium">{r.name}</span> },
-              { header: t('catalog.col.rate'), cell: (r) => `${money(r.rate, undefined, 2)} %` },
+              { header: t('catalog.col.rate'), cell: (r) => `${rate(r.rate)} %` },
             ]}
-            fields={[
+            fields={() => [
               { name: 'name', label: t('catalog.field.name'), type: 'text', rules: { required: t('catalog.required') } },
               { name: 'rate', label: t('catalog.field.rate'), type: 'text', inputMode: 'decimal', rules: { required: t('catalog.required'), pattern: { value: MONEY_RATE, message: t('catalog.field.rateInvalid') } } },
               { name: 'is_active', label: t('catalog.field.active'), type: 'switch' },

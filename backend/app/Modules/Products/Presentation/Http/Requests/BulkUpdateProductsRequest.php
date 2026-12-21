@@ -47,6 +47,10 @@ class BulkUpdateProductsRequest extends FormRequest
                 $v->errors()->add('changes.add_category_ids', __('Choose a main category, or leave it as it is, when adding categories.'));
             }
             $price = $this->input('changes.price');
+            // PC-02: cost prices only for users who may see them.
+            if (is_array($price) && ($price['field'] ?? null) === 'purchase_price' && ! $this->user()?->can('products.view_cost')) {
+                $v->errors()->add('changes.price.field', SaveProductRequest::COST_REFUSED);
+            }
             if (is_array($price) && ($price['mode'] ?? null) === 'set' && is_numeric($price['value'] ?? null) && (float) $price['value'] < 0) {
                 $v->errors()->add('changes.price.value', 'A price cannot be negative.');
             }

@@ -163,11 +163,17 @@ class VariantGridTest extends TestCase
         $roleId = $this->postJson('/api/v1/roles', ['name' => 'Catalogue clerk', 'permissions' => ['products.view', 'products.manage', 'inventory.view']])->assertCreated()->json('data.id');
         $clerk = $this->createUserWithRole($this->tenant['organization'], Role::query()->withoutGlobalScopes()->findOrFail($roleId), [$this->tenant['branch']->id]);
         $this->actingAsUser($clerk);
-        $stocked = $this->grid(['Red'], ['S'], ['opening_stock' => '5'], ['stock_store_id' => $this->tenant['store']->id]);
+        // The clerk cannot see costs, so sends none (audit PC-02: a cost from them is refused).
+        $costless = function (array $grid): array {
+            $grid['variants'] = array_map(fn (array $v) => array_diff_key($v, ['purchase_price' => true]), $grid['variants']);
+
+            return $grid;
+        };
+        $stocked = $costless($this->grid(['Red'], ['S'], ['opening_stock' => '5'], ['stock_store_id' => $this->tenant['store']->id]));
         $this->putJson($this->url(), $stocked)->assertForbidden();
         $this->assertSame(0, $this->inTenant($this->tenant['organization'], fn () => StockMovement::query()->count()));
 
-        $priced = $this->grid(['Red'], ['S'], ['compare_at_price' => '900.00']);
+        $priced = $costless($this->grid(['Red'], ['S'], ['compare_at_price' => '900.00']));
         $variant = $this->putJson($this->url(), $priced)->assertOk()->json('data.variants.0');
         $this->assertNull($variant['compare_at_price']);
         $this->assertArrayNotHasKey('purchase_price', $variant);

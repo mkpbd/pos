@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { toast } from 'sonner'
-import { flattenCategoryTree, useCatalogList, useSaveCatalogRecord } from '@/features/catalog/api'
+import { flattenCategoryTree, parentChoices, useCatalogList, useSaveCatalogRecord } from '@/features/catalog/api'
 import { CatalogRecordDialog, type FieldConfig } from '@/features/catalog/components/catalog-record-dialog'
 import { useT } from '@/i18n/use-i18n'
 
@@ -25,7 +25,8 @@ export function QuickAddDialog({ kind, name, onClose, onCreated }: QuickAdd & { 
   if (kind === 'categories') {
     fields.push({
       name: 'parent_id', label: t('catalog.field.parent'), type: 'select', noneLabel: t('catalog.field.topLevel'),
-      options: flattenCategoryTree(categories.data ?? []).filter((c) => c.is_active).map((c) => ({ value: c.id, label: c.path })),
+      // PC-03: not where the tree would pass its 4 levels.
+      options: parentChoices(flattenCategoryTree(categories.data ?? []), null).filter((c) => c.is_active).map((c) => ({ value: c.id, label: c.path })),
     })
   }
   if (kind === 'units') {

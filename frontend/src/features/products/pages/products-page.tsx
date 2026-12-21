@@ -20,6 +20,7 @@ import { IMPORT_TYPES } from '@/features/imports/api'
 import { AI_HELP_PATH, aiSwitchedOn, MAX_BATCH_SUBJECTS } from '@/features/online-catalog/ai-help/model'
 import { BULK_MAX_PRODUCTS, productListQuery, useBulkUpdateProductsMutation, useProductsQuery, useRestoreProductMutation, type Product, type ProductListParams, type ProductSort } from '@/features/products/api'
 import { BulkEditDialog } from '@/features/products/components/bulk-edit-dialog'
+import { CategoryFilter } from '@/features/products/components/category-filter'
 import { errorMessage } from '@/i18n/api-errors'
 import { useI18n, type I18n } from '@/i18n/use-i18n'
 import { compareDecimal, sumDecimals, trimDecimal } from '@/lib/money'
@@ -130,6 +131,14 @@ export function ProductsPage() {
   const tree = useMemo(() => flattenCategoryTree(categories.data ?? []), [categories.data])
   const currency = me.organization?.base_currency
   const restore = useRestoreProductMutation()
+  // PC-09: only the rows being restored wait (one shared mutation would disable every row).
+  const [restoring, setRestoring] = useState<string[]>([])
+  const restoreProduct = (id: string) => {
+    setRestoring((ids) => [...ids, id])
+    restore.mutateAsync(id)
+      .then((p) => toast.success(t('products.restored', { name: p.name })), (e: unknown) => toast.error(errorMessage(e)))
+      .finally(() => setRestoring((ids) => ids.filter((other) => other !== id)))
+  }
   // Clicking a product's status asks first, then switches it between active and inactive.
   const [toggling, setToggling] = useState<Product | null>(null)
   const setActive = useBulkUpdateProductsMutation()
@@ -203,13 +212,7 @@ export function ProductsPage() {
           <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <Input aria-label={t('products.search')} placeholder={t('products.searchPlaceholder')} className="pl-8" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
-        <Select value={categoryId} onValueChange={(v) => change({ category: v })}>
-          <SelectTrigger aria-label={t('products.filter.category')} className="w-full sm:w-44"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('products.filter.allCategories')}</SelectItem>
-            {tree.map((c) => <SelectItem key={c.id} value={c.id}>{c.path}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        <CategoryFilter value={categoryId} all={ALL} options={tree} onChange={(v) => change({ category: v })} className="w-full sm:w-44" />
         {(!!brands.data?.length || brandId !== ALL) && (
           <Select value={brandId} onValueChange={(v) => change({ brand: v })}>
             <SelectTrigger aria-label={t('products.filter.brand')} className="w-full sm:w-40"><SelectValue /></SelectTrigger>
@@ -361,8 +364,8 @@ export function ProductsPage() {
                             <Button
                               variant="outline"
                               size="sm"
-                              disabled={restore.isPending}
-                              onClick={() => restore.mutate(product.id, { onSuccess: (p) => toast.success(t('products.restored', { name: p.name })), onError: (e) => toast.error(errorMessage(e)) })}
+                              disabled={restoring.includes(product.id)}
+                              onClick={() => restoreProduct(product.id)}
                             >
                               {t('products.restore')}
                             </Button>

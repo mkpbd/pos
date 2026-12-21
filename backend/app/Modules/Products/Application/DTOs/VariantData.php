@@ -19,7 +19,8 @@ final readonly class VariantData
         public ?string $sku,
         public ?string $name,
         public array $optionValues,
-        public string $purchasePrice,
+        // PC-02: null (cost not sent: no products.view_cost) keeps the stored cost, 0.00 when new.
+        public ?string $purchasePrice,
         public string $sellingPrice,
         public ?string $wholesalePrice,
         public string $reorderLevel,
@@ -65,7 +66,7 @@ final readonly class VariantData
             sku: $sku === '' ? null : $sku,
             name: isset($data['name']) && trim($data['name']) !== '' ? trim($data['name']) : null,
             optionValues: array_map('strval', $data['option_values'] ?? []),
-            purchasePrice: (string) $data['purchase_price'],
+            purchasePrice: isset($data['purchase_price']) ? (string) $data['purchase_price'] : null,
             sellingPrice: (string) $data['selling_price'],
             wholesalePrice: isset($data['wholesale_price']) ? (string) $data['wholesale_price'] : null,
             reorderLevel: isset($data['reorder_level']) ? (string) $data['reorder_level'] : '0',

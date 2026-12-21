@@ -288,6 +288,8 @@
     "Choose a main category, or leave it as it is, when adding categories.": "ক্যাটাগরি যোগ করার সময় একটি প্রধান ক্যাটাগরি বেছে নিন, অথবা সেটি যেমন আছে তেমন রাখুন।",
     "SKU \":sku\" is already used by another product.": "SKU \":sku\" আগেই অন্য একটি পণ্যে ব্যবহার হয়েছে।",
     "Barcode \":barcode\" is already assigned to another product.": "বারকোড \":barcode\" আগেই অন্য একটি পণ্যে দেওয়া আছে।",
+    "You may not change cost prices.": "আপনি কেনা দাম বদলাতে পারবেন না।",
+    "Send the variants together with the options.": "অপশনের সাথে ভ্যারিয়েন্টগুলোও পাঠান।",
     "Enter a barcode of at most 128 characters.": "সর্বোচ্চ 128 অক্ষরের বারকোড লিখুন।",
     "Name the pack, e.g. Carton or Box.": "প্যাকের নাম দিন, যেমন কার্টন বা বক্স।",
     "Two quantity breaks have the same minimum quantity.": "দুটি পরিমাণভিত্তিক দামের সর্বনিম্ন পরিমাণ একই।",

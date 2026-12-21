@@ -97,8 +97,10 @@ export type ProductInput = {
   /** POS1a: the price is typed at the till. */
   open_price?: boolean
   is_active: boolean
-  options: ProductOption[] | null
-  variants: {
+  /** PC-01: left out on update (with `variants`) = kept as stored; the grid edits them. */
+  options?: ProductOption[] | null
+  /** Required to create; left out on update = the stored variants are kept. */
+  variants?: {
     id?: string
     sku: string | null
     name: string | null

@@ -44,6 +44,12 @@ export const catalog: Translations<typeof en> = {
   'catalog.saveChanges': 'পরিবর্তন সেভ করুন',
   'catalog.none': 'কোনোটি না',
   'catalog.required': 'আবশ্যক।',
+  'catalog.search': 'এই তালিকায় খুঁজুন',
+  'catalog.searchPlaceholder': 'খুঁজুন…',
+  'catalog.noMatch': '“{search}”-এর সাথে কিছু মেলেনি',
+  'catalog.clearSearch': 'খোঁজা মুছুন',
+  'catalog.deactivate': 'বন্ধ করুন',
+  'catalog.deactivated': '{name} বন্ধ করা হয়েছে।',
 
   'catalog.col.name': 'নাম',
   'catalog.col.description': 'বিবরণ',
@@ -57,6 +63,7 @@ export const catalog: Translations<typeof en> = {
 
   'catalog.field.name': 'নাম',
   'catalog.field.parent': 'মূল ক্যাটাগরি',
+  'catalog.field.parentHint': 'শুধু যেখানে রাখা যায় সেগুলোই দেখানো হচ্ছে: নিজের বা নিজের সাব-ক্যাটাগরির নিচে নয়, সর্বোচ্চ 4 স্তর।',
   'catalog.field.topLevel': 'কোনোটি না (সবার উপরে)',
   'catalog.field.description': 'বিবরণ',
   'catalog.field.active': 'চালু',
@@ -66,6 +73,7 @@ export const catalog: Translations<typeof en> = {
   'catalog.field.allowDecimalHint': 'ওজন বা মাপে বিক্রি হওয়া মালের জন্য (কেজি, লিটার)।',
   'catalog.field.baseUnit': 'যে একক থেকে তৈরি',
   'catalog.field.baseUnitNone': 'কোনোটি না (মূল একক)',
+  'catalog.field.baseUnitLocked': 'অন্য একক এই একক থেকে তৈরি, তাই এটি মূল একক হিসেবেই থাকবে।',
   'catalog.field.factor': 'প্রতি এককে মূল একক',
   'catalog.field.factorInvalid': 'সর্বোচ্চ 6 দশমিক ঘর।',
   'catalog.field.factorHint': 'যেমন 12 পিসের বাক্সের জন্য 12।',

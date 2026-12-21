@@ -27,7 +27,8 @@ class SaveVariantGridRequest extends FormRequest
             'variants.*.name' => ['sometimes', 'nullable', 'string', 'max:255'],
             'variants.*.option_values' => ['array'],
             'variants.*.option_values.*' => ['string', 'max:50'],
-            'variants.*.purchase_price' => ['sometimes', 'required', ...$money],
+            // PC-02: refused without products.view_cost; left out, an existing variant keeps its cost.
+            'variants.*.purchase_price' => SaveProductRequest::costRule($this, ['sometimes', 'required', ...$money]),
             'variants.*.selling_price' => ['required', ...$money],
             'variants.*.wholesale_price' => ['nullable', ...$money],
             'variants.*.compare_at_price' => ['sometimes', 'nullable', 'regex:/^\d{1,16}(\.\d{1,2})?$/'],
@@ -47,6 +48,7 @@ class SaveVariantGridRequest extends FormRequest
         return [
             'variants.*.compare_at_price.regex' => 'Enter an amount such as 140 or 140.50.',
             'variants.*.opening_stock.regex' => 'Enter a quantity with up to 3 decimals.',
+            'variants.*.purchase_price.prohibited' => SaveProductRequest::COST_REFUSED,
         ];
     }
 

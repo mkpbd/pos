@@ -8,16 +8,21 @@ use App\Modules\Products\Domain\ProductType;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 /**
  * Shape of a full product definition (create and replace). Cross-field rules
  * (options vs. variants, SKU/barcode uniqueness) live in the domain/action.
+ * Audit PC-01: on update `variants` (and with them `options`) may be left out; the stored
+ * variants are then kept as they are, so saving the details never resends stale prices.
+ * Audit PC-02: without `products.view_cost` a cost price may not be sent (kept / 0.00 when new).
  */
 class SaveProductRequest extends FormRequest
 {
     public function rules(): array
     {
         $money = ['required', 'decimal:0,2', 'min:0', 'max:9999999999999999'];
+        $creating = $this->isMethod('POST');
 
         return [
             'name' => ['required', 'string', 'max:255'],
@@ -43,13 +48,13 @@ class SaveProductRequest extends FormRequest
             'options.*.values' => ['required', 'array', 'min:1', 'max:50'],
             'options.*.values.*' => ['required', 'string', 'max:50'],
 
-            'variants' => ['required', 'array', 'min:1', 'max:'.ProductDefinitionRules::MAX_VARIANTS],
+            'variants' => [$creating ? 'required' : 'sometimes', 'array', 'min:1', 'max:'.ProductDefinitionRules::MAX_VARIANTS],
             'variants.*.id' => ['nullable', 'uuid'],
             'variants.*.sku' => ['nullable', 'string', 'max:64', 'regex:/^[A-Za-z0-9\-_.\/]+$/'],
             'variants.*.name' => ['nullable', 'string', 'max:255'],
             'variants.*.option_values' => ['array'],
             'variants.*.option_values.*' => ['string', 'max:50'],
-            'variants.*.purchase_price' => $money,
+            'variants.*.purchase_price' => self::costRule($this, $money),
             'variants.*.selling_price' => $money,
             'variants.*.wholesale_price' => ['nullable', 'decimal:0,2', 'min:0', 'max:9999999999999999'],
             'variants.*.reorder_level' => ['nullable', 'decimal:0,3', 'min:0', 'max:999999999999999'],
@@ -58,6 +63,35 @@ class SaveProductRequest extends FormRequest
             'variants.*.weight_grams' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:1000000'],
             ...self::packAndPriceRules(),
         ];
+    }
+
+    public function messages(): array
+    {
+        return ['variants.*.purchase_price.prohibited' => self::COST_REFUSED];
+    }
+
+    public function after(): array
+    {
+        return [function (Validator $validator) {
+            // Options describe the variants: they are replaced together or kept together.
+            if (! $this->isMethod('POST') && ! $this->has('variants') && $this->has('options')) {
+                $validator->errors()->add('options', 'Send the variants together with the options.');
+            }
+        }];
+    }
+
+    public const COST_REFUSED = 'You may not change cost prices.';
+
+    /**
+     * PC-02: users who cannot see cost prices may not set them either (the variant grid and bulk
+     * edit share this rule).
+     *
+     * @param  list<string>  $money
+     * @return list<string>
+     */
+    public static function costRule(FormRequest $request, array $money): array
+    {
+        return $request->user()?->can('products.view_cost') ? $money : ['prohibited'];
     }
 
     /**
