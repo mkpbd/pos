@@ -36,4 +36,15 @@ class BranchScope
 
         return $ids === null ? null : array_values($ids);
     }
+
+    /**
+     * AC-01: a write that covers the whole organization (settings, the chart, entries without a
+     * branch) needs access to every branch. 403 otherwise.
+     */
+    public function requireAllBranches(TenantUser $user, string $message): void
+    {
+        if ($user->accessibleBranchIds() !== null) {
+            throw new AccessDeniedHttpException($message);
+        }
+    }
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { useUrlFilters } from '@/lib/use-url-filters'
 import { ArrowLeftRightIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
@@ -171,8 +172,9 @@ export function ChartOfAccountsPage() {
   const i18n = useI18n()
   const { t, money } = i18n
   const currency = me.organization?.base_currency
-  const [asOf, setAsOf] = useState(todayIso)
-  const [branchId, setBranchId] = useState(ALL)
+  // AC-02: as-of date and branch in the URL, so Back from a ledger shows the same chart.
+  const [filters, setFilters] = useUrlFilters({ as_of: todayIso(), branch: ALL })
+  const { as_of: asOf, branch: branchId } = filters
   const [editing, setEditing] = useState<AccountRow | null | undefined>(undefined)
   const [deleting, setDeleting] = useState<AccountRow | null>(null)
   const [transferring, setTransferring] = useState(false)
@@ -193,9 +195,9 @@ export function ChartOfAccountsPage() {
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="accounts-as-of">{t('accounting.chart.asOf')}</Label>
-          <Input id="accounts-as-of" type="date" className="w-40" value={asOf} max={todayIso()} onChange={(e) => setAsOf(e.target.value || asOf)} />
+          <Input id="accounts-as-of" type="date" className="w-40" value={asOf} max={todayIso()} onChange={(e) => setFilters({ as_of: e.target.value || asOf })} />
         </div>
-        <Select value={branchId} onValueChange={setBranchId}>
+        <Select value={branchId} onValueChange={(branch) => setFilters({ branch })}>
           <SelectTrigger className="w-48" aria-label={t('accounting.chart.branch')}><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>{t('accounting.allBranches')}</SelectItem>

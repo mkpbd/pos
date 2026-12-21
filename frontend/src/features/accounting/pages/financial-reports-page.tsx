@@ -1,5 +1,6 @@
-import { Fragment, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Fragment } from 'react'
+import { Link } from 'react-router'
+import { useUrlFilters } from '@/lib/use-url-filters'
 import { AlertTriangleIcon, CheckCircle2Icon, PrinterIcon } from 'lucide-react'
 import { ExportMenu } from '@/components/common/export-menu'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
@@ -38,6 +39,7 @@ const todayIso = () => new Date().toLocaleDateString('en-CA')
 
 const STATEMENTS: StatementKind[] = ['financial_position', 'profit_and_loss', 'cash_flow', 'trial_balance', 'general_ledger', 'day_book']
 const LEVELS: StatementLevel[] = ['summary', 'standard', 'detailed']
+const COMPARES: StatementCompare[] = ['none', 'previous_year', 'previous_period', 'custom']
 /** Statements laid out in heads and accounts (view level and hide zero apply). */
 const LEVELLED: StatementKind[] = ['financial_position', 'profit_and_loss', 'cash_flow', 'trial_balance']
 
@@ -399,20 +401,17 @@ export function FinancialReportsPage() {
   const me = useAuth()
   const i18n = useI18n()
   const { t } = i18n
-  const [search, setSearch] = useSearchParams()
-  const statement = statementParam(search.get('statement'))
-  const [asOf, setAsOf] = useState(todayIso)
-  // Blank: the statement's own default start (fiscal year, month or today).
-  const [from, setFrom] = useState('')
-  const [to, setTo] = useState(todayIso)
-  const [compare, setCompare] = useState<StatementCompare>('previous_year')
-  const [compareAsOf, setCompareAsOf] = useState('')
-  const [compareFrom, setCompareFrom] = useState('')
-  const [compareTo, setCompareTo] = useState('')
-  const [branchId, setBranchId] = useState(ALL)
-  const [accountId, setAccountId] = useState(ALL)
-  const [level, setLevel] = useState<StatementLevel>('standard')
-  const [hideZero, setHideZero] = useState(true)
+  // AC-02: every filter lives in the URL, so Back from a ledger or journal shows the same statement.
+  // `from` blank: the statement's own default start (fiscal year, month or today).
+  const [filters, setFilters] = useUrlFilters({
+    statement: 'financial_position', as_of: todayIso(), from: '', to: todayIso(), compare: 'previous_year',
+    compare_as_of: '', compare_from: '', compare_to: '', branch: ALL, account: ALL, level: 'standard', hide_zero: '1',
+  })
+  const statement = statementParam(filters.statement)
+  const { as_of: asOf, from, to, compare_as_of: compareAsOf, compare_from: compareFrom, compare_to: compareTo, branch: branchId, account: accountId } = filters
+  const compare = (COMPARES.includes(filters.compare as StatementCompare) ? filters.compare : 'previous_year') as StatementCompare
+  const level = (LEVELS.includes(filters.level as StatementLevel) ? filters.level : 'standard') as StatementLevel
+  const hideZero = filters.hide_zero !== '0'
   const accounts = useAccountsQuery()
 
   const position = statement === 'financial_position'
@@ -439,8 +438,7 @@ export function FinancialReportsPage() {
 
   const choose = (s: StatementKind) => {
     // Each statement starts from its own default period.
-    setFrom('')
-    setSearch({ statement: s }, { replace: true })
+    setFilters({ statement: s, from: '' })
   }
 
   return (
@@ -476,24 +474,24 @@ export function FinancialReportsPage() {
             {position ? (
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="statement-as-of">{t('accounting.statement.asOfLabel')}</Label>
-                <Input id="statement-as-of" type="date" className="w-40" value={asOf} onChange={(e) => setAsOf(e.target.value || asOf)} />
+                <Input id="statement-as-of" type="date" className="w-40" value={asOf} onChange={(e) => setFilters({ as_of: e.target.value || asOf })} />
               </div>
             ) : (
               <>
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="statement-from">{t('accounting.from')}</Label>
-                  <Input id="statement-from" type="date" className="w-40" value={shownFrom} max={to} onChange={(e) => setFrom(e.target.value)} />
+                  <Input id="statement-from" type="date" className="w-40" value={shownFrom} max={to} onChange={(e) => setFilters({ from: e.target.value })} />
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="statement-to">{t('accounting.to')}</Label>
-                  <Input id="statement-to" type="date" className="w-40" value={to} min={shownFrom || undefined} onChange={(e) => setTo(e.target.value || to)} />
+                  <Input id="statement-to" type="date" className="w-40" value={to} min={shownFrom || undefined} onChange={(e) => setFilters({ to: e.target.value || to })} />
                 </div>
               </>
             )}
             {compares.length > 0 && (
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="statement-compare">{t('accounting.statement.compare')}</Label>
-                <Select value={effectiveCompare} onValueChange={(v) => setCompare(v as StatementCompare)}>
+                <Select value={effectiveCompare} onValueChange={(v) => setFilters({ compare: v })}>
                   <SelectTrigger id="statement-compare" className="w-48"><SelectValue /></SelectTrigger>
                   <SelectContent>{compares.map((c) => <SelectItem key={c} value={c}>{t(`accounting.statement.compareWith.${c}`)}</SelectItem>)}</SelectContent>
                 </Select>
@@ -502,22 +500,22 @@ export function FinancialReportsPage() {
             {effectiveCompare === 'custom' && (position ? (
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="statement-compare-as-of">{t('accounting.statement.compareAsOf')}</Label>
-                <Input id="statement-compare-as-of" type="date" className="w-40" value={compareAsOf} onChange={(e) => setCompareAsOf(e.target.value)} />
+                <Input id="statement-compare-as-of" type="date" className="w-40" value={compareAsOf} onChange={(e) => setFilters({ compare_as_of: e.target.value })} />
               </div>
             ) : (
               <>
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="statement-compare-from">{t('accounting.statement.compareFrom')}</Label>
-                  <Input id="statement-compare-from" type="date" className="w-40" value={compareFrom} max={compareTo || undefined} onChange={(e) => setCompareFrom(e.target.value)} />
+                  <Input id="statement-compare-from" type="date" className="w-40" value={compareFrom} max={compareTo || undefined} onChange={(e) => setFilters({ compare_from: e.target.value })} />
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="statement-compare-to">{t('accounting.statement.compareTo')}</Label>
-                  <Input id="statement-compare-to" type="date" className="w-40" value={compareTo} min={compareFrom || undefined} onChange={(e) => setCompareTo(e.target.value)} />
+                  <Input id="statement-compare-to" type="date" className="w-40" value={compareTo} min={compareFrom || undefined} onChange={(e) => setFilters({ compare_to: e.target.value })} />
                 </div>
               </>
             ))}
             {statement === 'general_ledger' && (
-              <Select value={accountId} onValueChange={setAccountId}>
+              <Select value={accountId} onValueChange={(account) => setFilters({ account })}>
                 <SelectTrigger className="w-64" aria-label={t('accounting.ledger.account')}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value={ALL}>{t('accounting.statement.allAccounts')}</SelectItem>
@@ -525,7 +523,7 @@ export function FinancialReportsPage() {
                 </SelectContent>
               </Select>
             )}
-            <Select value={branchId} onValueChange={setBranchId}>
+            <Select value={branchId} onValueChange={(branch) => setFilters({ branch })}>
               <SelectTrigger className="w-48" aria-label={t('accounting.branch')}><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value={ALL}>{t('accounting.allBranches')}</SelectItem>
@@ -538,13 +536,13 @@ export function FinancialReportsPage() {
             <div className="flex flex-wrap items-center gap-4 print:hidden">
               <div role="group" aria-label={t('accounting.statement.view')} className="inline-flex rounded-md border p-0.5">
                 {LEVELS.map((l) => (
-                  <Button key={l} size="sm" variant={l === level ? 'secondary' : 'ghost'} aria-pressed={l === level} onClick={() => setLevel(l)}>
+                  <Button key={l} size="sm" variant={l === level ? 'secondary' : 'ghost'} aria-pressed={l === level} onClick={() => setFilters({ level: l })}>
                     {t(`accounting.statement.level.${l}`)}
                   </Button>
                 ))}
               </div>
               <div className="flex items-center gap-2">
-                <Switch id="statement-hide-zero" checked={hideZero} disabled={level === 'summary'} onCheckedChange={setHideZero} />
+                <Switch id="statement-hide-zero" checked={hideZero} disabled={level === 'summary'} onCheckedChange={(on) => setFilters({ hide_zero: on ? '1' : '0' })} />
                 <Label htmlFor="statement-hide-zero" className="font-normal">{t('accounting.statement.hideZero')}</Label>
               </div>
             </div>

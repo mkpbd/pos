@@ -3104,6 +3104,13 @@ Under `/accounting`. Which account each automatic posting purpose uses.
   - Applies to postings made from now on; posted journals are not changed.
 - An account used by a mapping cannot be deactivated, retyped, made a non-money account (money purposes) or deleted: 422 `ACCOUNT_MAPPED`.
 
+**Organization-wide accounting writes need access to all branches (audit AC-01).** A user without access to every branch (`branches.access_all`, or Organization Admin) gets 403 on:
+- `PATCH /accounting/settings` and `POST /accounting/repost`;
+- `POST /accounting/accounts`, `PATCH /accounting/accounts/{id}` and `DELETE /accounting/accounts/{id}` (the chart is shared by every branch);
+- `POST /accounting/journals`, `POST /accounting/opening-balances` and `POST /accounting/transfers` without `branch_id` (an entry for the whole organization), and `GET /accounting/opening-balances` without `branch_id`.
+
+With a `branch_id` they can access, these writes work as before; all other reads are unchanged. Account mapping and reconciliation already had this rule.
+
 **Bank accounts, reconciliation, period lock, books export (ACC2).**
 
 Under `/accounting`; reads need `accounting.view`, writes need `accounting.manage`.

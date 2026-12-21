@@ -383,11 +383,23 @@ class AccountingBooksTest extends TestCase
         $this->patchJson('/api/v1/accounting/settings', ['posting_enabled' => false])->assertForbidden();
         $this->postJson('/api/v1/accounting/repost', [])->assertForbidden();
 
+        // Audit 8, AC-01: a one-branch accountant books for their branch; organization-wide
+        // writes (no branch, settings, repost) need access to every branch.
         $this->actingAsUser($this->createUserWithRole($org, SystemRole::Accountant, [$branch->id]));
+        $this->journal(['branch_id' => $branch->id] + $body)->assertCreated();
+        $this->journal($body)->assertForbidden();
+        $this->patchJson('/api/v1/accounting/settings', ['posting_enabled' => false])->assertForbidden();
+        $this->postJson('/api/v1/accounting/repost', [])->assertForbidden();
+        $this->getJson('/api/v1/accounting/posting-status')->assertOk()->assertJsonStructure(['data' => ['failures', 'unposted_counts', 'posted_from']]);
+
+        $everywhere = $this->createUserWithRole($org, SystemRole::Accountant);
+        $this->actingAsUser($admin)->patchJson("/api/v1/users/{$everywhere->id}", [
+            'permission_overrides' => [['permission' => 'branches.access_all', 'effect' => 'grant']],
+        ])->assertOk();
+        $this->actingAsUser($everywhere);
         $this->journal($body)->assertCreated();
         $this->patchJson('/api/v1/accounting/settings', ['posting_enabled' => false])->assertOk()->assertJsonPath('data.posting_enabled', false);
         $this->postJson('/api/v1/accounting/repost', [])->assertStatus(202);
-        $this->getJson('/api/v1/accounting/posting-status')->assertOk()->assertJsonStructure(['data' => ['failures', 'unposted_counts', 'posted_from']]);
     }
 
     public function test_the_demo_seeder_opens_the_books_90_days_back(): void

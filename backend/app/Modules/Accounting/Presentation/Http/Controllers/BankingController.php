@@ -55,6 +55,8 @@ class BankingController
         ]);
         if (($data['branch_id'] ?? null) !== null) {
             $this->scope->resolve($this->user($request), $this->organization(), $data['branch_id']);
+        } else {
+            $this->scope->requireAllBranches($this->user($request), 'Entries without a branch cover the whole organization; choose a branch or ask for access to all branches.');
         }
 
         return ApiResponse::created($journals->detail($transfer($this->user($request), $this->organization(), $data)));

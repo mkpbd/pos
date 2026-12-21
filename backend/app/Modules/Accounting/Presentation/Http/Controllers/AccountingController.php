@@ -80,6 +80,7 @@ class AccountingController
      */
     public function storeAccount(Request $request, SaveAccount $save): JsonResponse
     {
+        $this->requireAllBranchesForChart($request);
         $data = $request->validate([
             'code' => ['required', 'string', 'max:20', 'regex:/^[A-Za-z0-9.\-]+$/'],
             'name' => ['required', 'string', 'max:120'],
@@ -100,6 +101,7 @@ class AccountingController
      */
     public function updateAccount(Request $request, string $account, SaveAccount $save): JsonResponse
     {
+        $this->requireAllBranchesForChart($request);
         $data = $request->validate([
             'code' => ['sometimes', 'string', 'max:20', 'regex:/^[A-Za-z0-9.\-]+$/'],
             'name' => ['sometimes', 'string', 'max:120'],
@@ -117,8 +119,9 @@ class AccountingController
      *
      * Only unused non-system accounts without sub-accounts (ACCOUNT_SYSTEM, ACCOUNT_IN_USE).
      */
-    public function destroyAccount(string $account, SaveAccount $save): JsonResponse
+    public function destroyAccount(Request $request, string $account, SaveAccount $save): JsonResponse
     {
+        $this->requireAllBranchesForChart($request);
         $save->delete($this->findAccount($account));
 
         return ApiResponse::noContent();
@@ -273,6 +276,7 @@ class AccountingController
      */
     public function updateSettings(Request $request, AuditTrail $audit): JsonResponse
     {
+        $this->scope->requireAllBranches($this->user($request), 'Accounting settings cover every branch; changing them needs access to all branches.');
         $org = $this->organization();
         $data = $request->validate([
             'fiscal_year_start_month' => ['sometimes', 'integer', 'between:1,12'],
@@ -307,6 +311,7 @@ class AccountingController
      */
     public function repost(Request $request, PostingRules $rules): JsonResponse
     {
+        $this->scope->requireAllBranches($this->user($request), 'Re-posting covers every branch; it needs access to all branches.');
         $data = $request->validate([
             'from' => ['nullable', 'date_format:Y-m-d'],
             'source_type' => ['nullable', 'string', Rule::in(array_keys($rules->all()))],
@@ -382,7 +387,8 @@ class AccountingController
     }
 
     /**
-     * A branch given to a write must be the organization's and accessible.
+     * A branch given to a write must be the organization's and accessible; AC-01: no branch means
+     * the whole organization, which needs access to all branches.
      *
      * @param  array<string, mixed>  $data
      */
@@ -390,7 +396,15 @@ class AccountingController
     {
         if (($data['branch_id'] ?? null) !== null) {
             $this->scope->resolve($this->user($request), $this->organization(), $data['branch_id']);
+        } else {
+            $this->scope->requireAllBranches($this->user($request), 'Entries without a branch cover the whole organization; choose a branch or ask for access to all branches.');
         }
+    }
+
+    /** AC-01: the chart of accounts is shared by every branch. */
+    private function requireAllBranchesForChart(Request $request): void
+    {
+        $this->scope->requireAllBranches($this->user($request), 'The chart of accounts covers every branch; changing it needs access to all branches.');
     }
 
     private function organization(): string

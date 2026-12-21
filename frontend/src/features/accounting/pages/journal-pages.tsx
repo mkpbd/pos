@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { pageFrom, useBackTo, useListState, useUrlFilters } from '@/lib/use-url-filters'
 import { ArrowLeftIcon, DownloadIcon, Loader2Icon, PlusIcon, Trash2Icon, Undo2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { FormField } from '@/components/common/form-field'
@@ -106,13 +107,11 @@ export function JournalsPage() {
   const i18n = useI18n()
   const { t, money: formatMoney } = i18n
   const currency = me.organization?.base_currency
-  const [page, setPage] = useState(1)
-  const [from, setFrom] = useState(monthStartIso)
-  const [to, setTo] = useState(todayIso)
-  const [source, setSource] = useState(ALL)
-  const [accountId, setAccountId] = useState(ALL)
-  const [search, setSearch] = useState('')
-  const [branchId, setBranchId] = useState(ALL)
+  // AC-02: the filters live in the URL, so Back from a journal shows the same list.
+  const [filters, setFilters] = useUrlFilters({ from: monthStartIso(), to: todayIso(), source: ALL, account: ALL, branch: ALL, q: '', page: '1' })
+  const { from, to, source, account: accountId, branch: branchId, q: search } = filters
+  const page = pageFrom(filters.page)
+  const listState = useListState()
   const term = useDebouncedValue(search.trim())
   const accounts = useAccountsQuery()
   const branch = branchId === ALL ? undefined : branchId
@@ -125,7 +124,7 @@ export function JournalsPage() {
     search: term || undefined,
     ...(branch ? { branch_id: branch } : {}),
   })
-  const reset = <T,>(set: (v: T) => void) => (v: T) => { set(v); setPage(1) }
+  const filter = (key: 'from' | 'to' | 'source' | 'account' | 'branch' | 'q') => (value: string) => setFilters({ [key]: value, page: '1' })
   const branchName = (id: string) => me.branches.find((b) => b.id === id)?.name ?? t('accounting.otherBranch')
 
   return (
@@ -142,34 +141,34 @@ export function JournalsPage() {
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="journals-from">{t('accounting.from')}</Label>
-          <Input id="journals-from" type="date" className="w-40" value={from} max={to} onChange={(e) => reset(setFrom)(e.target.value || from)} />
+          <Input id="journals-from" type="date" className="w-40" value={from} max={to} onChange={(e) => filter('from')(e.target.value || from)} />
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="journals-to">{t('accounting.to')}</Label>
-          <Input id="journals-to" type="date" className="w-40" value={to} min={from} onChange={(e) => reset(setTo)(e.target.value || to)} />
+          <Input id="journals-to" type="date" className="w-40" value={to} min={from} onChange={(e) => filter('to')(e.target.value || to)} />
         </div>
-        <Select value={source} onValueChange={reset(setSource)}>
+        <Select value={source} onValueChange={filter('source')}>
           <SelectTrigger className="w-48" aria-label={t('accounting.journals.filterSource')}><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>{t('accounting.journals.allSources')}</SelectItem>
             {Object.entries(SOURCE_TYPES).map(([k, label]) => <SelectItem key={k} value={k}>{label}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Select value={accountId} onValueChange={reset(setAccountId)}>
+        <Select value={accountId} onValueChange={filter('account')}>
           <SelectTrigger className="w-56" aria-label={t('accounting.journals.filterAccount')}><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>{t('accounting.journals.allAccounts')}</SelectItem>
             {(accounts.data ?? []).map((a) => <SelectItem key={a.id} value={a.id}>{a.code} {accountName(i18n, a)}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Select value={branchId} onValueChange={reset(setBranchId)}>
+        <Select value={branchId} onValueChange={filter('branch')}>
           <SelectTrigger className="w-48" aria-label={t('accounting.journals.filterBranch')}><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>{t('accounting.allBranches')}</SelectItem>
             {me.branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Input aria-label={t('accounting.journals.search')} placeholder={t('accounting.journals.searchPlaceholder')} className="max-w-xs" value={search} onChange={(e) => reset(setSearch)(e.target.value)} />
+        <Input aria-label={t('accounting.journals.search')} placeholder={t('accounting.journals.searchPlaceholder')} className="max-w-xs" value={search} onChange={(e) => filter('q')(e.target.value)} />
       </div>
 
       {isPending ? (
@@ -195,7 +194,7 @@ export function JournalsPage() {
               <TableBody>
                 {data.items.map((j) => (
                   <TableRow key={j.id}>
-                    <TableCell className="font-mono text-sm"><Link to={`/accounting/journals/${j.id}`} className="underline underline-offset-4">{j.number}</Link></TableCell>
+                    <TableCell className="font-mono text-sm"><Link to={`/accounting/journals/${j.id}`} state={listState} className="underline underline-offset-4">{j.number}</Link></TableCell>
                     <TableCell className="text-sm whitespace-nowrap">{j.date}{j.document_date && j.document_date !== j.date && <div className="text-xs text-muted-foreground">{t('accounting.journals.documentDate', { date: j.document_date })}</div>}</TableCell>
                     <TableCell className="text-sm">{j.memo || '—'}{j.branch_id && <div className="text-xs text-muted-foreground">{branchName(j.branch_id)}</div>}</TableCell>
                     <TableCell className="hidden text-sm md:table-cell"><SourceCell source={j.source} /></TableCell>
@@ -209,7 +208,7 @@ export function JournalsPage() {
               </TableBody>
             </Table>
           </div>
-          <PaginationBar pagination={data.pagination} onPageChange={setPage} />
+          <PaginationBar pagination={data.pagination} onPageChange={(p) => setFilters({ page: String(p) })} />
         </>
       )}
     </div>
@@ -227,6 +226,7 @@ export function JournalPage() {
   const navigate = useNavigate()
   const journal = useJournalQuery(journalId)
   const reverse = useReverseJournalMutation()
+  const backTo = useBackTo('/accounting/journals')
   const [reversing, setReversing] = useState(false)
   const [reverseDate, setReverseDate] = useState(todayIso)
   const reverseKey = useRef<{ fingerprint: string; key: string } | null>(null)
@@ -244,7 +244,7 @@ export function JournalPage() {
         description={t('accounting.journal.kindJournal', { kind: JOURNAL_KINDS[j.kind] ?? j.kind })}
         actions={canReverse && <Button variant="outline" onClick={() => { setReverseDate(todayIso()); setReversing(true) }}><Undo2Icon data-icon="inline-start" /> {t('accounting.journal.reverse')}</Button>}
       />
-      <Link to="/accounting/journals" className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+      <Link to={backTo} className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
         <ArrowLeftIcon className="size-4" aria-hidden /> {t('accounting.journals.all')}
       </Link>
       <Card size="sm">

@@ -4,6 +4,13 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Accounting: audit fixes, module 8 (AC-01 – AC-02)
+
+From the module audit `docs/audit/modules/accounting-audit.md`.
+
+- **Organization-wide accounting writes need access to all branches (AC-01).** A user limited to some branches (for example an Accountant assigned to one branch, without `branches.access_all`) now gets 403 when changing accounting settings (lock date, posting, fiscal year), re-posting, adding, editing or deleting accounts in the chart, or posting a journal, opening balances or a transfer without a branch. Reading the organization-level opening balances needs the same access. Before, such a user could move the organization's lock date, change the shared chart and post organization-level journals they then could not open. Writes for their own branches and all reads are unchanged; account mapping and reconciliation already had this rule. The existing `AccountingBooksTest` role test now checks the new rule and an all-branch accountant.
+- **Journals, chart of accounts and financial statements keep their filters in the URL (AC-02).** Back from a journal or a ledger restores the list's dates, source, account, branch, search and page; the chart's as-of date and branch; and the statement's period, comparison, branch, account, view level and hide-zero switch. A reload or a shared link shows the same view. The journal page's back arrow returns to the filtered list. Changing the statement keeps the other filters and resets the start date to that statement's default, as before.
+
 ### Payments & Expenses: audit fixes, module 7 (PE-01 – PE-03)
 
 From the module audit `docs/audit/modules/payments-expenses-audit.md`.
