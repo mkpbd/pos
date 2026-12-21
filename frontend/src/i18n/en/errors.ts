@@ -273,6 +273,7 @@ export const errors = {
   'errors.SCHEDULE_INVALID': 'The end of the schedule must be after its start.',
   // BN3b (FA4): marketing, content and media.
   'errors.CAMPAIGN_NOT_DRAFT': 'This campaign was already sent; only drafts can be changed, deleted or sent.',
+  'errors.CAMPAIGN_NOT_FAILED': 'Only a campaign whose sending stopped can be resumed.',
   'errors.NO_SUBSCRIBERS': 'There are no confirmed subscribers to send this campaign to.',
   'errors.CONTENT_EMPTY': 'The answer has no text left after removing unsupported content.',
   'errors.CUSTOM_HTML_FORBIDDEN': 'Only people allowed to use custom HTML can change the tracking code.',

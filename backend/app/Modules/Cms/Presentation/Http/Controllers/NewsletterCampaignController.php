@@ -22,7 +22,7 @@ class NewsletterCampaignController
     /**
      * List newsletter campaigns
      *
-     * Newest first, without the body. `?status=draft|sending|sent`; `?search=` matches the subject.
+     * Newest first, without the body. `?status=draft|sending|sent|failed`; `?search=` matches the subject.
      */
     public function index(Request $request): JsonResponse
     {
@@ -86,12 +86,25 @@ class NewsletterCampaignController
     /**
      * Send to the confirmed subscribers
      *
-     * Starts sending in the background (`status: sending`, then `sent` with `sent_count`).
+     * Starts sending in the background (`status: sending`, then `sent` with `sent_count`; CM-01:
+     * `failed` when the sending job fails, see resume).
      * `CAMPAIGN_NOT_DRAFT` when already sent or sending; `NO_SUBSCRIBERS` (422) with nobody to send to.
      */
     public function send(Request $request, NewsletterCampaign $newsletterCampaign, NewsletterCampaigns $campaigns): JsonResponse
     {
         return ApiResponse::success(CmsPresenter::campaign($campaigns->send($newsletterCampaign, (string) $request->user()->getAuthIdentifier())), 202);
+    }
+
+    /**
+     * Resume a stopped send
+     *
+     * CM-01: a `failed` campaign (its sending job failed) goes back to `sending` and continues
+     * after the last subscriber it reached, so nobody gets it twice (202). `CAMPAIGN_NOT_FAILED`
+     * (422) for any other status.
+     */
+    public function resume(Request $request, NewsletterCampaign $newsletterCampaign, NewsletterCampaigns $campaigns): JsonResponse
+    {
+        return ApiResponse::success(CmsPresenter::campaign($campaigns->resume($newsletterCampaign, (string) $request->user()->getAuthIdentifier())), 202);
     }
 
     /**

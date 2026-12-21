@@ -19,11 +19,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $sent_count
  * @property ?string $created_by
  * @property ?string $sent_by
+ * @property ?string $last_subscriber_id CM-01: the last subscriber mailed (subscribers go in id order)
  * @property ?CarbonImmutable $sent_at
  * @property ?CarbonImmutable $created_at
  * @property ?CarbonImmutable $updated_at
  */
-#[Fillable(['subject', 'body', 'status', 'recipients_count', 'sent_count', 'created_by', 'sent_by', 'sent_at'])]
+#[Fillable(['subject', 'body', 'status', 'recipients_count', 'sent_count', 'last_subscriber_id', 'created_by', 'sent_by', 'sent_at'])]
 class NewsletterCampaign extends Model
 {
     use BelongsToOrganization, HasUuids;

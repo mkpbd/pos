@@ -25,6 +25,7 @@ import { bnErrors, type TranslationField } from '@/features/translations/transla
 import type { AdminMessageKey } from '@/i18n/types'
 import { useI18n } from '@/i18n/use-i18n'
 import { fieldErrorMap } from '@/lib/forms'
+import { useBackTo } from '@/lib/use-url-filters'
 
 const NONE = 'none'
 
@@ -41,6 +42,8 @@ function Counter({ value, max }: { value: string; max: number }) {
 function Editor({ post }: { post?: BlogPost }) {
   const { t, dateTime } = useI18n()
   const navigate = useNavigate()
+  // CM-02: back to the filtered list the post was opened from.
+  const back = useBackTo('/content/blog')
   const me = useAuth()
   const timeZone = me.organization?.timezone
   const save = useSaveBlogPostMutation()
@@ -65,7 +68,7 @@ function Editor({ post }: { post?: BlogPost }) {
         onSuccess: (saved) => {
           toast.success(t(saved.state === 'scheduled' ? 'content.blog.toast.scheduled' : saved.state === 'published' ? 'content.blog.toast.published' : 'content.blog.toast.draft'))
           setDraft(toBlogDraft(saved, timeZone))
-          if (!post) void navigate(`/content/blog/${saved.id}`, { replace: true })
+          if (!post) void navigate(`/content/blog/${saved.id}`, { replace: true, state: { back } })
         },
         onError: (error) => {
           const map = fieldErrorMap(error)
@@ -94,7 +97,7 @@ function Editor({ post }: { post?: BlogPost }) {
         actions={
           <>
             <Button asChild variant="ghost">
-              <Link to="/content/blog"><ArrowLeftIcon data-icon="inline-start" /> {t('content.blog.allPosts')}</Link>
+              <Link to={back}><ArrowLeftIcon data-icon="inline-start" /> {t('content.blog.allPosts')}</Link>
             </Button>
             {post && (
               <Button asChild variant="outline">
@@ -245,7 +248,7 @@ function Editor({ post }: { post?: BlogPost }) {
             remove.mutate(post.id, {
               onSuccess: () => {
                 toast.success(t('content.blog.deleted'))
-                void navigate('/content/blog')
+                void navigate(back)
               },
               onError: (error) => {
                 setDeleting(false)

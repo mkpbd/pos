@@ -4,6 +4,14 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Content & Media: audit fixes, module 14 (CM-01 – CM-02)
+
+From the module audit `docs/audit/modules/content-media-audit.md`.
+
+- **A newsletter send that stops can be resumed (CM-01).** When the sending job fails (an error, or its timeout), the campaign is now marked *Stopped* (`failed`) instead of staying *Sending* for ever. Its page says how many were sent and offers *Resume sending*, which continues after the last subscriber reached, so nobody gets it twice. New `POST /newsletter/campaigns/{id}/resume` (`CAMPAIGN_NOT_FAILED`).
+- **Page and blog post lists keep their filters (CM-02).** The content pages list keeps its search, status and page in the address, the blog posts list its tab, category, search and page; the editors' back link, and the page shown after a delete, return to the list as it was.
+- **Upgrade:** `php artisan migrate` adds `newsletter_campaigns.last_subscriber_id` (nullable) and allows the `failed` status (`2027_01_25_100000_add_resume_to_newsletter_campaigns`). Existing campaigns are unchanged; one already stuck in *Sending* before the upgrade stays so (see the audit report, section 8, for a reviewed SQL to mark it stopped).
+
 ### Marketing, Promotions & Reviews: audit fixes, module 13 (MK-01 – MK-02)
 
 From the module audit `docs/audit/modules/marketing-audit.md`.

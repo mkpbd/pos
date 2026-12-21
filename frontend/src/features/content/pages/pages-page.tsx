@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Link } from 'react-router'
 import { PlusIcon, SearchIcon } from 'lucide-react'
 import { PaginationBar } from '@/components/common/pagination-bar'
@@ -16,14 +15,18 @@ import { PageStatusBadge } from '@/features/content/components/page-status-badge
 import { useStartDocument } from '@/features/store-builder/pages/use-start-document'
 import { useI18n } from '@/i18n/use-i18n'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
+import { pageFrom, useListState, useUrlFilters } from '@/lib/use-url-filters'
 
 const ALL = 'all'
 
 export function PagesPage() {
   const { t, dateTime } = useI18n()
-  const [page, setPage] = useState(1)
-  const [search, setSearch] = useState('')
-  const [status, setStatus] = useState<PageStatus | typeof ALL>(ALL)
+  // CM-02: the filters live in the URL, so Back from a page shows the same list.
+  const [url, setUrl] = useUrlFilters({ q: '', status: ALL, page: '1' })
+  const search = url.q
+  const status: PageStatus | typeof ALL = url.status === 'published' || url.status === 'draft' ? url.status : ALL
+  const page = pageFrom(url.page)
+  const listState = useListState()
   const debounced = useDebouncedValue(search, 300)
   const pages = usePagesQuery({ page, search: debounced || undefined, status: status === ALL ? undefined : status })
   // RP CP3: page-builder designs (storefront.manage only).
@@ -35,7 +38,7 @@ export function PagesPage() {
       <ContentHeader
         actions={
           <Button asChild>
-            <Link to="/content/pages/new"><PlusIcon data-icon="inline-start" /> {t('content.pages.new')}</Link>
+            <Link to="/content/pages/new" state={listState}><PlusIcon data-icon="inline-start" /> {t('content.pages.new')}</Link>
           </Button>
         }
       />
@@ -50,18 +53,12 @@ export function PagesPage() {
                 placeholder={t('content.searchTitleAddress')}
                 aria-label={t('content.pages.search')}
                 value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value)
-                  setPage(1)
-                }}
+                onChange={(e) => setUrl({ q: e.target.value, page: '1' })}
               />
             </div>
             <Select
               value={status}
-              onValueChange={(v) => {
-                setStatus(v as PageStatus | typeof ALL)
-                setPage(1)
-              }}
+              onValueChange={(v) => setUrl({ status: v, page: '1' })}
             >
               <SelectTrigger aria-label={t('content.status')} className="w-40"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -99,7 +96,7 @@ export function PagesPage() {
                     <TableRow key={p.id}>
                       <TableCell className="font-medium">
                         <span className="flex flex-wrap items-center gap-2">
-                          <Link to={`/content/pages/${p.id}`} className="hover:underline">{p.title}</Link>
+                          <Link to={`/content/pages/${p.id}`} state={listState} className="hover:underline">{p.title}</Link>
                           {designs.designOf(p.id) && <DesignedBadge />}
                         </span>
                       </TableCell>
@@ -112,7 +109,7 @@ export function PagesPage() {
                   ))}
                 </TableBody>
               </Table>
-              <PaginationBar pagination={pages.data.pagination} onPageChange={setPage} />
+              <PaginationBar pagination={pages.data.pagination} onPageChange={(next) => setUrl({ page: String(next) })} />
             </>
           )}
         </CardContent>

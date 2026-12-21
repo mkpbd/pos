@@ -742,7 +742,7 @@ Migrations `2027_01_16_100000_add_loyalty_tiers_expiry_and_birthday` (Loyalty), 
 ### Cart reminders and newsletter campaigns BD2b (implemented)
 
 - `carts.reminder_sent_at`; storefront settings `cart_reminders`, `cart_reminder_after_hours` (1–72), `email_shipped`, `email_delivered`; `sms_messages.purpose` adds `cart_reminder`.
-- `newsletter_campaigns` (organization, subject ≤ 150, body markdown, status CHECK `draft|sending|sent`, recipients / sent counts, created / sent by, sent at).
+- `newsletter_campaigns` (organization, subject ≤ 150, body markdown, status CHECK `draft|sending|sent|failed` (`failed` since CM-01), recipients / sent counts, `last_subscriber_id` (CM-01: uuid cursor, no foreign key: the last subscriber mailed; subscribers go in id order, so a resume continues after it), created / sent by, sent at).
 
 ### Delivery areas and weight fees BD2a (implemented)
 

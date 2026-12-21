@@ -17,6 +17,7 @@ import {
   useDeleteNewsletterCampaignMutation,
   useNewsletterCampaignQuery,
   useNewsletterCampaignsQuery,
+  useResumeNewsletterCampaignMutation,
   useSaveNewsletterCampaignMutation,
   useSendNewsletterCampaignMutation,
   useSubscriberSummaryQuery,
@@ -33,10 +34,12 @@ import { fieldErrorMap } from '@/lib/forms'
 
 /** BD2b: newsletter e-mails to confirmed subscribers (cms.manage, like the subscriber list). */
 
-const STATUS: Record<CampaignStatus, { label: AdminMessageKey; variant: 'outline' | 'warning' | 'success' }> = {
+const STATUS: Record<CampaignStatus, { label: AdminMessageKey; variant: 'outline' | 'warning' | 'success' | 'destructive' }> = {
   draft: { label: 'marketing.newsletter.status.draft', variant: 'outline' },
   sending: { label: 'marketing.newsletter.status.sending', variant: 'warning' },
   sent: { label: 'marketing.newsletter.status.sent', variant: 'success' },
+  // CM-01: the sending job failed.
+  failed: { label: 'marketing.newsletter.status.failed', variant: 'destructive' },
 }
 const MAX_SUBJECT = 150
 
@@ -168,7 +171,8 @@ function CampaignEditor({ campaign }: { campaign?: NewsletterCampaign }) {
         <Badge variant={status?.variant ?? 'outline'}>{status ? t(status.label) : campaign?.status}</Badge>
       </div>
 
-      {campaign && !isDraft && (
+      {campaign?.status === 'failed' && <ResumeNote campaign={campaign} />}
+      {campaign && !isDraft && campaign.status !== 'failed' && (
         <p role="status" className="text-sm" data-testid="campaign-progress">
           {campaign.status === 'sending'
             ? t('marketing.newsletter.sending', { sent: String(campaign.sent_count), count: campaign.recipients_count })
@@ -250,6 +254,31 @@ function DeleteDraft({ id }: { id: string }) {
         }
       />
     </>
+  )
+}
+
+/** CM-01: a send whose job failed — how far it got, and Resume (continues after the last subscriber reached). */
+function ResumeNote({ campaign }: { campaign: NewsletterCampaign }) {
+  const t = useT()
+  const resume = useResumeNewsletterCampaignMutation(campaign.id)
+
+  return (
+    <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm" data-testid="campaign-progress">
+      <span>{t('marketing.newsletter.failed', { sent: String(campaign.sent_count), count: campaign.recipients_count })}</span>
+      <Button
+        size="sm"
+        disabled={resume.isPending}
+        onClick={() =>
+          resume.mutate(undefined, {
+            onSuccess: () => toast.success(t('marketing.newsletter.resumed')),
+            onError: (error) => toast.error(errorMessage(error)),
+          })
+        }
+      >
+        {resume.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <SendIcon data-icon="inline-start" />}
+        {t('marketing.newsletter.resume')}
+      </Button>
+    </div>
   )
 }
 

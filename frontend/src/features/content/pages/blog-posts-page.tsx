@@ -17,6 +17,7 @@ import { BlogStateBadge } from '@/features/content/components/blog-state-badge'
 import { ContentHeader } from '@/features/content/components/content-header'
 import { currentI18n, useT } from '@/i18n/use-i18n'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
+import { pageFrom, useListState, useUrlFilters } from '@/lib/use-url-filters'
 
 const ALL = 'all'
 const NONE = 'none'
@@ -46,10 +47,13 @@ export function BlogPostsPage() {
   const t = useT()
   const me = useAuth()
   const timeZone = me.organization?.timezone
-  const [tab, setTab] = useState<BlogTab>('all')
-  const [categoryId, setCategoryId] = useState<string>(ALL)
-  const [page, setPage] = useState(1)
-  const [search, setSearch] = useState('')
+  // CM-02: the filters live in the URL, so Back from a post shows the same list.
+  const [url, setUrl] = useUrlFilters({ tab: 'all', category: ALL, q: '', page: '1' })
+  const tab: BlogTab = BLOG_TABS.some((b) => b.value === url.tab) ? url.tab as BlogTab : 'all'
+  const categoryId = url.category
+  const search = url.q
+  const page = pageFrom(url.page)
+  const listState = useListState()
   const [managing, setManaging] = useState(false)
   const debounced = useDebouncedValue(search, 300)
   const categories = useBlogCategoriesQuery()
@@ -69,7 +73,7 @@ export function BlogPostsPage() {
           <>
             <Button variant="outline" onClick={() => setManaging(true)}><FolderTreeIcon data-icon="inline-start" /> {t('content.blog.categories')}</Button>
             <Button asChild>
-              <Link to="/content/blog/new"><PlusIcon data-icon="inline-start" /> {t('content.blog.new')}</Link>
+              <Link to="/content/blog/new" state={listState}><PlusIcon data-icon="inline-start" /> {t('content.blog.new')}</Link>
             </Button>
           </>
         }
@@ -79,10 +83,7 @@ export function BlogPostsPage() {
         <CardContent className="flex flex-col gap-4">
           <Tabs
             value={tab}
-            onValueChange={(v) => {
-              setTab(v as BlogTab)
-              setPage(1)
-            }}
+            onValueChange={(v) => setUrl({ tab: v, page: '1' })}
           >
             <TabsList aria-label={t('content.blog.statusTabs')} className="max-w-full overflow-x-auto">
               {BLOG_TABS.map((tab) => {
@@ -99,18 +100,12 @@ export function BlogPostsPage() {
                 placeholder={t('content.searchTitleAddress')}
                 aria-label={t('content.blog.search')}
                 value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value)
-                  setPage(1)
-                }}
+                onChange={(e) => setUrl({ q: e.target.value, page: '1' })}
               />
             </div>
             <Select
               value={categoryId}
-              onValueChange={(v) => {
-                setCategoryId(v)
-                setPage(1)
-              }}
+              onValueChange={(v) => setUrl({ category: v, page: '1' })}
             >
               <SelectTrigger aria-label={t('content.blog.category')} className="w-full sm:w-52"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -149,7 +144,7 @@ export function BlogPostsPage() {
                         <div className="flex items-center gap-3">
                           <Cover post={p} />
                           <div className="min-w-0">
-                            <Link to={`/content/blog/${p.id}`} className="font-medium hover:underline">{p.title}</Link>
+                            <Link to={`/content/blog/${p.id}`} state={listState} className="font-medium hover:underline">{p.title}</Link>
                             <p className="truncate font-mono text-xs text-muted-foreground">/blog/{p.slug}</p>
                           </div>
                         </div>
@@ -162,7 +157,7 @@ export function BlogPostsPage() {
                   ))}
                 </TableBody>
               </Table>
-              <PaginationBar pagination={posts.data.pagination} onPageChange={setPage} />
+              <PaginationBar pagination={posts.data.pagination} onPageChange={(next) => setUrl({ page: String(next) })} />
             </>
           )}
         </CardContent>

@@ -14,6 +14,7 @@ use App\Modules\Shared\Application\Support\Changes;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
 use App\Modules\Storefront\Application\Queries\StorefrontConfig;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -23,6 +24,8 @@ use Illuminate\Support\Str;
  * BD2b: newsletter campaigns. Drafts are edited and deleted freely; sending flips the draft to
  * `sending` under a row lock (so it happens once) and a job mails every confirmed subscriber
  * in chunks, then marks it `sent`. Pending and unsubscribed addresses never get a campaign.
+ * CM-01: delivery records the last subscriber mailed; a failed job marks the campaign `failed`,
+ * and resume() continues after that subscriber, so nobody gets it twice.
  */
 class NewsletterCampaigns
 {
@@ -106,8 +109,51 @@ class NewsletterCampaigns
     }
 
     /**
-     * The job's work: queue one mail per confirmed subscriber, chunk by chunk, then mark the
-     * campaign sent. Does nothing unless the campaign is `sending`.
+     * CM-01: restarts a `failed` send (`CAMPAIGN_NOT_FAILED` otherwise). The job continues after
+     * the last subscriber reached; `recipients_count` stays as counted when sending started.
+     */
+    public function resume(NewsletterCampaign $campaign, string $actorId): NewsletterCampaign
+    {
+        $id = DB::transaction(function () use ($campaign, $actorId) {
+            $locked = NewsletterCampaign::query()->whereKey($campaign->id)->lockForUpdate()->firstOrFail();
+            if ($locked->status !== CampaignStatus::Failed) {
+                throw new BusinessRuleViolation('CAMPAIGN_NOT_FAILED', 'Only a campaign whose sending stopped can be resumed.');
+            }
+
+            $locked->update(['status' => CampaignStatus::Sending]);
+            $this->audit->record('newsletter_campaign.resumed', $locked, ['status' => CampaignStatus::Failed->value], ['status' => CampaignStatus::Sending->value, 'sent_count' => $locked->sent_count, 'resumed_by' => $actorId]);
+            SendNewsletterCampaignJob::dispatch($locked->id, $locked->organization_id)->afterCommit();
+
+            return $locked->id;
+        });
+
+        return NewsletterCampaign::query()->findOrFail($id);
+    }
+
+    /**
+     * CM-01: the job failed — a `sending` campaign becomes `failed` (it can be resumed).
+     */
+    public function markFailed(string $campaignId, string $reason): void
+    {
+        DB::transaction(function () use ($campaignId, $reason) {
+            $campaign = NewsletterCampaign::query()->whereKey($campaignId)->lockForUpdate()->first();
+            if ($campaign === null || $campaign->status !== CampaignStatus::Sending) {
+                return;
+            }
+            $campaign->update(['status' => CampaignStatus::Failed]);
+            $this->audit->record('newsletter_campaign.failed', $campaign, ['status' => CampaignStatus::Sending->value], [
+                'status' => CampaignStatus::Failed->value,
+                'sent_count' => $campaign->sent_count,
+                'reason' => Str::limit($reason, 200),
+            ]);
+        });
+    }
+
+    /**
+     * The job's work: queue one mail per confirmed subscriber in id order, after the last one
+     * already mailed (CM-01: a resume), then mark the campaign sent. Each mail moves
+     * `sent_count` and `last_subscriber_id`, so a failure loses at most the mail being queued.
+     * Does nothing unless the campaign is `sending`.
      */
     public function deliver(string $campaignId): void
     {
@@ -118,17 +164,19 @@ class NewsletterCampaigns
 
         $site = rtrim($this->storefront->primaryUrl() ?? (string) config('app.url'), '/');
         $store = $this->storeName();
-        $sent = 0;
+        $sent = $campaign->sent_count;
 
-        NewsletterSubscriber::query()->where('status', SubscriberStatus::Subscribed)->select(['id', 'email'])
+        NewsletterSubscriber::query()->where('status', SubscriberStatus::Subscribed)
+            ->when($campaign->last_subscriber_id, fn (Builder $q, string $last) => $q->where('id', '>', $last))
+            ->select(['id', 'email'])
             ->chunkById(self::$chunkSize, function (Collection $subscribers) use ($campaign, $site, $store, &$sent) {
                 foreach ($subscribers as $subscriber) {
                     Notification::route('mail', $subscriber->email)->notify(new NewsletterCampaignMail(
                         $store, $campaign->subject, $campaign->body, $this->subscriptions->signedUnsubscribeUrl($site, $subscriber->id),
                     ));
+                    $sent++;
+                    NewsletterCampaign::query()->whereKey($campaign->id)->update(['sent_count' => $sent, 'last_subscriber_id' => $subscriber->id]);
                 }
-                $sent += $subscribers->count();
-                NewsletterCampaign::query()->whereKey($campaign->id)->update(['sent_count' => $sent]);
             });
 
         $campaign->update(['status' => CampaignStatus::Sent, 'sent_count' => $sent, 'sent_at' => now()]);

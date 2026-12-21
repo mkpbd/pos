@@ -79,5 +79,7 @@ Route::middleware(['auth:sanctum', 'tenant', 'can:cms.manage'])->prefix('newslet
     Route::middleware('throttle:newsletter-send')->group(function () {
         Route::post('campaigns/{newsletterCampaign}/test', [NewsletterCampaignController::class, 'test'])->whereUuid('newsletterCampaign');
         Route::post('campaigns/{newsletterCampaign}/send', [NewsletterCampaignController::class, 'send'])->whereUuid('newsletterCampaign');
+        // CM-01: continue a send whose job failed.
+        Route::post('campaigns/{newsletterCampaign}/resume', [NewsletterCampaignController::class, 'resume'])->whereUuid('newsletterCampaign');
     });
 });

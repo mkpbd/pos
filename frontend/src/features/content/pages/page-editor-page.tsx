@@ -38,6 +38,7 @@ import { bnErrors, plainText, readBn, toTranslationsInput, validateBn, type BnVa
 import { errorMessage } from '@/i18n/api-errors'
 import { useT } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
+import { useBackTo } from '@/lib/use-url-filters'
 import { fieldErrorMap } from '@/lib/forms'
 
 /** Translatable page fields (E12b) with the base fields' limits. */
@@ -75,6 +76,8 @@ const toDraft = (p?: CmsPage): Draft => ({
 function Editor({ page }: { page?: CmsPage }) {
   const t = useT()
   const navigate = useNavigate()
+  // CM-02: back to the filtered list the page was opened from.
+  const back = useBackTo('/content/pages')
   const save = useSavePageMutation()
   const remove = useDeletePageMutation()
   const [draft, setDraft] = useState<Draft>(() => toDraft(page))
@@ -130,7 +133,7 @@ function Editor({ page }: { page?: CmsPage }) {
         onSuccess: (saved) => {
           toast.success(page ? t('content.pages.saved') : t('content.pages.created'))
           setDraft(toDraft(saved))
-          if (!page) void navigate(`/content/pages/${saved.id}`, { replace: true })
+          if (!page) void navigate(`/content/pages/${saved.id}`, { replace: true, state: { back } })
         },
         onError: (error) => {
           const code = error instanceof ApiError ? error.code : null
@@ -161,7 +164,7 @@ function Editor({ page }: { page?: CmsPage }) {
         actions={
           <>
             <Button asChild variant="ghost">
-              <Link to="/content/pages"><ArrowLeftIcon data-icon="inline-start" /> {t('content.pages.all')}</Link>
+              <Link to={back}><ArrowLeftIcon data-icon="inline-start" /> {t('content.pages.all')}</Link>
             </Button>
             {page?.is_visible && (
               <Button asChild variant="outline">
@@ -367,7 +370,7 @@ function Editor({ page }: { page?: CmsPage }) {
             remove.mutate(page.id, {
               onSuccess: ({ designRemoved }) => {
                 toast.success(designRemoved ? t('content.pages.deletedWithDesign') : t('content.pages.deleted'))
-                void navigate('/content/pages')
+                void navigate(back)
               },
               onError: (error) => {
                 setDeleting(false)

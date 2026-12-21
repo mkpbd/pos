@@ -270,6 +270,7 @@ export const errors: Translations<typeof en> = {
   'errors.TOO_MANY_CATEGORIES': 'পরামর্শের জন্য আপনার দোকানে অনেক বেশি ক্যাটাগরি ({count}টি; সর্বোচ্চ {limit}টি)।',
   'errors.SCHEDULE_INVALID': 'সময়সূচির শেষ সময় শুরুর পরে হতে হবে।',
   'errors.CAMPAIGN_NOT_DRAFT': 'এই ক্যাম্পেইন আগেই পাঠানো হয়েছে; শুধু খসড়া বদলানো, মোছা বা পাঠানো যায়।',
+  'errors.CAMPAIGN_NOT_FAILED': 'শুধু যে ক্যাম্পেইনের পাঠানো থেমে গেছে, সেটিই আবার চালু করা যায়।',
   'errors.NO_SUBSCRIBERS': 'এই ক্যাম্পেইন পাঠানোর মতো কোনো কনফার্মড সাবস্ক্রাইবার নেই।',
   'errors.CONTENT_EMPTY': 'অসমর্থিত অংশ বাদ দেওয়ার পর উত্তরে কোনো লেখা থাকছে না।',
   'errors.CUSTOM_HTML_FORBIDDEN': 'কাস্টম HTML ব্যবহারের অনুমতি যাঁদের আছে, শুধু তাঁরাই ট্র্যাকিং কোড বদলাতে পারেন।',

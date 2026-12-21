@@ -198,7 +198,8 @@ export function useSubscribersQuery(params: SubscriberListParams) {
 
 // ── Newsletter campaigns (BD2b) ──────────────────────────────────────────────
 
-export type CampaignStatus = 'draft' | 'sending' | 'sent'
+/** CM-01: `failed` — the sending job failed; it can be resumed (absent before CM-01). */
+export type CampaignStatus = 'draft' | 'sending' | 'sent' | 'failed'
 /** A newsletter e-mail: subject + markdown body; sent once to every confirmed subscriber. */
 export type NewsletterCampaign = {
   id: string
@@ -279,6 +280,16 @@ export function useSendNewsletterCampaignMutation(id: string) {
 
   return useMutation({
     mutationFn: () => api.post<NewsletterCampaign>(`${NEWSLETTER_CAMPAIGNS_PATH}/${id}/send`).then((r) => r.data),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: campaignKeys.all }),
+  })
+}
+
+/** CM-01: continues a `failed` send after the last subscriber reached. */
+export function useResumeNewsletterCampaignMutation(id: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: () => api.post<NewsletterCampaign>(`${NEWSLETTER_CAMPAIGNS_PATH}/${id}/resume`).then((r) => r.data),
     onSettled: () => queryClient.invalidateQueries({ queryKey: campaignKeys.all }),
   })
 }
