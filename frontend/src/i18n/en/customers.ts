@@ -34,6 +34,8 @@ export const customers = {
   'customers.edit': 'Edit {name}',
   'customers.archive': 'Archive {name}',
   'customers.archiveTitle': 'Archive {name}?',
+  'customers.archiveDue': 'They still owe {amount}. It can still be collected after archiving.',
+  'customers.archiveStoreCredit': 'They hold {amount} in store credit.',
   'customers.archiveDescription': 'Archived customers cannot be selected at the till. Their phone number becomes available again.',
   'customers.archiveConfirm': 'Archive',
   'customers.archivedDone': '{name} archived.',

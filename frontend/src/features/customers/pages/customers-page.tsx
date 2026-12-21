@@ -35,6 +35,7 @@ import { errorMessage } from '@/i18n/api-errors'
 import { useI18n } from '@/i18n/use-i18n'
 import { decimalPattern, isZeroDecimal } from '@/lib/money'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
+import { pageFrom, useUrlFilters } from '@/lib/use-url-filters'
 
 const ALL = 'all'
 /** price_level: null = Retail (the dialog's "none" choice). */
@@ -130,10 +131,13 @@ export function CustomersPage() {
   const canCreate = can('customers.create')
   const canManage = can('customers.manage')
   const currency = me.organization?.base_currency
-  const [page, setPage] = useState(1)
-  const [search, setSearch] = useState('')
-  const [groupId, setGroupId] = useState(ALL)
-  const [archived, setArchived] = useState(false)
+  // CL-04: search, group, archived and page live in the URL, so a reload or a shared link keeps them.
+  const [params, setFilters] = useUrlFilters({ search: '', group: ALL, archived: '', page: '1' })
+  const { search } = params
+  const groupId = params.group
+  const archived = params.archived === '1'
+  const page = pageFrom(params.page)
+  const setPage = (next: number) => setFilters({ page: String(next) })
   const [editing, setEditing] = useState<Customer | null | undefined>(undefined)
   const [archiving, setArchiving] = useState<Customer | null>(null)
   const [account, setAccount] = useState<Customer | null>(null)
@@ -144,6 +148,7 @@ export function CustomersPage() {
   const { data, error, isPending, refetch } = useCustomersQuery({ page, ...filters })
   const canSeeBalances = can('sales.view')
   const balances = useCustomerBalancesQuery(data?.items.map((c) => c.id) ?? [], canSeeBalances)
+  const archivingDue = archiving ? balances.data?.[archiving.id] : undefined
   const loyaltyOn = useLoyaltySettingsQuery().data?.is_enabled === true
   const points = useLoyaltyBalancesQuery(data?.items.map((c) => c.id) ?? [], loyaltyOn)
   // POS1b: list rows carry store_credit_balance; the column shows only when someone on the page has credit.
@@ -172,9 +177,9 @@ export function CustomersPage() {
           <div className="flex flex-wrap items-center gap-3">
             <div className="relative w-full max-w-sm">
               <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-              <Input aria-label={t('customers.search')} placeholder={t('customers.searchPlaceholder')} className="pl-8" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
+              <Input aria-label={t('customers.search')} placeholder={t('customers.searchPlaceholder')} className="pl-8" value={search} onChange={(e) => setFilters({ search: e.target.value, page: '1' })} />
             </div>
-            <Select value={groupId} onValueChange={(v) => { setGroupId(v); setPage(1) }}>
+            <Select value={groupId} onValueChange={(v) => setFilters({ group: v, page: '1' })}>
               <SelectTrigger aria-label={t('customers.filterGroup')} className="w-44"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value={ALL}>{t('customers.allGroups')}</SelectItem>
@@ -182,7 +187,7 @@ export function CustomersPage() {
               </SelectContent>
             </Select>
             <div className="flex items-center gap-2">
-              <Switch id="customers-archived" checked={archived} onCheckedChange={(v) => { setArchived(v); setPage(1) }} />
+              <Switch id="customers-archived" checked={archived} onCheckedChange={(v) => setFilters({ archived: v ? '1' : '', page: '1' })} />
               <Label htmlFor="customers-archived" className="font-normal">{t('customers.archived')}</Label>
             </div>
           </div>
@@ -268,7 +273,18 @@ export function CustomersPage() {
         open={archiving !== null}
         onOpenChange={(o) => !o && setArchiving(null)}
         title={t('customers.archiveTitle', { name: archiving?.name ?? '' })}
-        description={t('customers.archiveDescription')}
+        description={
+          <>
+            {t('customers.archiveDescription')}
+            {/* CL-03: what the customer still owes or holds stays with them; say so before archiving. */}
+            {archivingDue !== undefined && !isZeroDecimal(archivingDue) && (
+              <span className="mt-2 block font-medium text-foreground">{t('customers.archiveDue', { amount: money(archivingDue, currency) })}</span>
+            )}
+            {archiving?.store_credit_balance && !isZeroDecimal(archiving.store_credit_balance) && (
+              <span className="mt-2 block font-medium text-foreground">{t('customers.archiveStoreCredit', { amount: money(archiving.store_credit_balance, currency) })}</span>
+            )}
+          </>
+        }
         confirmLabel={t('customers.archiveConfirm')}
         pending={archive.isPending}
         onConfirm={() => archiving && archive.mutate({ id: archiving.id }, { onSuccess: () => toast.success(t('customers.archivedDone', { name: archiving.name })), onError: (e) => toast.error(errorMessage(e)), onSettled: () => setArchiving(null) })}

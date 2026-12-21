@@ -4,6 +4,16 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Customers, Loyalty & Gift cards: audit fixes, module 6 (CL-01 – CL-04)
+
+From the module audit `docs/audit/modules/customers-loyalty-audit.md`.
+
+- **A retried points adjustment is booked once (CL-01).** `POST /loyalty/customers/{id}/adjust` honours an `Idempotency-Key`: a retry with the same key gets the first answer back (`Idempotent-Replayed: true`). Before this fix, +40 points sent twice gave the customer 80. The customer screen sends a key per adjustment; it stays **optional** for API clients.
+- **A manual deduction cannot take more points than the customer has (CL-02).** It is refused with 422 `INSUFFICIENT_POINTS` ("The customer has 80 points; 500 are needed."), checked under the points account lock. A −500 typo used to leave a balance of −420. Returns can still leave a balance below zero when points earned on returned goods were already spent.
+- **Archiving a customer shows what they still owe or hold (CL-03).** The archive dialog lists the due and the store credit when either is not zero. Archiving is not blocked, and the due can still be collected.
+- **Customer and gift card lists keep their filters in the URL (CL-04)**, so a reload or a shared link shows the same view (`useUrlFilters`, from audit 5).
+- No database change.
+
 ### POS & Sales: audit fixes, module 5 (PS-01 – PS-03)
 
 From the module audit `docs/audit/modules/pos-sales-audit.md`.

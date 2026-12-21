@@ -5,6 +5,7 @@ namespace App\Modules\Loyalty\Application\Services;
 use App\Modules\Loyalty\Infrastructure\Models\LoyaltyAccount;
 use App\Modules\Loyalty\Infrastructure\Models\LoyaltyTransaction;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
+use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -23,6 +24,15 @@ class PointsLedger
     public function post(string $customerId, int $points, array $entry): LoyaltyTransaction
     {
         $account = $this->lockedAccount($customerId);
+        // CL-02: a manual deduction cannot take more than the customer has. Only a return may
+        // leave the balance below zero (points earned on returned goods were already spent).
+        if ($entry['type'] === 'adjustment' && $points < 0 && $account->balance + $points < 0) {
+            $available = max(0, $account->balance);
+            throw new BusinessRuleViolation('INSUFFICIENT_POINTS', "The customer has {$available} points; ".(-$points).' are needed.', [
+                'available' => $available,
+                'required' => -$points,
+            ]);
+        }
         $account->balance += $points;
         if ($entry['type'] === 'earn' || $entry['type'] === 'birthday') {
             $account->lifetime_earned += $points;

@@ -36,6 +36,7 @@ import { rich } from '@/lib/i18n/rich'
 import { fieldErrorMap } from '@/lib/forms'
 import { isZeroDecimal } from '@/lib/money'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
+import { pageFrom, useUrlFilters } from '@/lib/use-url-filters'
 
 const ALL = 'all'
 
@@ -193,10 +194,13 @@ export function GiftCardsPage() {
   const { t, money } = useI18n()
   const { day } = useFormatters()
   const canManage = can('gift_cards.manage')
-  const [page, setPage] = useState(1)
-  const [search, setSearch] = useState('')
-  const [status, setStatus] = useState<GiftCardStatus | typeof ALL>(ALL)
-  const [kind, setKind] = useState<GiftCardKind | typeof ALL>(ALL)
+  // CL-04: search, status, kind and page live in the URL, so a reload or a shared link keeps them.
+  const [params, setFilters] = useUrlFilters({ search: '', status: ALL, kind: ALL, page: '1' })
+  const { search } = params
+  const status = params.status as GiftCardStatus | typeof ALL
+  const kind = params.kind as GiftCardKind | typeof ALL
+  const page = pageFrom(params.page)
+  const setPage = (next: number) => setFilters({ page: String(next) })
   const [viewing, setViewing] = useState<string | null>(null)
   const [voiding, setVoiding] = useState<GiftCard | null>(null)
   const [issuing, setIssuing] = useState(false)
@@ -222,9 +226,9 @@ export function GiftCardsPage() {
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative w-full max-w-sm">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input aria-label={t('giftCards.search')} placeholder={t('giftCards.searchPlaceholder')} className="pl-8" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
+          <Input aria-label={t('giftCards.search')} placeholder={t('giftCards.searchPlaceholder')} className="pl-8" value={search} onChange={(e) => setFilters({ search: e.target.value, page: '1' })} />
         </div>
-        <Select value={status} onValueChange={(v) => { setStatus(v as GiftCardStatus | typeof ALL); setPage(1) }}>
+        <Select value={status} onValueChange={(v) => setFilters({ status: v, page: '1' })}>
           <SelectTrigger aria-label={t('giftCards.filterStatus')} className="w-36"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>{t('giftCards.allStatuses')}</SelectItem>
@@ -232,7 +236,7 @@ export function GiftCardsPage() {
             <SelectItem value="void">{t('giftCards.status.void')}</SelectItem>
           </SelectContent>
         </Select>
-        <Select value={kind} onValueChange={(v) => { setKind(v as GiftCardKind | typeof ALL); setPage(1) }}>
+        <Select value={kind} onValueChange={(v) => setFilters({ kind: v, page: '1' })}>
           <SelectTrigger aria-label={t('giftCards.filterKind')} className="w-40"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>{t('giftCards.allKinds')}</SelectItem>

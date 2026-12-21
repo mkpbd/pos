@@ -34,6 +34,8 @@ export const customers: Translations<typeof en> = {
   'customers.edit': '{name} সম্পাদনা',
   'customers.archive': '{name} আর্কাইভ করুন',
   'customers.archiveTitle': '{name} আর্কাইভ করবেন?',
+  'customers.archiveDue': 'তাঁর কাছে এখনও {amount} বাকি। আর্কাইভ করার পরেও এটা আদায় করা যাবে।',
+  'customers.archiveStoreCredit': 'তাঁর স্টোর ক্রেডিটে {amount} আছে।',
   'customers.archiveDescription': 'আর্কাইভ করা কাস্টমারকে টিলে বাছাই করা যায় না। তাঁর ফোন নম্বর আবার ব্যবহার করা যাবে।',
   'customers.archiveConfirm': 'আর্কাইভ করুন',
   'customers.archivedDone': '{name} আর্কাইভ করা হয়েছে।',

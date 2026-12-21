@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api/client'
+import { useIdempotencyKey } from '@/features/returns/api'
 
 export type LoyaltySettings = {
   is_enabled: boolean
@@ -106,12 +107,18 @@ export function useSaveLoyaltySettingsMutation() {
   })
 }
 
+/** CL-01: a retried adjustment (lost response) replays instead of being booked twice. */
 export function useAdjustPointsMutation() {
   const queryClient = useQueryClient()
+  const key = useIdempotencyKey()
   return useMutation({
-    mutationFn: ({ customerId, points, notes }: { customerId: string; points: number; notes: string }) =>
-      api.post<{ points: number; balance: number }>(`/loyalty/customers/${customerId}/adjust`, { points, notes }).then((r) => r.data),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: loyaltyKeys.all }),
+    mutationFn: (variables: { customerId: string; points: number; notes: string }) =>
+      api.post<{ points: number; balance: number }>(`/loyalty/customers/${variables.customerId}/adjust`, { points: variables.points, notes: variables.notes }, { idempotencyKey: key.keyFor(variables) }).then((r) => r.data),
+    onSuccess: () => {
+      key.settle()
+      void queryClient.invalidateQueries({ queryKey: loyaltyKeys.all })
+    },
+    onError: (error) => key.settle(error),
   })
 }
 
