@@ -23,10 +23,10 @@ Route::prefix('purchasing')->middleware(['auth:sanctum', 'tenant'])->group(funct
     Route::post('orders', [PurchaseOrderController::class, 'store'])->middleware('can:purchases.manage');
     Route::get('orders/{order}', [PurchaseOrderController::class, 'show'])->middleware('can:purchases.view');
     Route::put('orders/{order}', [PurchaseOrderController::class, 'update'])->middleware('can:purchases.manage');
-    Route::post('orders/{order}/place', [PurchaseOrderController::class, 'place'])->middleware('can:purchases.manage');
-    Route::post('orders/{order}/cancel', [PurchaseOrderController::class, 'cancel'])->middleware('can:purchases.manage');
+    Route::post('orders/{order}/place', [PurchaseOrderController::class, 'place'])->middleware(['can:purchases.manage', 'idempotent:optional']);
+    Route::post('orders/{order}/cancel', [PurchaseOrderController::class, 'cancel'])->middleware(['can:purchases.manage', 'idempotent:optional']);
     // ST2a: short-close a partly received order (same permission as cancelling).
-    Route::post('orders/{order}/close', [PurchaseOrderController::class, 'close'])->middleware('can:purchases.manage');
+    Route::post('orders/{order}/close', [PurchaseOrderController::class, 'close'])->middleware(['can:purchases.manage', 'idempotent:optional']);
     // ST2b: the PO as PDF and e-mailed to the supplier; the goods receipt as PDF.
     Route::get('orders/{order}/pdf', [PurchaseOrderController::class, 'pdf'])->middleware('can:purchases.view');
     Route::post('orders/{order}/email', [PurchaseOrderController::class, 'email'])->middleware(['can:purchases.manage', 'throttle:supplier-email']);
@@ -37,20 +37,21 @@ Route::prefix('purchasing')->middleware(['auth:sanctum', 'tenant'])->group(funct
     Route::post('orders/{order}/remind', [ExpectedDeliveryController::class, 'remind'])->middleware(['can:purchases.manage', 'throttle:supplier-email']);
 
     Route::get('receipts', [GoodsReceiptController::class, 'index'])->middleware('can:purchases.view');
-    Route::post('receipts', [GoodsReceiptController::class, 'store'])->middleware('can:purchases.receive');
+    // PU-01/PU-02/PU-04: a retry with the same Idempotency-Key replays the first answer (key optional for older API clients).
+    Route::post('receipts', [GoodsReceiptController::class, 'store'])->middleware(['can:purchases.receive', 'idempotent:optional']);
     Route::get('receipts/{receipt}', [GoodsReceiptController::class, 'show'])->middleware('can:purchases.view');
     Route::get('receipts/{receipt}/pdf', [GoodsReceiptController::class, 'pdf'])->middleware('can:purchases.view');
     // SC7: where the received goods go, in the store's location order.
     Route::get('receipts/{receipt}/put-away', [GoodsReceiptController::class, 'putAway'])->middleware('can:purchases.view');
-    Route::post('receipts/{receipt}/returns', [GoodsReceiptController::class, 'storeReturn'])->middleware('can:purchases.return');
+    Route::post('receipts/{receipt}/returns', [GoodsReceiptController::class, 'storeReturn'])->middleware(['can:purchases.return', 'idempotent:optional']);
     // SC5: the quality check — inspect / discard a receipt awaiting inspection; the rejection note.
-    Route::post('receipts/{receipt}/inspect', [GoodsReceiptController::class, 'inspect'])->middleware('can:purchases.inspect');
+    Route::post('receipts/{receipt}/inspect', [GoodsReceiptController::class, 'inspect'])->middleware(['can:purchases.inspect', 'idempotent:optional']);
     Route::post('receipts/{receipt}/discard', [GoodsReceiptController::class, 'discard'])->middleware('can:purchases.receive');
     Route::get('receipts/{receipt}/rejection-note', [GoodsReceiptController::class, 'rejectionNote'])->middleware('can:purchases.view');
 
     Route::get('returns', [GoodsReceiptController::class, 'returns'])->middleware('can:purchases.view');
     // ST2a: a return without a goods receipt.
-    Route::post('returns', [GoodsReceiptController::class, 'storeDirectReturn'])->middleware('can:purchases.return');
+    Route::post('returns', [GoodsReceiptController::class, 'storeDirectReturn'])->middleware(['can:purchases.return', 'idempotent:optional']);
     Route::get('returns/{purchaseReturn}', [GoodsReceiptController::class, 'showReturn'])->middleware('can:purchases.view');
     // SC4b: the return's debit note as PDF, and e-mailed to the supplier.
     Route::get('returns/{purchaseReturn}/document', [PurchaseReturnController::class, 'document'])->middleware('can:purchases.view');

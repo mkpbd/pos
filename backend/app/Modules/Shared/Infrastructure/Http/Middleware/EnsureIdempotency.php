@@ -27,6 +27,10 @@ use Throwable;
  * — a guest without a cart gets CART_EMPTY (there is nothing to check out). P2a:
  * `idempotent:visitor` (landing page order forms, no cart) uses `customer:{account id}` or
  * `session:{session id hash}`.
+ *
+ * `idempotent:optional` (audit PU-01/PU-02/PU-04): staff scope, but a request without the header
+ * is let through unprotected, so API clients that predate the key keep working; a key that is
+ * sent is honoured exactly like `staff`. The SPA always sends one.
  */
 class EnsureIdempotency
 {
@@ -38,6 +42,9 @@ class EnsureIdempotency
     public function handle(Request $request, Closure $next, string $mode = 'staff'): Response
     {
         $key = $request->header(self::HEADER);
+        if ($key === null && $mode === 'optional') {
+            return $next($request);
+        }
         if (! is_string($key) || preg_match('/^[A-Za-z0-9_\-:.]{8,100}$/', $key) !== 1) {
             return ApiResponse::error('IDEMPOTENCY_KEY_REQUIRED', 'Send a unique Idempotency-Key header (8–100 letters, digits or - _ : .) with this request.', 428);
         }

@@ -258,6 +258,7 @@ export function NewReceiptPage() {
   const [variance, setVariance] = useState<{ lines: VarianceLine[]; values?: Values } | null>(null)
   const mayApproveVariance = can('purchases.approve')
   const post = usePostReceiptMutation()
+  const key = useIdempotencyKey()
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: { supplier_id: '', store_id: '', supplier_invoice_number: '', invoice_date: today(), due_date: '', notes: '', lines: [emptyLine()], charges: [], bill_discount: { type: 'amount', value: '' } },
@@ -275,9 +276,8 @@ export function NewReceiptPage() {
   if (orderId && order.isPending) return <LoadingState rows={6} label={t('purchasing.order.loading')} />
   if (orderId && order.error) return <ErrorState error={order.error} onRetry={() => order.refetch()} />
 
-  const send = (values: Values, approveVariance: boolean) =>
-    post.mutate(
-      {
+  const send = (values: Values, approveVariance: boolean) => {
+    const input = {
         supplier_id: values.supplier_id,
         store_id: values.store_id,
         purchase_order_id: orderId ?? null,
@@ -289,15 +289,19 @@ export function NewReceiptPage() {
         ...(values.charges.length > 0 ? { charges: values.charges.map(toChargeInput) } : {}),
         ...(values.bill_discount.value.trim() ? { bill_discount: { type: values.bill_discount.type, value: values.bill_discount.value.trim() } } : {}),
         ...(approveVariance ? { approve_variance: true } : {}),
-      },
+    }
+    post.mutate(
+      { input, idempotencyKey: key.keyFor(input) },
       {
         onSuccess: (r) => {
+          key.settle()
           setVariance(null)
           toast.success(t(r.status === 'awaiting_inspection' ? 'purchasing.receipt.savedAwaiting' : 'purchasing.receipt.posted', { number: r.number }))
           // Direct-receipt warnings (e.g. above the catalog price) show on the receipt, never block.
           navigate(`/purchasing/receipts/${r.id}`, { replace: true, state: r.warnings?.length ? { warnings: r.warnings.map(warningText) } : undefined })
         },
         onError: (error) => {
+          key.settle(error)
           const refused = refusedVariance(error, values.lines)
           if (refused) {
             setVariance({ lines: refused, values: mayApproveVariance && !approveVariance ? values : undefined })
@@ -308,6 +312,7 @@ export function NewReceiptPage() {
         },
       },
     )
+  }
 
   const onSubmit = form.handleSubmit((values) => {
     const over = orderId ? overToleranceLines(values.lines.map((l) => ({ ...l, unit_cost: l.unit_cost ?? '' })), ordered, tolerance) : []
@@ -440,6 +445,7 @@ const tracksSerials = (line: PurchaseLine) => !!line.variant?.track_serials || (
 function ReturnDialog({ receipt, open, onOpenChange }: { receipt: GoodsReceipt; open: boolean; onOpenChange: (open: boolean) => void }) {
   const { t, message } = useI18n()
   const post = usePostReturnMutation(receipt.id)
+  const key = useIdempotencyKey()
   const form = useForm<z.infer<typeof returnSchema>>({ resolver: zodResolver(returnSchema), defaultValues: { reason: '', quantities: {} } })
   const { errors } = form.formState
   const quantities = useWatch({ control: form.control, name: 'quantities' })
@@ -465,14 +471,17 @@ function ReturnDialog({ receipt, open, onOpenChange }: { receipt: GoodsReceipt; 
       })
       return
     }
-    post.mutate({ reason: values.reason, notes: null, lines }, {
+    const input = { reason: values.reason, notes: null, lines }
+    post.mutate({ input, idempotencyKey: key.keyFor(input) }, {
       onSuccess: (r) => {
+        key.settle()
         toast.success(t('purchasing.return.posted', { number: r.number }))
         form.reset()
         setSerials({})
         onOpenChange(false)
       },
       onError: (error) => {
+        key.settle(error)
         const refused = serialErrors(error, lines)
         if (refused.length > 0) form.setError('root', { message: refused.map((r) => r.message).join(' · ') })
         else handleFormError(error, form.setError, ['reason'])

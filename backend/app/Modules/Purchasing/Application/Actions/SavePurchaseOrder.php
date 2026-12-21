@@ -44,8 +44,8 @@ class SavePurchaseOrder
      */
     public function __invoke(TenantUser $actor, ?PurchaseOrder $order, array $data): PurchaseOrder
     {
-        if ($order !== null && $order->status !== PurchaseOrderStatus::Draft) {
-            throw new BusinessRuleViolation('PURCHASE_ORDER_LOCKED', "Purchase order {$order->number} is {$order->status->value} and can no longer be edited.");
+        if ($order !== null) {
+            self::assertDraft($order);
         }
 
         $organizationId = $this->context->organizationId();
@@ -64,6 +64,12 @@ class SavePurchaseOrder
 
         return DB::transaction(function () use ($order, $organizationId, $store, $data, $lines, $totals, $currency) {
             $creating = $order === null;
+            if (! $creating) {
+                // PU-03: the check above may be stale — the order can have been placed, submitted or
+                // approved since it was read. Lock it and check again before rewriting its lines.
+                $order = PurchaseOrder::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+                self::assertDraft($order);
+            }
             $order ??= new PurchaseOrder([
                 'organization_id' => $organizationId,
                 'number' => $this->sequences->next($organizationId, 'purchase_order', 'PO-'),
@@ -114,5 +120,12 @@ class SavePurchaseOrder
 
             return $order;
         });
+    }
+
+    private static function assertDraft(PurchaseOrder $order): void
+    {
+        if ($order->status !== PurchaseOrderStatus::Draft) {
+            throw new BusinessRuleViolation('PURCHASE_ORDER_LOCKED', "Purchase order {$order->number} is {$order->status->value} and can no longer be edited.");
+        }
     }
 }

@@ -319,8 +319,9 @@ export function usePostReceiptMutation() {
   const invalidate = useInvalidate()
   return useMutation({
     // SC4b: warnings may come on the receipt or next to it in meta.
-    mutationFn: (input: GoodsReceiptInput) =>
-      api.post<GoodsReceipt>('/purchasing/receipts', input).then((r) => {
+    // PU-01: the same key on a retry replays the first answer instead of posting the receipt twice.
+    mutationFn: ({ input, idempotencyKey }: { input: GoodsReceiptInput; idempotencyKey: string }) =>
+      api.post<GoodsReceipt>('/purchasing/receipts', input, { idempotencyKey }).then((r) => {
         const warnings = r.data.warnings ?? (r.meta as { warnings?: ReceiptWarning[] }).warnings
         return warnings ? { ...r.data, warnings } : r.data
       }),
@@ -352,8 +353,9 @@ export function useDiscardReceiptMutation(receiptId: string) {
 export function usePostReturnMutation(receiptId: string) {
   const invalidate = useInvalidate()
   return useMutation({
-    mutationFn: (input: { reason: string; notes: string | null; lines: { goods_receipt_line_id: string; quantity: string; serials?: string[] }[] }) =>
-      api.post<PurchaseReturn>(`/purchasing/receipts/${receiptId}/returns`, input).then((r) => r.data),
+    // PU-02: idempotent like the direct return.
+    mutationFn: ({ input, idempotencyKey }: { input: { reason: string; notes: string | null; lines: { goods_receipt_line_id: string; quantity: string; serials?: string[] }[] }; idempotencyKey: string }) =>
+      api.post<PurchaseReturn>(`/purchasing/receipts/${receiptId}/returns`, input, { idempotencyKey }).then((r) => r.data),
     onSuccess: invalidate,
   })
 }

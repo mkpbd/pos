@@ -4,6 +4,16 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Purchasing: audit fixes, module 3a (PU-01 – PU-04)
+
+From the module audit `docs/audit/modules/purchasing-core-audit.md` (core path: orders, receipts, returns, payments).
+
+- **A retried goods receipt is posted once (PU-01).** `POST /purchasing/receipts` honours an `Idempotency-Key`: a retry with the same key gets the first answer back (`Idempotent-Replayed: true`) instead of a second receipt. Before this fix, a receipt sent twice doubled the stock and the amount owed. The receipt form sends a key and reuses it when the same receipt is retried after a time-out or server error. A changed receipt, such as one re-sent with the price variance approved, gets a new key.
+- **Returns honour their key (PU-02).** `POST /purchasing/returns` (direct) and `POST /purchasing/receipts/{id}/returns` now replay a retried return instead of booking it twice. The direct-return form already sent a key that the server ignored; the receipt-return dialog now sends one too.
+- **An edit cannot rewrite an order placed meanwhile (PU-03).** Saving a purchase order locks it and checks it is still a draft. An edit started before someone placed, submitted or approved the order is refused with `PURCHASE_ORDER_LOCKED`, instead of silently replacing its lines and total, which could get around approval limits.
+- **Retried place, cancel, close and inspect answer as the first time (PU-04).** These steps replay their first answer when retried with the same key, instead of showing an error for something that worked.
+- The key is **optional** on these routes (new `idempotent:optional` middleware mode): API clients that do not send one keep working as before. No database change.
+
 ### Suppliers: audit fixes, module 2 (SU-01 – SU-09)
 
 From the module audit `docs/audit/modules/suppliers-audit.md`.

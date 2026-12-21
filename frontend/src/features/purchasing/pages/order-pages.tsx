@@ -246,6 +246,8 @@ function OrderView({ order }: { order: PurchaseOrder }) {
   const [rejecting, setRejecting] = useState(false)
   const [rejectError, setRejectError] = useState<string | null>(null)
   const closeKey = useIdempotencyKey()
+  // PU-04: place / cancel replay their first answer when retried.
+  const actionKey = useIdempotencyKey()
   const [closing, setClosing] = useState(false)
   const [closeError, setCloseError] = useState<string | null>(null)
   const [emailing, setEmailing] = useState(false)
@@ -460,9 +462,15 @@ function OrderView({ order }: { order: PurchaseOrder }) {
         destructive={confirm === 'cancel'}
         pending={status.isPending}
         onConfirm={() =>
-          (confirm === 'place' || confirm === 'cancel') && status.mutate({ id: order.id, action: confirm }, {
-            onSuccess: (o) => toast.success(t('purchasing.order.isNow', { number: o.number, status: poStatusLabel(o.status).toLowerCase() })),
-            onError: (e) => toast.error(errorMessage(e)),
+          (confirm === 'place' || confirm === 'cancel') && status.mutate({ id: order.id, action: confirm, idempotencyKey: actionKey.keyFor({ id: order.id, action: confirm }) }, {
+            onSuccess: (o) => {
+              actionKey.settle()
+              toast.success(t('purchasing.order.isNow', { number: o.number, status: poStatusLabel(o.status).toLowerCase() }))
+            },
+            onError: (e) => {
+              actionKey.settle(e)
+              toast.error(errorMessage(e))
+            },
             onSettled: () => setConfirm(null),
           })
         }
@@ -479,6 +487,7 @@ function OrderForm({ order }: { order?: PurchaseOrder }) {
   const status = usePurchaseOrderStatusMutation()
   const approval = usePurchaseOrderApprovalMutation()
   const submitKey = useIdempotencyKey()
+  const cancelKey = useIdempotencyKey()
   const [confirmCancel, setConfirmCancel] = useState(false)
   const form = useForm<Values>({
     resolver: zodResolver(schema),
@@ -583,9 +592,9 @@ function OrderForm({ order }: { order?: PurchaseOrder }) {
           description={t('purchasing.order.cancelDraftDescription')}
           confirmLabel={t('purchasing.order.cancelDraft')}
           pending={status.isPending}
-          onConfirm={() => status.mutate({ id: order.id, action: 'cancel' }, {
-            onSuccess: () => { toast.success(t('purchasing.order.cancelled', { number: order.number })); navigate('/purchasing/orders') },
-            onError: (e) => toast.error(errorMessage(e)),
+          onConfirm={() => status.mutate({ id: order.id, action: 'cancel', idempotencyKey: cancelKey.keyFor({ id: order.id, action: 'cancel' }) }, {
+            onSuccess: () => { cancelKey.settle(); toast.success(t('purchasing.order.cancelled', { number: order.number })); navigate('/purchasing/orders') },
+            onError: (e) => { cancelKey.settle(e); toast.error(errorMessage(e)) },
             onSettled: () => setConfirmCancel(false),
           })}
         />

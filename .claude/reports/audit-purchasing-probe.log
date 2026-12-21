@@ -1,0 +1,10 @@
+
+[P1 receipts] [201,"GRN-000001",201,"GRN-000002","stock before 0 after 20.000"]
+[P1 balance] {"01a29944-7e20-7151-ac2f-e580938cdd04":"240.00"}
+[P2 direct returns same key] [201,"PRN-000001",201,"PRN-000002","replayed="]
+{"tool":"phpunit","result":"passed","tests":1,"passed":1,"assertions":4,"duration_ms":4202}
+
+[P3 receipt returns] [201,"PRN-000003",201,"PRN-000004","stock now 10.000"]
+[P4 place] ordered
+[P4 stale save] saved
+[P4 order now] ordered total 5000.00
