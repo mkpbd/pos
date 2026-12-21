@@ -4,6 +4,15 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### POS & Sales: audit fixes, module 5 (PS-01 – PS-03)
+
+From the module audit `docs/audit/modules/pos-sales-audit.md`.
+
+- **A retried hold keeps one held cart (PS-01).** `POST /pos/held` honours an `Idempotency-Key`: a retry with the same key gets the first held cart back (`Idempotent-Replayed: true`). Before this fix, a hold sent twice saved two copies of the cart, and each copy could be resumed and sold, so one basket became two sales. The till's Hold button and the automatic hold at a cashier switch send a key per cart; it stays **optional** for API clients (`idempotent:optional`).
+- **Sales, returns, register-session and layaway lists keep their filters (PS-02).** The day, search, status and page live in the URL, so Back from a sale, return or session, a reload or a shared link shows the same view. The back arrow on a sale, return or session returns to the filtered list it was opened from. New shared hook `useUrlFilters` (`src/lib/use-url-filters.ts`).
+- **No Cancel on a layaway pickup sale (PS-03).** The sale page no longer offers **Cancel sale** for a sale paid with layaway deposits; the server always refused it ("return its items instead").
+- No database change.
+
 ### Inventory: audit fixes, module 4 (IN-01 – IN-04)
 
 From the module audit `docs/audit/modules/inventory-audit.md`.

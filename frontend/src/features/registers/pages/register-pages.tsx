@@ -33,6 +33,7 @@ import {
 } from '@/features/registers/api'
 import type { PaymentDirection } from '@/features/payments/api'
 import { fieldErrorMap } from '@/lib/forms'
+import { pageFrom, useBackTo, useListState, useUrlFilters } from '@/lib/use-url-filters'
 import { useSessionStore } from '@/stores/session-store'
 import { useI18n } from '@/i18n/use-i18n'
 
@@ -224,8 +225,12 @@ export function CashRegistersPage() {
 
 export function RegisterSessionsPage() {
   const { t, money, dateTime } = useI18n()
-  const [page, setPage] = useState(1)
-  const [status, setStatus] = useState<SessionStatus | 'all'>('all')
+  // PS-02: status and page live in the URL, so Back from a session keeps them.
+  const [params, setFilters] = useUrlFilters({ status: 'all', page: '1' })
+  const status = params.status as SessionStatus | 'all'
+  const page = pageFrom(params.page)
+  const setPage = (next: number) => setFilters({ page: String(next) })
+  const listState = useListState()
   const filters = { status: status === 'all' ? undefined : status }
   const { data, error, isPending, refetch } = useRegisterSessionsQuery({ page, ...filters })
 
@@ -237,7 +242,7 @@ export function RegisterSessionsPage() {
         actions={<ExportMenu list="registerSessions" query={filters} disabled={!data?.items.length} />}
       />
       <SectionTabs tabs={REGISTER_TABS} label={t('registers.page.tabs')} />
-      <Select value={status} onValueChange={(v) => { setStatus(v as SessionStatus | 'all'); setPage(1) }}>
+      <Select value={status} onValueChange={(v) => setFilters({ status: v, page: '1' })}>
         <SelectTrigger className="w-40" aria-label={t('registers.sessions.filter')}><SelectValue /></SelectTrigger>
         <SelectContent>
           <SelectItem value="all">{t('registers.sessions.all')}</SelectItem>
@@ -273,7 +278,7 @@ export function RegisterSessionsPage() {
                   return (
                     <TableRow key={s.id}>
                       <TableCell>
-                        <Link to={`/cash-registers/sessions/${s.id}`} className="font-mono text-sm underline-offset-4 hover:underline">{s.number}</Link>
+                        <Link to={`/cash-registers/sessions/${s.id}`} state={listState} className="font-mono text-sm underline-offset-4 hover:underline">{s.number}</Link>
                         {s.status === 'open' && <Badge variant="success" className="ml-2">{t('registers.page.open')}</Badge>}
                       </TableCell>
                       <TableCell className="hidden text-sm md:table-cell">{s.register?.name} · {s.branch?.name}</TableCell>
@@ -303,6 +308,7 @@ export function RegisterSessionPage() {
   const { t } = useI18n()
   const { data: report, error, isPending, refetch } = useSessionReportQuery(sessionId)
   const current = useCurrentSessionQuery(can('cash_registers.operate'))
+  const backTo = useBackTo('/cash-registers/sessions')
   const [moving, setMoving] = useState<{ direction: PaymentDirection; kind?: 'safe_drop' } | null>(null)
   const [closing, setClosing] = useState(false)
 
@@ -316,7 +322,7 @@ export function RegisterSessionPage() {
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Button asChild variant="ghost" size="icon" aria-label={t('registers.session.back')}><Link to="/cash-registers/sessions"><ArrowLeftIcon /></Link></Button>
+          <Button asChild variant="ghost" size="icon" aria-label={t('registers.session.back')}><Link to={backTo}><ArrowLeftIcon /></Link></Button>
           <h1 className="font-heading text-2xl font-semibold tracking-tight">{report.number}</h1>
           {open ? <Badge variant="success">{t('registers.page.open')}</Badge> : <Badge variant="secondary">{t('registers.sessions.closed')}</Badge>}
         </div>

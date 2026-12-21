@@ -120,7 +120,7 @@ export type SalePayment = {
    * POS1b: store_credit and gift_card (reference "Gift card ••••1234", never the full code).
    * POS1c: exchange — the returned items' value (reference = the return number); never money.
    */
-  method: 'cash' | 'card' | 'mobile_banking' | 'loyalty_points' | 'store_credit' | 'gift_card' | 'exchange'
+  method: 'cash' | 'card' | 'mobile_banking' | 'loyalty_points' | 'store_credit' | 'gift_card' | 'exchange' | 'layaway'
   method_label: string
   /** WAL1: the mobile wallet of a mobile banking row (absent from older servers). */
   wallet?: MobileWallet | null

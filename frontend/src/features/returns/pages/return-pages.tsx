@@ -52,6 +52,7 @@ import { ApiError } from '@/lib/api/client'
 import { fieldErrorMap } from '@/lib/forms'
 import { compareDecimal, decimalPattern, isZeroDecimal, trimDecimal } from '@/lib/money'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
+import { pageFrom, useBackTo, useListState, useUrlFilters } from '@/lib/use-url-filters'
 
 const QTY_PATTERN = decimalPattern(3)
 
@@ -183,9 +184,13 @@ function ReasonsTab({ canManage }: { canManage: boolean }) {
 export function ReturnsPage() {
   const can = useCan()
   const { t, money, dateTime } = useI18n()
-  const [page, setPage] = useState(1)
-  const [search, setSearch] = useState('')
-  const [status, setStatus] = useState<ReturnStatus | 'all'>('all')
+  // PS-02: search, status and page live in the URL, so Back from a return keeps them.
+  const [params, setFilters] = useUrlFilters({ search: '', status: 'all', page: '1' })
+  const { search } = params
+  const status = params.status as ReturnStatus | 'all'
+  const page = pageFrom(params.page)
+  const setPage = (next: number) => setFilters({ page: String(next) })
+  const listState = useListState()
   const term = useDebouncedValue(search.trim())
   const filters = { search: term || undefined, status: status === 'all' ? undefined : status }
   const { data, error, isPending, refetch } = useReturnsQuery({ page, ...filters })
@@ -204,8 +209,8 @@ export function ReturnsPage() {
         </TabsList>
         <TabsContent value="returns" className="flex flex-col gap-4 pt-4">
           <div className="flex flex-wrap items-center gap-3">
-            <Input aria-label={t('returns.search')} placeholder={t('returns.searchPlaceholder')} className="max-w-xs" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
-            <Select value={status} onValueChange={(v) => { setStatus(v as ReturnStatus | 'all'); setPage(1) }}>
+            <Input aria-label={t('returns.search')} placeholder={t('returns.searchPlaceholder')} className="max-w-xs" value={search} onChange={(e) => setFilters({ search: e.target.value, page: '1' })} />
+            <Select value={status} onValueChange={(v) => setFilters({ status: v, page: '1' })}>
               <SelectTrigger className="w-48" aria-label={t('returns.filterStatus')}><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">{t('returns.filter.all')}</SelectItem>
@@ -237,7 +242,7 @@ export function ReturnsPage() {
                     {data.items.map((r) => (
                       <TableRow key={r.id}>
                         <TableCell>
-                          <Link to={`/returns/${r.id}`} className="font-mono text-sm underline-offset-4 hover:underline">{r.number}</Link>
+                          <Link to={`/returns/${r.id}`} state={listState} className="font-mono text-sm underline-offset-4 hover:underline">{r.number}</Link>
                           {r.exchange_sale_number && <Badge variant="info" className="ml-2" title={t('returns.exchangedFor', { number: r.exchange_sale_number })}>{t('returns.exchange')}</Badge>}
                         </TableCell>
                         <TableCell className="font-mono text-sm">{r.sale.number ?? '—'}</TableCell>
@@ -273,6 +278,7 @@ export function ReturnPage() {
   const approve = useApproveReturnMutation()
   const reject = useRejectReturnMutation()
   const idempotency = useIdempotencyKey()
+  const backTo = useBackTo('/returns')
   const [approving, setApproving] = useState(false)
   const [rows, setRows] = useState<RefundRow[]>([])
   const [refundErrors, setRefundErrors] = useState<Record<string, string>>({})
@@ -317,7 +323,7 @@ export function ReturnPage() {
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Button asChild variant="ghost" size="icon" aria-label={t('returns.detail.back')}><Link to="/returns"><ArrowLeftIcon /></Link></Button>
+          <Button asChild variant="ghost" size="icon" aria-label={t('returns.detail.back')}><Link to={backTo}><ArrowLeftIcon /></Link></Button>
           <h1 className="font-heading text-2xl font-semibold tracking-tight">{ret.number}</h1>
           <Badge variant={RETURN_STATUS[ret.status].variant}>{t(RETURN_STATUS[ret.status].label)}</Badge>
           {ret.exchange_sale && <Badge variant="info">{t('returns.exchange')}</Badge>}

@@ -3,6 +3,7 @@ import { api, type Paginated, toPaginated } from '@/lib/api/client'
 import type { Sale } from '@/features/sales/api'
 import { useInvalidateMoney } from '@/features/payments/api'
 import { salesKeys } from '@/features/sales/api'
+import { useIdempotencyKey } from '@/features/returns/api'
 
 export type DiscountInput = { type: 'percent' | 'amount'; value: string }
 
@@ -256,12 +257,19 @@ export function fetchHeldSale(id: string): Promise<HeldSale> {
   return api.get<HeldSale>(`/pos/held/${id}`).then((r) => r.data)
 }
 
+/** PS-01: a retried hold (lost response, second click) replays instead of holding the cart twice. */
 export function useHoldMutation() {
   const queryClient = useQueryClient()
+  const key = useIdempotencyKey()
 
   return useMutation({
-    mutationFn: (input: CartInput & { label: string | null }) => api.post<HeldSale>('/pos/held', input).then((r) => r.data),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: posKeys.held }),
+    mutationFn: (input: CartInput & { label: string | null }) =>
+      api.post<HeldSale>('/pos/held', input, { idempotencyKey: key.keyFor(input) }).then((r) => r.data),
+    onSuccess: () => {
+      key.settle()
+      return queryClient.invalidateQueries({ queryKey: posKeys.held })
+    },
+    onError: (error) => key.settle(error),
   })
 }
 

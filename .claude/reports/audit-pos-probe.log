@@ -1,0 +1,4 @@
+{"tool":"phpunit","result":"passed","tests":1,"passed":1,"assertions":2,"duration_ms":3886}
+
+H1 first=201 second=201 replayed=no held_rows=2
+H2 sales_from_one_basket=2

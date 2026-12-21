@@ -28,6 +28,7 @@ import { useI18n } from '@/i18n/use-i18n'
 import { rich } from '@/lib/i18n/rich'
 import { addDecimal, isZeroDecimal, trimDecimal } from '@/lib/money'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
+import { pageFrom, useBackTo, useListState, useUrlFilters } from '@/lib/use-url-filters'
 
 const todayIso = () => new Date().toLocaleDateString('en-CA')
 
@@ -80,10 +81,13 @@ function SummaryCards({ date }: { date: string }) {
 export function SalesPage() {
   const can = useCan()
   const { t, money, time } = useI18n()
-  const [date, setDate] = useState(todayIso)
-  const [page, setPage] = useState(1)
-  const [search, setSearch] = useState('')
-  const [status, setStatus] = useState<SaleStatus | 'all'>('all')
+  // PS-02: day, search, status and page live in the URL, so Back from a sale keeps them.
+  const [params, setFilters] = useUrlFilters({ date: todayIso(), search: '', status: 'all', page: '1' })
+  const { date, search } = params
+  const status = params.status as SaleStatus | 'all'
+  const page = pageFrom(params.page)
+  const setPage = (next: number) => setFilters({ page: String(next) })
+  const listState = useListState()
   const term = useDebouncedValue(search.trim())
   const filters = { search: term || undefined, status: status === 'all' ? undefined : status, from: date, to: date }
   const { data, error, isPending, refetch } = useSalesQuery({ page, ...filters })
@@ -100,14 +104,14 @@ export function SalesPage() {
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="sales-date">{t('sales.day')}</Label>
-          <Input id="sales-date" type="date" className="w-44" value={date} max={todayIso()} onChange={(e) => { setDate(e.target.value || todayIso()); setPage(1) }} />
+          <Input id="sales-date" type="date" className="w-44" value={date} max={todayIso()} onChange={(e) => setFilters({ date: e.target.value || todayIso(), page: '1' })} />
         </div>
       </div>
       {can('sales.view') && <SummaryCards date={date} />}
 
       <div className="flex flex-wrap items-center gap-3">
-        <Input aria-label={t('sales.search')} placeholder={t('sales.searchPlaceholder')} className="max-w-xs" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
-        <Select value={status} onValueChange={(v) => { setStatus(v as SaleStatus | 'all'); setPage(1) }}>
+        <Input aria-label={t('sales.search')} placeholder={t('sales.searchPlaceholder')} className="max-w-xs" value={search} onChange={(e) => setFilters({ search: e.target.value, page: '1' })} />
+        <Select value={status} onValueChange={(v) => setFilters({ status: v, page: '1' })}>
           <SelectTrigger className="w-40" aria-label={t('sales.filterStatus')}><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">{t('sales.filter.all')}</SelectItem>
@@ -141,7 +145,7 @@ export function SalesPage() {
                 {data.items.map((s) => (
                   <TableRow key={s.id}>
                     <TableCell>
-                      <Link to={`/sales/${s.id}`} className="font-mono text-sm underline-offset-4 hover:underline">{s.number}</Link>
+                      <Link to={`/sales/${s.id}`} state={listState} className="font-mono text-sm underline-offset-4 hover:underline">{s.number}</Link>
                       {s.status === 'cancelled' && <Badge variant="destructive" className="ml-2">{t('sales.status.cancelled')}</Badge>}
                       {s.is_exchange && <Badge variant="info" className="ml-2">{t('sales.exchange')}</Badge>}
                     </TableCell>
@@ -202,6 +206,7 @@ export function SalePage() {
   const { t, money, dateTime } = i18n
   const { data: sale, error, isPending, refetch } = useSaleQuery(saleId)
   const cancel = useCancelSaleMutation()
+  const backTo = useBackTo('/sales')
   const [printing, setPrinting] = useState(false)
   // POS1d: send the receipt by SMS / e-mail.
   const [sending, setSending] = useState(false)
@@ -214,12 +219,14 @@ export function SalePage() {
   const c = sale.currency
   // POS1c: a sale paid partly by returned items cannot be cancelled (the server refuses too).
   const exchanged = !!sale.exchange || sale.payments.some((p) => p.method === 'exchange')
+  // PS-03: a layaway pickup is paid with deposits; the server refuses its cancel (return the items instead).
+  const paidByLayaway = sale.payments.some((p) => p.method === 'layaway')
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Button asChild variant="ghost" size="icon" aria-label={t('sales.detail.back')}><Link to="/sales"><ArrowLeftIcon /></Link></Button>
+          <Button asChild variant="ghost" size="icon" aria-label={t('sales.detail.back')}><Link to={backTo}><ArrowLeftIcon /></Link></Button>
           <h1 className="font-heading text-2xl font-semibold tracking-tight">{sale.number}</h1>
           {sale.status === 'cancelled' ? <Badge variant="destructive">{t('sales.status.cancelled')}</Badge> : <Badge variant="success">{t('sales.status.completed')}</Badge>}
           {exchanged && <Badge variant="info">{t('sales.exchange')}</Badge>}
@@ -232,7 +239,7 @@ export function SalePage() {
           {can('returns.create') && sale.status === 'completed' && sale.lines.some((l) => !isZeroDecimal(returnableQuantity(l)) && !returnableQuantity(l).startsWith('-')) && (
             <Button asChild variant="outline"><Link to={`/sales/${sale.id}/return`}><Undo2Icon data-icon="inline-start" /> {t('sales.detail.returnItems')}</Link></Button>
           )}
-          {can('sales.cancel') && sale.status === 'completed' && sale.returns.length === 0 && !exchanged && (
+          {can('sales.cancel') && sale.status === 'completed' && sale.returns.length === 0 && !exchanged && !paidByLayaway && (
             <Button variant="destructive" onClick={() => { setReason(''); setCancelling(true) }}><BanIcon data-icon="inline-start" /> {t('sales.detail.cancelSale')}</Button>
           )}
         </div>

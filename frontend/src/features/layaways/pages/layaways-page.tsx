@@ -29,6 +29,7 @@ import { methodLabel, walletLabel } from '@/i18n/labels'
 import { useI18n } from '@/i18n/use-i18n'
 import { compareDecimal, isZeroDecimal, MONEY_PATTERN, subtractDecimal } from '@/lib/money'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
+import { pageFrom, useUrlFilters } from '@/lib/use-url-filters'
 import { useSessionStore } from '@/stores/session-store'
 
 /** LAY1: layaways — list, detail, deposits, pickup, cancellation and the program settings. */
@@ -414,9 +415,12 @@ function SettingsDialog({ settings, onClose }: { settings: LayawaySettings; onCl
 export function LayawaysPage() {
   const can = useCan()
   const { t, money, date } = useI18n()
-  const [page, setPage] = useState(1)
-  const [search, setSearch] = useState('')
-  const [status, setStatus] = useState<LayawayFilter | 'all'>('open')
+  // PS-02: search, status and page live in the URL, so a reload or a shared link keeps them.
+  const [params, setFilters] = useUrlFilters({ search: '', status: 'open', page: '1' })
+  const { search } = params
+  const status = params.status as LayawayFilter | 'all'
+  const page = pageFrom(params.page)
+  const setPage = (next: number) => setFilters({ page: String(next) })
   const [selected, setSelected] = useState<string | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const term = useDebouncedValue(search.trim())
@@ -437,8 +441,8 @@ export function LayawaysPage() {
       />
 
       <div className="flex flex-wrap items-center gap-3">
-        <Input aria-label={t('layaways.search')} placeholder={t('layaways.searchPlaceholder')} className="max-w-xs" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
-        <Select value={status} onValueChange={(v) => { setStatus(v as LayawayFilter | 'all'); setPage(1) }}>
+        <Input aria-label={t('layaways.search')} placeholder={t('layaways.searchPlaceholder')} className="max-w-xs" value={search} onChange={(e) => setFilters({ search: e.target.value, page: '1' })} />
+        <Select value={status} onValueChange={(v) => setFilters({ status: v, page: '1' })}>
           <SelectTrigger className="w-40" aria-label={t('layaways.filterStatus')}><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">{t('layaways.filter.all')}</SelectItem>

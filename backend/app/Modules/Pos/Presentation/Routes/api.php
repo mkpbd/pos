@@ -19,7 +19,8 @@ Route::prefix('pos')->middleware(['auth:sanctum', 'tenant', 'can:pos.sell'])->gr
     Route::post('exchanges', [ExchangeController::class, 'store'])->middleware(['can:returns.create', 'idempotent']);
 
     Route::get('held', [HeldSaleController::class, 'index']);
-    Route::post('held', [HeldSaleController::class, 'store']);
+    // PS-01: a retried hold replays instead of saving a second copy of the cart.
+    Route::post('held', [HeldSaleController::class, 'store'])->middleware('idempotent:optional');
     Route::get('held/{heldSale}', [HeldSaleController::class, 'show'])->whereUuid('heldSale');
     Route::delete('held/{heldSale}', [HeldSaleController::class, 'destroy'])->whereUuid('heldSale');
 
