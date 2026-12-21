@@ -205,7 +205,7 @@ class WebOrderWorkflowTest extends TestCase
     {
         $id = $this->order(['SHIRT' => 1]);
         $cashier = $this->createUserWithRole($this->tenant['organization'], SystemRole::Cashier, [$this->tenant['store']->branch_id]);
-        $manager = $this->createUserWithRole($this->tenant['organization'], SystemRole::OnlineStoreManager);
+        $manager = $this->createUserWithRole($this->tenant['organization'], SystemRole::OnlineStoreManager, [$this->tenant['store']->branch_id]);
         $this->clearBrowser();
 
         $this->actingAsUser($cashier);

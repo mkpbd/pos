@@ -20,6 +20,7 @@ use App\Modules\Orders\Infrastructure\Models\Order;
 use App\Modules\Orders\Infrastructure\Models\OrderPaymentClaim;
 use App\Modules\Orders\Infrastructure\Models\Shipment;
 use App\Modules\Orders\Presentation\Http\Exports\WebOrdersExport;
+use App\Modules\Orders\Presentation\Http\Support\OrderAccess;
 use App\Modules\Orders\Presentation\Http\Support\OrderPresenter;
 use App\Modules\Organizations\Application\Contracts\OrganizationDirectory;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
@@ -105,7 +106,9 @@ class WebOrderController
             ->whereIn('payment_status', [PaymentStatus::Unpaid->value, PaymentStatus::PartiallyPaid->value]);
         $paymentCheck = fn (Builder $q) => $q->whereHas('paymentClaims', fn (Builder $c) => $c->where('status', OrderPaymentClaim::SUBMITTED));
 
+        $branches = OrderAccess::branches($request);
         $filtered = fn (bool $withCodUnremitted) => Order::query()
+            ->inBranches($branches)
             ->when($request->query('payment_status'), fn (Builder $q, string $v) => $q->where('payment_status', $v))
             ->when($request->query('payment_method'), fn (Builder $q, string $v) => $q->where('payment_method', $v))
             ->when($request->query('source'), fn (Builder $q, string $v) => $q->where('source', $v))
@@ -180,7 +183,7 @@ class WebOrderController
             'kind' => ['required', Rule::in(['packing_slip', 'invoice'])],
         ]);
         $ids = array_values(array_unique($data['ids']));
-        $orders = Order::query()->whereIn('id', $ids)->with(['lines', 'shippingAddress', 'history', 'promotions', 'shipment'])->get()->keyBy('id');
+        $orders = Order::query()->inBranches(OrderAccess::branches($request))->whereIn('id', $ids)->with(['lines', 'shippingAddress', 'history', 'promotions', 'shipment'])->get()->keyBy('id');
         if ($orders->count() !== count($ids)) {
             throw new NotFoundHttpException;
         }
@@ -304,7 +307,7 @@ class WebOrderController
             'order_ids.*' => ['required', 'uuid'],
             'courier_id' => ['required', 'uuid'],
         ]);
-        $results = $booking->many($data['order_ids'], $data['courier_id'], $this->actor($request));
+        $results = $booking->many($data['order_ids'], $data['courier_id'], $this->actor($request), OrderAccess::branches($request));
         $succeeded = count(array_filter($results, fn (array $r) => $r['ok']));
 
         return ApiResponse::success(['results' => $results, 'succeeded' => $succeeded, 'failed' => count($results) - $succeeded]);
@@ -383,7 +386,7 @@ class WebOrderController
             'order_ids' => ['required', 'array', 'min:1', 'max:100'],
             'order_ids.*' => ['required', 'uuid'],
         ]);
-        $results = $process($data['order_ids'], $this->actor($request));
+        $results = $process($data['order_ids'], $this->actor($request), OrderAccess::branches($request));
         $succeeded = count(array_filter($results, fn (array $r) => $r['ok']));
 
         return ApiResponse::success(['results' => $results, 'succeeded' => $succeeded, 'failed' => count($results) - $succeeded]);
@@ -419,7 +422,7 @@ class WebOrderController
             'ids' => ['required', 'array', 'min:1', 'max:100'],
             'ids.*' => ['required', 'uuid'],
         ]);
-        $results = $confirm($data['ids'], $this->actor($request));
+        $results = $confirm($data['ids'], $this->actor($request), OrderAccess::branches($request));
         $succeeded = count(array_filter($results, fn (array $r) => $r['ok']));
 
         return ApiResponse::success(['results' => $results, 'succeeded' => $succeeded, 'failed' => count($results) - $succeeded]);

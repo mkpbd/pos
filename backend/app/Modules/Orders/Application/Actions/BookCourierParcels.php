@@ -55,13 +55,14 @@ class BookCourierParcels
      * Many orders (the orders board), in the requested order.
      *
      * @param  list<string>  $orderIds
+     * @param  list<string>|null  $branchIds  WS-01: the caller's branches (null = all); other orders are NOT_FOUND
      * @return list<array{id: string, number: ?string, ok: bool, tracking_number?: ?string, consignment_id?: string, error_code?: string, message?: string}>
      */
-    public function many(array $orderIds, string $courierId, string $actorId): array
+    public function many(array $orderIds, string $courierId, string $actorId, ?array $branchIds = null): array
     {
         $this->assertCourier($courierId);
         $ids = array_values(array_unique($orderIds));
-        $orders = Order::query()->whereIn('id', $ids)->get()->keyBy('id');
+        $orders = Order::query()->inBranches($branchIds)->whereIn('id', $ids)->get()->keyBy('id');
         $results = [];
         foreach ($ids as $id) {
             /** @var Order|null $order */

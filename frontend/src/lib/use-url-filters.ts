@@ -37,10 +37,13 @@ export function useListState(): { back: string } {
 
 /**
  * Where a detail page's back arrow goes: the filtered list it was opened from, when that list
- * is under `fallback`; otherwise `fallback` itself (opened from elsewhere or by URL).
+ * is under `fallback`, or a page under one of the `from` prefixes (e.g. the order a return was
+ * opened from); otherwise `fallback` itself (opened from elsewhere or by URL).
  */
-export function useBackTo(fallback: string): string {
+export function useBackTo(fallback: string, from: readonly string[] = []): string {
   const state = useLocation().state as { back?: unknown } | null
   const back = state?.back
-  return typeof back === 'string' && (back === fallback || back.startsWith(`${fallback}?`)) ? back : fallback
+  if (typeof back !== 'string') return fallback
+  if (back === fallback || back.startsWith(`${fallback}?`)) return back
+  return from.some((prefix) => back.startsWith(prefix)) ? back : fallback
 }

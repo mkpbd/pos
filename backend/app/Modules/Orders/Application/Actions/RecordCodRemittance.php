@@ -54,11 +54,12 @@ class RecordCodRemittance
 
     /**
      * @param  array{courier_id: string, reference?: ?string, received_at: string, method: string, fee_amount: string, order_ids: list<string>, note?: ?string}  $data
+     * @param  list<string>|null  $branchIds  WS-01: the caller's branches (null = all); other orders count as unknown
      *
      * @throws BusinessRuleViolation REMITTANCE_INVALID (details.orders: [{id, number, reason}])
      * @throws ValidationException courier_id, fee_amount
      */
-    public function __invoke(array $data, string $actorId): CodRemittance
+    public function __invoke(array $data, string $actorId, ?array $branchIds = null): CodRemittance
     {
         $organizationId = $this->tenant->requireOrganization();
         $courier = $this->couriers->find($data['courier_id'])
@@ -69,8 +70,8 @@ class RecordCodRemittance
         $orderIds = array_values(array_unique($data['order_ids']));
         $clean = fn (string $key) => filled($data[$key] ?? null) ? trim((string) $data[$key]) : null;
 
-        return DB::transaction(function () use ($organizationId, $courier, $currency, $fee, $method, $orderIds, $clean, $data, $actorId) {
-            $orders = Order::query()->whereIn('id', $orderIds)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+        return DB::transaction(function () use ($organizationId, $courier, $currency, $fee, $method, $orderIds, $clean, $data, $actorId, $branchIds) {
+            $orders = Order::query()->inBranches($branchIds)->whereIn('id', $orderIds)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             $shipments = Shipment::query()->whereIn('order_id', $orders->keys()->all())->get()->keyBy('order_id');
 
             $invalid = [];

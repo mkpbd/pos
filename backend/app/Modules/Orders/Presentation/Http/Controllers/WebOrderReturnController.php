@@ -9,6 +9,7 @@ use App\Modules\Orders\Domain\ReturnStatus;
 use App\Modules\Orders\Infrastructure\Models\Order;
 use App\Modules\Orders\Infrastructure\Models\OrderReturn;
 use App\Modules\Orders\Presentation\Http\Exports\WebOrderReturnsExport;
+use App\Modules\Orders\Presentation\Http\Support\OrderAccess;
 use App\Modules\Orders\Presentation\Http\Support\ReturnPresenter;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Shared\Infrastructure\Http\Exports\ListExporter;
@@ -49,7 +50,8 @@ class WebOrderReturnController
         ]);
         $search = trim((string) $request->query('search', ''));
         $like = '%'.addcslashes($search, '%_\\').'%';
-        $filtered = fn () => OrderReturn::query()->when($search !== '', fn (Builder $q) => $q->where(function (Builder $w) use ($like) {
+        $branches = OrderAccess::branches($request);
+        $filtered = fn () => OrderAccess::returns(OrderReturn::query(), $branches)->when($search !== '', fn (Builder $q) => $q->where(function (Builder $w) use ($like) {
             $w->whereLike('number', $like)->orWhereHas('order', function (Builder $o) use ($like) {
                 $o->where(function (Builder $c) use ($like) {
                     foreach (['number', 'contact_name', 'contact_phone', 'contact_email'] as $column) {

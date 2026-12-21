@@ -46,6 +46,7 @@ import { errorMessage } from '@/i18n/api-errors'
 import { useI18n } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 import { fieldErrorMap } from '@/lib/forms'
+import { useBackTo, useListState } from '@/lib/use-url-filters'
 
 const ALL = 'all'
 /** Server cap per remittance. */
@@ -65,6 +66,7 @@ export function CodRemittancesPage() {
   const params = toRemittanceListParams(filters)
   const { data, error, isPending, refetch } = useCodRemittancesQuery(params)
   const couriers = useCouriersQuery()
+  const listState = useListState()
   const update = (patch: Partial<RemittanceFilters>) => setSearchParams(remittanceFiltersToSearchParams({ ...filters, page: 1, ...patch }), { replace: true })
   const filtered = !!(filters.courierId || filters.from || filters.to)
 
@@ -76,7 +78,7 @@ export function CodRemittancesPage() {
         actions={
           <>
             <ExportMenu list="codRemittances" title={t('cod.list.title')} query={params} disabled={!data?.items.length} />
-            <Button asChild><Link to="/cod-remittances/new"><PlusIcon data-icon="inline-start" /> {t('cod.list.new')}</Link></Button>
+            <Button asChild><Link to="/cod-remittances/new" state={listState}><PlusIcon data-icon="inline-start" /> {t('cod.list.new')}</Link></Button>
           </>
         }
       />
@@ -131,7 +133,7 @@ export function CodRemittancesPage() {
                 {data.items.map((r) => (
                   <TableRow key={r.id}>
                     <TableCell>
-                      <Link to={`/cod-remittances/${r.id}`} className="font-mono text-sm underline-offset-4 hover:underline">{r.number}</Link>
+                      <Link to={`/cod-remittances/${r.id}`} state={listState} className="font-mono text-sm underline-offset-4 hover:underline">{r.number}</Link>
                       <div className="text-xs text-muted-foreground">
                         {remittanceMethodLabel(r.method, r.method_label)}
                         {r.order_count !== undefined && ` · ${t('cod.orders', { count: r.order_count })}`}
@@ -164,6 +166,7 @@ export function NewCodRemittancePage() {
   const { t, money } = useI18n()
   const me = useAuth()
   const navigate = useNavigate()
+  const back = useBackTo('/cod-remittances')
   const timeZone = me.organization?.timezone
   const currency = me.organization?.base_currency
   const today = todayIn(timeZone)
@@ -250,7 +253,7 @@ export function NewCodRemittancePage() {
         onSuccess: (remittance) => {
           idempotency.settle()
           toast.success(t('cod.new.recorded', { number: remittance.number, count: selected.size }))
-          navigate(`/cod-remittances/${remittance.id}`)
+          navigate(`/cod-remittances/${remittance.id}`, { state: { back } })
         },
         onError: (error) => {
           idempotency.settle(error)
@@ -276,7 +279,7 @@ export function NewCodRemittancePage() {
   return (
     <form noValidate onSubmit={submit} className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <div className="flex items-center gap-2">
-        <Button asChild variant="ghost" size="icon" aria-label={t('cod.back')}><Link to="/cod-remittances"><ArrowLeftIcon /></Link></Button>
+        <Button asChild variant="ghost" size="icon" aria-label={t('cod.back')}><Link to={back}><ArrowLeftIcon /></Link></Button>
         <h1 className="text-2xl font-semibold tracking-tight">{t('cod.new.title')}</h1>
       </div>
 
@@ -434,6 +437,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 export function CodRemittancePage() {
   const { t, money } = useI18n()
   const { remittanceId } = useParams()
+  const back = useBackTo('/cod-remittances', ['/web-orders/'])
   const me = useAuth()
   const timeZone = me.organization?.timezone
   const currency = me.organization?.base_currency
@@ -448,7 +452,7 @@ export function CodRemittancePage() {
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
       <div className="flex flex-wrap items-center gap-2">
-        <Button asChild variant="ghost" size="icon" aria-label={t('cod.back')}><Link to="/cod-remittances"><ArrowLeftIcon /></Link></Button>
+        <Button asChild variant="ghost" size="icon" aria-label={t('cod.back')}><Link to={back}><ArrowLeftIcon /></Link></Button>
         <h1 className="font-mono text-2xl font-semibold tracking-tight">{r.number}</h1>
         <Badge variant="success">{t('cod.detail.recorded')}</Badge>
       </div>

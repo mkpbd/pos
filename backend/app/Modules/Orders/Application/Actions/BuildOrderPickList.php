@@ -40,15 +40,16 @@ class BuildOrderPickList
 
     /**
      * @param  list<string>  $orderIds
+     * @param  list<string>|null  $branchIds  WS-01: the caller's branches (null = all); other orders count as unknown
      * @return array<string, mixed>
      *
      * @throws ModelNotFoundException an id that is not an order of this organization
      * @throws BusinessRuleViolation PICK_LIST_INVALID_STATUS | PICK_LIST_MIXED_STORES (details.numbers)
      */
-    public function __invoke(string $organizationId, array $orderIds, ?string $storeId, bool $markProcessing, string $actorId): array
+    public function __invoke(string $organizationId, array $orderIds, ?string $storeId, bool $markProcessing, string $actorId, ?array $branchIds = null): array
     {
         $ids = array_values(array_unique($orderIds));
-        $orders = Order::query()->whereIn('id', $ids)->get()->keyBy('id');
+        $orders = Order::query()->inBranches($branchIds)->whereIn('id', $ids)->get()->keyBy('id');
         if ($orders->count() !== count($ids)) {
             throw (new ModelNotFoundException)->setModel(Order::class);
         }

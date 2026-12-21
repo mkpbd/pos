@@ -16,12 +16,13 @@ class ProcessOrdersInBulk
 
     /**
      * @param  list<string>  $orderIds
+     * @param  list<string>|null  $branchIds  WS-01: the caller's branches (null = all); other orders count as unknown
      * @return list<array{id: string, number: ?string, ok: bool, error_code?: string, message?: string}>
      */
-    public function __invoke(array $orderIds, string $actorId): array
+    public function __invoke(array $orderIds, string $actorId, ?array $branchIds = null): array
     {
         $ids = array_values(array_unique($orderIds));
-        $orders = Order::query()->whereIn('id', $ids)->get()->keyBy('id');
+        $orders = Order::query()->inBranches($branchIds)->whereIn('id', $ids)->get()->keyBy('id');
         $results = [];
 
         foreach ($ids as $id) {

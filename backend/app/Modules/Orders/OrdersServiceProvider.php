@@ -30,18 +30,23 @@ use App\Modules\Orders\Infrastructure\EloquentCustomerWebOrders;
 use App\Modules\Orders\Infrastructure\EloquentOrderBaskets;
 use App\Modules\Orders\Infrastructure\EloquentOrderPreviews;
 use App\Modules\Orders\Infrastructure\EloquentPurchaseVerifier;
+use App\Modules\Orders\Infrastructure\Models\CodRemittance;
+use App\Modules\Orders\Infrastructure\Models\Order;
+use App\Modules\Orders\Infrastructure\Models\OrderReturn;
 use App\Modules\Orders\Infrastructure\Notifications\SendOrderCancelledNotifications;
 use App\Modules\Orders\Infrastructure\Notifications\SendOrderCancelledWithRefundNotifications;
 use App\Modules\Orders\Infrastructure\Notifications\SendOrderPlacedNotifications;
 use App\Modules\Orders\Infrastructure\Notifications\SendOrderReturnNotifications;
 use App\Modules\Orders\Infrastructure\Notifications\SendOrderSms;
 use App\Modules\Orders\Infrastructure\Notifications\SendOrderStatusEmails;
+use App\Modules\Orders\Presentation\Http\Support\OrderAccess;
 use App\Modules\Shared\Infrastructure\Providers\ModuleServiceProvider;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 
 /**
  * Web orders (ADR-003): storefront checkout (preview, placement with stock leaving the
@@ -94,6 +99,12 @@ class OrdersServiceProvider extends ModuleServiceProvider
         Event::listen(OrderStatusChanged::class, [SendOrderSms::class, 'statusChanged']);
         // BD2b: "on its way" / "delivered" e-mails to the shopper.
         Event::listen(OrderStatusChanged::class, SendOrderStatusEmails::class);
+
+        // WS-01: staff routes bind only orders of the user's branches (returns by their order,
+        // remittances when all their orders are); another branch's answers 404 like an unknown id.
+        Route::bind('webOrder', fn (string $id) => Order::query()->inBranches(OrderAccess::branches(request()))->findOrFail($id));
+        Route::bind('orderReturn', fn (string $id) => OrderAccess::returns(OrderReturn::query(), OrderAccess::branches(request()))->findOrFail($id));
+        Route::bind('codRemittance', fn (string $id) => OrderAccess::remittances(CodRemittance::query(), OrderAccess::branches(request()))->findOrFail($id));
 
         // Checkout preview and placement: per IP and cart (ADR-015).
         RateLimiter::for('checkout', function (Request $request) {

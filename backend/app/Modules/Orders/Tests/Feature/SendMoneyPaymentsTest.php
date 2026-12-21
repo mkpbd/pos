@@ -352,7 +352,7 @@ class SendMoneyPaymentsTest extends TestCase
         $claimId = (string) OrderPaymentClaim::query()->withoutGlobalScopes()->value('id');
 
         $cashier = $this->createUserWithRole($this->tenant['organization'], SystemRole::Cashier, [$this->tenant['store']->branch_id]);
-        $manager = $this->createUserWithRole($this->tenant['organization'], SystemRole::OnlineStoreManager);
+        $manager = $this->createUserWithRole($this->tenant['organization'], SystemRole::OnlineStoreManager, [$this->tenant['store']->branch_id]);
         $this->clearBrowser();
         $this->actingAsUser($cashier);
         $this->review($id, $claimId, 'confirm')->assertForbidden();

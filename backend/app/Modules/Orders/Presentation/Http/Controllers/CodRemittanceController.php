@@ -7,6 +7,7 @@ use App\Modules\Orders\Domain\RemittanceMethod;
 use App\Modules\Orders\Infrastructure\Models\CodRemittance;
 use App\Modules\Orders\Infrastructure\Models\CodRemittanceLine;
 use App\Modules\Orders\Presentation\Http\Exports\CodRemittancesExport;
+use App\Modules\Orders\Presentation\Http\Support\OrderAccess;
 use App\Modules\Organizations\Application\Contracts\OrganizationDirectory;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Shared\Infrastructure\Http\Exports\ListExporter;
@@ -51,7 +52,7 @@ class CodRemittanceController
             'date_to' => ['sometimes', 'date_format:Y-m-d', 'after_or_equal:date_from'],
             'search' => ['sometimes', 'nullable', 'string', 'max:60'],
         ]);
-        $query = CodRemittance::query()
+        $query = OrderAccess::remittances(CodRemittance::query(), OrderAccess::branches($request))
             ->withCount('lines')
             ->when($request->query('courier_id'), fn (Builder $q, string $v) => $q->where('courier_id', $v))
             ->when($request->query('date_from'), fn (Builder $q, string $v) => $q->where('received_at', '>=', $v))
@@ -115,7 +116,7 @@ class CodRemittanceController
         ]);
         $data['fee_amount'] = (string) $data['fee_amount'];
 
-        $remittance = $record($data, (string) $request->user()->getAuthIdentifier());
+        $remittance = $record($data, (string) $request->user()->getAuthIdentifier(), OrderAccess::branches($request));
 
         return ApiResponse::created($this->document($remittance));
     }

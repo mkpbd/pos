@@ -288,7 +288,7 @@ class EditOrderTest extends TestCase
         $this->assertSame(1, OrderEdit::query()->withoutGlobalScopes()->where('order_id', $id)->count());
         $this->assertSame('3.000', $this->level('SHIRT'));
 
-        $accountant = $this->createUserWithRole($this->tenant['organization'], SystemRole::Accountant);
+        $accountant = $this->createUserWithRole($this->tenant['organization'], SystemRole::Accountant, [$this->tenant['store']->branch_id]);
         $this->actingAsUser($accountant);
         $this->edit($id, $this->body(['SHIRT' => 1], '510.00'))->assertForbidden();
         $this->assertNotContains('edit', $this->getJson("/api/v1/web-orders/{$id}")->json('data.allowed_actions'));

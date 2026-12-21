@@ -4,6 +4,7 @@ namespace App\Modules\Orders\Presentation\Http\Controllers;
 
 use App\Modules\Orders\Application\Actions\BuildOrderPickList;
 use App\Modules\Orders\Infrastructure\Documents\OrderPickListDocument;
+use App\Modules\Orders\Presentation\Http\Support\OrderAccess;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Shared\Infrastructure\Http\Responses\ApiResponse;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -43,7 +44,7 @@ class OrderPickListController
             throw new AuthorizationException;
         }
         $organizationId = $tenant->requireOrganization();
-        $pickList = $build($organizationId, array_map('strtolower', $data['order_ids']), isset($data['store_id']) ? strtolower($data['store_id']) : null, $mark, (string) $request->user()->getAuthIdentifier());
+        $pickList = $build($organizationId, array_map('strtolower', $data['order_ids']), isset($data['store_id']) ? strtolower($data['store_id']) : null, $mark, (string) $request->user()->getAuthIdentifier(), OrderAccess::branches($request));
 
         if (($data['format'] ?? null) === 'pdf') {
             return response($document->render($organizationId, $pickList), 200, [

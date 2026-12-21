@@ -64,7 +64,7 @@ function CreateReturnDialog({ order, timeZone, onClose }: { order: WebOrder; tim
           idempotency.settle()
           toast.success(t('webReturns.create.created', { number: ret.number }))
           onClose()
-          navigate(`/web-returns/${ret.id}`)
+          navigate(`/web-returns/${ret.id}`, { state: { back: `/web-orders/${order.id}` } })
         },
         onError: (error) => {
           idempotency.settle(error)
@@ -212,7 +212,7 @@ export function OrderReturnsCard({ order, timeZone }: { order: WebOrder; timeZon
               return (
                 <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 border-t pt-2 first:border-0 first:pt-0">
                   <span className="flex flex-wrap items-center gap-2">
-                    <Link to={`/web-returns/${r.id}`} className="font-mono font-medium underline-offset-4 hover:underline">{r.number}</Link>
+                    <Link to={`/web-returns/${r.id}`} state={{ back: `/web-orders/${order.id}` }} className="font-mono font-medium underline-offset-4 hover:underline">{r.number}</Link>
                     <Badge variant={badge.variant}>{badge.label}</Badge>
                     <span className="text-xs text-muted-foreground">{formatDateTime(r.created_at, timeZone)}</span>
                   </span>

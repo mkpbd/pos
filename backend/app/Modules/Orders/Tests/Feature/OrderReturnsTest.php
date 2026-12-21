@@ -331,7 +331,7 @@ class OrderReturnsTest extends TestCase
         $orderId = $this->orderModel($number)->id;
         $viewerRole = $this->postJson('/api/v1/roles', ['name' => 'Order viewer', 'permissions' => ['web_orders.view']])->assertCreated()->json('data.id');
 
-        $viewer = $this->createUserWithRole($this->tenant['organization'], Role::query()->withoutGlobalScopes()->findOrFail($viewerRole));
+        $viewer = $this->createUserWithRole($this->tenant['organization'], Role::query()->withoutGlobalScopes()->findOrFail($viewerRole), [$this->tenant['store']->branch_id]);
         $this->actingAsUser($viewer);
         $this->getJson('/api/v1/web-order-returns')->assertOk()->assertJsonPath('meta.status_counts.requested', 1)->assertJsonPath('data.0.number', 'RTN-WEB-000001');
         $this->getJson("/api/v1/web-order-returns/{$id}")->assertOk()->assertJsonPath('data.allowed_actions', []);
@@ -345,7 +345,7 @@ class OrderReturnsTest extends TestCase
         $this->getJson("/api/v1/web-order-returns/{$id}")->assertForbidden();
 
         foreach ([SystemRole::Accountant, SystemRole::OnlineStoreManager] as $role) {
-            $this->actingAsUser($this->createUserWithRole($this->tenant['organization'], $role));
+            $this->actingAsUser($this->createUserWithRole($this->tenant['organization'], $role, [$this->tenant['store']->branch_id]));
             $this->getJson("/api/v1/web-order-returns/{$id}")->assertOk()->assertJsonPath('data.allowed_actions', ['approve', 'reject']);
         }
         $this->step($id, 'approve')->assertOk();

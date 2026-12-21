@@ -2,18 +2,23 @@
 
 namespace App\Modules\Orders\Presentation\Http\Controllers;
 
+use App\Modules\Branches\Application\Contracts\BranchDirectory;
 use App\Modules\Orders\Application\Actions\EditOrder;
 use App\Modules\Orders\Application\Actions\PlaceStaffOrder;
 use App\Modules\Orders\Application\Services\StaffOrderPricing;
 use App\Modules\Orders\Domain\OrderPaymentMethod;
 use App\Modules\Orders\Infrastructure\Models\Order;
+use App\Modules\Orders\Presentation\Http\Support\OrderAccess;
 use App\Modules\Orders\Presentation\Http\Support\OrderPresenter;
+use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Shared\Domain\BangladeshMobile;
 use App\Modules\Shared\Infrastructure\Http\Responses\ApiResponse;
+use App\Modules\Storefront\Application\Queries\StorefrontConfig;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 /**
  * BD1b: orders staff enter (taken by phone, Facebook, WhatsApp…) and changes to an order
@@ -66,7 +71,7 @@ class StaffOrderController
         $order = null;
         if (filled($data['order_id'] ?? null)) {
             /** @var Order $order */
-            $order = Order::query()->whereKey($data['order_id'])->firstOrFail();
+            $order = Order::query()->inBranches(OrderAccess::branches($request))->whereKey($data['order_id'])->firstOrFail();
         }
 
         return ApiResponse::success($pricing->preview($data, $order));
@@ -84,10 +89,12 @@ class StaffOrderController
      * Cash on delivery starts `confirmed`, bank transfer `pending_payment`; no access token.
      * 201 → the order detail. Errors as checkout: `ITEMS_UNAVAILABLE`, `SHIPPING_UNAVAILABLE`,
      * `PAYMENT_METHOD_UNAVAILABLE`, `TOTAL_CHANGED` (409, details.preview),
-     * `CHECKOUT_UNAVAILABLE`, field errors.
+     * `CHECKOUT_UNAVAILABLE`, field errors. WS-01: 403 when the user cannot access the branch
+     * of the storefront's fulfilment store (the order would belong to that branch).
      */
-    public function store(Request $request, PlaceStaffOrder $place): JsonResponse
+    public function store(Request $request, PlaceStaffOrder $place, StorefrontConfig $storefront, BranchDirectory $branches, TenantContext $tenant): JsonResponse
     {
+        $this->assertFulfilmentBranch(OrderAccess::branches($request), $storefront, $branches, $tenant);
         $this->normalizePhones($request);
         $data = $request->validate([
             'customer_id' => ['sometimes', 'nullable', 'uuid'],
@@ -128,6 +135,21 @@ class StaffOrderController
     /**
      * @return array{0: bool, 1: bool, 2: bool}
      */
+    /**
+     * @param  list<string>|null  $accessible
+     */
+    private function assertFulfilmentBranch(?array $accessible, StorefrontConfig $storefront, BranchDirectory $branches, TenantContext $tenant): void
+    {
+        $storeId = $storefront->settings()->fulfilment_store_id;
+        if ($accessible === null || $storeId === null) {
+            return; // every branch, or no fulfilment store (placing answers CHECKOUT_UNAVAILABLE)
+        }
+        $store = $branches->store($storeId, $tenant->requireOrganization());
+        if ($store !== null && ! in_array($store['branch_id'], $accessible, true)) {
+            throw new AccessDeniedHttpException('Web orders are fulfilled from another branch, which you cannot access.');
+        }
+    }
+
     private function abilities(Request $request): array
     {
         $user = $request->user();

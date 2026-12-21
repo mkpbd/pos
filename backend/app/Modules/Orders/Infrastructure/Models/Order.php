@@ -9,6 +9,7 @@ use App\Modules\Sales\Domain\TaxMode;
 use App\Modules\Shared\Infrastructure\Persistence\Concerns\BelongsToOrganization;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -140,6 +141,20 @@ class Order extends Model
     ];
 
     private static bool $revising = false;
+
+    /**
+     * WS-01: orders fulfilled from these branches (the store's branch, or the pickup point's);
+     * null = every branch, no filter.
+     *
+     * @param  Builder<self>  $query
+     * @param  list<string>|null  $branchIds
+     */
+    public function scopeInBranches(Builder $query, ?array $branchIds): void
+    {
+        if ($branchIds !== null) {
+            $query->whereIn($query->qualifyColumn('branch_id'), $branchIds);
+        }
+    }
 
     /** BD3: collected at a pickup point rather than delivered. */
     public function isPickup(): bool

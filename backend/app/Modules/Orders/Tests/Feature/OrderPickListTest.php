@@ -186,7 +186,7 @@ class OrderPickListTest extends TestCase
         $this->postJson("/api/v1/web-orders/{$processing}/process", [], ['Idempotency-Key' => (string) Str::uuid()])->assertOk();
 
         // web_orders.view prints; marking needs web_orders.manage too.
-        $accountant = $this->createUserWithRole($this->tenant['organization'], SystemRole::Accountant);
+        $accountant = $this->createUserWithRole($this->tenant['organization'], SystemRole::Accountant, [$this->tenant['store']->branch_id]);
         $this->actingAsUser($accountant);
         $this->pickList(['order_ids' => [$confirmed, $processing]])->assertOk();
         $this->pickList(['order_ids' => [$confirmed, $processing], 'mark_processing' => true])->assertForbidden();

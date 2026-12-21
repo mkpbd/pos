@@ -191,13 +191,13 @@ class StaffOrdersTest extends TestCase
         $this->assertSame(1, Order::query()->withoutGlobalScopes()->count());
         $this->postJson('/api/v1/web-orders', $this->body(['SHIRT' => 1], '510.00'))->assertStatus(428);
 
-        $accountant = $this->createUserWithRole($this->tenant['organization'], SystemRole::Accountant);
+        $accountant = $this->createUserWithRole($this->tenant['organization'], SystemRole::Accountant, [$this->tenant['store']->branch_id]);
         $this->actingAsUser($accountant);
         $this->getJson('/api/v1/web-orders/'.$first->json('data.id'))->assertOk()->assertJsonPath('data.allowed_actions', []);
         $this->enter($this->body(['SHIRT' => 1], '510.00'))->assertForbidden();
         $this->postJson('/api/v1/web-orders/quote', ['lines' => [['variant_id' => $this->v['SHIRT'], 'quantity' => '1']]])->assertForbidden();
 
-        $manager = $this->createUserWithRole($this->tenant['organization'], SystemRole::OnlineStoreManager);
+        $manager = $this->createUserWithRole($this->tenant['organization'], SystemRole::OnlineStoreManager, [$this->tenant['store']->branch_id]);
         $this->actingAsUser($manager);
         $this->postJson('/api/v1/web-orders/quote', ['lines' => [['variant_id' => $this->v['SHIRT'], 'quantity' => '1']]])->assertOk();
         $this->enter($this->body(['SHIRT' => 1], '510.00'))->assertCreated()->assertJsonPath('data.created_by.id', $manager->id);

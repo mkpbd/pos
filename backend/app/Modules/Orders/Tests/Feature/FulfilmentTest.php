@@ -490,8 +490,8 @@ class FulfilmentTest extends TestCase
     {
         $b = $this->order(['RICE' => 1]);
         $this->shipped($b, 'Pathao', true);
-        $manager = $this->createUserWithRole($this->tenant['organization'], SystemRole::OnlineStoreManager);
-        $accountant = $this->createUserWithRole($this->tenant['organization'], SystemRole::Accountant);
+        $manager = $this->createUserWithRole($this->tenant['organization'], SystemRole::OnlineStoreManager, [$this->tenant['store']->branch_id]);
+        $accountant = $this->createUserWithRole($this->tenant['organization'], SystemRole::Accountant, [$this->tenant['store']->branch_id]);
         $cashier = $this->createUserWithRole($this->tenant['organization'], SystemRole::Cashier, [$this->tenant['store']->branch_id]);
         $data = [
             'courier_id' => $this->couriers['Pathao'], 'received_at' => now('Asia/Dhaka')->toDateString(), 'method' => 'mobile_banking',

@@ -122,7 +122,7 @@ function PaymentCard({ order, timeZone }: { order: WebOrder; timeZone: string | 
           <p data-testid="order-remittance">
             {rich(t('webOrders.detail.paidByRemittance'), {
               number: canRemit ? (
-                <Link to={`/cod-remittances/${order.cod_remittance.id}`} className="font-mono font-medium underline-offset-4 hover:underline">{order.cod_remittance.number}</Link>
+                <Link to={`/cod-remittances/${order.cod_remittance.id}`} state={{ back: `/web-orders/${order.id}` }} className="font-mono font-medium underline-offset-4 hover:underline">{order.cod_remittance.number}</Link>
               ) : (
                 <span className="font-mono font-medium">{order.cod_remittance.number}</span>
               ),

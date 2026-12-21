@@ -37,6 +37,7 @@ import { formatDateTime } from '@/features/web-orders/orders'
 import { useI18n, useT } from '@/i18n/use-i18n'
 import { isZeroDecimal } from '@/lib/money'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
+import { useBackTo, useListState } from '@/lib/use-url-filters'
 
 // ── List ─────────────────────────────────────────────────────────────────────
 
@@ -52,6 +53,7 @@ export function WebReturnsPage() {
   const term = useDebouncedValue(search.trim())
   const params = toReturnListParams(filters, term)
   const { data, error, isPending, refetch } = useWebReturnsQuery(params)
+  const listState = useListState()
   const update = (patch: Partial<ReturnFilters>) => setSearchParams(returnFiltersToSearchParams({ ...filters, search: search.trim(), page: 1, ...patch }), { replace: true })
   const narrowed = !!term || filters.tab !== 'all'
 
@@ -119,7 +121,7 @@ export function WebReturnsPage() {
                   return (
                     <TableRow key={r.id}>
                       <TableCell>
-                        <Link to={`/web-returns/${r.id}`} className="font-mono text-sm underline-offset-4 hover:underline">{r.number}</Link>
+                        <Link to={`/web-returns/${r.id}`} state={listState} className="font-mono text-sm underline-offset-4 hover:underline">{r.number}</Link>
                         <div className="text-xs text-muted-foreground">{reasonLabel(r.reason_code, r.reason_label)}</div>
                       </TableCell>
                       <TableCell className="hidden sm:table-cell">
@@ -204,6 +206,7 @@ export function WebReturnPage() {
   const timeZone = me.organization?.timezone
   const { data: ret, error, isPending, refetch } = useWebReturnQuery(returnId)
   const [action, setAction] = useState<WebReturnAction | null>(null)
+  const back = useBackTo('/web-returns', ['/web-orders/'])
 
   if (isPending) return <LoadingState rows={6} label={t('webReturns.detail.loading')} />
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />
@@ -218,7 +221,7 @@ export function WebReturnPage() {
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Button asChild variant="ghost" size="icon" aria-label={t('webReturns.detail.back')}><Link to="/web-returns"><ArrowLeftIcon /></Link></Button>
+          <Button asChild variant="ghost" size="icon" aria-label={t('webReturns.detail.back')}><Link to={back}><ArrowLeftIcon /></Link></Button>
           <h1 className="font-mono text-2xl font-semibold tracking-tight">{ret.number}</h1>
           <Badge variant={status.variant}>{status.label}</Badge>
         </div>

@@ -4,6 +4,13 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Web orders & Shipping: audit fixes, module 11 (WS-01 – WS-02)
+
+From the module audit `docs/audit/modules/web-orders-shipping-audit.md`.
+
+- **Staff web-order screens follow the user's branches (WS-01).** A web order belongs to the branch it is fulfilled from, as the reports already counted it. Staff limited to some branches now see and work on only those branches' web orders: the orders board and its counts and exports, print, pick lists, the order page and every step on it, bulk actions, returns and COD remittances. Another branch's order answers like an unknown one (404, or `NOT_FOUND` in bulk results), and entering a staff order needs access to the fulfilment store's branch (403). Users with access to every branch see no change. **Upgrade note:** online-store staff without the fulfilment branch assigned (and without `branches.access_all`) will see an empty board; assign the branch first. The audit report has a read-only query that lists them.
+- **Return and remittance pages go back where they were opened from (WS-02).** The web returns and COD remittances lists pass their filters to the detail page, and its back arrow returns to the filtered list, or to the web order when the return or remittance was opened from that order (also after creating a return from the order page, or recording a remittance).
+
 ### HR & Payroll: audit fixes, module 10 (HR-01 – HR-02)
 
 From the module audit `docs/audit/modules/hr-payroll-audit.md`.
