@@ -4,6 +4,13 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Reports, Dashboard & AI: audit fixes, module 9 (RD-01 – RD-02)
+
+From the module audit `docs/audit/modules/reports-dashboard-ai-audit.md`. Frontend only; no API change.
+
+- **The last AI answer is kept when you leave the Ask tab (RD-01).** Opening the answer's report and coming back shows the question, branch and answer again, without a new AI call (which used the monthly AI budget). The answer is kept in memory only and is cleared on sign-out, sign-in and organization switch. A new question replaces it, also when it fails.
+- **AI insights keep their period and branch in the URL (RD-02).** Business insights (`insights.period`, `insights.branch`) and customer insights (`customers.branch`) next to the existing `tab` key, so Back (for example from Reorder) shows the same view. A branch the user cannot see or an unknown period falls back to the default.
+
 ### Accounting: audit fixes, module 8 (AC-01 – AC-02)
 
 From the module audit `docs/audit/modules/accounting-audit.md`.

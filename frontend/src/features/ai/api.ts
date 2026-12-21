@@ -133,6 +133,12 @@ export function useAskMutation() {
   return useMutation({
     mutationFn: (input: AskInput) =>
       api.post<unknown>('/ai/ask', { question: input.question, ...(input.branch_id ? { branch_id: input.branch_id } : {}) }).then((r) => normalizeAnswer(r.data)),
+    // RD-01: a new question replaces the remembered answer (also when it fails).
+    onMutate: () => { queryClient.setQueryData<LastAnswer | null>(aiKeys.lastAnswer, null) },
+    onSuccess: (answer: AskAnswer, input: AskInput) => {
+      const last: LastAnswer = { question: input.question, branch_id: input.branch_id ?? null, answer }
+      queryClient.setQueryData<LastAnswer | null>(aiKeys.lastAnswer, last)
+    },
     onSettled: () => void queryClient.invalidateQueries({ queryKey: aiKeys.usage }),
   })
 }
@@ -344,6 +350,18 @@ export const aiKeys = {
   customers: (branchId: string | null) => ['ai', 'customer-insights', branchId] as const,
   settings: ['ai', 'settings'] as const,
   usage: ['ai', 'usage'] as const,
+  lastAnswer: ['ai', 'last-answer'] as const,
+}
+
+/** RD-01: the last Ask answer with its question and branch. */
+export type LastAnswer = { question: string; branch_id: string | null; answer: AskAnswer }
+
+/**
+ * RD-01: the last Ask answer, kept in memory only (the query cache, which sign-in, sign-out and an
+ * organization switch clear), so Back from its report shows it again without a new model call.
+ */
+export function useLastAnswer(): LastAnswer | null {
+  return useQuery<LastAnswer | null>({ queryKey: aiKeys.lastAnswer, queryFn: () => null, enabled: false, staleTime: Infinity, gcTime: Infinity }).data ?? null
 }
 
 export function useInsightsQuery(period: InsightPeriod, branchId: string | null, enabled = true) {

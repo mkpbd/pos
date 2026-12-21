@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId } from 'react'
 import { LightbulbIcon } from 'lucide-react'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
@@ -12,6 +12,7 @@ import { formatDay } from '@/features/promotions/report'
 import { formatDateCell } from '@/features/reports/format'
 import { enumLabel } from '@/i18n/labels'
 import { useI18n, useT, type I18n } from '@/i18n/use-i18n'
+import { useUrlFilters } from '@/lib/use-url-filters'
 import { cn } from '@/lib/utils'
 
 const SEGMENT_TONE: Record<string, string> = {
@@ -34,13 +35,15 @@ export function CustomerInsights() {
   const me = useAuth()
   const t = useT()
   const id = useId()
-  const [branchId, setBranchId] = useState<string | null>(null)
+  // RD-02: the branch in the URL, so Back shows the same view.
+  const [filters, setFilters] = useUrlFilters({ branch: '' }, 'customers.')
+  const branchId = me.branches.some((b) => b.id === filters.branch) ? filters.branch : null
   const { data, error, isPending, isFetching, refetch } = useCustomerInsightsQuery(branchId)
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end gap-3">
-        <AiBranchSelect id={`${id}-branch`} value={branchId} onChange={setBranchId} />
+        <AiBranchSelect id={`${id}-branch`} value={branchId} onChange={(branch) => setFilters({ branch: branch ?? '' })} />
       </div>
       {isPending ? (
         <LoadingState rows={6} label={t('ai.customers.loading')} />

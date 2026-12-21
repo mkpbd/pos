@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId } from 'react'
 import { Link } from 'react-router'
 import { ArrowDownRightIcon, ArrowRightIcon, ArrowUpRightIcon, MinusIcon } from 'lucide-react'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
@@ -17,6 +17,7 @@ import { enumLabel } from '@/i18n/labels'
 import type { AdminTranslate } from '@/i18n/types'
 import { useI18n, useT } from '@/i18n/use-i18n'
 import { trimDecimal } from '@/lib/money'
+import { useUrlFilters } from '@/lib/use-url-filters'
 import { cn } from '@/lib/utils'
 
 const PERIODS: InsightPeriod[] = ['daily', 'monthly']
@@ -28,8 +29,10 @@ export function BusinessInsights() {
   const me = useAuth()
   const t = useT()
   const id = useId()
-  const [period, setPeriod] = useState<InsightPeriod>('daily')
-  const [branchId, setBranchId] = useState<string | null>(null)
+  // RD-02: period and branch in the URL, so Back (e.g. from reordering) shows the same view.
+  const [filters, setFilters] = useUrlFilters({ period: 'daily', branch: '' }, 'insights.')
+  const period: InsightPeriod = PERIODS.includes(filters.period as InsightPeriod) ? filters.period as InsightPeriod : 'daily'
+  const branchId = me.branches.some((b) => b.id === filters.branch) ? filters.branch : null
   const { data, error, isPending, isFetching, refetch } = useInsightsQuery(period, branchId)
 
   return (
@@ -46,14 +49,14 @@ export function BusinessInsights() {
                 variant={period === p ? 'default' : 'ghost'}
                 aria-pressed={period === p}
                 title={t(`ai.period.${p}.hint`)}
-                onClick={() => setPeriod(p)}
+                onClick={() => setFilters({ period: p })}
               >
                 {t(`ai.period.${p}`)}
               </Button>
             ))}
           </div>
         </div>
-        <AiBranchSelect id={`${id}-branch`} value={branchId} onChange={setBranchId} />
+        <AiBranchSelect id={`${id}-branch`} value={branchId} onChange={(branch) => setFilters({ branch: branch ?? '' })} />
       </div>
 
       {isPending ? (

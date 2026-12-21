@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { AI_PERMISSIONS, MAX_QUESTION_LENGTH, aiEnabledFor, useAskMutation, type AnswerReport, type AskAnswer, type ToolUse } from '@/features/ai/api'
+import { AI_PERMISSIONS, MAX_QUESTION_LENGTH, aiEnabledFor, useAskMutation, useLastAnswer, type AnswerReport, type AskAnswer, type ToolUse } from '@/features/ai/api'
 import { AiBranchSelect, AiErrorAlert } from '@/features/ai/components/ai-states'
 import { SafeMarkdown } from '@/features/ai/components/safe-markdown'
 import { useAuth, useCan } from '@/features/auth/use-auth'
@@ -24,9 +24,12 @@ export function AskPanel() {
   const me = useAuth()
   const t = useT()
   const ask = useAskMutation()
-  const [question, setQuestion] = useState('')
-  const [branchId, setBranchId] = useState<string | null>(null)
-  const [asked, setAsked] = useState<string | null>(null)
+  // RD-01: coming back (e.g. from the answer's report) shows the last answer again.
+  const last = useLastAnswer()
+  const [question, setQuestion] = useState(() => last?.question ?? '')
+  const [branchId, setBranchId] = useState<string | null>(() => last?.branch_id ?? null)
+  const [asked, setAsked] = useState<string | null>(() => last?.question ?? null)
+  const answer = ask.data ?? (ask.isIdle ? last?.answer : undefined)
   const [validation, setValidation] = useState<string | null>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const id = useId()
@@ -130,8 +133,8 @@ export function AskPanel() {
           </div>
         ) : ask.isError ? (
           <AiErrorAlert error={ask.error} />
-        ) : ask.data && asked ? (
-          <AnswerCard question={asked} answer={ask.data} />
+        ) : answer && asked ? (
+          <AnswerCard question={asked} answer={answer} />
         ) : null}
       </section>
     </div>
