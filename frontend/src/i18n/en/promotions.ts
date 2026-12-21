@@ -50,6 +50,8 @@ export const promotions = {
   'promotions.channel.till': 'Till',
   'promotions.channel.online.hint': 'Web orders in your online store.',
   'promotions.channel.till.hint': 'Sales at the POS terminal: automatic offers apply by themselves, coupon codes are typed in by the cashier.',
+  'promotions.channel.till.locked': 'Only someone with access to every branch can offer promotions at the till.',
+  'promotions.tillLocked': 'This promotion applies at the till of every branch. Only someone with access to every branch can change it or its codes.',
   'promotions.offer.freeShipping': 'Free shipping',
   'promotions.offer.percent': '{value}% off',
   'promotions.offer.fixed': '{amount} off',

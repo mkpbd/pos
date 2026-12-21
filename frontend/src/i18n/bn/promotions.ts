@@ -50,6 +50,8 @@ export const promotions: Translations<typeof en> = {
   'promotions.channel.till': 'টিল',
   'promotions.channel.online.hint': 'আপনার অনলাইন স্টোরের অর্ডার।',
   'promotions.channel.till.hint': 'POS টার্মিনালের বিক্রি: স্বয়ংক্রিয় অফার নিজেই লাগে, কুপন কোড ক্যাশিয়ার টাইপ করেন।',
+  'promotions.channel.till.locked': 'সব ব্রাঞ্চে অ্যাক্সেস যাঁদের আছে, শুধু তাঁরাই টিলে অফার দিতে পারেন।',
+  'promotions.tillLocked': 'এই প্রমোশন সব ব্রাঞ্চের টিলে চলে। সব ব্রাঞ্চে অ্যাক্সেস যাঁদের আছে, শুধু তাঁরাই এটি বা এর কোড বদলাতে পারেন।',
   'promotions.offer.freeShipping': 'ফ্রি ডেলিভারি',
   'promotions.offer.percent': '{value}% ছাড়',
   'promotions.offer.fixed': '{amount} ছাড়',

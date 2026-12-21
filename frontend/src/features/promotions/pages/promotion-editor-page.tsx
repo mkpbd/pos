@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ArrowLeftIcon, InfoIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
-import { useAuth, useCan } from '@/features/auth/use-auth'
+import { useAuth, useCan, useHasAllBranches } from '@/features/auth/use-auth'
 import {
   PROMOTION_SCOPES,
   PROMOTION_TYPES,
@@ -53,6 +53,7 @@ import { BanglaTranslations } from '@/features/translations/components/bangla-tr
 import { bnErrors } from '@/features/translations/translations'
 import { errorMessage } from '@/i18n/api-errors'
 import { useT } from '@/i18n/use-i18n'
+import { useBackTo } from '@/lib/use-url-filters'
 
 type Errors = Record<string, string>
 
@@ -62,7 +63,7 @@ const SHOWN = new Set(['name', 'description', 'type', 'value', 'scope', 'target_
 const TABS = ['details', 'coupons', 'redemptions', 'report'] as const
 type Tab = (typeof TABS)[number]
 
-function DetailsForm({ promotion, readOnly, onSaved }: { promotion?: Promotion; readOnly: boolean; onSaved: (saved: Promotion) => void }) {
+function DetailsForm({ promotion, readOnly, tillLocked, onSaved }: { promotion?: Promotion; readOnly: boolean; tillLocked: boolean; onSaved: (saved: Promotion) => void }) {
   const me = useAuth()
   const t = useT()
   const timeZone = me.organization?.timezone
@@ -193,7 +194,7 @@ function DetailsForm({ promotion, readOnly, onSaved }: { promotion?: Promotion; 
               <CardTitle>{t('promotions.editor.where')}</CardTitle>
             </CardHeader>
             <CardContent>
-              <ChannelsField value={draft.channels} onChange={(channels) => set({ channels })} freeShipping={draft.type === 'free_shipping'} disabled={readOnly} error={errors.channels} />
+              <ChannelsField value={draft.channels} onChange={(channels) => set({ channels })} freeShipping={draft.type === 'free_shipping'} disabled={readOnly} tillLocked={tillLocked} error={errors.channels} />
             </CardContent>
           </Card>
 
@@ -274,6 +275,7 @@ function DetailsForm({ promotion, readOnly, onSaved }: { promotion?: Promotion; 
 
 function DeleteAction({ promotion }: { promotion: Promotion }) {
   const navigate = useNavigate()
+  const back = useBackTo('/promotions')
   const t = useT()
   const remove = useDeletePromotionMutation()
   const save = useSavePromotionMutation()
@@ -295,7 +297,7 @@ function DeleteAction({ promotion }: { promotion: Promotion }) {
           remove.mutate(promotion.id, {
             onSuccess: () => {
               toast.success(t('promotions.deleted', { name: promotion.name }))
-              void navigate('/promotions')
+              void navigate(back)
             },
             onError: (error) => {
               if (isInUse(error)) return setStep('in_use')
@@ -336,7 +338,13 @@ function PromotionView({ promotion }: { promotion?: Promotion }) {
   const can = useCan()
   const t = useT()
   const navigate = useNavigate()
-  const canManage = can('promotions.manage')
+  // MK-02: back to the filtered list the promotion was opened from (kept across tabs and after creating).
+  const location = useLocation()
+  const back = useBackTo('/promotions')
+  // MK-01: a till promotion applies at every branch, so only someone acting for every branch changes it.
+  const tillLocked = !useHasAllBranches()
+  const lockedTill = tillLocked && !!promotion?.channels?.includes('till')
+  const canManage = can('promotions.manage') && !lockedTill
   const [searchParams, setSearchParams] = useSearchParams()
   const requested = searchParams.get('tab') as Tab | null
   const hasCoupons = promotion?.trigger === 'coupon'
@@ -348,10 +356,10 @@ function PromotionView({ promotion }: { promotion?: Promotion }) {
       return
     }
     toast.success(saved.trigger === 'coupon' ? t('promotions.createdCoupon') : t('promotions.created'))
-    void navigate(`/promotions/${saved.id}${saved.trigger === 'coupon' ? '?tab=coupons' : ''}`, { replace: true })
+    void navigate(`/promotions/${saved.id}${saved.trigger === 'coupon' ? '?tab=coupons' : ''}`, { replace: true, state: { back } })
   }
 
-  const form = <DetailsForm promotion={promotion} readOnly={!canManage} onSaved={onSaved} />
+  const form = <DetailsForm promotion={promotion} readOnly={!canManage} tillLocked={tillLocked} onSaved={onSaved} />
 
   return (
     <div className="flex flex-col gap-6">
@@ -362,7 +370,7 @@ function PromotionView({ promotion }: { promotion?: Promotion }) {
           <>
             {badge && <Badge variant={badge.variant}>{badge.label}</Badge>}
             <Button asChild variant="ghost">
-              <Link to="/promotions"><ArrowLeftIcon data-icon="inline-start" /> {t('promotions.all')}</Link>
+              <Link to={back}><ArrowLeftIcon data-icon="inline-start" /> {t('promotions.all')}</Link>
             </Button>
             {promotion && canManage && tab === 'details' && <DeleteAction promotion={promotion} />}
             {canManage && tab === 'details' && (
@@ -378,9 +386,15 @@ function PromotionView({ promotion }: { promotion?: Promotion }) {
         <InfoIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
         <span>{applicationRule()}</span>
       </p>
+      {lockedTill && can('promotions.manage') && (
+        <p role="note" className="flex gap-2 rounded-md border bg-muted/40 p-3 text-sm">
+          <InfoIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+          <span>{t('promotions.tillLocked')}</span>
+        </p>
+      )}
 
       {promotion ? (
-        <Tabs value={tab} onValueChange={(v) => setSearchParams(v === 'details' ? {} : { tab: v }, { replace: true })}>
+        <Tabs value={tab} onValueChange={(v) => setSearchParams(v === 'details' ? {} : { tab: v }, { replace: true, state: location.state })}>
           <TabsList>
             <TabsTrigger value="details">{t('promotions.tab.details')}</TabsTrigger>
             {hasCoupons && <TabsTrigger value="coupons">{t('promotions.tab.coupons', { count: String(promotion.coupon_count) })}</TabsTrigger>}

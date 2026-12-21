@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useLocation, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth/use-auth'
 import { MAX_RANGE_DAYS, STATS_PRESETS, statsRange } from '@/features/marketing/marketing'
 import { DateRangeFilter } from '@/features/reports/components/date-range-filter'
@@ -12,6 +12,8 @@ export function useStatsRange() {
   const me = useAuth()
   const timeZone = me.organization?.timezone
   const [searchParams, setSearchParams] = useSearchParams()
+  // MK-02: keep the router state (where Back goes) when the period changes.
+  const location = useLocation()
   const range = statsRange(searchParams, timeZone)
   const [tooLong, setTooLong] = useState(false)
 
@@ -31,7 +33,7 @@ export function useStatsRange() {
           const next = new URLSearchParams(searchParams)
           next.set('from', from)
           next.set('to', to)
-          setSearchParams(next, { replace: true })
+          setSearchParams(next, { replace: true, state: location.state })
         }}
       />
       {tooLong && <p role="alert" className="text-sm text-destructive">{t('marketing.range.tooLong')}</p>}

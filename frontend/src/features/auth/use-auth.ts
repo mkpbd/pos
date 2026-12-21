@@ -37,3 +37,17 @@ export function useCan(): (permission: string) => boolean {
     [data, activeBranchId],
   )
 }
+
+/**
+ * MK-01: the user acts for every branch, mirroring the backend's `accessibleBranchIds() === null`:
+ * a platform admin, or org-wide `branches.access_all` (it never comes from a branch role) unless a
+ * branch role narrows the user to the active branch. UI hiding only — the API enforces it.
+ */
+export function useHasAllBranches(): boolean {
+  const { data } = useCurrentUserQuery()
+  const activeBranchId = useSessionStore((s) => s.activeBranchId)
+  if (!data) return false
+  if (data.user.is_platform_admin) return true
+  const narrowed = !!activeBranchId && Object.keys(data.branch_permissions ?? {}).length > 0
+  return data.permissions.includes('branches.access_all') && !narrowed
+}

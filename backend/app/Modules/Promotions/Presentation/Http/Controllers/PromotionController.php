@@ -13,6 +13,7 @@ use App\Modules\Promotions\Presentation\Http\Exports\PromotionReportExport;
 use App\Modules\Promotions\Presentation\Http\Exports\PromotionsExport;
 use App\Modules\Promotions\Presentation\Http\Requests\SavePromotionRequest;
 use App\Modules\Promotions\Presentation\Http\Support\PromotionPresenter;
+use App\Modules\Promotions\Presentation\Http\Support\TillPromotionAccess;
 use App\Modules\Shared\Infrastructure\Http\Exports\ListExporter;
 use App\Modules\Shared\Infrastructure\Http\Exports\RowSource;
 use App\Modules\Shared\Infrastructure\Http\Queries\ListQuery;
@@ -28,8 +29,8 @@ use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Promotions of the online store (E8b, web only). Viewing needs `promotions.view`, changes
- * `promotions.manage`.
+ * Promotions of the online store (E8b) and the till (POS1a). Viewing needs `promotions.view`,
+ * changes `promotions.manage`. MK-01: changing a till promotion also needs access to every branch.
  */
 class PromotionController
 {
@@ -91,30 +92,39 @@ class PromotionController
      * (order|products|categories|brands), target_ids[], min_subtotal?, max_discount?, trigger
      * (automatic|coupon), starts_at?, ends_at?, show_countdown?, is_active?, usage_limit?,
      * usage_limit_per_customer?` and, for coupon promotions, an optional first `coupon_code`.
-     * Combination errors are field errors (VALIDATION_FAILED).
+     * Combination errors are field errors (VALIDATION_FAILED). MK-01: `channels` with `till`
+     * needs access to every branch (403 otherwise).
      */
     public function store(SavePromotionRequest $request, SavePromotion $save): JsonResponse
     {
+        TillPromotionAccess::assert($request, null, $request->validated('channels'));
+
         return ApiResponse::created($this->presenter->detail($save(new Promotion, $request->promotionData())));
     }
 
     /**
      * Change a promotion
      *
-     * Any subset of the fields; `target_ids` replaces the targets.
+     * Any subset of the fields; `target_ids` replaces the targets. MK-01: a promotion that applies
+     * at the till, or a change adding `till`, needs access to every branch (403 otherwise).
      */
     public function update(SavePromotionRequest $request, Promotion $promotion, SavePromotion $save): JsonResponse
     {
+        TillPromotionAccess::assert($request, $promotion, $request->validated('channels'));
+
         return ApiResponse::success($this->presenter->detail($save($promotion, $request->promotionData())));
     }
 
     /**
      * Delete a promotion
      *
-     * Only when no order used it (`IN_USE` otherwise: deactivate it instead).
+     * Only when no order used it (`IN_USE` otherwise: deactivate it instead). MK-01: a till
+     * promotion needs access to every branch (403 otherwise).
      */
-    public function destroy(Promotion $promotion, DeletePromotion $delete): JsonResponse
+    public function destroy(Request $request, Promotion $promotion, DeletePromotion $delete): JsonResponse
     {
+        TillPromotionAccess::assert($request, $promotion);
+
         $delete($promotion);
 
         return ApiResponse::noContent();

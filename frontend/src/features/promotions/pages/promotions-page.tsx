@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Link } from 'react-router'
 import { PlusIcon, SearchIcon, TimerIcon } from 'lucide-react'
 import { ExportMenu } from '@/components/common/export-menu'
@@ -17,6 +16,7 @@ import { applicationRule, CHANNEL_LABELS, channelsOf, offerLabel, SCOPE_LABELS, 
 import { formatDateTime } from '@/features/web-orders/orders'
 import { translate, useI18n } from '@/i18n/use-i18n'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
+import { pageFrom, useListState, useUrlFilters } from '@/lib/use-url-filters'
 
 const ALL = 'all'
 
@@ -33,10 +33,13 @@ export function PromotionsPage() {
   const can = useCan()
   const timeZone = me.organization?.timezone
   const currency = me.organization?.base_currency
-  const [page, setPage] = useState(1)
-  const [search, setSearch] = useState('')
-  const [status, setStatus] = useState<PromotionState | typeof ALL>(ALL)
-  const [trigger, setTrigger] = useState<PromotionTrigger | typeof ALL>(ALL)
+  // MK-02: the filters live in the URL, so Back from a promotion shows the same list.
+  const [url, setUrl] = useUrlFilters({ q: '', status: ALL, trigger: ALL, page: '1' })
+  const search = url.q
+  const status: PromotionState | typeof ALL = (PROMOTION_STATES as readonly string[]).includes(url.status) ? url.status as PromotionState : ALL
+  const trigger: PromotionTrigger | typeof ALL = url.trigger === 'automatic' || url.trigger === 'coupon' ? url.trigger : ALL
+  const page = pageFrom(url.page)
+  const listState = useListState()
   const term = useDebouncedValue(search.trim(), 300)
   const filters = { search: term || undefined, status: status === ALL ? undefined : status, trigger: trigger === ALL ? undefined : trigger }
   const promotions = usePromotionsQuery({ page, ...filters })
@@ -52,7 +55,7 @@ export function PromotionsPage() {
             <ExportMenu list="promotions" query={filters} disabled={!promotions.data?.items.length} />
             {can('promotions.manage') && (
               <Button asChild>
-                <Link to="/promotions/new"><PlusIcon data-icon="inline-start" /> {t('promotions.new')}</Link>
+                <Link to="/promotions/new" state={listState}><PlusIcon data-icon="inline-start" /> {t('promotions.new')}</Link>
               </Button>
             )}
           </>
@@ -70,18 +73,12 @@ export function PromotionsPage() {
                 placeholder={t('promotions.searchPlaceholder')}
                 aria-label={t('promotions.search')}
                 value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value)
-                  setPage(1)
-                }}
+                onChange={(e) => setUrl({ q: e.target.value, page: '1' })}
               />
             </div>
             <Select
               value={status}
-              onValueChange={(v) => {
-                setStatus(v as PromotionState | typeof ALL)
-                setPage(1)
-              }}
+              onValueChange={(v) => setUrl({ status: v, page: '1' })}
             >
               <SelectTrigger aria-label={t('promotions.filter.status')} className="w-40"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -91,10 +88,7 @@ export function PromotionsPage() {
             </Select>
             <Select
               value={trigger}
-              onValueChange={(v) => {
-                setTrigger(v as PromotionTrigger | typeof ALL)
-                setPage(1)
-              }}
+              onValueChange={(v) => setUrl({ trigger: v, page: '1' })}
             >
               <SelectTrigger aria-label={t('promotions.filter.trigger')} className="w-44"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -134,7 +128,7 @@ export function PromotionsPage() {
                       return (
                         <TableRow key={p.id}>
                           <TableCell className="font-medium">
-                            <Link to={`/promotions/${p.id}`} className="hover:underline">{p.name}</Link>
+                            <Link to={`/promotions/${p.id}`} state={listState} className="hover:underline">{p.name}</Link>
                             {p.show_countdown && (
                               <span className="ml-2 inline-flex items-center gap-1 text-xs font-normal text-muted-foreground"><TimerIcon className="size-3" aria-hidden /> {t('promotions.flashSale')}</span>
                             )}
@@ -162,7 +156,7 @@ export function PromotionsPage() {
                   </TableBody>
                 </Table>
               </div>
-              <PaginationBar pagination={promotions.data.pagination} onPageChange={setPage} />
+              <PaginationBar pagination={promotions.data.pagination} onPageChange={(next) => setUrl({ page: String(next) })} />
             </>
           )}
         </CardContent>

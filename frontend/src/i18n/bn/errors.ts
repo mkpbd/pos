@@ -273,6 +273,7 @@ export const errors: Translations<typeof en> = {
   'errors.NO_SUBSCRIBERS': 'এই ক্যাম্পেইন পাঠানোর মতো কোনো কনফার্মড সাবস্ক্রাইবার নেই।',
   'errors.CONTENT_EMPTY': 'অসমর্থিত অংশ বাদ দেওয়ার পর উত্তরে কোনো লেখা থাকছে না।',
   'errors.CUSTOM_HTML_FORBIDDEN': 'কাস্টম HTML ব্যবহারের অনুমতি যাঁদের আছে, শুধু তাঁরাই ট্র্যাকিং কোড বদলাতে পারেন।',
+  'errors.TILL_PROMOTION_FORBIDDEN': 'সব ব্রাঞ্চে অ্যাক্সেস যাঁদের আছে, শুধু তাঁরাই টিলে চলা প্রমোশন বদলাতে পারেন।',
   'errors.CATEGORY_NOT_FOUND': 'বাছাই করা ক্যাটাগরিটি আর নেই।',
   'errors.MEDIA_NOT_FOUND': 'বাছাই করা একটি ছবি মিডিয়া লাইব্রেরিতে আর নেই।',
   'errors.INVALID_IMAGE': 'ফাইলটি পড়ার মতো ছবি নয় (JPEG, PNG, WebP, GIF বা AVIF, সর্বোচ্চ 5 MB)।',

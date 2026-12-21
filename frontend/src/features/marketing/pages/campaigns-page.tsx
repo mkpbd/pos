@@ -32,6 +32,7 @@ import { CAMPAIGN_STATUS, campaignDates, formatCount, formatPercent } from '@/fe
 import { errorMessage } from '@/i18n/api-errors'
 import { useI18n, useT } from '@/i18n/use-i18n'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
+import { useBackTo, useListState } from '@/lib/use-url-filters'
 
 function useArchive() {
   const t = useT()
@@ -54,9 +55,10 @@ function ByCampaignCard({ stats }: { stats: MarketingStats }) {
   const { t, money: formatMoney } = useI18n()
   const rows = stats.by_campaign
   const money = (v: string | null) => (v === null ? '—' : formatMoney(v))
+  const listState = useListState()
   const name = (r: CampaignRow) =>
     r.campaign ? (
-      <Link to={`/marketing/campaigns/${r.campaign.id}`} className="font-medium underline-offset-4 hover:underline">{r.campaign.name}</Link>
+      <Link to={`/marketing/campaigns/${r.campaign.id}`} state={listState} className="font-medium underline-offset-4 hover:underline">{r.campaign.name}</Link>
     ) : (
       <span className="text-muted-foreground">{t('marketing.source.direct')}</span>
     )
@@ -140,7 +142,9 @@ export function CampaignsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const status: CampaignStatus = searchParams.get('status') === 'archived' ? 'archived' : 'active'
   const page = Math.max(1, Number(searchParams.get('page')) || 1)
-  const [search, setSearch] = useState('')
+  // MK-02: the search is in the URL too, and links pass the list's address so Back returns to it.
+  const search = searchParams.get('q') ?? ''
+  const listState = useListState()
   const term = useDebouncedValue(search.trim())
   const campaigns = useCampaignsQuery({ page, status, ...(term ? { search: term } : {}) })
   const archive = useArchive()
@@ -177,8 +181,7 @@ export function CampaignsPage() {
             className="w-full sm:max-w-xs"
             value={search}
             onChange={(e) => {
-              setSearch(e.target.value)
-              if (page !== 1) update({ page: null })
+              update({ q: e.target.value === '' ? null : e.target.value, page: null })
             }}
           />
         </div>
@@ -210,7 +213,7 @@ export function CampaignsPage() {
                   {rows.map((c) => (
                     <TableRow key={c.id}>
                       <TableCell>
-                        <Link to={`/marketing/campaigns/${c.id}`} className="font-medium underline-offset-4 hover:underline">{c.name}</Link>
+                        <Link to={`/marketing/campaigns/${c.id}`} state={listState} className="font-medium underline-offset-4 hover:underline">{c.name}</Link>
                         <div className="font-mono text-xs text-muted-foreground">{c.utm_campaign}</div>
                       </TableCell>
                       <TableCell className="hidden text-sm md:table-cell">
@@ -227,7 +230,7 @@ export function CampaignsPage() {
                       <TableCell className="hidden text-right font-mono lg:table-cell">{formatCount(c.short_links_count ?? 0)}</TableCell>
                       <TableCell>
                         <div className="flex justify-end gap-1">
-                          <Button variant="outline" size="sm" onClick={() => navigate(`/marketing/campaigns/${c.id}`)}>{t('marketing.campaigns.results')}</Button>
+                          <Button variant="outline" size="sm" onClick={() => navigate(`/marketing/campaigns/${c.id}`, { state: listState })}>{t('marketing.campaigns.results')}</Button>
                           {canManage && (
                             <>
                               <Button variant="ghost" size="icon-sm" aria-label={t('marketing.editOf', { name: c.name })} onClick={() => setEditing(c)}><PencilIcon /></Button>
@@ -253,7 +256,7 @@ export function CampaignsPage() {
           key={editing === 'new' ? 'new' : editing.id}
           campaign={editing === 'new' ? null : editing}
           onClose={() => setEditing(null)}
-          onSaved={(saved) => editing === 'new' && navigate(`/marketing/campaigns/${saved.id}`)}
+          onSaved={(saved) => editing === 'new' && navigate(`/marketing/campaigns/${saved.id}`, { state: listState })}
         />
       )}
     </div>
@@ -272,6 +275,7 @@ export function CampaignPage() {
   const archive = useArchive()
   const [editing, setEditing] = useState(false)
   const [newLink, setNewLink] = useState(false)
+  const back = useBackTo('/marketing/campaigns')
 
   if (campaign.isPending) return <LoadingState rows={6} label={t('marketing.loadingCampaign')} />
   if (campaign.error) return <ErrorState error={campaign.error} onRetry={() => void campaign.refetch()} />
@@ -284,7 +288,7 @@ export function CampaignPage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
-            <Button asChild variant="ghost" size="icon" aria-label={t('marketing.campaigns.back')}><Link to="/marketing/campaigns"><ArrowLeftIcon /></Link></Button>
+            <Button asChild variant="ghost" size="icon" aria-label={t('marketing.campaigns.back')}><Link to={back}><ArrowLeftIcon /></Link></Button>
             <h1 className="font-heading text-2xl font-semibold tracking-tight">{c.name}</h1>
             <Badge variant={badge.variant}>{badge.label}</Badge>
           </div>

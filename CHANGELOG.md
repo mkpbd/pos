@@ -4,6 +4,13 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Marketing, Promotions & Reviews: audit fixes, module 13 (MK-01 – MK-02)
+
+From the module audit `docs/audit/modules/marketing-audit.md`.
+
+- **Till promotions need access to every branch (MK-01).** A promotion offered at the till applies at every branch's till, so creating one, changing or deleting it (adding or removing the till included) and changing its coupon codes now needs access to every branch: 403 `TILL_PROMOTION_FORBIDDEN` otherwise. Before, a manager limited to one branch could put, say, 90 % off every branch's counter sales. Online-only promotions are unchanged. In the editor such users see till promotions read-only with a note, and the *Till* box is disabled with the reason. The built-in Online Store Manager has no `branches.access_all`: grant it to managers who run till promotions.
+- **Promotion, campaign and newsletter lists keep their filters (MK-02).** The promotions list keeps its search, status, trigger and page in the address, the campaigns list its search (status and page already were), and the newsletter list its page. The back links of a promotion, a campaign and a newsletter campaign return to the list as it was, also after switching tabs, changing a campaign's period or creating one.
+
 ### Online store (admin): audit fixes, module 12 (OS-01 – OS-02)
 
 From the module audit `docs/audit/modules/online-store-audit.md`.

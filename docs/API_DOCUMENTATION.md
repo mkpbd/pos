@@ -992,6 +992,8 @@ Staff endpoints (`auth:sanctum` + `tenant`; ids of another organization → 404)
 
 Organization Admin holds `promotions.*` through `*`; Online Store Manager already had `promotions.*` (ADR-016). Existing databases: `php artisan pos:permissions:sync`.
 
+**Till promotions (MK-01).** Promotions have no branch: one whose `channels` include `till` (POS1a) applies at every branch's till. So for a user who cannot access every branch (no org-wide `branches.access_all`, or narrowed to the active branch by a branch role), these answer **403 `TILL_PROMOTION_FORBIDDEN`** ("Only someone with access to every branch can change promotions that apply at the till."): POST `/promotions` with `till` in `channels`; PATCH or DELETE `/promotions/{id}` of a promotion that has `till`, or a PATCH adding it; POST `/promotions/{id}/coupons`, PATCH and DELETE `/coupons/{id}` of such a promotion. Online-only promotions are unchanged, and reading stays open to `promotions.view`. The built-in Online Store Manager has no `branches.access_all`: grant it (user permission overrides) to let a manager run till promotions.
+
 Example — a guest cart with the flash sale "Juice week" (10 % off Pran) and the coupon `WELCOME50` (50 off orders from 500), exclusive tax mode, 15 % VAT on this product (tax is computed after the discounts):
 
 ```http

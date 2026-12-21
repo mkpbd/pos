@@ -6,6 +6,7 @@ use App\Modules\Promotions\Application\Actions\ManageCoupons;
 use App\Modules\Promotions\Infrastructure\Models\Coupon;
 use App\Modules\Promotions\Infrastructure\Models\Promotion;
 use App\Modules\Promotions\Presentation\Http\Support\PromotionPresenter;
+use App\Modules\Promotions\Presentation\Http\Support\TillPromotionAccess;
 use App\Modules\Shared\Infrastructure\Http\Queries\ListQuery;
 use App\Modules\Shared\Infrastructure\Http\Responses\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -14,6 +15,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * Codes of coupon promotions. Viewing needs `promotions.view`, changes `promotions.manage`.
+ * MK-01: changing the codes of a till promotion also needs access to every branch (403 otherwise).
  */
 class CouponController
 {
@@ -40,6 +42,7 @@ class CouponController
      */
     public function store(Request $request, Promotion $promotion, ManageCoupons $coupons): JsonResponse
     {
+        TillPromotionAccess::assert($request, $promotion);
         $data = $request->validate([
             'code' => ['required_without:generate', 'prohibits:generate', 'string', 'max:40'],
             'generate' => ['required_without:code', 'integer', 'min:1', 'max:'.ManageCoupons::MAX_GENERATE],
@@ -62,6 +65,7 @@ class CouponController
      */
     public function update(Request $request, Coupon $coupon, ManageCoupons $coupons): JsonResponse
     {
+        TillPromotionAccess::assert($request, $coupon->promotion);
         $data = $request->validate([
             'is_active' => ['sometimes', 'boolean'],
             'usage_limit' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:1000000000'],
@@ -81,8 +85,10 @@ class CouponController
      *
      * Unused codes only (`IN_USE` otherwise: deactivate it instead).
      */
-    public function destroy(Coupon $coupon, ManageCoupons $coupons): JsonResponse
+    public function destroy(Request $request, Coupon $coupon, ManageCoupons $coupons): JsonResponse
     {
+        TillPromotionAccess::assert($request, $coupon->promotion);
+
         $coupons->delete($coupon);
 
         return ApiResponse::noContent();

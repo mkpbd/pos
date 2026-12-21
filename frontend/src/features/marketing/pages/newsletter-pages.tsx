@@ -28,6 +28,7 @@ import { MarketingHeader } from '@/features/marketing/components/marketing-heade
 import { errorMessage } from '@/i18n/api-errors'
 import type { AdminMessageKey } from '@/i18n/types'
 import { useI18n, useT } from '@/i18n/use-i18n'
+import { pageFrom, useBackTo, useListState, useUrlFilters } from '@/lib/use-url-filters'
 import { fieldErrorMap } from '@/lib/forms'
 
 /** BD2b: newsletter e-mails to confirmed subscribers (cms.manage, like the subscriber list). */
@@ -55,7 +56,10 @@ function SubscriberSummaryLine() {
 export function NewsletterCampaignsPage() {
   const { t, date: formatDate } = useI18n()
   const date = (iso: string | null) => (iso ? formatDate(iso) : '—')
-  const [page, setPage] = useState(1)
+  // MK-02: the page is in the URL, and links pass the list's address so Back returns to it.
+  const [url, setUrl] = useUrlFilters({ page: '1' })
+  const page = pageFrom(url.page)
+  const listState = useListState()
   const campaigns = useNewsletterCampaignsQuery(page)
 
   return (
@@ -63,7 +67,7 @@ export function NewsletterCampaignsPage() {
       <MarketingHeader
         actions={
           <Button asChild>
-            <Link to="/marketing/newsletter/new"><PlusIcon data-icon="inline-start" /> {t('marketing.newCampaign')}</Link>
+            <Link to="/marketing/newsletter/new" state={listState}><PlusIcon data-icon="inline-start" /> {t('marketing.newCampaign')}</Link>
           </Button>
         }
       />
@@ -94,7 +98,7 @@ export function NewsletterCampaignsPage() {
                 <TableBody>
                   {campaigns.data.items.map((c) => (
                     <TableRow key={c.id}>
-                      <TableCell><Link to={`/marketing/newsletter/${c.id}`} className="font-medium underline-offset-4 hover:underline">{c.subject}</Link></TableCell>
+                      <TableCell><Link to={`/marketing/newsletter/${c.id}`} state={listState} className="font-medium underline-offset-4 hover:underline">{c.subject}</Link></TableCell>
                       <TableCell><Badge variant={STATUS[c.status]?.variant ?? 'outline'}>{STATUS[c.status] ? t(STATUS[c.status].label) : c.status}</Badge></TableCell>
                       <TableCell className="text-right tabular-nums">{c.status === 'draft' ? '—' : `${c.sent_count} / ${c.recipients_count}`}</TableCell>
                       <TableCell className="hidden text-sm whitespace-nowrap text-muted-foreground md:table-cell">{date(c.sent_at ?? c.updated_at)}</TableCell>
@@ -102,7 +106,7 @@ export function NewsletterCampaignsPage() {
                   ))}
                 </TableBody>
               </Table>
-              <PaginationBar pagination={campaigns.data.pagination} onPageChange={setPage} />
+              <PaginationBar pagination={campaigns.data.pagination} onPageChange={(next) => setUrl({ page: String(next) })} />
             </>
           )}
         </CardContent>
@@ -125,6 +129,7 @@ export function NewsletterCampaignPage() {
 }
 
 function CampaignEditor({ campaign }: { campaign?: NewsletterCampaign }) {
+  const back = useBackTo('/marketing/newsletter')
   const { t, dateTime } = useI18n()
   const navigate = useNavigate()
   const save = useSaveNewsletterCampaignMutation(campaign?.id)
@@ -148,7 +153,7 @@ function CampaignEditor({ campaign }: { campaign?: NewsletterCampaign }) {
       {
         onSuccess: (saved) => {
           toast.success(t('marketing.newsletter.draftSaved'))
-          if (!campaign) navigate(`/marketing/newsletter/${saved.id}`, { replace: true })
+          if (!campaign) navigate(`/marketing/newsletter/${saved.id}`, { replace: true, state: { back } })
         },
         onError: (error) => setErrors(fieldErrorMap(error)),
       },
@@ -158,7 +163,7 @@ function CampaignEditor({ campaign }: { campaign?: NewsletterCampaign }) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-2">
-        <Button asChild variant="ghost" size="icon" aria-label={t('marketing.newsletter.back')}><Link to="/marketing/newsletter"><ArrowLeftIcon /></Link></Button>
+        <Button asChild variant="ghost" size="icon" aria-label={t('marketing.newsletter.back')}><Link to={back}><ArrowLeftIcon /></Link></Button>
         <h1 className="font-heading text-2xl font-semibold tracking-tight">{campaign ? campaign.subject : t('marketing.newsletter.newTitle')}</h1>
         <Badge variant={status?.variant ?? 'outline'}>{status ? t(status.label) : campaign?.status}</Badge>
       </div>
@@ -218,6 +223,7 @@ function CampaignEditor({ campaign }: { campaign?: NewsletterCampaign }) {
 }
 
 function DeleteDraft({ id }: { id: string }) {
+  const back = useBackTo('/marketing/newsletter')
   const t = useT()
   const navigate = useNavigate()
   const remove = useDeleteNewsletterCampaignMutation()
@@ -237,7 +243,7 @@ function DeleteDraft({ id }: { id: string }) {
           remove.mutate(id, {
             onSuccess: () => {
               toast.success(t('marketing.newsletter.draftDeleted'))
-              navigate('/marketing/newsletter')
+              navigate(back)
             },
             onError: (e) => toast.error(errorMessage(e)),
           })

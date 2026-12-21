@@ -276,6 +276,7 @@ export const errors = {
   'errors.NO_SUBSCRIBERS': 'There are no confirmed subscribers to send this campaign to.',
   'errors.CONTENT_EMPTY': 'The answer has no text left after removing unsupported content.',
   'errors.CUSTOM_HTML_FORBIDDEN': 'Only people allowed to use custom HTML can change the tracking code.',
+  'errors.TILL_PROMOTION_FORBIDDEN': 'Only someone with access to every branch can change promotions that apply at the till.',
   'errors.CATEGORY_NOT_FOUND': 'The selected category no longer exists.',
   'errors.MEDIA_NOT_FOUND': 'A selected image no longer exists in the media library.',
   'errors.INVALID_IMAGE': 'The file is not a readable image (JPEG, PNG, WebP, GIF or AVIF up to 5 MB).',

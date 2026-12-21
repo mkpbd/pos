@@ -1,7 +1,10 @@
 import type { Coupon, Promotion, PromotionRow, Redemption } from '@/features/promotions/api'
 import { makeCurrentUser } from '@/test/fixtures'
 
-export const promotionManager = () => makeCurrentUser({ permissions: ['promotions.view', 'promotions.manage', 'products.view', 'web_orders.view', 'storefront.view'] })
+// MK-01: acts for every branch (may change till promotions).
+export const promotionManager = () => makeCurrentUser({ permissions: ['promotions.view', 'promotions.manage', 'products.view', 'web_orders.view', 'storefront.view', 'branches.access_all'] })
+/** MK-01: an Online Store Manager without branches.access_all: online promotions only. */
+export const branchPromotionManager = () => makeCurrentUser({ permissions: ['promotions.view', 'promotions.manage', 'products.view', 'web_orders.view', 'storefront.view'] })
 export const promotionViewer = () => makeCurrentUser({ permissions: ['promotions.view'] })
 
 export const promotionRow = (overrides: Partial<PromotionRow> = {}): PromotionRow => ({
