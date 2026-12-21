@@ -14,6 +14,7 @@ Templates for a single Linux server (Ubuntu/Debian paths). [docs/DEPLOYMENT_GUID
 | `systemd/pos-scheduler.service` + `.timer` | `/etc/systemd/system/` | `schedule:run` every minute — **or** the cron file |
 | `cron/pos` | `/etc/cron.d/pos` | `schedule:run` every minute |
 | `scripts/release.sh` | run from a checkout or copy to the server | Builds a release beside the live one, migrates, switches atomically, restarts workers; `--rollback` |
+| `scripts/fix-migrations.sh` | run on the server when `migrate` stops on a migration that is not POS code | Backs up the database, moves stray migration files aside, moves tables no POS migration creates to the schema `stray_tables` (after you type y), then migrates; drops nothing |
 
 Pick one consistent set: **Supervisor workers + cron** (simplest), or **systemd workers + systemd timer**. Never two schedulers (tasks would run twice) or two worker managers. With nightly backups on (`POS_BACKUP_ENABLED=true`) prefer cron: the timer does not start a new `schedule:run` while the 02:00 backup is still running inside the previous one, so the every-minute tasks wait for it.
 

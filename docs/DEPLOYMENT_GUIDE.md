@@ -429,6 +429,7 @@ npm run build                   # publish frontend/dist
 - Application connects as a non-superuser role that owns the schema; a separate read-only role for reporting replicas (optional).
 - Run migrations before switching traffic; migrations must be backward compatible with the previous release (expand → migrate → contract).
 - For a large or busy database, also keep WAL archiving / managed point-in-time recovery from your PostgreSQL host — the nightly dump below is a whole-database copy once a day, not a replacement for point-in-time recovery.
+- **`migrate` stops on a migration that is not POS code** (for example a `create_posts_table` from another project copied onto the server): run `bash deploy/scripts/fix-migrations.sh`. It backs up the database with `pg_dump`, moves migration files git does not know about to `../stray-migrations/`, lists tables no POS migration creates and migration rows without a file, and after you type `y` moves those tables to the schema `stray_tables` (the rows are kept in `stray_tables.removed_migration_rows`), all in one transaction. Then it runs `migrate --force` and checks nothing is pending. Nothing is dropped: `ALTER TABLE stray_tables.<name> SET SCHEMA public;` puts a table back. Only when the app has run well for a while, and with the backup at hand, does `DROP SCHEMA stray_tables CASCADE;` remove them for good.
 
 ## Backups and restore (G1b)
 

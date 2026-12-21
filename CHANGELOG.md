@@ -4,6 +4,10 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Deployment: repair script for stray migrations and tables
+
+- **`deploy/scripts/fix-migrations.sh`** for a server whose `php artisan migrate` stops on a migration that is not POS code (seen with a `create_posts_table` from another project). It backs up the database, moves such migration files aside, lists tables no POS migration creates and migration rows without a file, and after a typed `y` moves those tables to the schema `stray_tables` in one transaction. Nothing is dropped: `ALTER TABLE stray_tables.<name> SET SCHEMA public;` puts a table back. Then it migrates and checks nothing is pending. See *Database* in `docs/DEPLOYMENT_GUIDE.md`.
+
 ### Customers, Loyalty & Gift cards: audit fixes, module 6 (CL-01 – CL-04)
 
 From the module audit `docs/audit/modules/customers-loyalty-audit.md`.
