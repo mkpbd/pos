@@ -1,0 +1,335 @@
+
+ RUN  v5.0.5 D:/Learning/pos/frontend
+
+ ❯ src/storefront/storefront-checkout.test.tsx (28 tests | 1 failed) 31002ms
+   ❯ delivery areas and weight (BD2a) (1)
+     × has the shopper choose an area of the district and explains the fee it adds 5872ms
+Not implemented: navigation to another Document
+Could not parse CSS stylesheet
+Could not parse CSS stylesheet
+Not implemented: Window's focus() method
+Not implemented: Window's focus() method
+Not implemented: Window's focus() method
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/storefront/storefront-checkout.test.tsx > delivery areas and weight (BD2a) > has the shopper choose an area of the district and explains the fee it adds
+TestingLibraryElementError: Unable to find an element with the text: Please choose your area or thana.. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<body
+  style=""
+>
+  <div>
+    <div
+      class="sf-frame flex min-h-screen flex-col"
+    >
+      <a
+        class="sr-only z-50 bg-sf-surface px-4 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+        href="#main"
+      >
+        Skip to content
+      </a>
+      <header
+        class="z-40 bg-sf-surface shadow-sm sticky top-0"
+        data-testid="site-header"
+      >
+        <div
+          class="mx-auto flex max-w-sf items-center justify-between gap-2 px-4 py-3 sm:gap-4 lg:gap-10 lg:py-5"
+        >
+          <a
+            aria-label="Berry Kids home"
+            class="flex min-w-0 items-center"
+            data-discover="true"
+            href="/"
+          >
+            <span
+              class="truncate font-heading text-xl sm:text-2xl lg:text-3xl font-extrabold text-sf-accent"
+            >
+              Berry Kids
+            </span>
+          </a>
+          <form
+            aria-label="Products"
+            class="relative hidden max-w-xl flex-1 lg:block"
+            role="search"
+          >
+            <label
+              class="sr-only"
+              for="_r_hi_-input"
+            >
+              Search products
+            </label>
+            <div
+              class="flex h-11 items-center rounded-sf-button border-2 border-sf-border bg-sf-surface pl-5 focus-within:border-sf-accent"
+            >
+              <input
+                aria-autocomplete="list"
+                aria-controls="_r_hi_-list"
+                aria-expanded="false"
+                autocomplete="off"
+                class="h-full min-w-0 flex-1 bg-transparent text-sm text-sf-heading outline-none placeholder:text-sf-text [&::-webkit-search-cancel-button]:hidden"
+                enterkeyhint="search"
+                id="_r_hi_-input"
+                maxlength="100"
+                placeholder="Search products…"
+                role="combobox"
+                type="search"
+                value=""
+              />
+              <button
+                aria-label="Search"
+                class="m-1 grid size-8 shrink-0 place-items-center rounded-sf-button bg-sf-accent text-sf-accent-foreground transition hover:brightness-110"
+                type="submit"
+              >
+                <svg
+                  aria-hidden="true"
+                  class="lucide lucide-search size-4"
+                  fill="none"
+                  height="24"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  width="24"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="m21 21-4.34-4.34"
+                  />
+                  <circle
+                    cx="11"
+                    cy="11"
+                    r="8"
+                  />
+                </svg>
+              </button>
+            </div>
+            <div
+              class="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-sf-card border bg-sf-surface py-2 shadow-xl hidden"
+              data-testid="search-suggestions"
+            >
+              <ul
+                aria-label="Suggestions"
+                class="max-h-[70vh] overflow-y-auto"
+                id="_r_hi_-list"
+                role="listbox"
+              />
+              <p
+                class="px-4 py-1 text-sm"
+              >
+                Searching…
+              </p>
+            </div>
+            <p
+              class="sr-only"
+              role="status"
+            />
+          </form>
+          <div
+            class="flex shrink-0 items-center gap-0.5 sm:gap-1"
+          >
+            <button
+              aria-controls="mobile-search"
+              aria-expanded="false"
+              aria-label="Open search"
+              class="grid size-10 place-items-center rounded-md text-sf-heading hover:bg-sf-canvas lg:hidden"
+              type="button"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-search size-6"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="m21 21-4.34-4.34"
+                />
+                <circle
+                  cx="11"
+                  cy="11"
+                  r="8"
+                />
+              </svg>
+            </button>
+            <div
+              class="flex items-center gap-0.5 sm:gap-1"
+            ...
+
+Ignored nodes: comments, script, style
+<body
+  style=""
+>
+  <div>
+    <div
+      class="sf-frame flex min-h-screen flex-col"
+    >
+      <a
+        class="sr-only z-50 bg-sf-surface px-4 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+        href="#main"
+      >
+        Skip to content
+      </a>
+      <header
+        class="z-40 bg-sf-surface shadow-sm sticky top-0"
+        data-testid="site-header"
+      >
+        <div
+          class="mx-auto flex max-w-sf items-center justify-between gap-2 px-4 py-3 sm:gap-4 lg:gap-10 lg:py-5"
+        >
+          <a
+            aria-label="Berry Kids home"
+            class="flex min-w-0 items-center"
+            data-discover="true"
+            href="/"
+          >
+            <span
+              class="truncate font-heading text-xl sm:text-2xl lg:text-3xl font-extrabold text-sf-accent"
+            >
+              Berry Kids
+            </span>
+          </a>
+          <form
+            aria-label="Products"
+            class="relative hidden max-w-xl flex-1 lg:block"
+            role="search"
+          >
+            <label
+              class="sr-only"
+              for="_r_hi_-input"
+            >
+              Search products
+            </label>
+            <div
+              class="flex h-11 items-center rounded-sf-button border-2 border-sf-border bg-sf-surface pl-5 focus-within:border-sf-accent"
+            >
+              <input
+                aria-autocomplete="list"
+                aria-controls="_r_hi_-list"
+                aria-expanded="false"
+                autocomplete="off"
+                class="h-full min-w-0 flex-1 bg-transparent text-sm text-sf-heading outline-none placeholder:text-sf-text [&::-webkit-search-cancel-button]:hidden"
+                enterkeyhint="search"
+                id="_r_hi_-input"
+                maxlength="100"
+                placeholder="Search products…"
+                role="combobox"
+                type="search"
+                value=""
+              />
+              <button
+                aria-label="Search"
+                class="m-1 grid size-8 shrink-0 place-items-center rounded-sf-button bg-sf-accent text-sf-accent-foreground transition hover:brightness-110"
+                type="submit"
+              >
+                <svg
+                  aria-hidden="true"
+                  class="lucide lucide-search size-4"
+                  fill="none"
+                  height="24"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  width="24"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="m21 21-4.34-4.34"
+                  />
+                  <circle
+                    cx="11"
+                    cy="11"
+                    r="8"
+                  />
+                </svg>
+              </button>
+            </div>
+            <div
+              class="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-sf-card border bg-sf-surface py-2 shadow-xl hidden"
+              data-testid="search-suggestions"
+            >
+              <ul
+                aria-label="Suggestions"
+                class="max-h-[70vh] overflow-y-auto"
+                id="_r_hi_-list"
+                role="listbox"
+              />
+              <p
+                class="px-4 py-1 text-sm"
+              >
+                Searching…
+              </p>
+            </div>
+            <p
+              class="sr-only"
+              role="status"
+            />
+          </form>
+          <div
+            class="flex shrink-0 items-center gap-0.5 sm:gap-1"
+          >
+            <button
+              aria-controls="mobile-search"
+              aria-expanded="false"
+              aria-label="Open search"
+              class="grid size-10 place-items-center rounded-md text-sf-heading hover:bg-sf-canvas lg:hidden"
+              type="button"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-search size-6"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="m21 21-4.34-4.34"
+                />
+                <circle
+                  cx="11"
+                  cy="11"
+                  r="8"
+                />
+              </svg>
+            </button>
+            <div
+              class="flex items-center gap-0.5 sm:gap-1"
+            ...
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/storefront/storefront-checkout.test.tsx:626:25
+
+    624|     await waitForReady()
+    625|     await user.click(placeButton())
+    626|     expect(await screen.findByText('Please choose your area or thana.'…
+       |                         ^
+    627|     expect(places).toHaveLength(0)
+    628|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+ Test Files  1 failed | 552 passed | 1 skipped (554)
+      Tests  1 failed | 4355 passed | 3 skipped (4359)
+   Start at  12:35:20
+   Duration  234.29s (tests 50%, environment 27%, import 16%, setup 5%, transform 1%)
+
+Environment  jsdom was created 554 times · 928.93s total, 27% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+

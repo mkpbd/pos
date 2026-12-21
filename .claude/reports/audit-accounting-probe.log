@@ -1,0 +1,7 @@
+{"tool":"phpunit","result":"passed","tests":1,"passed":1,"assertions":2,"duration_ms":3799}
+
+A0 guarded already: mappings=403 reconciliations=403
+A3 opening balances status=201 
+A2 journal without branch status=201 branch=null own_view=404
+A1 settings(lock date) status=200 locked_through=2026-12-20
+A4 chart edit status=201

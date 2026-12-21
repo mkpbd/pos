@@ -1,0 +1,7 @@
+
+> frontend@0.0.0 lint
+> oxlint
+
+src/features/products/components/attribute-picks.tsx:11:17: warning react(only-export-components): Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components.
+src/features/products/components/attribute-picks.tsx:17:17: warning react(only-export-components): Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components.
+src/features/store-builder/inspector/content-forms.tsx:477:17: warning react(only-export-components): Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components.
