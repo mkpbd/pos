@@ -43,4 +43,10 @@ interface UserDirectory
      * @return array<string, string>
      */
     public function names(string $organizationId, array $userIds): array;
+
+    /**
+     * Whether the user holds the Organization Admin role in the organization (HR-01: the one
+     * approver who may approve their own leave).
+     */
+    public function isOrganizationAdmin(string $organizationId, string $userId): bool;
 }

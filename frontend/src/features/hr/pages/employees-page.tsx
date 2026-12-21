@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { pageFrom, useListState, useUrlFilters } from '@/lib/use-url-filters'
 import { PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ExportMenu } from '@/components/common/export-menu'
@@ -105,12 +106,12 @@ export function EmployeesPage() {
   const canManage = can('hr.manage')
   const showSalary = can('payroll.view')
   const money = useMoney()
-  const [page, setPage] = useState(1)
-  const [branchId, setBranchId] = useState('')
-  const [departmentId, setDepartmentId] = useState(ALL)
-  const [designationId, setDesignationId] = useState(ALL)
-  const [status, setStatus] = useState<EmployeeStatus | typeof ALL>('active')
-  const [search, setSearch] = useState('')
+  // HR-02: the filters live in the URL, so Back from an employee shows the same list.
+  const [url, setUrl] = useUrlFilters({ branch: '', department: ALL, designation: ALL, status: 'active', q: '', page: '1' })
+  const { branch: branchId, department: departmentId, designation: designationId, q: search } = url
+  const status: EmployeeStatus | typeof ALL = url.status === ALL || (EMPLOYEE_STATUSES as readonly string[]).includes(url.status) ? url.status as EmployeeStatus | typeof ALL : 'active'
+  const page = pageFrom(url.page)
+  const listState = useListState()
   const [creating, setCreating] = useState(false)
   const [units, setUnits] = useState<OrgUnitKind | null>(null)
   const term = useDebouncedValue(search.trim())
@@ -124,7 +125,7 @@ export function EmployeesPage() {
     search: term || undefined,
   }
   const { data, error, isPending, refetch } = useEmployeesQuery({ page, ...filters })
-  const reset = <T,>(setter: (v: T) => void) => (v: T) => { setter(v); setPage(1) }
+  const filter = (key: 'branch' | 'department' | 'designation' | 'status' | 'q') => (value: string) => setUrl({ [key]: value, page: '1' })
 
   return (
     <HrPage
@@ -140,29 +141,29 @@ export function EmployeesPage() {
       }
     >
       <div className="flex flex-wrap items-end gap-3">
-        <BranchSelect all value={branchId} onChange={reset(setBranchId)} label={t('hr.filter.branch')} />
-        <Select value={departmentId} onValueChange={reset(setDepartmentId)}>
+        <BranchSelect all value={branchId} onChange={filter('branch')} label={t('hr.filter.branch')} />
+        <Select value={departmentId} onValueChange={filter('department')}>
           <SelectTrigger className="w-44" aria-label={t('hr.filter.department')}><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>{t('hr.filter.allDepartments')}</SelectItem>
             {(departments.data ?? []).map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Select value={designationId} onValueChange={reset(setDesignationId)}>
+        <Select value={designationId} onValueChange={filter('designation')}>
           <SelectTrigger className="w-44" aria-label={t('hr.filter.designation')}><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>{t('hr.filter.allDesignations')}</SelectItem>
             {(designations.data ?? []).map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Select value={status} onValueChange={reset((v: string) => setStatus(v as EmployeeStatus))}>
+        <Select value={status} onValueChange={filter('status')}>
           <SelectTrigger className="w-40" aria-label={t('hr.filter.status')}><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>{t('hr.filter.allStatuses')}</SelectItem>
             {EMPLOYEE_STATUSES.map((s) => <SelectItem key={s} value={s}>{t(`hr.employeeStatus.${s}`)}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Input aria-label={t('hr.employees.search')} placeholder={t('hr.employees.searchPlaceholder')} className="max-w-xs" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
+        <Input aria-label={t('hr.employees.search')} placeholder={t('hr.employees.searchPlaceholder')} className="max-w-xs" value={search} onChange={(e) => filter('q')(e.target.value)} />
       </div>
 
       {isPending ? (
@@ -190,7 +191,7 @@ export function EmployeesPage() {
                 {data.items.map((e) => (
                   <TableRow key={e.id}>
                     <TableCell>
-                      <Link to={`/hr/employees/${e.id}`} className="font-medium hover:underline">{e.name}</Link>
+                      <Link to={`/hr/employees/${e.id}`} state={listState} className="font-medium hover:underline">{e.name}</Link>
                       <div className="font-mono text-xs text-muted-foreground">{e.code}{e.department?.name ? ` · ${e.department.name}` : ''}</div>
                     </TableCell>
                     <TableCell className="hidden text-sm md:table-cell">{e.branch.name}</TableCell>
@@ -204,7 +205,7 @@ export function EmployeesPage() {
               </TableBody>
             </Table>
           </div>
-          <PaginationBar pagination={data.pagination} onPageChange={setPage} />
+          <PaginationBar pagination={data.pagination} onPageChange={(p) => setUrl({ page: String(p) })} />
         </>
       )}
 

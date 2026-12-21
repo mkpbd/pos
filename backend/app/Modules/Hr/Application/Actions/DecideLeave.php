@@ -14,6 +14,7 @@ use App\Modules\Shared\Application\Contracts\AuditTrail;
 use App\Modules\Shared\Application\Contracts\TenantUser;
 use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
 use App\Modules\Shared\Domain\ValueObjects\Decimal;
+use App\Modules\Users\Application\Contracts\UserDirectory;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Auth\Access\Authorizable;
 use Illuminate\Support\Facades\DB;
@@ -34,11 +35,13 @@ class DecideLeave
         private readonly OrganizationDate $today,
         private readonly HrNotifier $notifier,
         private readonly AuditTrail $audit,
+        private readonly UserDirectory $users,
     ) {}
 
     public function approve(TenantUser&Authorizable $actor, LeaveRequest $request, ?string $note): LeaveRequest
     {
         $employee = $this->approverOf($actor, $request);
+        $this->refuseSelfApproval($actor, $employee);
 
         return DB::transaction(function () use ($actor, $request, $employee, $note) {
             $request = $this->lockPending($request, $employee);
@@ -115,6 +118,21 @@ class DecideLeave
         }
 
         return $employee;
+    }
+
+    /**
+     * HR-01: someone else approves a manager's own leave; only the Organization Admin, who has
+     * nobody above them, may approve their own.
+     *
+     * @throws BusinessRuleViolation SELF_APPROVAL
+     */
+    private function refuseSelfApproval(TenantUser $actor, Employee $employee): void
+    {
+        $actorId = (string) $actor->getAuthIdentifier();
+        if ($employee->user_id !== null && $employee->user_id === $actorId
+            && ! $this->users->isOrganizationAdmin($employee->organization_id, $actorId)) {
+            throw new BusinessRuleViolation('SELF_APPROVAL', 'You cannot approve your own leave; someone else must approve it.');
+        }
     }
 
     private function lockPending(LeaveRequest $request, Employee $employee): LeaveRequest

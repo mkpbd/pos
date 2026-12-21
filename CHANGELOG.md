@@ -4,6 +4,13 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### HR & Payroll: audit fixes, module 10 (HR-01 – HR-02)
+
+From the module audit `docs/audit/modules/hr-payroll-audit.md`.
+
+- **Nobody approves their own leave, except the Organization Admin (HR-01).** A Branch Manager (or anyone with `leave.approve`) approving a leave request for their own linked employee record now gets 422 `SELF_APPROVAL`; someone else must approve it. The Organization Admin keeps approving their own, as nobody is above them. Rejecting one's own request still works. Leave rows carry `can_approve`, and the leave list hides Approve where it is false. Purchasing and payroll already had a self-approval rule. `UserDirectory` gains `isOrganizationAdmin()`.
+- **Employee and payroll-run lists keep their filters in the URL (HR-02).** Back from an employee or a payroll run restores branch, department, designation, status, search and page (employees) or branch, month, kind, status and page (payroll runs); the detail pages' back arrows return to the filtered list.
+
 ### Reports, Dashboard & AI: audit fixes, module 9 (RD-01 – RD-02)
 
 From the module audit `docs/audit/modules/reports-dashboard-ai-audit.md`. Frontend only; no API change.

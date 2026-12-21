@@ -2592,13 +2592,13 @@ Admin endpoints are under `/storefront/builder` and tenant-scoped; another organ
 - Seeded on first use: Casual 10, Sick 14, Earned (1 day per N days worked, carry forward 60), Maternity 112, Unpaid.
 
 **Leave requests**
-- `GET /hr/leave-requests`: own requests, or the accessible branches' with `leave.approve` / `hr.view`.
+- `GET /hr/leave-requests`: own requests, or the accessible branches' with `leave.approve` / `hr.view`. Each row has `can_approve` (audit HR-01): pending, the caller holds `leave.approve`, and it is not the caller's own leave unless they are Organization Admin.
 - `POST /hr/leave-requests` `{employee_id?, leave_type_id, starts_on, ends_on, half_day?, reason?}`. The day count skips weekly offs and holidays. Errors (422):
   - `LEAVE_OVERLAP`;
   - `LEAVE_BALANCE_EXCEEDED` (`details.balance`, `requested`);
   - `NO_WORKING_DAYS`;
   - `NOT_LINKED_EMPLOYEE`.
-- `POST .../{id}/approve|reject` (`leave.approve`): approving writes leave days on the attendance sheet, except days already clocked.
+- `POST .../{id}/approve|reject` (`leave.approve`): approving writes leave days on the attendance sheet, except days already clocked. Approving one's own leave (the employee linked to the caller) is 422 `SELF_APPROVAL`, except for the Organization Admin (audit HR-01); rejecting one's own stays possible.
 - `POST .../{id}/cancel`.
 - Requests and decisions notify the approvers / the employee.
 

@@ -269,6 +269,8 @@ export type LeaveRequest = {
   decided_at: string | null
   decision_note: string | null
   created_at: string
+  /** HR-01: the caller may approve it (pending, leave.approve, not their own unless Organization Admin). Absent before HR-01. */
+  can_approve?: boolean
 }
 
 export type LeaveRequestsParams = { page: number; employee_id?: string; status?: LeaveStatus; leave_type_id?: string; branch_id?: string; from?: string; to?: string }

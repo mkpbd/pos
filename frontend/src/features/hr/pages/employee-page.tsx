@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
+import { useBackTo } from '@/lib/use-url-filters'
 import { ArrowLeftIcon, LogOutIcon, PencilIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { FormField } from '@/components/common/form-field'
@@ -171,6 +172,7 @@ function EmployeeLeave({ e }: { e: EmployeeDetail }) {
 
 export function EmployeePage() {
   const { employeeId = '' } = useParams()
+  const backTo = useBackTo('/hr/employees')
   const t = useT()
   const can = useCan()
   const { data: e, error, isPending, refetch } = useEmployeeQuery(employeeId)
@@ -184,7 +186,7 @@ export function EmployeePage() {
       description={e ? `${e.code}${e.designation?.name ? ` · ${e.designation.name}` : ''}` : undefined}
       actions={
         <>
-          <Button variant="ghost" asChild><Link to="/hr/employees"><ArrowLeftIcon data-icon="inline-start" /> {t('hr.profile.back')}</Link></Button>
+          <Button variant="ghost" asChild><Link to={backTo}><ArrowLeftIcon data-icon="inline-start" /> {t('hr.profile.back')}</Link></Button>
           {e && can('hr.manage') && <Button variant="outline" onClick={() => setEditing(true)}><PencilIcon data-icon="inline-start" /> {t('hr.profile.edit')}</Button>}
           {e && employed && can('hr.manage') && <Button variant="outline" onClick={() => setLeaving(true)}><LogOutIcon data-icon="inline-start" /> {t('hr.leaveCompany.open')}</Button>}
         </>

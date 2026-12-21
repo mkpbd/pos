@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { pageFrom, useListState, useUrlFilters } from '@/lib/use-url-filters'
 import { PlusIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { FormField } from '@/components/common/form-field'
@@ -107,11 +108,13 @@ export function PayrollRunsPage() {
   const can = useCan()
   const money = useMoney()
   const monthLabel = useMonthLabel()
-  const [page, setPage] = useState(1)
-  const [branchId, setBranchId] = useState('')
-  const [period, setPeriod] = useState('')
-  const [kind, setKind] = useState<RunKind | typeof ALL>(ALL)
-  const [status, setStatus] = useState<RunStatus | typeof ALL>(ALL)
+  // HR-02: the filters live in the URL, so Back from a run shows the same list.
+  const [url, setUrl] = useUrlFilters({ branch: '', period: '', kind: ALL, status: ALL, page: '1' })
+  const { branch: branchId, period } = url
+  const kind = ((RUN_KINDS as readonly string[]).includes(url.kind) ? url.kind : ALL) as RunKind | typeof ALL
+  const status = ((RUN_STATUSES as readonly string[]).includes(url.status) ? url.status : ALL) as RunStatus | typeof ALL
+  const page = pageFrom(url.page)
+  const listState = useListState()
   const [creating, setCreating] = useState(false)
   const { data, error, isPending, refetch } = usePayrollRunsQuery({
     page,
@@ -120,7 +123,7 @@ export function PayrollRunsPage() {
     kind: kind === ALL ? undefined : kind,
     status: status === ALL ? undefined : status,
   })
-  const reset = <T,>(setter: (v: T) => void) => (v: T) => { setter(v); setPage(1) }
+  const filter = (key: 'branch' | 'period' | 'kind' | 'status') => (value: string) => setUrl({ [key]: value, page: '1' })
 
   return (
     <HrPage
@@ -129,16 +132,16 @@ export function PayrollRunsPage() {
       actions={can('payroll.manage') && <Button onClick={() => setCreating(true)}><PlusIcon data-icon="inline-start" /> {t('hr.payroll.new')}</Button>}
     >
       <div className="flex flex-wrap items-end gap-3">
-        <BranchSelect all value={branchId} onChange={reset(setBranchId)} label={t('hr.filter.branch')} />
-        <Input type="month" aria-label={t('hr.payroll.filter.period')} className="w-44" value={period} onChange={(e) => { setPeriod(e.target.value); setPage(1) }} />
-        <Select value={kind} onValueChange={reset((v: string) => setKind(v as RunKind))}>
+        <BranchSelect all value={branchId} onChange={filter('branch')} label={t('hr.filter.branch')} />
+        <Input type="month" aria-label={t('hr.payroll.filter.period')} className="w-44" value={period} onChange={(e) => filter('period')(e.target.value)} />
+        <Select value={kind} onValueChange={filter('kind')}>
           <SelectTrigger className="w-40" aria-label={t('hr.payroll.filter.kind')}><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>{t('hr.payroll.filter.allKinds')}</SelectItem>
             {RUN_KINDS.map((k) => <SelectItem key={k} value={k}>{t(`hr.payroll.kind.${k}`)}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Select value={status} onValueChange={reset((v: string) => setStatus(v as RunStatus))}>
+        <Select value={status} onValueChange={filter('status')}>
           <SelectTrigger className="w-40" aria-label={t('hr.filter.status')}><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>{t('hr.filter.allStatuses')}</SelectItem>
@@ -172,7 +175,7 @@ export function PayrollRunsPage() {
                 {data.items.map((r) => (
                   <TableRow key={r.id}>
                     <TableCell>
-                      <Link to={`/hr/payroll/${r.id}`} className="font-mono font-medium hover:underline">{r.number}</Link>
+                      <Link to={`/hr/payroll/${r.id}`} state={listState} className="font-mono font-medium hover:underline">{r.number}</Link>
                       <div className="text-xs text-muted-foreground">{r.kind === 'bonus' ? `${t('hr.payroll.kind.bonus')} · ${r.festival_name ?? ''}` : t('hr.payroll.kind.salary')}</div>
                     </TableCell>
                     <TableCell className="text-sm">{monthLabel(r.period)}</TableCell>
@@ -186,7 +189,7 @@ export function PayrollRunsPage() {
               </TableBody>
             </Table>
           </div>
-          <PaginationBar pagination={data.pagination} onPageChange={setPage} />
+          <PaginationBar pagination={data.pagination} onPageChange={(p) => setUrl({ page: String(p) })} />
         </>
       )}
       {can('payroll.manage') && creating && <NewRunDialog open={creating} onClose={() => setCreating(false)} />}

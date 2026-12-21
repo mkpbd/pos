@@ -1,5 +1,6 @@
 import { Fragment, useState } from 'react'
 import { Link, useParams } from 'react-router'
+import { useBackTo } from '@/lib/use-url-filters'
 import { ArrowLeftIcon, BanknoteIcon, CheckIcon, PencilIcon, RefreshCwIcon, TriangleAlertIcon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
@@ -251,6 +252,7 @@ function deductionParts(line: PayrollLine, t: ReturnType<typeof useT>, money: (v
 /** One payroll run: totals, per-employee lines with warnings, draft edits, approve / cancel / pay and the documents. */
 export function PayrollRunPage() {
   const { runId = '' } = useParams()
+  const backTo = useBackTo('/hr/payroll')
   const t = useT()
   const { date, number } = useI18n()
   const can = useCan()
@@ -289,7 +291,7 @@ export function PayrollRunPage() {
       description={run ? `${run.branch.name} · ${monthLabel(run.period)}${run.kind === 'bonus' ? ` · ${run.festival_name ?? ''} (${number(run.bonus_percent ?? '0')}%)` : ''}` : undefined}
       actions={
         <>
-          <Button variant="ghost" asChild><Link to="/hr/payroll"><ArrowLeftIcon data-icon="inline-start" /> {t('hr.payroll.back')}</Link></Button>
+          <Button variant="ghost" asChild><Link to={backTo}><ArrowLeftIcon data-icon="inline-start" /> {t('hr.payroll.back')}</Link></Button>
           {run && <DownloadButton path={salarySheetPath(run.id)} filename={`${run.number}-salary-sheet.pdf`} label={t('hr.payroll.salarySheet')} />}
           {run && documents && can('payroll.pay') && hasMethod('bank') && <DownloadButton path={advicePath(run.id, 'bank')} filename={`${run.number}-bank-advice.csv`} label={t('hr.payroll.bankAdvice')} />}
           {run && documents && can('payroll.pay') && hasMethod('mobile') && <DownloadButton path={advicePath(run.id, 'mobile')} filename={`${run.number}-bkash-advice.csv`} label={t('hr.payroll.mobileAdvice')} />}

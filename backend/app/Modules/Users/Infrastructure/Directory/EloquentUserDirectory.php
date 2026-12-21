@@ -4,6 +4,7 @@ namespace App\Modules\Users\Infrastructure\Directory;
 
 use App\Modules\Users\Application\Contracts\UserDirectory;
 use App\Modules\Users\Domain\Enums\UserStatus;
+use App\Modules\Users\Domain\Roles\SystemRole;
 use App\Modules\Users\Infrastructure\Models\User;
 use Illuminate\Support\Collection;
 
@@ -60,5 +61,14 @@ class EloquentUserDirectory implements UserDirectory
             ->whereKey(array_values(array_unique($userIds)))
             ->pluck('name', 'id')
             ->all();
+    }
+
+    public function isOrganizationAdmin(string $organizationId, string $userId): bool
+    {
+        $user = User::query()->withoutGlobalScope('organization')
+            ->where('organization_id', $organizationId)
+            ->find($userId);
+
+        return $user !== null && $user->roles()->where('system_key', SystemRole::OrganizationAdmin->value)->exists();
     }
 }

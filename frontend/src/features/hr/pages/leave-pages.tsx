@@ -182,7 +182,7 @@ export function LeaveRequestsPage() {
               const name = r.employee?.name ?? ''
               return (
                 <>
-                  {r.status === 'pending' && <Button variant="ghost" size="sm" aria-label={t('hr.decide.approveFor', { name })} onClick={() => setTarget({ request: r, decision: 'approve' })}>{t('hr.decide.approve')}</Button>}
+                  {r.status === 'pending' && r.can_approve !== false && <Button variant="ghost" size="sm" aria-label={t('hr.decide.approveFor', { name })} onClick={() => setTarget({ request: r, decision: 'approve' })}>{t('hr.decide.approve')}</Button>}
                   {r.status === 'pending' && <Button variant="ghost" size="sm" aria-label={t('hr.decide.rejectFor', { name })} onClick={() => setTarget({ request: r, decision: 'reject' })}>{t('hr.decide.reject')}</Button>}
                   {(r.status === 'pending' || r.status === 'approved') && <Button variant="ghost" size="sm" aria-label={t('hr.decide.cancelFor', { name })} onClick={() => setTarget({ request: r, decision: 'cancel' })}>{t('hr.decide.cancel')}</Button>}
                 </>

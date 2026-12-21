@@ -67,7 +67,7 @@ class LeaveRequestController
             ->when($request->query('from'), fn (Builder $q, string $v) => $q->where('ends_on', '>=', $v))
             ->when($request->query('to'), fn (Builder $q, string $v) => $q->where('starts_on', '<=', $v));
         $page = ListQuery::paginate($query, $request, sortable: ['starts_on', 'created_at'], defaultSort: '-starts_on');
-        $present = $this->presenter(collect($page->items()));
+        $present = $this->presenter(collect($page->items()), $request);
 
         return ApiResponse::paginated($page, fn (LeaveRequest $r) => new JsonResource($present($r)));
     }
@@ -95,21 +95,21 @@ class LeaveRequestController
         ]);
         $leave = $requestLeave($request->user(), $data);
 
-        return ApiResponse::created(($this->presenter(collect([$leave])))($leave));
+        return ApiResponse::created(($this->presenter(collect([$leave]), $request))($leave));
     }
 
     public function approve(Request $request, LeaveRequest $leaveRequest, DecideLeave $decide): JsonResponse
     {
         $leave = $decide->approve($request->user(), $leaveRequest, $this->note($request));
 
-        return ApiResponse::success(($this->presenter(collect([$leave])))($leave));
+        return ApiResponse::success(($this->presenter(collect([$leave]), $request))($leave));
     }
 
     public function reject(Request $request, LeaveRequest $leaveRequest, DecideLeave $decide): JsonResponse
     {
         $leave = $decide->reject($request->user(), $leaveRequest, $this->note($request));
 
-        return ApiResponse::success(($this->presenter(collect([$leave])))($leave));
+        return ApiResponse::success(($this->presenter(collect([$leave]), $request))($leave));
     }
 
     /**
@@ -122,7 +122,7 @@ class LeaveRequestController
     {
         $leave = $decide->cancel($request->user(), $leaveRequest, $this->note($request));
 
-        return ApiResponse::success(($this->presenter(collect([$leave])))($leave));
+        return ApiResponse::success(($this->presenter(collect([$leave]), $request))($leave));
     }
 
     /**
@@ -161,15 +161,30 @@ class LeaveRequestController
      * @param  Collection<int, LeaveRequest>  $requests
      * @return callable(LeaveRequest): array<string, mixed>
      */
-    private function presenter(Collection $requests): callable
+    private function presenter(Collection $requests, Request $request): callable
     {
         $org = $this->tenant->requireOrganization();
-        $employees = Employee::query()->whereKey($requests->pluck('employee_id')->unique()->values())->get(['id', 'code', 'name', 'branch_id'])->keyBy('id');
+        $employees = Employee::query()->whereKey($requests->pluck('employee_id')->unique()->values())->get(['id', 'code', 'name', 'branch_id', 'user_id'])->keyBy('id');
+        // HR-01: whether the caller may approve each request (not their own, unless Organization Admin).
+        $actor = $request->user();
+        $actorId = (string) $actor->getAuthIdentifier();
+        $mayDecide = $actor->can('leave.approve');
+        $ownAllowed = null;
+        $canApprove = function (LeaveRequest $r, ?Employee $employee) use ($mayDecide, $actorId, $org, &$ownAllowed): bool {
+            if (! $mayDecide || $r->status !== 'pending') {
+                return false;
+            }
+            if ($employee === null || $employee->user_id !== $actorId) {
+                return true;
+            }
+
+            return $ownAllowed ??= $this->users->isOrganizationAdmin($org, $actorId);
+        };
         $types = LeaveType::query()->whereKey($requests->pluck('leave_type_id')->unique()->values())->get(['id', 'name', 'code', 'paid'])->keyBy('id');
         $users = $this->users->names($org, $requests->flatMap(fn (LeaveRequest $r) => [$r->requested_by, $r->decided_by])->filter()->unique()->values()->all());
         $user = fn (?string $id) => $id === null ? null : ['id' => $id, 'name' => $users[$id] ?? null];
 
-        return function (LeaveRequest $r) use ($employees, $types, $user) {
+        return function (LeaveRequest $r) use ($employees, $types, $user, $canApprove) {
             $employee = $employees[$r->employee_id] ?? null;
             $type = $types[$r->leave_type_id] ?? null;
 
@@ -188,6 +203,7 @@ class LeaveRequestController
                 'decided_at' => $r->decided_at?->toIso8601String(),
                 'decision_note' => $r->decision_note,
                 'created_at' => $r->created_at->toIso8601String(),
+                'can_approve' => $canApprove($r, $employee),
             ];
         };
     }
