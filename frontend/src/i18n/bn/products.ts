@@ -302,6 +302,7 @@ export const products: Translations<typeof en> = {
   'products.grid.optionValuesPlaceholder': 'কমা দিয়ে আলাদা, যেমন S, M, L',
   'products.grid.knownValues': '{name}-এর জানা মান',
   'products.grid.addLabel': 'যোগ করুন:',
+  'products.grid.customOption': "ক্যাটালগ → অ্যাট্রিবিউটে নেই: শুধু এই পণ্যের নিজস্ব অপশন, দোকানের ফিল্টার নয়।",
   'products.grid.addValue': '{name}-এ {value} যোগ করুন',
   'products.grid.removeOption': 'অপশন {n} সরান',
   'products.grid.addOption': 'অপশন যোগ করুন',

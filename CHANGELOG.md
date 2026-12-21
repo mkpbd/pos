@@ -4,6 +4,14 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Products: Attribute Master on the new-product options (AT1)
+
+- The **Sizes and colours** card on a new product now uses *Catalog → Attributes* like the variant grid does: a shortcut per attribute (first 8 in the master's order, hidden once used), the option name suggests every attribute name while typing, and the attribute's known values are one click each (with swatches) under the values field. Picked values leave the list.
+- Options typed by hand still work and mix freely with master ones; a name the master does not know is marked "this product's own option, not a shop filter". Same note in the variant grid.
+- The built-in **Size** / **Color** shortcuts stay when the master has no such attribute; when it has one (Color also matches "Colour"), the master's shortcut replaces it so the option links to the attribute and its shop filter.
+- Shared component `features/products/components/attribute-picks.tsx` (name list + value picks) now used by both the new-product card and the variant grid; the grid's behaviour is unchanged.
+- Duplicate option names stay refused on the form (case-insensitive) and by the server (`ProductDefinitionRules`). No API or database change; existing products and their options are untouched.
+
 ### Docker: HTTPS address for courier webhooks (SHIP3)
 
 - New optional services in `docker/compose.yaml`, started only with a profile: `--profile webhook` runs a named **Cloudflare Tunnel** (`CF_TUNNEL_TOKEN` in `docker/.env`) for a permanent `https://` host name; `--profile webhook-quick` gives a temporary `*.trycloudflare.com` address for a test. No port is opened on the PC or router.

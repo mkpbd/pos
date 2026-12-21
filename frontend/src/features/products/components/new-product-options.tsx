@@ -1,9 +1,12 @@
 import { PlusIcon, Trash2Icon } from 'lucide-react'
+import { useId } from 'react'
 import { useFieldArray, useWatch, type UseFormReturn } from 'react-hook-form'
 import { FormField } from '@/components/common/form-field'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { useAttributesQuery } from '@/features/catalog/api'
+import { AttributeNameList, AttributeValuePicks } from '@/features/products/components/attribute-picks'
 import { filledOptions, variantCount, type ProductFormValues } from '@/features/products/product-form'
 import { MAX_OPTIONS, MAX_VARIANTS } from '@/features/products/variant-grid'
 import { useI18n, useT } from '@/i18n/use-i18n'
@@ -11,11 +14,16 @@ import { useI18n, useT } from '@/i18n/use-i18n'
 /**
  * Shortcuts for the options most products are sold in. The saved name stays English in every
  * language: the store's Size and Color filters and the size guide find the option by it.
+ * AT1: hidden when the Attribute Master has the attribute (under any of `same`): its own
+ * shortcut is shown instead, so the option links to it.
  */
 const COMMON = [
-  { key: 'size', name: 'Size' },
-  { key: 'color', name: 'Color' },
+  { key: 'size', name: 'Size', same: ['size'] },
+  { key: 'color', name: 'Color', same: ['color', 'colour'] },
 ] as const
+
+/** AT1: Attribute Master shortcuts shown at most; every attribute is offered while typing a name. */
+const MAX_ATTRIBUTE_SHORTCUTS = 8
 
 /**
  * PO1: sizes, colours… of a new product. Every combination of the values becomes a variant
@@ -24,7 +32,9 @@ const COMMON = [
  */
 export function NewProductOptions({ form }: { form: UseFormReturn<ProductFormValues> }) {
   const t = useT()
+  const ids = useId()
   const { message } = useI18n()
+  const attributes = useAttributesQuery()
   const rows = useFieldArray({ control: form.control, name: 'options' })
   const options = useWatch({ control: form.control, name: 'options' }) ?? []
   const filled = filledOptions(options)
@@ -32,6 +42,12 @@ export function NewProductOptions({ form }: { form: UseFormReturn<ProductFormVal
   const errors = form.formState.errors.options
   const names = new Set(options.map((o) => o.name.trim().toLowerCase()))
   const full = rows.fields.length >= MAX_OPTIONS
+  const known = attributes.data ?? []
+  const knownNames = new Set(known.map((a) => a.name.toLowerCase()))
+  const shortcuts = [
+    ...known.filter((a) => !names.has(a.name.toLowerCase())).slice(0, MAX_ATTRIBUTE_SHORTCUTS).map((a) => ({ key: a.id, name: a.name, label: a.name })),
+    ...COMMON.filter((c) => !c.same.some((n) => knownNames.has(n) || names.has(n))).map((c) => ({ key: c.key, name: c.name, label: t(`products.newOptions.${c.key}`) })),
+  ]
 
   const add = (name = '') => {
     // An empty row is used before a new one is added.
@@ -54,11 +70,19 @@ export function NewProductOptions({ form }: { form: UseFormReturn<ProductFormVal
         {rows.fields.map((field, i) => (
           <div key={field.id} className="grid items-start gap-2 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_auto]" data-testid="new-option">
             <FormField label={t('products.grid.option', { n: i + 1 })} error={errors?.[i]?.name?.message}>
-              <Input placeholder={t('products.grid.optionPlaceholder')} {...form.register(`options.${i}.name`)} />
+              <Input placeholder={t('products.grid.optionPlaceholder')} list={`${ids}-attributes`} {...form.register(`options.${i}.name`)} />
             </FormField>
-            <FormField label={t('products.grid.optionValues', { n: i + 1 })} error={errors?.[i]?.values?.message}>
-              <Input placeholder={t('products.grid.optionValuesPlaceholder')} {...form.register(`options.${i}.values`)} />
-            </FormField>
+            <div className="flex flex-col gap-1">
+              <FormField label={t('products.grid.optionValues', { n: i + 1 })} error={errors?.[i]?.values?.message}>
+                <Input placeholder={t('products.grid.optionValuesPlaceholder')} {...form.register(`options.${i}.values`)} />
+              </FormField>
+              <AttributeValuePicks
+                attributes={attributes.data}
+                name={options[i]?.name}
+                values={options[i]?.values}
+                onPick={(values) => form.setValue(`options.${i}.values`, values, { shouldDirty: true, shouldValidate: form.formState.isSubmitted })}
+              />
+            </div>
             <Button type="button" variant="ghost" size="icon" className="sm:mt-6" aria-label={t('products.grid.removeOption', { n: i + 1 })} onClick={() => rows.remove(i)}>
               <Trash2Icon />
             </Button>
@@ -66,18 +90,17 @@ export function NewProductOptions({ form }: { form: UseFormReturn<ProductFormVal
         ))}
         {!full && (
           <div className="flex flex-wrap gap-2">
-            {COMMON.map(({ key, name }) =>
-              names.has(name.toLowerCase()) ? null : (
-                <Button key={key} type="button" variant="outline" size="sm" onClick={() => add(name)}>
-                  <PlusIcon data-icon="inline-start" /> {t(`products.newOptions.${key}`)}
-                </Button>
-              ),
-            )}
+            {shortcuts.map(({ key, name, label }) => (
+              <Button key={key} type="button" variant="outline" size="sm" onClick={() => add(name)}>
+                <PlusIcon data-icon="inline-start" /> {label}
+              </Button>
+            ))}
             <Button type="button" variant="outline" size="sm" onClick={() => add()}>
               <PlusIcon data-icon="inline-start" /> {t('products.grid.addOption')}
             </Button>
           </div>
         )}
+        <AttributeNameList id={`${ids}-attributes`} attributes={attributes.data} />
         {errors?.message && <p className="text-sm text-destructive">{message(errors.message)}</p>}
         {errors?.root?.message && <p className="text-sm text-destructive">{message(errors.root.message)}</p>}
         {filled.length > 0 && count <= MAX_VARIANTS && (

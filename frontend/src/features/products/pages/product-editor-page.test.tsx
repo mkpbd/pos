@@ -459,10 +459,10 @@ describe('ProductEditorPage', () => {
     const variant = saved().variants[0]!
     const stored = saved({
       name: 'Kids Shoe',
-      options: [{ name: 'Size', values: ['21', '22'] }, { name: 'Color', values: ['Red'] }],
+      options: [{ name: 'Size', values: ['21', '22'] }, { name: 'Colour', values: ['Red'] }],
       variants: [
-        { ...variant, id: 'v-21', sku: 'SHOE-21-RED', option_values: { Size: '21', Color: 'Red' }, barcodes: [] },
-        { ...variant, id: 'v-22', sku: 'SHOE-22-RED', option_values: { Size: '22', Color: 'Red' }, barcodes: [] },
+        { ...variant, id: 'v-21', sku: 'SHOE-21-RED', option_values: { Size: '21', Colour: 'Red' }, barcodes: [] },
+        { ...variant, id: 'v-22', sku: 'SHOE-22-RED', option_values: { Size: '22', Colour: 'Red' }, barcodes: [] },
       ],
     })
     mockApi({
@@ -487,7 +487,9 @@ describe('ProductEditorPage', () => {
     expect(screen.getByLabelText('Option 1')).toHaveValue('Size')
     expect(screen.getByLabelText('Values of option 1')).toHaveFocus()
     await user.keyboard('21, 22, 21')
-    await user.click(screen.getByRole('button', { name: 'Color' }))
+    // AT1: the Attribute Master's "Colour" replaces the built-in Color shortcut, so the option links to it.
+    expect(screen.queryByRole('button', { name: 'Color' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Colour' }))
     await user.keyboard('Red')
     expect(screen.queryByRole('button', { name: 'Size' })).toBeNull()
     expect(screen.getByTestId('new-variant-count')).toHaveTextContent('2 variants will be created.')
@@ -509,10 +511,10 @@ describe('ProductEditorPage', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/products/p-1'))
     expect(calls.map(([name]) => name)).toEqual(['product', 'stock'])
     expect(calls[0]![1]).toMatchObject({
-      options: [{ name: 'Size', values: ['21', '22'] }, { name: 'Color', values: ['Red'] }],
+      options: [{ name: 'Size', values: ['21', '22'] }, { name: 'Colour', values: ['Red'] }],
       variants: [
-        { sku: 'SHOE-21-RED', name: null, option_values: { Size: '21', Color: 'Red' }, purchase_price: '900', selling_price: '1950', barcodes: [] },
-        { sku: 'SHOE-22-RED', name: null, option_values: { Size: '22', Color: 'Red' }, purchase_price: '900', selling_price: '1950', barcodes: [] },
+        { sku: 'SHOE-21-RED', name: null, option_values: { Size: '21', Colour: 'Red' }, purchase_price: '900', selling_price: '1950', barcodes: [] },
+        { sku: 'SHOE-22-RED', name: null, option_values: { Size: '22', Colour: 'Red' }, purchase_price: '900', selling_price: '1950', barcodes: [] },
       ],
     })
     expect(calls[1]![1]).toEqual({ store_id: 's-2', reason: 'opening', note: 'New product', lines: [{ variant_id: 'v-21', quantity: '5' }, { variant_id: 'v-22', quantity: '5' }] })
@@ -565,6 +567,52 @@ describe('ProductEditorPage', () => {
     await user.click(screen.getByRole('button', { name: 'Create product' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/products/p-1'))
     expect(posted).toMatchObject({ options: null, variants: [{ option_values: {} }] })
+  })
+
+  it('combines an Attribute Master option, picked values and a typed option on a new product (AT1)', async () => {
+    const user = userEvent.setup()
+    let posted: Record<string, unknown> | undefined
+    mockApi({
+      'GET /auth/me': ok(catalogManager()),
+      ...catalog,
+      'POST /products': (init) => {
+        posted = JSON.parse(String(init.body))
+        return ok(saved())
+      },
+      'GET /products/p-1': ok(saved()),
+    })
+    const { router } = renderRoutes(routes, '/products/new')
+
+    await user.type(await screen.findByLabelText('Name'), 'Tee')
+    await user.type(screen.getByLabelText('Cost price'), '100')
+    await user.type(screen.getByLabelText('Selling price'), '200')
+    // The master's attribute: its known values are one click each, picked ones leave the list.
+    await user.click(await screen.findByRole('button', { name: 'Colour' }))
+    await user.click(screen.getByRole('button', { name: 'Add Red to Colour' }))
+    await user.click(screen.getByRole('button', { name: 'Add Blue to Colour' }))
+    expect(screen.getByLabelText('Values of option 1')).toHaveValue('Red, Blue')
+    expect(screen.queryByRole('group', { name: 'Known Colour values' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Colour' })).toBeNull()
+    // A typed option the master does not know is the product's own.
+    await user.click(screen.getByRole('button', { name: 'Add option' }))
+    await user.type(screen.getByLabelText('Option 2'), 'Fabric')
+    await user.type(screen.getByLabelText('Values of option 2'), 'Cotton')
+    expect(screen.getByText(/this product's own option/)).toBeInTheDocument()
+    // The same name twice is refused before anything is sent.
+    await user.click(screen.getByRole('button', { name: 'Add option' }))
+    await user.type(screen.getByLabelText('Option 3'), 'colour')
+    await user.type(screen.getByLabelText('Values of option 3'), 'Green')
+    await user.click(screen.getByRole('button', { name: 'Create product' }))
+    expect(await screen.findByText('Each option needs its own name.')).toBeInTheDocument()
+    expect(posted).toBeUndefined()
+
+    await user.click(screen.getByRole('button', { name: 'Remove option 3' }))
+    await user.click(screen.getByRole('button', { name: 'Create product' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/products/p-1'))
+    expect(posted).toMatchObject({
+      options: [{ name: 'Colour', values: ['Red', 'Blue'] }, { name: 'Fabric', values: ['Cotton'] }],
+      variants: [{ option_values: { Colour: 'Red', Fabric: 'Cotton' } }, { option_values: { Colour: 'Blue', Fabric: 'Cotton' } }],
+    })
   })
 
   it('keeps the product when its opening stock is refused, and says so', async () => {

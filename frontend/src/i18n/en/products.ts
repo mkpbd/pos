@@ -302,6 +302,7 @@ export const products = {
   'products.grid.optionValuesPlaceholder': 'Comma separated, e.g. S, M, L',
   'products.grid.knownValues': 'Known {name} values',
   'products.grid.addLabel': 'Add:',
+  'products.grid.customOption': "Not in Catalog → Attributes: this product's own option, not a shop filter.",
   'products.grid.addValue': 'Add {value} to {name}',
   'products.grid.removeOption': 'Remove option {n}',
   'products.grid.addOption': 'Add option',

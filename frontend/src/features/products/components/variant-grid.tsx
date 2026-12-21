@@ -16,6 +16,7 @@ import { useCan } from '@/features/auth/use-auth'
 import { useBranchesQuery } from '@/features/branches/api'
 import { useAttributesQuery } from '@/features/catalog/api'
 import { useGridStockAdjustmentMutation, useSaveVariantGridMutation, type Product } from '@/features/products/api'
+import { AttributeNameList, AttributeValuePicks } from '@/features/products/components/attribute-picks'
 import { StockAdjustDialog, type StockTarget } from '@/features/products/components/stock-adjust-dialog'
 import { VariantExtras } from '@/features/products/components/variant-extras'
 import { QuantitySummary, TypedTotal, type QuantityValues } from '@/features/products/components/variant-quantity-total'
@@ -191,8 +192,6 @@ export function VariantGrid({ product, onDirtyChange }: Props) {
   }, [onlyStore, stockTo, resetField])
   const shownStock = liveRows.flatMap((i) => stockOf(product, rows[i]?.id, stockStore) ?? [])
   const totalStock = shownStock.length ? trimDecimal(sumDecimals(shownStock, 3)) : null
-
-  const attributeFor = (name: string | undefined) => (attributes.data ?? []).find((a) => a.name.toLowerCase() === (name ?? '').trim().toLowerCase())
 
   const generate = () => {
     const current = form.getValues()
@@ -510,9 +509,6 @@ export function VariantGrid({ product, onDirtyChange }: Props) {
             <h3 id={`${ids}-options`} className="text-sm font-semibold">{t('products.grid.options')}</h3>
             {options.fields.length === 0 && <p className="text-sm text-muted-foreground">{t('products.grid.noOptions')}</p>}
             {options.fields.map((option, i) => {
-              const attribute = attributeFor(watchedOptions?.[i]?.name)
-              const listed = new Set(splitValues(watchedOptions?.[i]?.values ?? '').map((v) => v.toLowerCase()))
-              const suggestions = (attribute?.values ?? []).filter((v) => !listed.has(v.value.toLowerCase())).slice(0, 24)
               const nameError = errors.options?.[i]?.name?.message
               const valuesError = errors.options?.[i]?.values?.message
               return (
@@ -526,27 +522,12 @@ export function VariantGrid({ product, onDirtyChange }: Props) {
                     <Label htmlFor={`${ids}-o${i}-values`}>{t('products.grid.optionValues', { n: i + 1 })}</Label>
                     <Input id={`${ids}-o${i}-values`} placeholder={t('products.grid.optionValuesPlaceholder')} aria-invalid={valuesError ? true : undefined} {...form.register(`options.${i}.values`)} />
                     {valuesError && <p className="text-sm text-destructive">{valuesError}</p>}
-                    {suggestions.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-1" aria-label={t('products.grid.knownValues', { name: attribute?.name ?? '' })} role="group">
-                        <span className="text-xs text-muted-foreground">{t('products.grid.addLabel')}</span>
-                        {suggestions.map((v) => (
-                          <Button
-                            key={v.id}
-                            type="button"
-                            variant="outline"
-                            size="xs"
-                            aria-label={t('products.grid.addValue', { value: v.value, name: attribute?.name ?? '' })}
-                            onClick={() => {
-                              const current = form.getValues(`options.${i}.values`).trim()
-                              form.setValue(`options.${i}.values`, current ? `${current.replace(/,\s*$/, '')}, ${v.value}` : v.value, { shouldDirty: true })
-                            }}
-                          >
-                            {v.swatch_hex && <span aria-hidden className="size-3 rounded-full border" style={{ background: v.swatch_hex }} />}
-                            {v.value}
-                          </Button>
-                        ))}
-                      </div>
-                    )}
+                    <AttributeValuePicks
+                      attributes={attributes.data}
+                      name={watchedOptions?.[i]?.name}
+                      values={watchedOptions?.[i]?.values}
+                      onPick={(values) => form.setValue(`options.${i}.values`, values, { shouldDirty: true })}
+                    />
                   </div>
                   <Button type="button" variant="ghost" size="icon" className="sm:mt-6" aria-label={t('products.grid.removeOption', { n: i + 1 })} onClick={() => options.remove(i)}>
                     <Trash2Icon />
@@ -554,9 +535,7 @@ export function VariantGrid({ product, onDirtyChange }: Props) {
                 </div>
               )
             })}
-            <datalist id={`${ids}-attributes`}>
-              {(attributes.data ?? []).map((a) => <option key={a.id} value={a.name} />)}
-            </datalist>
+            <AttributeNameList id={`${ids}-attributes`} attributes={attributes.data} />
             <div className="flex flex-wrap items-end gap-3">
               <Button type="button" variant="outline" size="sm" disabled={options.fields.length >= MAX_OPTIONS} onClick={() => options.append({ name: '', values: '' })}>
                 <PlusIcon data-icon="inline-start" /> {t('products.grid.addOption')}
