@@ -301,6 +301,8 @@ export const supplyChain = {
   'supplyChain.supplier.cash': 'Cash',
   'supplyChain.supplier.address': 'Address',
   'supplyChain.supplier.notes': 'Notes',
+  'supplyChain.supplier.openingBalance': 'Opening balance',
+  'supplyChain.supplier.edit': 'Edit',
   'supplyChain.supplier.loading': 'Loading supplier',
   'supplyChain.supplier.back': 'Back to suppliers',
   'supplyChain.supplier.archived': 'Archived',

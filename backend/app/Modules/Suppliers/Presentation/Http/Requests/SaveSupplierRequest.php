@@ -9,10 +9,12 @@ class SaveSupplierRequest extends FormRequest
 {
     public function rules(): array
     {
-        $required = $this->isMethod('POST') ? 'required' : 'sometimes';
+        $creating = $this->isMethod('POST');
+        $required = $creating ? 'required' : 'sometimes';
 
         return [
-            'code' => ['sometimes', 'nullable', 'string', 'max:30', 'regex:/^[A-Za-z0-9\-_.]+$/', new TenantUnique('suppliers', 'code', $this->route('supplier')?->id, softDeletes: true)],
+            // SU-04: blank on create means "generate"; an existing supplier's code cannot be cleared.
+            'code' => ['sometimes', $creating ? 'nullable' : 'required', 'string', 'max:30', 'regex:/^[A-Za-z0-9\-_.]+$/', new TenantUnique('suppliers', 'code', $this->route('supplier')?->id, softDeletes: true)],
             'name' => [$required, 'string', 'max:255'],
             'contact_person' => ['sometimes', 'nullable', 'string', 'max:255'],
             'email' => ['sometimes', 'nullable', 'email:rfc', 'max:255'],

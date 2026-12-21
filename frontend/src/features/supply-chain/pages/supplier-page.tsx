@@ -1,5 +1,6 @@
 import { Link, useParams, useSearchParams } from 'react-router'
-import { ArrowLeftIcon } from 'lucide-react'
+import { useState } from 'react'
+import { ArrowLeftIcon, PencilIcon } from 'lucide-react'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -7,22 +8,24 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAuth, useCan } from '@/features/auth/use-auth'
 import { useSupplierQuery, type Supplier } from '@/features/suppliers/api'
+import { SupplierDialog } from '@/features/suppliers/components/supplier-dialog'
 import { SUPPLY_PERMISSIONS } from '@/features/supply-chain/api'
 import { SupplierCatalog } from '@/features/supply-chain/components/supplier-catalog'
 import { SupplierBillsTab } from '@/features/supply-chain/components/supplier-bills-tab'
 import { SupplierPerformanceTab } from '@/features/supplier-performance/components/supplier-performance-tab'
-import { useT } from '@/i18n/use-i18n'
+import { useI18n, useT } from '@/i18n/use-i18n'
 
 const SECONDARY_TABS = ['bills', 'performance', 'details'] as const
 
-function Details({ supplier }: { supplier: Supplier }) {
-  const t = useT()
+function Details({ supplier, currency }: { supplier: Supplier; currency: string | undefined }) {
+  const { t, money } = useI18n()
   const rows: [string, string | null][] = [
     [t('supplyChain.supplier.contactPerson'), supplier.contact_person],
     [t('supplyChain.supplier.phone'), supplier.phone],
     [t('supplyChain.supplier.email'), supplier.email],
     [t('supplyChain.supplier.bin'), supplier.tax_number],
     [t('supplyChain.supplier.paymentTerms'), supplier.payment_terms_days ? t('supplyChain.supplier.termsDays', { days: String(supplier.payment_terms_days) }) : t('supplyChain.supplier.cash')],
+    [t('supplyChain.supplier.openingBalance'), money(supplier.opening_balance, currency)],
     [t('supplyChain.supplier.address'), supplier.address],
     [t('supplyChain.supplier.notes'), supplier.notes],
   ]
@@ -47,8 +50,11 @@ export function SupplierPage() {
   const me = useAuth()
   const t = useT()
   const [params, setParams] = useSearchParams()
+  const [editing, setEditing] = useState(false)
   const { data, error, isPending, refetch } = useSupplierQuery(supplierId)
   const canCatalog = can(SUPPLY_PERMISSIONS.viewPurchasing)
+  const canManage = can('suppliers.manage')
+  const currency = me.organization?.base_currency
   const requested = params.get('tab')
   const tab = !canCatalog ? 'details' : (SECONDARY_TABS as readonly string[]).includes(requested ?? '') ? (requested as string) : 'catalog'
 
@@ -62,7 +68,14 @@ export function SupplierPage() {
         <h1 className="font-heading text-2xl font-semibold tracking-tight">{data.name}</h1>
         <span className="font-mono text-sm text-muted-foreground">{data.code}</span>
         {data.archived_at ? <Badge variant="outline">{t('supplyChain.supplier.archived')}</Badge> : !data.is_active && <Badge variant="outline">{t('supplyChain.inactive')}</Badge>}
+        {/* SU-08: edit here instead of going back to the list (archived suppliers are restored from the list first). */}
+        {canManage && !data.archived_at && (
+          <Button variant="outline" size="sm" className="ms-auto" onClick={() => setEditing(true)}>
+            <PencilIcon data-icon="inline-start" /> {t('supplyChain.supplier.edit')}
+          </Button>
+        )}
       </div>
+      {canManage && !data.archived_at && <SupplierDialog supplier={data} open={editing} onOpenChange={setEditing} />}
       {canCatalog ? (
         <Tabs value={tab} onValueChange={(v) => setParams(v === 'catalog' ? {} : { tab: v }, { replace: true })}>
           <TabsList>
@@ -72,20 +85,20 @@ export function SupplierPage() {
             <TabsTrigger value="details">{t('supplyChain.supplier.tab.details')}</TabsTrigger>
           </TabsList>
           <TabsContent value="catalog" className="pt-4">
-            <SupplierCatalog supplierId={data.id} supplierName={data.name} currency={me.organization?.base_currency} />
+            <SupplierCatalog supplierId={data.id} supplierName={data.name} currency={currency} />
           </TabsContent>
           <TabsContent value="bills" className="pt-4">
-            {tab === 'bills' && <SupplierBillsTab supplierId={data.id} currency={me.organization?.base_currency} />}
+            {tab === 'bills' && <SupplierBillsTab supplierId={data.id} currency={currency} />}
           </TabsContent>
           <TabsContent value="performance" className="pt-4">
             {tab === 'performance' && <SupplierPerformanceTab supplierId={data.id} />}
           </TabsContent>
           <TabsContent value="details" className="pt-4">
-            <Details supplier={data} />
+            <Details supplier={data} currency={currency} />
           </TabsContent>
         </Tabs>
       ) : (
-        <Details supplier={data} />
+        <Details supplier={data} currency={currency} />
       )}
     </div>
   )

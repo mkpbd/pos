@@ -301,6 +301,8 @@ export const supplyChain: Translations<typeof en> = {
   'supplyChain.supplier.cash': 'ক্যাশ',
   'supplyChain.supplier.address': 'ঠিকানা',
   'supplyChain.supplier.notes': 'নোট',
+  'supplyChain.supplier.openingBalance': 'শুরুর ব্যালান্স',
+  'supplyChain.supplier.edit': 'সম্পাদনা',
   'supplyChain.supplier.loading': 'সাপ্লায়ার লোড হচ্ছে',
   'supplyChain.supplier.back': 'সাপ্লায়ার তালিকায় ফিরুন',
   'supplyChain.supplier.archived': 'আর্কাইভ করা',

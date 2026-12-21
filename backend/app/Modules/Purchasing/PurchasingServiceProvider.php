@@ -3,6 +3,7 @@
 namespace App\Modules\Purchasing;
 
 use App\Modules\Products\Application\Contracts\LabelSources;
+use App\Modules\Purchasing\Application\Queries\AppliedOpeningBalances;
 use App\Modules\Purchasing\Application\Queries\PurchaseLabelSources;
 use App\Modules\Purchasing\Infrastructure\Console\SendOverduePurchaseOrdersCommand;
 use App\Modules\Purchasing\Infrastructure\Console\SendReorderNotificationsCommand;
@@ -17,6 +18,7 @@ use App\Modules\Purchasing\Infrastructure\Models\SupplierAllocation;
 use App\Modules\Purchasing\Infrastructure\Models\SupplierPayment;
 use App\Modules\Purchasing\Infrastructure\Models\SupplierRefund;
 use App\Modules\Shared\Infrastructure\Providers\ModuleServiceProvider;
+use App\Modules\Suppliers\Application\Contracts\OpeningBalanceUsage;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -37,6 +39,7 @@ class PurchasingServiceProvider extends ModuleServiceProvider
     {
         // ST1: goods receipt / purchase order lines for printing labels (contract declared by Products).
         $this->app->bind(LabelSources::class, PurchaseLabelSources::class);
+        $this->app->bind(OpeningBalanceUsage::class, AppliedOpeningBalances::class);
     }
 
     public function boot(): void

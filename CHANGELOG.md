@@ -4,6 +4,21 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Suppliers: audit fixes, module 2 (SU-01 – SU-09)
+
+From the module audit `docs/audit/modules/suppliers-audit.md`.
+
+- **The opening balance is locked while money is applied to it (SU-01).** Changing `opening_balance` (`PATCH /suppliers/{id}` or a supplier import that updates existing rows) is refused with 422 on `opening_balance` once a payment, return or refund is applied to it. The message is "Money is already applied to this opening balance. Unapply it on the supplier's Bills tab first." Before this fix, the change left allocations pointing at an amount that no longer existed: a bill showed −600 open, or a 1000 payment was stuck on a bill that had vanished. The check runs under the supplier's allocation lock. Saving the same amount, or other fields, is unaffected.
+- **An archived supplier's page opens (SU-02).** `GET /suppliers/{id}` now returns archived suppliers too, so links from bills, payments and supplier performance no longer end in "not found". Editing and archiving still refuse archived suppliers.
+- **Archiving says what it blocks (SU-03).** The archive dialog explains that payments, goods receipts and returns are refused until the supplier is restored, and shows the open balance. Paying an archived supplier now says "The selected supplier is archived. Restore it first." instead of "does not exist".
+- **Clear errors instead of 500/409 (SU-04, SU-05).** `PATCH /suppliers/{id}` with `code: null` or a blank code returns 422; it used to be a 500. Restoring a supplier whose code was taken in the meantime returns 422 naming the other supplier, instead of a generic 409 conflict.
+- **Smaller fixes.**
+  - Restoring one supplier no longer lets the same Restore button be pressed again (SU-06).
+  - The form refuses payment terms above 365 days, as the server does (SU-07).
+  - The supplier page has an **Edit** button and shows the opening balance (SU-08).
+  - The list's search, *Archived* switch and page are kept in the address (`/suppliers?q=pran&archived=1`) (SU-09).
+- No database change. Messages are translated to Bangla.
+
 ### Products & Catalog: audit fixes, module 1 (PC-01 – PC-09)
 
 From the module audit `docs/audit/modules/product-catalog-audit.md`.

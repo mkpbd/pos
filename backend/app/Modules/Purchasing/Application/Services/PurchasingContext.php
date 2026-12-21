@@ -37,8 +37,12 @@ class PurchasingContext
     {
         $supplier = $this->suppliers->find($supplierId, $this->organizationId());
 
-        if ($supplier === null || $supplier['archived']) {
+        if ($supplier === null) {
             throw ValidationException::withMessages([$field => ['The selected supplier does not exist.']]);
+        }
+        // SU-03: say why, so the user knows to restore the supplier (e.g. to pay what is owed).
+        if ($supplier['archived']) {
+            throw ValidationException::withMessages([$field => ['The selected supplier is archived. Restore it first.']]);
         }
         if (! $supplier['is_active']) {
             throw ValidationException::withMessages([$field => ['The selected supplier is inactive.']]);
