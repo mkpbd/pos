@@ -4,6 +4,15 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Payments & Expenses: audit fixes, module 7 (PE-01 – PE-03)
+
+From the module audit `docs/audit/modules/payments-expenses-audit.md`.
+
+- **The register session report has a fixed order (PE-01).** `by_method` follows the payment-method order (cash first) and `by_source` a fixed source order (sales, cancellations, refunds, …), on screen and on the printed X/Z report. The rows came from a `GROUP BY` without `ORDER BY`, so the same session could list "Cash in" and "Cash out" in either order; this also made `CashRegisterTest` fail now and then.
+- **Payments, customer-payment and expense/income lists keep their filters in the URL (PE-02).** Back from a register session restores the ledger's dates and filters; a reload or a shared link shows the same view. The expenses page keeps its open tab in the URL, and the expense and income tabs keep separate filters (`expense.from`, `income.from`, …). `useUrlFilters` now changes only its own query keys and takes an optional prefix.
+- **Tests for expense void and the retry key (PE-03)** on the expenses page.
+- No database change.
+
 ### Deployment: repair script for stray migrations and tables
 
 - **`deploy/scripts/fix-migrations.sh`** for a server whose `php artisan migrate` stops on a migration that is not POS code (seen with a `create_posts_table` from another project). It backs up the database, moves such migration files aside, lists tables no POS migration creates and migration rows without a file, and after a typed `y` moves those tables to the schema `stray_tables` in one transaction. Nothing is dropped: `ALTER TABLE stray_tables.<name> SET SCHEMA public;` puts a table back. Then it migrates and checks nothing is pending. See *Database* in `docs/DEPLOYMENT_GUIDE.md`.

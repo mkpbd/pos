@@ -3,15 +3,24 @@ import { useLocation, useSearchParams } from 'react-router'
 /**
  * List filters kept in the URL (PS-02), so Back from a detail page, a reload or a shared link
  * shows the same view. A value equal to its default is left out of the URL. Updates replace
- * the history entry: typing in a search box does not add one entry per key.
+ * the history entry: typing in a search box does not add one entry per key. Only this list's
+ * own keys are touched (PE-02); other query parameters stay. `prefix` keeps two lists on one
+ * page apart (e.g. `expense.from` and `income.from`).
  */
-export function useUrlFilters<T extends Record<string, string>>(defaults: T) {
+export function useUrlFilters<T extends Record<string, string>>(defaults: T, prefix = '') {
   const [params, setParams] = useSearchParams()
-  const values = Object.fromEntries(Object.keys(defaults).map((k) => [k, params.get(k) ?? defaults[k]])) as T
+  const values = Object.fromEntries(Object.keys(defaults).map((k) => [k, params.get(prefix + k) ?? defaults[k]])) as T
 
   const setFilters = (next: Partial<T>) => {
     const merged: Record<string, string> = { ...values, ...next }
-    setParams(Object.fromEntries(Object.entries(merged).filter(([k, v]) => v !== '' && v !== defaults[k])), { replace: true })
+    setParams((current) => {
+      const updated = new URLSearchParams(current)
+      for (const [k, v] of Object.entries(merged)) {
+        if (v === '' || v === defaults[k]) updated.delete(prefix + k)
+        else updated.set(prefix + k, v)
+      }
+      return updated
+    }, { replace: true })
   }
 
   return [values, setFilters] as const

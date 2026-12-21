@@ -217,6 +217,12 @@ class PaymentsPresenter
             $bySource[$type][$dir] = Decimal::add($bySource[$type][$dir], $amount, 2);
             $bySource[$type]['entries'] += (int) $row->getAttribute('entries');
         }
+        // PE-01: GROUP BY gives no order; list methods in PaymentMethod order (cash first) and
+        // sources in SOURCE_LABELS order (unknown types last), so the X/Z report never reshuffles.
+        $methodRank = array_flip(array_map(fn (PaymentMethod $m) => $m->value, PaymentMethod::cases()));
+        uasort($byMethod, fn (array $a, array $b) => [$methodRank[$a['method']] ?? PHP_INT_MAX, $a['method']] <=> [$methodRank[$b['method']] ?? PHP_INT_MAX, $b['method']]);
+        $sourceRank = array_flip(array_keys(self::SOURCE_LABELS));
+        uasort($bySource, fn (array $a, array $b) => [$sourceRank[$a['source_type']] ?? PHP_INT_MAX, $a['source_type']] <=> [$sourceRank[$b['source_type']] ?? PHP_INT_MAX, $b['source_type']]);
         $byMethod = array_map(fn (array $m) => $m + ['net' => Decimal::sub($m['in'], $m['out'], 2)], array_values($byMethod));
         // WAL1: mobile banking per wallet (null = not stated).
         $byWallet = Payment::query()

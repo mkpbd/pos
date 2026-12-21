@@ -42,6 +42,7 @@ import { fieldErrorMap } from '@/lib/forms'
 import { isZeroDecimal, MONEY_PATTERN } from '@/lib/money'
 import { MONEY_METHODS, type MoneyMethod } from '@/lib/payment-methods'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
+import { pageFrom, useUrlFilters } from '@/lib/use-url-filters'
 import { useSessionStore } from '@/stores/session-store'
 
 const ALL = 'all'
@@ -170,12 +171,13 @@ function EntriesTab({ type, canManage }: { type: EntryType; canManage: boolean }
   const me = useAuth()
   const currency = me.organization?.base_currency
   const { t, money, locale } = useI18n()
-  const [page, setPage] = useState(1)
-  const [from, setFrom] = useState(monthStartIso)
-  const [to, setTo] = useState(todayIso)
-  const [categoryId, setCategoryId] = useState(ALL)
-  const [voided, setVoided] = useState(false)
-  const [search, setSearch] = useState('')
+  // PE-02: filters live in the URL, keyed by the tab's type so expense and income stay apart.
+  const [params, setFilters] = useUrlFilters({ from: monthStartIso(), to: todayIso(), category: ALL, voided: '', search: '', page: '1' }, `${type}.`)
+  const { from, to, search } = params
+  const categoryId = params.category
+  const voided = params.voided === '1'
+  const page = pageFrom(params.page)
+  const setPage = (next: number) => setFilters({ page: String(next) })
   const [creating, setCreating] = useState(false)
   const [voiding, setVoiding] = useState<Expense | null>(null)
   const [voidReason, setVoidReason] = useState('')
@@ -190,22 +192,22 @@ function EntriesTab({ type, canManage }: { type: EntryType; canManage: boolean }
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${type}-from`}>{t('expenses.filter.from')}</Label>
-          <Input id={`${type}-from`} type="date" className="w-40" value={from} max={to} onChange={(e) => { setFrom(e.target.value || from); setPage(1) }} />
+          <Input id={`${type}-from`} type="date" className="w-40" value={from} max={to} onChange={(e) => setFilters({ from: e.target.value || from, page: '1' })} />
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${type}-to`}>{t('expenses.filter.to')}</Label>
-          <Input id={`${type}-to`} type="date" className="w-40" value={to} min={from} max={todayIso()} onChange={(e) => { setTo(e.target.value || to); setPage(1) }} />
+          <Input id={`${type}-to`} type="date" className="w-40" value={to} min={from} max={todayIso()} onChange={(e) => setFilters({ to: e.target.value || to, page: '1' })} />
         </div>
-        <Select value={categoryId} onValueChange={(v) => { setCategoryId(v); setPage(1) }}>
+        <Select value={categoryId} onValueChange={(v) => setFilters({ category: v, page: '1' })}>
           <SelectTrigger className="w-48" aria-label={t('expenses.filter.category')}><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>{t('expenses.filter.allCategories')}</SelectItem>
             {(categories.data ?? []).map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Input aria-label={t(`expenses.search.${type}`)} placeholder={t('expenses.filter.searchPlaceholder')} className="max-w-xs" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
+        <Input aria-label={t(`expenses.search.${type}`)} placeholder={t('expenses.filter.searchPlaceholder')} className="max-w-xs" value={search} onChange={(e) => setFilters({ search: e.target.value, page: '1' })} />
         <div className="flex items-center gap-2 pb-2">
-          <Switch id={`${type}-voided`} checked={voided} onCheckedChange={(v) => { setVoided(v); setPage(1) }} />
+          <Switch id={`${type}-voided`} checked={voided} onCheckedChange={(v) => setFilters({ voided: v ? '1' : '', page: '1' })} />
           <Label htmlFor={`${type}-voided`} className="font-normal">{t('expenses.filter.voided')}</Label>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -429,11 +431,13 @@ export function ExpensesPage() {
   const can = useCan()
   const { t } = useI18n()
   const canManage = can('expenses.manage')
+  // PE-02: the open tab is in the URL too, so a reload shows the tab its filters belong to.
+  const [view, setView] = useUrlFilters({ tab: 'expense' })
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t('expenses.title')} description={t('expenses.description')} />
-      <Tabs defaultValue="expense">
+      <Tabs value={view.tab} onValueChange={(tab) => setView({ tab })}>
         <TabsList>
           <TabsTrigger value="expense">{t('expenses.tab.expense')}</TabsTrigger>
           <TabsTrigger value="income">{t('expenses.tab.income')}</TabsTrigger>

@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Link } from 'react-router'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageHeader } from '@/components/common/page-header'
@@ -19,6 +18,7 @@ import { enumLabel, methodLabel, walletLabel } from '@/i18n/labels'
 import { useI18n, useT } from '@/i18n/use-i18n'
 import { MOBILE_WALLETS, MONEY_METHODS, type MobileWallet, type MoneyMethod } from '@/lib/payment-methods'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
+import { pageFrom, useUrlFilters } from '@/lib/use-url-filters'
 
 const ALL = 'all'
 const todayIso = () => new Date().toLocaleDateString('en-CA')
@@ -53,14 +53,14 @@ export function PaymentsPage() {
   const me = useAuth()
   const { t, money, dateTime, locale } = useI18n()
   const currency = me.organization?.base_currency
-  const [page, setPage] = useState(1)
-  const [from, setFrom] = useState(monthStartIso)
-  const [to, setTo] = useState(todayIso)
-  const [method, setMethod] = useState<MoneyMethod | typeof ALL>(ALL)
-  const [wallet, setWallet] = useState<MobileWallet | typeof ALL>(ALL)
-  const [direction, setDirection] = useState<PaymentDirection | typeof ALL>(ALL)
-  const [source, setSource] = useState<string>(ALL)
-  const [search, setSearch] = useState('')
+  // PE-02: every filter lives in the URL, so Back from a session, a reload or a link keeps them.
+  const [params, setFilters] = useUrlFilters({ from: monthStartIso(), to: todayIso(), method: ALL, wallet: ALL, direction: ALL, source: ALL, search: '', page: '1' })
+  const { from, to, source, search } = params
+  const method = params.method as MoneyMethod | typeof ALL
+  const wallet = params.wallet as MobileWallet | typeof ALL
+  const direction = params.direction as PaymentDirection | typeof ALL
+  const page = pageFrom(params.page)
+  const setPage = (next: number) => setFilters({ page: String(next) })
   const term = useDebouncedValue(search.trim())
   const filters = {
     from,
@@ -72,7 +72,6 @@ export function PaymentsPage() {
     search: term || undefined,
   }
   const { data, error, isPending, refetch } = usePaymentsLedgerQuery({ page, ...filters })
-  const reset = () => setPage(1)
 
   return (
     <div className="flex flex-col gap-6">
@@ -83,8 +82,8 @@ export function PaymentsPage() {
       />
       <SectionTabs tabs={PAYMENTS_TABS} label={t('payments.sections')} />
       <div className="flex flex-wrap items-end gap-3">
-        <DateRange from={from} to={to} onChange={(f, until) => { setFrom(f); setTo(until); reset() }} />
-        <Select value={direction} onValueChange={(v) => { setDirection(v as PaymentDirection | typeof ALL); reset() }}>
+        <DateRange from={from} to={to} onChange={(f, until) => setFilters({ from: f, to: until, page: '1' })} />
+        <Select value={direction} onValueChange={(v) => setFilters({ direction: v, page: '1' })}>
           <SelectTrigger className="w-36" aria-label={t('payments.filter.direction')}><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>{t('payments.direction.all')}</SelectItem>
@@ -92,7 +91,7 @@ export function PaymentsPage() {
             <SelectItem value="out">{t('payments.direction.out')}</SelectItem>
           </SelectContent>
         </Select>
-        <Select value={method} onValueChange={(v) => { setMethod(v as MoneyMethod | typeof ALL); reset() }}>
+        <Select value={method} onValueChange={(v) => setFilters({ method: v, page: '1' })}>
           <SelectTrigger className="w-44" aria-label={t('payments.filter.method')}><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>{t('payments.filter.allMethods')}</SelectItem>
@@ -100,7 +99,7 @@ export function PaymentsPage() {
           </SelectContent>
         </Select>
         {method === 'mobile_banking' && (
-          <Select value={wallet} onValueChange={(v) => { setWallet(v as MobileWallet | typeof ALL); reset() }}>
+          <Select value={wallet} onValueChange={(v) => setFilters({ wallet: v, page: '1' })}>
             <SelectTrigger className="w-36" aria-label={t('payments.filter.wallet')}><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value={ALL}>{t('payments.filter.allWallets')}</SelectItem>
@@ -108,14 +107,14 @@ export function PaymentsPage() {
             </SelectContent>
           </Select>
         )}
-        <Select value={source} onValueChange={(v) => { setSource(v); reset() }}>
+        <Select value={source} onValueChange={(v) => setFilters({ source: v, page: '1' })}>
           <SelectTrigger className="w-48" aria-label={t('payments.filter.type')}><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>{t('payments.filter.allTypes')}</SelectItem>
             {Object.entries(PAYMENT_SOURCES).map(([k, label]) => <SelectItem key={k} value={k}>{enumLabel(t, 'payments.source', k, label)}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Input aria-label={t('payments.search')} placeholder={t('payments.searchPlaceholder')} className="max-w-xs" value={search} onChange={(e) => { setSearch(e.target.value); reset() }} />
+        <Input aria-label={t('payments.search')} placeholder={t('payments.searchPlaceholder')} className="max-w-xs" value={search} onChange={(e) => setFilters({ search: e.target.value, page: '1' })} />
       </div>
 
       {data?.totals && (
@@ -187,8 +186,11 @@ export function PaymentsPage() {
 
 export function CustomerPaymentsPage() {
   const { t, money, dateTime, locale } = useI18n()
-  const [page, setPage] = useState(1)
-  const [search, setSearch] = useState('')
+  // PE-02: search and page live in the URL.
+  const [params, setFilters] = useUrlFilters({ search: '', page: '1' })
+  const { search } = params
+  const page = pageFrom(params.page)
+  const setPage = (next: number) => setFilters({ page: String(next) })
   const term = useDebouncedValue(search.trim())
   const filters = { search: term || undefined }
   const { data, error, isPending, refetch } = useCustomerPaymentsQuery({ page, ...filters })
@@ -201,7 +203,7 @@ export function CustomerPaymentsPage() {
         actions={<ExportMenu list="customerPayments" query={customerPaymentsListQuery(filters)} disabled={!data?.items.length} />}
       />
       <SectionTabs tabs={PAYMENTS_TABS} label={t('payments.sections')} />
-      <Input aria-label={t('payments.customers.search')} placeholder={t('payments.customers.searchPlaceholder')} className="max-w-xs" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
+      <Input aria-label={t('payments.customers.search')} placeholder={t('payments.customers.searchPlaceholder')} className="max-w-xs" value={search} onChange={(e) => setFilters({ search: e.target.value, page: '1' })} />
 
       {isPending ? (
         <LoadingState rows={5} label={t('payments.customers.loading')} />
