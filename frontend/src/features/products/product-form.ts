@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { decimalPattern, isZeroDecimal, MONEY_PATTERN, trimDecimal } from '@/lib/money'
 import type { Product, ProductInput } from '@/features/products/api'
+import { MAX_SPECIFICATIONS } from '@/features/online-catalog/listing-form'
 import { barcodesInput, MAX_OPTION_VALUES, MAX_OPTIONS, MAX_VARIANTS, skuFor, splitValues, weightGrams } from '@/features/products/variant-grid'
 import { translate } from '@/i18n/use-i18n'
 import { say } from '@/i18n/zod-messages'
@@ -57,6 +58,11 @@ export const productFormSchema = z
     stock_store_id: z.string(),
     /** UX3, new products only: an in-store barcode when none was typed. */
     generate_barcode: z.boolean(),
+    /**
+     * SP1, new products only: "Material: Cotton" rows of the online listing, saved as a new
+     * unpublished listing once the product exists. Empty rows are left out.
+     */
+    specifications: z.array(z.object({ label: z.string(), value: z.string() })).max(MAX_SPECIFICATIONS, say('onlineCatalog.maxRows', { max: MAX_SPECIFICATIONS })),
   })
   .superRefine((form, ctx) => {
     if ((form.track_batches || form.track_serials) && !form.track_stock && form.type === 'standard') {
@@ -80,6 +86,18 @@ export const productFormSchema = z
     if (filledOptions(form.options).length > 0 && (form.variants[0]?.barcodes ?? '').trim()) {
       ctx.addIssue({ code: 'custom', path: ['variants', 0, 'barcodes'], message: translate('products.validation.barcodeWithOptions') })
     }
+    const labels = new Set<string>()
+    form.specifications.forEach((s, i) => {
+      const label = s.label.trim()
+      const value = s.value.trim()
+      if (!label && !value) return
+      if (!label) ctx.addIssue({ code: 'custom', path: ['specifications', i, 'label'], message: translate('onlineCatalog.specLabelRequired') })
+      else if (label.length > 60) ctx.addIssue({ code: 'custom', path: ['specifications', i, 'label'], message: translate('products.validation.maxChars', { max: 60 }) })
+      else if (labels.has(label.toLowerCase())) ctx.addIssue({ code: 'custom', path: ['specifications', i, 'label'], message: translate('products.validation.specificationUnique') })
+      labels.add(label.toLowerCase())
+      if (!value) ctx.addIssue({ code: 'custom', path: ['specifications', i, 'value'], message: translate('onlineCatalog.specValueRequired') })
+      else if (value.length > 200) ctx.addIssue({ code: 'custom', path: ['specifications', i, 'value'], message: translate('products.validation.maxChars', { max: 200 }) })
+    })
     if (form.opening_stock && takesOpeningStock(form)) {
       if (!decimalPattern(3).test(form.opening_stock)) {
         ctx.addIssue({ code: 'custom', path: ['opening_stock'], message: translate('products.validation.decimals3') })
@@ -94,6 +112,11 @@ export type ProductFormValues = z.infer<typeof productFormSchema>
 /** PO1: the options typed on a new product that have a name and values, values split and de-duplicated. */
 export function filledOptions(options: ProductFormValues['options']): { name: string; values: string[] }[] {
   return options.map((o) => ({ name: o.name.trim(), values: splitValues(o.values) })).filter((o) => o.name && o.values.length)
+}
+
+/** SP1: the specification rows typed on a new product, trimmed, empty rows left out. */
+export function filledSpecifications(rows: ProductFormValues['specifications']): { label: string; value: string }[] {
+  return rows.map((r) => ({ label: r.label.trim(), value: r.value.trim() })).filter((r) => r.label || r.value)
 }
 
 /** How many variants the options make (1 without options). */
@@ -121,7 +144,7 @@ export function emptyVariant(optionValues: Record<string, string> = {}): Variant
   return { sku: '', name: '', option_values: optionValues, purchase_price: '', selling_price: '', wholesale_price: '', reorder_level: '', barcodes: '', weight_grams: '', is_active: true }
 }
 
-const NEW_ONLY = { options: [] as ProductFormValues['options'], opening_stock: '', stock_store_id: '', generate_barcode: false }
+const NEW_ONLY = { options: [] as ProductFormValues['options'], opening_stock: '', stock_store_id: '', generate_barcode: false, specifications: [] as ProductFormValues['specifications'] }
 
 /**
  * A new product that starts as a copy: everything but SKU, barcodes, pictures and stock. With

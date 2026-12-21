@@ -181,6 +181,20 @@ export function useSaveProductListingMutation(productId: string) {
   })
 }
 
+/**
+ * SP1: the first listing of a product just created on the product form, holding only its
+ * specifications. Unpublished and not featured: only for a product without a listing yet.
+ */
+export function useStartProductListingMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ productId, specifications }: { productId: string; specifications: Specification[] }) =>
+      api.put<ProductListingResponse>(`/online-catalog/products/${productId}`, { is_published: false, is_featured: false, specifications }).then((r) => r.data),
+    onSettled: (_data, _error, { productId }) => queryClient.invalidateQueries({ queryKey: onlineCatalogKeys.product(productId) }),
+  })
+}
+
 export function useWebCategoriesQuery() {
   return useQuery({
     queryKey: onlineCatalogKeys.categories,

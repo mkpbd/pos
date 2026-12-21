@@ -25,6 +25,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { useCan } from '@/features/auth/use-auth'
 import { useBranchesQuery } from '@/features/branches/api'
 import { flattenCategoryTree, useCatalogList } from '@/features/catalog/api'
+import { useStartProductListingMutation } from '@/features/online-catalog/api'
 import { OnlineListingSection } from '@/features/online-catalog/components/online-listing-section'
 import {
   productKeys,
@@ -46,12 +47,13 @@ import { OptionPhotosCard } from '@/features/products/components/option-photos-c
 import { QuickAddDialog, type QuickAdd } from '@/features/products/components/quick-add-dialog'
 import { VariantFields } from '@/features/products/components/variant-fields'
 import { NewProductOptions } from '@/features/products/components/new-product-options'
+import { NewProductSpecifications } from '@/features/products/components/new-product-specifications'
 import { VariantGrid } from '@/features/products/components/variant-grid'
 import { useGenerateBarcodesMutation } from '@/features/labels/api'
 import { SUPPLY_PERMISSIONS } from '@/features/supply-chain/api'
 import { VariantSupplySection } from '@/features/supply-chain/components/variant-supply-section'
 import { VariantLocationsSection } from '@/features/inventory/components/variant-locations-section'
-import { copyFormValues, nextFormValues, productFormSchema, takesOpeningStock, toFormValues, toProductInput, variantCount, type ProductFormValues } from '@/features/products/product-form'
+import { copyFormValues, filledSpecifications, nextFormValues, productFormSchema, takesOpeningStock, toFormValues, toProductInput, variantCount, type ProductFormValues } from '@/features/products/product-form'
 import { errorMessage } from '@/i18n/api-errors'
 import { translate, useT } from '@/i18n/use-i18n'
 import { handleFormError } from '@/lib/forms'
@@ -407,6 +409,7 @@ function ProductForm({ product, copyOf, sections = [], othersUnsaved = false, ch
   const uploadImages = useUploadProductImagesMutation()
   const openingStock = useOpeningStockMutation()
   const makeBarcodes = useGenerateBarcodesMutation()
+  const startListing = useStartProductListingMutation()
   const queryClient = useQueryClient()
   const [newImages, setNewImages] = useState<File[]>([])
   /** The product exists; its barcode, stock and pictures are on their way. */
@@ -455,7 +458,7 @@ function ProductForm({ product, copyOf, sections = [], othersUnsaved = false, ch
 
   /** After POST /products: each step is its own request, so one that fails leaves the product and says what is missing. */
   const finish = async (saved: Product, values: ProductFormValues) => {
-    const attempt = async (step: () => Promise<unknown>, failed: 'products.editor.barcodeFailed' | 'products.editor.stockFailed' | 'products.editor.imagesFailed') => {
+    const attempt = async (step: () => Promise<unknown>, failed: 'products.editor.barcodeFailed' | 'products.editor.stockFailed' | 'products.editor.imagesFailed' | 'products.editor.specificationsFailed') => {
       try {
         await step()
       } catch (e) {
@@ -467,6 +470,9 @@ function ProductForm({ product, copyOf, sections = [], othersUnsaved = false, ch
     if (unnumbered.length) await attempt(() => makeBarcodes.mutateAsync(unnumbered), 'products.editor.barcodeFailed')
     if (stocked) await attempt(() => openingStock.mutateAsync({ variantIds: saved.variants.map((v) => v.id), storeId: values.stock_store_id, quantity: values.opening_stock }), 'products.editor.stockFailed')
     if (newImages.length) await attempt(() => uploadImages.mutateAsync({ productId: saved.id, files: newImages }), 'products.editor.imagesFailed')
+    // SP1: a new product has no listing yet; its specifications start one, unpublished.
+    const specifications = can('online_catalog.manage') ? filledSpecifications(values.specifications) : []
+    if (specifications.length) await attempt(() => startListing.mutateAsync({ productId: saved.id, specifications }), 'products.editor.specificationsFailed')
     // Its page must start from the product as it is now, not as it was created.
     if (unnumbered.length || stocked) queryClient.removeQueries({ queryKey: productKeys.detail(saved.id) })
   }
@@ -671,6 +677,8 @@ function ProductForm({ product, copyOf, sections = [], othersUnsaved = false, ch
           {!product && !copiesVariants && can('inventory.adjust') && <OpeningStockCard form={form} allowDecimal={allowDecimal} />}
 
           {!product && <NewImagesCard files={newImages} onChange={setNewImages} disabled={busy} />}
+
+          {!product && can('online_catalog.manage') && <NewProductSpecifications form={form} />}
 
           {type === 'standard' && (
             <Card>

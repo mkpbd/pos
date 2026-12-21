@@ -586,6 +586,8 @@ describe('ProductEditorPage', () => {
     await user.type(await screen.findByLabelText('Name'), 'Tee')
     await user.type(screen.getByLabelText('Cost price'), '100')
     await user.type(screen.getByLabelText('Selling price'), '200')
+    // SP1: specifications need online catalog management.
+    expect(screen.queryByRole('button', { name: 'Add specification' })).toBeNull()
     // The master's attribute: its known values are one click each, picked ones leave the list.
     await user.click(await screen.findByRole('button', { name: 'Colour' }))
     await user.click(screen.getByRole('button', { name: 'Add Red to Colour' }))
@@ -613,6 +615,77 @@ describe('ProductEditorPage', () => {
       options: [{ name: 'Colour', values: ['Red', 'Blue'] }, { name: 'Fabric', values: ['Cotton'] }],
       variants: [{ option_values: { Colour: 'Red', Fabric: 'Cotton' } }, { option_values: { Colour: 'Blue', Fabric: 'Cotton' } }],
     })
+  })
+
+  it('saves the specifications of a new product as its unpublished listing (SP1)', async () => {
+    const user = userEvent.setup()
+    const calls: [string, unknown][] = []
+    mockApi({
+      'GET /auth/me': ok(shopOwner()),
+      ...catalog,
+      'GET /products': found(),
+      'POST /products': (init) => {
+        calls.push(['product', JSON.parse(String(init.body))])
+        return ok(saved())
+      },
+      'PUT /online-catalog/products/p-1': (init) => {
+        calls.push(['listing', JSON.parse(String(init.body))])
+        return ok({})
+      },
+      'GET /products/p-1': ok(saved()),
+    })
+    const { router } = renderRoutes(routes, '/products/new')
+
+    await user.type(await screen.findByLabelText('Name'), 'Mango Juice')
+    await user.type(screen.getByLabelText('Cost price'), '18.50')
+    await user.type(screen.getByLabelText('Selling price'), '25')
+    await user.click(screen.getByRole('button', { name: 'Add specification' }))
+    expect(screen.getByLabelText('Specification 1 label')).toHaveFocus()
+    await user.keyboard('Origin')
+    await user.type(screen.getByLabelText('Specification 1 value'), ' Rajshahi ')
+    await user.click(screen.getByRole('button', { name: 'Add specification' }))
+    await user.type(screen.getByLabelText('Specification 2 label'), 'origin')
+    await user.type(screen.getByLabelText('Specification 2 value'), 'Dhaka')
+    // An empty row is left out; a half-filled one or the same label twice is refused.
+    await user.click(screen.getByRole('button', { name: 'Add specification' }))
+    await user.click(screen.getByRole('button', { name: 'Add specification' }))
+    await user.type(screen.getByLabelText('Specification 4 label'), 'Pack')
+    await user.click(screen.getByRole('button', { name: 'Create product' }))
+    expect(await screen.findByText('Each specification needs its own label.')).toBeInTheDocument()
+    expect(screen.getByText('Enter a value.')).toBeInTheDocument()
+    expect(calls).toEqual([])
+
+    await user.clear(screen.getByLabelText('Specification 2 label'))
+    await user.type(screen.getByLabelText('Specification 2 label'), 'Pack size')
+    await user.click(screen.getByRole('button', { name: 'Remove specification 4' }))
+    await user.click(screen.getByRole('button', { name: 'Create product' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/products/p-1'))
+    expect(calls.map(([name]) => name)).toEqual(['product', 'listing'])
+    expect(calls[0]![1]).not.toHaveProperty('specifications')
+    expect(calls[1]![1]).toEqual({ is_published: false, is_featured: false, specifications: [{ label: 'Origin', value: 'Rajshahi' }, { label: 'Pack size', value: 'Dhaka' }] })
+  })
+
+  it('keeps the product when its specifications are refused, and says so (SP1)', async () => {
+    const user = userEvent.setup()
+    mockApi({
+      'GET /auth/me': ok(shopOwner()),
+      ...catalog,
+      'GET /products': found(),
+      'POST /products': ok(saved()),
+      'PUT /online-catalog/products/p-1': fail(500, 'SERVER_ERROR', 'Something went wrong.'),
+      'GET /products/p-1': ok(saved()),
+    })
+    const { router } = renderRoutes(routes, '/products/new')
+
+    await user.type(await screen.findByLabelText('Name'), 'Mango Juice')
+    await user.type(screen.getByLabelText('Cost price'), '18.50')
+    await user.type(screen.getByLabelText('Selling price'), '25')
+    await user.click(screen.getByRole('button', { name: 'Add specification' }))
+    await user.keyboard('Origin')
+    await user.type(screen.getByLabelText('Specification 1 value'), 'Rajshahi')
+    await user.click(screen.getByRole('button', { name: 'Create product' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/products/p-1'))
+    expect(toastError).toHaveBeenCalledWith(expect.stringMatching(/^Mango Juice is created, but its specifications were not saved: /))
   })
 
   it('keeps the product when its opening stock is refused, and says so', async () => {

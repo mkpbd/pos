@@ -4,6 +4,12 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Products: specifications on the new-product form (SP1)
+
+- The new-product page gets a **Specifications** card ("Material: Cotton" label / value rows: add, edit, remove; at most 30) for users with `online_catalog.manage`. Labels are unique (case-insensitive), a half-filled row is refused, empty rows are left out; label ≤ 60 and value ≤ 200 characters, as on the Online store section.
+- Once the product exists, the rows start its online listing (`PUT /online-catalog/products/{id}` with `is_published: false`, `is_featured: false`): nothing is published. Like pictures and opening stock this is its own request; if it fails the product stays and a message says the specifications were not saved.
+- Existing products keep editing specifications in their **Online store** section (unchanged). No API or database change; `POST /products` is unchanged.
+
 ### Products: Attribute Master on the new-product options (AT1)
 
 - The **Sizes and colours** card on a new product now uses *Catalog → Attributes* like the variant grid does: a shortcut per attribute (first 8 in the master's order, hidden once used), the option name suggests every attribute name while typing, and the attribute's known values are one click each (with swatches) under the values field. Picked values leave the list.
