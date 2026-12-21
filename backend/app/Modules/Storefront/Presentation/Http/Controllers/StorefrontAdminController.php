@@ -15,12 +15,15 @@ use App\Modules\Storefront\Application\Actions\SaveStorefrontSettings;
 use App\Modules\Storefront\Application\Actions\SaveTheme;
 use App\Modules\Storefront\Application\Contracts\StoreAssistantSettings;
 use App\Modules\Storefront\Application\Queries\StorefrontConfig;
+use App\Modules\Storefront\Application\Support\ReservedHosts;
 use App\Modules\Storefront\Infrastructure\Models\StorefrontDomain;
 use App\Modules\Storefront\Infrastructure\Models\StorefrontSettings;
 use App\Modules\Storefront\Presentation\Http\Support\StorefrontPresenter;
+use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 /**
  * Storefront settings, domains and theme (admin).
@@ -54,7 +57,9 @@ class StorefrontAdminController
      *
      * Opening the storefront (`is_enabled: true`) needs at least one domain (`STOREFRONT_DOMAIN_REQUIRED`).
      * `fulfilment_store_id` must be an active store of the organization (`STORE_NOT_FOUND`); its stock
-     * decides online availability (null: stock-tracked products show as out of stock).
+     * decides online availability (null: stock-tracked products show as out of stock). OS-02: changing
+     * it needs access to every branch (403 otherwise), because web orders take that store's stock and
+     * belong to its branch; sending the current value is not a change.
      * `return_window_days` (0–60, default 7; 0 = no online returns): days after delivery a
      * customer may ask to return goods of a web order (E10b).
      * E12b languages: `bangla_enabled` (default true), `default_locale` `en|bn` (must be
@@ -132,6 +137,11 @@ class StorefrontAdminController
         if (isset($data['cod_advance_fixed'])) {
             $data['cod_advance_fixed'] = Decimal::round((string) $data['cod_advance_fixed'], 2);
         }
+        if (array_key_exists('fulfilment_store_id', $data)
+            && mb_strtolower((string) $data['fulfilment_store_id']) !== (string) StorefrontSettings::query()->value('fulfilment_store_id')
+            && $request->user()->accessibleBranchIds() !== null) {
+            throw new AccessDeniedHttpException('Only someone with access to every branch can change the store online orders are fulfilled from.');
+        }
 
         return ApiResponse::success(StorefrontPresenter::settings($save($data)) + $this->smsState($sms, $tenant));
     }
@@ -145,12 +155,17 @@ class StorefrontAdminController
      * Add a domain
      *
      * Host name only (no scheme, port or path), e.g. `shop.example.com`. A host can serve one organization.
+     * OS-01: the platform's own hosts and the names under them are refused (`host`), see ReservedHosts.
      */
     public function storeDomain(Request $request, SaveStorefrontDomain $save): JsonResponse
     {
         $request->merge(['host' => mb_strtolower(trim((string) $request->input('host')))]);
         $data = $request->validate([
-            'host' => ['required', 'string', 'max:253', 'regex:'.self::HOST_PATTERN, Rule::unique('storefront_domains', 'host')],
+            'host' => ['required', 'string', 'max:253', 'regex:'.self::HOST_PATTERN, Rule::unique('storefront_domains', 'host'), function (string $attribute, mixed $value, Closure $fail) {
+                if (is_string($value) && ReservedHosts::covering($value) !== null) {
+                    $fail('This host name belongs to the platform and cannot be a shop domain.');
+                }
+            }],
             'is_primary' => ['sometimes', 'boolean'],
             'entry_path' => $this->entryPathRules(),
         ], ['host.regex' => 'Enter a host name such as shop.example.com (no http://, port or path).']);
@@ -189,7 +204,7 @@ class StorefrontAdminController
      */
     private function entryPathRules(): array
     {
-        return ['sometimes', 'nullable', 'string', 'max:255', 'regex:#^/(?!/)[^\s?\#\\\\]+$#', function (string $attribute, mixed $value, \Closure $fail) {
+        return ['sometimes', 'nullable', 'string', 'max:255', 'regex:#^/(?!/)[^\s?\#\\\\]+$#', function (string $attribute, mixed $value, Closure $fail) {
             if (is_string($value) && (rtrim($value, '/') === '' || preg_match('#^/(api|go|admin|sanctum|storage)(/|$)#', $value) === 1)) {
                 $fail('Choose a page of your store, such as /p/eid-sale.');
             }

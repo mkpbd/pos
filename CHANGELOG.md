@@ -4,6 +4,13 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Online store (admin): audit fixes, module 12 (OS-01 – OS-02)
+
+From the module audit `docs/audit/modules/online-store-audit.md`.
+
+- **Shops cannot take the platform's own host names (OS-01).** Adding a shop domain now refuses the hosts of `APP_URL`, `FRONTEND_URL` and `SANCTUM_STATEFUL_DOMAINS` and every name under them (loopback names such as `*.localhost` excepted, for local development), plus a new optional `POS_RESERVED_HOSTS` list. Before, any shop could claim the back office's host and have its home page show that shop. A single-shop install whose shop shares the back office's host sets the new `POS_STORE_ON_APP_HOST=true`. Existing domains keep serving; the check runs when a domain is added.
+- **The fulfilment store and pickup points follow the user's branches (OS-02).** Changing the store online orders are fulfilled from needs access to every branch (403 otherwise), since web orders take its stock and belong to its branch. Pickup points can only be added, changed or deleted by users with access to the store's branch.
+
 ### Web orders & Shipping: audit fixes, module 11 (WS-01 – WS-02)
 
 From the module audit `docs/audit/modules/web-orders-shipping-audit.md`.

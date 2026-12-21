@@ -24,6 +24,19 @@ return [
     */
     'frontend_url' => env('FRONTEND_URL', 'http://localhost:5173'),
 
+    /*
+    | OS-01: host names a shop may not add as its domain, with every name under them, besides the
+    | platform's own hosts (the app URL, FRONTEND_URL and SANCTUM_STATEFUL_DOMAINS). Comma-separated.
+    */
+    'reserved_hosts' => array_values(array_filter(array_map('trim', explode(',', (string) env('POS_RESERVED_HOSTS', ''))))),
+
+    /*
+    | OS-01: a single-shop install whose shop shares the back office's host (DEPLOYMENT_GUIDE)
+    | sets this, so that host may be the shop's domain; the platform's own hosts are then not
+    | reserved (POS_RESERVED_HOSTS still is). Leave it off on an install with several shops.
+    */
+    'store_on_app_host' => (bool) env('POS_STORE_ON_APP_HOST', false),
+
     // Requests per minute per user (or IP when signed out) on the API. Full-stack e2e runs raise it.
     'api_rate_limit' => (int) env('POS_API_RATE_LIMIT', 120),
 

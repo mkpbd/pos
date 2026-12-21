@@ -10,6 +10,7 @@ use App\Modules\Shipping\Infrastructure\Models\PickupPoint;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 /**
  * BD3: pickup points of the online store (click & collect). Reading needs `shipping.manage`
@@ -44,29 +45,42 @@ class PickupPointController
      *
      * `{store_id (an active store, one pickup point per store), name (≤ 60), instructions?
      * (≤ 300), is_active?, sort_order?}`. 422 `PICKUP_POINT_EXISTS` for a second one of the store.
+     * OS-02: 403 when the store is in a branch the user cannot access (its pickup orders belong to it).
      */
     public function store(Request $request, ManagePickupPoints $points): JsonResponse
     {
-        return ApiResponse::created($this->present([$points->create($this->data($request, true))])[0]);
+        $data = $this->data($request, true);
+        $this->assertStoreAccess($request, $data['store_id']);
+
+        return ApiResponse::created($this->present([$points->create($data)])[0]);
     }
 
     /**
      * Change a pickup point
      *
-     * Any subset of the fields.
+     * Any subset of the fields. OS-02: 403 unless the user can access the branch of the current
+     * store and, when `store_id` changes, of the new one.
      */
     public function update(Request $request, PickupPoint $pickupPoint, ManagePickupPoints $points): JsonResponse
     {
-        return ApiResponse::success($this->present([$points->update($pickupPoint, $this->data($request, false))])[0]);
+        $data = $this->data($request, false);
+        $this->assertStoreAccess($request, $pickupPoint->store_id);
+        if (isset($data['store_id'])) {
+            $this->assertStoreAccess($request, $data['store_id']);
+        }
+
+        return ApiResponse::success($this->present([$points->update($pickupPoint, $data)])[0]);
     }
 
     /**
      * Delete a pickup point
      *
-     * Only pickup points no order was placed for (422 `IN_USE`; deactivate those instead).
+     * Only pickup points no order was placed for (422 `IN_USE`; deactivate those instead). OS-02: 403
+     * unless the user can access the store's branch.
      */
-    public function destroy(PickupPoint $pickupPoint, ManagePickupPoints $points): JsonResponse
+    public function destroy(Request $request, PickupPoint $pickupPoint, ManagePickupPoints $points): JsonResponse
     {
+        $this->assertStoreAccess($request, $pickupPoint->store_id);
         $points->delete($pickupPoint);
 
         return ApiResponse::noContent();
@@ -75,6 +89,18 @@ class PickupPointController
     /**
      * @return array<string, mixed>
      */
+    /**
+     * OS-02: a pickup point's orders belong to its store's branch, so only users of that branch
+     * may set one up there. An unknown store is left to ManagePickupPoints (its own error).
+     */
+    private function assertStoreAccess(Request $request, string $storeId): void
+    {
+        $store = $this->branches->store(strtolower($storeId), $this->tenant->requireOrganization());
+        if ($store !== null && ! $request->user()->canAccessBranch($store['branch_id'])) {
+            throw new AccessDeniedHttpException('This store is in a branch you cannot access.');
+        }
+    }
+
     private function data(Request $request, bool $creating): array
     {
         $required = $creating ? 'required' : 'sometimes';
