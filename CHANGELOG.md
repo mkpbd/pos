@@ -4,6 +4,14 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Inventory: audit fixes, module 4 (IN-01 – IN-04)
+
+From the module audit `docs/audit/modules/inventory-audit.md`.
+
+- **A retried stock adjustment, transfer or assembly moves stock once (IN-01 – IN-03).** `POST /inventory/adjustments`, `/inventory/transfers` (and `/transfers/requests`) and `/inventory/assemblies` honour an `Idempotency-Key`: a retry with the same key gets the first answer back (`Idempotent-Replayed: true`). Before this fix, an adjustment sent twice was booked twice (+5 became +10), and a transfer sent twice took the stock out of the source store twice.
+- **Retried transfer and stocktake steps answer as the first time (IN-04).** Transfer dispatch, receive, cancel and reject, stocktake start, post and cancel, and write-off approve and reject replay their first answer when retried with the same key. They used to show an error such as "already received" for a step that worked.
+- The inventory screens send a key per submit, kept for a retry after a time-out or server error and renewed after success or a refusal. The key stays **optional** for API clients (`idempotent:optional`, added in audit 3a). No database change.
+
 ### Purchasing: audit fixes, module 3a (PU-01 – PU-04)
 
 From the module audit `docs/audit/modules/purchasing-core-audit.md` (core path: orders, receipts, returns, payments).

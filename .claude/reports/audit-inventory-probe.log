@@ -1,0 +1,4 @@
+{"tool":"phpunit","result":"passed","tests":1,"passed":1,"assertions":4,"duration_ms":9268}
+
+[I1 adjustments] [201,"ADJ-000002",201,"ADJ-000003","stock 110.000"]
+[I2 transfers] [201,"TRF-000001",201,"TRF-000002","main stock 96.000"]

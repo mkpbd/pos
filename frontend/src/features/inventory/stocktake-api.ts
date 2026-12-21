@@ -3,6 +3,7 @@ import { translate } from '@/i18n/use-i18n'
 import { api, toPaginated, type Paginated } from '@/lib/api/client'
 import { decimalPattern, isZeroDecimal } from '@/lib/money'
 import { inventoryKeys, type StoreRef } from '@/features/inventory/api'
+import { useIdempotencyKey } from '@/features/returns/api'
 
 /** Stocktake sessions (ST1 §3): count a store over time, then post one count adjustment. */
 export type StocktakeStatus = 'draft' | 'counting' | 'posted' | 'cancelled'
@@ -158,11 +159,17 @@ export function useCreateStocktakeMutation() {
 
 export function useStocktakeActionMutation() {
   const queryClient = useQueryClient()
+  // IN-04: a retried start / post / cancel replays its first answer.
+  const key = useIdempotencyKey()
   return useMutation({
-    mutationFn: ({ id, action, body }: { id: string; action: 'start' | 'cancel' | 'post'; body?: { uncounted_policy: UncountedPolicy } }) =>
-      api.post<Stocktake>(`/inventory/stocktakes/${id}/${action}`, body).then((r) => r.data),
+    mutationFn: (variables: { id: string; action: 'start' | 'cancel' | 'post'; body?: { uncounted_policy: UncountedPolicy } }) =>
+      api.post<Stocktake>(`/inventory/stocktakes/${variables.id}/${variables.action}`, variables.body, { idempotencyKey: key.keyFor(variables) }).then((r) => r.data),
+    onError: (error) => key.settle(error),
     // Posting moves stock: everything under inventory is stale.
-    onSuccess: (_data, { action }) => queryClient.invalidateQueries({ queryKey: action === 'post' ? inventoryKeys.all : stocktakeKeys.all }),
+    onSuccess: (_data, { action }) => {
+      key.settle()
+      return queryClient.invalidateQueries({ queryKey: action === 'post' ? inventoryKeys.all : stocktakeKeys.all })
+    },
   })
 }
 

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { translate } from '@/i18n/use-i18n'
 import { api, toPaginated, type Paginated } from '@/lib/api/client'
+import { useIdempotencyKey } from '@/features/returns/api'
 
 export type StoreRef = { id: string; code: string; name: string; branch_id: string; branch_name: string }
 
@@ -353,41 +354,66 @@ function useInvalidateInventory() {
   return () => queryClient.invalidateQueries({ queryKey: inventoryKeys.all })
 }
 
+/**
+ * IN-01 – IN-04: the stock-changing writes below send an Idempotency-Key per logical submit. The
+ * same variables retried after a time-out or server error reuse the key (the server replays the
+ * first answer instead of moving stock again); success or a refusal starts a fresh one.
+ */
 export function usePostAdjustmentMutation() {
   const invalidate = useInvalidateInventory()
+  const key = useIdempotencyKey()
 
   return useMutation({
-    mutationFn: (input: AdjustmentInput) => api.post<Adjustment>('/inventory/adjustments', input).then((r) => r.data),
-    onSuccess: invalidate,
+    mutationFn: (input: AdjustmentInput) => api.post<Adjustment>('/inventory/adjustments', input, { idempotencyKey: key.keyFor(input) }).then((r) => r.data),
+    onSuccess: () => {
+      key.settle()
+      return invalidate()
+    },
+    onError: (error) => key.settle(error),
   })
 }
 
 export function useDispatchTransferMutation() {
   const invalidate = useInvalidateInventory()
+  const key = useIdempotencyKey()
 
   return useMutation({
-    mutationFn: (input: TransferInput) => api.post<Transfer>('/inventory/transfers', input).then((r) => r.data),
-    onSuccess: invalidate,
+    mutationFn: (input: TransferInput) => api.post<Transfer>('/inventory/transfers', input, { idempotencyKey: key.keyFor(input) }).then((r) => r.data),
+    onSuccess: () => {
+      key.settle()
+      return invalidate()
+    },
+    onError: (error) => key.settle(error),
   })
 }
 
 export function useCompleteTransferMutation() {
   const invalidate = useInvalidateInventory()
+  const key = useIdempotencyKey()
 
   return useMutation({
-    mutationFn: ({ id, action, body }: { id: string; action: 'receive' | 'cancel' | 'dispatch' | 'reject'; body?: TransferActionBody }) =>
-      api.post<Transfer>(`/inventory/transfers/${id}/${action}`, body).then((r) => r.data),
-    onSuccess: invalidate,
+    mutationFn: (variables: { id: string; action: 'receive' | 'cancel' | 'dispatch' | 'reject'; body?: TransferActionBody }) =>
+      api.post<Transfer>(`/inventory/transfers/${variables.id}/${variables.action}`, variables.body, { idempotencyKey: key.keyFor(variables) }).then((r) => r.data),
+    onSuccess: () => {
+      key.settle()
+      return invalidate()
+    },
+    onError: (error) => key.settle(error),
   })
 }
 
 /** ST2b: ask another store for stock; nothing moves until the source dispatches it. */
 export function useRequestTransferMutation() {
   const invalidate = useInvalidateInventory()
+  const key = useIdempotencyKey()
 
   return useMutation({
-    mutationFn: (input: TransferRequestInput) => api.post<Transfer>('/inventory/transfers/requests', input).then((r) => r.data),
-    onSuccess: invalidate,
+    mutationFn: (input: TransferRequestInput) => api.post<Transfer>('/inventory/transfers/requests', input, { idempotencyKey: key.keyFor(input) }).then((r) => r.data),
+    onSuccess: () => {
+      key.settle()
+      return invalidate()
+    },
+    onError: (error) => key.settle(error),
   })
 }
 

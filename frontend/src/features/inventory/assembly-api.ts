@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { inventoryKeys, type BatchRef, type StoreRef, type UserRef, type VariantRef } from '@/features/inventory/api'
 import { api, toPaginated, type Paginated } from '@/lib/api/client'
+import { useIdempotencyKey } from '@/features/returns/api'
 
 /** SC9: posting an assembly (both kinds) needs this; viewing needs inventory.view. */
 export const ASSEMBLE_PERMISSION = 'inventory.assemble'
@@ -99,9 +100,13 @@ export function useAssemblyPreviewQuery(params: { store_id: string; kit_variant_
 
 export function usePostAssemblyMutation() {
   const queryClient = useQueryClient()
+  // IN-03: a retried assembly replays instead of consuming the components again.
+  const key = useIdempotencyKey()
   return useMutation({
-    mutationFn: (input: AssemblyInput) => api.post<Assembly>('/inventory/assemblies', input).then((r) => r.data),
+    mutationFn: (input: AssemblyInput) => api.post<Assembly>('/inventory/assemblies', input, { idempotencyKey: key.keyFor(input) }).then((r) => r.data),
+    onError: (error) => key.settle(error),
     onSuccess: () => {
+      key.settle()
       void queryClient.invalidateQueries({ queryKey: inventoryKeys.all })
       // Product pages show stock per variant.
       void queryClient.invalidateQueries({ queryKey: ['products'] })
