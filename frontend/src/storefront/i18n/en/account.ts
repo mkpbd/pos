@@ -22,6 +22,7 @@ export const account = {
 
   'account.field.email': 'E-mail',
   'account.field.password': 'Password',
+  'account.field.showPassword': 'Show password',
   'account.field.fullName': 'Full name',
   'account.field.mobileOptional': 'Mobile number (optional)',
   'account.field.confirmPassword': 'Confirm password',

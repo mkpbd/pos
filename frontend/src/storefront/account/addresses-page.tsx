@@ -110,7 +110,8 @@ export function AddressesPage() {
       )}
 
       <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
-        <DialogContent className="max-h-[92dvh] overflow-y-auto bg-sf-surface p-5 sm:max-w-xl md:p-6">
+        {/* UX-SF-01: a stray tap outside does not throw away a half-typed address. */}
+        <DialogContent className="max-h-[92dvh] overflow-y-auto bg-sf-surface p-5 sm:max-w-xl md:p-6" onInteractOutside={(e) => e.preventDefault()}>
           {editing && (
             <AddressForm
               key={editing.mode === 'edit' ? editing.address.id : 'new'}

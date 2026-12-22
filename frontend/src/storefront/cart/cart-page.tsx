@@ -52,7 +52,7 @@ function StandardCartPage() {
   return (
     <section className="mx-auto max-w-sf px-4 py-8 lg:py-12" data-testid="cart-page">
       {(cart.data?.items.length ?? 0) > 0 && <CheckoutSteps current="cart" />}
-      <h1 className="text-3xl font-extrabold lg:text-4xl">{t('cart.page.heading')}</h1>
+      <h1 tabIndex={-1} data-cart-heading className="text-3xl font-extrabold outline-none lg:text-4xl">{t('cart.page.heading')}</h1>
       <CartBody layout={STANDARD_CART_LAYOUT} />
     </section>
   )

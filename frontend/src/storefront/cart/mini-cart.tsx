@@ -59,7 +59,7 @@ function MiniCartBody({ onClose }: { onClose: () => void }) {
   return (
     <>
       <SheetHeader className="border-b px-5 py-4">
-        <SheetTitle className="font-heading text-xl font-extrabold text-sf-heading">
+        <SheetTitle tabIndex={-1} data-cart-heading className="font-heading text-xl font-extrabold text-sf-heading outline-none">
           {count && count !== '0' ? t('cart.drawer.titleWithCount', { count: Number(count) }) : t('cart.drawer.title')}
         </SheetTitle>
         <SheetDescription className="sr-only">{t('cart.drawer.description')}</SheetDescription>

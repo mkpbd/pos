@@ -22,6 +22,7 @@ export const account: Translations<typeof en> = {
 
   'account.field.email': 'ই-মেইল',
   'account.field.password': 'পাসওয়ার্ড',
+  'account.field.showPassword': 'পাসওয়ার্ড দেখুন',
   'account.field.fullName': 'পূর্ণ নাম',
   'account.field.mobileOptional': 'মোবাইল নম্বর (ঐচ্ছিক)',
   'account.field.confirmPassword': 'পাসওয়ার্ড নিশ্চিত করুন',

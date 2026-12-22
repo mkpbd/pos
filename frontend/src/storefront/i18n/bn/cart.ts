@@ -65,6 +65,7 @@ export const cart: Translations<typeof en> = {
   'cart.lines.label': 'কার্টের পণ্যসমূহ',
   'cart.line.sku': 'SKU: {sku}',
   'cart.line.remove': '{item} কার্ট থেকে সরিয়ে দিন',
+  'cart.line.removed': '{item} আপনার কার্ট থেকে সরানো হয়েছে।',
   'cart.line.originalPrice': 'আগের দাম:',
   'cart.line.each': 'প্রতিটি',
   'cart.line.discount': 'ছাড়:',

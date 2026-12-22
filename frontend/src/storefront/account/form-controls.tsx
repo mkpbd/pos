@@ -1,5 +1,5 @@
-import { useId, type InputHTMLAttributes, type ReactNode, type Ref } from 'react'
-import { Loader2Icon } from 'lucide-react'
+import { useId, useState, type InputHTMLAttributes, type ReactNode, type Ref } from 'react'
+import { EyeIcon, EyeOffIcon, Loader2Icon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useLocale } from '../i18n/locale'
 
@@ -22,24 +22,48 @@ type TextFieldProps = InputHTMLAttributes<HTMLInputElement> & {
 /**
  * A labelled input with its error (or hint) wired up through aria-describedby. A client-side
  * error is a message key (translated, `{max}` = maxLength); a server message shows as it is.
+ * UX-SF-02: a password field gets a "Show password" toggle (hidden again on every new page).
  */
 export function TextField({ label, error, hint, className, ref, ...props }: TextFieldProps) {
-  const { translateMessage } = useLocale()
+  const { t, translateMessage } = useLocale()
   const id = useId()
   const messageId = `${id}-message`
+  const password = props.type === 'password'
+  const [shown, setShown] = useState(false)
+  const input = (
+    <input
+      ref={ref}
+      id={id}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={error || hint ? messageId : undefined}
+      className={cn(inputClass, password && 'pr-12')}
+      {...props}
+      type={password && shown ? 'text' : props.type}
+    />
+  )
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
       <label htmlFor={id} className="text-sm font-medium text-sf-heading">
         {label}
       </label>
-      <input
-        ref={ref}
-        id={id}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error || hint ? messageId : undefined}
-        className={inputClass}
-        {...props}
-      />
+      {password ? (
+        <div className="relative">
+          {input}
+          <button
+            type="button"
+            aria-label={t('account.field.showPassword')}
+            aria-pressed={shown}
+            aria-controls={id}
+            disabled={props.disabled}
+            onClick={() => setShown((value) => !value)}
+            className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-lg text-sf-text hover:text-sf-accent focus-visible:outline-2 focus-visible:outline-sf-accent disabled:opacity-60"
+          >
+            {shown ? <EyeOffIcon aria-hidden className="size-4" /> : <EyeIcon aria-hidden className="size-4" />}
+          </button>
+        </div>
+      ) : (
+        input
+      )}
       {error ? (
         <p id={messageId} className="text-sm text-sf-sale">
           {translateMessage(error, props.maxLength === undefined ? undefined : { max: props.maxLength })}

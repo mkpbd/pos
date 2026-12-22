@@ -65,6 +65,7 @@ export const cart = {
   'cart.lines.label': 'Cart items',
   'cart.line.sku': 'SKU: {sku}',
   'cart.line.remove': 'Remove {item} from the cart',
+  'cart.line.removed': '{item} was removed from your cart.',
   'cart.line.originalPrice': 'Original price:',
   'cart.line.each': 'each',
   'cart.line.discount': 'Discount:',

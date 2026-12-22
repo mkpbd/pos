@@ -4,6 +4,14 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Public storefront: UI/UX review, module 17 (UX-SF-01 – UX-SF-03)
+
+From the UI/UX review `docs/audit/modules/storefront-ui-ux-improvement.md`. Frontend only: no API, database, price or cart-rule change.
+
+- **The address and review windows stay open on a stray tap outside (UX-SF-01)**, so a half-typed address or review is not lost.
+- **Password fields have a "Show password" toggle (UX-SF-02):** sign in, register, password reset, change password and set password (10 fields).
+- **Removing a cart line is confirmed (UX-SF-03)** with a notice naming the item, and the focus stays on the cart heading (page) or title (drawer).
+
 ### Administration & Platform: UI/UX review, module 16 (UX-AP-01 – UX-AP-04)
 
 From the UI/UX review `docs/audit/modules/administration-platform-ui-ux-improvement.md`. Frontend only: no API or database change; permissions and security policy are unchanged.

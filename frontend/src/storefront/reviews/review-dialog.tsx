@@ -38,7 +38,8 @@ const VARS: Record<keyof Errors, Record<string, number>> = { rating: { min: 1, m
 export function ReviewDialog({ target, onClose }: { target: ReviewTarget | null; onClose: () => void }) {
   return (
     <Dialog open={target !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto bg-sf-surface p-5 sm:max-w-lg md:p-6">
+      {/* UX-SF-01: a stray tap outside does not throw away a half-written review. */}
+      <DialogContent className="max-h-[92dvh] overflow-y-auto bg-sf-surface p-5 sm:max-w-lg md:p-6" onInteractOutside={(e) => e.preventDefault()}>
         {target && <ReviewForm key={target.mode === 'edit' ? target.review.id : target.productId} target={target} onDone={onClose} />}
       </DialogContent>
     </Dialog>

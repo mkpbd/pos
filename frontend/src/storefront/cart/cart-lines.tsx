@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils'
 import { ProductImage } from '../catalog/product-image'
 import { useLocale } from '../i18n/locale'
 import { formatDiscount, formatPrice } from '../money'
+import { useNotice } from '../notices'
 import type { Cart, CartLine } from '../types'
 import { useRemoveCartItemMutation, useUpdateCartItemMutation } from './api'
 import { isExcluded, useCartCurrency } from './cart-helpers'
@@ -33,6 +34,7 @@ export function CartLines({ cart, compact = false, onNavigate }: { cart: Cart; c
 function CartLineRow({ line, currency, compact, onNavigate }: { line: CartLine; currency: string | null; compact: boolean; onNavigate?: () => void }) {
   const update = useUpdateCartItemMutation()
   const remove = useRemoveCartItemMutation()
+  const notify = useNotice()
   const [error, setError] = useState<string | null>(null)
   const { t, formatNumber } = useLocale()
   const item = `${line.product.name}${line.variant_name ? ` (${line.variant_name})` : ''}`
@@ -71,9 +73,18 @@ function CartLineRow({ line, currency, compact, onNavigate }: { line: CartLine; 
             className="grid size-9 shrink-0 place-items-center rounded-full text-sf-text transition hover:bg-sf-canvas hover:text-sf-sale disabled:opacity-50"
             aria-label={t('cart.line.remove', { item })}
             disabled={busy}
-            onClick={() => {
+            onClick={(event) => {
               setError(null)
-              remove.mutate(line.id, { onError: (e) => setError(cartErrorMessage(e, t)) })
+              // UX-SF-03: the line (and this button) goes away: say so, and keep the focus on the cart's
+              // heading (the drawer's when in the drawer). mutateAsync: this row is gone by then.
+              const scope: ParentNode = event.currentTarget.closest('[role="dialog"]') ?? document
+              remove.mutateAsync(line.id).then(
+                () => {
+                  notify(t('cart.line.removed', { item }))
+                  scope.querySelector<HTMLElement>('[data-cart-heading]')?.focus()
+                },
+                (e: unknown) => setError(cartErrorMessage(e, t)),
+              )
             }}
           >
             <Trash2Icon aria-hidden className="size-4" />
