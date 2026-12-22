@@ -78,7 +78,9 @@ export function SupplierDialog({ supplier, open, onOpenChange }: { supplier: Sup
           <DialogDescription>{t('suppliers.form.description')}</DialogDescription>
         </DialogHeader>
         <form id="supplier-form" onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
-          <FormField label={t('suppliers.form.name')} error={errors.name?.message}><Input {...form.register('name')} /></FormField>
+          {/* UX-SU-07 */}
+          <p className="text-sm text-muted-foreground sm:col-span-2">{t('common.requiredNote')}</p>
+          <FormField required label={t('suppliers.form.name')} error={errors.name?.message}><Input {...form.register('name')} /></FormField>
           <FormField label={t('suppliers.form.code')} error={errors.code?.message}><Input className="uppercase" placeholder={t('suppliers.form.codePlaceholder')} {...form.register('code')} /></FormField>
           <FormField label={t('suppliers.form.contact')} error={errors.contact_person?.message}><Input {...form.register('contact_person')} /></FormField>
           <FormField label={t('suppliers.form.phone')} error={errors.phone?.message}><Input type="tel" {...form.register('phone')} /></FormField>

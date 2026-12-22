@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowLeftIcon, BanIcon, BellRingIcon, CalendarClockIcon, CheckIcon, Loader2Icon, MailIcon, MessageSquarePlusIcon, PackageCheckIcon, PackageXIcon, PlusIcon, SendIcon, TagIcon, XCircleIcon } from 'lucide-react'
@@ -489,11 +489,14 @@ function OrderForm({ order }: { order?: PurchaseOrder }) {
   const submitKey = useIdempotencyKey()
   const cancelKey = useIdempotencyKey()
   const [confirmCancel, setConfirmCancel] = useState(false)
+  // UX-SU-04: "New purchase order" on a supplier page starts with that supplier.
+  const [params] = useSearchParams()
+  const newFor = params.get('supplier_id') ?? ''
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: order
       ? { supplier_id: order.supplier?.id ?? '', store_id: order.store?.id ?? '', order_date: order.order_date, expected_date: order.expected_date ?? '', notes: order.notes ?? '', lines: toFormLines(order) }
-      : { supplier_id: '', store_id: '', order_date: today(), expected_date: '', notes: '', lines: [emptyLine()] },
+      : { supplier_id: newFor, store_id: '', order_date: today(), expected_date: '', notes: '', lines: [emptyLine()] },
   })
   const { errors } = form.formState
 

@@ -4,6 +4,19 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Suppliers: UI/UX review, module 2 (UX-SU-01 – UX-SU-07)
+
+From the UI/UX review `docs/audit/modules/suppliers-ui-ux-improvement.md`. Frontend only: no API or database change, permissions unchanged.
+
+- **Every supplier can be chosen (UX-SU-01).** The supplier picker on purchase orders, receipts, bills, payments, expected deliveries, landed costs, the near-expiry filter and the supplier catalog listed only the first 25 suppliers by name, so later ones could not be chosen. It now searches the server as you type (code, name, phone, e-mail) and lists active suppliers only, as before.
+- **The supplier page shows how to reach them (UX-SU-02):** contact person, phone (tap to call), e-mail and payment terms under the name, on every tab.
+- **The supplier page shows what is owed (UX-SU-03):** *Balance owed* and a *Statement* button, for users who may view purchasing.
+- **New purchase order from the supplier page (UX-SU-04).** The new order starts with that supplier chosen; nothing is created until it is saved.
+- **Empty lists say why (UX-SU-05):** no match (with *Clear search*), no archived suppliers, or none yet (with *New supplier*); the empty supplier catalog offers *Add product*.
+- **Tooltips on the icon buttons (UX-SU-06)** of the suppliers list and the supplier catalog.
+- **The supplier dialog marks *Name* as required (UX-SU-07).**
+- **Upgrade:** nothing to do (no migration).
+
 ### Product & Catalog: UI/UX review, module 1 (UX-PC-01 – UX-PC-07)
 
 From the UI/UX review `docs/audit/modules/product-catalog-ui-ux-improvement.md`. Frontend only: no API or database change, permissions unchanged.

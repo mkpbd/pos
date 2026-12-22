@@ -61,7 +61,12 @@ export function SupplierCatalog({ supplierId, supplierName, currency }: { suppli
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <EmptyState title={term ? t('supplyChain.catalog.emptyMatch') : t('supplyChain.catalog.emptyNone')} description={term ? undefined : t('supplyChain.catalog.emptyHint')} />
+        <EmptyState
+          title={term ? t('supplyChain.catalog.emptyMatch') : t('supplyChain.catalog.emptyNone')}
+          description={term ? undefined : t('supplyChain.catalog.emptyHint')}
+          // UX-SU-05: the first product is added from where the catalog says it has none.
+          action={!term && canManage ? <Button variant="outline" onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> {t('supplyChain.catalog.addProduct')}</Button> : undefined}
+        />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
@@ -112,6 +117,7 @@ export function SupplierCatalog({ supplierId, supplierName, currency }: { suppli
                               variant="ghost"
                               size="icon-sm"
                               aria-label={t('supplyChain.catalog.makePreferredAria', { supplier: supplierName, product: name })}
+                              title={t('supplyChain.catalog.makePreferredAria', { supplier: supplierName, product: name })}
                               disabled={preferred.isPending}
                               onClick={() => preferred.mutate(row.id, { onSuccess: () => toast.success(t('supplyChain.catalog.nowPreferred', { supplier: supplierName, product: name })), onError: (e) => toast.error(errorMessage(e)) })}
                             >
@@ -120,8 +126,8 @@ export function SupplierCatalog({ supplierId, supplierName, currency }: { suppli
                           )}
                           {canManage && (
                             <>
-                              <Button variant="ghost" size="icon-sm" aria-label={t('supplyChain.catalog.editAria', { name })} onClick={() => setEditing(row)}><PencilIcon /></Button>
-                              <Button variant="ghost" size="icon-sm" aria-label={t('supplyChain.catalog.removeAria', { name })} onClick={() => setRemoving(row)}><Trash2Icon /></Button>
+                              <Button variant="ghost" size="icon-sm" aria-label={t('supplyChain.catalog.editAria', { name })} title={t('supplyChain.catalog.editAria', { name })} onClick={() => setEditing(row)}><PencilIcon /></Button>
+                              <Button variant="ghost" size="icon-sm" aria-label={t('supplyChain.catalog.removeAria', { name })} title={t('supplyChain.catalog.removeAria', { name })} onClick={() => setRemoving(row)}><Trash2Icon /></Button>
                             </>
                           )}
                         </TableCell>

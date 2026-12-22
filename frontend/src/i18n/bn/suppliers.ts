@@ -11,7 +11,11 @@ export const suppliers: Translations<typeof en> = {
   'suppliers.searchPlaceholder': 'কোড, নাম, ফোন বা ই-মেইল',
   'suppliers.archived': 'আর্কাইভ করা',
   'suppliers.loading': 'সাপ্লায়ার লোড হচ্ছে',
-  'suppliers.empty': 'কোনো সাপ্লায়ার পাওয়া যায়নি',
+  // UX-SU-05: why the list is empty.
+  'suppliers.emptyNone': 'এখনো কোনো সাপ্লায়ার নেই',
+  'suppliers.emptyArchived': 'আর্কাইভ করা কোনো সাপ্লায়ার নেই',
+  'suppliers.noMatch': '“{search}” এর সাথে মেলে এমন কোনো সাপ্লায়ার নেই',
+  'suppliers.clearSearch': 'খোঁজা মুছুন',
   'suppliers.col.code': 'কোড',
   'suppliers.col.name': 'নাম',
   'suppliers.col.contact': 'যোগাযোগ',

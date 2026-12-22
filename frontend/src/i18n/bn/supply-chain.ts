@@ -302,6 +302,11 @@ export const supplyChain: Translations<typeof en> = {
   'supplyChain.supplier.address': 'ঠিকানা',
   'supplyChain.supplier.notes': 'নোট',
   'supplyChain.supplier.openingBalance': 'শুরুর ব্যালান্স',
+  // UX-SU-02 – UX-SU-04: the supplier page header.
+  'supplyChain.supplier.contact': 'যোগাযোগ',
+  'supplyChain.supplier.statement': 'হিসাব বিবরণী',
+  'supplyChain.supplier.newOrder': 'নতুন ক্রয় অর্ডার',
+  'supplyChain.supplier.balanceOwed': 'দেনা',
   'supplyChain.supplier.edit': 'সম্পাদনা',
   'supplyChain.supplier.loading': 'সাপ্লায়ার লোড হচ্ছে',
   'supplyChain.supplier.back': 'সাপ্লায়ার তালিকায় ফিরুন',

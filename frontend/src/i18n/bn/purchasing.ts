@@ -436,6 +436,9 @@ export const purchasing: Translations<typeof en> = {
 
   'purchasing.supplierSelect.label': 'সাপ্লায়ার',
   'purchasing.supplierSelect.loading': 'সাপ্লায়ার লোড হচ্ছে…',
+  // UX-SU-01: the picker searches the server.
+  'purchasing.supplierSelect.search': 'নাম, কোড, ফোন বা ই-মেইল দিয়ে খুঁজুন…',
+  'purchasing.supplierSelect.empty': 'মিলে যাওয়া কোনো সক্রিয় সাপ্লায়ার নেই।',
   'purchasing.supplierSelect.placeholder': 'একজন সাপ্লায়ার বেছে নিন',
 
   'purchasing.deliveries.description': 'সম্ভাব্য তারিখ অনুযায়ী যে ক্রয় অর্ডারের মাল এখনো আসেনি। দেরি হলে তাগাদা দিন: তারিখ বদলান, ফলো-আপ লিখুন বা রিমাইন্ডার ই-মেইল করুন।',

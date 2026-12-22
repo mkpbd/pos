@@ -11,7 +11,11 @@ export const suppliers = {
   'suppliers.searchPlaceholder': 'Code, name, phone or e-mail',
   'suppliers.archived': 'Archived',
   'suppliers.loading': 'Loading suppliers',
-  'suppliers.empty': 'No suppliers found',
+  // UX-SU-05: why the list is empty.
+  'suppliers.emptyNone': 'No suppliers yet',
+  'suppliers.emptyArchived': 'No archived suppliers',
+  'suppliers.noMatch': 'No supplier matches “{search}”',
+  'suppliers.clearSearch': 'Clear search',
   'suppliers.col.code': 'Code',
   'suppliers.col.name': 'Name',
   'suppliers.col.contact': 'Contact',

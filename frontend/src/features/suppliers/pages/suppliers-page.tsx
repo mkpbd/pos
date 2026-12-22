@@ -98,7 +98,14 @@ export function SuppliersPage() {
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <EmptyState title={t('suppliers.empty')} />
+        // UX-SU-05: say why the list is empty, and offer the next step.
+        search.trim() ? (
+          <EmptyState title={t('suppliers.noMatch', { search: search.trim() })} action={<Button variant="outline" onClick={() => setFilters({ q: '', page: 1 })}>{t('suppliers.clearSearch')}</Button>} />
+        ) : archived ? (
+          <EmptyState title={t('suppliers.emptyArchived')} />
+        ) : (
+          <EmptyState title={t('suppliers.emptyNone')} action={canManage ? <Button variant="outline" onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> {t('suppliers.new')}</Button> : undefined} />
+        )
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
@@ -128,16 +135,16 @@ export function SuppliersPage() {
                     {showActions && (
                       <TableCell className="text-right">
                         {canViewAccounts && (
-                          <Button variant="ghost" size="icon-sm" aria-label={t('suppliers.action.statement', { name: s.name })} onClick={() => setStatementFor(s.id)}><FileTextIcon /></Button>
+                          <Button variant="ghost" size="icon-sm" aria-label={t('suppliers.action.statement', { name: s.name })} title={t('suppliers.action.statement', { name: s.name })} onClick={() => setStatementFor(s.id)}><FileTextIcon /></Button>
                         )}
                         {!canManage ? null : s.archived_at ? (
-                          <Button variant="ghost" size="icon-sm" aria-label={t('suppliers.action.restore', { name: s.name })} disabled={restoring.includes(s.id)} onClick={() => restore(s)}>
+                          <Button variant="ghost" size="icon-sm" aria-label={t('suppliers.action.restore', { name: s.name })} title={t('suppliers.action.restore', { name: s.name })} disabled={restoring.includes(s.id)} onClick={() => restore(s)}>
                             <ArchiveRestoreIcon />
                           </Button>
                         ) : (
                           <>
-                            <Button variant="ghost" size="icon-sm" aria-label={t('suppliers.action.edit', { name: s.name })} onClick={() => setEditing(s)}><PencilIcon /></Button>
-                            <Button variant="ghost" size="icon-sm" aria-label={t('suppliers.action.archive', { name: s.name })} onClick={() => setArchiving(s)}><ArchiveIcon /></Button>
+                            <Button variant="ghost" size="icon-sm" aria-label={t('suppliers.action.edit', { name: s.name })} title={t('suppliers.action.edit', { name: s.name })} onClick={() => setEditing(s)}><PencilIcon /></Button>
+                            <Button variant="ghost" size="icon-sm" aria-label={t('suppliers.action.archive', { name: s.name })} title={t('suppliers.action.archive', { name: s.name })} onClick={() => setArchiving(s)}><ArchiveIcon /></Button>
                           </>
                         )}
                       </TableCell>

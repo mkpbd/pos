@@ -302,6 +302,11 @@ export const supplyChain = {
   'supplyChain.supplier.address': 'Address',
   'supplyChain.supplier.notes': 'Notes',
   'supplyChain.supplier.openingBalance': 'Opening balance',
+  // UX-SU-02 – UX-SU-04: the supplier page header.
+  'supplyChain.supplier.contact': 'How to reach them',
+  'supplyChain.supplier.statement': 'Statement',
+  'supplyChain.supplier.newOrder': 'New purchase order',
+  'supplyChain.supplier.balanceOwed': 'Balance owed',
   'supplyChain.supplier.edit': 'Edit',
   'supplyChain.supplier.loading': 'Loading supplier',
   'supplyChain.supplier.back': 'Back to suppliers',

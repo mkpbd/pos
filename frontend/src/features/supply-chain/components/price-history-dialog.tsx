@@ -119,7 +119,7 @@ export function PriceHistoryButton({ variantId, name, supplierId, currency, icon
   return (
     <>
       {iconOnly ? (
-        <Button type="button" variant="ghost" size="icon-sm" aria-label={t('supplyChain.price.buttonAria', { name })} onClick={() => setOpen(true)}><ChartLineIcon /></Button>
+        <Button type="button" variant="ghost" size="icon-sm" aria-label={t('supplyChain.price.buttonAria', { name })} title={t('supplyChain.price.buttonAria', { name })} onClick={() => setOpen(true)}><ChartLineIcon /></Button>
       ) : (
         <Button type="button" size="sm" variant="outline" onClick={() => setOpen(true)}><ChartLineIcon data-icon="inline-start" /> {t('supplyChain.price.button')}</Button>
       )}

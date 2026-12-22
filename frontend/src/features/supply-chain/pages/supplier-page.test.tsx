@@ -125,7 +125,10 @@ describe('Supplier page — Catalog tab', () => {
     renderRoutes(routes, '/suppliers/sup-2')
 
     expect(await screen.findByText('No products in this catalog yet')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Add product' }))
+    // UX-SU-05: the empty catalog offers it too; either opens the same dialog.
+    const [header, inEmpty] = screen.getAllByRole('button', { name: 'Add product' })
+    expect(inEmpty).toBeInTheDocument()
+    await user.click(header!)
     const dialog = await screen.findByRole('dialog')
     await user.click(within(dialog).getByRole('combobox', { name: 'Product' }))
     await user.click(await screen.findByRole('option', { name: /Lemon Soda/ }))

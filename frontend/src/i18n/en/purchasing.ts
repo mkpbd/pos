@@ -439,6 +439,9 @@ export const purchasing = {
 
   'purchasing.supplierSelect.label': 'Supplier',
   'purchasing.supplierSelect.loading': 'Loading suppliers…',
+  // UX-SU-01: the picker searches the server.
+  'purchasing.supplierSelect.search': 'Search by name, code, phone or e-mail…',
+  'purchasing.supplierSelect.empty': 'No active supplier matches.',
   'purchasing.supplierSelect.placeholder': 'Choose a supplier',
 
   'purchasing.deliveries.description': 'Purchase orders still to be delivered, by expected date. Chase the late ones: change the date, note a follow-up or e-mail a reminder.',
