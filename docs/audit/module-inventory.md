@@ -76,7 +76,7 @@ All 17 modules are audited, and every finding was approved and fixed, one commit
 4. **Not checked:**
    - in a real browser or with Playwright (off unless requested);
    - the full repository suites. Each fix ran the affected modules' backend suites, and the frontend checks when the frontend changed.
-5. **`Shared/Tests/Feature/RouteGuardsTest` fails, and did before the audit's last change.** Three routes added on 2026-12-20 are not in its lists: `store/geo/thanas` and `geography/thanas` (TH1), and `courier-webhooks/{courierId}` (SHIP1). Each needs adding to the right list with its reason. Details: storefront report, section 8.
+5. ~~**`Shared/Tests/Feature/RouteGuardsTest` failed**~~: **done** after the wrap-up. The three routes are correctly guarded and are now listed with their reasons; no route changed. It failed before the audit's last change. Three routes added on 2026-12-20 are not in its lists: `store/geo/thanas` and `geography/thanas` (TH1), and `courier-webhooks/{courierId}` (SHIP1). Each needs adding to the right list with its reason. Details: storefront report, section 8.
 6. **Bangla manuals** (`docs/USER_MANUAL.bn.md`, `docs/manual/*.bn.md`) are not updated for the audit fixes; they are deferred until requested.
 
 ## Proposed audit order

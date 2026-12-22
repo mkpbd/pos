@@ -49,7 +49,7 @@ class RouteGuardsTest extends TestCase
             'GET api/v1/store/search/suggest', 'GET api/v1/store/blog', 'GET api/v1/store/blog/categories', 'GET api/v1/store/blog/{slug}',
             'GET api/v1/store/pages/{slug}', 'GET api/v1/store/faq', 'GET api/v1/store/redirects/resolve',
             'GET api/v1/store/builder/pages/{slug}', 'GET api/v1/store/builder/popups', 'GET api/v1/store/builder/templates/{template}',
-            'GET api/v1/store/geo/divisions', 'GET api/v1/store/geo/districts', 'GET api/v1/store/shipping/areas',
+            'GET api/v1/store/geo/divisions', 'GET api/v1/store/geo/districts', 'GET api/v1/store/geo/thanas', 'GET api/v1/store/shipping/areas',
             'GET api/v1/store/shipping-methods',
         ],
         'Guest cart and checkout: scoped to the storefront session (idempotent, throttle:checkout)' => [
@@ -74,6 +74,9 @@ class RouteGuardsTest extends TestCase
         'Storefront visit and insight beacons (write-only, throttled)' => [
             'POST api/v1/store/visits', 'POST api/v1/store/insights/events',
         ],
+        "SHIP1: courier status webhooks: the courier's webhook token, compared in constant time, never an unset one (CourierGateway::webhookOrganization; throttle 120/min)" => [
+            'POST api/v1/courier-webhooks/{courierId}',
+        ],
     ];
 
     /** Staff routes (`auth:sanctum`) without an authorization middleware. */
@@ -87,8 +90,8 @@ class RouteGuardsTest extends TestCase
             'GET api/v1/notifications', 'GET api/v1/notifications/unread-count', 'POST api/v1/notifications/read-all',
             'POST api/v1/notifications/{notificationId}/read',
         ],
-        'Reference data any staff user needs for addresses (divisions, districts)' => [
-            'GET api/v1/geography/divisions', 'GET api/v1/geography/districts',
+        'Reference data any staff user needs for addresses (divisions, districts, thanas)' => [
+            'GET api/v1/geography/divisions', 'GET api/v1/geography/districts', 'GET api/v1/geography/thanas',
         ],
         'Imports: each import type needs its own permission (ImportController / StartImport::requireHandler)' => [
             'GET api/v1/imports/types', 'GET api/v1/imports/templates/{type}', 'GET api/v1/imports', 'POST api/v1/imports',

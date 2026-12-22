@@ -144,6 +144,6 @@ Not run: Playwright (off by default). Not tried in a real browser.
 - `GET store/geo/thanas` and `GET geography/thanas`, added by `4c71bbd1` (TH1, 2026-12-20);
 - `POST courier-webhooks/{courierId}`, added by `dfc0d19e` (SHIP1, 2026-12-20).
 
-This change touches no route. Adding the three routes to the test's lists, each with its reason, is a follow-up for those features.
+This change touches no route. Adding the three routes to the test's lists, each with its reason, is a follow-up for those features. *Update:* done afterwards. `store/geo/thanas` and `geography/thanas` join their divisions and districts entries. `courier-webhooks/{courierId}` has its own entry: the courier's webhook token is compared in constant time, an unset token is never accepted, and the route is throttled to 120 a minute. Shared suite passed (`.claude/reports/fix-rg-shared.log`).
 
 No DB change and no migration. No new error code. Docs: CHANGELOG, `docs/API_DOCUMENTATION.md` (language of a request). Not run: the frontend suites (nothing changed there), and Playwright (off by default). Not tried in a real browser.
