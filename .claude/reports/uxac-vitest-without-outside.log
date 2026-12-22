@@ -1,0 +1,1706 @@
+
+ RUN  v5.0.5 D:/Learning/pos/frontend
+
+ ❯ src/features/accounting/ux-ac-accounting.test.tsx (8 tests | 2 failed | 6 skipped) 1306ms
+   ❯ UX-AC-05: account and transfer windows (2)
+     × marks required fields and keeps the account form on an outside click 796ms
+     × marks required fields and keeps the transfer on an outside click 509ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/accounting/ux-ac-accounting.test.tsx > UX-AC-05: account and transfer windows > marks required fields and keeps the account form on an outside click
+TestingLibraryElementError: Unable to find an accessible element with the role "dialog" and name "New account"
+
+Here are the accessible roles:
+
+  banner:
+
+  Name "":
+  <header
+    class="sticky top-0 z-20 flex h-topbar items-center bg-topbar text-topbar-foreground shadow-card"
+  />
+
+  --------------------------------------------------
+  button:
+
+  Name "Open navigation":
+  <button
+    aria-expanded="false"
+    aria-haspopup="dialog"
+    aria-label="Open navigation"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 md:hidden"
+    data-size="icon"
+    data-slot="sheet-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    type="button"
+  />
+
+  Name "Notifications":
+  <button
+    aria-expanded="false"
+    aria-haspopup="dialog"
+    aria-label="Notifications"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 relative"
+    data-size="icon"
+    data-slot="popover-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    type="button"
+  />
+
+  Name "Change theme":
+  <button
+    aria-expanded="false"
+    aria-haspopup="menu"
+    aria-label="Change theme"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8"
+    data-size="icon"
+    data-slot="dropdown-menu-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    id="radix-_r_7_"
+    type="button"
+  />
+
+  Name "Account menu":
+  <button
+    aria-expanded="false"
+    aria-haspopup="menu"
+    aria-label="Account menu"
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 rounded-full"
+    data-size="icon"
+    data-slot="dropdown-menu-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    id="radix-_r_9_"
+    type="button"
+  />
+
+  Name "Transfer money":
+  <button
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"
+    data-size="default"
+    data-slot="button"
+    data-variant="outline"
+  />
+
+  Name "New account":
+  <button
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 bg-primary text-primary-foreground hover:bg-primary/80 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"
+    data-size="default"
+    data-slot="button"
+    data-variant="default"
+  />
+
+  Name "Edit 1010 Cash in hand":
+  <button
+    aria-label="Edit 1010 Cash in hand"
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg"
+    data-size="icon-sm"
+    data-slot="button"
+    data-variant="ghost"
+  />
+
+  Name "Edit 1041 City Bank":
+  <button
+    aria-label="Edit 1041 City Bank"
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg"
+    data-size="icon-sm"
+    data-slot="button"
+    data-variant="ghost"
+  />
+
+  Name "Delete 1041 City Bank":
+  <button
+    aria-label="Delete 1041 City Bank"
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg"
+    data-size="icon-sm"
+    data-slot="button"
+    data-variant="ghost"
+  />
+
+  Name "Edit 2010 Trade payables (suppliers)":
+  <button
+    aria-label="Edit 2010 Trade payables (suppliers)"
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg"
+    data-size="icon-sm"
+    data-slot="button"
+    data-variant="ghost"
+  />
+
+  Name "Edit 3020 Opening balance equity":
+  <button
+    aria-label="Edit 3020 Opening balance equity"
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg"
+    data-size="icon-sm"
+    data-slot="button"
+    data-variant="ghost"
+  />
+
+  Name "Edit 4010 Sales":
+  <button
+    aria-label="Edit 4010 Sales"
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg"
+    data-size="icon-sm"
+    data-slot="button"
+    data-variant="ghost"
+  />
+
+  Name "Edit 4011 Counter sales":
+  <button
+    aria-label="Edit 4011 Counter sales"
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg"
+    data-size="icon-sm"
+    data-slot="button"
+    data-variant="ghost"
+  />
+
+  Name "Delete 4011 Counter sales":
+  <button
+    aria-label="Delete 4011 Counter sales"
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg"
+    data-size="icon-sm"
+    data-slot="button"
+    data-variant="ghost"
+  />
+
+  --------------------------------------------------
+  combobox:
+
+  Name "Active branch":
+  <button
+    aria-autocomplete="none"
+    aria-expanded="false"
+    aria-label="Active branch"
+    class="flex w-fit items-center justify-between gap-1.5 rounded-lg border py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 max-w-40 min-w-0 border-white/25 bg-topbar-accent text-white hover:bg-white/20 sm:max-w-48 dark:border-input dark:text-topbar-foreground [&_svg]:text-current! [&_svg]:opacity-80 [&_.text-muted-foreground]:text-current [&_.text-muted-foreground]:opacity-75"
+    data-size="sm"
+    data-slot="select-trigger"
+    data-state="closed"
+    dir="ltr"
+    role="combobox"
+    type="button"
+  />
+
+  Name "Balances for branch":
+  <button
+    aria-autocomplete="none"
+    aria-expanded="false"
+    aria-label="Balances for branch"
+    class="flex items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 w-48"
+    data-size="default"
+    data-slot="select-trigger"
+    data-state="closed"
+    dir="ltr"
+    role="combobox"
+    type="button"
+  />
+
+  --------------------------------------------------
+  complementary:
+
+  Name "":
+  <aside
+    class="fixed top-topbar bottom-0 left-0 z-10 hidden w-sidebar overflow-y-auto bg-sidebar shadow-card md:block"
+  />
+
+  --------------------------------------------------
+  navigation:
+
+  Name "Main":
+  <nav
+    aria-label="Main"
+    class="flex flex-col gap-0.5 py-3 pr-3"
+  />
+
+  Name "Accounting sections":
+  <nav
+    aria-label="Accounting sections"
+    class="relative flex gap-1 overflow-x-auto border-b"
+  />
+
+  --------------------------------------------------
+  link:
+
+  Name "Accounting":
+  <a
+    aria-current="page"
+    class="group/nav flex items-center gap-1 rounded-md text-xs tracking-wide uppercase transition-colors font-bold text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/accounting"
+  />
+
+  Name "Reports":
+  <a
+    class="group/nav flex items-center gap-1 rounded-md text-xs font-semibold tracking-wide uppercase transition-colors text-sidebar-foreground hover:text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/reports"
+  />
+
+  Name "Branches":
+  <a
+    class="group/nav flex items-center gap-1 rounded-md text-xs font-semibold tracking-wide uppercase transition-colors text-sidebar-foreground hover:text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/branches"
+  />
+
+  Name "System status":
+  <a
+    class="group/nav flex items-center gap-1 rounded-md text-xs font-semibold tracking-wide uppercase transition-colors text-sidebar-foreground hover:text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/system-status"
+  />
+
+  Name "Chart of accounts":
+  <a
+    aria-current="page"
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-primary font-medium text-foreground"
+    data-discover="true"
+    href="/accounting"
+  />
+
+  Name "Journals":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/accounting/journals"
+  />
+
+  Name "Account ledger":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/accounting/ledger"
+  />
+
+  Name "Financial reports":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/accounting/statements"
+  />
+
+  Name "Reconcile":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/accounting/reconciliations"
+  />
+
+  Name "Opening balances":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/accounting/opening-balances"
+  />
+
+  Name "Account mapping":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/accounting/mapping"
+  />
+
+  Name "Settings":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/accounting/settings"
+  />
+
+  Name "Financial reports":
+  <a
+    class="group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5"
+    data-discover="true"
+    data-size="sm"
+    data-slot="button"
+    data-variant="outline"
+    href="/accounting/statements"
+  />
+
+  Name "Trial balance":
+  <a
+    class="group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5"
+    data-discover="true"
+    data-size="sm"
+    data-slot="button"
+    data-variant="outline"
+    href="/reports/trial_balance"
+  />
+
+  Name "Balance sheet":
+  <a
+    class="group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5"
+    data-discover="true"
+    data-size="sm"
+    data-slot="button"
+    data-variant="outline"
+    href="/reports/balance_sheet"
+  />
+
+  Name "Profit & loss (ledger)":
+  <a
+    class="group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5"
+    data-discover="true"
+    data-size="sm"
+    data-slot="button"
+    data-variant="outline"
+    href="/reports/ledger_pnl"
+  />
+
+  Name "Cash in hand":
+  <a
+    class="underline-offset-4 hover:underline"
+    data-discover="true"
+    href="/accounting/ledger?account=a-1010"
+  />
+
+  Name "City Bank":
+  <a
+    class="underline-offset-4 hover:underline"
+    data-discover="true"
+    href="/accounting/ledger?account=a-1041"
+  />
+
+  Name "Trade payables (suppliers)":
+  <a
+    class="underline-offset-4 hover:underline"
+    data-discover="true"
+    href="/accounting/ledger?account=a-2010"
+  />
+
+  Name "Opening balance equity":
+  <a
+    class="underline-offset-4 hover:underline"
+    data-discover="true"
+    href="/accounting/ledger?account=a-3020"
+  />
+
+  Name "Sales":
+  <a
+    class="underline-offset-4 hover:underline"
+    data-discover="true"
+    href="/accounting/ledger?account=a-4010"
+  />
+
+  Name "Counter sales":
+  <a
+    class="underline-offset-4 hover:underline"
+    data-discover="true"
+    href="/accounting/ledger?account=a-4011"
+  />
+
+  --------------------------------------------------
+  main:
+
+  Name "":
+  <main
+    class="min-w-0 p-4 md:ml-sidebar md:p-6"
+  />
+
+  --------------------------------------------------
+  heading:
+
+  Name "Accounting":
+  <h1
+    class="font-heading text-2xl font-semibold tracking-tight"
+  />
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  <p
+    class="text-sm text-muted-foreground"
+  />
+
+  --------------------------------------------------
+  table:
+
+  Name "Chart of accounts":
+  <table
+    aria-label="Chart of accounts"
+    class="w-full caption-bottom text-sm"
+    data-slot="table"
+  />
+
+  --------------------------------------------------
+  rowgroup:
+
+  Name "":
+  <thead
+    class="bg-muted [&_tr]:border-b [&_tr]:hover:bg-transparent"
+    data-slot="table-header"
+  />
+
+  Name "":
+  <tbody
+    class="[&_tr:last-child]:border-0"
+    data-slot="table-body"
+  />
+
+  --------------------------------------------------
+  row:
+
+  Name "Code Account Type Balance Actions":
+  <tr
+    class="border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
+    data-slot="table-row"
+  />
+
+  Name "1010 Cash in handSystemMoney Asset BDT 0.00":
+  <tr
+    class="border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
+    data-slot="table-row"
+    data-testid="account-1010"
+  />
+
+  Name "1041 City BankMoney Asset BDT 0.00":
+  <tr
+    class="border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
+    data-slot="table-row"
+    data-testid="account-1041"
+  />
+
+  Name "2010 Trade payables (suppliers)System Liability BDT 0.00":
+  <tr
+    class="border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
+    data-slot="table-row"
+    data-testid="account-2010"
+  />
+
+  Name "3020 Opening balance equitySystem Equity BDT 0.00":
+  <tr
+    class="border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
+    data-slot="table-row"
+    data-testid="account-3020"
+  />
+
+  Name "4010 SalesSystem Income BDT 0.00":
+  <tr
+    class="border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
+    data-slot="table-row"
+    data-testid="account-4010"
+  />
+
+  Name "4011 Counter sales Income BDT 0.00":
+  <tr
+    class="border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
+    data-slot="table-row"
+    data-testid="account-4011"
+  />
+
+  --------------------------------------------------
+  columnheader:
+
+  Name "Code":
+  <th
+    class="h-10 px-3 text-left align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0"
+    data-slot="table-head"
+  />
+
+  Name "Account":
+  <th
+    class="h-10 px-3 text-left align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0"
+    data-slot="table-head"
+  />
+
+  Name "Type":
+  <th
+    class="h-10 px-3 text-left align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0 hidden sm:table-cell"
+    data-slot="table-head"
+  />
+
+  Name "Balance":
+  <th
+    class="h-10 px-3 align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0 text-right"
+    data-slot="table-head"
+  />
+
+  Name "Actions":
+  <th
+    class="h-10 px-3 text-left align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0"
+    data-slot="table-head"
+  />
+
+  --------------------------------------------------
+  cell:
+
+  Name "1010":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 font-mono text-sm"
+    data-slot="table-cell"
+  />
+
+  Name "Cash in handSystemMoney":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0"
+    data-slot="table-cell"
+    style="padding-left: 0.5rem;"
+  />
+
+  Name "Asset":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 hidden text-sm sm:table-cell"
+    data-slot="table-cell"
+  />
+
+  Name "BDT 0.00":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  Name "":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right"
+    data-slot="table-cell"
+  />
+
+  Name "1041":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 font-mono text-sm"
+    data-slot="table-cell"
+  />
+
+  Name "City BankMoney":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0"
+    data-slot="table-cell"
+    style="padding-left: 0.5rem;"
+  />
+
+  Name "Asset":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 hidden text-sm sm:table-cell"
+    data-slot="table-cell"
+  />
+
+  Name "BDT 0.00":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  Name "":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right"
+    data-slot="table-cell"
+  />
+
+  Name "2010":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 font-mono text-sm"
+    data-slot="table-cell"
+  />
+
+  Name "Trade payables (suppliers)System":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0"
+    data-slot="table-cell"
+    style="padding-left: 0.5rem;"
+  />
+
+  Name "Liability":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 hidden text-sm sm:table-cell"
+    data-slot="table-cell"
+  />
+
+  Name "BDT 0.00":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  Name "":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right"
+    data-slot="table-cell"
+  />
+
+  Name "3020":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 font-mono text-sm"
+    data-slot="table-cell"
+  />
+
+  Name "Opening balance equitySystem":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0"
+    data-slot="table-cell"
+    style="padding-left: 0.5rem;"
+  />
+
+  Name "Equity":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 hidden text-sm sm:table-cell"
+    data-slot="table-cell"
+  />
+
+  Name "BDT 0.00":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  Name "":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right"
+    data-slot="table-cell"
+  />
+
+  Name "4010":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 font-mono text-sm"
+    data-slot="table-cell"
+  />
+
+  Name "SalesSystem":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0"
+    data-slot="table-cell"
+    style="padding-left: 0.5rem;"
+  />
+
+  Name "Income":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 hidden text-sm sm:table-cell"
+    data-slot="table-cell"
+  />
+
+  Name "BDT 0.00":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  Name "":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right"
+    data-slot="table-cell"
+  />
+
+  Name "4011":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 font-mono text-sm"
+    data-slot="table-cell"
+  />
+
+  Name "Counter sales":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0"
+    data-slot="table-cell"
+    style="padding-left: 0.5rem;"
+  />
+
+  Name "Income":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 hidden text-sm sm:table-cell"
+    data-slot="table-cell"
+  />
+
+  Name "BDT 0.00":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  Name "":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right"
+    data-slot="table-cell"
+  />
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+<body
+  style=""
+>
+  <div>
+    <div
+      class="min-h-svh bg-canvas text-foreground"
+    >
+      <header
+        class="sticky top-0 z-20 flex h-topbar items-center bg-topbar text-topbar-foreground shadow-card"
+      >
+        <div
+          class="hidden h-full w-sidebar shrink-0 items-center px-5 text-white md:flex dark:text-heading"
+        >
+          <div
+            class="flex min-w-0 items-center gap-2.5"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"
+                />
+              </svg>
+            </span>
+            <div
+              class="flex min-w-0 flex-col leading-tight"
+            >
+              <span
+                class="font-heading text-base font-bold tracking-wide"
+              >
+                Enterprise POS
+              </span>
+              <span
+                class="truncate text-xs opacity-80"
+              >
+                Corner Shop
+              </span>
+            </div>
+          </div>
+        </div>
+        <div
+          class="flex min-w-0 flex-1 items-center gap-2 px-3 md:px-6 [&_[data-slot=button]:hover]:bg-topbar-accent [&_[data-slot=button]:hover]:text-white [&_[data-slot=button][aria-expanded=true]]:bg-topbar-accent [&_[data-slot=button][aria-expanded=true]]:text-white"
+        >
+          <button
+            aria-expanded="false"
+            aria-haspopup="dialog"
+            aria-label="Open navigation"
+            class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 md:hidden"
+            data-size="icon"
+            data-slot="sheet-trigger"
+            data-state="closed"
+            data-variant="ghost"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-menu"
+              fill="none"
+              height="24"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M4 5h16"
+              />
+              <path
+                d="M4 12h16"
+              />
+              <path
+                d="M4 19h16"
+              />
+            </svg>
+          </button>
+          <div
+            class="min-w-0 items-center gap-2.5 hidden text-white sm:flex md:hidden dark:text-heading"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4...
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ src/features/accounting/ux-ac-accounting.test.tsx:196:19
+    194|     await user.type(within(dialog).getByLabelText('Code'), '6200')
+    195|     await user.click(overlay())
+    196|     expect(screen.getByRole('dialog', { name: 'New account' })).toBeIn…
+       |                   ^
+    197|     expect(within(dialog).getByLabelText('Code')).toHaveValue('6200')
+    198|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/features/accounting/ux-ac-accounting.test.tsx > UX-AC-05: account and transfer windows > marks required fields and keeps the transfer on an outside click
+TestingLibraryElementError: Unable to find an accessible element with the role "dialog" and name "Transfer money"
+
+Here are the accessible roles:
+
+  banner:
+
+  Name "":
+  <header
+    class="sticky top-0 z-20 flex h-topbar items-center bg-topbar text-topbar-foreground shadow-card"
+  />
+
+  --------------------------------------------------
+  button:
+
+  Name "Open navigation":
+  <button
+    aria-expanded="false"
+    aria-haspopup="dialog"
+    aria-label="Open navigation"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 md:hidden"
+    data-size="icon"
+    data-slot="sheet-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    type="button"
+  />
+
+  Name "Notifications":
+  <button
+    aria-expanded="false"
+    aria-haspopup="dialog"
+    aria-label="Notifications"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 relative"
+    data-size="icon"
+    data-slot="popover-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    type="button"
+  />
+
+  Name "Change theme":
+  <button
+    aria-expanded="false"
+    aria-haspopup="menu"
+    aria-label="Change theme"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8"
+    data-size="icon"
+    data-slot="dropdown-menu-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    id="radix-_r_1j_"
+    type="button"
+  />
+
+  Name "Account menu":
+  <button
+    aria-expanded="false"
+    aria-haspopup="menu"
+    aria-label="Account menu"
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 rounded-full"
+    data-size="icon"
+    data-slot="dropdown-menu-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    id="radix-_r_1l_"
+    type="button"
+  />
+
+  Name "Transfer money":
+  <button
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"
+    data-size="default"
+    data-slot="button"
+    data-variant="outline"
+  />
+
+  Name "New account":
+  <button
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 bg-primary text-primary-foreground hover:bg-primary/80 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"
+    data-size="default"
+    data-slot="button"
+    data-variant="default"
+  />
+
+  Name "Edit 1010 Cash in hand":
+  <button
+    aria-label="Edit 1010 Cash in hand"
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg"
+    data-size="icon-sm"
+    data-slot="button"
+    data-variant="ghost"
+  />
+
+  Name "Edit 1041 City Bank":
+  <button
+    aria-label="Edit 1041 City Bank"
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg"
+    data-size="icon-sm"
+    data-slot="button"
+    data-variant="ghost"
+  />
+
+  Name "Delete 1041 City Bank":
+  <button
+    aria-label="Delete 1041 City Bank"
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg"
+    data-size="icon-sm"
+    data-slot="button"
+    data-variant="ghost"
+  />
+
+  Name "Edit 2010 Trade payables (suppliers)":
+  <button
+    aria-label="Edit 2010 Trade payables (suppliers)"
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg"
+    data-size="icon-sm"
+    data-slot="button"
+    data-variant="ghost"
+  />
+
+  Name "Edit 3020 Opening balance equity":
+  <button
+    aria-label="Edit 3020 Opening balance equity"
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg"
+    data-size="icon-sm"
+    data-slot="button"
+    data-variant="ghost"
+  />
+
+  Name "Edit 4010 Sales":
+  <button
+    aria-label="Edit 4010 Sales"
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg"
+    data-size="icon-sm"
+    data-slot="button"
+    data-variant="ghost"
+  />
+
+  Name "Edit 4011 Counter sales":
+  <button
+    aria-label="Edit 4011 Counter sales"
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg"
+    data-size="icon-sm"
+    data-slot="button"
+    data-variant="ghost"
+  />
+
+  Name "Delete 4011 Counter sales":
+  <button
+    aria-label="Delete 4011 Counter sales"
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg"
+    data-size="icon-sm"
+    data-slot="button"
+    data-variant="ghost"
+  />
+
+  --------------------------------------------------
+  combobox:
+
+  Name "Active branch":
+  <button
+    aria-autocomplete="none"
+    aria-expanded="false"
+    aria-label="Active branch"
+    class="flex w-fit items-center justify-between gap-1.5 rounded-lg border py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 max-w-40 min-w-0 border-white/25 bg-topbar-accent text-white hover:bg-white/20 sm:max-w-48 dark:border-input dark:text-topbar-foreground [&_svg]:text-current! [&_svg]:opacity-80 [&_.text-muted-foreground]:text-current [&_.text-muted-foreground]:opacity-75"
+    data-size="sm"
+    data-slot="select-trigger"
+    data-state="closed"
+    dir="ltr"
+    role="combobox"
+    type="button"
+  />
+
+  Name "Balances for branch":
+  <button
+    aria-autocomplete="none"
+    aria-expanded="false"
+    aria-label="Balances for branch"
+    class="flex items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 w-48"
+    data-size="default"
+    data-slot="select-trigger"
+    data-state="closed"
+    dir="ltr"
+    role="combobox"
+    type="button"
+  />
+
+  --------------------------------------------------
+  complementary:
+
+  Name "":
+  <aside
+    class="fixed top-topbar bottom-0 left-0 z-10 hidden w-sidebar overflow-y-auto bg-sidebar shadow-card md:block"
+  />
+
+  --------------------------------------------------
+  navigation:
+
+  Name "Main":
+  <nav
+    aria-label="Main"
+    class="flex flex-col gap-0.5 py-3 pr-3"
+  />
+
+  Name "Accounting sections":
+  <nav
+    aria-label="Accounting sections"
+    class="relative flex gap-1 overflow-x-auto border-b"
+  />
+
+  --------------------------------------------------
+  link:
+
+  Name "Accounting":
+  <a
+    aria-current="page"
+    class="group/nav flex items-center gap-1 rounded-md text-xs tracking-wide uppercase transition-colors font-bold text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/accounting"
+  />
+
+  Name "Reports":
+  <a
+    class="group/nav flex items-center gap-1 rounded-md text-xs font-semibold tracking-wide uppercase transition-colors text-sidebar-foreground hover:text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/reports"
+  />
+
+  Name "Branches":
+  <a
+    class="group/nav flex items-center gap-1 rounded-md text-xs font-semibold tracking-wide uppercase transition-colors text-sidebar-foreground hover:text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/branches"
+  />
+
+  Name "System status":
+  <a
+    class="group/nav flex items-center gap-1 rounded-md text-xs font-semibold tracking-wide uppercase transition-colors text-sidebar-foreground hover:text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/system-status"
+  />
+
+  Name "Chart of accounts":
+  <a
+    aria-current="page"
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-primary font-medium text-foreground"
+    data-discover="true"
+    href="/accounting"
+  />
+
+  Name "Journals":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/accounting/journals"
+  />
+
+  Name "Account ledger":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/accounting/ledger"
+  />
+
+  Name "Financial reports":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/accounting/statements"
+  />
+
+  Name "Reconcile":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/accounting/reconciliations"
+  />
+
+  Name "Opening balances":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/accounting/opening-balances"
+  />
+
+  Name "Account mapping":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/accounting/mapping"
+  />
+
+  Name "Settings":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/accounting/settings"
+  />
+
+  Name "Financial reports":
+  <a
+    class="group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5"
+    data-discover="true"
+    data-size="sm"
+    data-slot="button"
+    data-variant="outline"
+    href="/accounting/statements"
+  />
+
+  Name "Trial balance":
+  <a
+    class="group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5"
+    data-discover="true"
+    data-size="sm"
+    data-slot="button"
+    data-variant="outline"
+    href="/reports/trial_balance"
+  />
+
+  Name "Balance sheet":
+  <a
+    class="group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5"
+    data-discover="true"
+    data-size="sm"
+    data-slot="button"
+    data-variant="outline"
+    href="/reports/balance_sheet"
+  />
+
+  Name "Profit & loss (ledger)":
+  <a
+    class="group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5"
+    data-discover="true"
+    data-size="sm"
+    data-slot="button"
+    data-variant="outline"
+    href="/reports/ledger_pnl"
+  />
+
+  Name "Cash in hand":
+  <a
+    class="underline-offset-4 hover:underline"
+    data-discover="true"
+    href="/accounting/ledger?account=a-1010"
+  />
+
+  Name "City Bank":
+  <a
+    class="underline-offset-4 hover:underline"
+    data-discover="true"
+    href="/accounting/ledger?account=a-1041"
+  />
+
+  Name "Trade payables (suppliers)":
+  <a
+    class="underline-offset-4 hover:underline"
+    data-discover="true"
+    href="/accounting/ledger?account=a-2010"
+  />
+
+  Name "Opening balance equity":
+  <a
+    class="underline-offset-4 hover:underline"
+    data-discover="true"
+    href="/accounting/ledger?account=a-3020"
+  />
+
+  Name "Sales":
+  <a
+    class="underline-offset-4 hover:underline"
+    data-discover="true"
+    href="/accounting/ledger?account=a-4010"
+  />
+
+  Name "Counter sales":
+  <a
+    class="underline-offset-4 hover:underline"
+    data-discover="true"
+    href="/accounting/ledger?account=a-4011"
+  />
+
+  --------------------------------------------------
+  main:
+
+  Name "":
+  <main
+    class="min-w-0 p-4 md:ml-sidebar md:p-6"
+  />
+
+  --------------------------------------------------
+  heading:
+
+  Name "Accounting":
+  <h1
+    class="font-heading text-2xl font-semibold tracking-tight"
+  />
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  <p
+    class="text-sm text-muted-foreground"
+  />
+
+  --------------------------------------------------
+  table:
+
+  Name "Chart of accounts":
+  <table
+    aria-label="Chart of accounts"
+    class="w-full caption-bottom text-sm"
+    data-slot="table"
+  />
+
+  --------------------------------------------------
+  rowgroup:
+
+  Name "":
+  <thead
+    class="bg-muted [&_tr]:border-b [&_tr]:hover:bg-transparent"
+    data-slot="table-header"
+  />
+
+  Name "":
+  <tbody
+    class="[&_tr:last-child]:border-0"
+    data-slot="table-body"
+  />
+
+  --------------------------------------------------
+  row:
+
+  Name "Code Account Type Balance Actions":
+  <tr
+    class="border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
+    data-slot="table-row"
+  />
+
+  Name "1010 Cash in handSystemMoney Asset BDT 0.00":
+  <tr
+    class="border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
+    data-slot="table-row"
+    data-testid="account-1010"
+  />
+
+  Name "1041 City BankMoney Asset BDT 0.00":
+  <tr
+    class="border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
+    data-slot="table-row"
+    data-testid="account-1041"
+  />
+
+  Name "2010 Trade payables (suppliers)System Liability BDT 0.00":
+  <tr
+    class="border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
+    data-slot="table-row"
+    data-testid="account-2010"
+  />
+
+  Name "3020 Opening balance equitySystem Equity BDT 0.00":
+  <tr
+    class="border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
+    data-slot="table-row"
+    data-testid="account-3020"
+  />
+
+  Name "4010 SalesSystem Income BDT 0.00":
+  <tr
+    class="border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
+    data-slot="table-row"
+    data-testid="account-4010"
+  />
+
+  Name "4011 Counter sales Income BDT 0.00":
+  <tr
+    class="border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
+    data-slot="table-row"
+    data-testid="account-4011"
+  />
+
+  --------------------------------------------------
+  columnheader:
+
+  Name "Code":
+  <th
+    class="h-10 px-3 text-left align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0"
+    data-slot="table-head"
+  />
+
+  Name "Account":
+  <th
+    class="h-10 px-3 text-left align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0"
+    data-slot="table-head"
+  />
+
+  Name "Type":
+  <th
+    class="h-10 px-3 text-left align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0 hidden sm:table-cell"
+    data-slot="table-head"
+  />
+
+  Name "Balance":
+  <th
+    class="h-10 px-3 align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0 text-right"
+    data-slot="table-head"
+  />
+
+  Name "Actions":
+  <th
+    class="h-10 px-3 text-left align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0"
+    data-slot="table-head"
+  />
+
+  --------------------------------------------------
+  cell:
+
+  Name "1010":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 font-mono text-sm"
+    data-slot="table-cell"
+  />
+
+  Name "Cash in handSystemMoney":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0"
+    data-slot="table-cell"
+    style="padding-left: 0.5rem;"
+  />
+
+  Name "Asset":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 hidden text-sm sm:table-cell"
+    data-slot="table-cell"
+  />
+
+  Name "BDT 0.00":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  Name "":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right"
+    data-slot="table-cell"
+  />
+
+  Name "1041":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 font-mono text-sm"
+    data-slot="table-cell"
+  />
+
+  Name "City BankMoney":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0"
+    data-slot="table-cell"
+    style="padding-left: 0.5rem;"
+  />
+
+  Name "Asset":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 hidden text-sm sm:table-cell"
+    data-slot="table-cell"
+  />
+
+  Name "BDT 0.00":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  Name "":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right"
+    data-slot="table-cell"
+  />
+
+  Name "2010":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 font-mono text-sm"
+    data-slot="table-cell"
+  />
+
+  Name "Trade payables (suppliers)System":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0"
+    data-slot="table-cell"
+    style="padding-left: 0.5rem;"
+  />
+
+  Name "Liability":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 hidden text-sm sm:table-cell"
+    data-slot="table-cell"
+  />
+
+  Name "BDT 0.00":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  Name "":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right"
+    data-slot="table-cell"
+  />
+
+  Name "3020":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 font-mono text-sm"
+    data-slot="table-cell"
+  />
+
+  Name "Opening balance equitySystem":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0"
+    data-slot="table-cell"
+    style="padding-left: 0.5rem;"
+  />
+
+  Name "Equity":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 hidden text-sm sm:table-cell"
+    data-slot="table-cell"
+  />
+
+  Name "BDT 0.00":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  Name "":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right"
+    data-slot="table-cell"
+  />
+
+  Name "4010":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 font-mono text-sm"
+    data-slot="table-cell"
+  />
+
+  Name "SalesSystem":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0"
+    data-slot="table-cell"
+    style="padding-left: 0.5rem;"
+  />
+
+  Name "Income":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 hidden text-sm sm:table-cell"
+    data-slot="table-cell"
+  />
+
+  Name "BDT 0.00":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  Name "":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right"
+    data-slot="table-cell"
+  />
+
+  Name "4011":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 font-mono text-sm"
+    data-slot="table-cell"
+  />
+
+  Name "Counter sales":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0"
+    data-slot="table-cell"
+    style="padding-left: 0.5rem;"
+  />
+
+  Name "Income":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 hidden text-sm sm:table-cell"
+    data-slot="table-cell"
+  />
+
+  Name "BDT 0.00":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  Name "":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right"
+    data-slot="table-cell"
+  />
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+<body
+  style=""
+>
+  <div>
+    <div
+      class="min-h-svh bg-canvas text-foreground"
+    >
+      <header
+        class="sticky top-0 z-20 flex h-topbar items-center bg-topbar text-topbar-foreground shadow-card"
+      >
+        <div
+          class="hidden h-full w-sidebar shrink-0 items-center px-5 text-white md:flex dark:text-heading"
+        >
+          <div
+            class="flex min-w-0 items-center gap-2.5"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"
+                />
+              </svg>
+            </span>
+            <div
+              class="flex min-w-0 flex-col leading-tight"
+            >
+              <span
+                class="font-heading text-base font-bold tracking-wide"
+              >
+                Enterprise POS
+              </span>
+              <span
+                class="truncate text-xs opacity-80"
+              >
+                Corner Shop
+              </span>
+            </div>
+          </div>
+        </div>
+        <div
+          class="flex min-w-0 flex-1 items-center gap-2 px-3 md:px-6 [&_[data-slot=button]:hover]:bg-topbar-accent [&_[data-slot=button]:hover]:text-white [&_[data-slot=button][aria-expanded=true]]:bg-topbar-accent [&_[data-slot=button][aria-expanded=true]]:text-white"
+        >
+          <button
+            aria-expanded="false"
+            aria-haspopup="dialog"
+            aria-label="Open navigation"
+            class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 md:hidden"
+            data-size="icon"
+            data-slot="sheet-trigger"
+            data-state="closed"
+            data-variant="ghost"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-menu"
+              fill="none"
+              height="24"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M4 5h16"
+              />
+              <path
+                d="M4 12h16"
+              />
+              <path
+                d="M4 19h16"
+              />
+            </svg>
+          </button>
+          <div
+            class="min-w-0 items-center gap-2.5 hidden text-white sm:flex md:hidden dark:text-heading"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4...
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ src/features/accounting/ux-ac-accounting.test.tsx:212:19
+    210|     await user.type(within(dialog).getByLabelText('Amount'), '2500')
+    211|     await user.click(overlay())
+    212|     expect(screen.getByRole('dialog', { name: 'Transfer money' })).toB…
+       |                   ^
+    213|     expect(within(dialog).getByLabelText('Amount')).toHaveValue('2500')
+    214|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 6 skipped (8)
+   Start at  17:39:12
+   Duration  3.48s (tests 41%, environment 27%, import 20%, transform 7%, setup 5%)
+

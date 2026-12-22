@@ -1,0 +1,18 @@
+
+ RUN  v5.0.5 D:/Learning/pos/frontend
+
+Not implemented: navigation to another Document
+Could not parse CSS stylesheet
+Could not parse CSS stylesheet
+Not implemented: Window's focus() method
+Not implemented: Window's focus() method
+Not implemented: Window's focus() method
+
+ Test Files  575 passed | 1 skipped (576)
+      Tests  4477 passed | 3 skipped (4480)
+   Start at  15:54:13
+   Duration  679.66s (tests 56%, environment 23%, import 15%, setup 4%, transform 1%)
+
+    Isolate  576 workers spawned · ~1.31s startup each (spawn + environment, per file)
+             at least ~187.50s faster with isolate: false — reuses workers across files instead of one per file
+

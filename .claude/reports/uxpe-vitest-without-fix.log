@@ -1,0 +1,1498 @@
+
+ RUN  v5.0.5 D:/Learning/pos/frontend
+
+ ❯ src/features/expenses/pages/ux-pe-payments-expenses.test.tsx (7 tests | 7 failed) 25779ms
+   ❯ UX-PE-01: a missing category is added inside the entry form (2)
+     × lets a new shop add its first category and record against it 5332ms
+     × offers a New category link when categories exist 5158ms
+   ❯ UX-PE-02: the entry form marks required fields and keeps a stray click (1)
+     × marks Category and Amount, and an outside click does not close it 139ms
+   ❯ UX-PE-03: filtered lists say so and offer Clear filters (3)
+     × expenses: clears search, category and voided but keeps the period 5015ms
+     × payments ledger: clears method and search but keeps the period 5025ms
+     × customer payments: clears the search 5012ms
+   ❯ UX-PE-04: entry dates use the app date format (1)
+     × does not show the raw ISO date 94ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/expenses/pages/ux-pe-payments-expenses.test.tsx > UX-PE-01: a missing category is added inside the entry form > lets a new shop add its first category and record against it
+TestingLibraryElementError: Unable to find an element with the text: No expense categories yet. Add the first one here.. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<div
+  aria-describedby="radix-_r_k_"
+  aria-labelledby="radix-_r_j_"
+  class="fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 overflow-y-auto -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 sm:max-w-lg"
+  data-slot="dialog-content"
+  data-state="open"
+  id="radix-_r_i_"
+  role="dialog"
+  style="pointer-events: auto;"
+  tabindex="-1"
+>
+  <div
+    class="flex flex-col gap-2"
+    data-slot="dialog-header"
+  >
+    <h2
+      class="font-heading text-base leading-none font-medium"
+      data-slot="dialog-title"
+      id="radix-_r_j_"
+    >
+      New expense
+    </h2>
+    <p
+      class="text-sm text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground"
+      data-slot="dialog-description"
+      id="radix-_r_k_"
+    >
+      Booked to Main Branch.
+       
+      Cash comes out of your open register session.
+    </p>
+  </div>
+  <form
+    class="grid gap-4 sm:grid-cols-2"
+    id="expense-form"
+    novalidate=""
+  >
+    <div
+      class="flex flex-col gap-1.5 sm:col-span-2"
+    >
+      <label
+        class="flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
+        data-slot="label"
+        for="_r_r_"
+      >
+        Category
+      </label>
+      <button
+        aria-autocomplete="none"
+        aria-expanded="false"
+        aria-label="Category"
+        class="flex items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 w-full"
+        data-placeholder=""
+        data-size="default"
+        data-slot="select-trigger"
+        data-state="closed"
+        dir="ltr"
+        role="combobox"
+        type="button"
+      >
+        <span
+          data-slot="select-value"
+          style="pointer-events: none;"
+        >
+          Choose a category
+        </span>
+        <svg
+          aria-hidden="true"
+          class="lucide lucide-chevron-down pointer-events-none size-4 text-muted-foreground"
+          fill="none"
+          height="24"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          viewBox="0 0 24 24"
+          width="24"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="m6 9 6 6 6-6"
+          />
+        </svg>
+      </button>
+      <select
+        aria-hidden="true"
+        style="position: absolute; border: 0px; width: 1px; height: 1px; padding: 0px; margin: -1px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px); white-space: nowrap; word-wrap: normal;"
+        tabindex="-1"
+      >
+        <option
+          selected=""
+          value=""
+        />
+      </select>
+    </div>
+    <div
+      class="flex flex-col gap-1.5"
+    >
+      <label
+        class="flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
+        data-slot="label"
+        for="_r_t_"
+      >
+        Amount
+      </label>
+      <input
+        class="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 font-mono"
+        data-slot="input"
+        id="_r_t_"
+        inputmode="decimal"
+        value=""
+      />
+    </div>
+    <div
+      class="flex flex-col gap-1.5"
+    >
+      <label
+        class="flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-...
+
+Ignored nodes: comments, script, style
+<div
+  aria-describedby="radix-_r_k_"
+  aria-labelledby="radix-_r_j_"
+  class="fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 overflow-y-auto -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 sm:max-w-lg"
+  data-slot="dialog-content"
+  data-state="open"
+  id="radix-_r_i_"
+  role="dialog"
+  style="pointer-events: auto;"
+  tabindex="-1"
+>
+  <div
+    class="flex flex-col gap-2"
+    data-slot="dialog-header"
+  >
+    <h2
+      class="font-heading text-base leading-none font-medium"
+      data-slot="dialog-title"
+      id="radix-_r_j_"
+    >
+      New expense
+    </h2>
+    <p
+      class="text-sm text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground"
+      data-slot="dialog-description"
+      id="radix-_r_k_"
+    >
+      Booked to Main Branch.
+       
+      Cash comes out of your open register session.
+    </p>
+  </div>
+  <form
+    class="grid gap-4 sm:grid-cols-2"
+    id="expense-form"
+    novalidate=""
+  >
+    <div
+      class="flex flex-col gap-1.5 sm:col-span-2"
+    >
+      <label
+        class="flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
+        data-slot="label"
+        for="_r_r_"
+      >
+        Category
+      </label>
+      <button
+        aria-autocomplete="none"
+        aria-expanded="false"
+        aria-label="Category"
+        class="flex items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 w-full"
+        data-placeholder=""
+        data-size="default"
+        data-slot="select-trigger"
+        data-state="closed"
+        dir="ltr"
+        role="combobox"
+        type="button"
+      >
+        <span
+          data-slot="select-value"
+          style="pointer-events: none;"
+        >
+          Choose a category
+        </span>
+        <svg
+          aria-hidden="true"
+          class="lucide lucide-chevron-down pointer-events-none size-4 text-muted-foreground"
+          fill="none"
+          height="24"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          viewBox="0 0 24 24"
+          width="24"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="m6 9 6 6 6-6"
+          />
+        </svg>
+      </button>
+      <select
+        aria-hidden="true"
+        style="position: absolute; border: 0px; width: 1px; height: 1px; padding: 0px; margin: -1px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px); white-space: nowrap; word-wrap: normal;"
+        tabindex="-1"
+      >
+        <option
+          selected=""
+          value=""
+        />
+      </select>
+    </div>
+    <div
+      class="flex flex-col gap-1.5"
+    >
+      <label
+        class="flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
+        data-slot="label"
+        for="_r_t_"
+      >
+        Amount
+      </label>
+      <input
+        class="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 font-mono"
+        data-slot="input"
+        id="_r_t_"
+        inputmode="decimal"
+        value=""
+      />
+    </div>
+    <div
+      class="flex flex-col gap-1.5"
+    >
+      <label
+        class="flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-...
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/features/expenses/pages/ux-pe-payments-expenses.test.tsx:48:33
+     46|     await user.click(await screen.findByRole('button', { name: 'New ex…
+     47|     const dialog = await screen.findByRole('dialog', { name: 'New expe…
+     48|     expect(await within(dialog).findByText('No expense categories yet.…
+       |                                 ^
+     49|
+     50|     // Enter adds the category; it does not submit the entry.
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/7]⎯
+
+ FAIL  src/features/expenses/pages/ux-pe-payments-expenses.test.tsx > UX-PE-01: a missing category is added inside the entry form > offers a New category link when categories exist
+TestingLibraryElementError: Unable to find role="button" and name "New category"
+
+Ignored nodes: comments, script, style
+<div
+  aria-describedby="radix-_r_1t_"
+  aria-labelledby="radix-_r_1s_"
+  class="fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 overflow-y-auto -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 sm:max-w-lg"
+  data-slot="dialog-content"
+  data-state="open"
+  id="radix-_r_1r_"
+  role="dialog"
+  style="pointer-events: auto;"
+  tabindex="-1"
+>
+  <div
+    class="flex flex-col gap-2"
+    data-slot="dialog-header"
+  >
+    <h2
+      class="font-heading text-base leading-none font-medium"
+      data-slot="dialog-title"
+      id="radix-_r_1s_"
+    >
+      New expense
+    </h2>
+    <p
+      class="text-sm text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground"
+      data-slot="dialog-description"
+      id="radix-_r_1t_"
+    >
+      Booked to Main Branch.
+       
+      Cash comes out of your open register session.
+    </p>
+  </div>
+  <form
+    class="grid gap-4 sm:grid-cols-2"
+    id="expense-form"
+    novalidate=""
+  >
+    <div
+      class="flex flex-col gap-1.5 sm:col-span-2"
+    >
+      <label
+        class="flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
+        data-slot="label"
+        for="_r_25_"
+      >
+        Category
+      </label>
+      <button
+        aria-autocomplete="none"
+        aria-expanded="false"
+        aria-label="Category"
+        class="flex items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 w-full"
+        data-placeholder=""
+        data-size="default"
+        data-slot="select-trigger"
+        data-state="closed"
+        dir="ltr"
+        role="combobox"
+        type="button"
+      >
+        <span
+          data-slot="select-value"
+          style="pointer-events: none;"
+        >
+          Choose a category
+        </span>
+        <svg
+          aria-hidden="true"
+          class="lucide lucide-chevron-down pointer-events-none size-4 text-muted-foreground"
+          fill="none"
+          height="24"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          viewBox="0 0 24 24"
+          width="24"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="m6 9 6 6 6-6"
+          />
+        </svg>
+      </button>
+      <select
+        aria-hidden="true"
+        style="position: absolute; border: 0px; width: 1px; height: 1px; padding: 0px; margin: -1px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px); white-space: nowrap; word-wrap: normal;"
+        tabindex="-1"
+      >
+        <option
+          selected=""
+          value=""
+        />
+        <option
+          value="ec-1"
+        >
+          Utilities
+        </option>
+      </select>
+    </div>
+    <div
+      class="flex flex-col gap-1.5"
+    >
+      <label
+        class="flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
+        data-slot="label"
+        for="_r_27_"
+      >
+        Amount
+      </label>
+      <input
+        class="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 font-mono"
+        data-slot="input"
+        id="_r_27_"
+        inputmode="decimal"
+        value=""
+      />
+    </div>
+    <div
+      class="flex flex-col gap-1.5"
+    >
+      <label
+    ...
+
+Ignored nodes: comments, script, style
+<div
+  aria-describedby="radix-_r_1t_"
+  aria-labelledby="radix-_r_1s_"
+  class="fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 overflow-y-auto -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 sm:max-w-lg"
+  data-slot="dialog-content"
+  data-state="open"
+  id="radix-_r_1r_"
+  role="dialog"
+  style="pointer-events: auto;"
+  tabindex="-1"
+>
+  <div
+    class="flex flex-col gap-2"
+    data-slot="dialog-header"
+  >
+    <h2
+      class="font-heading text-base leading-none font-medium"
+      data-slot="dialog-title"
+      id="radix-_r_1s_"
+    >
+      New expense
+    </h2>
+    <p
+      class="text-sm text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground"
+      data-slot="dialog-description"
+      id="radix-_r_1t_"
+    >
+      Booked to Main Branch.
+       
+      Cash comes out of your open register session.
+    </p>
+  </div>
+  <form
+    class="grid gap-4 sm:grid-cols-2"
+    id="expense-form"
+    novalidate=""
+  >
+    <div
+      class="flex flex-col gap-1.5 sm:col-span-2"
+    >
+      <label
+        class="flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
+        data-slot="label"
+        for="_r_25_"
+      >
+        Category
+      </label>
+      <button
+        aria-autocomplete="none"
+        aria-expanded="false"
+        aria-label="Category"
+        class="flex items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 w-full"
+        data-placeholder=""
+        data-size="default"
+        data-slot="select-trigger"
+        data-state="closed"
+        dir="ltr"
+        role="combobox"
+        type="button"
+      >
+        <span
+          data-slot="select-value"
+          style="pointer-events: none;"
+        >
+          Choose a category
+        </span>
+        <svg
+          aria-hidden="true"
+          class="lucide lucide-chevron-down pointer-events-none size-4 text-muted-foreground"
+          fill="none"
+          height="24"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          viewBox="0 0 24 24"
+          width="24"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="m6 9 6 6 6-6"
+          />
+        </svg>
+      </button>
+      <select
+        aria-hidden="true"
+        style="position: absolute; border: 0px; width: 1px; height: 1px; padding: 0px; margin: -1px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px); white-space: nowrap; word-wrap: normal;"
+        tabindex="-1"
+      >
+        <option
+          selected=""
+          value=""
+        />
+        <option
+          value="ec-1"
+        >
+          Utilities
+        </option>
+      </select>
+    </div>
+    <div
+      class="flex flex-col gap-1.5"
+    >
+      <label
+        class="flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
+        data-slot="label"
+        for="_r_27_"
+      >
+        Amount
+      </label>
+      <input
+        class="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 font-mono"
+        data-slot="input"
+        id="_r_27_"
+        inputmode="decimal"
+        value=""
+      />
+    </div>
+    <div
+      class="flex flex-col gap-1.5"
+    >
+      <label
+    ...
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/features/expenses/pages/ux-pe-payments-expenses.test.tsx:76:43
+     74|     const dialog = await screen.findByRole('dialog', { name: 'New expe…
+     75|     expect(within(dialog).queryByRole('textbox', { name: 'New category…
+     76|     await user.click(await within(dialog).findByRole('button', { name:…
+       |                                           ^
+     77|     expect(within(dialog).getByRole('textbox', { name: 'New category n…
+     78|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/7]⎯
+
+ FAIL  src/features/expenses/pages/ux-pe-payments-expenses.test.tsx > UX-PE-02: the entry form marks required fields and keeps a stray click > marks Category and Amount, and an outside click does not close it
+TestingLibraryElementError: Unable to find an element with the text: Fields marked * are required.. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<div
+  aria-describedby="radix-_r_38_"
+  aria-labelledby="radix-_r_37_"
+  class="fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 overflow-y-auto -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 sm:max-w-lg"
+  data-slot="dialog-content"
+  data-state="open"
+  id="radix-_r_36_"
+  role="dialog"
+  style="pointer-events: auto;"
+  tabindex="-1"
+>
+  <div
+    class="flex flex-col gap-2"
+    data-slot="dialog-header"
+  >
+    <h2
+      class="font-heading text-base leading-none font-medium"
+      data-slot="dialog-title"
+      id="radix-_r_37_"
+    >
+      New expense
+    </h2>
+    <p
+      class="text-sm text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground"
+      data-slot="dialog-description"
+      id="radix-_r_38_"
+    >
+      Booked to Main Branch.
+       
+      Cash comes out of your open register session.
+    </p>
+  </div>
+  <form
+    class="grid gap-4 sm:grid-cols-2"
+    id="expense-form"
+    novalidate=""
+  >
+    <div
+      class="flex flex-col gap-1.5 sm:col-span-2"
+    >
+      <label
+        class="flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
+        data-slot="label"
+        for="_r_3g_"
+      >
+        Category
+      </label>
+      <button
+        aria-autocomplete="none"
+        aria-expanded="false"
+        aria-label="Category"
+        class="flex items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 w-full"
+        data-placeholder=""
+        data-size="default"
+        data-slot="select-trigger"
+        data-state="closed"
+        dir="ltr"
+        role="combobox"
+        type="button"
+      >
+        <span
+          data-slot="select-value"
+          style="pointer-events: none;"
+        >
+          Choose a category
+        </span>
+        <svg
+          aria-hidden="true"
+          class="lucide lucide-chevron-down pointer-events-none size-4 text-muted-foreground"
+          fill="none"
+          height="24"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          viewBox="0 0 24 24"
+          width="24"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="m6 9 6 6 6-6"
+          />
+        </svg>
+      </button>
+      <select
+        aria-hidden="true"
+        style="position: absolute; border: 0px; width: 1px; height: 1px; padding: 0px; margin: -1px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px); white-space: nowrap; word-wrap: normal;"
+        tabindex="-1"
+      >
+        <option
+          selected=""
+          value=""
+        />
+        <option
+          value="ec-1"
+        >
+          Utilities
+        </option>
+      </select>
+    </div>
+    <div
+      class="flex flex-col gap-1.5"
+    >
+      <label
+        class="flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
+        data-slot="label"
+        for="_r_3i_"
+      >
+        Amount
+      </label>
+      <input
+        class="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 font-mono"
+        data-slot="input"
+        id="_r_3i_"
+        inputmode="decimal"
+        value=""
+      />
+    </div>
+    <div
+      class="flex flex-col gap-1.5"
+    >
+      <label
+    ...
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ src/features/expenses/pages/ux-pe-payments-expenses.test.tsx:93:27
+     91|     await user.click(await screen.findByRole('button', { name: 'New ex…
+     92|     const dialog = await screen.findByRole('dialog', { name: 'New expe…
+     93|     expect(within(dialog).getByText('Fields marked * are required.')).…
+       |                           ^
+     94|     expect(within(dialog).getByLabelText('Amount')).toHaveAttribute('a…
+     95|     expect(within(dialog).getByRole('combobox', { name: 'Category' }))…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/7]⎯
+
+ FAIL  src/features/expenses/pages/ux-pe-payments-expenses.test.tsx > UX-PE-03: filtered lists say so and offer Clear filters > expenses: clears search, category and voided but keeps the period
+TestingLibraryElementError: Unable to find role="button" and name "Clear filters"
+
+Ignored nodes: comments, script, style
+<body
+  style=""
+>
+  <div>
+    <div
+      class="min-h-svh bg-canvas text-foreground"
+    >
+      <header
+        class="sticky top-0 z-20 flex h-topbar items-center bg-topbar text-topbar-foreground shadow-card"
+      >
+        <div
+          class="hidden h-full w-sidebar shrink-0 items-center px-5 text-white md:flex dark:text-heading"
+        >
+          <div
+            class="flex min-w-0 items-center gap-2.5"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"
+                />
+              </svg>
+            </span>
+            <div
+              class="flex min-w-0 flex-col leading-tight"
+            >
+              <span
+                class="font-heading text-base font-bold tracking-wide"
+              >
+                Enterprise POS
+              </span>
+              <span
+                class="truncate text-xs opacity-80"
+              >
+                Corner Shop
+              </span>
+            </div>
+          </div>
+        </div>
+        <div
+          class="flex min-w-0 flex-1 items-center gap-2 px-3 md:px-6 [&_[data-slot=button]:hover]:bg-topbar-accent [&_[data-slot=button]:hover]:text-white [&_[data-slot=button][aria-expanded=true]]:bg-topbar-accent [&_[data-slot=button][aria-expanded=true]]:text-white"
+        >
+          <button
+            aria-expanded="false"
+            aria-haspopup="dialog"
+            aria-label="Open navigation"
+            class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 md:hidden"
+            data-size="icon"
+            data-slot="sheet-trigger"
+            data-state="closed"
+            data-variant="ghost"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-menu"
+              fill="none"
+              height="24"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M4 5h16"
+              />
+              <path
+                d="M4 12h16"
+              />
+              <path
+                d="M4 19h16"
+              />
+            </svg>
+          </button>
+          <div
+            class="min-w-0 items-center gap-2.5 hidden text-white sm:flex md:hidden dark:text-heading"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4...
+
+Ignored nodes: comments, script, style
+<body
+  style=""
+>
+  <div>
+    <div
+      class="min-h-svh bg-canvas text-foreground"
+    >
+      <header
+        class="sticky top-0 z-20 flex h-topbar items-center bg-topbar text-topbar-foreground shadow-card"
+      >
+        <div
+          class="hidden h-full w-sidebar shrink-0 items-center px-5 text-white md:flex dark:text-heading"
+        >
+          <div
+            class="flex min-w-0 items-center gap-2.5"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"
+                />
+              </svg>
+            </span>
+            <div
+              class="flex min-w-0 flex-col leading-tight"
+            >
+              <span
+                class="font-heading text-base font-bold tracking-wide"
+              >
+                Enterprise POS
+              </span>
+              <span
+                class="truncate text-xs opacity-80"
+              >
+                Corner Shop
+              </span>
+            </div>
+          </div>
+        </div>
+        <div
+          class="flex min-w-0 flex-1 items-center gap-2 px-3 md:px-6 [&_[data-slot=button]:hover]:bg-topbar-accent [&_[data-slot=button]:hover]:text-white [&_[data-slot=button][aria-expanded=true]]:bg-topbar-accent [&_[data-slot=button][aria-expanded=true]]:text-white"
+        >
+          <button
+            aria-expanded="false"
+            aria-haspopup="dialog"
+            aria-label="Open navigation"
+            class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 md:hidden"
+            data-size="icon"
+            data-slot="sheet-trigger"
+            data-state="closed"
+            data-variant="ghost"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-menu"
+              fill="none"
+              height="24"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M4 5h16"
+              />
+              <path
+                d="M4 12h16"
+              />
+              <path
+                d="M4 19h16"
+              />
+            </svg>
+          </button>
+          <div
+            class="min-w-0 items-center gap-2.5 hidden text-white sm:flex md:hidden dark:text-heading"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4...
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/features/expenses/pages/ux-pe-payments-expenses.test.tsx:114:35
+    112|     const { router } = renderRoutes(routes, '/expenses?expense.search=…
+    113|
+    114|     await user.click(await screen.findByRole('button', { name: 'Clear …
+       |                                   ^
+    115|     expect(await screen.findByText('No expenses in this period')).toBe…
+    116|     const query = new URLSearchParams(router.state.location.search)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/7]⎯
+
+ FAIL  src/features/expenses/pages/ux-pe-payments-expenses.test.tsx > UX-PE-03: filtered lists say so and offer Clear filters > payments ledger: clears method and search but keeps the period
+TestingLibraryElementError: Unable to find role="button" and name "Clear filters"
+
+Ignored nodes: comments, script, style
+<body
+  style=""
+>
+  <div>
+    <div
+      class="min-h-svh bg-canvas text-foreground"
+    >
+      <header
+        class="sticky top-0 z-20 flex h-topbar items-center bg-topbar text-topbar-foreground shadow-card"
+      >
+        <div
+          class="hidden h-full w-sidebar shrink-0 items-center px-5 text-white md:flex dark:text-heading"
+        >
+          <div
+            class="flex min-w-0 items-center gap-2.5"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"
+                />
+              </svg>
+            </span>
+            <div
+              class="flex min-w-0 flex-col leading-tight"
+            >
+              <span
+                class="font-heading text-base font-bold tracking-wide"
+              >
+                Enterprise POS
+              </span>
+              <span
+                class="truncate text-xs opacity-80"
+              >
+                Corner Shop
+              </span>
+            </div>
+          </div>
+        </div>
+        <div
+          class="flex min-w-0 flex-1 items-center gap-2 px-3 md:px-6 [&_[data-slot=button]:hover]:bg-topbar-accent [&_[data-slot=button]:hover]:text-white [&_[data-slot=button][aria-expanded=true]]:bg-topbar-accent [&_[data-slot=button][aria-expanded=true]]:text-white"
+        >
+          <button
+            aria-expanded="false"
+            aria-haspopup="dialog"
+            aria-label="Open navigation"
+            class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 md:hidden"
+            data-size="icon"
+            data-slot="sheet-trigger"
+            data-state="closed"
+            data-variant="ghost"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-menu"
+              fill="none"
+              height="24"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M4 5h16"
+              />
+              <path
+                d="M4 12h16"
+              />
+              <path
+                d="M4 19h16"
+              />
+            </svg>
+          </button>
+          <div
+            class="min-w-0 items-center gap-2.5 hidden text-white sm:flex md:hidden dark:text-heading"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4...
+
+Ignored nodes: comments, script, style
+<body
+  style=""
+>
+  <div>
+    <div
+      class="min-h-svh bg-canvas text-foreground"
+    >
+      <header
+        class="sticky top-0 z-20 flex h-topbar items-center bg-topbar text-topbar-foreground shadow-card"
+      >
+        <div
+          class="hidden h-full w-sidebar shrink-0 items-center px-5 text-white md:flex dark:text-heading"
+        >
+          <div
+            class="flex min-w-0 items-center gap-2.5"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"
+                />
+              </svg>
+            </span>
+            <div
+              class="flex min-w-0 flex-col leading-tight"
+            >
+              <span
+                class="font-heading text-base font-bold tracking-wide"
+              >
+                Enterprise POS
+              </span>
+              <span
+                class="truncate text-xs opacity-80"
+              >
+                Corner Shop
+              </span>
+            </div>
+          </div>
+        </div>
+        <div
+          class="flex min-w-0 flex-1 items-center gap-2 px-3 md:px-6 [&_[data-slot=button]:hover]:bg-topbar-accent [&_[data-slot=button]:hover]:text-white [&_[data-slot=button][aria-expanded=true]]:bg-topbar-accent [&_[data-slot=button][aria-expanded=true]]:text-white"
+        >
+          <button
+            aria-expanded="false"
+            aria-haspopup="dialog"
+            aria-label="Open navigation"
+            class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 md:hidden"
+            data-size="icon"
+            data-slot="sheet-trigger"
+            data-state="closed"
+            data-variant="ghost"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-menu"
+              fill="none"
+              height="24"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M4 5h16"
+              />
+              <path
+                d="M4 12h16"
+              />
+              <path
+                d="M4 19h16"
+              />
+            </svg>
+          </button>
+          <div
+            class="min-w-0 items-center gap-2.5 hidden text-white sm:flex md:hidden dark:text-heading"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4...
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/features/expenses/pages/ux-pe-payments-expenses.test.tsx:130:35
+    128|     const { router } = renderRoutes(routes, '/payments?search=zzz&meth…
+    129|
+    130|     await user.click(await screen.findByRole('button', { name: 'Clear …
+       |                                   ^
+    131|     expect(await screen.findByText('No payments in this period')).toBe…
+    132|     const query = new URLSearchParams(router.state.location.search)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/7]⎯
+
+ FAIL  src/features/expenses/pages/ux-pe-payments-expenses.test.tsx > UX-PE-03: filtered lists say so and offer Clear filters > customer payments: clears the search
+TestingLibraryElementError: Unable to find role="button" and name "Clear filters"
+
+Ignored nodes: comments, script, style
+<body
+  style=""
+>
+  <div>
+    <div
+      class="min-h-svh bg-canvas text-foreground"
+    >
+      <header
+        class="sticky top-0 z-20 flex h-topbar items-center bg-topbar text-topbar-foreground shadow-card"
+      >
+        <div
+          class="hidden h-full w-sidebar shrink-0 items-center px-5 text-white md:flex dark:text-heading"
+        >
+          <div
+            class="flex min-w-0 items-center gap-2.5"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"
+                />
+              </svg>
+            </span>
+            <div
+              class="flex min-w-0 flex-col leading-tight"
+            >
+              <span
+                class="font-heading text-base font-bold tracking-wide"
+              >
+                Enterprise POS
+              </span>
+              <span
+                class="truncate text-xs opacity-80"
+              >
+                Corner Shop
+              </span>
+            </div>
+          </div>
+        </div>
+        <div
+          class="flex min-w-0 flex-1 items-center gap-2 px-3 md:px-6 [&_[data-slot=button]:hover]:bg-topbar-accent [&_[data-slot=button]:hover]:text-white [&_[data-slot=button][aria-expanded=true]]:bg-topbar-accent [&_[data-slot=button][aria-expanded=true]]:text-white"
+        >
+          <button
+            aria-expanded="false"
+            aria-haspopup="dialog"
+            aria-label="Open navigation"
+            class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 md:hidden"
+            data-size="icon"
+            data-slot="sheet-trigger"
+            data-state="closed"
+            data-variant="ghost"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-menu"
+              fill="none"
+              height="24"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M4 5h16"
+              />
+              <path
+                d="M4 12h16"
+              />
+              <path
+                d="M4 19h16"
+              />
+            </svg>
+          </button>
+          <div
+            class="min-w-0 items-center gap-2.5 hidden text-white sm:flex md:hidden dark:text-heading"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4...
+
+Ignored nodes: comments, script, style
+<body
+  style=""
+>
+  <div>
+    <div
+      class="min-h-svh bg-canvas text-foreground"
+    >
+      <header
+        class="sticky top-0 z-20 flex h-topbar items-center bg-topbar text-topbar-foreground shadow-card"
+      >
+        <div
+          class="hidden h-full w-sidebar shrink-0 items-center px-5 text-white md:flex dark:text-heading"
+        >
+          <div
+            class="flex min-w-0 items-center gap-2.5"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"
+                />
+              </svg>
+            </span>
+            <div
+              class="flex min-w-0 flex-col leading-tight"
+            >
+              <span
+                class="font-heading text-base font-bold tracking-wide"
+              >
+                Enterprise POS
+              </span>
+              <span
+                class="truncate text-xs opacity-80"
+              >
+                Corner Shop
+              </span>
+            </div>
+          </div>
+        </div>
+        <div
+          class="flex min-w-0 flex-1 items-center gap-2 px-3 md:px-6 [&_[data-slot=button]:hover]:bg-topbar-accent [&_[data-slot=button]:hover]:text-white [&_[data-slot=button][aria-expanded=true]]:bg-topbar-accent [&_[data-slot=button][aria-expanded=true]]:text-white"
+        >
+          <button
+            aria-expanded="false"
+            aria-haspopup="dialog"
+            aria-label="Open navigation"
+            class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 md:hidden"
+            data-size="icon"
+            data-slot="sheet-trigger"
+            data-state="closed"
+            data-variant="ghost"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-menu"
+              fill="none"
+              height="24"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M4 5h16"
+              />
+              <path
+                d="M4 12h16"
+              />
+              <path
+                d="M4 19h16"
+              />
+            </svg>
+          </button>
+          <div
+            class="min-w-0 items-center gap-2.5 hidden text-white sm:flex md:hidden dark:text-heading"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4...
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/features/expenses/pages/ux-pe-payments-expenses.test.tsx:143:35
+    141|     renderRoutes(routes, '/payments/customers?search=zzz')
+    142|
+    143|     await user.click(await screen.findByRole('button', { name: 'Clear …
+       |                                   ^
+    144|     expect(await screen.findByText('No customer payments')).toBeInTheD…
+    145|     expect(screen.getByRole('textbox', { name: 'Search customer paymen…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/7]⎯
+
+ FAIL  src/features/expenses/pages/ux-pe-payments-expenses.test.tsx > UX-PE-04: entry dates use the app date format > does not show the raw ISO date
+Error: expect(element).not.toHaveTextContent()
+
+Expected element not to have text content:
+  2026-11-02
+Received:
+  EXP-0000012026-11-02UtilitiesDESCOBank transferBDT 1,200.00
+ ❯ src/features/expenses/pages/ux-pe-payments-expenses.test.tsx:159:21
+    157|
+    158|     const row = (await screen.findByText('EXP-000001')).closest('tr') …
+    159|     expect(row).not.toHaveTextContent('2026-11-02')
+       |                     ^
+    160|     expect(within(row).getByText(new Date('2026-11-02').toLocaleDateSt…
+    161|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/7]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  7 failed (7)
+   Start at  15:52:39
+   Duration  27.82s (tests 94%, environment 3%, import 2%, transform 1%, setup 1%)
+

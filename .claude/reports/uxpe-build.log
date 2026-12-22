@@ -1,0 +1,657 @@
+
+> frontend@0.0.0 build
+> tsc -b && vite build
+
+vite v8.3.5 building client environment for production...
+transforming...
+✓ 4233 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                          2.28 kB │ gzip:   0.83 kB
+dist/assets/poppins-latin-ext-700-normal-cby-RkWa.woff2                  5.43 kB
+dist/assets/poppins-latin-ext-500-normal-CK-6C4Hw.woff2                  5.48 kB
+dist/assets/poppins-latin-ext-600-normal-CAhIAdZj.woff2                  5.52 kB
+dist/assets/poppins-latin-ext-400-normal-by3JarPu.woff2                  5.64 kB
+dist/assets/hind-siliguri-latin-ext-700-normal-AcGW2CvL.woff             5.79 kB
+dist/assets/hind-siliguri-latin-ext-500-normal-BnuUACUj.woff             5.87 kB
+dist/assets/hind-siliguri-latin-ext-400-normal-BPdlAeTO.woff             5.88 kB
+dist/assets/hind-siliguri-latin-ext-600-normal-Cohm2Dtr.woff             5.93 kB
+dist/builder-canvas.html                                                 6.04 kB │ gzip:   1.40 kB
+dist/storefront.html                                                     6.30 kB │ gzip:   1.40 kB
+dist/assets/poppins-latin-ext-700-normal-DctTR6Tg.woff                   7.32 kB
+dist/assets/poppins-latin-ext-500-normal-CgAe2rWW.woff                   7.37 kB
+dist/assets/poppins-latin-ext-600-normal-Df5ffKXP.woff                   7.43 kB
+dist/assets/poppins-latin-ext-400-normal-DaBSavcJ.woff                   7.46 kB
+dist/assets/poppins-latin-500-normal-C8OXljZJ.woff2                      7.74 kB
+dist/assets/poppins-latin-700-normal-Qrb0O0WB.woff2                      7.81 kB
+dist/assets/poppins-latin-400-normal-cpxAROuN.woff2                      7.88 kB
+dist/assets/poppins-latin-600-normal-zEkxB9Mr.woff2                      8.00 kB
+dist/assets/hind-siliguri-latin-ext-400-normal-EIcpWxdl.woff2            8.27 kB
+dist/assets/plus-jakarta-sans-vietnamese-wght-normal-qRpaaN48.woff2      8.35 kB
+dist/assets/hind-siliguri-latin-ext-700-normal-DrXhL2wd.woff2            8.45 kB
+dist/assets/hind-siliguri-latin-ext-600-normal-BE5fbvrE.woff2            8.54 kB
+dist/assets/hind-siliguri-latin-ext-500-normal-BzNTYs89.woff2            8.67 kB
+dist/assets/playfair-display-vietnamese-wght-normal-Cabi7G8-.woff2       9.11 kB
+dist/assets/baloo-da-2-vietnamese-wght-normal-NTZ67qUw.woff2             9.80 kB
+dist/assets/baloo-2-vietnamese-wght-normal-C4ZonJY6.woff2                9.88 kB
+dist/assets/jost-cyrillic-wght-normal-CjwCQKo9.woff2                    10.14 kB
+dist/assets/poppins-latin-500-normal-DGXqpDMm.woff                      10.37 kB
+dist/assets/poppins-latin-700-normal-BVuQR_eA.woff                      10.43 kB
+dist/assets/poppins-latin-400-normal-BOb3E3N0.woff                      10.53 kB
+dist/assets/poppins-latin-600-normal-BJdTmd5m.woff                      10.60 kB
+dist/assets/hind-siliguri-latin-700-normal-z30-k5TQ.woff                10.74 kB
+dist/assets/tiro-bangla-latin-ext-400-normal-BBcU6JF0.woff              11.00 kB
+dist/assets/hind-siliguri-latin-400-normal-B2m00w2e.woff                11.07 kB
+dist/assets/hind-siliguri-latin-600-normal-Cgt-s7Wl.woff                11.13 kB
+dist/assets/hind-siliguri-latin-500-normal-6-4w_u8d.woff                11.17 kB
+dist/assets/tiro-bangla-latin-ext-400-normal-hEpVi6du.woff2             12.98 kB
+dist/assets/noto-sans-bengali-latin-ext-wght-normal-B4w0d5pX.woff2      13.61 kB
+dist/assets/hind-siliguri-latin-400-normal-esES0U7a.woff2               14.47 kB
+dist/assets/hind-siliguri-latin-700-normal-DO_14aHP.woff2               14.48 kB
+dist/assets/hind-siliguri-latin-600-normal-DHrLfb92.woff2               14.72 kB
+dist/assets/hind-siliguri-latin-500-normal-S8HLIV69.woff2               14.89 kB
+dist/assets/jost-latin-ext-wght-normal-BDUtSsKd.woff2                   17.10 kB
+dist/assets/playfair-display-latin-ext-wght-normal-CT1r92Rl.woff2       21.14 kB
+dist/assets/playfair-display-cyrillic-wght-normal-5WvUvBgz.woff2        21.15 kB
+dist/assets/plus-jakarta-sans-latin-ext-wght-normal-DmpS2jIq.woff2      21.72 kB
+dist/assets/tiro-bangla-latin-400-normal-DSiOXPjq.woff                  24.13 kB
+dist/assets/noto-sans-bengali-latin-wght-normal-BEfni1Yl.woff2          25.60 kB
+dist/assets/jost-latin-wght-normal-ObQm3Zd1.woff2                       26.57 kB
+dist/assets/tiro-bangla-latin-400-normal-1lYSvEyl.woff2                 26.89 kB
+dist/assets/baloo-da-2-latin-ext-wght-normal-C5hsd_PU.woff2             26.93 kB
+dist/assets/plus-jakarta-sans-latin-wght-normal-eXO_dkmS.woff2          27.34 kB
+dist/assets/baloo-2-latin-ext-wght-normal-Dz43yst_.woff2                27.38 kB
+dist/assets/baloo-da-2-latin-wght-normal-DxYMBYBD.woff2                 32.59 kB
+dist/assets/baloo-2-latin-wght-normal-B_TVFhwJ.woff2                    33.18 kB
+dist/assets/playfair-display-latin-wght-normal-BOwq7MWX.woff2           38.40 kB
+dist/assets/poppins-devanagari-500-normal-BIdkeU1p.woff2                39.08 kB
+dist/assets/poppins-devanagari-700-normal-O-jipLrW.woff2                39.25 kB
+dist/assets/poppins-devanagari-600-normal-STEjXBNN.woff2                39.29 kB
+dist/assets/poppins-devanagari-400-normal-CJDn6rn8.woff2                39.66 kB
+dist/assets/anek-bangla-latin-wght-normal-SsiSBGyZ.woff2                42.81 kB
+dist/assets/hind-siliguri-bengali-700-normal-CeVCCB8W.woff              46.36 kB
+dist/assets/hind-siliguri-bengali-600-normal-D_VSXRuy.woff              50.70 kB
+dist/assets/hind-siliguri-bengali-500-normal-CDy0O77J.woff              51.36 kB
+dist/assets/hind-siliguri-bengali-400-normal-qtENw2Fc.woff              51.60 kB
+dist/assets/poppins-devanagari-700-normal-fHs-vx92.woff                 52.24 kB
+dist/assets/poppins-devanagari-500-normal-DMPDjHtT.woff                 52.42 kB
+dist/assets/poppins-devanagari-600-normal-ClASKHrr.woff                 52.56 kB
+dist/assets/poppins-devanagari-400-normal-CqVvlrh5.woff                 52.98 kB
+dist/assets/tiro-bangla-bengali-400-normal-CIbHCMPl.woff                67.54 kB
+dist/assets/hind-siliguri-bengali-400-normal-rHQ7AW0H.woff2             71.07 kB
+dist/assets/hind-siliguri-bengali-700-normal-FVd7rFqZ.woff2             72.95 kB
+dist/assets/hind-siliguri-bengali-500-normal-UuhTmLlo.woff2             73.68 kB
+dist/assets/hind-siliguri-bengali-600-normal-DLZF4s8q.woff2             74.78 kB
+dist/assets/tiro-bangla-bengali-400-normal-v3lAayBG.woff2               81.93 kB
+dist/assets/baloo-da-2-bengali-wght-normal-CMU5SuEh.woff2               90.06 kB
+dist/assets/noto-sans-bengali-bengali-wght-normal-DeF8kf4m.woff2       107.72 kB
+dist/assets/baloo-2-devanagari-wght-normal-B4j4n2PV.woff2              115.14 kB
+dist/assets/anek-bangla-bengali-wght-normal-fF1wxCIt.woff2             155.67 kB
+dist/assets/bengali-400-LyF2C-CL.css                                     0.23 kB │ gzip:   0.17 kB
+dist/assets/bengali-400-CPwa9J60.css                                     0.24 kB │ gzip:   0.17 kB
+dist/assets/bengali-500-Bl6yV05d.css                                     0.24 kB │ gzip:   0.17 kB
+dist/assets/bengali-600-D9c1g1Q-.css                                     0.24 kB │ gzip:   0.17 kB
+dist/assets/bengali-700-DDJzrRs6.css                                     0.24 kB │ gzip:   0.17 kB
+dist/assets/jost-BexdPfsz.css                                            0.91 kB │ gzip:   0.39 kB
+dist/assets/wght-BIA6UsYm.css                                            1.08 kB │ gzip:   0.45 kB
+dist/assets/400-jnyIcxFE.css                                             1.12 kB │ gzip:   0.44 kB
+dist/assets/500-BfPgJ4fO.css                                             1.12 kB │ gzip:   0.44 kB
+dist/assets/600-BiYhIEeZ.css                                             1.12 kB │ gzip:   0.45 kB
+dist/assets/700-BLcFxhBs.css                                             1.12 kB │ gzip:   0.44 kB
+dist/assets/400-Cf518M0g.css                                             1.19 kB │ gzip:   0.47 kB
+dist/assets/400-DLwOSzJh.css                                             1.20 kB │ gzip:   0.47 kB
+dist/assets/500-Bhyq_Q1U.css                                             1.20 kB │ gzip:   0.47 kB
+dist/assets/600-EReOuQwn.css                                             1.20 kB │ gzip:   0.47 kB
+dist/assets/700-DR2K7oH7.css                                             1.20 kB │ gzip:   0.47 kB
+dist/assets/baloo-2-C3Jf6f6E.css                                         1.32 kB │ gzip:   0.50 kB
+dist/assets/playfair-display-CA0eDXNH.css                                1.32 kB │ gzip:   0.47 kB
+dist/assets/wght-BHO3OaGo.css                                            1.37 kB │ gzip:   0.52 kB
+dist/assets/chart-figure-BfNZmyQB.css                                    1.65 kB │ gzip:   0.66 kB
+dist/assets/wght-CH6ssk-W.css                                            4.79 kB │ gzip:   3.35 kB
+dist/assets/admin-WANH9N8d.css                                         233.36 kB │ gzip:  37.95 kB
+dist/assets/storefront-DyvmZ1T7.css                                    258.90 kB │ gzip:  41.05 kB
+dist/assets/rich-B8Z_3Mr9.js                                             0.02 kB │ gzip:   0.04 kB
+dist/assets/zod-messages-DohjCcxX.js                                     0.08 kB │ gzip:   0.10 kB
+dist/assets/minus-0K8SeuNI.js                                            0.14 kB │ gzip:   0.15 kB
+dist/assets/chevron-left-DrF8NqnY.js                                     0.16 kB │ gzip:   0.16 kB
+dist/assets/chevron-right-JyuJqm_y.js                                    0.16 kB │ gzip:   0.15 kB
+dist/assets/slug-DCqRxrIy.js                                             0.17 kB │ gzip:   0.16 kB
+dist/assets/plus-Dk2SASe1.js                                             0.18 kB │ gzip:   0.16 kB
+dist/assets/arrow-left-DWZNH1vv.js                                       0.19 kB │ gzip:   0.17 kB
+dist/assets/arrow-right-JL_47uVo.js                                      0.19 kB │ gzip:   0.17 kB
+dist/assets/chevrons-up-down-BqCUXXyO.js                                 0.20 kB │ gzip:   0.17 kB
+dist/assets/search-DJNpAqt0.js                                           0.20 kB │ gzip:   0.18 kB
+dist/assets/trending-up-Ct0s4vxj.js                                      0.20 kB │ gzip:   0.18 kB
+dist/assets/gauge-BKLyG84D.js                                            0.20 kB │ gzip:   0.18 kB
+dist/assets/ban-BWo-dN2V.js                                              0.21 kB │ gzip:   0.18 kB
+dist/assets/undo-Cd4UZXJq.js                                             0.21 kB │ gzip:   0.18 kB
+dist/assets/play-2f2mvs3q.js                                             0.22 kB │ gzip:   0.19 kB
+dist/assets/user-DLpCFl3Y.js                                             0.22 kB │ gzip:   0.20 kB
+dist/assets/smartphone-CGbSNL9N.js                                       0.22 kB │ gzip:   0.20 kB
+dist/assets/rotate-ccw-CRBcGX-q.js                                       0.23 kB │ gzip:   0.20 kB
+dist/assets/user-round-D77f08FI.js                                       0.23 kB │ gzip:   0.20 kB
+dist/assets/lock-BLUHpUdC.js                                             0.23 kB │ gzip:   0.21 kB
+dist/assets/chart-line-7KOQIVzJ.js                                       0.23 kB │ gzip:   0.20 kB
+dist/assets/redo-2-CxPognhh.js                                           0.23 kB │ gzip:   0.20 kB
+dist/assets/pause-DPtWXius.js                                            0.24 kB │ gzip:   0.18 kB
+dist/assets/mail-BG5grGVV.js                                             0.24 kB │ gzip:   0.21 kB
+dist/assets/clipboard-CQrdiTBr.js                                        0.24 kB │ gzip:   0.19 kB
+dist/assets/use-debounced-value-Djut8dxP.js                              0.25 kB │ gzip:   0.20 kB
+dist/assets/circle-x-CLfPBY-7.js                                         0.26 kB │ gzip:   0.20 kB
+dist/assets/lock-open-DW78uiz-.js                                        0.26 kB │ gzip:   0.22 kB
+dist/assets/upload-CRDTFHMu.js                                           0.26 kB │ gzip:   0.21 kB
+dist/assets/palette-DD7JK_jR.js                                          0.26 kB │ gzip:   0.17 kB
+dist/assets/download-DhLpS6RA.js                                         0.26 kB │ gzip:   0.21 kB
+dist/assets/message-square-BtArlpKY.js                                   0.26 kB │ gzip:   0.22 kB
+dist/assets/copy-ZKH7U0GV.js                                             0.26 kB │ gzip:   0.22 kB
+dist/assets/timer-By3XdwdU.js                                            0.27 kB │ gzip:   0.20 kB
+dist/assets/link-2-CvkYzsZv.js                                           0.27 kB │ gzip:   0.22 kB
+dist/assets/percent-ByvdT6mD.js                                          0.27 kB │ gzip:   0.20 kB
+dist/assets/arrow-up-down-0cAQFIpy.js                                    0.27 kB │ gzip:   0.21 kB
+dist/assets/arrow-left-right-Bz3cb_BJ.js                                 0.28 kB │ gzip:   0.21 kB
+dist/assets/arrow-right-left-B3d1z_7P.js                                 0.28 kB │ gzip:   0.21 kB
+dist/assets/rich-D-WI1KOP.js                                             0.28 kB │ gzip:   0.23 kB
+dist/assets/external-link-Dxk5wikn.js                                    0.28 kB │ gzip:   0.22 kB
+dist/assets/archive-CByuNZfi.js                                          0.28 kB │ gzip:   0.22 kB
+dist/assets/ellipsis-6VFBZ_SI.js                                         0.28 kB │ gzip:   0.20 kB
+dist/assets/calendar-yGaVXZX8.js                                         0.28 kB │ gzip:   0.22 kB
+dist/assets/eye-BK-OCkJ5.js                                              0.28 kB │ gzip:   0.22 kB
+dist/assets/link-DIWKdKF2.js                                             0.28 kB │ gzip:   0.21 kB
+dist/assets/map-pin-BFcsJc9s.js                                          0.29 kB │ gzip:   0.24 kB
+dist/assets/rotate-ccw-clock-D1SabtTz.js                                 0.29 kB │ gzip:   0.23 kB
+dist/assets/image-B3JG45ic.js                                            0.30 kB │ gzip:   0.24 kB
+dist/assets/use-track-once-BvEoxgpz.js                                   0.30 kB │ gzip:   0.21 kB
+dist/assets/zap-KNLkXxl2.js                                              0.30 kB │ gzip:   0.23 kB
+dist/assets/award-Dokj-LkZ.js                                            0.30 kB │ gzip:   0.24 kB
+dist/assets/circle-alert-Ck3WcXMk.js                                     0.30 kB │ gzip:   0.22 kB
+dist/assets/pencil-HLV66u_q.js                                           0.30 kB │ gzip:   0.24 kB
+dist/assets/list-checks-pvHK3u_M.js                                      0.31 kB │ gzip:   0.21 kB
+dist/assets/whatsapp-u2CqTT0O.js                                         0.31 kB │ gzip:   0.24 kB
+dist/assets/mail-check-CUighMUj.js                                       0.31 kB │ gzip:   0.24 kB
+dist/assets/circle-question-mark-SptyK-3e.js                             0.31 kB │ gzip:   0.24 kB
+dist/assets/lightbulb-BRX2Q_VM.js                                        0.31 kB │ gzip:   0.24 kB
+dist/assets/book-open-D2OSb7s1.js                                        0.32 kB │ gzip:   0.24 kB
+dist/assets/send-DmHlnwSJ.js                                             0.32 kB │ gzip:   0.24 kB
+dist/assets/use-active-in-view-l2WcyiV5.js                               0.32 kB │ gzip:   0.24 kB
+dist/assets/arrow-up--TiYc9eq.js                                         0.33 kB │ gzip:   0.23 kB
+dist/assets/status-CNbTsZNH.js                                           0.33 kB │ gzip:   0.20 kB
+dist/assets/flask-conical-B7XO5pJ6.js                                    0.33 kB │ gzip:   0.25 kB
+dist/assets/list-Dl4dfWdy.js                                             0.33 kB │ gzip:   0.21 kB
+dist/assets/clipboard-check-yel24T3L.js                                  0.33 kB │ gzip:   0.25 kB
+dist/assets/arrow-up-right-C5dpN2Li.js                                   0.34 kB │ gzip:   0.23 kB
+dist/assets/message-square-plus-BjMMg4S7.js                              0.34 kB │ gzip:   0.25 kB
+dist/assets/user-plus-ZmlHqLEQ.js                                        0.34 kB │ gzip:   0.25 kB
+dist/assets/send-horizontal-CJinrbSA.js                                  0.34 kB │ gzip:   0.25 kB
+dist/assets/printer-CeW_N7a4.js                                          0.35 kB │ gzip:   0.25 kB
+dist/assets/refresh-cw-DeAj57pY.js                                       0.35 kB │ gzip:   0.24 kB
+dist/assets/phone-BwgwEJ1N.js                                            0.35 kB │ gzip:   0.24 kB
+dist/assets/tag-Fl3OqQdv.js                                              0.35 kB │ gzip:   0.26 kB
+dist/assets/ticket-percent-Brg4Rdcj.js                                   0.36 kB │ gzip:   0.25 kB
+dist/assets/camera-CYQMEj1O.js                                           0.36 kB │ gzip:   0.27 kB
+dist/assets/types-DrfAvfLc.js                                            0.37 kB │ gzip:   0.25 kB
+dist/assets/message-square-text-Cno-aVeE.js                              0.37 kB │ gzip:   0.26 kB
+dist/assets/trash-BEDAEkgm.js                                            0.37 kB │ gzip:   0.24 kB
+dist/assets/layout-dashboard-D036psw5.js                                 0.38 kB │ gzip:   0.22 kB
+dist/assets/batch-link-Qted78Sa.js                                       0.39 kB │ gzip:   0.27 kB
+dist/assets/image-plus-BUkBZWhC.js                                       0.39 kB │ gzip:   0.27 kB
+dist/assets/archive-arrow-up-B_4ZQtec.js                                 0.40 kB │ gzip:   0.27 kB
+dist/assets/grip-vertical-D6OIfa9k.js                                    0.40 kB │ gzip:   0.21 kB
+dist/assets/plug-zap-BLTcCecn.js                                         0.40 kB │ gzip:   0.27 kB
+dist/assets/links-bjv13kjQ.js                                            0.41 kB │ gzip:   0.28 kB
+dist/assets/calendar-clock-CtqNHN97.js                                   0.41 kB │ gzip:   0.27 kB
+dist/assets/jump-nav-CK837yqJ.js                                         0.41 kB │ gzip:   0.30 kB
+dist/assets/own-accent-field-C_uvmyma.js                                 0.41 kB │ gzip:   0.28 kB
+dist/assets/ruler-CP1jVFmM.js                                            0.43 kB │ gzip:   0.26 kB
+dist/assets/jsx-runtime-LKYXHABd.js                                      0.43 kB │ gzip:   0.30 kB
+dist/assets/bot-off-BMqVJbrr.js                                          0.45 kB │ gzip:   0.27 kB
+dist/assets/phone-call-hBH8i9qo.js                                       0.45 kB │ gzip:   0.29 kB
+dist/assets/sliders-horizontal-DUIJrJar.js                               0.45 kB │ gzip:   0.25 kB
+dist/assets/api-CLNY6aez.js                                              0.46 kB │ gzip:   0.25 kB
+dist/assets/eye-off-DYd1-5dW.js                                          0.46 kB │ gzip:   0.29 kB
+dist/assets/skeleton-NMJlFBVB.js                                         0.46 kB │ gzip:   0.33 kB
+dist/assets/unplug-BKQRm3Oc.js                                           0.47 kB │ gzip:   0.28 kB
+dist/assets/package-plus-DJch5IDZ.js                                     0.47 kB │ gzip:   0.30 kB
+dist/assets/import-button-zxBpGs-4.js                                    0.48 kB │ gzip:   0.32 kB
+dist/assets/failure-reasons-CQc6Lk2L.js                                  0.49 kB │ gzip:   0.27 kB
+dist/assets/package-search-CrZVdOQ6.js                                   0.50 kB │ gzip:   0.32 kB
+dist/assets/map-pin-off-spc0Cr6m.js                                      0.50 kB │ gzip:   0.32 kB
+dist/assets/folder-tree-C6BsKTl9.js                                      0.51 kB │ gzip:   0.28 kB
+dist/assets/settings-CB1IVbcr.js                                         0.51 kB │ gzip:   0.27 kB
+dist/assets/reviews-header-BTFA60Ra.js                                   0.52 kB │ gzip:   0.30 kB
+dist/assets/payment-label-BxG0nRU0.js                                    0.52 kB │ gzip:   0.31 kB
+dist/assets/schedule-S5JPV1av.js                                         0.53 kB │ gzip:   0.27 kB
+dist/assets/trophy-D2VeJTDQ.js                                           0.53 kB │ gzip:   0.30 kB
+dist/assets/palette-BegQUT3B.js                                          0.54 kB │ gzip:   0.29 kB
+dist/assets/wand-sparkles-DwC-glls.js                                    0.56 kB │ gzip:   0.32 kB
+dist/assets/use-url-filters-DRI4mZ_u.js                                  0.58 kB │ gzip:   0.39 kB
+dist/assets/badge-colors-fdMNNF6a.js                                     0.64 kB │ gzip:   0.43 kB
+dist/assets/confirm-dialog-DZgfb3fH.js                                   0.64 kB │ gzip:   0.37 kB
+dist/assets/list-filters-LEHOL-U2.js                                     0.67 kB │ gzip:   0.43 kB
+dist/assets/qr-code-BOBFMVI8.js                                          0.68 kB │ gzip:   0.32 kB
+dist/assets/scene-CZBZ-Dv5.js                                            0.68 kB │ gzip:   0.41 kB
+dist/assets/roster-helpers-w4Q-HlDl.js                                   0.69 kB │ gzip:   0.42 kB
+dist/assets/receipt-text-CqCxAQAX.js                                     0.69 kB │ gzip:   0.30 kB
+dist/assets/folds-BYSF4qPh.js                                            0.71 kB │ gzip:   0.43 kB
+dist/assets/rolldown-runtime-XKyaHtl9.js                                 0.72 kB │ gzip:   0.42 kB
+dist/assets/icon-box-dIF1KOtf.js                                         0.75 kB │ gzip:   0.50 kB
+dist/assets/shield-off-DFs5Y0wM.js                                       0.75 kB │ gzip:   0.44 kB
+dist/assets/pdf-button-CRUW0kVA.js                                       0.76 kB │ gzip:   0.47 kB
+dist/assets/screen-ui-CoCp0fcn.js                                        0.76 kB │ gzip:   0.43 kB
+dist/assets/list-ordered-RLCiEjbl.js                                     0.77 kB │ gzip:   0.41 kB
+dist/assets/form-errors-Ml_evRmz.js                                      0.79 kB │ gzip:   0.44 kB
+dist/assets/undo-2-Bpudp7iz.js                                           0.79 kB │ gzip:   0.42 kB
+dist/assets/use-auth-pMUVKAlh.js                                         0.81 kB │ gzip:   0.47 kB
+dist/assets/api-tt0eACPi.js                                              0.82 kB │ gzip:   0.42 kB
+dist/assets/content-header-DXj5QMJn.js                                   0.83 kB │ gzip:   0.36 kB
+dist/assets/textarea-BeuB4D6P.js                                         0.83 kB │ gzip:   0.44 kB
+dist/assets/file-type-C-jrWeyL.js                                        0.85 kB │ gzip:   0.35 kB
+dist/assets/api-DwoHPrN7.js                                              0.86 kB │ gzip:   0.42 kB
+dist/assets/product-listing-page-DP4_WHVC.js                             0.87 kB │ gzip:   0.49 kB
+dist/assets/report-YgOIJpgI.js                                           0.87 kB │ gzip:   0.49 kB
+dist/assets/product-image-JmpVdha7.js                                    0.88 kB │ gzip:   0.53 kB
+dist/assets/labels-DrFDFi7x.js                                           0.89 kB │ gzip:   0.54 kB
+dist/assets/labels-BpIRZ_cM.js                                           0.90 kB │ gzip:   0.46 kB
+dist/assets/download-button-Ck8PupX2.js                                  0.90 kB │ gzip:   0.51 kB
+dist/assets/labels-BB0sm2ry.js                                           0.94 kB │ gzip:   0.44 kB
+dist/assets/shared-C5DCHS_x.js                                           0.97 kB │ gzip:   0.46 kB
+dist/assets/errors-D0HQqgi_.js                                           0.98 kB │ gzip:   0.53 kB
+dist/assets/unsaved-guard-ar3YPBXE.js                                    1.01 kB │ gzip:   0.55 kB
+dist/assets/color-field-CeCwJZeF.js                                      1.02 kB │ gzip:   0.59 kB
+dist/assets/color-CBlUZMDM.js                                            1.06 kB │ gzip:   0.54 kB
+dist/assets/quality-BvFkoKNx.js                                          1.11 kB │ gzip:   0.60 kB
+dist/assets/list-filters-6gTmSalt.js                                     1.13 kB │ gzip:   0.59 kB
+dist/assets/pagination-bar-BDk2faxK.js                                   1.14 kB │ gzip:   0.56 kB
+dist/assets/share-2-C6TVcqPE.js                                          1.18 kB │ gzip:   0.50 kB
+dist/assets/store-select-CrgA4VN2.js                                     1.21 kB │ gzip:   0.65 kB
+dist/assets/cart-fly-CqaahNxr.js                                         1.22 kB │ gzip:   0.75 kB
+dist/assets/table-D1JUhwej.js                                            1.22 kB │ gzip:   0.52 kB
+dist/assets/api-BbzZtlV3.js                                              1.23 kB │ gzip:   0.63 kB
+dist/assets/zoned-time-B6thYyv6.js                                       1.31 kB │ gzip:   0.71 kB
+dist/assets/popup-visuals-CvhxRNbC.js                                    1.33 kB │ gzip:   0.55 kB
+dist/assets/roster-api-BfXvczdn.js                                       1.38 kB │ gzip:   0.57 kB
+dist/assets/api-D2E4Sbhc.js                                              1.43 kB │ gzip:   0.78 kB
+dist/assets/checkout-steps-Dybp1yLD.js                                   1.44 kB │ gzip:   0.68 kB
+dist/assets/payroll-helpers-CTn1kIyq.js                                  1.46 kB │ gzip:   0.79 kB
+dist/assets/play-s3kP6i_k.js                                             1.47 kB │ gzip:   0.75 kB
+dist/assets/fold-card-DKgFyFWo.js                                        1.48 kB │ gzip:   0.78 kB
+dist/assets/quantity-CRqUKL89.js                                         1.50 kB │ gzip:   0.80 kB
+dist/assets/table-BaVmL8KP.js                                            1.51 kB │ gzip:   0.58 kB
+dist/assets/api-B3tlIB7-.js                                              1.54 kB │ gzip:   0.57 kB
+dist/assets/page-helpers-Cc6CtJ2w.js                                     1.55 kB │ gzip:   0.85 kB
+dist/assets/page-status-badge-gCUHmFd0.js                                1.58 kB │ gzip:   0.78 kB
+dist/assets/labels-I-1jp8v5.js                                           1.65 kB │ gzip:   0.65 kB
+dist/assets/performance-DXqgoxnC.js                                      1.69 kB │ gzip:   0.83 kB
+dist/assets/scroll-CBt4eLXz.js                                           1.73 kB │ gzip:   0.81 kB
+dist/assets/types-kjtStD_I.js                                            1.77 kB │ gzip:   0.91 kB
+dist/assets/badge-5krPqcSg.js                                            1.77 kB │ gzip:   0.77 kB
+dist/assets/forecast-Dk6SWCWA.js                                         1.78 kB │ gzip:   0.81 kB
+dist/assets/date-range-filter-qJfxV9nC.js                                1.79 kB │ gzip:   0.75 kB
+dist/assets/api-CF4YYbbf.js                                              1.83 kB │ gzip:   0.86 kB
+dist/assets/customer-search-Dgur0hn5.js                                  1.84 kB │ gzip:   0.89 kB
+dist/assets/protocol-BUw5vb1F.js                                         1.84 kB │ gzip:   0.89 kB
+dist/assets/quantities-E7faXx_x.js                                       1.84 kB │ gzip:   0.83 kB
+dist/assets/type-scale-CotRIRns.js                                       1.86 kB │ gzip:   0.80 kB
+dist/assets/qr-dialog-BQxsfNq5.js                                        1.87 kB │ gzip:   0.92 kB
+dist/assets/two-factor-setup-page-DpgEZ-e2.js                            1.91 kB │ gzip:   1.00 kB
+dist/assets/api-DfwYUPJe.js                                              1.94 kB │ gzip:   0.87 kB
+dist/assets/translations-C3ajPy_a.js                                     1.96 kB │ gzip:   0.94 kB
+dist/assets/chart-utils-CRupZW95.js                                      1.97 kB │ gzip:   1.03 kB
+dist/assets/session-store-C8enHEWi.js                                    2.06 kB │ gzip:   1.05 kB
+dist/assets/api-g8rYG3vL.js                                              2.08 kB │ gzip:   0.58 kB
+dist/assets/remittances-DAJ1Dyea.js                                      2.10 kB │ gzip:   1.02 kB
+dist/assets/batch-api-tx-74p3b.js                                        2.14 kB │ gzip:   0.87 kB
+dist/assets/my-payslips-page-lH6jtUWw.js                                 2.17 kB │ gzip:   0.89 kB
+dist/assets/parcel-journey-CffM2lkL.js                                   2.18 kB │ gzip:   0.83 kB
+dist/assets/gift-unwrap-DDUXpHce.js                                      2.19 kB │ gzip:   0.78 kB
+dist/assets/short-links-page-DWo1QAzH.js                                 2.19 kB │ gzip:   1.08 kB
+dist/assets/line-values-Bse_xTWn.js                                      2.22 kB │ gzip:   0.91 kB
+dist/assets/sale-tag-swing-C_e9AhC8.js                                   2.24 kB │ gzip:   0.79 kB
+dist/assets/api-CGJf8h65.js                                              2.29 kB │ gzip:   0.94 kB
+dist/assets/account-returns-page-Bd0_qUGi.js                             2.31 kB │ gzip:   1.09 kB
+dist/assets/supplier-select-BkSLisL2.js                                  2.32 kB │ gzip:   1.15 kB
+dist/assets/ai-writer-api-BgAn6Xr6.js                                    2.32 kB │ gzip:   0.87 kB
+dist/assets/api-Cq3fMETo.js                                              2.32 kB │ gzip:   0.74 kB
+dist/assets/api-BGDTqoZ1.js                                              2.34 kB │ gzip:   0.84 kB
+dist/assets/b8a-model-BTrkCMB1.js                                        2.35 kB │ gzip:   1.19 kB
+dist/assets/download-Bz8jx5JK.js                                         2.38 kB │ gzip:   1.35 kB
+dist/assets/address-dialog-BtdhfuPv.js                                   2.47 kB │ gzip:   1.16 kB
+dist/assets/reports-page-C8Squl70.js                                     2.47 kB │ gzip:   1.07 kB
+dist/assets/menu-items-dialog-Bjbz5WHu.js                                2.54 kB │ gzip:   1.22 kB
+dist/assets/content-ai-translate-BRaszqod.js                             2.55 kB │ gzip:   1.20 kB
+dist/assets/inspector-group-DNdE9rYN.js                                  2.55 kB │ gzip:   1.19 kB
+dist/assets/payroll-api-0MDCfmHv.js                                      2.56 kB │ gzip:   0.80 kB
+dist/assets/phone-order-C9LXbf7z.js                                      2.57 kB │ gzip:   0.84 kB
+dist/assets/api-D07w-mh8.js                                              2.57 kB │ gzip:   0.79 kB
+dist/assets/api-ZuLkj8jp.js                                              2.57 kB │ gzip:   0.99 kB
+dist/assets/attendance-summary-page-B7PQUdCM.js                          2.58 kB │ gzip:   1.15 kB
+dist/assets/banner-texts-ChyC2Jow.js                                     2.62 kB │ gzip:   1.32 kB
+dist/assets/risk-TBLyO_6z.js                                             2.66 kB │ gzip:   1.15 kB
+dist/assets/happy-shopper-Byb60Qr_.js                                    2.69 kB │ gzip:   0.95 kB
+dist/assets/shopping-bag-pop-DzFROpOt.js                                 2.70 kB │ gzip:   0.95 kB
+dist/assets/eid-lanterns-Cuelmtbq.js                                     2.72 kB │ gzip:   0.96 kB
+dist/assets/schemas-C9yjLmuE.js                                          2.72 kB │ gzip:   0.81 kB
+dist/assets/catalog-record-dialog-tDQtpzaQ.js                            2.73 kB │ gzip:   1.23 kB
+dist/assets/blog-state-badge-BitoXvT-.js                                 2.74 kB │ gzip:   1.16 kB
+dist/assets/wrapped-form-Do1cbosg.js                                     2.75 kB │ gzip:   1.33 kB
+dist/assets/locations-api-CrqDWfgN.js                                    2.76 kB │ gzip:   1.12 kB
+dist/assets/ai-writer-bZFHjQj3.js                                        2.77 kB │ gzip:   1.34 kB
+dist/assets/variant-picker-DbeMd4GI.js                                   2.77 kB │ gzip:   1.37 kB
+dist/assets/form-controls-BMFA9lkh.js                                    2.77 kB │ gzip:   1.11 kB
+dist/assets/api-CivSgtwQ.js                                              2.77 kB │ gzip:   0.84 kB
+dist/assets/recalls-page-nJIknbpl.js                                     2.78 kB │ gzip:   1.02 kB
+dist/assets/account-orders-page-CcEq_b5u.js                              2.79 kB │ gzip:   1.25 kB
+dist/assets/social-api-iEgTynPj.js                                       2.80 kB │ gzip:   1.03 kB
+dist/assets/context-KC_h60rR.js                                          2.86 kB │ gzip:   1.34 kB
+dist/assets/api-CrpaMJCl.js                                              2.87 kB │ gzip:   1.20 kB
+dist/assets/marketing-header-BQfdEV4Q.js                                 2.89 kB │ gzip:   1.27 kB
+dist/assets/shared-DYzL3mkA.js                                           2.93 kB │ gzip:   1.30 kB
+dist/assets/allocation-DpqVSy7W.js                                       2.98 kB │ gzip:   1.32 kB
+dist/assets/newsletter-pages-BNIOYLrY.js                                 2.98 kB │ gzip:   1.04 kB
+dist/assets/delivery-scene-ouVADGXc.js                                   3.00 kB │ gzip:   1.05 kB
+dist/assets/my-roster-page-PhldQvj6.js                                   3.02 kB │ gzip:   1.23 kB
+dist/assets/template-view-CoB3gAN7.js                                    3.03 kB │ gzip:   1.29 kB
+dist/assets/api-zkSkShFI.js                                              3.09 kB │ gzip:   0.77 kB
+dist/assets/till-sign-in-page-Dc1G0VUk.js                                3.15 kB │ gzip:   1.41 kB
+dist/assets/format-CVGCi0Fi.js                                           3.20 kB │ gzip:   1.33 kB
+dist/assets/ai-writer-page-dialog-BHcGAwmz.js                            3.20 kB │ gzip:   1.27 kB
+dist/assets/serials-dialog-DguXwvvX.js                                   3.21 kB │ gzip:   1.41 kB
+dist/assets/content-page-B3qQ6XMt.js                                     3.38 kB │ gzip:   1.38 kB
+dist/assets/category-field-DrwN_8RM.js                                   3.38 kB │ gzip:   1.37 kB
+dist/assets/commission-page-DChb2wDH.js                                  3.45 kB │ gzip:   1.07 kB
+dist/assets/sections-Dry4au_J.js                                         3.45 kB │ gzip:   0.72 kB
+dist/assets/ease-context-BYnqDf1j.js                                     3.49 kB │ gzip:   1.68 kB
+dist/assets/useQueries-B1sE-pfz.js                                       3.51 kB │ gzip:   1.50 kB
+dist/assets/ai-states-D-6Gm-XO.js                                        3.51 kB │ gzip:   1.35 kB
+dist/assets/gateway-form-kIuYNOUs.js                                     3.53 kB │ gzip:   1.33 kB
+dist/assets/refund-pages-Df0zc4-6.js                                     3.57 kB │ gzip:   1.35 kB
+dist/assets/theme-CahhiuNg.js                                            3.58 kB │ gzip:   1.51 kB
+dist/assets/api-BHyFprVp.js                                              3.61 kB │ gzip:   1.14 kB
+dist/assets/illustration-C3e31zK3.js                                     3.68 kB │ gzip:   1.42 kB
+dist/assets/params-OxbqbLaE.js                                           3.68 kB │ gzip:   1.56 kB
+dist/assets/api-BgscSPfK.js                                              3.70 kB │ gzip:   1.33 kB
+dist/assets/leave-tables-CuNfxXM1.js                                     3.74 kB │ gzip:   1.15 kB
+dist/assets/pages-page-Dc3UGTUi.js                                       3.84 kB │ gzip:   1.50 kB
+dist/assets/cart-page-B_FcyA5q.js                                        3.87 kB │ gzip:   1.60 kB
+dist/assets/supplier-pickers-FWvA87cg.js                                 3.87 kB │ gzip:   1.60 kB
+dist/assets/site-styles-Cdw_tO5S.js                                      3.89 kB │ gzip:   1.62 kB
+dist/assets/phone-preview-D8wyFBiP.js                                    3.89 kB │ gzip:   1.55 kB
+dist/assets/my-reviews-page-CHAGDJNd.js                                  3.90 kB │ gzip:   1.48 kB
+dist/assets/global-dialogs-CHKqPvIX.js                                   3.93 kB │ gzip:   1.79 kB
+dist/assets/use-publish-when-LnGxqJkg.js                                 3.97 kB │ gzip:   1.50 kB
+dist/assets/api-BfUdgnXU.js                                              3.97 kB │ gzip:   1.35 kB
+dist/assets/collab-model-CNfANc5t.js                                     4.00 kB │ gzip:   1.89 kB
+dist/assets/storefront-header-BEj8aPtA.js                                4.05 kB │ gzip:   1.36 kB
+dist/assets/report-table-DBkU4fab.js                                     4.06 kB │ gzip:   1.79 kB
+dist/assets/font-loader-B7K45ipf.js                                      4.09 kB │ gzip:   1.50 kB
+dist/assets/newsletter-page-DMZA-MHM.js                                  4.13 kB │ gzip:   1.54 kB
+dist/assets/wishlist-page-BIwkJicL.js                                    4.17 kB │ gzip:   1.69 kB
+dist/assets/messages-page-Bc3BDbkM.js                                    4.18 kB │ gzip:   1.59 kB
+dist/assets/fonts-B6qTwGgD.js                                            4.19 kB │ gzip:   1.87 kB
+dist/assets/late-absence-page-BWI_CgsA.js                                4.21 kB │ gzip:   1.54 kB
+dist/assets/shortcut-sheet-BCMwZidP.js                                   4.21 kB │ gzip:   1.37 kB
+dist/assets/sign-ins-page-DzZBXCtG.js                                    4.29 kB │ gzip:   1.76 kB
+dist/assets/score-badge-hOWT_eb5.js                                      4.32 kB │ gzip:   1.68 kB
+dist/assets/text-effects-7IyDnhXB.js                                     4.47 kB │ gzip:   2.01 kB
+dist/assets/procurement-i_cdGRlb.js                                      4.57 kB │ gzip:   1.57 kB
+dist/assets/system-errors-page-M2_Qlgui.js                               4.58 kB │ gzip:   1.75 kB
+dist/assets/save-template-dialog-CvLMsSH5.js                             4.59 kB │ gzip:   1.61 kB
+dist/assets/api-BRm_bR5Y.js                                              4.61 kB │ gzip:   1.45 kB
+dist/assets/guided-tour-WuMVY2CY.js                                      4.71 kB │ gzip:   2.07 kB
+dist/assets/supplier-performance-page-DPt9Y4y1.js                        4.73 kB │ gzip:   1.91 kB
+dist/assets/render-tree-C7ZOHg5H.js                                      4.73 kB │ gzip:   1.78 kB
+dist/assets/banners-page-DUhLhdDy.js                                     4.75 kB │ gzip:   1.87 kB
+dist/assets/alert-dialog-DVwkoxlf.js                                     4.76 kB │ gzip:   1.50 kB
+dist/assets/api-9jUdR3Hg.js                                              4.76 kB │ gzip:   1.61 kB
+dist/assets/template-thumbnail-DzFO05xP.js                               4.78 kB │ gzip:   1.58 kB
+dist/assets/ordered-picker-DzwzDJuY.js                                   4.84 kB │ gzip:   1.77 kB
+dist/assets/review-dialog-bGoHFa5b.js                                    4.85 kB │ gzip:   1.97 kB
+dist/assets/supplier-dialog-DDiBxADS.js                                  4.88 kB │ gzip:   1.78 kB
+dist/assets/media-library-page-BLjOjaDN.js                               4.88 kB │ gzip:   1.98 kB
+dist/assets/media-picker-BdYwiZAr.js                                     4.90 kB │ gzip:   2.09 kB
+dist/assets/qr-CH-p3gpJ.js                                               5.01 kB │ gzip:   2.29 kB
+dist/assets/audit-log-page-CTIuNdH9.js                                   5.15 kB │ gzip:   1.84 kB
+dist/assets/switch-Br_hi--X.js                                           5.15 kB │ gzip:   2.05 kB
+dist/assets/api-CZ9tUWiw.js                                              5.17 kB │ gzip:   1.64 kB
+dist/assets/tabs-CBzsRysw.js                                             5.17 kB │ gzip:   1.98 kB
+dist/assets/gift-code-dialog-LPpxrS1S.js                                 5.20 kB │ gzip:   2.07 kB
+dist/assets/promotions-DVZXGgvb.js                                       5.26 kB │ gzip:   2.00 kB
+dist/assets/model-DcBPwC0Q.js                                            5.30 kB │ gzip:   2.07 kB
+dist/assets/track-order-page-BktmJQ5c.js                                 5.31 kB │ gzip:   2.15 kB
+dist/assets/labels-dawQISqp.js                                           5.33 kB │ gzip:   2.00 kB
+dist/assets/publishing-api-C-MvpF8S.js                                   5.34 kB │ gzip:   2.03 kB
+dist/assets/links-B-IrVx09.js                                            5.36 kB │ gzip:   2.23 kB
+dist/assets/api-Cl53GW92.js                                              5.40 kB │ gzip:   2.17 kB
+dist/assets/returns-DeyeE-3E.js                                          5.41 kB │ gzip:   2.21 kB
+dist/assets/charges-editor-IwI2riFE.js                                   5.42 kB │ gzip:   1.82 kB
+dist/assets/section-draft-BpaFSFgc.js                                    5.42 kB │ gzip:   1.91 kB
+dist/assets/size-guides-DaoZWUyp.js                                      5.44 kB │ gzip:   1.95 kB
+dist/assets/tender-form-DCIlYfEh.js                                      5.51 kB │ gzip:   1.92 kB
+dist/assets/api-D5B3LFQW.js                                              5.51 kB │ gzip:   2.19 kB
+dist/assets/blocked-numbers-page-ByYtspjV.js                             5.53 kB │ gzip:   2.10 kB
+dist/assets/system-error-page-ce9bXRht.js                                5.63 kB │ gzip:   1.76 kB
+dist/assets/credit-note-dialog-8x8zV9ue.js                               5.63 kB │ gzip:   2.13 kB
+dist/assets/safe-markdown-DeVrjxEX.js                                    5.63 kB │ gzip:   2.23 kB
+dist/assets/cart-store-DkkbP8BJ.js                                       5.72 kB │ gzip:   2.11 kB
+dist/assets/near-expiry-page-JxMJdATt.js                                 5.73 kB │ gzip:   2.06 kB
+dist/assets/command-box-DapljSpy.js                                      5.73 kB │ gzip:   2.50 kB
+dist/assets/copy-to-pages-WO29GWRe.js                                    5.80 kB │ gzip:   2.19 kB
+dist/assets/menus-page-BwV-kj-0.js                                       5.80 kB │ gzip:   2.14 kB
+dist/assets/order-page-DTVGPgz_.js                                       5.80 kB │ gzip:   2.26 kB
+dist/assets/promotions-page-DFAPMimX.js                                  5.83 kB │ gzip:   2.06 kB
+dist/assets/use-start-document-D7uqcYk5.js                               5.86 kB │ gzip:   2.21 kB
+dist/assets/account-mapping-page-CwiGZaLZ.js                             5.90 kB │ gzip:   2.46 kB
+dist/assets/menu-tree-__609wfq.js                                        5.92 kB │ gzip:   2.19 kB
+dist/assets/api-v-SiWiCb.js                                              5.95 kB │ gzip:   1.36 kB
+dist/assets/return-page-Bx_EYSe3.js                                      5.95 kB │ gzip:   2.05 kB
+dist/assets/faq-page-RG1qeYna.js                                         6.02 kB │ gzip:   2.11 kB
+dist/assets/opening-balances-page-vzcgZmwm.js                            6.05 kB │ gzip:   2.28 kB
+dist/assets/bangla-translations-CMvy5kG9.js                              6.07 kB │ gzip:   2.61 kB
+dist/assets/coupon-box-CJz1s1wK.js                                       6.11 kB │ gzip:   2.31 kB
+dist/assets/check-panel-BrrRUTF3.js                                      6.15 kB │ gzip:   2.10 kB
+dist/assets/ledger-page-VrSOrDb7.js                                      6.18 kB │ gzip:   2.13 kB
+dist/assets/returns-view-DdAixBgX.js                                     6.18 kB │ gzip:   2.18 kB
+dist/assets/payment-methods-page-4OwB_H8Q.js                             6.20 kB │ gzip:   2.29 kB
+dist/assets/collab-api-BYfADAZO.js                                       6.35 kB │ gzip:   2.64 kB
+dist/assets/layout-panel-L9LZQYTI.js                                     6.39 kB │ gzip:   2.19 kB
+dist/assets/trend-chart-IK4pmznF.js                                      6.42 kB │ gzip:   2.66 kB
+dist/assets/product-forms-UAyRLSng.js                                    6.48 kB │ gzip:   1.70 kB
+dist/assets/homepage-page-S16Npf3O.js                                    6.52 kB │ gzip:   2.33 kB
+dist/assets/bills-page-DId4hI22.js                                       6.54 kB │ gzip:   2.31 kB
+dist/assets/sortable.esm-CS2O5Z2g.js                                     6.59 kB │ gzip:   2.76 kB
+dist/assets/approvals-page-S1G-FuPs.js                                   6.62 kB │ gzip:   2.41 kB
+dist/assets/shifts-page-CS1VbC6D.js                                      6.66 kB │ gzip:   2.42 kB
+dist/assets/api-CKY2mfm6.js                                              6.75 kB │ gzip:   2.03 kB
+dist/assets/two-factor-setup-flow-N0BEePQs.js                            6.77 kB │ gzip:   2.33 kB
+dist/assets/pickup-points-page-C_D6IMeT.js                               6.81 kB │ gzip:   2.40 kB
+dist/assets/tills-page-28rS6gAC.js                                       6.91 kB │ gzip:   2.47 kB
+dist/assets/store-_vf9TeuT.js                                            6.95 kB │ gzip:   2.56 kB
+dist/assets/expected-deliveries-page-CVoZOqhG.js                         7.06 kB │ gzip:   2.32 kB
+dist/assets/holidays-page-BKZmIpSs.js                                    7.06 kB │ gzip:   2.50 kB
+dist/assets/platform-organizations-page-DyeuF7OS.js                      7.13 kB │ gzip:   2.44 kB
+dist/assets/serials-page-IMZiic5m.js                                     7.17 kB │ gzip:   2.30 kB
+dist/assets/touch-targets-BOLIPpn9.js                                    7.21 kB │ gzip:   3.01 kB
+dist/assets/payroll-runs-page-DBBrr4k5.js                                7.28 kB │ gzip:   2.53 kB
+dist/assets/export-menu-CcLLGI4R.js                                      7.30 kB │ gzip:   2.54 kB
+dist/assets/suppliers-page-X5w0KFXF.js                                   7.31 kB │ gzip:   2.61 kB
+dist/assets/delivery-actions-DNLvxnVr.js                                 7.38 kB │ gzip:   2.59 kB
+dist/assets/accounting-settings-page-CvPgwkm9.js                         7.41 kB │ gzip:   2.36 kB
+dist/assets/send-receipt-dialog-_pzaToE5.js                              7.44 kB │ gzip:   3.11 kB
+dist/assets/api-CDi7PNos.js                                              7.45 kB │ gzip:   2.12 kB
+dist/assets/blog-pages-Bjz01k-k.js                                       7.56 kB │ gzip:   2.80 kB
+dist/assets/b18-text-effect-form-B38n2PeO.js                             7.59 kB │ gzip:   2.44 kB
+dist/assets/demo-gallery-page-DOa1G-3y.js                                7.59 kB │ gzip:   2.86 kB
+dist/assets/employees-page-WgihR73q.js                                   7.60 kB │ gzip:   2.58 kB
+dist/assets/shipping-D7WMcTeH.js                                         7.61 kB │ gzip:   2.56 kB
+dist/assets/order-form-xZzNP5Z7.js                                       7.70 kB │ gzip:   2.41 kB
+dist/assets/inventory-settings-page-DPBVqXJc.js                          7.74 kB │ gzip:   2.33 kB
+dist/assets/loyalty-page-CVDmOOAO.js                                     7.83 kB │ gzip:   2.46 kB
+dist/assets/product-lightbox-BpjAA9EQ.js                                 7.83 kB │ gzip:   3.22 kB
+dist/assets/react-DlmbjZJV.js                                            7.87 kB │ gzip:   3.00 kB
+dist/assets/feeds-page-DkQuWV_A.js                                       8.04 kB │ gzip:   2.69 kB
+dist/assets/b19-forms-bsM5TqN9.js                                        8.14 kB │ gzip:   2.71 kB
+dist/assets/seo-panel-B5Oj1WAz.js                                        8.61 kB │ gzip:   2.66 kB
+dist/assets/api-Bn9RD1ps.js                                              9.16 kB │ gzip:   2.50 kB
+dist/assets/dialogs-CjMjFoWZ.js                                          9.22 kB │ gzip:   2.93 kB
+dist/assets/blog-post-editor-page-CSSooQ90.js                            9.42 kB │ gzip:   3.06 kB
+dist/assets/order-entry-DCvL6JIT.js                                      9.46 kB │ gzip:   3.14 kB
+dist/assets/free-delivery-progress-DMskcQTV.js                           9.53 kB │ gzip:   3.04 kB
+dist/assets/document-totals-DS8N_I0e.js                                  9.54 kB │ gzip:   2.82 kB
+dist/assets/pickers-vAanK4Ny.js                                          9.60 kB │ gzip:   3.16 kB
+dist/assets/roster-page-BmjaA_nf.js                                      9.64 kB │ gzip:   3.38 kB
+dist/assets/demand-events-page-CWdv_YZj.js                               9.66 kB │ gzip:   3.24 kB
+dist/assets/purchasing-settings-page-CJiGcVdm.js                         9.69 kB │ gzip:   2.86 kB
+dist/assets/payment-pages-K1m_j3Ma.js                                    9.77 kB │ gzip:   2.68 kB
+dist/assets/print-page-RMxjlZx8.js                                       9.78 kB │ gzip:   3.16 kB
+dist/assets/leave-pages-Cpg9Slab.js                                      9.82 kB │ gzip:   3.08 kB
+dist/assets/reviews-page-CPvUwAxq.js                                     9.85 kB │ gzip:   3.57 kB
+dist/assets/short-links-table-D1AJV3R_.js                                9.85 kB │ gzip:   3.35 kB
+dist/assets/banner-form-W6_ISoMF.js                                     10.24 kB │ gzip:   3.06 kB
+dist/assets/theme-form-DJA9Iebv.js                                      10.30 kB │ gzip:   3.32 kB
+dist/assets/employee-form-qOsG8FM_.js                                   10.41 kB │ gzip:   3.26 kB
+dist/assets/motion-timeline-CXu6b1kM.js                                 10.46 kB │ gzip:   4.03 kB
+dist/assets/receipt-page-BnV1AB2e.js                                    10.58 kB │ gzip:   3.39 kB
+dist/assets/animated-icon-CHk-u6mr.js                                   10.62 kB │ gzip:   4.20 kB
+dist/assets/newsletter-pages-DLYnD5JI.js                                10.66 kB │ gzip:   3.23 kB
+dist/assets/couriers-page-DlBstwKy.js                                   10.80 kB │ gzip:   3.43 kB
+dist/assets/summary-totals-BRPiJ2qQ.js                                  10.90 kB │ gzip:   3.77 kB
+dist/assets/ornaments-BnC3FM-l.js                                       11.03 kB │ gzip:   3.94 kB
+dist/assets/blog-posts-page-Bqs7h0Z-.js                                 11.07 kB │ gzip:   3.73 kB
+dist/assets/addresses-page-CRBTkBUf.js                                  11.16 kB │ gzip:   3.50 kB
+dist/assets/locations-page-DrbiYclz.js                                  11.17 kB │ gzip:   3.59 kB
+dist/assets/orders-DvzSzJ5z.js                                          11.32 kB │ gzip:   3.98 kB
+dist/assets/b8b-forms-D4_DpL3b.js                                       11.53 kB │ gzip:   3.89 kB
+dist/assets/logo-colours-DQ9RQMTD.js                                    11.64 kB │ gzip:   4.70 kB
+dist/assets/advances-page-BkI7utfr.js                                   11.80 kB │ gzip:   3.54 kB
+dist/assets/api-D_o6lixl.js                                             11.80 kB │ gzip:   4.34 kB
+dist/assets/order-view-C5hK_aGz.js                                      11.95 kB │ gzip:   3.69 kB
+dist/assets/form-kit-aF98rTJP.js                                        12.35 kB │ gzip:   4.79 kB
+dist/assets/review-dialogs-StqCKoai.js                                  12.38 kB │ gzip:   4.02 kB
+dist/assets/branches-page-Bd1XPCi2.js                                   12.42 kB │ gzip:   3.63 kB
+dist/assets/tracking-page-6rXaX3dj.js                                   12.62 kB │ gzip:   3.54 kB
+dist/assets/supplier-product-dialog-C_527eio.js                         12.95 kB │ gzip:   4.14 kB
+dist/assets/side-by-side-Bxxzk1o-.js                                    13.03 kB │ gzip:   4.68 kB
+dist/assets/popup-settings-CCZyfoEm.js                                  13.17 kB │ gzip:   3.61 kB
+dist/assets/attendance-page-BNI090Ia.js                                 13.31 kB │ gzip:   4.19 kB
+dist/assets/batch-trace-page-DsedOOjb.js                                13.36 kB │ gzip:   4.15 kB
+dist/assets/b6-model-HEvklBjl.js                                        13.39 kB │ gzip:   4.76 kB
+dist/assets/reconcile-pages-CQE4XPoV.js                                 13.62 kB │ gzip:   3.94 kB
+dist/assets/templates-panel-MV5YglNL.js                                 13.94 kB │ gzip:   4.35 kB
+dist/assets/auth-pages-B__F29ZL.js                                      13.95 kB │ gzip:   3.90 kB
+dist/assets/session-dialogs-Bn-wlq8Z.js                                 14.03 kB │ gzip:   4.50 kB
+dist/assets/form-submissions-page-DforiTEs.js                           14.44 kB │ gzip:   4.77 kB
+dist/assets/motion-themes-dialog-hsJ2VmzF.js                            14.45 kB │ gzip:   5.18 kB
+dist/assets/questions-page-FDWZnLpY.js                                  14.50 kB │ gzip:   5.09 kB
+dist/assets/account-order-page-BywAjrGr.js                              14.62 kB │ gzip:   4.54 kB
+dist/assets/web-taxonomy-pages-ByLxJfX4.js                              14.90 kB │ gzip:   3.77 kB
+dist/assets/b17-forms-BmFC0EXN.js                                       15.17 kB │ gzip:   4.55 kB
+dist/assets/adjustment-pages-DK15zQJc.js                                15.42 kB │ gzip:   4.55 kB
+dist/assets/comments-panel-Cn_RAVpM.js                                  15.86 kB │ gzip:   5.23 kB
+dist/assets/schedule-time-D8SH1w21.js                                   15.95 kB │ gzip:   5.60 kB
+dist/assets/employee-page-2a82IFt_.js                                   15.98 kB │ gzip:   4.33 kB
+dist/assets/command-C9RvCf3F.js                                         16.03 kB │ gzip:   5.80 kB
+dist/assets/gift-cards-page-1jBNkKI0.js                                 16.36 kB │ gzip:   4.63 kB
+dist/assets/redirects-page-CvMW-C8u.js                                  16.53 kB │ gzip:   5.26 kB
+dist/assets/webhooks-page-CC8Qx49T.js                                   16.53 kB │ gzip:   4.73 kB
+dist/assets/hr-settings-page-DsFe7nc2.js                                16.83 kB │ gzip:   4.44 kB
+dist/assets/account-pages-QG-B9ba8.js                                   17.07 kB │ gzip:   4.60 kB
+dist/assets/listing-form-Ce4jzUAE.js                                    17.26 kB │ gzip:   5.61 kB
+dist/assets/versions-panel-zzoLM7dr.js                                  17.34 kB │ gzip:   5.43 kB
+dist/assets/stock-page-BnygZHMJ.js                                      17.77 kB │ gzip:   4.93 kB
+dist/assets/assistant-panel-5ZsuL4PJ.js                                 17.85 kB │ gzip:   5.85 kB
+dist/assets/b14-forms-CHTf3oow.js                                       18.26 kB │ gzip:   4.50 kB
+dist/assets/insights-panel-CHFjIWwW.js                                  18.27 kB │ gzip:   5.51 kB
+dist/assets/profile-page-_8wmOSF_.js                                    18.36 kB │ gzip:   4.63 kB
+dist/assets/receipt-CJHrKB3b.js                                         18.38 kB │ gzip:   5.47 kB
+dist/assets/payroll-run-page-xSpW91SX.js                                18.41 kB │ gzip:   5.00 kB
+dist/assets/journal-pages-3ZTPc_GW.js                                   18.64 kB │ gzip:   5.01 kB
+dist/assets/remittance-pages-ady-XMRt.js                                18.69 kB │ gzip:   5.25 kB
+dist/assets/roles-page-PrfOBhJO.js                                      18.83 kB │ gzip:   5.74 kB
+dist/assets/web-return-pages-Bqn-iEmK.js                                19.22 kB │ gzip:   5.39 kB
+dist/assets/users-page-p-_dqD4c.js                                      19.23 kB │ gzip:   5.72 kB
+dist/assets/document-kind-mUTzyB0X.js                                   19.34 kB │ gzip:   7.03 kB
+dist/assets/size-guides-page-knIoKkpW.js                                19.40 kB │ gzip:   5.61 kB
+dist/assets/layaways-page-5gKozwoa.js                                   19.80 kB │ gzip:   5.14 kB
+dist/assets/assembly-pages-D_RxEcOL.js                                  19.95 kB │ gzip:   5.23 kB
+dist/assets/lines-editor-Bj4t20Cy.js                                    19.98 kB │ gzip:   5.45 kB
+dist/assets/import-pages-Cr_tkbQ-.js                                    20.02 kB │ gzip:   5.54 kB
+dist/assets/dashboard-page-DpAXWESW.js                                  20.10 kB │ gzip:   6.49 kB
+dist/assets/expenses-page-w4ZpD7nK.js                                   20.31 kB │ gzip:   5.76 kB
+dist/assets/catalog-page-DKJQUVu0.js                                    20.42 kB │ gzip:   5.51 kB
+dist/assets/festivals-page-DcRdwaQK.js                                  20.49 kB │ gzip:   6.69 kB
+dist/assets/financial-reports-page-DVQEi_YN.js                          21.19 kB │ gzip:   5.35 kB
+dist/assets/menu-items-editor-DRi6-kdV.js                               22.09 kB │ gzip:   7.02 kB
+dist/assets/upload-zone-BWzqjASv.js                                     22.11 kB │ gzip:   7.50 kB
+dist/assets/shipping-page-CmNNkObY.js                                   22.57 kB │ gzip:   5.96 kB
+dist/assets/products-page-BMsyLqtS.js                                   22.60 kB │ gzip:   6.67 kB
+dist/assets/registry-DGgikCMJ.js                                        22.67 kB │ gzip:   6.32 kB
+dist/assets/register-pages-BohoahtO.js                                  22.95 kB │ gzip:   5.13 kB
+dist/assets/payment-pages-D1oGQjIA.js                                   23.02 kB │ gzip:   7.10 kB
+dist/assets/b20-forms-CWum3zyc.js                                       23.16 kB │ gzip:   7.41 kB
+dist/assets/order-entry-pages-DDDKoS7C.js                               23.45 kB │ gzip:   6.42 kB
+dist/assets/online-listing-section-59Ugej-8.js                          23.77 kB │ gzip:   5.95 kB
+dist/assets/system-status-page-CEnOAh7F.js                              24.08 kB │ gzip:   6.51 kB
+dist/assets/sales-pages-CMjS5IeP.js                                     24.10 kB │ gzip:   5.95 kB
+dist/assets/report-page-CAjcJ2-U.js                                     24.48 kB │ gzip:   8.00 kB
+dist/assets/campaigns-page-BIDYBE-P.js                                  24.84 kB │ gzip:   6.28 kB
+dist/assets/quick-editor-BWHVUUJ8.js                                    24.90 kB │ gzip:   8.33 kB
+dist/assets/assistant-page-BboJ4voI.js                                  25.14 kB │ gzip:   7.24 kB
+dist/assets/experiments-panel-DptvixlK.js                               25.21 kB │ gzip:   7.91 kB
+dist/assets/labels-page-DYJ6JEyQ.js                                     25.69 kB │ gzip:   9.02 kB
+dist/assets/organization-page-B9KT2ItW.js                               26.04 kB │ gzip:   6.20 kB
+dist/assets/return-pages-DCsVktk7.js                                    26.93 kB │ gzip:   6.81 kB
+dist/assets/order-pages-B2EizWpR.js                                     27.10 kB │ gzip:   7.79 kB
+dist/assets/accounts-page-DgGDldm3.js                                   27.22 kB │ gzip:   7.68 kB
+dist/assets/voucher-pages-CgXNsZGj.js                                   27.34 kB │ gzip:   7.10 kB
+dist/assets/ai-insights-page-CWF5hCyG.js                                27.44 kB │ gzip:   6.92 kB
+dist/assets/b4-forms-DKgdL7mZ.js                                        27.96 kB │ gzip:   6.13 kB
+dist/assets/transfer-pages-DnHqfoUV.js                                  28.51 kB │ gzip:   7.19 kB
+dist/assets/page-editor-page-CP36ON5y.js                                28.85 kB │ gzip:   8.81 kB
+dist/assets/supplier-page-uKQnmecg.js                                   29.06 kB │ gzip:   6.82 kB
+dist/assets/reorder-page-PWRgvK_y.js                                    30.28 kB │ gzip:   8.07 kB
+dist/assets/promotion-editor-page-Bz3JGjuo.js                           31.49 kB │ gzip:   7.91 kB
+dist/assets/section-editor-CEU18s3W.js                                  32.00 kB │ gzip:   7.10 kB
+dist/assets/requisition-pages-DcHPOJnK.js                               33.13 kB │ gzip:   8.41 kB
+dist/assets/wizard-dialog-DTVnA0iU.js                                   33.67 kB │ gzip:  10.58 kB
+dist/assets/sms-page-cOkE8-qj.js                                        34.06 kB │ gzip:   9.64 kB
+dist/assets/storefront-settings-page-DQdx24Iz.js                        34.72 kB │ gzip:   7.70 kB
+dist/assets/theme-page-C_cz-Tdq.js                                      38.23 kB │ gzip:  10.27 kB
+dist/assets/builderCanvas-DxKIZVW9.js                                   40.21 kB │ gzip:  12.95 kB
+dist/assets/b8a-forms-joaC3H-2.js                                       40.55 kB │ gzip:   9.91 kB
+dist/assets/core.esm-4Hqtk6qO.js                                        42.49 kB │ gzip:  13.86 kB
+dist/assets/checkout-page-D0LAheu7.js                                   42.72 kB │ gzip:  11.75 kB
+dist/assets/stocktake-pages-BnBtCes-.js                                 43.78 kB │ gzip:  10.65 kB
+dist/assets/rfq-pages-BBZ-GGMC.js                                       45.05 kB │ gzip:  11.24 kB
+dist/assets/ai-help-page-6rSZ2hwo.js                                    45.87 kB │ gzip:  11.77 kB
+dist/assets/zod-C7Wd-nFy.js                                             46.70 kB │ gzip:  15.83 kB
+dist/assets/receipt-pages-DUMNvGn5.js                                   46.89 kB │ gzip:  10.95 kB
+dist/assets/theme-dialogs-BUmSDBxh.js                                   48.64 kB │ gzip:  13.16 kB
+dist/assets/social-page-DYrnzgzs.js                                     49.53 kB │ gzip:  13.05 kB
+dist/assets/customers-page-DA0lAP7H.js                                  51.61 kB │ gzip:  12.74 kB
+dist/assets/validate-Cp62ZUD3.js                                        60.83 kB │ gzip:  19.42 kB
+dist/assets/chart-figure-KbPRmDmF.js                                    63.22 kB │ gzip:  22.83 kB
+dist/assets/b6-forms-B_XmBIIq.js                                        63.96 kB │ gzip:  15.49 kB
+dist/assets/status-chips-MFQ38gT6.js                                    69.78 kB │ gzip:  19.44 kB
+dist/assets/storefront-CSFmoN3r.js                                      79.65 kB │ gzip:  23.46 kB
+dist/assets/web-order-pages-BtnkBHoA.js                                 82.49 kB │ gzip:  18.97 kB
+dist/assets/screen-language-CHzfMSr7.js                                 84.11 kB │ gzip:  17.82 kB
+dist/assets/pages-page-BbLEsXBO.js                                     104.97 kB │ gzip:  26.36 kB
+dist/assets/product-editor-page-WguYfXCW.js                            129.44 kB │ gzip:  32.69 kB
+dist/assets/evaluate-CxwciFVO.js                                       134.08 kB │ gzip:  38.84 kB
+dist/assets/model-Dj8s1n1U.js                                          139.97 kB │ gzip:  44.41 kB
+dist/assets/pos-terminal-page-1HrVxnD5.js                              145.80 kB │ gzip:  41.73 kB
+dist/assets/bn-yCxyQMbH.js                                             147.89 kB │ gzip:  25.66 kB
+dist/assets/commands-DLu8IFTd.js                                       172.04 kB │ gzip:  44.83 kB
+dist/assets/admin-CH1UU1wO.js                                          218.12 kB │ gzip:  59.98 kB
+dist/assets/editor-page-D0B4J_Al.js                                    281.65 kB │ gzip:  88.46 kB
+dist/assets/rich-text-editor-2HWukMw5.js                               483.06 kB │ gzip: 150.95 kB
+dist/assets/storefront-BNsB9wIU.js                                     498.23 kB │ gzip: 139.60 kB
+dist/assets/schemas-DjippeNr.js                                        585.77 kB │ gzip: 184.38 kB
+dist/assets/use-i18n-CvHPM4vZ.js                                     1,108.44 kB │ gzip: 275.14 kB
+dist/assets/bn-CWKvuN9D.js                                           1,881.66 kB │ gzip: 320.78 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 2.65s

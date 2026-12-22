@@ -1,0 +1,449 @@
+
+ RUN  v5.0.5 D:/Learning/pos/frontend
+
+ ❯ src/features/translations/translations-wiring.test.tsx (15 tests | 1 failed) 16487ms
+   ❯ Bangla translations in the product listing (1)
+     × prefills the Bangla texts, sends them and shows a server error on the Bangla name 5990ms
+ ❯ src/features/store-builder/editor-b16.test.tsx (11 tests | 1 failed) 16767ms
+   ❯ store builder editor (B16): presence & the edit lock (5)
+     × shows who else is here and stays editable while the lock is mine 5594ms
+ ❯ src/features/store-builder/templates/templates-panel.test.tsx (10 tests | 1 failed) 17236ms
+   ❯ store builder: Templates tab (B5) (10)
+     × shows only the section and page templates allowed on this document, with a thumbnail or a placeholder 5645ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/translations/translations-wiring.test.tsx > Bangla translations in the product listing > prefills the Bangla texts, sends them and shows a server error on the Bangla name
+TestingLibraryElementError: Unable to find role="form" and name "Online listing"
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div
+      class="min-h-svh bg-canvas text-foreground"
+    >
+      <header
+        class="sticky top-0 z-20 flex h-topbar items-center bg-topbar text-topbar-foreground shadow-card"
+      >
+        <div
+          class="hidden h-full w-sidebar shrink-0 items-center px-5 text-white md:flex dark:text-heading"
+        >
+          <div
+            class="flex min-w-0 items-center gap-2.5"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"
+                />
+              </svg>
+            </span>
+            <div
+              class="flex min-w-0 flex-col leading-tight"
+            >
+              <span
+                class="font-heading text-base font-bold tracking-wide"
+              >
+                Enterprise POS
+              </span>
+              <span
+                class="truncate text-xs opacity-80"
+              >
+                Corner Shop
+              </span>
+            </div>
+          </div>
+        </div>
+        <div
+          class="flex min-w-0 flex-1 items-center gap-2 px-3 md:px-6 [&_[data-slot=button]:hover]:bg-topbar-accent [&_[data-slot=button]:hover]:text-white [&_[data-slot=button][aria-expanded=true]]:bg-topbar-accent [&_[data-slot=button][aria-expanded=true]]:text-white"
+        >
+          <button
+            aria-expanded="false"
+            aria-haspopup="dialog"
+            aria-label="Open navigation"
+            class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 md:hidden"
+            data-size="icon"
+            data-slot="sheet-trigger"
+            data-state="closed"
+            data-variant="ghost"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-menu"
+              fill="none"
+              height="24"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M4 5h16"
+              />
+              <path
+                d="M4 12h16"
+              />
+              <path
+                d="M4 19h16"
+              />
+            </svg>
+          </button>
+          <div
+            class="min-w-0 items-center gap-2.5 hidden text-white sm:flex md:hidden dark:text-heading"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-...
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div
+      class="min-h-svh bg-canvas text-foreground"
+    >
+      <header
+        class="sticky top-0 z-20 flex h-topbar items-center bg-topbar text-topbar-foreground shadow-card"
+      >
+        <div
+          class="hidden h-full w-sidebar shrink-0 items-center px-5 text-white md:flex dark:text-heading"
+        >
+          <div
+            class="flex min-w-0 items-center gap-2.5"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"
+                />
+              </svg>
+            </span>
+            <div
+              class="flex min-w-0 flex-col leading-tight"
+            >
+              <span
+                class="font-heading text-base font-bold tracking-wide"
+              >
+                Enterprise POS
+              </span>
+              <span
+                class="truncate text-xs opacity-80"
+              >
+                Corner Shop
+              </span>
+            </div>
+          </div>
+        </div>
+        <div
+          class="flex min-w-0 flex-1 items-center gap-2 px-3 md:px-6 [&_[data-slot=button]:hover]:bg-topbar-accent [&_[data-slot=button]:hover]:text-white [&_[data-slot=button][aria-expanded=true]]:bg-topbar-accent [&_[data-slot=button][aria-expanded=true]]:text-white"
+        >
+          <button
+            aria-expanded="false"
+            aria-haspopup="dialog"
+            aria-label="Open navigation"
+            class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 md:hidden"
+            data-size="icon"
+            data-slot="sheet-trigger"
+            data-state="closed"
+            data-variant="ghost"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-menu"
+              fill="none"
+              height="24"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M4 5h16"
+              />
+              <path
+                d="M4 12h16"
+              />
+              <path
+                d="M4 19h16"
+              />
+            </svg>
+          </button>
+          <div
+            class="min-w-0 items-center gap-2.5 hidden text-white sm:flex md:hidden dark:text-heading"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-...
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/features/translations/translations-wiring.test.tsx:65:31
+     63|     renderRoutes(routes, '/products/p-1')
+     64|
+     65|     const form = await screen.findByRole('form', { name: 'Online listi…
+       |                               ^
+     66|     // Translated already, so the section is open.
+     67|     expect(banglaToggle(form)).toHaveAttribute('aria-expanded', 'true')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  src/features/store-builder/editor-b16.test.tsx > store builder editor (B16): presence & the edit lock > shows who else is here and stays editable while the lock is mine
+TestingLibraryElementError: Unable to find an element with the title: /Page canvas/.
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div
+      class="p-6"
+    >
+      <div
+        aria-label="Loading"
+        class="flex flex-col gap-3"
+        role="status"
+      >
+        <div
+          class="animate-pulse rounded-md bg-muted h-10 w-full"
+          data-slot="skeleton"
+        />
+        <div
+          class="animate-pulse rounded-md bg-muted h-10 w-full"
+          data-slot="skeleton"
+        />
+        <div
+          class="animate-pulse rounded-md bg-muted h-10 w-full"
+          data-slot="skeleton"
+        />
+        <span
+          class="sr-only"
+        >
+          Loading
+          …
+        </span>
+      </div>
+    </div>
+  </div>
+</body>
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div
+      class="p-6"
+    >
+      <div
+        aria-label="Loading"
+        class="flex flex-col gap-3"
+        role="status"
+      >
+        <div
+          class="animate-pulse rounded-md bg-muted h-10 w-full"
+          data-slot="skeleton"
+        />
+        <div
+          class="animate-pulse rounded-md bg-muted h-10 w-full"
+          data-slot="skeleton"
+        />
+        <div
+          class="animate-pulse rounded-md bg-muted h-10 w-full"
+          data-slot="skeleton"
+        />
+        <span
+          class="sr-only"
+        >
+          Loading
+          …
+        </span>
+      </div>
+    </div>
+  </div>
+</body>
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ openEditor src/features/store-builder/editor-b16.test.tsx:144:31
+    142| async function openEditor(path = '/storefront/builder/doc-1') {
+    143|   renderRoutes(routes, path)
+    144|   const frame = (await screen.findByTitle(/Page canvas/)) as HTMLIFram…
+       |                               ^
+    145|   vi.spyOn(frame.contentWindow!, 'postMessage').mockImplementation(() …
+    146|   const fromCanvas = (data: CanvasMessage) =>
+ ❯ src/features/store-builder/editor-b16.test.tsx:164:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  src/features/store-builder/templates/templates-panel.test.tsx > store builder: Templates tab (B5) > shows only the section and page templates allowed on this document, with a thumbnail or a placeholder
+TestingLibraryElementError: Unable to find an element by: [data-testid="store-builder-editor"]
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div
+      class="p-6"
+    >
+      <div
+        aria-label="Loading"
+        class="flex flex-col gap-3"
+        role="status"
+      >
+        <div
+          class="animate-pulse rounded-md bg-muted h-10 w-full"
+          data-slot="skeleton"
+        />
+        <div
+          class="animate-pulse rounded-md bg-muted h-10 w-full"
+          data-slot="skeleton"
+        />
+        <div
+          class="animate-pulse rounded-md bg-muted h-10 w-full"
+          data-slot="skeleton"
+        />
+        <span
+          class="sr-only"
+        >
+          Loading
+          …
+        </span>
+      </div>
+    </div>
+  </div>
+</body>
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div
+      class="p-6"
+    >
+      <div
+        aria-label="Loading"
+        class="flex flex-col gap-3"
+        role="status"
+      >
+        <div
+          class="animate-pulse rounded-md bg-muted h-10 w-full"
+          data-slot="skeleton"
+        />
+        <div
+          class="animate-pulse rounded-md bg-muted h-10 w-full"
+          data-slot="skeleton"
+        />
+        <div
+          class="animate-pulse rounded-md bg-muted h-10 w-full"
+          data-slot="skeleton"
+        />
+        <span
+          class="sr-only"
+        >
+          Loading
+          …
+        </span>
+      </div>
+    </div>
+  </div>
+</body>
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ openTemplates src/features/store-builder/templates/templates-panel.test.tsx:105:16
+    103| async function openTemplates(user: ReturnType<typeof userEvent.setup>)…
+    104|   renderRoutes(routes, '/storefront/builder/doc-1')
+    105|   await screen.findByTestId('store-builder-editor')
+       |                ^
+    106|   await user.click(screen.getByRole('button', { name: 'Templates' }))
+    107|   return screen.findByTestId('templates-panel')
+ ❯ src/features/store-builder/templates/templates-panel.test.tsx:116:25
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  3 failed | 1 passed (4)
+      Tests  3 failed | 44 passed (47)
+   Start at  13:46:01
+   Duration  33.55s (tests 58%, environment 18%, import 13%, transform 10%, setup 1%)
+

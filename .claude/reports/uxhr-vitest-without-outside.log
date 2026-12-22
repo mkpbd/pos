@@ -1,0 +1,2177 @@
+
+ RUN  v5.0.5 D:/Learning/pos/frontend
+
+ ❯ src/features/hr/ux-hr-payroll.test.tsx (7 tests | 3 failed) 3902ms
+   ❯ Pay dialog shows what it will pay (UX-HR-02) (1)
+     × previews the count and total for all or the chosen lines, and ignores a stray outside click 638ms
+   ❯ Employee form marks the required fields (UX-HR-03) (1)
+     × stars Name, Phone, Branch and Joining date, explains the star, and ignores a stray outside click 639ms
+   ❯ Give advance shows the repayment plan (UX-HR-04) (2)
+     × shows the plan line, marks the required fields, and ignores a stray outside click 842ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/hr/ux-hr-payroll.test.tsx > Pay dialog shows what it will pay (UX-HR-02) > previews the count and total for all or the chosen lines, and ignores a stray outside click
+TestingLibraryElementError: Unable to find an accessible element with the role "dialog" and name "Pay salaries of PAY-000001"
+
+Here are the accessible roles:
+
+  banner:
+
+  Name "":
+  <header
+    class="sticky top-0 z-20 flex h-topbar items-center bg-topbar text-topbar-foreground shadow-card"
+  />
+
+  --------------------------------------------------
+  button:
+
+  Name "Open navigation":
+  <button
+    aria-expanded="false"
+    aria-haspopup="dialog"
+    aria-label="Open navigation"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 md:hidden"
+    data-size="icon"
+    data-slot="sheet-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    type="button"
+  />
+
+  Name "Notifications":
+  <button
+    aria-expanded="false"
+    aria-haspopup="dialog"
+    aria-label="Notifications"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 relative"
+    data-size="icon"
+    data-slot="popover-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    type="button"
+  />
+
+  Name "Change theme":
+  <button
+    aria-expanded="false"
+    aria-haspopup="menu"
+    aria-label="Change theme"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8"
+    data-size="icon"
+    data-slot="dropdown-menu-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    id="radix-_r_2u_"
+    type="button"
+  />
+
+  Name "Account menu":
+  <button
+    aria-expanded="false"
+    aria-haspopup="menu"
+    aria-label="Account menu"
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 rounded-full"
+    data-size="icon"
+    data-slot="dropdown-menu-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    id="radix-_r_30_"
+    type="button"
+  />
+
+  Name "Salary sheet":
+  <button
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"
+    data-download="/hr/payroll-runs/run-1/salary-sheet"
+    data-size="default"
+    data-slot="button"
+    data-variant="outline"
+  />
+
+  Name "Bank advice (CSV)":
+  <button
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"
+    data-download="/hr/payroll-runs/run-1/advice?method=bank&format=csv"
+    data-size="default"
+    data-slot="button"
+    data-variant="outline"
+  />
+
+  Name "bKash advice (CSV)":
+  <button
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"
+    data-download="/hr/payroll-runs/run-1/advice?method=mobile&format=csv"
+    data-size="default"
+    data-slot="button"
+    data-variant="outline"
+  />
+
+  Name "Pay":
+  <button
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 bg-primary text-primary-foreground hover:bg-primary/80 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"
+    data-size="default"
+    data-slot="button"
+    data-variant="default"
+  />
+
+  Name "Cancel run":
+  <button
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"
+    data-size="default"
+    data-slot="button"
+    data-variant="outline"
+  />
+
+  Name "Payslip of Karim Mia":
+  <button
+    aria-label="Payslip of Karim Mia"
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg"
+    data-download="/hr/payroll-runs/run-1/lines/l-1/payslip"
+    data-size="icon-sm"
+    data-slot="button"
+    data-variant="ghost"
+    title="Payslip of Karim Mia"
+  />
+
+  Name "Payslip of Jamal Uddin":
+  <button
+    aria-label="Payslip of Jamal Uddin"
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg"
+    data-download="/hr/payroll-runs/run-1/lines/l-2/payslip"
+    data-size="icon-sm"
+    data-slot="button"
+    data-variant="ghost"
+    title="Payslip of Jamal Uddin"
+  />
+
+  --------------------------------------------------
+  combobox:
+
+  Name "Active branch":
+  <button
+    aria-autocomplete="none"
+    aria-expanded="false"
+    aria-label="Active branch"
+    class="flex w-fit items-center justify-between gap-1.5 rounded-lg border py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 max-w-40 min-w-0 border-white/25 bg-topbar-accent text-white hover:bg-white/20 sm:max-w-48 dark:border-input dark:text-topbar-foreground [&_svg]:text-current! [&_svg]:opacity-80 [&_.text-muted-foreground]:text-current [&_.text-muted-foreground]:opacity-75"
+    data-size="sm"
+    data-slot="select-trigger"
+    data-state="closed"
+    dir="ltr"
+    role="combobox"
+    type="button"
+  />
+
+  --------------------------------------------------
+  complementary:
+
+  Name "":
+  <aside
+    class="fixed top-topbar bottom-0 left-0 z-10 hidden w-sidebar overflow-y-auto bg-sidebar shadow-card md:block"
+  />
+
+  --------------------------------------------------
+  navigation:
+
+  Name "Main":
+  <nav
+    aria-label="Main"
+    class="flex flex-col gap-0.5 py-3 pr-3"
+  />
+
+  Name "HR sections":
+  <nav
+    aria-label="HR sections"
+    class="relative flex gap-1 overflow-x-auto border-b"
+  />
+
+  --------------------------------------------------
+  link:
+
+  Name "HR":
+  <a
+    aria-current="page"
+    class="group/nav flex items-center gap-1 rounded-md text-xs tracking-wide uppercase transition-colors font-bold text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/hr"
+  />
+
+  Name "Branches":
+  <a
+    class="group/nav flex items-center gap-1 rounded-md text-xs font-semibold tracking-wide uppercase transition-colors text-sidebar-foreground hover:text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/branches"
+  />
+
+  Name "Users":
+  <a
+    class="group/nav flex items-center gap-1 rounded-md text-xs font-semibold tracking-wide uppercase transition-colors text-sidebar-foreground hover:text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/users"
+  />
+
+  Name "System status":
+  <a
+    class="group/nav flex items-center gap-1 rounded-md text-xs font-semibold tracking-wide uppercase transition-colors text-sidebar-foreground hover:text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/system-status"
+  />
+
+  Name "All runs":
+  <a
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"
+    data-discover="true"
+    data-size="default"
+    data-slot="button"
+    data-variant="ghost"
+    href="/hr/payroll"
+  />
+
+  Name "Employees":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/employees"
+  />
+
+  Name "Attendance":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/attendance"
+  />
+
+  Name "Month summary":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/attendance/summary"
+  />
+
+  Name "Late & absence":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/attendance/late"
+  />
+
+  Name "Duty roster":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/roster"
+  />
+
+  Name "Shifts":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/shifts"
+  />
+
+  Name "My leave":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/leave"
+  />
+
+  Name "Leave requests":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/leave/requests"
+  />
+
+  Name "Holidays":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/holidays"
+  />
+
+  Name "Payroll":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/payroll"
+  />
+
+  Name "Advances":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/advances"
+  />
+
+  Name "Commission":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/commission"
+  />
+
+  Name "My payslips":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/payslips"
+  />
+
+  Name "My roster":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/my-roster"
+  />
+
+  Name "Settings":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/settings"
+  />
+
+  --------------------------------------------------
+  main:
+
+  Name "":
+  <main
+    class="min-w-0 p-4 md:ml-sidebar md:p-6"
+  />
+
+  --------------------------------------------------
+  heading:
+
+  Name "Payroll run PAY-000001":
+  <h1
+    class="font-heading text-2xl font-semibold tracking-tight"
+  />
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  <p
+    class="text-sm text-muted-foreground"
+  />
+
+  --------------------------------------------------
+  term:
+
+  Name "":
+  <dt
+    class="text-xs text-muted-foreground"
+  />
+
+  Name "":
+  <dt
+    class="text-xs text-muted-foreground"
+  />
+
+  Name "":
+  <dt
+    class="text-xs text-muted-foreground"
+  />
+
+  Name "":
+  <dt
+    class="text-xs text-muted-foreground"
+  />
+
+  --------------------------------------------------
+  definition:
+
+  Name "":
+  <dd
+    class="font-mono text-lg font-semibold"
+  />
+
+  Name "":
+  <dd
+    class="font-mono text-lg font-semibold"
+  />
+
+  Name "":
+  <dd
+    class="font-mono text-lg font-semibold"
+  />
+
+  Name "":
+  <dd
+    class="font-mono text-lg font-semibold"
+  />
+
+  --------------------------------------------------
+  table:
+
+  Name "":
+  <table
+    class="w-full caption-bottom text-sm"
+    data-slot="table"
+  />
+
+  Name "":
+  <table
+    class="w-full caption-bottom text-sm"
+    data-slot="table"
+  />
+
+  --------------------------------------------------
+  rowgroup:
+
+  Name "":
+  <thead
+    class="bg-muted [&_tr]:border-b [&_tr]:hover:bg-transparent"
+    data-slot="table-header"
+  />
+
+  Name "":
+  <tbody
+    class="[&_tr:last-child]:border-0"
+    data-slot="table-body"
+  />
+
+  Name "":
+  <thead
+    class="bg-muted [&_tr]:border-b [&_tr]:hover:bg-transparent"
+    data-slot="table-header"
+  />
+
+  Name "":
+  <tbody
+    class="[&_tr:last-child]:border-0"
+    data-slot="table-body"
+  />
+
+  --------------------------------------------------
+  row:
+
+  Name "Paid by Employees Net pay Paid":
+  <tr
+    class="border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
+    data-slot="table-row"
+  />
+
+  Name "Mobile wallet (bKash / Nagad) 1 BDT 21,827.00 BDT 0.00":
+  <tr
+    class="border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
+    data-slot="table-row"
+  />
+
+  Name "Bank account 1 BDT 20,000.00 BDT 0.00":
+  <tr
+    class="border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
+    data-slot="table-row"
+  />
+
+  Name "Employee Days Unpaid days Gross earned Overtime Bonus Commission Deductions Net pay Paid Actions":
+  <tr
+    class="border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
+    data-slot="table-row"
+  />
+
+  Name "Karim Mia EMP-000001 · Salesman · Mobile wallet (bKash / Nagad) Notes for Karim Mia 30/30 1.5 Absent 1 · Half days 1 BDT 24,326.92 Absence −BDT 1,250.00 BDT 576.92 — — BDT 2,500.00 PF BDT 1,500.00 · Advance BDT 1,000.00 BDT 21,827.00 BDT 0.00":
+  <tr
+    class="border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
+    data-slot="table-row"
+  />
+
+  Name "Jamal Uddin EMP-000002 · Cashier · Bank account 30/30 — BDT 20,000.00 — — — BDT 0.00 BDT 20,000.00 BDT 0.00":
+  <tr
+    class="border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
+    data-slot="table-row"
+  />
+
+  --------------------------------------------------
+  columnheader:
+
+  Name "Paid by":
+  <th
+    class="h-10 px-3 text-left align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0"
+    data-slot="table-head"
+  />
+
+  Name "Employees":
+  <th
+    class="h-10 px-3 align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0 text-right"
+    data-slot="table-head"
+  />
+
+  Name "Net pay":
+  <th
+    class="h-10 px-3 align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0 text-right"
+    data-slot="table-head"
+  />
+
+  Name "Paid":
+  <th
+    class="h-10 px-3 align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0 text-right"
+    data-slot="table-head"
+  />
+
+  Name "Employee":
+  <th
+    class="h-10 px-3 text-left align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0"
+    data-slot="table-head"
+  />
+
+  Name "Days":
+  <th
+    class="h-10 px-3 align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0 text-right"
+    data-slot="table-head"
+  />
+
+  Name "Unpaid days":
+  <th
+    class="h-10 px-3 align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0 text-right"
+    data-slot="table-head"
+  />
+
+  Name "Gross earned":
+  <th
+    class="h-10 px-3 align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0 text-right"
+    data-slot="table-head"
+  />
+
+  Name "Overtime":
+  <th
+    class="h-10 px-3 align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0 text-right"
+    data-slot="table-head"
+  />
+
+  Name "Bonus":
+  <th
+    class="h-10 px-3 align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0 text-right"
+    data-slot="table-head"
+  />
+
+  Name "Commission":
+  <th
+    class="h-10 px-3 align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0 text-right"
+    data-slot="table-head"
+  />
+
+  Name "Deductions":
+  <th
+    class="h-10 px-3 align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0 text-right"
+    data-slot="table-head"
+  />
+
+  Name "Net pay":
+  <th
+    class="h-10 px-3 align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0 text-right"
+    data-slot="table-head"
+  />
+
+  Name "Paid":
+  <th
+    class="h-10 px-3 align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0 text-right"
+    data-slot="table-head"
+  />
+
+  Name "Actions":
+  <th
+    class="h-10 px-3 text-left align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0"
+    data-slot="table-head"
+  />
+
+  --------------------------------------------------
+  cell:
+
+  Name "Mobile wallet (bKash / Nagad)":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0"
+    data-slot="table-cell"
+  />
+
+  Name "1":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  Name "BDT 21,827.00":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  Name "BDT 0.00":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  Name "Bank account":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0"
+    data-slot="table-cell"
+  />
+
+  Name "1":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  Name "BDT 20,000.00":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  Name "BDT 0.00":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  Name "Karim Mia EMP-000001 · Salesman · Mobile wallet (bKash / Nagad) Notes for Karim Mia":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0"
+    data-slot="table-cell"
+  />
+
+  Name "30/30":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  Name "1.5 Absent 1 · Half days 1":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  Name "BDT 24,326.92 Absence −BDT 1,250.00":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  Name "BDT 576.92":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  Name "—":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  Name "—":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  Name "BDT 2,500.00 PF BDT 1,500.00 · Advance BDT 1,000.00":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  Name "BDT 21,827.00":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono font-semibold"
+    data-slot="table-cell"
+  />
+
+  Name "BDT 0.00":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  Name "":
+  <td
+    class="px-3 py-2.5 align-middle [&:has([role=checkbox])]:pr-0 whitespace-nowrap text-right"
+    data-slot="table-cell"
+  />
+
+  Name "Jamal Uddin EMP-000002 · Cashier · Bank account":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0"
+    data-slot="table-cell"
+  />
+
+  Name "30/30":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  Name "—":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  Name "BDT 20,000.00":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  Name "—":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  Name "—":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  Name "—":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  Name "BDT 0.00":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  Name "BDT 20,000.00":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono font-semibold"
+    data-slot="table-cell"
+  />
+
+  Name "BDT 0.00":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  Name "":
+  <td
+    class="px-3 py-2.5 align-middle [&:has([role=checkbox])]:pr-0 whitespace-nowrap text-right"
+    data-slot="table-cell"
+  />
+
+  --------------------------------------------------
+  status:
+
+  Name "":
+  <p
+    class="flex items-center gap-2 text-sm text-warning-soft-foreground"
+    role="status"
+  />
+
+  --------------------------------------------------
+  list:
+
+  Name "Notes for Karim Mia":
+  <ul
+    aria-label="Notes for Karim Mia"
+    class="mt-1 flex flex-col gap-0.5"
+  />
+
+  --------------------------------------------------
+  listitem:
+
+  Name "":
+  <li
+    class="flex items-center gap-1 text-xs text-warning-soft-foreground"
+  />
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+<body
+  style=""
+>
+  <div>
+    <div
+      class="min-h-svh bg-canvas text-foreground"
+    >
+      <header
+        class="sticky top-0 z-20 flex h-topbar items-center bg-topbar text-topbar-foreground shadow-card"
+      >
+        <div
+          class="hidden h-full w-sidebar shrink-0 items-center px-5 text-white md:flex dark:text-heading"
+        >
+          <div
+            class="flex min-w-0 items-center gap-2.5"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"
+                />
+              </svg>
+            </span>
+            <div
+              class="flex min-w-0 flex-col leading-tight"
+            >
+              <span
+                class="font-heading text-base font-bold tracking-wide"
+              >
+                Enterprise POS
+              </span>
+              <span
+                class="truncate text-xs opacity-80"
+              >
+                Corner Shop
+              </span>
+            </div>
+          </div>
+        </div>
+        <div
+          class="flex min-w-0 flex-1 items-center gap-2 px-3 md:px-6 [&_[data-slot=button]:hover]:bg-topbar-accent [&_[data-slot=button]:hover]:text-white [&_[data-slot=button][aria-expanded=true]]:bg-topbar-accent [&_[data-slot=button][aria-expanded=true]]:text-white"
+        >
+          <button
+            aria-expanded="false"
+            aria-haspopup="dialog"
+            aria-label="Open navigation"
+            class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 md:hidden"
+            data-size="icon"
+            data-slot="sheet-trigger"
+            data-state="closed"
+            data-variant="ghost"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-menu"
+              fill="none"
+              height="24"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M4 5h16"
+              />
+              <path
+                d="M4 12h16"
+              />
+              <path
+                d="M4 19h16"
+              />
+            </svg>
+          </button>
+          <div
+            class="min-w-0 items-center gap-2.5 hidden text-white sm:flex md:hidden dark:text-heading"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4...
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ src/features/hr/ux-hr-payroll.test.tsx:108:19
+    106|
+    107|     await user.click(overlay())
+    108|     expect(screen.getByRole('dialog', { name: 'Pay salaries of PAY-000…
+       |                   ^
+    109|   })
+    110| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  src/features/hr/ux-hr-payroll.test.tsx > Employee form marks the required fields (UX-HR-03) > stars Name, Phone, Branch and Joining date, explains the star, and ignores a stray outside click
+TestingLibraryElementError: Unable to find an accessible element with the role "dialog" and name "New employee"
+
+Here are the accessible roles:
+
+  banner:
+
+  Name "":
+  <header
+    class="sticky top-0 z-20 flex h-topbar items-center bg-topbar text-topbar-foreground shadow-card"
+  />
+
+  --------------------------------------------------
+  button:
+
+  Name "Open navigation":
+  <button
+    aria-expanded="false"
+    aria-haspopup="dialog"
+    aria-label="Open navigation"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 md:hidden"
+    data-size="icon"
+    data-slot="sheet-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    type="button"
+  />
+
+  Name "Notifications":
+  <button
+    aria-expanded="false"
+    aria-haspopup="dialog"
+    aria-label="Notifications"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 relative"
+    data-size="icon"
+    data-slot="popover-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    type="button"
+  />
+
+  Name "Change theme":
+  <button
+    aria-expanded="false"
+    aria-haspopup="menu"
+    aria-label="Change theme"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8"
+    data-size="icon"
+    data-slot="dropdown-menu-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    id="radix-_r_3r_"
+    type="button"
+  />
+
+  Name "Account menu":
+  <button
+    aria-expanded="false"
+    aria-haspopup="menu"
+    aria-label="Account menu"
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 rounded-full"
+    data-size="icon"
+    data-slot="dropdown-menu-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    id="radix-_r_3t_"
+    type="button"
+  />
+
+  Name "Export":
+  <button
+    aria-busy="false"
+    aria-expanded="false"
+    aria-haspopup="menu"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"
+    data-export-list="employees"
+    data-size="default"
+    data-slot="dropdown-menu-trigger"
+    data-state="closed"
+    data-variant="outline"
+    id="radix-_r_3v_"
+    type="button"
+  />
+
+  Name "Departments":
+  <button
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"
+    data-size="default"
+    data-slot="button"
+    data-variant="outline"
+  />
+
+  Name "Designations":
+  <button
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"
+    data-size="default"
+    data-slot="button"
+    data-variant="outline"
+  />
+
+  Name "New employee":
+  <button
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 bg-primary text-primary-foreground hover:bg-primary/80 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"
+    data-size="default"
+    data-slot="button"
+    data-variant="default"
+  />
+
+  Name "Previous page":
+  <button
+    aria-label="Previous page"
+    class="group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg"
+    data-size="icon-sm"
+    data-slot="button"
+    data-variant="outline"
+    disabled=""
+  />
+
+  Name "Next page":
+  <button
+    aria-label="Next page"
+    class="group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg"
+    data-size="icon-sm"
+    data-slot="button"
+    data-variant="outline"
+    disabled=""
+  />
+
+  --------------------------------------------------
+  combobox:
+
+  Name "Active branch":
+  <button
+    aria-autocomplete="none"
+    aria-expanded="false"
+    aria-label="Active branch"
+    class="flex w-fit items-center justify-between gap-1.5 rounded-lg border py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 max-w-40 min-w-0 border-white/25 bg-topbar-accent text-white hover:bg-white/20 sm:max-w-48 dark:border-input dark:text-topbar-foreground [&_svg]:text-current! [&_svg]:opacity-80 [&_.text-muted-foreground]:text-current [&_.text-muted-foreground]:opacity-75"
+    data-size="sm"
+    data-slot="select-trigger"
+    data-state="closed"
+    dir="ltr"
+    role="combobox"
+    type="button"
+  />
+
+  Name "Filter by branch":
+  <button
+    aria-autocomplete="none"
+    aria-expanded="false"
+    aria-label="Filter by branch"
+    class="flex items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 w-48"
+    data-size="default"
+    data-slot="select-trigger"
+    data-state="closed"
+    dir="ltr"
+    role="combobox"
+    type="button"
+  />
+
+  Name "Filter by department":
+  <button
+    aria-autocomplete="none"
+    aria-expanded="false"
+    aria-label="Filter by department"
+    class="flex items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 w-44"
+    data-size="default"
+    data-slot="select-trigger"
+    data-state="closed"
+    dir="ltr"
+    role="combobox"
+    type="button"
+  />
+
+  Name "Filter by designation":
+  <button
+    aria-autocomplete="none"
+    aria-expanded="false"
+    aria-label="Filter by designation"
+    class="flex items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 w-44"
+    data-size="default"
+    data-slot="select-trigger"
+    data-state="closed"
+    dir="ltr"
+    role="combobox"
+    type="button"
+  />
+
+  Name "Filter by status":
+  <button
+    aria-autocomplete="none"
+    aria-expanded="false"
+    aria-label="Filter by status"
+    class="flex items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 w-40"
+    data-size="default"
+    data-slot="select-trigger"
+    data-state="closed"
+    dir="ltr"
+    role="combobox"
+    type="button"
+  />
+
+  --------------------------------------------------
+  complementary:
+
+  Name "":
+  <aside
+    class="fixed top-topbar bottom-0 left-0 z-10 hidden w-sidebar overflow-y-auto bg-sidebar shadow-card md:block"
+  />
+
+  --------------------------------------------------
+  navigation:
+
+  Name "Main":
+  <nav
+    aria-label="Main"
+    class="flex flex-col gap-0.5 py-3 pr-3"
+  />
+
+  Name "HR sections":
+  <nav
+    aria-label="HR sections"
+    class="relative flex gap-1 overflow-x-auto border-b"
+  />
+
+  Name "Pagination":
+  <nav
+    aria-label="Pagination"
+    class="flex items-center justify-between gap-2 text-sm text-muted-foreground"
+  />
+
+  --------------------------------------------------
+  link:
+
+  Name "HR":
+  <a
+    aria-current="page"
+    class="group/nav flex items-center gap-1 rounded-md text-xs tracking-wide uppercase transition-colors font-bold text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/hr"
+  />
+
+  Name "Branches":
+  <a
+    class="group/nav flex items-center gap-1 rounded-md text-xs font-semibold tracking-wide uppercase transition-colors text-sidebar-foreground hover:text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/branches"
+  />
+
+  Name "Users":
+  <a
+    class="group/nav flex items-center gap-1 rounded-md text-xs font-semibold tracking-wide uppercase transition-colors text-sidebar-foreground hover:text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/users"
+  />
+
+  Name "System status":
+  <a
+    class="group/nav flex items-center gap-1 rounded-md text-xs font-semibold tracking-wide uppercase transition-colors text-sidebar-foreground hover:text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/system-status"
+  />
+
+  Name "Employees":
+  <a
+    aria-current="page"
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-primary font-medium text-foreground"
+    data-discover="true"
+    href="/hr/employees"
+  />
+
+  Name "Attendance":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/attendance"
+  />
+
+  Name "Month summary":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/attendance/summary"
+  />
+
+  Name "Late & absence":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/attendance/late"
+  />
+
+  Name "Duty roster":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/roster"
+  />
+
+  Name "Shifts":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/shifts"
+  />
+
+  Name "My leave":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/leave"
+  />
+
+  Name "Leave requests":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/leave/requests"
+  />
+
+  Name "Holidays":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/holidays"
+  />
+
+  Name "My payslips":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/payslips"
+  />
+
+  Name "My roster":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/my-roster"
+  />
+
+  Name "Settings":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/settings"
+  />
+
+  Name "Karim Mia":
+  <a
+    class="font-medium hover:underline"
+    data-discover="true"
+    href="/hr/employees/e-1"
+  />
+
+  --------------------------------------------------
+  main:
+
+  Name "":
+  <main
+    class="min-w-0 p-4 md:ml-sidebar md:p-6"
+  />
+
+  --------------------------------------------------
+  heading:
+
+  Name "Employees":
+  <h1
+    class="font-heading text-2xl font-semibold tracking-tight"
+  />
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  <p
+    class="text-sm text-muted-foreground"
+  />
+
+  --------------------------------------------------
+  textbox:
+
+  Name "Search employees":
+  <input
+    aria-label="Search employees"
+    class="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 max-w-xs"
+    data-slot="input"
+    placeholder="Name, code or phone"
+    value=""
+  />
+
+  --------------------------------------------------
+  table:
+
+  Name "":
+  <table
+    class="w-full caption-bottom text-sm"
+    data-slot="table"
+  />
+
+  --------------------------------------------------
+  rowgroup:
+
+  Name "":
+  <thead
+    class="bg-muted [&_tr]:border-b [&_tr]:hover:bg-transparent"
+    data-slot="table-header"
+  />
+
+  Name "":
+  <tbody
+    class="[&_tr:last-child]:border-0"
+    data-slot="table-body"
+  />
+
+  --------------------------------------------------
+  row:
+
+  Name "Employee Branch Designation Phone Joined Status":
+  <tr
+    class="border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
+    data-slot="table-row"
+  />
+
+  Name "Karim Mia EMP-000001 · Sales Main Branch Salesman 01711000001 1/10/2026 Active":
+  <tr
+    class="border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
+    data-slot="table-row"
+  />
+
+  --------------------------------------------------
+  columnheader:
+
+  Name "Employee":
+  <th
+    class="h-10 px-3 text-left align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0"
+    data-slot="table-head"
+  />
+
+  Name "Branch":
+  <th
+    class="h-10 px-3 text-left align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0 hidden md:table-cell"
+    data-slot="table-head"
+  />
+
+  Name "Designation":
+  <th
+    class="h-10 px-3 text-left align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0 hidden sm:table-cell"
+    data-slot="table-head"
+  />
+
+  Name "Phone":
+  <th
+    class="h-10 px-3 text-left align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0 hidden lg:table-cell"
+    data-slot="table-head"
+  />
+
+  Name "Joined":
+  <th
+    class="h-10 px-3 text-left align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0 hidden lg:table-cell"
+    data-slot="table-head"
+  />
+
+  Name "Status":
+  <th
+    class="h-10 px-3 text-left align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0"
+    data-slot="table-head"
+  />
+
+  --------------------------------------------------
+  cell:
+
+  Name "Karim Mia EMP-000001 · Sales":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0"
+    data-slot="table-cell"
+  />
+
+  Name "Main Branch":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 hidden text-sm md:table-cell"
+    data-slot="table-cell"
+  />
+
+  Name "Salesman":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 hidden text-sm sm:table-cell"
+    data-slot="table-cell"
+  />
+
+  Name "01711000001":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 hidden font-mono text-sm lg:table-cell"
+    data-slot="table-cell"
+  />
+
+  Name "1/10/2026":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 hidden text-sm lg:table-cell"
+    data-slot="table-cell"
+  />
+
+  Name "Active":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0"
+    data-slot="table-cell"
+  />
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+<body
+  style=""
+>
+  <div>
+    <div
+      class="min-h-svh bg-canvas text-foreground"
+    >
+      <header
+        class="sticky top-0 z-20 flex h-topbar items-center bg-topbar text-topbar-foreground shadow-card"
+      >
+        <div
+          class="hidden h-full w-sidebar shrink-0 items-center px-5 text-white md:flex dark:text-heading"
+        >
+          <div
+            class="flex min-w-0 items-center gap-2.5"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"
+                />
+              </svg>
+            </span>
+            <div
+              class="flex min-w-0 flex-col leading-tight"
+            >
+              <span
+                class="font-heading text-base font-bold tracking-wide"
+              >
+                Enterprise POS
+              </span>
+              <span
+                class="truncate text-xs opacity-80"
+              >
+                Corner Shop
+              </span>
+            </div>
+          </div>
+        </div>
+        <div
+          class="flex min-w-0 flex-1 items-center gap-2 px-3 md:px-6 [&_[data-slot=button]:hover]:bg-topbar-accent [&_[data-slot=button]:hover]:text-white [&_[data-slot=button][aria-expanded=true]]:bg-topbar-accent [&_[data-slot=button][aria-expanded=true]]:text-white"
+        >
+          <button
+            aria-expanded="false"
+            aria-haspopup="dialog"
+            aria-label="Open navigation"
+            class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 md:hidden"
+            data-size="icon"
+            data-slot="sheet-trigger"
+            data-state="closed"
+            data-variant="ghost"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-menu"
+              fill="none"
+              height="24"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M4 5h16"
+              />
+              <path
+                d="M4 12h16"
+              />
+              <path
+                d="M4 19h16"
+              />
+            </svg>
+          </button>
+          <div
+            class="min-w-0 items-center gap-2.5 hidden text-white sm:flex md:hidden dark:text-heading"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4...
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ src/features/hr/ux-hr-payroll.test.tsx:133:19
+    131|     await user.type(within(dialog).getByLabelText('Name'), 'Nasima')
+    132|     await user.click(overlay())
+    133|     expect(screen.getByRole('dialog', { name: 'New employee' })).toBeI…
+       |                   ^
+    134|     expect(within(dialog).getByLabelText('Name')).toHaveValue('Nasima')
+    135|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  src/features/hr/ux-hr-payroll.test.tsx > Give advance shows the repayment plan (UX-HR-04) > shows the plan line, marks the required fields, and ignores a stray outside click
+TestingLibraryElementError: Unable to find an accessible element with the role "dialog" and name "Give advance / loan"
+
+Here are the accessible roles:
+
+  banner:
+
+  Name "":
+  <header
+    class="sticky top-0 z-20 flex h-topbar items-center bg-topbar text-topbar-foreground shadow-card"
+  />
+
+  --------------------------------------------------
+  button:
+
+  Name "Open navigation":
+  <button
+    aria-expanded="false"
+    aria-haspopup="dialog"
+    aria-label="Open navigation"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 md:hidden"
+    data-size="icon"
+    data-slot="sheet-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    type="button"
+  />
+
+  Name "Notifications":
+  <button
+    aria-expanded="false"
+    aria-haspopup="dialog"
+    aria-label="Notifications"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 relative"
+    data-size="icon"
+    data-slot="popover-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    type="button"
+  />
+
+  Name "Change theme":
+  <button
+    aria-expanded="false"
+    aria-haspopup="menu"
+    aria-label="Change theme"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8"
+    data-size="icon"
+    data-slot="dropdown-menu-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    id="radix-_r_6e_"
+    type="button"
+  />
+
+  Name "Account menu":
+  <button
+    aria-expanded="false"
+    aria-haspopup="menu"
+    aria-label="Account menu"
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 rounded-full"
+    data-size="icon"
+    data-slot="dropdown-menu-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    id="radix-_r_6g_"
+    type="button"
+  />
+
+  Name "Give advance / loan":
+  <button
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 bg-primary text-primary-foreground hover:bg-primary/80 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"
+    data-size="default"
+    data-slot="button"
+    data-variant="default"
+  />
+
+  Name "ADV-000001":
+  <button
+    class="font-mono font-medium hover:underline"
+    type="button"
+  />
+
+  Name "Previous page":
+  <button
+    aria-label="Previous page"
+    class="group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg"
+    data-size="icon-sm"
+    data-slot="button"
+    data-variant="outline"
+    disabled=""
+  />
+
+  Name "Next page":
+  <button
+    aria-label="Next page"
+    class="group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg"
+    data-size="icon-sm"
+    data-slot="button"
+    data-variant="outline"
+    disabled=""
+  />
+
+  --------------------------------------------------
+  combobox:
+
+  Name "Active branch":
+  <button
+    aria-autocomplete="none"
+    aria-expanded="false"
+    aria-label="Active branch"
+    class="flex w-fit items-center justify-between gap-1.5 rounded-lg border py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 max-w-40 min-w-0 border-white/25 bg-topbar-accent text-white hover:bg-white/20 sm:max-w-48 dark:border-input dark:text-topbar-foreground [&_svg]:text-current! [&_svg]:opacity-80 [&_.text-muted-foreground]:text-current [&_.text-muted-foreground]:opacity-75"
+    data-size="sm"
+    data-slot="select-trigger"
+    data-state="closed"
+    dir="ltr"
+    role="combobox"
+    type="button"
+  />
+
+  Name "Filter by status":
+  <button
+    aria-autocomplete="none"
+    aria-expanded="false"
+    aria-label="Filter by status"
+    class="flex items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 w-40"
+    data-size="default"
+    data-slot="select-trigger"
+    data-state="closed"
+    dir="ltr"
+    role="combobox"
+    type="button"
+  />
+
+  --------------------------------------------------
+  complementary:
+
+  Name "":
+  <aside
+    class="fixed top-topbar bottom-0 left-0 z-10 hidden w-sidebar overflow-y-auto bg-sidebar shadow-card md:block"
+  />
+
+  --------------------------------------------------
+  navigation:
+
+  Name "Main":
+  <nav
+    aria-label="Main"
+    class="flex flex-col gap-0.5 py-3 pr-3"
+  />
+
+  Name "HR sections":
+  <nav
+    aria-label="HR sections"
+    class="relative flex gap-1 overflow-x-auto border-b"
+  />
+
+  Name "Pagination":
+  <nav
+    aria-label="Pagination"
+    class="flex items-center justify-between gap-2 text-sm text-muted-foreground"
+  />
+
+  --------------------------------------------------
+  link:
+
+  Name "HR":
+  <a
+    aria-current="page"
+    class="group/nav flex items-center gap-1 rounded-md text-xs tracking-wide uppercase transition-colors font-bold text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/hr"
+  />
+
+  Name "Branches":
+  <a
+    class="group/nav flex items-center gap-1 rounded-md text-xs font-semibold tracking-wide uppercase transition-colors text-sidebar-foreground hover:text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/branches"
+  />
+
+  Name "Users":
+  <a
+    class="group/nav flex items-center gap-1 rounded-md text-xs font-semibold tracking-wide uppercase transition-colors text-sidebar-foreground hover:text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/users"
+  />
+
+  Name "System status":
+  <a
+    class="group/nav flex items-center gap-1 rounded-md text-xs font-semibold tracking-wide uppercase transition-colors text-sidebar-foreground hover:text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/system-status"
+  />
+
+  Name "Employees":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/employees"
+  />
+
+  Name "Attendance":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/attendance"
+  />
+
+  Name "Month summary":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/attendance/summary"
+  />
+
+  Name "Late & absence":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/attendance/late"
+  />
+
+  Name "Duty roster":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/roster"
+  />
+
+  Name "Shifts":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/shifts"
+  />
+
+  Name "My leave":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/leave"
+  />
+
+  Name "Leave requests":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/leave/requests"
+  />
+
+  Name "Holidays":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/holidays"
+  />
+
+  Name "Payroll":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/payroll"
+  />
+
+  Name "Advances":
+  <a
+    aria-current="page"
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-primary font-medium text-foreground"
+    data-discover="true"
+    href="/hr/advances"
+  />
+
+  Name "Commission":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/commission"
+  />
+
+  Name "My payslips":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/payslips"
+  />
+
+  Name "My roster":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/my-roster"
+  />
+
+  Name "Settings":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/hr/settings"
+  />
+
+  --------------------------------------------------
+  main:
+
+  Name "":
+  <main
+    class="min-w-0 p-4 md:ml-sidebar md:p-6"
+  />
+
+  --------------------------------------------------
+  heading:
+
+  Name "Advances and loans":
+  <h1
+    class="font-heading text-2xl font-semibold tracking-tight"
+  />
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  <p
+    class="text-sm text-muted-foreground"
+  />
+
+  --------------------------------------------------
+  table:
+
+  Name "":
+  <table
+    class="w-full caption-bottom text-sm"
+    data-slot="table"
+  />
+
+  --------------------------------------------------
+  rowgroup:
+
+  Name "":
+  <thead
+    class="bg-muted [&_tr]:border-b [&_tr]:hover:bg-transparent"
+    data-slot="table-header"
+  />
+
+  Name "":
+  <tbody
+    class="[&_tr:last-child]:border-0"
+    data-slot="table-body"
+  />
+
+  --------------------------------------------------
+  row:
+
+  Name "Number Employee Given on Amount Monthly installment Remaining Status":
+  <tr
+    class="border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
+    data-slot="table-row"
+  />
+
+  Name "ADV-000001 Salary advance Karim Mia 10/5/2026 BDT 5,000.00 BDT 1,000.00 BDT 5,000.00 Being recovered":
+  <tr
+    class="border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
+    data-slot="table-row"
+  />
+
+  --------------------------------------------------
+  columnheader:
+
+  Name "Number":
+  <th
+    class="h-10 px-3 text-left align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0"
+    data-slot="table-head"
+  />
+
+  Name "Employee":
+  <th
+    class="h-10 px-3 text-left align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0"
+    data-slot="table-head"
+  />
+
+  Name "Given on":
+  <th
+    class="h-10 px-3 text-left align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0 hidden md:table-cell"
+    data-slot="table-head"
+  />
+
+  Name "Amount":
+  <th
+    class="h-10 px-3 align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0 text-right"
+    data-slot="table-head"
+  />
+
+  Name "Monthly installment":
+  <th
+    class="h-10 px-3 align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0 hidden text-right sm:table-cell"
+    data-slot="table-head"
+  />
+
+  Name "Remaining":
+  <th
+    class="h-10 px-3 align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0 text-right"
+    data-slot="table-head"
+  />
+
+  Name "Status":
+  <th
+    class="h-10 px-3 text-left align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0"
+    data-slot="table-head"
+  />
+
+  --------------------------------------------------
+  cell:
+
+  Name "ADV-000001 Salary advance":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0"
+    data-slot="table-cell"
+  />
+
+  Name "Karim Mia":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-sm"
+    data-slot="table-cell"
+  />
+
+  Name "10/5/2026":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 hidden text-sm md:table-cell"
+    data-slot="table-cell"
+  />
+
+  Name "BDT 5,000.00":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  Name "BDT 1,000.00":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 hidden text-right font-mono sm:table-cell"
+    data-slot="table-cell"
+  />
+
+  Name "BDT 5,000.00":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  Name "Being recovered":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0"
+    data-slot="table-cell"
+  />
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+<body
+  style=""
+>
+  <div>
+    <div
+      class="min-h-svh bg-canvas text-foreground"
+    >
+      <header
+        class="sticky top-0 z-20 flex h-topbar items-center bg-topbar text-topbar-foreground shadow-card"
+      >
+        <div
+          class="hidden h-full w-sidebar shrink-0 items-center px-5 text-white md:flex dark:text-heading"
+        >
+          <div
+            class="flex min-w-0 items-center gap-2.5"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"
+                />
+              </svg>
+            </span>
+            <div
+              class="flex min-w-0 flex-col leading-tight"
+            >
+              <span
+                class="font-heading text-base font-bold tracking-wide"
+              >
+                Enterprise POS
+              </span>
+              <span
+                class="truncate text-xs opacity-80"
+              >
+                Corner Shop
+              </span>
+            </div>
+          </div>
+        </div>
+        <div
+          class="flex min-w-0 flex-1 items-center gap-2 px-3 md:px-6 [&_[data-slot=button]:hover]:bg-topbar-accent [&_[data-slot=button]:hover]:text-white [&_[data-slot=button][aria-expanded=true]]:bg-topbar-accent [&_[data-slot=button][aria-expanded=true]]:text-white"
+        >
+          <button
+            aria-expanded="false"
+            aria-haspopup="dialog"
+            aria-label="Open navigation"
+            class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 md:hidden"
+            data-size="icon"
+            data-slot="sheet-trigger"
+            data-state="closed"
+            data-variant="ghost"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-menu"
+              fill="none"
+              height="24"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M4 5h16"
+              />
+              <path
+                d="M4 12h16"
+              />
+              <path
+                d="M4 19h16"
+              />
+            </svg>
+          </button>
+          <div
+            class="min-w-0 items-center gap-2.5 hidden text-white sm:flex md:hidden dark:text-heading"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4...
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ src/features/hr/ux-hr-payroll.test.tsx:179:19
+    177|
+    178|     await user.click(overlay())
+    179|     expect(screen.getByRole('dialog', { name: 'Give advance / loan' })…
+       |                   ^
+    180|     expect(within(dialog).getByLabelText('Amount')).toHaveValue('5000')
+    181|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 4 passed (7)
+   Start at  21:46:57
+   Duration  5.88s (tests 68%, environment 14%, import 11%, transform 5%, setup 3%)
+

@@ -1,0 +1,39 @@
+
+ RUN  v5.0.5 D:/Learning/pos/frontend
+
+ ❯ src/features/products/pages/product-editor-page.test.tsx (31 tests | 1 failed) 28343ms
+   ❯ ProductEditorPage (28)
+     × lists only the sections the page shows and goes back to the list as it was 190ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/products/pages/product-editor-page.test.tsx > ProductEditorPage > lists only the sections the page shows and goes back to the list as it was
+AssertionError: expected [ 'Details', 'Selling', …(3) ] to deeply equal [ 'Details', 'Variants & stock', …(2) ]
+
+- Expected
++ Received
+
+  [
+    "Details",
++   "Selling",
+    "Variants & stock",
+    "Images",
+    "Kit",
+  ]
+
+ ❯ src/features/products/pages/product-editor-page.test.tsx:934:75
+    932|     await user.click(await screen.findByRole('link', { name: 'Edit Man…
+    933|     const menu = await screen.findByRole('navigation', { name: 'Sectio…
+    934|     expect(within(menu).getAllByRole('button').map((b) => b.textConten…
+       |                                                                           ^
+    935|     await user.click(screen.getByRole('link', { name: 'Back to product…
+    936|     expect(await screen.findByRole('textbox', { name: 'Search products…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 18 passed (19)
+      Tests  1 failed | 161 passed (162)
+   Start at  08:03:33
+   Duration  31.98s (tests 55%, environment 24%, import 14%, setup 5%, transform 1%)
+

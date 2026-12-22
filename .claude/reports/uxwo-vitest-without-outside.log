@@ -1,0 +1,2939 @@
+
+ RUN  v5.0.5 D:/Learning/pos/frontend
+
+ ❯ src/features/web-orders/ux-wo-web-orders-shipping.test.tsx (11 tests | 5 failed) 4673ms
+   ❯ Order and return action windows mark what is required (UX-WO-03) (5)
+     × marks the courier when shipping and keeps the window on a stray click 330ms
+     × marks the reason and Paid back by when cancelling a paid order, and keeps a typed reason on a stray click 659ms
+     × marks the reason when rejecting a return and keeps it on a stray click 434ms
+   ❯ Zone and courier windows keep their work (UX-WO-05) (2)
+     × marks the zone name and keeps ticked districts on a stray click 289ms
+     × marks the courier name and keeps the window on a stray click 427ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/web-orders/ux-wo-web-orders-shipping.test.tsx > Order and return action windows mark what is required (UX-WO-03) > marks the courier when shipping and keeps the window on a stray click
+TestingLibraryElementError: Unable to find an accessible element with the role "dialog" and name "Ship WEB-000001"
+
+Here are the accessible roles:
+
+  banner:
+
+  Name "":
+  <header
+    class="sticky top-0 z-20 flex h-topbar items-center bg-topbar text-topbar-foreground shadow-card"
+  />
+
+  --------------------------------------------------
+  button:
+
+  Name "Open navigation":
+  <button
+    aria-expanded="false"
+    aria-haspopup="dialog"
+    aria-label="Open navigation"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 md:hidden"
+    data-size="icon"
+    data-slot="sheet-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    type="button"
+  />
+
+  Name "Notifications":
+  <button
+    aria-expanded="false"
+    aria-haspopup="dialog"
+    aria-label="Notifications"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 relative"
+    data-size="icon"
+    data-slot="popover-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    type="button"
+  />
+
+  Name "Change theme":
+  <button
+    aria-expanded="false"
+    aria-haspopup="menu"
+    aria-label="Change theme"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8"
+    data-size="icon"
+    data-slot="dropdown-menu-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    id="radix-_r_6a_"
+    type="button"
+  />
+
+  Name "Account menu":
+  <button
+    aria-expanded="false"
+    aria-haspopup="menu"
+    aria-label="Account menu"
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 rounded-full"
+    data-size="icon"
+    data-slot="dropdown-menu-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    id="radix-_r_6c_"
+    type="button"
+  />
+
+  Name "Ship":
+  <button
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 bg-primary text-primary-foreground hover:bg-primary/80 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 max-sm:flex-1"
+    data-size="default"
+    data-slot="button"
+    data-variant="default"
+  />
+
+  Name "Cancel order":
+  <button
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 text-destructive hover:text-destructive"
+    data-size="default"
+    data-slot="button"
+    data-variant="outline"
+  />
+
+  Name "Copy phone number":
+  <button
+    aria-label="Copy phone number"
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-6 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3 ml-1 align-middle text-muted-foreground"
+    data-size="icon-xs"
+    data-slot="button"
+    data-variant="ghost"
+    title="Copy phone number"
+    type="button"
+  />
+
+  Name "Copy address":
+  <button
+    aria-label="Copy address"
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-6 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3 ml-1 align-middle text-muted-foreground"
+    data-size="icon-xs"
+    data-slot="button"
+    data-variant="ghost"
+    title="Copy address"
+    type="button"
+  />
+
+  --------------------------------------------------
+  combobox:
+
+  Name "Active branch":
+  <button
+    aria-autocomplete="none"
+    aria-expanded="false"
+    aria-label="Active branch"
+    class="flex w-fit items-center justify-between gap-1.5 rounded-lg border py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 max-w-40 min-w-0 border-white/25 bg-topbar-accent text-white hover:bg-white/20 sm:max-w-48 dark:border-input dark:text-topbar-foreground [&_svg]:text-current! [&_svg]:opacity-80 [&_.text-muted-foreground]:text-current [&_.text-muted-foreground]:opacity-75"
+    data-size="sm"
+    data-slot="select-trigger"
+    data-state="closed"
+    dir="ltr"
+    role="combobox"
+    type="button"
+  />
+
+  --------------------------------------------------
+  complementary:
+
+  Name "":
+  <aside
+    class="fixed top-topbar bottom-0 left-0 z-10 hidden w-sidebar overflow-y-auto bg-sidebar shadow-card md:block"
+  />
+
+  --------------------------------------------------
+  navigation:
+
+  Name "Main":
+  <nav
+    aria-label="Main"
+    class="flex flex-col gap-0.5 py-3 pr-3"
+  />
+
+  --------------------------------------------------
+  link:
+
+  Name "Web orders":
+  <a
+    aria-current="page"
+    class="group/nav flex items-center gap-1 rounded-md text-xs tracking-wide uppercase transition-colors font-bold text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/web-orders"
+  />
+
+  Name "Web returns":
+  <a
+    class="group/nav flex items-center gap-1 rounded-md text-xs font-semibold tracking-wide uppercase transition-colors text-sidebar-foreground hover:text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/web-returns"
+  />
+
+  Name "Blocked numbers":
+  <a
+    class="group/nav flex items-center gap-1 rounded-md text-xs font-semibold tracking-wide uppercase transition-colors text-sidebar-foreground hover:text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/web-orders/blocked-numbers"
+  />
+
+  Name "Online store":
+  <a
+    class="group/nav flex items-center gap-1 rounded-md text-xs font-semibold tracking-wide uppercase transition-colors text-sidebar-foreground hover:text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/storefront"
+  />
+
+  Name "System status":
+  <a
+    class="group/nav flex items-center gap-1 rounded-md text-xs font-semibold tracking-wide uppercase transition-colors text-sidebar-foreground hover:text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/system-status"
+  />
+
+  Name "Back to web orders":
+  <a
+    aria-label="Back to web orders"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8"
+    data-discover="true"
+    data-size="icon"
+    data-slot="button"
+    data-variant="ghost"
+    href="/web-orders"
+  />
+
+  Name "Packing slip":
+  <a
+    class="group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5"
+    data-discover="true"
+    data-size="sm"
+    data-slot="button"
+    data-variant="outline"
+    href="/web-orders/print?ids=wo-1&kind=packing_slip"
+  />
+
+  Name "Invoice":
+  <a
+    class="group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5"
+    data-discover="true"
+    data-size="sm"
+    data-slot="button"
+    data-variant="outline"
+    href="/web-orders/print?ids=wo-1&kind=invoice"
+  />
+
+  Name "01711000000":
+  <a
+    class="text-primary underline-offset-4 hover:underline"
+    href="tel:01711000000"
+  />
+
+  Name "ayesha@example.com":
+  <a
+    class="underline-offset-4 hover:underline"
+    href="mailto:ayesha@example.com"
+  />
+
+  --------------------------------------------------
+  main:
+
+  Name "":
+  <main
+    class="min-w-0 p-4 md:ml-sidebar md:p-6"
+  />
+
+  --------------------------------------------------
+  heading:
+
+  Name "WEB-000001":
+  <h1
+    class="font-mono text-xl font-semibold tracking-tight sm:text-2xl"
+  />
+
+  --------------------------------------------------
+  group:
+
+  Name "Order actions":
+  <div
+    aria-label="Order actions"
+    class="flex flex-wrap gap-2 max-sm:w-full sm:ml-auto"
+    role="group"
+  />
+
+  Name "Print":
+  <div
+    aria-label="Print"
+    class="flex flex-wrap gap-2"
+    role="group"
+  />
+
+  Name "":
+  <address
+    class="not-italic"
+  />
+
+  Name "":
+  <details />
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  <p
+    class="text-sm text-muted-foreground"
+  />
+
+  Name "":
+  <p
+    class="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm"
+  />
+
+  Name "":
+  <p
+    class="mt-1 whitespace-pre-line"
+  />
+
+  Name "":
+  <p
+    class="text-muted-foreground"
+  />
+
+  Name "":
+  <p
+    class="text-xs break-all text-muted-foreground"
+  />
+
+  --------------------------------------------------
+  list:
+
+  Name "Order progress":
+  <ol
+    aria-label="Order progress"
+    class="grid grid-cols-5 rounded-md border bg-card px-1 py-3"
+  />
+
+  Name "Status history":
+  <ol
+    aria-label="Status history"
+    class="flex flex-col gap-3 border-l pl-4 text-sm"
+  />
+
+  --------------------------------------------------
+  listitem:
+
+  Name "":
+  <li
+    class="relative flex flex-col items-center gap-1 px-1 text-center text-xs"
+  />
+
+  Name "":
+  <li
+    class="relative flex flex-col items-center gap-1 px-1 text-center text-xs"
+  />
+
+  Name "":
+  <li
+    aria-current="step"
+    class="relative flex flex-col items-center gap-1 px-1 text-center text-xs"
+  />
+
+  Name "":
+  <li
+    class="relative flex flex-col items-center gap-1 px-1 text-center text-xs"
+  />
+
+  Name "":
+  <li
+    class="relative flex flex-col items-center gap-1 px-1 text-center text-xs"
+  />
+
+  Name "":
+  <li
+    class="relative"
+  />
+
+  --------------------------------------------------
+  table:
+
+  Name "":
+  <table
+    class="w-full caption-bottom text-sm"
+    data-slot="table"
+  />
+
+  --------------------------------------------------
+  rowgroup:
+
+  Name "":
+  <thead
+    class="bg-muted [&_tr]:border-b [&_tr]:hover:bg-transparent"
+    data-slot="table-header"
+  />
+
+  Name "":
+  <tbody
+    class="[&_tr:last-child]:border-0"
+    data-slot="table-body"
+  />
+
+  --------------------------------------------------
+  row:
+
+  Name "Item Qty Price Amount":
+  <tr
+    class="border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
+    data-slot="table-row"
+  />
+
+  Name "Baby Romper — Size M ROMP-M 2 750.00 1,500.00":
+  <tr
+    class="border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
+    data-slot="table-row"
+  />
+
+  --------------------------------------------------
+  columnheader:
+
+  Name "Item":
+  <th
+    class="h-10 px-3 text-left align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0 pl-5"
+    data-slot="table-head"
+  />
+
+  Name "Qty":
+  <th
+    class="h-10 px-3 align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0 text-right"
+    data-slot="table-head"
+  />
+
+  Name "Price":
+  <th
+    class="h-10 px-3 align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0 hidden text-right sm:table-cell"
+    data-slot="table-head"
+  />
+
+  Name "Amount":
+  <th
+    class="h-10 px-3 align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0 pr-5 text-right"
+    data-slot="table-head"
+  />
+
+  --------------------------------------------------
+  cell:
+
+  Name "Baby Romper — Size M ROMP-M":
+  <td
+    class="px-3 py-2.5 align-middle [&:has([role=checkbox])]:pr-0 min-w-40 pl-5 whitespace-normal"
+    data-slot="table-cell"
+  />
+
+  Name "2":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right"
+    data-slot="table-cell"
+  />
+
+  Name "750.00":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 hidden text-right font-mono sm:table-cell"
+    data-slot="table-cell"
+  />
+
+  Name "1,500.00":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 pr-5 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  --------------------------------------------------
+  term:
+
+  Name "":
+  <dt
+    class="text-muted-foreground"
+  />
+
+  Name "":
+  <dt
+    class="text-muted-foreground"
+  />
+
+  Name "":
+  <dt
+    class="text-muted-foreground"
+  />
+
+  Name "":
+  <dt
+    class="font-semibold"
+  />
+
+  Name "":
+  <dt
+    class="text-muted-foreground"
+  />
+
+  Name "":
+  <dt
+    class="text-muted-foreground"
+  />
+
+  Name "":
+  <dt
+    class="text-muted-foreground"
+  />
+
+  Name "":
+  <dt
+    class="text-muted-foreground"
+  />
+
+  Name "":
+  <dt
+    class="text-muted-foreground"
+  />
+
+  Name "":
+  <dt
+    class="text-muted-foreground"
+  />
+
+  --------------------------------------------------
+  definition:
+
+  Name "":
+  <dd
+    class="text-right font-mono"
+  />
+
+  Name "":
+  <dd
+    class="text-right font-mono"
+  />
+
+  Name "":
+  <dd
+    class="text-right font-mono"
+    data-testid="order-delivery"
+  />
+
+  Name "":
+  <dd
+    class="text-right font-mono font-semibold"
+    data-testid="order-total"
+  />
+
+  Name "":
+  <dd
+    class="font-medium break-words"
+  />
+
+  Name "":
+  <dd
+    class="font-medium break-words"
+  />
+
+  Name "":
+  <dd
+    class="font-medium break-words"
+  />
+
+  Name "":
+  <dd
+    class="font-medium break-words"
+  />
+
+  Name "":
+  <dd
+    class="font-medium break-words"
+  />
+
+  Name "":
+  <dd
+    class="font-medium break-words"
+  />
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+<body
+  style=""
+>
+  <div>
+    <div
+      class="min-h-svh bg-canvas text-foreground"
+    >
+      <header
+        class="sticky top-0 z-20 flex h-topbar items-center bg-topbar text-topbar-foreground shadow-card"
+      >
+        <div
+          class="hidden h-full w-sidebar shrink-0 items-center px-5 text-white md:flex dark:text-heading"
+        >
+          <div
+            class="flex min-w-0 items-center gap-2.5"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"
+                />
+              </svg>
+            </span>
+            <div
+              class="flex min-w-0 flex-col leading-tight"
+            >
+              <span
+                class="font-heading text-base font-bold tracking-wide"
+              >
+                Enterprise POS
+              </span>
+              <span
+                class="truncate text-xs opacity-80"
+              >
+                Corner Shop
+              </span>
+            </div>
+          </div>
+        </div>
+        <div
+          class="flex min-w-0 flex-1 items-center gap-2 px-3 md:px-6 [&_[data-slot=button]:hover]:bg-topbar-accent [&_[data-slot=button]:hover]:text-white [&_[data-slot=button][aria-expanded=true]]:bg-topbar-accent [&_[data-slot=button][aria-expanded=true]]:text-white"
+        >
+          <button
+            aria-expanded="false"
+            aria-haspopup="dialog"
+            aria-label="Open navigation"
+            class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 md:hidden"
+            data-size="icon"
+            data-slot="sheet-trigger"
+            data-state="closed"
+            data-variant="ghost"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-menu"
+              fill="none"
+              height="24"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M4 5h16"
+              />
+              <path
+                d="M4 12h16"
+              />
+              <path
+                d="M4 19h16"
+              />
+            </svg>
+          </button>
+          <div
+            class="min-w-0 items-center gap-2.5 hidden text-white sm:flex md:hidden dark:text-heading"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4...
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ src/features/web-orders/ux-wo-web-orders-shipping.test.tsx:127:19
+    125|     expect(within(dialog).getByLabelText('Tracking number (optional)')…
+    126|     await user.click(overlay())
+    127|     expect(screen.getByRole('dialog', { name: 'Ship WEB-000001' })).to…
+       |                   ^
+    128|   })
+    129|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  src/features/web-orders/ux-wo-web-orders-shipping.test.tsx > Order and return action windows mark what is required (UX-WO-03) > marks the reason and Paid back by when cancelling a paid order, and keeps a typed reason on a stray click
+TestingLibraryElementError: Unable to find an accessible element with the role "dialog" and name "Cancel WEB-000001?"
+
+Here are the accessible roles:
+
+  banner:
+
+  Name "":
+  <header
+    class="sticky top-0 z-20 flex h-topbar items-center bg-topbar text-topbar-foreground shadow-card"
+  />
+
+  --------------------------------------------------
+  button:
+
+  Name "Open navigation":
+  <button
+    aria-expanded="false"
+    aria-haspopup="dialog"
+    aria-label="Open navigation"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 md:hidden"
+    data-size="icon"
+    data-slot="sheet-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    type="button"
+  />
+
+  Name "Notifications":
+  <button
+    aria-expanded="false"
+    aria-haspopup="dialog"
+    aria-label="Notifications"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 relative"
+    data-size="icon"
+    data-slot="popover-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    type="button"
+  />
+
+  Name "Change theme":
+  <button
+    aria-expanded="false"
+    aria-haspopup="menu"
+    aria-label="Change theme"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8"
+    data-size="icon"
+    data-slot="dropdown-menu-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    id="radix-_r_6v_"
+    type="button"
+  />
+
+  Name "Account menu":
+  <button
+    aria-expanded="false"
+    aria-haspopup="menu"
+    aria-label="Account menu"
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 rounded-full"
+    data-size="icon"
+    data-slot="dropdown-menu-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    id="radix-_r_71_"
+    type="button"
+  />
+
+  Name "Start processing":
+  <button
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 bg-primary text-primary-foreground hover:bg-primary/80 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 max-sm:flex-1"
+    data-size="default"
+    data-slot="button"
+    data-variant="default"
+  />
+
+  Name "Cancel order":
+  <button
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 text-destructive hover:text-destructive"
+    data-size="default"
+    data-slot="button"
+    data-variant="outline"
+  />
+
+  Name "Copy phone number":
+  <button
+    aria-label="Copy phone number"
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-6 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3 ml-1 align-middle text-muted-foreground"
+    data-size="icon-xs"
+    data-slot="button"
+    data-variant="ghost"
+    title="Copy phone number"
+    type="button"
+  />
+
+  Name "Copy address":
+  <button
+    aria-label="Copy address"
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-6 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3 ml-1 align-middle text-muted-foreground"
+    data-size="icon-xs"
+    data-slot="button"
+    data-variant="ghost"
+    title="Copy address"
+    type="button"
+  />
+
+  --------------------------------------------------
+  combobox:
+
+  Name "Active branch":
+  <button
+    aria-autocomplete="none"
+    aria-expanded="false"
+    aria-label="Active branch"
+    class="flex w-fit items-center justify-between gap-1.5 rounded-lg border py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 max-w-40 min-w-0 border-white/25 bg-topbar-accent text-white hover:bg-white/20 sm:max-w-48 dark:border-input dark:text-topbar-foreground [&_svg]:text-current! [&_svg]:opacity-80 [&_.text-muted-foreground]:text-current [&_.text-muted-foreground]:opacity-75"
+    data-size="sm"
+    data-slot="select-trigger"
+    data-state="closed"
+    dir="ltr"
+    role="combobox"
+    type="button"
+  />
+
+  --------------------------------------------------
+  complementary:
+
+  Name "":
+  <aside
+    class="fixed top-topbar bottom-0 left-0 z-10 hidden w-sidebar overflow-y-auto bg-sidebar shadow-card md:block"
+  />
+
+  --------------------------------------------------
+  navigation:
+
+  Name "Main":
+  <nav
+    aria-label="Main"
+    class="flex flex-col gap-0.5 py-3 pr-3"
+  />
+
+  --------------------------------------------------
+  link:
+
+  Name "Web orders":
+  <a
+    aria-current="page"
+    class="group/nav flex items-center gap-1 rounded-md text-xs tracking-wide uppercase transition-colors font-bold text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/web-orders"
+  />
+
+  Name "Web returns":
+  <a
+    class="group/nav flex items-center gap-1 rounded-md text-xs font-semibold tracking-wide uppercase transition-colors text-sidebar-foreground hover:text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/web-returns"
+  />
+
+  Name "Blocked numbers":
+  <a
+    class="group/nav flex items-center gap-1 rounded-md text-xs font-semibold tracking-wide uppercase transition-colors text-sidebar-foreground hover:text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/web-orders/blocked-numbers"
+  />
+
+  Name "System status":
+  <a
+    class="group/nav flex items-center gap-1 rounded-md text-xs font-semibold tracking-wide uppercase transition-colors text-sidebar-foreground hover:text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/system-status"
+  />
+
+  Name "Back to web orders":
+  <a
+    aria-label="Back to web orders"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8"
+    data-discover="true"
+    data-size="icon"
+    data-slot="button"
+    data-variant="ghost"
+    href="/web-orders"
+  />
+
+  Name "Packing slip":
+  <a
+    class="group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5"
+    data-discover="true"
+    data-size="sm"
+    data-slot="button"
+    data-variant="outline"
+    href="/web-orders/print?ids=wo-1&kind=packing_slip"
+  />
+
+  Name "Invoice":
+  <a
+    class="group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5"
+    data-discover="true"
+    data-size="sm"
+    data-slot="button"
+    data-variant="outline"
+    href="/web-orders/print?ids=wo-1&kind=invoice"
+  />
+
+  Name "01711000000":
+  <a
+    class="text-primary underline-offset-4 hover:underline"
+    href="tel:01711000000"
+  />
+
+  Name "ayesha@example.com":
+  <a
+    class="underline-offset-4 hover:underline"
+    href="mailto:ayesha@example.com"
+  />
+
+  --------------------------------------------------
+  main:
+
+  Name "":
+  <main
+    class="min-w-0 p-4 md:ml-sidebar md:p-6"
+  />
+
+  --------------------------------------------------
+  heading:
+
+  Name "WEB-000001":
+  <h1
+    class="font-mono text-xl font-semibold tracking-tight sm:text-2xl"
+  />
+
+  --------------------------------------------------
+  group:
+
+  Name "Order actions":
+  <div
+    aria-label="Order actions"
+    class="flex flex-wrap gap-2 max-sm:w-full sm:ml-auto"
+    role="group"
+  />
+
+  Name "Print":
+  <div
+    aria-label="Print"
+    class="flex flex-wrap gap-2"
+    role="group"
+  />
+
+  Name "":
+  <address
+    class="not-italic"
+  />
+
+  Name "":
+  <details />
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  <p
+    class="text-sm text-muted-foreground"
+  />
+
+  Name "":
+  <p
+    class="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm"
+  />
+
+  Name "":
+  <p
+    class="mt-1 whitespace-pre-line"
+  />
+
+  Name "":
+  <p
+    class="text-muted-foreground"
+  />
+
+  Name "":
+  <p
+    class="text-xs break-all text-muted-foreground"
+  />
+
+  --------------------------------------------------
+  list:
+
+  Name "Order progress":
+  <ol
+    aria-label="Order progress"
+    class="grid grid-cols-5 rounded-md border bg-card px-1 py-3"
+  />
+
+  Name "Status history":
+  <ol
+    aria-label="Status history"
+    class="flex flex-col gap-3 border-l pl-4 text-sm"
+  />
+
+  --------------------------------------------------
+  listitem:
+
+  Name "":
+  <li
+    class="relative flex flex-col items-center gap-1 px-1 text-center text-xs"
+  />
+
+  Name "":
+  <li
+    aria-current="step"
+    class="relative flex flex-col items-center gap-1 px-1 text-center text-xs"
+  />
+
+  Name "":
+  <li
+    class="relative flex flex-col items-center gap-1 px-1 text-center text-xs"
+  />
+
+  Name "":
+  <li
+    class="relative flex flex-col items-center gap-1 px-1 text-center text-xs"
+  />
+
+  Name "":
+  <li
+    class="relative flex flex-col items-center gap-1 px-1 text-center text-xs"
+  />
+
+  Name "":
+  <li
+    class="relative"
+  />
+
+  --------------------------------------------------
+  table:
+
+  Name "":
+  <table
+    class="w-full caption-bottom text-sm"
+    data-slot="table"
+  />
+
+  --------------------------------------------------
+  rowgroup:
+
+  Name "":
+  <thead
+    class="bg-muted [&_tr]:border-b [&_tr]:hover:bg-transparent"
+    data-slot="table-header"
+  />
+
+  Name "":
+  <tbody
+    class="[&_tr:last-child]:border-0"
+    data-slot="table-body"
+  />
+
+  --------------------------------------------------
+  row:
+
+  Name "Item Qty Price Amount":
+  <tr
+    class="border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
+    data-slot="table-row"
+  />
+
+  Name "Baby Romper — Size M ROMP-M 2 750.00 1,500.00":
+  <tr
+    class="border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
+    data-slot="table-row"
+  />
+
+  --------------------------------------------------
+  columnheader:
+
+  Name "Item":
+  <th
+    class="h-10 px-3 text-left align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0 pl-5"
+    data-slot="table-head"
+  />
+
+  Name "Qty":
+  <th
+    class="h-10 px-3 align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0 text-right"
+    data-slot="table-head"
+  />
+
+  Name "Price":
+  <th
+    class="h-10 px-3 align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0 hidden text-right sm:table-cell"
+    data-slot="table-head"
+  />
+
+  Name "Amount":
+  <th
+    class="h-10 px-3 align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0 pr-5 text-right"
+    data-slot="table-head"
+  />
+
+  --------------------------------------------------
+  cell:
+
+  Name "Baby Romper — Size M ROMP-M":
+  <td
+    class="px-3 py-2.5 align-middle [&:has([role=checkbox])]:pr-0 min-w-40 pl-5 whitespace-normal"
+    data-slot="table-cell"
+  />
+
+  Name "2":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right"
+    data-slot="table-cell"
+  />
+
+  Name "750.00":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 hidden text-right font-mono sm:table-cell"
+    data-slot="table-cell"
+  />
+
+  Name "1,500.00":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 pr-5 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  --------------------------------------------------
+  term:
+
+  Name "":
+  <dt
+    class="text-muted-foreground"
+  />
+
+  Name "":
+  <dt
+    class="text-muted-foreground"
+  />
+
+  Name "":
+  <dt
+    class="text-muted-foreground"
+  />
+
+  Name "":
+  <dt
+    class="font-semibold"
+  />
+
+  Name "":
+  <dt
+    class="text-muted-foreground"
+  />
+
+  Name "":
+  <dt
+    class="text-muted-foreground"
+  />
+
+  Name "":
+  <dt
+    class="text-muted-foreground"
+  />
+
+  Name "":
+  <dt
+    class="text-muted-foreground"
+  />
+
+  Name "":
+  <dt
+    class="text-muted-foreground"
+  />
+
+  Name "":
+  <dt
+    class="text-muted-foreground"
+  />
+
+  --------------------------------------------------
+  definition:
+
+  Name "":
+  <dd
+    class="text-right font-mono"
+  />
+
+  Name "":
+  <dd
+    class="text-right font-mono"
+  />
+
+  Name "":
+  <dd
+    class="text-right font-mono"
+    data-testid="order-delivery"
+  />
+
+  Name "":
+  <dd
+    class="text-right font-mono font-semibold"
+    data-testid="order-total"
+  />
+
+  Name "":
+  <dd
+    class="font-medium break-words"
+  />
+
+  Name "":
+  <dd
+    class="font-medium break-words"
+  />
+
+  Name "":
+  <dd
+    class="font-medium break-words"
+  />
+
+  Name "":
+  <dd
+    class="font-medium break-words"
+  />
+
+  Name "":
+  <dd
+    class="font-medium break-words"
+  />
+
+  Name "":
+  <dd
+    class="font-medium break-words"
+  />
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+<body
+  style=""
+>
+  <div>
+    <div
+      class="min-h-svh bg-canvas text-foreground"
+    >
+      <header
+        class="sticky top-0 z-20 flex h-topbar items-center bg-topbar text-topbar-foreground shadow-card"
+      >
+        <div
+          class="hidden h-full w-sidebar shrink-0 items-center px-5 text-white md:flex dark:text-heading"
+        >
+          <div
+            class="flex min-w-0 items-center gap-2.5"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"
+                />
+              </svg>
+            </span>
+            <div
+              class="flex min-w-0 flex-col leading-tight"
+            >
+              <span
+                class="font-heading text-base font-bold tracking-wide"
+              >
+                Enterprise POS
+              </span>
+              <span
+                class="truncate text-xs opacity-80"
+              >
+                Corner Shop
+              </span>
+            </div>
+          </div>
+        </div>
+        <div
+          class="flex min-w-0 flex-1 items-center gap-2 px-3 md:px-6 [&_[data-slot=button]:hover]:bg-topbar-accent [&_[data-slot=button]:hover]:text-white [&_[data-slot=button][aria-expanded=true]]:bg-topbar-accent [&_[data-slot=button][aria-expanded=true]]:text-white"
+        >
+          <button
+            aria-expanded="false"
+            aria-haspopup="dialog"
+            aria-label="Open navigation"
+            class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 md:hidden"
+            data-size="icon"
+            data-slot="sheet-trigger"
+            data-state="closed"
+            data-variant="ghost"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-menu"
+              fill="none"
+              height="24"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M4 5h16"
+              />
+              <path
+                d="M4 12h16"
+              />
+              <path
+                d="M4 19h16"
+              />
+            </svg>
+          </button>
+          <div
+            class="min-w-0 items-center gap-2.5 hidden text-white sm:flex md:hidden dark:text-heading"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4...
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ src/features/web-orders/ux-wo-web-orders-shipping.test.tsx:147:19
+    145|     await user.type(within(dialog).getByLabelText('Reason'), 'Customer…
+    146|     await user.click(overlay())
+    147|     expect(screen.getByRole('dialog', { name: 'Cancel WEB-000001?' }))…
+       |                   ^
+    148|     expect(within(dialog).getByLabelText('Reason')).toHaveValue('Custo…
+    149|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  src/features/web-orders/ux-wo-web-orders-shipping.test.tsx > Order and return action windows mark what is required (UX-WO-03) > marks the reason when rejecting a return and keeps it on a stray click
+TestingLibraryElementError: Unable to find an accessible element with the role "dialog" and name "Reject RTN-WEB-000001?"
+
+Here are the accessible roles:
+
+  banner:
+
+  Name "":
+  <header
+    class="sticky top-0 z-20 flex h-topbar items-center bg-topbar text-topbar-foreground shadow-card"
+  />
+
+  --------------------------------------------------
+  button:
+
+  Name "Open navigation":
+  <button
+    aria-expanded="false"
+    aria-haspopup="dialog"
+    aria-label="Open navigation"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 md:hidden"
+    data-size="icon"
+    data-slot="sheet-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    type="button"
+  />
+
+  Name "Notifications":
+  <button
+    aria-expanded="false"
+    aria-haspopup="dialog"
+    aria-label="Notifications"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 relative"
+    data-size="icon"
+    data-slot="popover-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    type="button"
+  />
+
+  Name "Change theme":
+  <button
+    aria-expanded="false"
+    aria-haspopup="menu"
+    aria-label="Change theme"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8"
+    data-size="icon"
+    data-slot="dropdown-menu-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    id="radix-_r_86_"
+    type="button"
+  />
+
+  Name "Account menu":
+  <button
+    aria-expanded="false"
+    aria-haspopup="menu"
+    aria-label="Account menu"
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 rounded-full"
+    data-size="icon"
+    data-slot="dropdown-menu-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    id="radix-_r_88_"
+    type="button"
+  />
+
+  Name "Approve":
+  <button
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 bg-primary text-primary-foreground hover:bg-primary/80 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"
+    data-size="default"
+    data-slot="button"
+    data-variant="default"
+  />
+
+  Name "Reject":
+  <button
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"
+    data-size="default"
+    data-slot="button"
+    data-variant="outline"
+  />
+
+  --------------------------------------------------
+  combobox:
+
+  Name "Active branch":
+  <button
+    aria-autocomplete="none"
+    aria-expanded="false"
+    aria-label="Active branch"
+    class="flex w-fit items-center justify-between gap-1.5 rounded-lg border py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 max-w-40 min-w-0 border-white/25 bg-topbar-accent text-white hover:bg-white/20 sm:max-w-48 dark:border-input dark:text-topbar-foreground [&_svg]:text-current! [&_svg]:opacity-80 [&_.text-muted-foreground]:text-current [&_.text-muted-foreground]:opacity-75"
+    data-size="sm"
+    data-slot="select-trigger"
+    data-state="closed"
+    dir="ltr"
+    role="combobox"
+    type="button"
+  />
+
+  --------------------------------------------------
+  complementary:
+
+  Name "":
+  <aside
+    class="fixed top-topbar bottom-0 left-0 z-10 hidden w-sidebar overflow-y-auto bg-sidebar shadow-card md:block"
+  />
+
+  --------------------------------------------------
+  navigation:
+
+  Name "Main":
+  <nav
+    aria-label="Main"
+    class="flex flex-col gap-0.5 py-3 pr-3"
+  />
+
+  --------------------------------------------------
+  link:
+
+  Name "Web orders":
+  <a
+    class="group/nav flex items-center gap-1 rounded-md text-xs font-semibold tracking-wide uppercase transition-colors text-sidebar-foreground hover:text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/web-orders"
+  />
+
+  Name "Web returns":
+  <a
+    aria-current="page"
+    class="group/nav flex items-center gap-1 rounded-md text-xs tracking-wide uppercase transition-colors font-bold text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/web-returns"
+  />
+
+  Name "Blocked numbers":
+  <a
+    class="group/nav flex items-center gap-1 rounded-md text-xs font-semibold tracking-wide uppercase transition-colors text-sidebar-foreground hover:text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/web-orders/blocked-numbers"
+  />
+
+  Name "System status":
+  <a
+    class="group/nav flex items-center gap-1 rounded-md text-xs font-semibold tracking-wide uppercase transition-colors text-sidebar-foreground hover:text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/system-status"
+  />
+
+  Name "Back to web returns":
+  <a
+    aria-label="Back to web returns"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8"
+    data-discover="true"
+    data-size="icon"
+    data-slot="button"
+    data-variant="ghost"
+    href="/web-returns"
+  />
+
+  Name "WEB-000001":
+  <a
+    class="font-mono underline-offset-4 hover:underline"
+    data-discover="true"
+    href="/web-orders/wo-1"
+  />
+
+  --------------------------------------------------
+  main:
+
+  Name "":
+  <main
+    class="min-w-0 p-4 md:ml-sidebar md:p-6"
+  />
+
+  --------------------------------------------------
+  heading:
+
+  Name "RTN-WEB-000001":
+  <h1
+    class="font-mono text-2xl font-semibold tracking-tight"
+  />
+
+  --------------------------------------------------
+  group:
+
+  Name "Return actions":
+  <div
+    aria-label="Return actions"
+    class="flex flex-wrap gap-2"
+    role="group"
+  />
+
+  --------------------------------------------------
+  term:
+
+  Name "":
+  <dt
+    class="text-muted-foreground"
+  />
+
+  Name "":
+  <dt
+    class="text-muted-foreground"
+  />
+
+  Name "":
+  <dt
+    class="text-muted-foreground"
+  />
+
+  Name "":
+  <dt
+    class="text-muted-foreground"
+  />
+
+  Name "":
+  <dt
+    class="text-muted-foreground"
+  />
+
+  Name "":
+  <dt
+    class="text-muted-foreground"
+  />
+
+  Name "":
+  <dt
+    class="text-muted-foreground"
+  />
+
+  Name "":
+  <dt
+    class="text-muted-foreground"
+  />
+
+  --------------------------------------------------
+  definition:
+
+  Name "":
+  <dd
+    class="font-medium break-words"
+  />
+
+  Name "":
+  <dd
+    class="font-medium break-words"
+  />
+
+  Name "":
+  <dd
+    class="font-medium break-words"
+  />
+
+  Name "":
+  <dd
+    class="font-medium break-words"
+  />
+
+  Name "":
+  <dd
+    class="font-medium break-words"
+  />
+
+  Name "":
+  <dd
+    class="font-medium break-words"
+  />
+
+  Name "":
+  <dd
+    class="font-medium break-words"
+  />
+
+  Name "":
+  <dd
+    class="font-medium break-words"
+  />
+
+  --------------------------------------------------
+  table:
+
+  Name "Returned items":
+  <table
+    aria-label="Returned items"
+    class="w-full caption-bottom text-sm"
+    data-slot="table"
+  />
+
+  --------------------------------------------------
+  rowgroup:
+
+  Name "":
+  <thead
+    class="bg-muted [&_tr]:border-b [&_tr]:hover:bg-transparent"
+    data-slot="table-header"
+  />
+
+  Name "":
+  <tbody
+    class="[&_tr:last-child]:border-0"
+    data-slot="table-body"
+  />
+
+  --------------------------------------------------
+  row:
+
+  Name "Item Qty Amount":
+  <tr
+    class="border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
+    data-slot="table-row"
+  />
+
+  Name "Mango Juice MJ-1 2of 2 200.00":
+  <tr
+    class="border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
+    data-slot="table-row"
+  />
+
+  Name "Baby Romper — Size M ROMP-M 1of 1 0.00":
+  <tr
+    class="border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
+    data-slot="table-row"
+  />
+
+  --------------------------------------------------
+  columnheader:
+
+  Name "Item":
+  <th
+    class="h-10 px-3 text-left align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0"
+    data-slot="table-head"
+  />
+
+  Name "Qty":
+  <th
+    class="h-10 px-3 align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0 text-right"
+    data-slot="table-head"
+  />
+
+  Name "Amount":
+  <th
+    class="h-10 px-3 align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0 text-right"
+    data-slot="table-head"
+  />
+
+  --------------------------------------------------
+  cell:
+
+  Name "Mango Juice MJ-1":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0"
+    data-slot="table-cell"
+  />
+
+  Name "2of 2":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right"
+    data-slot="table-cell"
+  />
+
+  Name "200.00":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  Name "Baby Romper — Size M ROMP-M":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0"
+    data-slot="table-cell"
+  />
+
+  Name "1of 1":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right"
+    data-slot="table-cell"
+  />
+
+  Name "0.00":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-right font-mono"
+    data-slot="table-cell"
+  />
+
+  --------------------------------------------------
+  list:
+
+  Name "Return history":
+  <ol
+    aria-label="Return history"
+    class="flex flex-col gap-3 border-l pl-4 text-sm"
+  />
+
+  --------------------------------------------------
+  listitem:
+
+  Name "":
+  <li
+    class="relative"
+  />
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+<body
+  style=""
+>
+  <div>
+    <div
+      class="min-h-svh bg-canvas text-foreground"
+    >
+      <header
+        class="sticky top-0 z-20 flex h-topbar items-center bg-topbar text-topbar-foreground shadow-card"
+      >
+        <div
+          class="hidden h-full w-sidebar shrink-0 items-center px-5 text-white md:flex dark:text-heading"
+        >
+          <div
+            class="flex min-w-0 items-center gap-2.5"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"
+                />
+              </svg>
+            </span>
+            <div
+              class="flex min-w-0 flex-col leading-tight"
+            >
+              <span
+                class="font-heading text-base font-bold tracking-wide"
+              >
+                Enterprise POS
+              </span>
+              <span
+                class="truncate text-xs opacity-80"
+              >
+                Corner Shop
+              </span>
+            </div>
+          </div>
+        </div>
+        <div
+          class="flex min-w-0 flex-1 items-center gap-2 px-3 md:px-6 [&_[data-slot=button]:hover]:bg-topbar-accent [&_[data-slot=button]:hover]:text-white [&_[data-slot=button][aria-expanded=true]]:bg-topbar-accent [&_[data-slot=button][aria-expanded=true]]:text-white"
+        >
+          <button
+            aria-expanded="false"
+            aria-haspopup="dialog"
+            aria-label="Open navigation"
+            class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 md:hidden"
+            data-size="icon"
+            data-slot="sheet-trigger"
+            data-state="closed"
+            data-variant="ghost"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-menu"
+              fill="none"
+              height="24"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M4 5h16"
+              />
+              <path
+                d="M4 12h16"
+              />
+              <path
+                d="M4 19h16"
+              />
+            </svg>
+          </button>
+          <div
+            class="min-w-0 items-center gap-2.5 hidden text-white sm:flex md:hidden dark:text-heading"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4...
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ src/features/web-orders/ux-wo-web-orders-shipping.test.tsx:177:19
+    175|     await user.type(within(dialog).getByLabelText('Reason'), 'Used ite…
+    176|     await user.click(overlay())
+    177|     expect(screen.getByRole('dialog', { name: 'Reject RTN-WEB-000001?'…
+       |                   ^
+    178|   })
+    179|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  src/features/web-orders/ux-wo-web-orders-shipping.test.tsx > Zone and courier windows keep their work (UX-WO-05) > marks the zone name and keeps ticked districts on a stray click
+TestingLibraryElementError: Unable to find an accessible element with the role "dialog" and name "New shipping zone"
+
+Here are the accessible roles:
+
+  banner:
+
+  Name "":
+  <header
+    class="sticky top-0 z-20 flex h-topbar items-center bg-topbar text-topbar-foreground shadow-card"
+  />
+
+  --------------------------------------------------
+  button:
+
+  Name "Open navigation":
+  <button
+    aria-expanded="false"
+    aria-haspopup="dialog"
+    aria-label="Open navigation"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 md:hidden"
+    data-size="icon"
+    data-slot="sheet-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    type="button"
+  />
+
+  Name "Notifications":
+  <button
+    aria-expanded="false"
+    aria-haspopup="dialog"
+    aria-label="Notifications"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 relative"
+    data-size="icon"
+    data-slot="popover-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    type="button"
+  />
+
+  Name "Change theme":
+  <button
+    aria-expanded="false"
+    aria-haspopup="menu"
+    aria-label="Change theme"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8"
+    data-size="icon"
+    data-slot="dropdown-menu-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    id="radix-_r_b0_"
+    type="button"
+  />
+
+  Name "Account menu":
+  <button
+    aria-expanded="false"
+    aria-haspopup="menu"
+    aria-label="Account menu"
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 rounded-full"
+    data-size="icon"
+    data-slot="dropdown-menu-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    id="radix-_r_b2_"
+    type="button"
+  />
+
+  Name "New zone":
+  <button
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 bg-primary text-primary-foreground hover:bg-primary/80 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 max-sm:w-full"
+    data-size="default"
+    data-slot="button"
+    data-variant="default"
+  />
+
+  --------------------------------------------------
+  combobox:
+
+  Name "Active branch":
+  <button
+    aria-autocomplete="none"
+    aria-expanded="false"
+    aria-label="Active branch"
+    class="flex w-fit items-center justify-between gap-1.5 rounded-lg border py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 max-w-40 min-w-0 border-white/25 bg-topbar-accent text-white hover:bg-white/20 sm:max-w-48 dark:border-input dark:text-topbar-foreground [&_svg]:text-current! [&_svg]:opacity-80 [&_.text-muted-foreground]:text-current [&_.text-muted-foreground]:opacity-75"
+    data-size="sm"
+    data-slot="select-trigger"
+    data-state="closed"
+    dir="ltr"
+    role="combobox"
+    type="button"
+  />
+
+  --------------------------------------------------
+  complementary:
+
+  Name "":
+  <aside
+    class="fixed top-topbar bottom-0 left-0 z-10 hidden w-sidebar overflow-y-auto bg-sidebar shadow-card md:block"
+  />
+
+  --------------------------------------------------
+  navigation:
+
+  Name "Main":
+  <nav
+    aria-label="Main"
+    class="flex flex-col gap-0.5 py-3 pr-3"
+  />
+
+  Name "Online store sections":
+  <nav
+    aria-label="Online store sections"
+    class="flex flex-col gap-2"
+  />
+
+  --------------------------------------------------
+  link:
+
+  Name "Web orders":
+  <a
+    class="group/nav flex items-center gap-1 rounded-md text-xs font-semibold tracking-wide uppercase transition-colors text-sidebar-foreground hover:text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/web-orders"
+  />
+
+  Name "Web returns":
+  <a
+    class="group/nav flex items-center gap-1 rounded-md text-xs font-semibold tracking-wide uppercase transition-colors text-sidebar-foreground hover:text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/web-returns"
+  />
+
+  Name "Blocked numbers":
+  <a
+    class="group/nav flex items-center gap-1 rounded-md text-xs font-semibold tracking-wide uppercase transition-colors text-sidebar-foreground hover:text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/web-orders/blocked-numbers"
+  />
+
+  Name "Online store":
+  <a
+    aria-current="page"
+    class="group/nav flex items-center gap-1 rounded-md text-xs tracking-wide uppercase transition-colors font-bold text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/storefront"
+  />
+
+  Name "System status":
+  <a
+    class="group/nav flex items-center gap-1 rounded-md text-xs font-semibold tracking-wide uppercase transition-colors text-sidebar-foreground hover:text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/system-status"
+  />
+
+  Name "Settings":
+  <a
+    class="inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm whitespace-nowrap transition-colors bg-card text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/storefront"
+  />
+
+  Name "Design":
+  <a
+    class="inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm whitespace-nowrap transition-colors bg-card text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/storefront/theme"
+  />
+
+  Name "Delivery & payment":
+  <a
+    aria-current="true"
+    class="inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm whitespace-nowrap transition-colors border-primary bg-primary/10 font-medium text-foreground"
+    data-discover="true"
+    href="/storefront/shipping"
+  />
+
+  Name "Zones & methods":
+  <a
+    aria-current="page"
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-primary font-medium text-foreground"
+    data-discover="true"
+    href="/storefront/shipping"
+  />
+
+  Name "Couriers":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/storefront/shipping/couriers"
+  />
+
+  Name "Pickup points":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/storefront/shipping/pickup-points"
+  />
+
+  Name "Payments":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/storefront/payments"
+  />
+
+  --------------------------------------------------
+  main:
+
+  Name "":
+  <main
+    class="min-w-0 p-4 md:ml-sidebar md:p-6"
+  />
+
+  --------------------------------------------------
+  heading:
+
+  Name "Online store":
+  <h1
+    class="font-heading text-2xl font-semibold tracking-tight"
+  />
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  <p
+    class="text-sm text-muted-foreground"
+  />
+
+  Name "":
+  <p
+    class="max-w-2xl text-sm text-muted-foreground"
+  />
+
+  Name "":
+  <p
+    class="font-medium"
+  />
+
+  Name "":
+  <p
+    class="text-sm text-muted-foreground"
+  />
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+<body
+  style=""
+>
+  <div>
+    <div
+      class="min-h-svh bg-canvas text-foreground"
+    >
+      <header
+        class="sticky top-0 z-20 flex h-topbar items-center bg-topbar text-topbar-foreground shadow-card"
+      >
+        <div
+          class="hidden h-full w-sidebar shrink-0 items-center px-5 text-white md:flex dark:text-heading"
+        >
+          <div
+            class="flex min-w-0 items-center gap-2.5"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"
+                />
+              </svg>
+            </span>
+            <div
+              class="flex min-w-0 flex-col leading-tight"
+            >
+              <span
+                class="font-heading text-base font-bold tracking-wide"
+              >
+                Enterprise POS
+              </span>
+              <span
+                class="truncate text-xs opacity-80"
+              >
+                Corner Shop
+              </span>
+            </div>
+          </div>
+        </div>
+        <div
+          class="flex min-w-0 flex-1 items-center gap-2 px-3 md:px-6 [&_[data-slot=button]:hover]:bg-topbar-accent [&_[data-slot=button]:hover]:text-white [&_[data-slot=button][aria-expanded=true]]:bg-topbar-accent [&_[data-slot=button][aria-expanded=true]]:text-white"
+        >
+          <button
+            aria-expanded="false"
+            aria-haspopup="dialog"
+            aria-label="Open navigation"
+            class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 md:hidden"
+            data-size="icon"
+            data-slot="sheet-trigger"
+            data-state="closed"
+            data-variant="ghost"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-menu"
+              fill="none"
+              height="24"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M4 5h16"
+              />
+              <path
+                d="M4 12h16"
+              />
+              <path
+                d="M4 19h16"
+              />
+            </svg>
+          </button>
+          <div
+            class="min-w-0 items-center gap-2.5 hidden text-white sm:flex md:hidden dark:text-heading"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4...
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ src/features/web-orders/ux-wo-web-orders-shipping.test.tsx:247:19
+    245|     await user.click(await within(dialog).findByRole('checkbox', { nam…
+    246|     await user.click(overlay())
+    247|     expect(screen.getByRole('dialog', { name: 'New shipping zone' })).…
+       |                   ^
+    248|     expect(within(dialog).getByRole('checkbox', { name: 'Gazipur' })).…
+    249|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  src/features/web-orders/ux-wo-web-orders-shipping.test.tsx > Zone and courier windows keep their work (UX-WO-05) > marks the courier name and keeps the window on a stray click
+TestingLibraryElementError: Unable to find an accessible element with the role "dialog" and name "New courier"
+
+Here are the accessible roles:
+
+  banner:
+
+  Name "":
+  <header
+    class="sticky top-0 z-20 flex h-topbar items-center bg-topbar text-topbar-foreground shadow-card"
+  />
+
+  --------------------------------------------------
+  button:
+
+  Name "Open navigation":
+  <button
+    aria-expanded="false"
+    aria-haspopup="dialog"
+    aria-label="Open navigation"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 md:hidden"
+    data-size="icon"
+    data-slot="sheet-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    type="button"
+  />
+
+  Name "Notifications":
+  <button
+    aria-expanded="false"
+    aria-haspopup="dialog"
+    aria-label="Notifications"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 relative"
+    data-size="icon"
+    data-slot="popover-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    type="button"
+  />
+
+  Name "Change theme":
+  <button
+    aria-expanded="false"
+    aria-haspopup="menu"
+    aria-label="Change theme"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8"
+    data-size="icon"
+    data-slot="dropdown-menu-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    id="radix-_r_bl_"
+    type="button"
+  />
+
+  Name "Account menu":
+  <button
+    aria-expanded="false"
+    aria-haspopup="menu"
+    aria-label="Account menu"
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 rounded-full"
+    data-size="icon"
+    data-slot="dropdown-menu-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    id="radix-_r_bn_"
+    type="button"
+  />
+
+  Name "New courier":
+  <button
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 bg-primary text-primary-foreground hover:bg-primary/80 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"
+    data-size="default"
+    data-slot="button"
+    data-variant="default"
+  />
+
+  Name "Edit Pathao":
+  <button
+    aria-label="Edit Pathao"
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg"
+    data-size="icon-sm"
+    data-slot="button"
+    data-variant="ghost"
+  />
+
+  Name "Delete Pathao":
+  <button
+    aria-label="Delete Pathao"
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg"
+    data-size="icon-sm"
+    data-slot="button"
+    data-variant="ghost"
+  />
+
+  Name "Edit Steadfast":
+  <button
+    aria-label="Edit Steadfast"
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg"
+    data-size="icon-sm"
+    data-slot="button"
+    data-variant="ghost"
+  />
+
+  Name "Delete Steadfast":
+  <button
+    aria-label="Delete Steadfast"
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg"
+    data-size="icon-sm"
+    data-slot="button"
+    data-variant="ghost"
+  />
+
+  Name "Edit RedX":
+  <button
+    aria-label="Edit RedX"
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg"
+    data-size="icon-sm"
+    data-slot="button"
+    data-variant="ghost"
+  />
+
+  Name "Delete RedX":
+  <button
+    aria-label="Delete RedX"
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg"
+    data-size="icon-sm"
+    data-slot="button"
+    data-variant="ghost"
+  />
+
+  --------------------------------------------------
+  combobox:
+
+  Name "Active branch":
+  <button
+    aria-autocomplete="none"
+    aria-expanded="false"
+    aria-label="Active branch"
+    class="flex w-fit items-center justify-between gap-1.5 rounded-lg border py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 max-w-40 min-w-0 border-white/25 bg-topbar-accent text-white hover:bg-white/20 sm:max-w-48 dark:border-input dark:text-topbar-foreground [&_svg]:text-current! [&_svg]:opacity-80 [&_.text-muted-foreground]:text-current [&_.text-muted-foreground]:opacity-75"
+    data-size="sm"
+    data-slot="select-trigger"
+    data-state="closed"
+    dir="ltr"
+    role="combobox"
+    type="button"
+  />
+
+  --------------------------------------------------
+  complementary:
+
+  Name "":
+  <aside
+    class="fixed top-topbar bottom-0 left-0 z-10 hidden w-sidebar overflow-y-auto bg-sidebar shadow-card md:block"
+  />
+
+  --------------------------------------------------
+  navigation:
+
+  Name "Main":
+  <nav
+    aria-label="Main"
+    class="flex flex-col gap-0.5 py-3 pr-3"
+  />
+
+  Name "Online store sections":
+  <nav
+    aria-label="Online store sections"
+    class="flex flex-col gap-2"
+  />
+
+  --------------------------------------------------
+  link:
+
+  Name "Web orders":
+  <a
+    class="group/nav flex items-center gap-1 rounded-md text-xs font-semibold tracking-wide uppercase transition-colors text-sidebar-foreground hover:text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/web-orders"
+  />
+
+  Name "Web returns":
+  <a
+    class="group/nav flex items-center gap-1 rounded-md text-xs font-semibold tracking-wide uppercase transition-colors text-sidebar-foreground hover:text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/web-returns"
+  />
+
+  Name "Blocked numbers":
+  <a
+    class="group/nav flex items-center gap-1 rounded-md text-xs font-semibold tracking-wide uppercase transition-colors text-sidebar-foreground hover:text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/web-orders/blocked-numbers"
+  />
+
+  Name "Online store":
+  <a
+    aria-current="page"
+    class="group/nav flex items-center gap-1 rounded-md text-xs tracking-wide uppercase transition-colors font-bold text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/storefront"
+  />
+
+  Name "System status":
+  <a
+    class="group/nav flex items-center gap-1 rounded-md text-xs font-semibold tracking-wide uppercase transition-colors text-sidebar-foreground hover:text-sidebar-accent-foreground"
+    data-discover="true"
+    href="/system-status"
+  />
+
+  Name "Settings":
+  <a
+    class="inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm whitespace-nowrap transition-colors bg-card text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/storefront"
+  />
+
+  Name "Design":
+  <a
+    class="inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm whitespace-nowrap transition-colors bg-card text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/storefront/theme"
+  />
+
+  Name "Delivery & payment":
+  <a
+    aria-current="true"
+    class="inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm whitespace-nowrap transition-colors border-primary bg-primary/10 font-medium text-foreground"
+    data-discover="true"
+    href="/storefront/shipping"
+  />
+
+  Name "Zones & methods":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/storefront/shipping"
+  />
+
+  Name "Couriers":
+  <a
+    aria-current="page"
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-primary font-medium text-foreground"
+    data-discover="true"
+    href="/storefront/shipping/couriers"
+  />
+
+  Name "Pickup points":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/storefront/shipping/pickup-points"
+  />
+
+  Name "Payments":
+  <a
+    class="-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors border-transparent text-muted-foreground hover:text-foreground"
+    data-discover="true"
+    href="/storefront/payments"
+  />
+
+  --------------------------------------------------
+  main:
+
+  Name "":
+  <main
+    class="min-w-0 p-4 md:ml-sidebar md:p-6"
+  />
+
+  --------------------------------------------------
+  heading:
+
+  Name "Online store":
+  <h1
+    class="font-heading text-2xl font-semibold tracking-tight"
+  />
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  <p
+    class="text-sm text-muted-foreground"
+  />
+
+  Name "":
+  <p
+    class="max-w-2xl text-sm text-muted-foreground"
+  />
+
+  --------------------------------------------------
+  table:
+
+  Name "Couriers":
+  <table
+    aria-label="Couriers"
+    class="w-full caption-bottom text-sm"
+    data-slot="table"
+  />
+
+  --------------------------------------------------
+  rowgroup:
+
+  Name "":
+  <thead
+    class="bg-muted [&_tr]:border-b [&_tr]:hover:bg-transparent"
+    data-slot="table-header"
+  />
+
+  Name "":
+  <tbody
+    class="[&_tr:last-child]:border-0"
+    data-slot="table-body"
+  />
+
+  --------------------------------------------------
+  row:
+
+  Name "Courier Tracking link Active Actions":
+  <tr
+    class="border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
+    data-slot="table-row"
+  />
+
+  Name "Pathao 09610003030 https://merchant.pathao.com/tracking?consignment_id={tracking} Pathao active":
+  <tr
+    class="border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
+    data-slot="table-row"
+  />
+
+  Name "Steadfast None Steadfast active":
+  <tr
+    class="border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
+    data-slot="table-row"
+  />
+
+  Name "RedX None RedX active":
+  <tr
+    class="border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
+    data-slot="table-row"
+  />
+
+  --------------------------------------------------
+  columnheader:
+
+  Name "Courier":
+  <th
+    class="h-10 px-3 text-left align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0"
+    data-slot="table-head"
+  />
+
+  Name "Tracking link":
+  <th
+    class="h-10 px-3 text-left align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0 hidden md:table-cell"
+    data-slot="table-head"
+  />
+
+  Name "Active":
+  <th
+    class="h-10 px-3 text-left align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0"
+    data-slot="table-head"
+  />
+
+  Name "Actions":
+  <th
+    class="h-10 px-3 text-left align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0"
+    data-slot="table-head"
+  />
+
+  --------------------------------------------------
+  cell:
+
+  Name "Pathao 09610003030":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0"
+    data-slot="table-cell"
+  />
+
+  Name "https://merchant.pathao.com/tracking?consignment_id={tracking}":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 hidden max-w-xs truncate text-sm md:table-cell"
+    data-slot="table-cell"
+    title="https://merchant.pathao.com/tracking?consignment_id={tracking}"
+  />
+
+  Name "Pathao active":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0"
+    data-slot="table-cell"
+  />
+
+  Name "":
+  <td
+    class="px-3 py-2.5 align-middle [&:has([role=checkbox])]:pr-0 text-right whitespace-nowrap"
+    data-slot="table-cell"
+  />
+
+  Name "Steadfast":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0"
+    data-slot="table-cell"
+  />
+
+  Name "None":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 hidden max-w-xs truncate text-sm md:table-cell"
+    data-slot="table-cell"
+  />
+
+  Name "Steadfast active":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0"
+    data-slot="table-cell"
+  />
+
+  Name "":
+  <td
+    class="px-3 py-2.5 align-middle [&:has([role=checkbox])]:pr-0 text-right whitespace-nowrap"
+    data-slot="table-cell"
+  />
+
+  Name "RedX":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0"
+    data-slot="table-cell"
+  />
+
+  Name "None":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 hidden max-w-xs truncate text-sm md:table-cell"
+    data-slot="table-cell"
+  />
+
+  Name "RedX active":
+  <td
+    class="px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0"
+    data-slot="table-cell"
+  />
+
+  Name "":
+  <td
+    class="px-3 py-2.5 align-middle [&:has([role=checkbox])]:pr-0 text-right whitespace-nowrap"
+    data-slot="table-cell"
+  />
+
+  --------------------------------------------------
+  switch:
+
+  Name "Pathao active":
+  <button
+    aria-checked="true"
+    aria-label="Pathao active"
+    class="peer group/switch relative inline-flex shrink-0 items-center rounded-full border border-transparent transition-all outline-none group-has-[:focus-visible]/field-label:border-transparent group-has-[:focus-visible]/field-label:ring-0 after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-[size=default]:h-[18.4px] data-[size=default]:w-[32px] data-[size=sm]:h-[14px] data-[size=sm]:w-[24px] dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 data-checked:bg-primary data-unchecked:bg-input dark:data-unchecked:bg-input/80 data-disabled:cursor-not-allowed data-disabled:opacity-50"
+    data-size="default"
+    data-slot="switch"
+    data-state="checked"
+    role="switch"
+    type="button"
+    value="on"
+  />
+
+  Name "Steadfast active":
+  <button
+    aria-checked="true"
+    aria-label="Steadfast active"
+    class="peer group/switch relative inline-flex shrink-0 items-center rounded-full border border-transparent transition-all outline-none group-has-[:focus-visible]/field-label:border-transparent group-has-[:focus-visible]/field-label:ring-0 after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-[size=default]:h-[18.4px] data-[size=default]:w-[32px] data-[size=sm]:h-[14px] data-[size=sm]:w-[24px] dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 data-checked:bg-primary data-unchecked:bg-input dark:data-unchecked:bg-input/80 data-disabled:cursor-not-allowed data-disabled:opacity-50"
+    data-size="default"
+    data-slot="switch"
+    data-state="checked"
+    role="switch"
+    type="button"
+    value="on"
+  />
+
+  Name "RedX active":
+  <button
+    aria-checked="false"
+    aria-label="RedX active"
+    class="peer group/switch relative inline-flex shrink-0 items-center rounded-full border border-transparent transition-all outline-none group-has-[:focus-visible]/field-label:border-transparent group-has-[:focus-visible]/field-label:ring-0 after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-[size=default]:h-[18.4px] data-[size=default]:w-[32px] data-[size=sm]:h-[14px] data-[size=sm]:w-[24px] dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 data-checked:bg-primary data-unchecked:bg-input dark:data-unchecked:bg-input/80 data-disabled:cursor-not-allowed data-disabled:opacity-50"
+    data-size="default"
+    data-slot="switch"
+    data-state="unchecked"
+    role="switch"
+    type="button"
+    value="on"
+  />
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+<body
+  style=""
+>
+  <div>
+    <div
+      class="min-h-svh bg-canvas text-foreground"
+    >
+      <header
+        class="sticky top-0 z-20 flex h-topbar items-center bg-topbar text-topbar-foreground shadow-card"
+      >
+        <div
+          class="hidden h-full w-sidebar shrink-0 items-center px-5 text-white md:flex dark:text-heading"
+        >
+          <div
+            class="flex min-w-0 items-center gap-2.5"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"
+                />
+              </svg>
+            </span>
+            <div
+              class="flex min-w-0 flex-col leading-tight"
+            >
+              <span
+                class="font-heading text-base font-bold tracking-wide"
+              >
+                Enterprise POS
+              </span>
+              <span
+                class="truncate text-xs opacity-80"
+              >
+                Corner Shop
+              </span>
+            </div>
+          </div>
+        </div>
+        <div
+          class="flex min-w-0 flex-1 items-center gap-2 px-3 md:px-6 [&_[data-slot=button]:hover]:bg-topbar-accent [&_[data-slot=button]:hover]:text-white [&_[data-slot=button][aria-expanded=true]]:bg-topbar-accent [&_[data-slot=button][aria-expanded=true]]:text-white"
+        >
+          <button
+            aria-expanded="false"
+            aria-haspopup="dialog"
+            aria-label="Open navigation"
+            class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 md:hidden"
+            data-size="icon"
+            data-slot="sheet-trigger"
+            data-state="closed"
+            data-variant="ghost"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-menu"
+              fill="none"
+              height="24"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M4 5h16"
+              />
+              <path
+                d="M4 12h16"
+              />
+              <path
+                d="M4 19h16"
+              />
+            </svg>
+          </button>
+          <div
+            class="min-w-0 items-center gap-2.5 hidden text-white sm:flex md:hidden dark:text-heading"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4...
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ src/features/web-orders/ux-wo-web-orders-shipping.test.tsx:265:19
+    263|     await user.type(within(dialog).getByLabelText('Name'), 'Sundarban')
+    264|     await user.click(overlay())
+    265|     expect(screen.getByRole('dialog', { name: 'New courier' })).toBeIn…
+       |                   ^
+    266|     expect(within(dialog).getByLabelText('Name')).toHaveValue('Sundarb…
+    267|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  5 failed | 6 passed (11)
+   Start at  22:08:27
+   Duration  6.37s (tests 75%, environment 11%, import 9%, transform 4%, setup 2%)
+
