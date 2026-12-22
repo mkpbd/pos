@@ -69,7 +69,7 @@ All 17 modules are audited, and every finding was approved and fixed, one commit
 
 **Left open on purpose (needs a decision or an operator).**
 1. ~~**Stock movements date filter**~~ (module 4, `Inventory\StockController`): **done** after the wrap-up. It now uses the organization's days, like AP-01. Test: `Inventory/Tests/Feature/MovementDayFilterTest`.
-2. **Migration `2027_01_25_100000_add_resume_to_newsletter_campaigns`** (CM-01) has run only on `pos_test`, not on the dev database `pos`. Run `php artisan migrate` when ready.
+2. ~~**Migration `2027_01_25_100000_add_resume_to_newsletter_campaigns`** (CM-01)~~: **done**. It ran on the dev database `pos` on 2026-12-22, at the user's request. Only this migration ran, by its path; nothing else was pending. `newsletter_campaigns` was empty there, so no rows were touched. Other environments still need `php artisan migrate`.
 3. **Reviewed manual SQL, never run:**
    - making newsletter campaigns that were already stuck resumable (Content & Media report, section 8);
    - a read-only review of earlier opening stock imports in multi-branch organizations (Imports & Exports report, IE-01).
